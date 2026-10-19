@@ -99,6 +99,7 @@ extern void Init_SpeechTD(void);
 #include "tf_launcher.h"
 #include "tf_encyclopedia.h"
 #include "tf_settings.h"
+#include "tf_megamap.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). NULL slots fall back to SpeechTD[].
 extern char const* SpeechTS[VOX_COUNT];
 extern void Init_SpeechTS(void);
@@ -4653,6 +4654,8 @@ void TF_Patch_Launcher_At_Load(void)
         TF_Launcher_Resident_Install();
         TF_Patch_Launcher_Keys_In();
         TF_Launcher_Install();
+    } else {
+        TF_Megamap_Patch_Server();
     }
 }
 
@@ -5255,8 +5258,9 @@ void DLLExportClass::On_Sound_Effect(const HouseClass* player_ptr,
         new_event.SoundEffect.PixelY = -1;
     } else {
         // Use world pixel coordinates
-        new_event.SoundEffect.PixelX = Lepton_To_Pixel(Coord_X(coord));
-        new_event.SoundEffect.PixelY = Lepton_To_Pixel(Coord_Y(coord));
+        // TF: Lepton_To_Pixel's signed cast turns cell 128 and beyond negative.
+        new_event.SoundEffect.PixelX = Coord_X(coord) * ICON_PIXEL_W / ICON_LEPTON_W;
+        new_event.SoundEffect.PixelY = Coord_Y(coord) * ICON_PIXEL_W / ICON_LEPTON_W;
     }
 
     if (sound_effect_index >= VOC_FIRST && sound_effect_index < VOC_COUNT) {
@@ -6185,6 +6189,9 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
             map_cell_height++;
         }
 
+        // TF: past 128x128 cells the struct's array is too small; the patched server reads ours.
+        CNCStaticCellStruct* static_cells = TF_Megamap_Static_Cells(map_data, map_cell_width, map_cell_height);
+
         map_data->MapCellX = map_cell_x;
         map_data->MapCellY = map_cell_y;
         map_data->MapCellWidth = map_cell_width;
@@ -6215,7 +6222,7 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
                     strncat(cell_name, icon_number, 32);
                     strncat(cell_name, ".tga", 32);
 
-                    CNCStaticCellStruct& cell_info = map_data->StaticCells[cell_index++];
+                    CNCStaticCellStruct& cell_info = static_cells[cell_index++];
                     strncpy(cell_info.TemplateTypeName, cell_name, 32);
                     cell_info.IconNumber = icon;
                 }
@@ -6527,7 +6534,8 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                 (building_type->Type == STRUCT_TSPROC) ? _ts_proc_render : building_type->Occupy_List();
             if (occupy_list) {
                 while (*occupy_list != REFRESH_EOL && new_object.OccupyListLength < MAX_OCCUPY_CELLS) {
-                    new_object.OccupyList[new_object.OccupyListLength] = *occupy_list;
+                    // TF: the launcher decodes offsets on a 128-wide grid.
+                    new_object.OccupyList[new_object.OccupyListLength] = TF_Megamap_Launcher_Offset(*occupy_list);
                     new_object.OccupyListLength++;
                     occupy_list++;
                 }
@@ -8259,8 +8267,9 @@ bool DLLExportClass::Get_Sidebar_State(uint64 player_id, unsigned char* buffer_i
                                         while (*occupy_list != REFRESH_EOL
                                                && sidebar_entry.PlacementListLength < MAX_OCCUPY_CELLS) {
                                             if (*occupy_list >= ghost_shift) {
+                                                // TF: the launcher decodes offsets on a 128-wide grid.
                                                 sidebar_entry.PlacementList[sidebar_entry.PlacementListLength] =
-                                                    (short)(*occupy_list - ghost_shift);
+                                                    TF_Megamap_Launcher_Offset(*occupy_list - ghost_shift);
                                                 sidebar_entry.PlacementListLength++;
                                             }
                                             occupy_list++;
@@ -8464,8 +8473,9 @@ bool DLLExportClass::Get_Sidebar_State(uint64 player_id, unsigned char* buffer_i
                                             while (*occupy_list != REFRESH_EOL
                                                    && sidebar_entry.PlacementListLength < MAX_OCCUPY_CELLS) {
                                                 if (*occupy_list >= ghost_shift) {
+                                                    // TF: the launcher decodes offsets on a 128-wide grid.
                                                     sidebar_entry.PlacementList[sidebar_entry.PlacementListLength] =
-                                                        (short)(*occupy_list - ghost_shift);
+                                                        TF_Megamap_Launcher_Offset(*occupy_list - ghost_shift);
                                                     sidebar_entry.PlacementListLength++;
                                                 }
                                                 occupy_list++;
@@ -8723,7 +8733,7 @@ void DLLExportClass::Fill_Sidebar_Entry_From_Special_Weapon(CNCSidebarEntryStruc
     super_weapon_out = &(PlayerPtr->SuperWeapon[weapon_type]);
 }
 
-static const int _map_width_shift_bits = 7;
+static const int _map_width_shift_bits = 8; // TF: log2 of MAP_CELL_W
 
 void DLLExportClass::Calculate_Placement_Distances(BuildingTypeClass* placement_type, unsigned char* placement_distance)
 {
@@ -9559,7 +9569,7 @@ bool DLLExportClass::Place(uint64 player_id, int buildable_type, int buildable_i
         return false;
     }
 
-    static const int _map_width_shift_bits = 7;
+    static const int _map_width_shift_bits = 8; // TF: log2 of MAP_CELL_W
 
     BuildingClass* building = Get_Pending_Placement_Object(player_id, buildable_type, buildable_id);
 
@@ -10213,6 +10223,9 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
         const int top = Map.MapCellY;
         const int bottom = Map.MapCellY + Map.MapCellHeight - 1;
 
+        // TF: past 128x128 cells the struct's array is too small; the patched server reads ours.
+        DllActionTypeEnum* actions = TF_Megamap_Actions(player_info, Map.MapCellWidth * Map.MapCellHeight);
+
         // Use first object with a weapon, or first object if none
         ObjectClass* action_object = nullptr;
         for (int i = 0; i < CurrentObject.Count(); ++i) {
@@ -10243,7 +10256,7 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
         }
 
         int index = 0;
-        for (int y = top; y <= bottom; ++y) {
+        for (int y = top; actions != NULL && y <= bottom; ++y) {
             for (int x = left; x <= right; ++x, ++index) {
                 // TF: a cloaked enemy the player's Sensor Array shows is a ghost the launcher won't target, so the
                 // cell carries the action against that enemy rather than the ground.
@@ -10264,17 +10277,17 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
                     Convert_Action_Type(action_object->What_Action(sensed),
                                         (CurrentObject.Count() == 1) ? action_object : NULL,
                                         sensed->As_Target(),
-                                        player_info->ActionWithSelected[index]);
+                                        actions[index]);
                     continue;
                 }
                 Convert_Action_Type(action_object->What_Action(XY_Cell(x, y)),
                                     (CurrentObject.Count() == 1) ? action_object : NULL,
                                     As_Target(XY_Cell(x, y)),
-                                    player_info->ActionWithSelected[index]);
+                                    actions[index]);
             }
         }
 
-        player_info->ActionWithSelectedCount = Map.MapCellWidth * Map.MapCellHeight;
+        player_info->ActionWithSelectedCount = (actions != NULL) ? Map.MapCellWidth * Map.MapCellHeight : 0U;
     } else {
         player_info->SelectedID = -1;
         player_info->SelectedType = UNKNOWN;
@@ -11304,7 +11317,10 @@ void DLLExportClass::Adjust_Internal_View(bool force_ignore_view_constraints)
     ** input will behave as expected.
     */
 
-    if (!force_ignore_view_constraints && Legacy_Render_Enabled()) {
+    // TF: a map bigger than the internal view would lose clicks past its edge, so it takes the unconstrained path.
+    bool map_past_view = Map.MapCellWidth * CELL_LEPTON_W > Map.TacLeptonWidth
+                         || Map.MapCellHeight * CELL_LEPTON_H > Map.TacLeptonHeight;
+    if (!force_ignore_view_constraints && Legacy_Render_Enabled() && !map_past_view) {
         /*
         ** Render view should already be tracking the player's local view
         */
