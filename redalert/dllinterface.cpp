@@ -2392,6 +2392,7 @@ static const char* TF_Color_Name(PlayerColorType color)
  **************************************************************************************************/
 extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player_id)
 {
+    TF_Megamap_Timer tf_timer(0); // TF: dev builds time each tick (tf_megamap.log)
     // DLLExportClass::Set_Event_Callback(event_callback);
 
     if (Frame <= 10) { // Don't spam forever, but useful to know that we actually started advancing
@@ -6118,6 +6119,7 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
                                                                  unsigned char* buffer_in,
                                                                  unsigned int buffer_size)
 {
+    TF_Megamap_Timer tf_timer((int)state_type); // TF: dev builds time each export (tf_megamap.log)
     bool got_state = false;
 
     switch (state_type) {
