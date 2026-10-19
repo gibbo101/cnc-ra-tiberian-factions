@@ -65,6 +65,8 @@
 #include "lcwstraw.h"
 #include "common/endianness.h"
 
+#include <vector>
+
 int TF_WaterZoneSize[4096];
 int TF_WaterZoneCount;
 
@@ -1940,7 +1942,15 @@ bool MapClass::Zone_Reset(int method)
  *=============================================================================================*/
 int MapClass::Zone_Span(CELL cell, int zone, MZoneType check)
 {
+    // TF: pending spans go on an explicit stack rather than recursing, which a 256x256 maze map could run off the
+    // thread's stack. The cells filled are the same.
+    static std::vector<CELL> pending;
+    pending.clear();
+    pending.push_back(cell);
     int filled = 0;
+    while (!pending.empty()) {
+    cell = pending.back();
+    pending.pop_back();
     int xbegin = Cell_X(cell);
     int xend = xbegin;
     int y = Cell_Y(cell);
@@ -1950,13 +1960,14 @@ int MapClass::Zone_Span(CELL cell, int zone, MZoneType check)
     **	is illegal, then no further processing is necessary.
     */
     if (y < MapCellY || y >= MapCellY + MapCellHeight || xbegin < MapCellX || xbegin >= MapCellX + MapCellWidth) {
-        return (0);
+        continue;
     }
 
     /*
     **	Find the full extent of the current span by first scanning leftward
     **	until a boundary is reached.
     */
+    bool start_blocked = false;
     for (; xbegin >= MapCellX; xbegin--) {
         CellClass* cellptr = &(*this)[XY_Cell(xbegin, y)];
         if (cellptr->Zones[check] != 0
@@ -1970,8 +1981,10 @@ int MapClass::Zone_Span(CELL cell, int zone, MZoneType check)
             **	zone marking. This eliminates redundant processing and allows this
             **	routine to be called for illegal cells without causing an error.
             */
-            if (xbegin == Cell_X(cell))
-                return (0);
+            if (xbegin == Cell_X(cell)) {
+                start_blocked = true;
+                break;
+            }
 
             /*
             **	Otherwise break out of the left scan since a boundary was discovered.
@@ -1979,6 +1992,10 @@ int MapClass::Zone_Span(CELL cell, int zone, MZoneType check)
             xbegin++;
             break;
         }
+    }
+    // TF: the short circuit above moves on to the next pending cell.
+    if (start_blocked) {
+        continue;
     }
     xbegin = max(xbegin, MapCellX);
 
@@ -2015,8 +2032,9 @@ int MapClass::Zone_Span(CELL cell, int zone, MZoneType check)
     **	adjacent.
     */
     for (int x = xbegin - 1; x <= xend; x++) {
-        filled += Zone_Span(XY_Cell(x, y - 1), zone, check);
-        filled += Zone_Span(XY_Cell(x, y + 1), zone, check);
+        pending.push_back(XY_Cell(x, y - 1));
+        pending.push_back(XY_Cell(x, y + 1));
+    }
     }
     return (filled);
 }
