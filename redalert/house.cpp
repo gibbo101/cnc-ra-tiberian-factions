@@ -131,6 +131,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include "vortex.h"
 #include "rules.h"
 #include "utracker.h"
@@ -9160,7 +9161,8 @@ static CELL TF_Ferry_Shore_Cell(int wzone, int landzone, COORDINATE nearto, CELL
 
     CELL best = 0;
     int bestd = INT_MAX;
-    for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         if (!Map.In_Radar(cell) || Map[cell].Zones[MZONE_WATER] != wzone) {
             continue;
         }
@@ -12852,7 +12854,8 @@ CELL HouseClass::Find_Cell_In_Zone(TechnoClass const* techno, ZoneType zone) con
     **	Find a legal placement position as close as possible to the picked location while still
     **	remaining within the zone.
     */
-    for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         //		if (Map.In_Radar(cell)) {
         if (!Map.In_Radar(cell)) {
 #if TF_DEV_BUILD
@@ -12940,7 +12943,8 @@ CELL HouseClass::TF_Find_Naval_Cell(BuildingClass const* building) const
     CELL bestcell = 0;
     int bestval = -1;
     bool bestontarget = false;
-    for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         if (!Map.In_Radar(cell)) {
 #if TF_DEV_BUILD
             TF_PlaceScan.Radar++;
@@ -13004,7 +13008,8 @@ CELL HouseClass::TF_Naval_Patrol_Cell(int wzone) const
     }
     int count = 0;
     CELL cell;
-    for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         if (Map.In_Radar(cell) && Map[cell].Zones[MZONE_WATER] == wzone) {
             count++;
         }
@@ -13013,7 +13018,8 @@ CELL HouseClass::TF_Naval_Patrol_Cell(int wzone) const
         return (0);
     }
     int want = Random_Pick(0, count - 1);
-    for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         if (Map.In_Radar(cell) && Map[cell].Zones[MZONE_WATER] == wzone) {
             if (want-- == 0) {
                 return (cell);
