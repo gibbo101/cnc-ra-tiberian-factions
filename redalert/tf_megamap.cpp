@@ -25,7 +25,7 @@ void Log(const char* fmt, ...)
 {
     static int lines = 0;
     const char* home = getenv("USERPROFILE");
-    if (home == NULL || lines >= 200) {
+    if (home == NULL || lines >= 2000) {
         return;
     }
     char path[512];
@@ -151,3 +151,84 @@ DllActionTypeEnum* TF_Megamap_Actions(CNCPlayerInfoStruct* player_info, int coun
     }
     return (count <= MAX_EXPORT_CELLS) ? player_info->ActionWithSelected : NULL;
 }
+
+#if TF_DEV_BUILD
+namespace {
+
+const int TIMER_SLOTS = 9;
+const char* const TIMER_NAMES[TIMER_SLOTS] =
+    {"tick", "static", "dynamic", "layers", "sidebar", "placement", "shroud", "occupier", "player"};
+long long TimerTotal[TIMER_SLOTS];
+long long TimerWorst[TIMER_SLOTS];
+int TimerCount[TIMER_SLOTS];
+long long TimerReported;
+
+long long Now(void)
+{
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    return now.QuadPart;
+}
+
+void Report_Timers(long long now)
+{
+    LARGE_INTEGER frequency;
+    QueryPerformanceFrequency(&frequency);
+    if (TimerReported == 0) {
+        TimerReported = now;
+        return;
+    }
+    if (now - TimerReported < frequency.QuadPart * 10) {
+        return;
+    }
+    TimerReported = now;
+    char line[1024];
+    int len = snprintf(line, sizeof(line), "frame %d map %d,%d %dx%d |", (int)Frame, Map.MapCellX, Map.MapCellY,
+                       Map.MapCellWidth, Map.MapCellHeight);
+    double ms = 1000.0 / (double)frequency.QuadPart;
+    for (int slot = 0; slot < TIMER_SLOTS && len < (int)sizeof(line); slot++) {
+        if (TimerCount[slot] > 0) {
+            len += snprintf(line + len, sizeof(line) - len, " %s %d x %.2f/%.2f ms |", TIMER_NAMES[slot], TimerCount[slot],
+                            TimerTotal[slot] * ms / TimerCount[slot], TimerWorst[slot] * ms);
+        }
+        TimerTotal[slot] = TimerWorst[slot] = 0;
+        TimerCount[slot] = 0;
+    }
+    Log("%s", line);
+}
+
+} // namespace
+
+TF_Megamap_Timer::TF_Megamap_Timer(int slot)
+    : Slot(slot)
+    , Start(Now())
+{
+}
+
+TF_Megamap_Timer::~TF_Megamap_Timer()
+{
+    if (Slot < 0 || Slot >= TIMER_SLOTS) {
+        return;
+    }
+    long long now = Now();
+    long long spent = now - Start;
+    TimerTotal[Slot] += spent;
+    TimerCount[Slot]++;
+    if (spent > TimerWorst[Slot]) {
+        TimerWorst[Slot] = spent;
+    }
+    if (Slot == 0) {
+        Report_Timers(now);
+    }
+}
+#else
+TF_Megamap_Timer::TF_Megamap_Timer(int slot)
+    : Slot(slot)
+    , Start(0)
+{
+}
+
+TF_Megamap_Timer::~TF_Megamap_Timer()
+{
+}
+#endif

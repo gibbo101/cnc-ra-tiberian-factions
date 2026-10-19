@@ -22,4 +22,17 @@ DllActionTypeEnum* TF_Megamap_Actions(CNCPlayerInfoStruct* player_info, int coun
 // A cell offset on the engine's grid, re-encoded on the 128-wide grid the launcher decodes offset lists with.
 short TF_Megamap_Launcher_Offset(int offset);
 
+// Times its scope into a slot: 0 is a game tick, 1-8 a GameStateRequestEnum export. Dev builds log each slot's
+// average and worst time every 10 seconds to tf_megamap.log; the Workshop build times nothing.
+class TF_Megamap_Timer
+{
+public:
+    explicit TF_Megamap_Timer(int slot);
+    ~TF_Megamap_Timer();
+
+private:
+    int Slot;
+    long long Start;
+};
+
 #endif
