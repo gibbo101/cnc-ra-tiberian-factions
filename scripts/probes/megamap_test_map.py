@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes a 200x200 custom skirmish map on the 256-wide grid (NewINIFormat 4): clear ground, an ore field and a
-few trees at each of eight starts, so play past cell 128 can be checked (docs/megamaps-feasibility.md).
+few trees at each of eight starts, so play past cell 128 can be checked (docs/megamaps.md).
 
 Usage: megamap_test_map.py <out_dir>   # writes TFMEGA.mpr, .json and .tga for Local_Custom_Maps/Red_Alert
 """

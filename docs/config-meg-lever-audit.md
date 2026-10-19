@@ -160,8 +160,8 @@ player-facing surface nobody has used.
 - **`CNCTDSupportMegamaps` = false** looks like it unlocks big maps; it does not. TD-scoped, and
   it enables TD's 128×128 megamaps — the cap RA already runs at. It explains why TD's 64×64 build
   carries the same `MAX_EXPORT_CELLS (128*128)`. That negative stands, but the 128x128 export
-  arrays are not the launcher's wall: InstanceServerG copies them, and the `megamaps-spike` branch
-  patches that copy to reach 253x253 (the field manual's
+  arrays are not the launcher's wall: InstanceServerG copies them, and a server patch widens that
+  copy to reach 253x253 (`megamaps.md`; the field manual's
   [Bigger maps](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/maps-and-lobby/bigger-maps.md#why-128-looked-like-a-wall),
   Why 128 looked like a wall).
 - **`CNCTDMaxPlayers` = 6** — "more than 6 players in skirmish/LAN for TD if a modded DLL supports

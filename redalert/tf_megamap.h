@@ -4,7 +4,7 @@
 #include "dllinterface.h"
 
 // Maps past the launcher ABI's 128x128 export arrays: InstanceServerG is patched to read the static map and the
-// per-cell action list from arrays sized for the 256x256 grid (docs/megamaps-feasibility.md).
+// per-cell action list from arrays sized for the 256x256 grid (docs/megamaps.md).
 
 // At DLL load inside InstanceServerG: points the server's static-map and action-list copies at our arrays.
 void TF_Megamap_Patch_Server(void);
