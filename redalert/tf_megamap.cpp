@@ -221,7 +221,54 @@ TF_Megamap_Timer::~TF_Megamap_Timer()
         Report_Timers(now);
     }
 }
+void TF_Megamap_Stress_Tick(void)
+{
+    static int stress = -1;
+    if (stress < 0) {
+        const char* home = getenv("USERPROFILE");
+        char path[512];
+        snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_megamap_stress.flag", home ? home : ".");
+        FILE* f = fopen(path, "r");
+        stress = (f != NULL) ? 1 : 0;
+        if (f != NULL) {
+            fclose(f);
+            Log("stress: the human player is kept under an Iron Curtain, and every AI treats it as an ally");
+        }
+    }
+    if (stress == 0 || PlayerPtr == NULL || (Frame % 60) != 0) {
+        return;
+    }
+    for (int i = 0; i < Houses.Count(); i++) {
+        HouseClass* house = Houses.Ptr(i);
+        if (house != PlayerPtr && !house->IsHuman) {
+            house->Allies |= (1L << PlayerPtr->Class->House);
+            if (house->Enemy == PlayerPtr->Class->House) {
+                house->Enemy = HOUSE_NONE;
+            }
+        }
+    }
+    int cover = TICKS_PER_MINUTE * 2;
+    for (int i = 0; i < Units.Count(); i++) {
+        if (Units.Ptr(i)->House == PlayerPtr) {
+            Units.Ptr(i)->IronCurtainCountDown = cover;
+        }
+    }
+    for (int i = 0; i < Buildings.Count(); i++) {
+        if (Buildings.Ptr(i)->House == PlayerPtr) {
+            Buildings.Ptr(i)->IronCurtainCountDown = cover;
+        }
+    }
+    for (int i = 0; i < Infantry.Count(); i++) {
+        if (Infantry.Ptr(i)->House == PlayerPtr) {
+            Infantry.Ptr(i)->IronCurtainCountDown = cover;
+        }
+    }
+}
 #else
+void TF_Megamap_Stress_Tick(void)
+{
+}
+
 TF_Megamap_Timer::TF_Megamap_Timer(int slot)
     : Slot(slot)
     , Start(0)
