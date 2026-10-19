@@ -459,11 +459,13 @@ typedef enum DiffType : unsigned char
 **	All larger elements are build upon these.
 */
 
-#define HIGH_COORD_MASK 0x80008000L
+// TF: a 256-cell grid uses every lepton bit, so no coordinate bit marks "off the world".
+#define HIGH_COORD_MASK 0x00000000L
 
 // Size of the map in cells.
-#define MAP_CELL_W     128
-#define MAP_CELL_H     128
+// TF: 256x256, the most a lepton's cell byte and the launcher's byte-wide cell numbers can address.
+#define MAP_CELL_W     256
+#define MAP_CELL_H     256
 #define MAP_CELL_TOTAL (MAP_CELL_W * MAP_CELL_H)
 
 #define REFRESH_EOL     32767 // This number ends a refresh/occupy offset list.
@@ -508,7 +510,8 @@ typedef union
     } Sub;
 } COORD_COMPOSITE;
 
-typedef signed short CELL;
+// TF: 32 bits, since 256x256 cells overflow a signed short; long rather than int keeps the CELL and TARGET overloads apart.
+typedef long CELL;
 typedef union
 {
     CELL Cell;
@@ -519,12 +522,12 @@ typedef union
         **	Unused upper bits will cause problems on a big-endian machine unless they
         **	are deliberately accounted for.
         */
-        unsigned short sluff : 2;
-        unsigned short Y : 7;
-        unsigned short X : 7;
+        unsigned int sluff : 16;
+        unsigned int Y : 8;
+        unsigned int X : 8;
 #else
-        unsigned short X : 7;
-        unsigned short Y : 7;
+        unsigned int X : 8;
+        unsigned int Y : 8;
 #endif
     } Sub;
 } CELL_COMPOSITE;

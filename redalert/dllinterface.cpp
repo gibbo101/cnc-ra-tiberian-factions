@@ -99,7 +99,6 @@ extern void Init_SpeechTD(void);
 #include "tf_launcher.h"
 #include "tf_encyclopedia.h"
 #include "tf_settings.h"
-#include "tf_megamap.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). NULL slots fall back to SpeechTD[].
 extern char const* SpeechTS[VOX_COUNT];
 extern void Init_SpeechTS(void);
@@ -4654,8 +4653,6 @@ void TF_Patch_Launcher_At_Load(void)
         TF_Launcher_Resident_Install();
         TF_Patch_Launcher_Keys_In();
         TF_Launcher_Install();
-    } else {
-        TF_Megamap_Patch_Server();
     }
 }
 
@@ -6188,14 +6185,6 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
             map_cell_height++;
         }
 
-        // TF: the megamap probe exports a bigger map, its cells in the probe's own array.
-        bool megamap = TF_Megamap_Area(map_cell_x, map_cell_y, map_cell_width, map_cell_height);
-        CNCStaticCellStruct* static_cells = megamap ? TF_Megamap_Cells() : map_data->StaticCells;
-        TF_Megamap_Playable(map_data->OriginalMapCellX,
-                            map_data->OriginalMapCellY,
-                            map_data->OriginalMapCellWidth,
-                            map_data->OriginalMapCellHeight);
-
         map_data->MapCellX = map_cell_x;
         map_data->MapCellY = map_cell_y;
         map_data->MapCellWidth = map_cell_width;
@@ -6214,7 +6203,7 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
 
         for (int y = 0; y < map_cell_height; y++) {
             for (int x = 0; x < map_cell_width; x++) {
-                CELL cell = TF_Megamap_Is_Fake(x, y) ? TF_Megamap_Real_Cell(x, y) : XY_Cell(map_cell_x + x, map_cell_y + y);
+                CELL cell = XY_Cell(map_cell_x + x, map_cell_y + y);
                 CellClass* cellptr = &Map[cell];
 
                 cell_name[0] = 0;
@@ -6226,16 +6215,13 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
                     strncat(cell_name, icon_number, 32);
                     strncat(cell_name, ".tga", 32);
 
-                    CNCStaticCellStruct& cell_info = static_cells[cell_index++];
+                    CNCStaticCellStruct& cell_info = map_data->StaticCells[cell_index++];
                     strncpy(cell_info.TemplateTypeName, cell_name, 32);
                     cell_info.IconNumber = icon;
                 }
             }
         }
 
-        if (megamap) {
-            TF_Megamap_Log("static map: %d,%d %dx%d, %d cells", map_cell_x, map_cell_y, map_cell_width, map_cell_height, cell_index);
-        }
         got_state = true;
         break;
     }
@@ -8909,9 +8895,6 @@ bool DLLExportClass::Get_Placement_State(uint64 player_id, unsigned char* buffer
         map_cell_height++;
     }
 
-    // TF: the megamap probe's extra cells refuse a building.
-    TF_Megamap_Area(map_cell_x, map_cell_y, map_cell_width, map_cell_height);
-
     memory_needed += map_cell_width * map_cell_height * sizeof(CNCPlacementCellInfoStruct);
 
     if (memory_needed + 128 >= buffer_size) {
@@ -8923,12 +8906,6 @@ bool DLLExportClass::Get_Placement_State(uint64 player_id, unsigned char* buffer
     int index = 0;
     for (int y = 0; y < map_cell_height; y++) {
         for (int x = 0; x < map_cell_width; x++) {
-            if (TF_Megamap_Is_Fake(x, y)) {
-                CNCPlacementCellInfoStruct& fake_info = placement_info->CellInfo[index++];
-                fake_info.PassesProximityCheck = false;
-                fake_info.GenerallyClear = false;
-                continue;
-            }
 
             CELL cell = (CELL)map_cell_x + x + ((map_cell_y + y) << _map_width_shift_bits);
 
@@ -10004,23 +9981,8 @@ bool DLLExportClass::Get_Shroud_State(uint64 player_id, unsigned char* buffer_in
         map_cell_height++;
     }
 
-    // TF: the megamap probe's extra cells are mapped and visible.
-    TF_Megamap_Area(map_cell_x, map_cell_y, map_cell_width, map_cell_height);
-
     for (int y = 0; y < map_cell_height; y++) {
         for (int x = 0; x < map_cell_width; x++) {
-            if (TF_Megamap_Is_Fake(x, y)) {
-                memory_needed += sizeof(CNCShroudEntryStruct);
-                if (memory_needed >= buffer_size) {
-                    return false;
-                }
-                CNCShroudEntryStruct& fake_entry = shroud->Entries[entry_index++];
-                fake_entry.IsVisible = true;
-                fake_entry.IsMapped = true;
-                fake_entry.IsJamming = false;
-                fake_entry.ShadowIndex = -1;
-                continue;
-            }
             CELL cell = XY_Cell(map_cell_x + x, map_cell_y + y);
             COORDINATE coord = Cell_Coord(cell) & 0xFF00FF00;
 
@@ -10115,20 +10077,8 @@ bool DLLExportClass::Get_Occupier_State(uint64 player_id, unsigned char* buffer_
         map_cell_height++;
     }
 
-    // TF: the megamap probe's extra cells are empty.
-    TF_Megamap_Area(map_cell_x, map_cell_y, map_cell_width, map_cell_height);
-
     for (int y = 0; y < map_cell_height; y++) {
         for (int x = 0; x < map_cell_width; x++, occupiers->Count++) {
-            if (TF_Megamap_Is_Fake(x, y)) {
-                memory_needed += sizeof(CNCOccupierEntryHeaderStruct);
-                if (memory_needed >= buffer_size) {
-                    return false;
-                }
-                entry->Count = 0;
-                entry = entry + 1U;
-                continue;
-            }
             CELL cell = XY_Cell(map_cell_x + x, map_cell_y + y);
             CellClass* cellptr = &Map[cell];
 
@@ -10258,21 +10208,10 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
         player_info->SelectedID = object.ID;
         player_info->SelectedType = object.Type;
 
-        // TF: under the megamap probe the list covers the probe's playable area, in the probe's own array when
-        // the server reads from there, else only when it fits the struct's.
-        int area_x = Map.MapCellX, area_y = Map.MapCellY, area_width = Map.MapCellWidth, area_height = Map.MapCellHeight;
-        DllActionTypeEnum* actions = TF_Megamap_Actions();
-        if (actions == NULL) {
-            actions = player_info->ActionWithSelected;
-        }
-        if (TF_Megamap_Playable(area_x, area_y, area_width, area_height) && actions == player_info->ActionWithSelected
-            && area_width * area_height > MAX_EXPORT_CELLS) {
-            area_x = Map.MapCellX, area_y = Map.MapCellY, area_width = Map.MapCellWidth, area_height = Map.MapCellHeight;
-        }
-        const int left = area_x;
-        const int right = area_x + area_width - 1;
-        const int top = area_y;
-        const int bottom = area_y + area_height - 1;
+        const int left = Map.MapCellX;
+        const int right = Map.MapCellX + Map.MapCellWidth - 1;
+        const int top = Map.MapCellY;
+        const int bottom = Map.MapCellY + Map.MapCellHeight - 1;
 
         // Use first object with a weapon, or first object if none
         ObjectClass* action_object = nullptr;
@@ -10306,11 +10245,6 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
         int index = 0;
         for (int y = top; y <= bottom; ++y) {
             for (int x = left; x <= right; ++x, ++index) {
-                // TF: the megamap probe's extra cells take no action.
-                if (x >= MAP_CELL_W || y >= MAP_CELL_H || !Map.In_Radar(XY_Cell(x, y))) {
-                    Convert_Action_Type(ACTION_NONE, NULL, TARGET_NONE, actions[index]);
-                    continue;
-                }
                 // TF: a cloaked enemy the player's Sensor Array shows is a ghost the launcher won't target, so the
                 // cell carries the action against that enemy rather than the ground.
                 ObjectClass* sensed = NULL;
@@ -10330,17 +10264,17 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
                     Convert_Action_Type(action_object->What_Action(sensed),
                                         (CurrentObject.Count() == 1) ? action_object : NULL,
                                         sensed->As_Target(),
-                                        actions[index]);
+                                        player_info->ActionWithSelected[index]);
                     continue;
                 }
                 Convert_Action_Type(action_object->What_Action(XY_Cell(x, y)),
                                     (CurrentObject.Count() == 1) ? action_object : NULL,
                                     As_Target(XY_Cell(x, y)),
-                                    actions[index]);
+                                    player_info->ActionWithSelected[index]);
             }
         }
 
-        player_info->ActionWithSelectedCount = area_width * area_height;
+        player_info->ActionWithSelectedCount = Map.MapCellWidth * Map.MapCellHeight;
     } else {
         player_info->SelectedID = -1;
         player_info->SelectedType = UNKNOWN;
