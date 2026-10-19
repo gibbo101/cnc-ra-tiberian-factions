@@ -238,10 +238,26 @@ void TF_Megamap_Stress_Tick(void)
     if (stress == 0 || PlayerPtr == NULL || (Frame % 60) != 0) {
         return;
     }
+    static unsigned defeated_logged = 0;
     for (int i = 0; i < Houses.Count(); i++) {
         HouseClass* house = Houses.Ptr(i);
         if (house != PlayerPtr && !house->IsHuman && !house->Is_Ally(PlayerPtr)) {
             house->Make_Ally(PlayerPtr->Class->House);
+        }
+        if (house->IsDefeated && i < 32 && !(defeated_logged & (1u << i))) {
+            defeated_logged |= 1u << i;
+            Log("stress: frame %d house %s defeated (%s, units %u, infantry %u, buildings %u)", (int)Frame,
+                house->IniName, house->IsHuman ? "human" : "AI", house->CurUnits, house->CurInfantry,
+                house->CurBuildings);
+        }
+    }
+    if (PlayerPtr->CurBuildings == 0) {
+        for (int i = 0; i < Units.Count(); i++) {
+            UnitClass* unit = Units.Ptr(i);
+            if (unit->House == PlayerPtr && unit->Class->IsToHarvest == false && unit->Try_To_Deploy()) {
+                Log("stress: frame %d deployed the human's %s", (int)Frame, unit->Class->IniName);
+                break;
+            }
         }
     }
     int cover = TICKS_PER_MINUTE * 2;
