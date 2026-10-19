@@ -10258,9 +10258,15 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
         player_info->SelectedID = object.ID;
         player_info->SelectedType = object.Type;
 
-        // TF: under the megamap probe the list covers the probe's playable area when it fits.
+        // TF: under the megamap probe the list covers the probe's playable area, in the probe's own array when
+        // the server reads from there, else only when it fits the struct's.
         int area_x = Map.MapCellX, area_y = Map.MapCellY, area_width = Map.MapCellWidth, area_height = Map.MapCellHeight;
-        if (TF_Megamap_Playable(area_x, area_y, area_width, area_height) && area_width * area_height > MAX_EXPORT_CELLS) {
+        DllActionTypeEnum* actions = TF_Megamap_Actions();
+        if (actions == NULL) {
+            actions = player_info->ActionWithSelected;
+        }
+        if (TF_Megamap_Playable(area_x, area_y, area_width, area_height) && actions == player_info->ActionWithSelected
+            && area_width * area_height > MAX_EXPORT_CELLS) {
             area_x = Map.MapCellX, area_y = Map.MapCellY, area_width = Map.MapCellWidth, area_height = Map.MapCellHeight;
         }
         const int left = area_x;
@@ -10302,7 +10308,7 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
             for (int x = left; x <= right; ++x, ++index) {
                 // TF: the megamap probe's extra cells take no action.
                 if (x >= MAP_CELL_W || y >= MAP_CELL_H || !Map.In_Radar(XY_Cell(x, y))) {
-                    Convert_Action_Type(ACTION_NONE, NULL, TARGET_NONE, player_info->ActionWithSelected[index]);
+                    Convert_Action_Type(ACTION_NONE, NULL, TARGET_NONE, actions[index]);
                     continue;
                 }
                 // TF: a cloaked enemy the player's Sensor Array shows is a ghost the launcher won't target, so the
@@ -10324,13 +10330,13 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
                     Convert_Action_Type(action_object->What_Action(sensed),
                                         (CurrentObject.Count() == 1) ? action_object : NULL,
                                         sensed->As_Target(),
-                                        player_info->ActionWithSelected[index]);
+                                        actions[index]);
                     continue;
                 }
                 Convert_Action_Type(action_object->What_Action(XY_Cell(x, y)),
                                     (CurrentObject.Count() == 1) ? action_object : NULL,
                                     As_Target(XY_Cell(x, y)),
-                                    player_info->ActionWithSelected[index]);
+                                    actions[index]);
             }
         }
 

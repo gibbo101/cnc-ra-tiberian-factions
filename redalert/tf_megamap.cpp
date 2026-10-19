@@ -16,10 +16,15 @@ namespace {
 // InstanceServerG 1.153.745903: `lea edi,[ebp-0x90294]`, the StaticCells base of the static-map copy loop.
 const SIZE_T SERVER_CELLS_LEA = 0x59235A;
 const unsigned char SERVER_CELLS_STOCK[6] = {0x8D, 0xBD, 0x6C, 0xFD, 0xF6, 0xFF};
+// InstanceServerG 1.153.745903: `lea ecx,[edi+0x1ed]`, the ActionWithSelected base handed to the player-info copy.
+const SIZE_T SERVER_ACTIONS_LEA = 0x5982A4;
+const unsigned char SERVER_ACTIONS_STOCK[6] = {0x8D, 0x8F, 0xED, 0x01, 0x00, 0x00};
 const int FAKE_MAX = 250;
 
 CNCStaticCellStruct Cells[255 * 255];
+DllActionTypeEnum Actions[255 * 255];
 bool Patched = false;
+bool ActionsPatched = false;
 int RealX, RealY, RealWidth = 1, RealHeight = 1;
 int FakeX, FakeY, FakeWidth, FakeHeight;
 
@@ -90,33 +95,46 @@ void TF_Megamap_Log(const char* fmt, ...)
     fclose(f);
 }
 
-void TF_Megamap_Patch_Server(void)
+// Rewrites a 6-byte `lea reg,[...]` at the given address to `mov reg,target; nop`.
+static bool Patch_Lea(const char* name, SIZE_T address, const unsigned char (&stock)[6], unsigned char mov_opcode, void* target)
 {
-    if (Fake_Size() == 0 || !In_Process("InstanceServerG.exe")) {
-        return;
-    }
-    unsigned char* at = (unsigned char*)SERVER_CELLS_LEA;
-    unsigned char ours[6] = {0xBF, 0, 0, 0, 0, 0x90};
-    DWORD cells = (DWORD)(SIZE_T)Cells;
-    memcpy(ours + 1, &cells, 4);
+    unsigned char* at = (unsigned char*)address;
+    unsigned char ours[6] = {mov_opcode, 0, 0, 0, 0, 0x90};
+    DWORD value = (DWORD)(SIZE_T)target;
+    memcpy(ours + 1, &value, 4);
 
-    bool stock = memcmp(at, SERVER_CELLS_STOCK, sizeof(SERVER_CELLS_STOCK)) == 0;
-    bool older = at[0] == 0xBF && at[5] == 0x90;
-    if (!stock && !older) {
-        TF_Megamap_Log("server: unknown bytes at %08X, left alone", (unsigned)SERVER_CELLS_LEA);
-        return;
+    bool is_stock = memcmp(at, stock, sizeof(stock)) == 0;
+    bool is_older = at[0] == mov_opcode && at[5] == 0x90;
+    if (!is_stock && !is_older) {
+        TF_Megamap_Log("server: unknown bytes at %08X (%s), left alone", (unsigned)address, name);
+        return false;
     }
     DWORD old_protect = 0;
     if (!VirtualProtect(at, sizeof(ours), PAGE_EXECUTE_READWRITE, &old_protect)) {
-        TF_Megamap_Log("server: VirtualProtect failed");
-        return;
+        TF_Megamap_Log("server: VirtualProtect failed (%s)", name);
+        return false;
     }
     memcpy(at, ours, sizeof(ours));
     DWORD tmp = 0;
     VirtualProtect(at, sizeof(ours), old_protect, &tmp);
     FlushInstructionCache(GetCurrentProcess(), at, sizeof(ours));
-    Patched = true;
-    TF_Megamap_Log("server: patched (%s), cells at %08X, fake size %d", stock ? "stock" : "older", cells, Fake_Size());
+    TF_Megamap_Log("server: patched %s (%s) to %08X", name, is_stock ? "stock" : "older", value);
+    return true;
+}
+
+void TF_Megamap_Patch_Server(void)
+{
+    if (Fake_Size() == 0 || !In_Process("InstanceServerG.exe")) {
+        return;
+    }
+    Patched = Patch_Lea("cells", SERVER_CELLS_LEA, SERVER_CELLS_STOCK, 0xBF, Cells);
+    ActionsPatched = Patched && Patch_Lea("actions", SERVER_ACTIONS_LEA, SERVER_ACTIONS_STOCK, 0xB9, Actions);
+    TF_Megamap_Log("server: fake size %d", Fake_Size());
+}
+
+DllActionTypeEnum* TF_Megamap_Actions(void)
+{
+    return ActionsPatched ? Actions : NULL;
 }
 
 CNCStaticCellStruct* TF_Megamap_Cells(void)
@@ -191,6 +209,11 @@ CNCStaticCellStruct* TF_Megamap_Cells(void)
 bool TF_Megamap_Area(int&, int&, int&, int&)
 {
     return false;
+}
+
+DllActionTypeEnum* TF_Megamap_Actions(void)
+{
+    return NULL;
 }
 
 bool TF_Megamap_Playable(int&, int&, int&, int&)

@@ -6,11 +6,14 @@
 // Probe for maps past 128x128: exports a fake bigger map, the real map tiled over it (docs/megamaps-feasibility.md).
 // Off unless Documents/CnCRemastered/tf_megamap.flag holds the fake side length.
 
-// At DLL load inside InstanceServerG: points the server's static-map copy at TF_Megamap_Cells.
+// At DLL load inside InstanceServerG: points the server's static-map and action-list copies at the probe's arrays.
 void TF_Megamap_Patch_Server(void);
 
 // The static-map cell array the patched server reads, or NULL when the probe is off.
 CNCStaticCellStruct* TF_Megamap_Cells(void);
+
+// The per-cell action list the patched server reads (any length), or NULL when the probe is off.
+DllActionTypeEnum* TF_Megamap_Actions(void);
 
 // Grows an export's cell rectangle to the fake size; returns false (rectangle unchanged) when the probe is off.
 bool TF_Megamap_Area(int& x, int& y, int& width, int& height);
