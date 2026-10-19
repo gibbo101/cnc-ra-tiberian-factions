@@ -1065,8 +1065,9 @@ void ChronalVortexClass::Set_Redraw(void)
 
         CELL cell;
 
-        for (int y = MAX(0, yc - 1); y < yc + 4; y++) {
-            for (int x = MAX(0, xc - 1); x < xc + 4; x++) {
+        // TF: int casts, since MAX takes one type and CELL is a long.
+        for (int y = MAX(0, (int)yc - 1); y < yc + 4; y++) {
+            for (int x = MAX(0, (int)xc - 1); x < xc + 4; x++) {
                 cell = XY_Cell(x, y);
                 if (cell != -1) {
                     Map[cell].Redraw_Objects();

@@ -94,7 +94,7 @@ public:
     **	be calculated. Calculating this number requires a divide and would occur about
     **	5.72031 bijillion times per second.
     */
-    short ID;
+    CELL ID; // TF: cell numbers on a 256x256 grid pass 32767
 
     /*
     **	Does this cell need to be updated on the radar map?  If something changes in the cell
@@ -155,7 +155,7 @@ public:
     **	will only consider the CrushZone. All other terrestrial travellers will
     **	use the normal Zone.
     */
-    unsigned char Zones[MZONE_COUNT];
+    unsigned short Zones[MZONE_COUNT]; // TF: a 256x256 map holds more zones than a byte numbers
 
     /*
     ** This field controls whether an area is being jammed by a gap

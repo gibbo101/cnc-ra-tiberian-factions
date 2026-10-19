@@ -60,6 +60,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include "msgbox.h"
 #include "textbtn.h"
 #include "factory.h"
@@ -2863,7 +2864,7 @@ void Write_Scenario_INI(char* fname)
     ini.Put_Bool(BASIC, "ToInherit", Scen.IsToInherit);
     ini.Put_Bool(BASIC, "TimerInherit", Scen.IsInheritTimer);
     ini.Put_Bool(BASIC, "CivEvac", Scen.IsTanyaEvac);
-    ini.Put_Int(BASIC, "NewINIFormat", 3);
+    ini.Put_Int(BASIC, "NewINIFormat", TF_GRID_INI_FORMAT); // TF: cells are numbered on the 256-wide grid
     ini.Put_Int(BASIC, "CarryOverCap", Scen.CarryOverCap / 100);
     ini.Put_Bool(BASIC, "EndOfGame", Scen.IsEndOfGame);
     ini.Put_Bool(BASIC, "NoSpyPlane", Scen.IsNoSpyPlane);

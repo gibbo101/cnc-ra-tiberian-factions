@@ -1,6 +1,3 @@
-/*
-**	Probe for maps past 128x128 under the Remastered launcher (docs/megamaps-feasibility.md).
-*/
 #include "function.h"
 #include "tf_megamap.h"
 
@@ -8,8 +5,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-
-#if TF_DEV_BUILD
 
 namespace {
 
@@ -19,69 +14,22 @@ const unsigned char SERVER_CELLS_STOCK[6] = {0x8D, 0xBD, 0x6C, 0xFD, 0xF6, 0xFF}
 // InstanceServerG 1.153.745903: `lea ecx,[edi+0x1ed]`, the ActionWithSelected base handed to the player-info copy.
 const SIZE_T SERVER_ACTIONS_LEA = 0x5982A4;
 const unsigned char SERVER_ACTIONS_STOCK[6] = {0x8D, 0x8F, 0xED, 0x01, 0x00, 0x00};
-const int FAKE_MAX = 250;
 
-CNCStaticCellStruct Cells[255 * 255];
-DllActionTypeEnum Actions[255 * 255];
-bool Patched = false;
+CNCStaticCellStruct Cells[MAP_CELL_TOTAL];
+DllActionTypeEnum Actions[MAP_CELL_TOTAL];
+bool CellsPatched = false;
 bool ActionsPatched = false;
-int RealX, RealY, RealWidth = 1, RealHeight = 1;
-int FakeX, FakeY, FakeWidth, FakeHeight;
 
-bool Docs_Path(char* out, size_t size, const char* file)
-{
-    const char* home = getenv("USERPROFILE");
-    if (home == NULL) {
-        home = getenv("HOME");
-    }
-    if (home == NULL) {
-        return false;
-    }
-    snprintf(out, size, "%s/Documents/CnCRemastered/%s", home, file);
-    return true;
-}
-
-int Fake_Size(void)
-{
-    static int cached = -1;
-    if (cached < 0) {
-        cached = 0;
-        char path[512];
-        if (Docs_Path(path, sizeof(path), "tf_megamap.flag")) {
-            FILE* f = fopen(path, "r");
-            if (f != NULL) {
-                int size = 0;
-                if (fscanf(f, "%d", &size) == 1 && size > 0) {
-                    cached = (size < FAKE_MAX) ? size : FAKE_MAX;
-                }
-                fclose(f);
-            }
-        }
-    }
-    return cached;
-}
-
-bool In_Process(const char* exe_name)
-{
-    char exe[MAX_PATH] = "";
-    GetModuleFileNameA(NULL, exe, sizeof(exe));
-    const char* name = strrchr(exe, '\\');
-    name = (name != NULL) ? name + 1 : exe;
-    return _stricmp(name, exe_name) == 0;
-}
-
-} // namespace
-
-void TF_Megamap_Log(const char* fmt, ...)
+#if TF_DEV_BUILD
+void Log(const char* fmt, ...)
 {
     static int lines = 0;
-    if (lines >= 400) {
+    const char* home = getenv("USERPROFILE");
+    if (home == NULL || lines >= 200) {
         return;
     }
     char path[512];
-    if (!Docs_Path(path, sizeof(path), "tf_megamap.log")) {
-        return;
-    }
+    snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_megamap.log", home);
     FILE* f = fopen(path, "a");
     if (f == NULL) {
         return;
@@ -94,141 +42,112 @@ void TF_Megamap_Log(const char* fmt, ...)
     fputc('\n', f);
     fclose(f);
 }
+#else
+void Log(const char*, ...)
+{
+}
+#endif
 
-// Rewrites a 6-byte `lea reg,[...]` at the given address to `mov reg,target; nop`.
-static bool Patch_Lea(const char* name, SIZE_T address, const unsigned char (&stock)[6], unsigned char mov_opcode, void* target)
+bool In_Process(const char* exe_name)
+{
+    char exe[MAX_PATH] = "";
+    GetModuleFileNameA(NULL, exe, sizeof(exe));
+    const char* name = strrchr(exe, '\\');
+    name = (name != NULL) ? name + 1 : exe;
+    return _stricmp(name, exe_name) == 0;
+}
+
+// Writes 6 bytes of code at address.
+bool Write_Code(SIZE_T address, const unsigned char (&bytes)[6])
+{
+    unsigned char* at = (unsigned char*)address;
+    DWORD old_protect = 0;
+    if (!VirtualProtect(at, sizeof(bytes), PAGE_EXECUTE_READWRITE, &old_protect)) {
+        return false;
+    }
+    memcpy(at, bytes, sizeof(bytes));
+    DWORD tmp = 0;
+    VirtualProtect(at, sizeof(bytes), old_protect, &tmp);
+    FlushInstructionCache(GetCurrentProcess(), at, sizeof(bytes));
+    return true;
+}
+
+// Rewrites a 6-byte `lea reg,[...]` at the given address to `mov reg,target; nop`, if the bytes are stock or an
+// earlier load's patch.
+bool Patch_Lea(const char* name, SIZE_T address, const unsigned char (&stock)[6], unsigned char mov_opcode, void* target)
 {
     unsigned char* at = (unsigned char*)address;
     unsigned char ours[6] = {mov_opcode, 0, 0, 0, 0, 0x90};
     DWORD value = (DWORD)(SIZE_T)target;
     memcpy(ours + 1, &value, 4);
 
-    bool is_stock = memcmp(at, stock, sizeof(stock)) == 0;
-    bool is_older = at[0] == mov_opcode && at[5] == 0x90;
-    if (!is_stock && !is_older) {
-        TF_Megamap_Log("server: unknown bytes at %08X (%s), left alone", (unsigned)address, name);
+    if (IsBadReadPtr(at, sizeof(ours))) {
+        Log("server: %s site unreadable", name);
         return false;
     }
-    DWORD old_protect = 0;
-    if (!VirtualProtect(at, sizeof(ours), PAGE_EXECUTE_READWRITE, &old_protect)) {
-        TF_Megamap_Log("server: VirtualProtect failed (%s)", name);
+    if (memcmp(at, ours, sizeof(ours)) == 0) {
+        return true;
+    }
+    bool earlier_load = at[0] == mov_opcode && at[5] == 0x90;
+    if (memcmp(at, stock, sizeof(stock)) != 0 && !earlier_load) {
+        Log("server: unknown bytes at %08X (%s), left alone", (unsigned)address, name);
         return false;
     }
-    memcpy(at, ours, sizeof(ours));
-    DWORD tmp = 0;
-    VirtualProtect(at, sizeof(ours), old_protect, &tmp);
-    FlushInstructionCache(GetCurrentProcess(), at, sizeof(ours));
-    TF_Megamap_Log("server: patched %s (%s) to %08X", name, is_stock ? "stock" : "older", value);
+    if (!Write_Code(address, ours)) {
+        Log("server: VirtualProtect failed (%s)", name);
+        return false;
+    }
+    Log("server: patched %s to %08X", name, value);
     return true;
 }
 
+} // namespace
+
 void TF_Megamap_Patch_Server(void)
 {
-    if (Fake_Size() == 0 || !In_Process("InstanceServerG.exe")) {
+    if (!In_Process("InstanceServerG.exe")) {
         return;
     }
-    Patched = Patch_Lea("cells", SERVER_CELLS_LEA, SERVER_CELLS_STOCK, 0xBF, Cells);
-    ActionsPatched = Patched && Patch_Lea("actions", SERVER_ACTIONS_LEA, SERVER_ACTIONS_STOCK, 0xB9, Actions);
-    TF_Megamap_Log("server: fake size %d", Fake_Size());
+    CellsPatched = Patch_Lea("cells", SERVER_CELLS_LEA, SERVER_CELLS_STOCK, 0xBF, Cells);
+    ActionsPatched = Patch_Lea("actions", SERVER_ACTIONS_LEA, SERVER_ACTIONS_STOCK, 0xB9, Actions);
 }
 
-DllActionTypeEnum* TF_Megamap_Actions(void)
+void TF_Megamap_Unpatch_Server(void)
 {
-    return ActionsPatched ? Actions : NULL;
-}
-
-CNCStaticCellStruct* TF_Megamap_Cells(void)
-{
-    return Patched ? Cells : NULL;
-}
-
-bool TF_Megamap_Area(int& x, int& y, int& width, int& height)
-{
-    if (!Patched) {
-        return false;
+    if (CellsPatched) {
+        Write_Code(SERVER_CELLS_LEA, SERVER_CELLS_STOCK);
+        CellsPatched = false;
     }
-    RealX = x;
-    RealY = y;
-    RealWidth = (width > 0) ? width : 1;
-    RealHeight = (height > 0) ? height : 1;
-    int size = Fake_Size();
-    int max_width = 255 - x;
-    int max_height = 255 - y;
-    width = (size < max_width) ? size : max_width;
-    height = (size < max_height) ? size : max_height;
-    if (width < RealWidth) {
-        width = RealWidth;
+    if (ActionsPatched) {
+        Write_Code(SERVER_ACTIONS_LEA, SERVER_ACTIONS_STOCK);
+        ActionsPatched = false;
     }
-    if (height < RealHeight) {
-        height = RealHeight;
+}
+
+CNCStaticCellStruct* TF_Megamap_Static_Cells(CNCMapDataStruct* map_data, int width, int& height)
+{
+    if (CellsPatched) {
+        return Cells;
     }
-    FakeX = x;
-    FakeY = y;
-    FakeWidth = width;
-    FakeHeight = height;
-    return true;
-}
-
-bool TF_Megamap_Playable(int& x, int& y, int& width, int& height)
-{
-    if (!Patched || FakeWidth == 0) {
-        return false;
+    if (width > 0 && width * height > MAX_EXPORT_CELLS) {
+        Log("static map: %dx%d does not fit an unpatched server, cut to %dx%d", width, height, width, MAX_EXPORT_CELLS / width);
+        height = MAX_EXPORT_CELLS / width;
     }
-    x = FakeX + 1;
-    y = FakeY + 1;
-    width = FakeWidth - 2;
-    height = FakeHeight - 2;
-    return true;
+    return map_data->StaticCells;
 }
 
-bool TF_Megamap_Is_Fake(int x, int y)
+short TF_Megamap_Launcher_Offset(int offset)
 {
-    return Patched && (x >= RealWidth || y >= RealHeight);
+    int dy = (offset + MAP_CELL_W / 2) >= 0 ? (offset + MAP_CELL_W / 2) / MAP_CELL_W
+                                             : -((MAP_CELL_W / 2 - 1 - offset) / MAP_CELL_W);
+    int dx = offset - dy * MAP_CELL_W;
+    return (short)(dy * 128 + dx);
 }
 
-CELL TF_Megamap_Real_Cell(int x, int y)
+DllActionTypeEnum* TF_Megamap_Actions(CNCPlayerInfoStruct* player_info, int count)
 {
-    return XY_Cell(RealX + (x % RealWidth), RealY + (y % RealHeight));
+    if (ActionsPatched) {
+        return Actions;
+    }
+    return (count <= MAX_EXPORT_CELLS) ? player_info->ActionWithSelected : NULL;
 }
-
-#else
-
-void TF_Megamap_Log(const char*, ...)
-{
-}
-
-void TF_Megamap_Patch_Server(void)
-{
-}
-
-CNCStaticCellStruct* TF_Megamap_Cells(void)
-{
-    return NULL;
-}
-
-bool TF_Megamap_Area(int&, int&, int&, int&)
-{
-    return false;
-}
-
-DllActionTypeEnum* TF_Megamap_Actions(void)
-{
-    return NULL;
-}
-
-bool TF_Megamap_Playable(int&, int&, int&, int&)
-{
-    return false;
-}
-
-bool TF_Megamap_Is_Fake(int, int)
-{
-    return false;
-}
-
-CELL TF_Megamap_Real_Cell(int x, int y)
-{
-    return XY_Cell(x, y);
-}
-
-#endif

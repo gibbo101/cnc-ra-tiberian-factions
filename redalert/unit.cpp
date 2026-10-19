@@ -99,6 +99,7 @@
 
 #include "function.h"
 #include "tf_settings.h"
+#include "tf_grid.h"
 
 // TF: attack-move (CFE port) -- launcher-side Shift state, per local player.
 extern bool DLL_Export_Get_Input_Key_State(KeyNumType key);
@@ -6999,7 +7000,7 @@ void UnitClass::Read_INI(CCINIClass& ini)
                         */
                         int strength = atoi(strtok(NULL, ",\r\n"));
 
-                        CELL cell = atoi(strtok(NULL, ",\r\n"));
+                        CELL cell = TF_File_Cell(atoi(strtok(NULL, ",\r\n"))); // TF: the file numbers cells on its own grid width
 
                         COORDINATE coord = Cell_Coord(cell);
 

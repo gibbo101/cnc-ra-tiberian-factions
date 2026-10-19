@@ -65,7 +65,7 @@ class CarryoverClass;
 #define GBUFF_INIT_HEIGHT 400
 #endif
 
-extern char _staging_buffer[32000];
+extern char _staging_buffer[256 * 1024]; // TF: holds a 256x256 MapPack
 void _PRO(void);
 
 /*

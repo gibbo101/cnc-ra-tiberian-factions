@@ -3,30 +3,23 @@
 
 #include "dllinterface.h"
 
-// Probe for maps past 128x128: exports a fake bigger map, the real map tiled over it (docs/megamaps-feasibility.md).
-// Off unless Documents/CnCRemastered/tf_megamap.flag holds the fake side length.
+// Maps past the launcher ABI's 128x128 export arrays: InstanceServerG is patched to read the static map and the
+// per-cell action list from arrays sized for the 256x256 grid (docs/megamaps-feasibility.md).
 
-// At DLL load inside InstanceServerG: points the server's static-map and action-list copies at the probe's arrays.
+// At DLL load inside InstanceServerG: points the server's static-map and action-list copies at our arrays.
 void TF_Megamap_Patch_Server(void);
 
-// The static-map cell array the patched server reads, or NULL when the probe is off.
-CNCStaticCellStruct* TF_Megamap_Cells(void);
+// At DLL unload: puts the server's stock code back, since the server outlives this DLL and our arrays.
+void TF_Megamap_Unpatch_Server(void);
 
-// The per-cell action list the patched server reads (any length), or NULL when the probe is off.
-DllActionTypeEnum* TF_Megamap_Actions(void);
+// Where the static map's cells go for a map of width x height cells. Shrinks height to fit the struct's own
+// array when the server could not be patched.
+CNCStaticCellStruct* TF_Megamap_Static_Cells(CNCMapDataStruct* map_data, int width, int& height);
 
-// Grows an export's cell rectangle to the fake size; returns false (rectangle unchanged) when the probe is off.
-bool TF_Megamap_Area(int& x, int& y, int& width, int& height);
+// Where the per-cell action list goes for count cells, or NULL when it fits neither array.
+DllActionTypeEnum* TF_Megamap_Actions(CNCPlayerInfoStruct* player_info, int count);
 
-// The playable rectangle inside the last grown export area (its one-cell border dropped); false when off.
-bool TF_Megamap_Playable(int& x, int& y, int& width, int& height);
-
-// True when export cell (x, y) of the grown rectangle lies past the real map.
-bool TF_Megamap_Is_Fake(int x, int y);
-
-// The real cell a fake cell copies its terrain from.
-CELL TF_Megamap_Real_Cell(int x, int y);
-
-void TF_Megamap_Log(const char* fmt, ...);
+// A cell offset on the engine's grid, re-encoded on the 128-wide grid the launcher decodes offset lists with.
+short TF_Megamap_Launcher_Offset(int offset);
 
 #endif

@@ -41,6 +41,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include "smudge.h"
 
 HousesType SmudgeClass::ToOwn = HOUSE_NONE;
@@ -297,7 +298,7 @@ void SmudgeClass::Read_INI(CCINIClass& ini)
             char* ptr = strtok(NULL, ",");
             if (ptr != NULL) {
                 int data = 0;
-                CELL cell = atoi(ptr);
+                CELL cell = TF_File_Cell(atoi(ptr)); // TF: the file numbers cells on its own grid width
                 ptr = strtok(NULL, ",");
                 if (ptr != NULL)
                     data = atoi(ptr);

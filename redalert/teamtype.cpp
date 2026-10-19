@@ -57,6 +57,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 
 #ifdef SCENARIO_EDITOR
 #include "edit.h"
@@ -1886,6 +1887,10 @@ void TeamTypeClass::Fill_In(char* name, char* entry)
     for (int index = 0; index < MissionCount; index++) {
         MissionList[index].Mission = TeamMissionType(atoi(strtok(NULL, ",:")));
         MissionList[index].Data.Value = atoi(strtok(NULL, ",:"));
+        // TF: a move-to-cell mission's cell is numbered on the file's grid width.
+        if (MissionList[index].Mission == TMISSION_MOVECELL) {
+            MissionList[index].Data.Value = TF_File_Cell(MissionList[index].Data.Value);
+        }
     }
 
     if (NewINIFormat < 2) {

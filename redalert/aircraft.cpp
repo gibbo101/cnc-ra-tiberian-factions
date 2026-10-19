@@ -92,6 +92,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 
 // TF: attack-move (CFE port) -- launcher-side Shift state, per local player.
 extern bool DLL_Export_Get_Input_Key_State(KeyNumType key);
@@ -657,7 +658,7 @@ void AircraftClass::Read_INI(CCINIClass& ini)
 
                         token = strtok(NULL, ",");
                         if (token) {
-                            coord = Cell_Coord((CELL)atoi(token));
+                            coord = Cell_Coord(TF_File_Cell(atoi(token))); // TF: the file numbers cells on its own grid width
                         } else {
                             coord = 0xFFFFFFFF;
                         }

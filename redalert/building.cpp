@@ -106,6 +106,7 @@
 
 #include "function.h"
 #include "tf_settings.h"
+#include "tf_grid.h"
 #include "utracker.h"
 #include "event.h"
 // The TS war factory's door-mouth seats, where a finished vehicle appears.
@@ -747,12 +748,13 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             TechnoClass* contact = Contact_With_Whom();
 
             assert(contact->IsActive);
+            // TF: whole-coordinate pixels, which the signed cast in Lepton_To_Pixel breaks past cell 128.
             int xxx = x
-                      + ((int)Lepton_To_Pixel((int)Coord_X(contact->Render_Coord()))
-                         - (int)Lepton_To_Pixel((int)Coord_X(Render_Coord())));
+                      + (TF_Lepton_To_Pixel_Wide(Coord_X(contact->Render_Coord()))
+                         - TF_Lepton_To_Pixel_Wide(Coord_X(Render_Coord())));
             int yyy = y
-                      + ((int)Lepton_To_Pixel((int)Coord_Y(contact->Render_Coord()))
-                         - (int)Lepton_To_Pixel((int)Coord_Y(Render_Coord())));
+                      + (TF_Lepton_To_Pixel_Wide(Coord_Y(contact->Render_Coord()))
+                         - TF_Lepton_To_Pixel_Wide(Coord_Y(Render_Coord())));
             contact->Draw_It(xxx, yyy, window);
             contact->IsToDisplay = false;
         }
@@ -2900,7 +2902,7 @@ void BuildingClass::Drop_Debris(TARGET source)
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
 
-    CELL const* offset;
+    short const* offset; // TF: offset lists stay short while CELL widens
     CELL cell;
 
     /*
@@ -8148,7 +8150,7 @@ CELL BuildingClass::Find_Exit_Cell(TechnoClass const* techno) const
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
 
-    CELL const* ptr;
+    short const* ptr; // TF: offset lists stay short while CELL widens
     CELL origin = Coord_Cell(Coord);
 
     ptr = Class->ExitList;
@@ -8384,7 +8386,7 @@ void BuildingClass::Read_INI(CCINIClass& ini)
             /*
             **	4th token: cell #.
             */
-            cell = atoi(strtok(NULL, ","));
+            cell = TF_File_Cell(atoi(strtok(NULL, ","))); // TF: the file numbers cells on its own grid width
 
             /*
             **	5th token: facing.

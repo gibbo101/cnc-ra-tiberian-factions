@@ -39,6 +39,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include "overlay.h"
 #include "lcwpipe.h"
 #include "lcwstraw.h"
@@ -265,7 +266,9 @@ void OverlayClass::Read_INI(CCINIClass& ini)
             LCWStraw uncomp(LCWStraw::DECOMPRESS);
             uncomp.Get_From(&bpipe);
 
-            for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+            // TF: the file numbers its cells on its own grid width.
+            for (int index = 0; index < TF_File_Cell_Count(); index++) {
+                CELL cell = TF_File_Cell(index);
                 OverlayType classid;
 
                 uncomp.Get(&classid, sizeof(classid));
@@ -306,7 +309,7 @@ void OverlayClass::Read_INI(CCINIClass& ini)
         int len = ini.Entry_Count(INI_Name());
         for (int index = 0; index < len; index++) {
             char const* entry = ini.Get_Entry(INI_Name(), index);
-            CELL cell = atoi(entry);
+            CELL cell = TF_File_Cell(atoi(entry)); // TF: the file numbers cells on its own grid width
             OverlayType classid = ini.Get_OverlayType(INI_Name(), entry, OVERLAY_NONE);
 
             /*

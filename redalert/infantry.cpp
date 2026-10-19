@@ -82,6 +82,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include "tsghost_muzzle.h"
 #include <math.h>
 
@@ -3862,7 +3863,7 @@ void InfantryClass::Read_INI(CCINIClass& ini)
                         /*
                         **	4th token: cell #.
                         */
-                        CELL cell = atoi(strtok(NULL, ",\n\r"));
+                        CELL cell = TF_File_Cell(atoi(strtok(NULL, ",\n\r"))); // TF: the file numbers cells on its own grid width
                         COORDINATE coord = Cell_Coord(cell);
 
                         /*

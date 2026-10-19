@@ -34,8 +34,8 @@ struct CarryoverObjectStruct;
 #define MAP_MAX_CELL_WIDTH  64
 #define MAP_MAX_CELL_HEIGHT 64
 #else
-#define MAP_MAX_CELL_WIDTH  128
-#define MAP_MAX_CELL_HEIGHT 128
+#define MAP_MAX_CELL_WIDTH  256 // TF: the RA grid is 256 wide
+#define MAP_MAX_CELL_HEIGHT 256
 #endif
 
 /*

@@ -493,7 +493,7 @@ CELL FootClass::Find_Spread_Cell(const CELL target, const int maxRadius, Dynamic
     };
 
     const int mz = Techno_Type_Class()->MZone;
-    const unsigned char destZone = Map[target].Zones[mz];
+    const unsigned short destZone = Map[target].Zones[mz]; // TF: zones are 16-bit
 
     const auto validate_cell = [this, &is_claimed, mz, destZone](const CELL cell) {
         return Map.In_Radar(cell) && Can_Enter_Cell(cell, FACING_NONE) == MOVE_OK

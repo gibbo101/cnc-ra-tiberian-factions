@@ -60,11 +60,12 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include "lcwpipe.h"
 #include "lcwstraw.h"
 #include "common/endianness.h"
 
-int TF_WaterZoneSize[256];
+int TF_WaterZoneSize[4096];
 int TF_WaterZoneCount;
 
 #define MCW MAP_CELL_W
@@ -1258,34 +1259,33 @@ bool MapClass::Read_Binary(Straw& straw)
     LCWStraw decomp(LCWStraw::DECOMPRESS);
     decomp.Get_From(&straw);
 
-    CELL cell;
+    // TF: the file numbers its cells on its own grid width, so each one lands through TF_File_Cell.
+    int count = TF_File_Cell_Count();
+    int index;
     CellClass* cellptr;
     switch (NewINIFormat) {
     default:
-        cellptr = &Array[0];
-        for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+        for (index = 0; index < count; index++) {
+            cellptr = &Array[TF_File_Cell(index)];
             decomp.Get(&cellptr->TType, sizeof(cellptr->TType));
             cellptr->TType = (TemplateType)le16toh(cellptr->TType);
-            cellptr++;
         }
-        cellptr = &Array[0];
-        for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+        for (index = 0; index < count; index++) {
+            cellptr = &Array[TF_File_Cell(index)];
             decomp.Get(&cellptr->TIcon, sizeof(cellptr->TIcon));
             cellptr->Recalc_Attributes();
-            cellptr++;
         }
         break;
 
     case 0:
     case 1:
     case 2:
-        cellptr = &Array[0];
-        for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+        for (index = 0; index < count; index++) {
+            cellptr = &Array[TF_File_Cell(index)];
             decomp.Get(&cellptr->TType, sizeof(cellptr->TType));
             cellptr->TType = (TemplateType)le16toh(cellptr->TType);
             decomp.Get(&cellptr->TIcon, sizeof(cellptr->TIcon));
             cellptr->Recalc_Attributes();
-            cellptr++;
         }
         break;
     }
@@ -1798,6 +1798,13 @@ ObjectClass* MapClass::Close_Object(COORDINATE coord) const
     return (object);
 }
 
+// TF: the next zone number that does not wrap to 0 in a cell's 16-bit zone, since 0 means unzoned.
+static int TF_Next_Zone(int zone)
+{
+    zone++;
+    return ((zone & 0xFFFF) == 0) ? zone + 1 : zone;
+}
+
 /***********************************************************************************************
  * MapClass::Zone_Reset -- Resets all zone numbers to match the map.                           *
  *                                                                                             *
@@ -1847,7 +1854,7 @@ bool MapClass::Zone_Reset(int method)
         int zone = 1; // Starting zone number.
         for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
             if (Zone_Span(cell, zone, MZONE_NORMAL)) {
-                zone++;
+                zone = TF_Next_Zone(zone);
             }
         }
     }
@@ -1859,7 +1866,7 @@ bool MapClass::Zone_Reset(int method)
         int zone = 1; // Starting zone number.
         for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
             if (Zone_Span(cell, zone, MZONE_CRUSHER)) {
-                zone++;
+                zone = TF_Next_Zone(zone);
             }
         }
     }
@@ -1871,7 +1878,7 @@ bool MapClass::Zone_Reset(int method)
         int zone = 1; // Starting zone number.
         for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
             if (Zone_Span(cell, zone, MZONE_DESTROYER)) {
-                zone++;
+                zone = TF_Next_Zone(zone);
             }
         }
     }
@@ -1889,7 +1896,7 @@ bool MapClass::Zone_Reset(int method)
                 if (zone < ARRAY_SIZE(TF_WaterZoneSize)) {
                     TF_WaterZoneSize[zone] = span;
                 }
-                zone++;
+                zone = TF_Next_Zone(zone);
             }
         }
         TF_WaterZoneCount = min(zone - 1, (int)ARRAY_SIZE(TF_WaterZoneSize) - 1);
@@ -1900,7 +1907,7 @@ bool MapClass::Zone_Reset(int method)
         int zone = 1; // Starting zone number.
         for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
             if (Zone_Span(cell, zone, MZONE_HOVER)) {
-                zone++;
+                zone = TF_Next_Zone(zone);
             }
         }
     }

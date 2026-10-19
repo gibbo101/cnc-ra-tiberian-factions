@@ -62,6 +62,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 
 // TF: attack-move (CFE port) -- launcher-side Shift state, per local player.
 extern bool DLL_Export_Get_Input_Key_State(KeyNumType key);
@@ -502,12 +503,13 @@ void VesselClass::Draw_It(int x, int y, WindowNumberType window) const
         TechnoClass* contact = Contact_With_Whom();
         assert(contact->IsActive);
 
+        // TF: whole-coordinate pixels, which the signed cast in Lepton_To_Pixel breaks past cell 128.
         int xxx = x
-                  + ((int)Lepton_To_Pixel((int)Coord_X(contact->Render_Coord()))
-                     - (int)Lepton_To_Pixel((int)Coord_X(Render_Coord())));
+                  + (TF_Lepton_To_Pixel_Wide(Coord_X(contact->Render_Coord()))
+                     - TF_Lepton_To_Pixel_Wide(Coord_X(Render_Coord())));
         int yyy = y
-                  + ((int)Lepton_To_Pixel((int)Coord_Y(contact->Render_Coord()))
-                     - (int)Lepton_To_Pixel((int)Coord_Y(Render_Coord())));
+                  + (TF_Lepton_To_Pixel_Wide(Coord_Y(contact->Render_Coord()))
+                     - TF_Lepton_To_Pixel_Wide(Coord_Y(Render_Coord())));
         contact->Draw_It(xxx, yyy, window);
         contact->IsToDisplay = false;
     }
@@ -2174,7 +2176,7 @@ void VesselClass::Read_INI(CCINIClass& ini)
                         */
                         int strength = atoi(strtok(NULL, ",\r\n"));
 
-                        CELL cell = atoi(strtok(NULL, ",\r\n"));
+                        CELL cell = TF_File_Cell(atoi(strtok(NULL, ",\r\n"))); // TF: the file numbers cells on its own grid width
 
                         COORDINATE coord = Cell_Coord(cell);
 

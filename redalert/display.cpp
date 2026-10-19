@@ -86,6 +86,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include "vortex.h"
 #include "xpipe.h"
 #include "common/fading.h"
@@ -1034,7 +1035,7 @@ void DisplayClass::Get_Occupy_Dimensions(int& w, int& h, short const* list) cons
  *=============================================================================================*/
 void DisplayClass::Cursor_Mark(CELL pos, bool on)
 {
-    CELL const* ptr;
+    short const* ptr; // TF: offset lists stay short while CELL widens
     CellClass* cellptr;
 
     if ((unsigned)pos >= MAP_CELL_TOTAL)
@@ -1268,8 +1269,9 @@ bool DisplayClass::Scroll_Map(DirType facing, int& distance, bool really)
     /*
     **	Clip the new coordinate to the edges of the game world.
     */
-    int xx = (int)(short)Coord_X(coord) - (short)Cell_To_Lepton(MapCellX);
-    int yy = (int)(short)Coord_Y(coord) - (short)Cell_To_Lepton(MapCellY);
+    // TF: measured from the old view as a signed step, since a 256-cell grid uses the coordinate's sign bit.
+    int xx = (int)Coord_X(TacticalCoord) + (short)(Coord_X(coord) - Coord_X(TacticalCoord)) - Cell_To_Lepton(MapCellX);
+    int yy = (int)Coord_Y(TacticalCoord) + (short)(Coord_Y(coord) - Coord_Y(TacticalCoord)) - Cell_To_Lepton(MapCellY);
     bool shifted = Confine_Rect(
         &xx, &yy, TacLeptonWidth, TacLeptonHeight, Cell_To_Lepton(MapCellWidth), Cell_To_Lepton(MapCellHeight));
     if (xx < 0) {
@@ -1781,16 +1783,17 @@ bool DisplayClass::Map_Cell(CELL cell, HouseClass* house, bool check_radar_spied
 #ifdef REMASTER_BUILD
 bool DisplayClass::Coord_To_Pixel(COORDINATE coord, int& x, int& y) const
 {
-    int xtac = Pixel_To_Lepton(Lepton_To_Pixel(Coord_X(TacticalCoord)));
-    int xoff = Pixel_To_Lepton(Lepton_To_Pixel(Coord_X(coord)));
+    // TF: a 256-cell grid puts coordinates and offsets past 32767 leptons, so they convert as ints.
+    int xtac = Pixel_To_Lepton(TF_Lepton_To_Pixel_Wide(Coord_X(TacticalCoord)));
+    int xoff = Pixel_To_Lepton(TF_Lepton_To_Pixel_Wide(Coord_X(coord)));
     xoff = (xoff + EDGE_ZONE) - xtac;
 
-    int ytac = Pixel_To_Lepton(Lepton_To_Pixel(Coord_Y(TacticalCoord)));
-    int yoff = Pixel_To_Lepton(Lepton_To_Pixel(Coord_Y(coord)));
+    int ytac = Pixel_To_Lepton(TF_Lepton_To_Pixel_Wide(Coord_Y(TacticalCoord)));
+    int yoff = Pixel_To_Lepton(TF_Lepton_To_Pixel_Wide(Coord_Y(coord)));
     yoff = (yoff + EDGE_ZONE) - ytac;
 
-    x = Lepton_To_Pixel(xoff) - CELL_PIXEL_W * 2;
-    y = Lepton_To_Pixel(yoff) - CELL_PIXEL_H * 2;
+    x = TF_Lepton_To_Pixel_Wide(xoff) - CELL_PIXEL_W * 2;
+    y = TF_Lepton_To_Pixel_Wide(yoff) - CELL_PIXEL_H * 2;
 
     // Possibly ignore the view constraints if we aren't using the internal renderer. ST - 4/17/2019 9:06AM
     return (coord
@@ -4529,7 +4532,8 @@ void DisplayClass::Repair_Mode_Control(int control)
  *=============================================================================================*/
 bool DisplayClass::In_View(register CELL cell) const
 {
-    if (cell & 0xC000)
+    // TF: a range test, since the 256-cell grid uses every bit of a 16-bit cell number.
+    if ((unsigned)cell >= MAP_CELL_TOTAL)
         return (false);
 
     COORDINATE coord = Coord_Whole(Cell_Coord(cell));
@@ -4799,6 +4803,12 @@ void DisplayClass::Read_INI(CCINIClass& ini)
     int w = ini.Get_Int(name, "Width", MAP_CELL_W - 2);
     int h = ini.Get_Int(name, "Height", MAP_CELL_H - 2);
 
+    // TF: the map and its one-cell border end by cell 255, the last the launcher's byte-wide cell numbers reach.
+    x = Bound(x, 1, MAP_CELL_W - 2);
+    y = Bound(y, 1, MAP_CELL_H - 2);
+    w = Bound(w, 1, MAP_CELL_W - 1 - x);
+    h = Bound(h, 1, MAP_CELL_H - 1 - y);
+
 #ifndef FIXIT_VERSION_3 //	Map size no longer restricted.
 
 #ifdef FIXIT_CSII //	checked - ajw
@@ -4871,7 +4881,7 @@ void DisplayClass::Read_INI(CCINIClass& ini)
     for (int i = 0; i < WAYPT_COUNT; i++) {
         char buf[20];
         sprintf(buf, "%d", i);
-        Scen.Waypoint[i] = ini.Get_Int("Waypoints", buf, -1);
+        Scen.Waypoint[i] = TF_File_Cell(ini.Get_Int("Waypoints", buf, -1)); // TF: the file numbers cells on its own grid width
 
         if (Scen.Waypoint[i] != -1) {
             (*this)[Scen.Waypoint[i]].IsWaypoint = 1;
@@ -4900,7 +4910,7 @@ void DisplayClass::Read_INI(CCINIClass& ini)
         */
         char const* cellentry = ini.Get_Entry("CellTriggers", index);
         TriggerTypeClass* tp = ini.Get_TriggerType("CellTriggers", cellentry);
-        CELL cell = atoi(cellentry);
+        CELL cell = TF_File_Cell(atoi(cellentry)); // TF: the file numbers cells on its own grid width
 
         if (tp != NULL && !(*this)[cell].Trigger.Is_Valid()) {
             TriggerClass* tt = Find_Or_Make(tp);

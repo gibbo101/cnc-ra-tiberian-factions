@@ -46,6 +46,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 
 /***********************************************************************************************
  * BaseNodeClass::operator == -- equality operator                                             *
@@ -466,7 +467,7 @@ void BaseClass::Read_INI(CCINIClass& ini)
         /*
         ** Read & set the node's coordinate
         */
-        node.Cell = atoi(strtok(NULL, ","));
+        node.Cell = TF_File_Cell(atoi(strtok(NULL, ","))); // TF: the file numbers cells on its own grid width
 
         /*
         ** Add this node to the Base's list
