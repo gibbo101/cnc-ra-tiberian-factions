@@ -80,7 +80,8 @@ A scenario numbers its cells as `y * width + x`, in the MapPack and OverlayPack 
 
 ## Performance
 
-Unmeasured. These are the costs the code shows.
+Untimed. A 200x200 skirmish against the AI plays on the Deck with no slowdown felt, units selected included.
+These are the costs the code shows.
 
 - **Every map pays for the 65536-cell array**, not only big ones. Loops over `MAP_CELL_TOTAL` run four times
   longer: `Zone_Reset`, which is five flood fills each time walls or bridges change, the Tiberium growth scan
