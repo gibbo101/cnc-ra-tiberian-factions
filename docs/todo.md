@@ -237,6 +237,7 @@ Order: TS Nod, compressed sprites on Windows (`sprite-memory.md`), maps past 128
   harvester's load can't be told apart. A per-harvester Tiberium counter (one member, Save/Load,
   two reset sites) would allow cargo-coloured dock smoke: green for Tiberium, grey for Ore, maybe
   blue for gems. New HD anim names ship as loose VFX ZIPs registered in `RA_VFX.XML`.
+- **Observer mode:** a skirmish seat that only watches the AIs fight, map revealed; AI stress runs (`megamaps.md`).
 - **Chimney smoke** on power plants and refineries: `ANIM_SMOKE_M` spawned from `BuildingClass::AI` at a per-type
   stack offset, off while building, selling or unpowered, deterministic.
 
