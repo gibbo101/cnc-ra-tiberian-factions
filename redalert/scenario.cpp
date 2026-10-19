@@ -693,7 +693,8 @@ bool Read_Scenario(char* name)
 #if TF_DEV_BUILD
     if (TF_Dev_Reveal() && Session.Type != GAME_NORMAL && PlayerPtr != NULL && !PlayerPtr->IsVisionary) {
         PlayerPtr->IsVisionary = true;
-        for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+        // TF: scans only the square holding the map
+        for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
             Map.Map_Cell(cell, PlayerPtr);
         }
     }

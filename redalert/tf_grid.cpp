@@ -18,6 +18,22 @@ bool TF_Coord_Wrapped(COORDINATE from, COORDINATE to)
     return x < 0 || x > 0xFFFF || y < 0 || y > 0xFFFF;
 }
 
+int TF_Grid_Scan_Side(void)
+{
+    int side = max(Map.MapCellX + Map.MapCellWidth, Map.MapCellY + Map.MapCellHeight) + 1;
+    return Bound(side, 128, (int)MAP_CELL_W);
+}
+
+CELL TF_Grid_Scan_End(void)
+{
+    return (CELL)TF_Grid_Scan_Side() * MAP_CELL_W;
+}
+
+CELL TF_Grid_Scan_Next(CELL cell)
+{
+    return (Cell_X(cell) + 1 < TF_Grid_Scan_Side()) ? cell + 1 : XY_Cell(0, Cell_Y(cell) + 1);
+}
+
 CELL TF_File_Cell(int number)
 {
     if (number < 0) {

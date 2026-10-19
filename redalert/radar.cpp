@@ -67,6 +67,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 
 // void const * RadarClass::CoverShape;
 RadarClass::RTacticalClass RadarClass::RadarButton;
@@ -557,7 +558,8 @@ void RadarClass::Draw_It(bool forced)
                 ** Draw the entire radar map.
                 */
                 if (LogicPage->Lock()) {
-                    for (int index = 0; index < MAP_CELL_TOTAL; index++) {
+                    // TF: scans only the square holding the map
+                    for (CELL index = 0; index < TF_Grid_Scan_End(); index = TF_Grid_Scan_Next(index)) {
                         if (In_Radar(index) && Cell_On_Radar(index)) {
                             Plot_Radar_Pixel(index);
                         }

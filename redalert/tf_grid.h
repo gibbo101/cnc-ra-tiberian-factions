@@ -15,6 +15,13 @@ int TF_File_Cell_Count(void);
 // A cell number as the file being read stores it, as an engine cell; negative sentinels pass through.
 CELL TF_File_Cell(int number);
 
+// Whole-grid scans visit the square from cell 0 that holds the map and its border, at least the old 128x128,
+// so a map that fits the old grid is scanned over the same cells in the same order as before:
+//   for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell))
+int TF_Grid_Scan_Side(void);
+CELL TF_Grid_Scan_End(void);
+CELL TF_Grid_Scan_Next(CELL cell);
+
 // Lepton_To_Pixel's rounding without its signed short cast, which turns 128 cells or more negative.
 inline int TF_Lepton_To_Pixel_Wide(int lepton)
 {

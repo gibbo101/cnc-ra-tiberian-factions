@@ -4683,7 +4683,8 @@ COORDINATE DisplayClass::Center_Map(COORDINATE center)
 void DisplayClass::Encroach_Shadow(HouseClass* house)
 {
     CELL cell;
-    for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         if (!In_Radar(cell))
             continue;
 
@@ -4698,7 +4699,8 @@ void DisplayClass::Encroach_Shadow(HouseClass* house)
     **	Mark all shadow edge cells to be fully shrouded. All adjacent mapped
     **	cell should become partially shrouded.
     */
-    for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         if (!In_Radar(cell))
             continue;
 

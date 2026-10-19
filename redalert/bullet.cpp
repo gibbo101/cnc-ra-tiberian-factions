@@ -50,6 +50,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include <math.h>
 
 /***********************************************************************************************
@@ -1054,7 +1055,8 @@ void BulletClass::AI(void)
                 if (!Map.Is_Radar_Active()) {
                     Map.Radar_Activate(1);
                 }
-                for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+                // TF: scans only the square holding the map
+                for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
                     Map.Map_Cell(cell, Payback->House);
                 }
                 Map.RadarClass::Flag_To_Redraw(true);
@@ -2098,7 +2100,8 @@ void BulletClass::Bullet_Explodes(bool forced)
             if (!Map.Is_Radar_Active()) {
                 Map.Radar_Activate(1);
             }
-            for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+            // TF: scans only the square holding the map
+            for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
                 Map.Map_Cell(cell, Payback->House);
             }
             Map.RadarClass::Flag_To_Redraw(true);

@@ -1342,7 +1342,8 @@ void MapClass::Logic(void)
     **	Scan another block of the map in order to accumulate the potential
     **	Tiberium cells that can grow or spread.
     */
-    int subcount = MAP_CELL_TOTAL / (Rule.GrowthRate * TICKS_PER_MINUTE);
+    // TF: scans only the square holding the map, at the same share of it per frame.
+    int subcount = (TF_Grid_Scan_Side() * TF_Grid_Scan_Side()) / (Rule.GrowthRate * TICKS_PER_MINUTE);
 
     /*
     ** Use the Tiberium setting as a multiplier on growth rate. ST - 7/1/2020 3:05PM
@@ -1355,7 +1356,7 @@ void MapClass::Logic(void)
 
     subcount = max(subcount, 1);
     int index;
-    for (index = TiberiumScan; index < MAP_CELL_TOTAL; index++) {
+    for (index = TiberiumScan; index < TF_Grid_Scan_End(); index = TF_Grid_Scan_Next(index)) {
         CELL cell = index;
         if (In_Radar(cell)) {
             CellClass* ptr = &(*this)[cell];
@@ -1408,7 +1409,7 @@ void MapClass::Logic(void)
     **	When the entire map has been processed, proceed with tiberium (ore) growth
     **	and spread action.
     */
-    if (TiberiumScan >= MAP_CELL_TOTAL) {
+    if (TiberiumScan >= TF_Grid_Scan_End()) {
         TiberiumScan = 0;
 
         /*
@@ -1831,7 +1832,8 @@ bool MapClass::Zone_Reset(int method)
     /*
     **	Zero out all zones to a null state.
     */
-    for (int index = 0; index < MAP_CELL_TOTAL; index++) {
+    // TF: scans only the square holding the map
+    for (CELL index = 0; index < TF_Grid_Scan_End(); index = TF_Grid_Scan_Next(index)) {
         if (method & MZONEF_NORMAL) {
             Array[index].Zones[MZONE_NORMAL] = 0;
         }
@@ -1854,7 +1856,8 @@ bool MapClass::Zone_Reset(int method)
     */
     if (method & MZONEF_NORMAL) {
         int zone = 1; // Starting zone number.
-        for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+        // TF: scans only the square holding the map
+        for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
             if (Zone_Span(cell, zone, MZONE_NORMAL)) {
                 zone = TF_Next_Zone(zone);
             }
@@ -1866,7 +1869,8 @@ bool MapClass::Zone_Reset(int method)
     */
     if (method & MZONEF_CRUSHER) {
         int zone = 1; // Starting zone number.
-        for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+        // TF: scans only the square holding the map
+        for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
             if (Zone_Span(cell, zone, MZONE_CRUSHER)) {
                 zone = TF_Next_Zone(zone);
             }
@@ -1878,7 +1882,8 @@ bool MapClass::Zone_Reset(int method)
     */
     if (method & MZONEF_DESTROYER) {
         int zone = 1; // Starting zone number.
-        for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+        // TF: scans only the square holding the map
+        for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
             if (Zone_Span(cell, zone, MZONE_DESTROYER)) {
                 zone = TF_Next_Zone(zone);
             }
@@ -1892,7 +1897,8 @@ bool MapClass::Zone_Reset(int method)
     if (method & MZONEF_WATER) {
         int zone = 1; // Starting zone number.
         memset(TF_WaterZoneSize, 0, sizeof(TF_WaterZoneSize));
-        for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+        // TF: scans only the square holding the map
+        for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
             int span = Zone_Span(cell, zone, MZONE_WATER);
             if (span) {
                 if (zone < ARRAY_SIZE(TF_WaterZoneSize)) {
@@ -1907,7 +1913,8 @@ bool MapClass::Zone_Reset(int method)
     // TF: hover zones span land and water as one zone.
     if (method & MZONEF_HOVER) {
         int zone = 1; // Starting zone number.
-        for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+        // TF: scans only the square holding the map
+        for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
             if (Zone_Span(cell, zone, MZONE_HOVER)) {
                 zone = TF_Next_Zone(zone);
             }
@@ -2507,7 +2514,8 @@ void MapClass::Detach(TARGET target, bool)
         /*
         **	Loop through all cells; remove any reference to this trigger
         */
-        for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+        // TF: scans only the square holding the map
+        for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
             if ((*this)[cell].Trigger == As_Trigger(target)) {
                 (*this)[cell].Trigger = NULL;
             }
@@ -2600,7 +2608,8 @@ CELL MapClass::Pick_Random_Location(void) const
  *=============================================================================================*/
 void MapClass::Shroud_The_Map(HouseClass* house)
 {
-    for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         CellClass* cellptr = &Map[cell];
         if (cellptr->Is_Mapped(house) || cellptr->Is_Visible(house)) {
 
@@ -2649,7 +2658,8 @@ void MapClass::Shroud_The_Map(HouseClass* house)
  *=============================================================================================*/
 void MapClass::Shroud_The_Map(void)
 {
-    for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         CellClass* cellptr = &Map[cell];
         if (cellptr->IsMapped || cellptr->IsVisible) {
             cellptr->Redraw_Objects();

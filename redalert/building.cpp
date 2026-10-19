@@ -3266,7 +3266,8 @@ static CELL TF_Find_Cell_Near_Yard(BuildingClass const* product, BuildingClass c
     COORDINATE anchor = yard->Center_Coord();
     CELL best = 0;
     int bestd = INT_MAX;
-    for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         if (!Map.In_Radar(cell)) {
             continue;
         }

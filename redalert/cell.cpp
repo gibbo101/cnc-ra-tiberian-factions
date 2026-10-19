@@ -77,6 +77,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include "vortex.h"
 
 /*
@@ -2593,7 +2594,8 @@ bool CellClass::Goodie_Check(FootClass* object)
             */
             object->House->IsVisionary = true;
             if (object->House->IsHuman) {
-                for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+                // TF: scans only the square holding the map
+                for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
                     Map.Map_Cell(cell, object->House);
                 }
                 Map.Flag_To_Redraw(true);
