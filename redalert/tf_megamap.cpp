@@ -240,11 +240,8 @@ void TF_Megamap_Stress_Tick(void)
     }
     for (int i = 0; i < Houses.Count(); i++) {
         HouseClass* house = Houses.Ptr(i);
-        if (house != PlayerPtr && !house->IsHuman) {
-            house->Allies |= (1L << PlayerPtr->Class->House);
-            if (house->Enemy == PlayerPtr->Class->House) {
-                house->Enemy = HOUSE_NONE;
-            }
+        if (house != PlayerPtr && !house->IsHuman && !house->Is_Ally(PlayerPtr)) {
+            house->Make_Ally(PlayerPtr->Class->House);
         }
     }
     int cover = TICKS_PER_MINUTE * 2;
