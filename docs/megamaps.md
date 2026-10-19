@@ -2,7 +2,8 @@
 
 **Status:** Design; built on branch `megamaps-spike`, not in a release. The engine runs a 256x256 cell grid, a
 200x200 skirmish map plays under the Remastered launcher, and every older map loads onto the new grid.
-**Open:** a regression pass over official, TD-pack and campaign maps; LAN with a joiner; `Zone_Span` as a loop;
+An official RA map and a TD-pack map play unchanged on the new grid.
+**Open:** LAN with a joiner; `Zone_Span` as a loop;
 a map editor that writes format 4; the lobby preview's start markers; the cost of the per-cell exports.
 
 The largest playable map is 253x253 inside the 255-cell limit, about four times the area of the old 126x126.
