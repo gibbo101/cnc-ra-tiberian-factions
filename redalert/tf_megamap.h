@@ -15,6 +15,9 @@ CNCStaticCellStruct* TF_Megamap_Cells(void);
 // Grows an export's cell rectangle to the fake size; returns false (rectangle unchanged) when the probe is off.
 bool TF_Megamap_Area(int& x, int& y, int& width, int& height);
 
+// The playable rectangle inside the last grown export area (its one-cell border dropped); false when off.
+bool TF_Megamap_Playable(int& x, int& y, int& width, int& height);
+
 // True when export cell (x, y) of the grown rectangle lies past the real map.
 bool TF_Megamap_Is_Fake(int x, int y);
 

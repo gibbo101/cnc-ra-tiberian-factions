@@ -6191,12 +6191,10 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
         // TF: the megamap probe exports a bigger map, its cells in the probe's own array.
         bool megamap = TF_Megamap_Area(map_cell_x, map_cell_y, map_cell_width, map_cell_height);
         CNCStaticCellStruct* static_cells = megamap ? TF_Megamap_Cells() : map_data->StaticCells;
-        if (megamap) {
-            map_data->OriginalMapCellX = map_cell_x + 1;
-            map_data->OriginalMapCellY = map_cell_y + 1;
-            map_data->OriginalMapCellWidth = map_cell_width - 2;
-            map_data->OriginalMapCellHeight = map_cell_height - 2;
-        }
+        TF_Megamap_Playable(map_data->OriginalMapCellX,
+                            map_data->OriginalMapCellY,
+                            map_data->OriginalMapCellWidth,
+                            map_data->OriginalMapCellHeight);
 
         map_data->MapCellX = map_cell_x;
         map_data->MapCellY = map_cell_y;
@@ -10260,10 +10258,15 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
         player_info->SelectedID = object.ID;
         player_info->SelectedType = object.Type;
 
-        const int left = Map.MapCellX;
-        const int right = Map.MapCellX + Map.MapCellWidth - 1;
-        const int top = Map.MapCellY;
-        const int bottom = Map.MapCellY + Map.MapCellHeight - 1;
+        // TF: under the megamap probe the list covers the probe's playable area when it fits.
+        int area_x = Map.MapCellX, area_y = Map.MapCellY, area_width = Map.MapCellWidth, area_height = Map.MapCellHeight;
+        if (TF_Megamap_Playable(area_x, area_y, area_width, area_height) && area_width * area_height > MAX_EXPORT_CELLS) {
+            area_x = Map.MapCellX, area_y = Map.MapCellY, area_width = Map.MapCellWidth, area_height = Map.MapCellHeight;
+        }
+        const int left = area_x;
+        const int right = area_x + area_width - 1;
+        const int top = area_y;
+        const int bottom = area_y + area_height - 1;
 
         // Use first object with a weapon, or first object if none
         ObjectClass* action_object = nullptr;
@@ -10297,6 +10300,11 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
         int index = 0;
         for (int y = top; y <= bottom; ++y) {
             for (int x = left; x <= right; ++x, ++index) {
+                // TF: the megamap probe's extra cells take no action.
+                if (x >= MAP_CELL_W || y >= MAP_CELL_H || !Map.In_Radar(XY_Cell(x, y))) {
+                    Convert_Action_Type(ACTION_NONE, NULL, TARGET_NONE, player_info->ActionWithSelected[index]);
+                    continue;
+                }
                 // TF: a cloaked enemy the player's Sensor Array shows is a ghost the launcher won't target, so the
                 // cell carries the action against that enemy rather than the ground.
                 ObjectClass* sensed = NULL;
@@ -10326,7 +10334,7 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
             }
         }
 
-        player_info->ActionWithSelectedCount = Map.MapCellWidth * Map.MapCellHeight;
+        player_info->ActionWithSelectedCount = area_width * area_height;
     } else {
         player_info->SelectedID = -1;
         player_info->SelectedType = UNKNOWN;

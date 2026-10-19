@@ -21,6 +21,7 @@ const int FAKE_MAX = 250;
 CNCStaticCellStruct Cells[255 * 255];
 bool Patched = false;
 int RealX, RealY, RealWidth = 1, RealHeight = 1;
+int FakeX, FakeY, FakeWidth, FakeHeight;
 
 bool Docs_Path(char* out, size_t size, const char* file)
 {
@@ -143,6 +144,22 @@ bool TF_Megamap_Area(int& x, int& y, int& width, int& height)
     if (height < RealHeight) {
         height = RealHeight;
     }
+    FakeX = x;
+    FakeY = y;
+    FakeWidth = width;
+    FakeHeight = height;
+    return true;
+}
+
+bool TF_Megamap_Playable(int& x, int& y, int& width, int& height)
+{
+    if (!Patched || FakeWidth == 0) {
+        return false;
+    }
+    x = FakeX + 1;
+    y = FakeY + 1;
+    width = FakeWidth - 2;
+    height = FakeHeight - 2;
     return true;
 }
 
@@ -172,6 +189,11 @@ CNCStaticCellStruct* TF_Megamap_Cells(void)
 }
 
 bool TF_Megamap_Area(int&, int&, int&, int&)
+{
+    return false;
+}
+
+bool TF_Megamap_Playable(int&, int&, int&, int&)
 {
     return false;
 }
