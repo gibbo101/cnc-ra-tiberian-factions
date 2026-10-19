@@ -99,6 +99,7 @@ extern void Init_SpeechTD(void);
 #include "tf_launcher.h"
 #include "tf_encyclopedia.h"
 #include "tf_settings.h"
+#include "tf_megamap.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). NULL slots fall back to SpeechTD[].
 extern char const* SpeechTS[VOX_COUNT];
 extern void Init_SpeechTS(void);
@@ -4653,6 +4654,8 @@ void TF_Patch_Launcher_At_Load(void)
         TF_Launcher_Resident_Install();
         TF_Patch_Launcher_Keys_In();
         TF_Launcher_Install();
+    } else {
+        TF_Megamap_Patch_Server();
     }
 }
 
@@ -6185,6 +6188,10 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
             map_cell_height++;
         }
 
+        // TF: the megamap probe exports a bigger map, its cells in the probe's own array.
+        bool megamap = TF_Megamap_Area(map_cell_x, map_cell_y, map_cell_width, map_cell_height);
+        CNCStaticCellStruct* static_cells = megamap ? TF_Megamap_Cells() : map_data->StaticCells;
+
         map_data->MapCellX = map_cell_x;
         map_data->MapCellY = map_cell_y;
         map_data->MapCellWidth = map_cell_width;
@@ -6203,7 +6210,7 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
 
         for (int y = 0; y < map_cell_height; y++) {
             for (int x = 0; x < map_cell_width; x++) {
-                CELL cell = XY_Cell(map_cell_x + x, map_cell_y + y);
+                CELL cell = TF_Megamap_Is_Fake(x, y) ? TF_Megamap_Real_Cell(x, y) : XY_Cell(map_cell_x + x, map_cell_y + y);
                 CellClass* cellptr = &Map[cell];
 
                 cell_name[0] = 0;
@@ -6215,13 +6222,16 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
                     strncat(cell_name, icon_number, 32);
                     strncat(cell_name, ".tga", 32);
 
-                    CNCStaticCellStruct& cell_info = map_data->StaticCells[cell_index++];
+                    CNCStaticCellStruct& cell_info = static_cells[cell_index++];
                     strncpy(cell_info.TemplateTypeName, cell_name, 32);
                     cell_info.IconNumber = icon;
                 }
             }
         }
 
+        if (megamap) {
+            TF_Megamap_Log("static map: %d,%d %dx%d, %d cells", map_cell_x, map_cell_y, map_cell_width, map_cell_height, cell_index);
+        }
         got_state = true;
         break;
     }
@@ -8895,6 +8905,9 @@ bool DLLExportClass::Get_Placement_State(uint64 player_id, unsigned char* buffer
         map_cell_height++;
     }
 
+    // TF: the megamap probe's extra cells refuse a building.
+    TF_Megamap_Area(map_cell_x, map_cell_y, map_cell_width, map_cell_height);
+
     memory_needed += map_cell_width * map_cell_height * sizeof(CNCPlacementCellInfoStruct);
 
     if (memory_needed + 128 >= buffer_size) {
@@ -8906,6 +8919,12 @@ bool DLLExportClass::Get_Placement_State(uint64 player_id, unsigned char* buffer
     int index = 0;
     for (int y = 0; y < map_cell_height; y++) {
         for (int x = 0; x < map_cell_width; x++) {
+            if (TF_Megamap_Is_Fake(x, y)) {
+                CNCPlacementCellInfoStruct& fake_info = placement_info->CellInfo[index++];
+                fake_info.PassesProximityCheck = false;
+                fake_info.GenerallyClear = false;
+                continue;
+            }
 
             CELL cell = (CELL)map_cell_x + x + ((map_cell_y + y) << _map_width_shift_bits);
 
@@ -9981,8 +10000,23 @@ bool DLLExportClass::Get_Shroud_State(uint64 player_id, unsigned char* buffer_in
         map_cell_height++;
     }
 
+    // TF: the megamap probe's extra cells are mapped and visible.
+    TF_Megamap_Area(map_cell_x, map_cell_y, map_cell_width, map_cell_height);
+
     for (int y = 0; y < map_cell_height; y++) {
         for (int x = 0; x < map_cell_width; x++) {
+            if (TF_Megamap_Is_Fake(x, y)) {
+                memory_needed += sizeof(CNCShroudEntryStruct);
+                if (memory_needed >= buffer_size) {
+                    return false;
+                }
+                CNCShroudEntryStruct& fake_entry = shroud->Entries[entry_index++];
+                fake_entry.IsVisible = true;
+                fake_entry.IsMapped = true;
+                fake_entry.IsJamming = false;
+                fake_entry.ShadowIndex = -1;
+                continue;
+            }
             CELL cell = XY_Cell(map_cell_x + x, map_cell_y + y);
             COORDINATE coord = Cell_Coord(cell) & 0xFF00FF00;
 
@@ -10077,8 +10111,20 @@ bool DLLExportClass::Get_Occupier_State(uint64 player_id, unsigned char* buffer_
         map_cell_height++;
     }
 
+    // TF: the megamap probe's extra cells are empty.
+    TF_Megamap_Area(map_cell_x, map_cell_y, map_cell_width, map_cell_height);
+
     for (int y = 0; y < map_cell_height; y++) {
         for (int x = 0; x < map_cell_width; x++, occupiers->Count++) {
+            if (TF_Megamap_Is_Fake(x, y)) {
+                memory_needed += sizeof(CNCOccupierEntryHeaderStruct);
+                if (memory_needed >= buffer_size) {
+                    return false;
+                }
+                entry->Count = 0;
+                entry = entry + 1U;
+                continue;
+            }
             CELL cell = XY_Cell(map_cell_x + x, map_cell_y + y);
             CellClass* cellptr = &Map[cell];
 

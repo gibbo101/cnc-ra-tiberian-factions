@@ -209,6 +209,7 @@ if(BUILD_REMASTERRA)
         tf_compressed_art.cpp
         tf_bc7.cpp
         tf_ai_classic.cpp
+        tf_megamap.cpp
         puff.c
         tf_railgun.cpp
         sidebarglyphx.cpp
