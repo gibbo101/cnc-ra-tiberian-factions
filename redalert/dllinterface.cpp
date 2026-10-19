@@ -6191,6 +6191,12 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
         // TF: the megamap probe exports a bigger map, its cells in the probe's own array.
         bool megamap = TF_Megamap_Area(map_cell_x, map_cell_y, map_cell_width, map_cell_height);
         CNCStaticCellStruct* static_cells = megamap ? TF_Megamap_Cells() : map_data->StaticCells;
+        if (megamap) {
+            map_data->OriginalMapCellX = map_cell_x + 1;
+            map_data->OriginalMapCellY = map_cell_y + 1;
+            map_data->OriginalMapCellWidth = map_cell_width - 2;
+            map_data->OriginalMapCellHeight = map_cell_height - 2;
+        }
 
         map_data->MapCellX = map_cell_x;
         map_data->MapCellY = map_cell_y;
