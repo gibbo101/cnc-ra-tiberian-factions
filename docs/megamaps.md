@@ -3,7 +3,7 @@
 **Status:** Design; built on branch `megamaps-spike`, not in a release. The engine runs a 256x256 cell grid, a
 200x200 skirmish map plays under the Remastered launcher, and every older map loads onto the new grid.
 An official RA map and a TD-pack map play unchanged on the new grid.
-**Open:** LAN with a joiner; `Zone_Span` as a loop;
+**Open:** LAN with a joiner;
 a map editor that writes format 4; the lobby preview's start markers; the cost of the per-cell exports.
 
 The largest playable map is 253x253 inside the 255-cell limit, about four times the area of the old 126x126.
@@ -94,8 +94,8 @@ These are the costs the code shows.
   thing to time.
 - **Long orders across a big map** may hit A*'s 4096-node budget (`ASTAR_MAX_EXPANSIONS`, `findpath.cpp`) and
   fall back.
-- **`Zone_Span` is a recursive flood fill.** On an open map its depth stays small; on a maze-like 250x250 map it
-  could exhaust InstanceServerG's stack. Converting it to an explicit stack is open.
+- **`Zone_Span` fills from an explicit stack**, not recursion, so a maze-like 250x250 map cannot exhaust
+  InstanceServerG's stack.
 - Memory rises by about 10 MB: the cell array, the two export arrays and `PlacementDistance`.
 
 ## Traps
