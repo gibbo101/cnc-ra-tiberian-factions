@@ -89,16 +89,17 @@ A scenario numbers its cells as `y * width + x`, in the MapPack and OverlayPack 
 Measured on the Steam Deck with the dev timing log (`tf_megamap.cpp`): a 253x253 map, eight players (seven AI), at
 the server's 59 ticks a second. A 200x200 skirmish against the AI plays with no slowdown felt.
 
-| Per tick | Early game | Late game (maze map) |
+| Per tick | Early game | Late game, 25 minutes in |
 |---|---|---|
-| Game logic (the tick) | about 2 ms | 4-5 ms, single ticks to 15-45 ms |
-| of which pathfinding (A*) | 0.1-0.4 ms | 1-2 ms, about 200 searches a second |
-| Dynamic map export (smudges, overlays, aprons) | about 0.9 ms | about 1.1 ms |
-| Shroud export | about 1 ms | about 1.2 ms |
+| Game logic (the tick) | 1.4-2 ms | about 5 ms, single ticks to 15-25 ms |
+| of which pathfinding (A*) | under 0.5 ms | about 3 ms, 200-230 searches a second |
+| Dynamic map export (smudges, overlays, aprons) | about 1.2 ms | about 1 ms |
+| Shroud export | about 1.2 ms | about 1 ms |
 | Occupier export | about 0.6 ms | about 0.6 ms |
 | Objects, sidebar, player info | under 0.5 ms together | under 0.5 ms together |
 
-At its worst the server spends about 8 ms of each 17 ms tick, and the whole Deck stays under a quarter busy.
+At its worst the server spends about 8 ms of each 17 ms tick. A 25-minute eight-player match at 253x253 ran without
+a fault.
 
 - TS aprons resolve only on cells a standing TS building's apron covers (`TF_Mark_Apron_Cells`). Resolving them on
   every cell made the dynamic map export cost 4.5-6 ms a tick at 253x253.
