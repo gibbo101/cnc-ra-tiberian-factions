@@ -106,8 +106,7 @@ These are the other costs the code shows.
 
 - **Whole-grid scans cover only the square holding the map** (`TF_Grid_Scan_End`, `tf_grid.h`): at least the old
   128x128, so a map that fits it is scanned over the same cells, in the same order, as before. That covers
-  `Zone_Reset` (about 16 ms at 253x253, at load and when walls or bridges change), the Tiberium growth scan, the
-  AI's map scans and the map reveals.
+  `Zone_Reset`, the Tiberium growth scan, the AI's map scans and the map reveals.
 - **The per-tick exports grow with the map's area.** `Get_Shroud_State` and `Get_Occupier_State` write an entry
   per cell. While units are selected, `Get_Player_Info_State` calls `What_Action` for every cell, about 64000 on a
   253x253 map against at most 16384 before.
@@ -118,7 +117,8 @@ These are the other costs the code shows.
 - A* keeps visited cells in a per-cell table stamped per search, which halved the cost of a full search against the
   hash map it replaced.
 - **`Zone_Span` fills from an explicit stack**, not recursion, so a maze-like 250x250 map cannot exhaust
-  InstanceServerG's stack. A full `Zone_Reset` of the maze test map takes well under a millisecond a tick.
+  InstanceServerG's stack. A full `Zone_Reset` at 253x253 takes 14-16 ms, open map or maze; it runs at load
+  and when walls or bridges change.
 - Memory rises by about 10 MB: the cell array, the two export arrays and `PlacementDistance`.
 
 ## Traps
