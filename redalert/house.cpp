@@ -5555,6 +5555,11 @@ void HouseClass::MPlayer_Defeated(void)
     int num_humans;
     int all_allies;
 
+    // TF: the dev megamap stress switch keeps the human in an AI-only match.
+    if (TF_Megamap_Stress_Spares(this)) {
+        return;
+    }
+
     /*
     **	Set the defeat flag for this house
     */
