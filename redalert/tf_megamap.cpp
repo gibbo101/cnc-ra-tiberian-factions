@@ -247,8 +247,9 @@ void TF_Megamap_Stress_Tick(void)
         return;
     }
     if (Frame == 30) {
-        Log("stress: map %dx%d, internal view %ux%u leptons, past view %d", Map.MapCellWidth, Map.MapCellHeight,
-            (unsigned)Map.TacLeptonWidth, (unsigned)Map.TacLeptonHeight, TF_Map_Past_Internal_View());
+        Log("stress: map %dx%d, internal view %ux%u leptons, legacy buffer %dx%d px, past it %d", Map.MapCellWidth,
+            Map.MapCellHeight, (unsigned)Map.TacLeptonWidth, (unsigned)Map.TacLeptonHeight, SeenBuff.Get_Width(),
+            SeenBuff.Get_Height(), TF_Map_Past_Internal_View());
     }
     if (PlayerPtr->IsToDie) {
         Log("stress: frame %d the human was flagged to die (units %u, infantry %u, buildings %u); cleared", (int)Frame,

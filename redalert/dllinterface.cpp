@@ -12502,8 +12502,8 @@ void DLLExportClass::Debug_Heal_Unit(int x, int y)
  **************************************************************************************************/
 bool DLLExportClass::Legacy_Render_Enabled(void)
 {
-    // TF: a map bigger than the internal view can't be drawn into its 128-cell buffer, and its clicks would be cut at
-    // that edge, so it takes the path EA uses for multiplayer: no legacy render, unconstrained view.
+    // TF: a map bigger than the 128-cell legacy render buffer can't be drawn into it, so it takes the path EA uses
+    // for multiplayer: no legacy render, unconstrained view.
     if (TF_Map_Past_Internal_View()) {
         return false;
     }
