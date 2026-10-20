@@ -100,6 +100,7 @@ extern void Init_SpeechTD(void);
 #include "tf_encyclopedia.h"
 #include "tf_settings.h"
 #include "tf_megamap.h"
+#include "tf_grid.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). NULL slots fall back to SpeechTD[].
 extern char const* SpeechTS[VOX_COUNT];
 extern void Init_SpeechTS(void);
@@ -12503,7 +12504,7 @@ bool DLLExportClass::Legacy_Render_Enabled(void)
 {
     // TF: a map bigger than the internal view can't be drawn into its 128-cell buffer, and its clicks would be cut at
     // that edge, so it takes the path EA uses for multiplayer: no legacy render, unconstrained view.
-    if (Map.MapCellWidth * CELL_LEPTON_W > Map.TacLeptonWidth || Map.MapCellHeight * CELL_LEPTON_H > Map.TacLeptonHeight) {
+    if (TF_Map_Past_Internal_View()) {
         return false;
     }
 
