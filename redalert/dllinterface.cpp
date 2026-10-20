@@ -11316,10 +11316,7 @@ void DLLExportClass::Adjust_Internal_View(bool force_ignore_view_constraints)
     ** input will behave as expected.
     */
 
-    // TF: a map bigger than the internal view would lose clicks past its edge, so it takes the unconstrained path.
-    bool map_past_view = Map.MapCellWidth * CELL_LEPTON_W > Map.TacLeptonWidth
-                         || Map.MapCellHeight * CELL_LEPTON_H > Map.TacLeptonHeight;
-    if (!force_ignore_view_constraints && Legacy_Render_Enabled() && !map_past_view) {
+    if (!force_ignore_view_constraints && Legacy_Render_Enabled()) {
         /*
         ** Render view should already be tracking the player's local view
         */
@@ -12504,6 +12501,12 @@ void DLLExportClass::Debug_Heal_Unit(int x, int y)
  **************************************************************************************************/
 bool DLLExportClass::Legacy_Render_Enabled(void)
 {
+    // TF: a map bigger than the internal view can't be drawn into its 128-cell buffer, and its clicks would be cut at
+    // that edge, so it takes the path EA uses for multiplayer: no legacy render, unconstrained view.
+    if (Map.MapCellWidth * CELL_LEPTON_W > Map.TacLeptonWidth || Map.MapCellHeight * CELL_LEPTON_H > Map.TacLeptonHeight) {
+        return false;
+    }
+
     if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
         unsigned int num_humans = 0U;
         for (int i = 0; i < MULTIPLAYER_COUNT; ++i) {
