@@ -34,6 +34,12 @@ CELL TF_Grid_Scan_Next(CELL cell)
     return (Cell_X(cell) + 1 < TF_Grid_Scan_Side()) ? cell + 1 : XY_Cell(0, Cell_Y(cell) + 1);
 }
 
+bool TF_Map_Past_Internal_View(void)
+{
+    return Map.MapCellWidth * CELL_LEPTON_W > (int)Map.TacLeptonWidth
+           || Map.MapCellHeight * CELL_LEPTON_H > (int)Map.TacLeptonHeight;
+}
+
 CELL TF_File_Cell(int number)
 {
     if (number < 0) {

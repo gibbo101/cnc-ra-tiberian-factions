@@ -22,6 +22,9 @@ int TF_Grid_Scan_Side(void);
 CELL TF_Grid_Scan_End(void);
 CELL TF_Grid_Scan_Next(CELL cell);
 
+// True when the map is wider or taller than the engine's internal view and the legacy render buffer behind it.
+bool TF_Map_Past_Internal_View(void);
+
 // Lepton_To_Pixel's rounding without its signed short cast, which turns 128 cells or more negative.
 inline int TF_Lepton_To_Pixel_Wide(int lepton)
 {

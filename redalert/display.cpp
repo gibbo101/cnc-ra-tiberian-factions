@@ -1940,6 +1940,11 @@ void DisplayClass::Draw_It(bool forced)
 {
     int x, y; // Working cell index values.
 
+    // TF: trap: a map bigger than the internal view draws past the legacy render buffer and corrupts memory.
+    if (TF_Map_Past_Internal_View()) {
+        return;
+    }
+
     MapClass::Draw_It(forced);
 
     if (IsToRedraw || forced) {
