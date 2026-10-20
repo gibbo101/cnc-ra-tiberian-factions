@@ -31,13 +31,13 @@ CELL TF_Grid_Scan_End(void)
 
 CELL TF_Grid_Scan_Next(CELL cell)
 {
-    return (Cell_X(cell) + 1 < TF_Grid_Scan_Side()) ? cell + 1 : XY_Cell(0, Cell_Y(cell) + 1);
+    // Trap: the next row is counted, not built with XY_Cell, whose 8-bit Y wraps row 256 to cell 0 and never ends.
+    return (Cell_X(cell) + 1 < TF_Grid_Scan_Side()) ? cell + 1 : (CELL)(Cell_Y(cell) + 1) * MAP_CELL_W;
 }
 
 bool TF_Map_Past_Internal_View(void)
 {
-    return Map.MapCellWidth * CELL_LEPTON_W > (int)Map.TacLeptonWidth
-           || Map.MapCellHeight * CELL_LEPTON_H > (int)Map.TacLeptonHeight;
+    return Map.MapCellWidth * CELL_PIXEL_W > SeenBuff.Get_Width() || Map.MapCellHeight * CELL_PIXEL_H > SeenBuff.Get_Height();
 }
 
 CELL TF_File_Cell(int number)
