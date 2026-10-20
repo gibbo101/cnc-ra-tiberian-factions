@@ -3,8 +3,8 @@
 **Status:** Design; built on branch `megamaps-spike`, not in a release. The engine runs a 256x256 cell grid, a
 200x200 skirmish map plays under the Remastered launcher, and every older map loads onto the new grid.
 An official RA map and a TD-pack map play unchanged on the new grid.
-**Open:** LAN with a joiner;
-a map editor that writes format 4; the lobby preview's start markers; the cost of the per-cell exports.
+**Open:** LAN with a joiner; a map editor that writes format 4; the lobby preview's start markers, which the
+launcher reads on the 128-wide grid.
 
 The largest playable map is 253x253 inside the 255-cell limit, about four times the area of the old 126x126.
 `scripts/probes/megamap_test_map.py` writes the 200x200 test map (`TFMEGA`) for `Local_Custom_Maps/Red_Alert`.
@@ -50,8 +50,11 @@ instead, the process that calls the DLL and serializes its exports:
   `dy * 128 + dx`.
 - Exported pixel positions are relative to the internal view's origin. `Coord_To_Pixel` converts them as ints,
   since `Lepton_To_Pixel`'s signed short cast turns 128 cells or more negative.
-- The internal view (`TacLeptonWidth`) is 128 cells wide. On a bigger map `Adjust_Internal_View` takes the
-  unconstrained path, the one EA uses for multiplayer with two humans, so clicks past it are not dropped.
+- The internal view (`TacLeptonWidth`) and the legacy render buffer behind it are 128 cells wide. On a bigger map
+  `Legacy_Render_Enabled` returns false, the path EA uses for multiplayer with two humans: no legacy render, and an
+  unconstrained view, so clicks past cell 128 are not dropped.
+- **Trap:** the legacy render must not run with the view unconstrained on a big map. It draws every object into its
+  3072-pixel buffer, and anything past cell 128 writes beyond it and crashes InstanceServerG.
 
 ## The engine
 
@@ -81,17 +84,30 @@ A scenario numbers its cells as `y * width + x`, in the MapPack and OverlayPack 
 
 ## Performance
 
-Untimed. A 200x200 skirmish against the AI plays on the Deck with no slowdown felt, units selected included.
-These are the costs the code shows.
+Measured on the Steam Deck with the dev timing log (`tf_megamap.cpp`): a 253x253 map, eight players (seven AI), at
+the server's 59 ticks a second. A 200x200 skirmish against the AI plays with no slowdown felt.
 
-- **Every map pays for the 65536-cell array**, not only big ones. Loops over `MAP_CELL_TOTAL` run four times
-  longer: `Zone_Reset`, which is five flood fills each time walls or bridges change, the Tiberium growth scan
-  (`MapClass::Logic` does a quarter more of the array per frame, so the growth cycle stays the same length),
-  the naval AI's `AI_Base_Defense` and `Update_Spied_Power_Plants`.
-- **The per-frame exports grow with the map's area.** `Get_Shroud_State` and `Get_Occupier_State` write an entry
-  per cell. While units are selected, `Get_Player_Info_State` calls `What_Action` for every cell, about 40000 on a
-  200x200 map against at most 16384 before. This is the likeliest frame-time cost on the Deck, and the first
-  thing to time.
+| Per tick, early game | 253x253 |
+|---|---|
+| Game logic (the tick) | about 2 ms, spikes to 10-20 ms from house AI |
+| Dynamic map export (smudges, overlays, aprons) | about 0.9 ms |
+| Shroud export | about 1 ms |
+| Occupier export | about 0.6 ms |
+| Objects, sidebar, player info | under 0.5 ms together |
+
+- TS aprons resolve only on cells a standing TS building's apron covers (`TF_Mark_Apron_Cells`). Resolving them on
+  every cell made the dynamic map export cost 4.5-6 ms a tick at 253x253.
+- The legacy render does not run on a big map, which saves its per-tick draw as well as avoiding the crash above.
+
+These are the other costs the code shows.
+
+- **Whole-grid scans cover only the square holding the map** (`TF_Grid_Scan_End`, `tf_grid.h`): at least the old
+  128x128, so a map that fits it is scanned over the same cells, in the same order, as before. That covers
+  `Zone_Reset` (about 16 ms at 253x253, at load and when walls or bridges change), the Tiberium growth scan, the
+  AI's map scans and the map reveals.
+- **The per-tick exports grow with the map's area.** `Get_Shroud_State` and `Get_Occupier_State` write an entry
+  per cell. While units are selected, `Get_Player_Info_State` calls `What_Action` for every cell, about 64000 on a
+  253x253 map against at most 16384 before.
 - **Long orders across a big map** may hit A*'s 4096-node budget (`ASTAR_MAX_EXPANSIONS`, `findpath.cpp`) and
   fall back.
 - **`Zone_Span` fills from an explicit stack**, not recursion, so a maze-like 250x250 map cannot exhaust
