@@ -23,7 +23,8 @@ DllActionTypeEnum* TF_Megamap_Actions(CNCPlayerInfoStruct* player_info, int coun
 short TF_Megamap_Launcher_Offset(int offset);
 
 // Dev builds, while Documents/CnCRemastered/tf_megamap_stress.flag exists: keeps the human player's units and
-// buildings under an Iron Curtain with every AI treating it as an ally, so an AI stress match runs unattended.
+// buildings under an Iron Curtain with every AI treating it as an ally and its defeat cancelled, so an AI stress
+// match runs unattended.
 void TF_Megamap_Stress_Tick(void);
 
 // Times its scope into a slot: 0 is a game tick, 1-8 a GameStateRequestEnum export, 9-13 parts of a tick (objects,

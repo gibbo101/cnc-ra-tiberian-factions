@@ -237,7 +237,15 @@ void TF_Megamap_Stress_Tick(void)
             Log("stress: the human player is kept under an Iron Curtain, and every AI treats it as an ally");
         }
     }
-    if (stress == 0 || PlayerPtr == NULL || (Frame % 60) != 0) {
+    if (stress == 0 || PlayerPtr == NULL) {
+        return;
+    }
+    if (PlayerPtr->IsToDie) {
+        Log("stress: frame %d the human was flagged to die (units %u, infantry %u, buildings %u); cleared", (int)Frame,
+            PlayerPtr->CurUnits, PlayerPtr->CurInfantry, PlayerPtr->CurBuildings);
+        PlayerPtr->IsToDie = false;
+    }
+    if ((Frame % 60) != 0) {
         return;
     }
     static unsigned defeated_logged = 0;
