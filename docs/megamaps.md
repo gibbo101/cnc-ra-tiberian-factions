@@ -50,11 +50,13 @@ instead, the process that calls the DLL and serializes its exports:
   `dy * 128 + dx`.
 - Exported pixel positions are relative to the internal view's origin. `Coord_To_Pixel` converts them as ints,
   since `Lepton_To_Pixel`'s signed short cast turns 128 cells or more negative.
-- The internal view (`TacLeptonWidth`) and the legacy render buffer behind it are 128 cells wide. On a bigger map
-  `Legacy_Render_Enabled` returns false, the path EA uses for multiplayer with two humans: no legacy render, and an
-  unconstrained view, so clicks past cell 128 are not dropped.
-- **Trap:** the legacy render must not run with the view unconstrained on a big map. It draws every object into its
-  3072-pixel buffer, and anything past cell 128 writes beyond it and crashes InstanceServerG.
+- `Read_Scenario` sizes the internal view (`TacLeptonWidth`) to the map, but the legacy render buffer behind it
+  (`SeenBuff`) is 3072 pixels, 128 cells. On a map bigger than the buffer (`TF_Map_Past_Internal_View`),
+  `Legacy_Render_Enabled` returns false, the path EA uses for multiplayer with two humans, and
+  `DisplayClass::Draw_It` refuses to draw whoever calls it.
+- **Trap:** the legacy render must not run on a big map. It draws every object into that buffer, and anything past
+  cell 128 writes beyond it and crashes InstanceServerG. Test against the buffer: a test against `TacLeptonWidth`
+  compares the map with itself and is never true.
 
 ## The engine
 
@@ -104,7 +106,8 @@ At its worst the server spends about 8 ms of each 17 ms tick, and the whole Deck
 
 These are the other costs the code shows.
 
-- **Whole-grid scans cover only the square holding the map** (`TF_Grid_Scan_End`, `tf_grid.h`): at least the old
+- **Whole-grid scans cover only the square holding the map** (`TF_Grid_Scan_End`, `tf_grid.h`; trap: the next row
+  is counted, since `XY_Cell` wraps row 256 to cell 0): at least the old
   128x128, so a map that fits it is scanned over the same cells, in the same order, as before. That covers
   `Zone_Reset`, the Tiberium growth scan, the AI's map scans and the map reveals.
 - **The per-tick exports grow with the map's area.** `Get_Shroud_State` and `Get_Occupier_State` write an entry
