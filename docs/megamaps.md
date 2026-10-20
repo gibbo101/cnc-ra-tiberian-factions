@@ -3,7 +3,7 @@
 **Status:** Design; built on branch `megamaps-spike`, not in a release. The engine runs a 256x256 cell grid, a
 200x200 skirmish map plays under the Remastered launcher, and every older map loads onto the new grid.
 An official RA map and a TD-pack map play unchanged on the new grid.
-**Open:** LAN with a joiner; a map editor that writes format 4; the lobby preview's start markers, which the
+**Open:** LAN with a joiner; a map editor that writes format 4; A*'s node budget on big maps; the lobby preview's start markers, which the
 launcher reads on the 128-wide grid.
 
 The largest playable map is 253x253 inside the 255-cell limit, about four times the area of the old 126x126.
@@ -87,13 +87,16 @@ A scenario numbers its cells as `y * width + x`, in the MapPack and OverlayPack 
 Measured on the Steam Deck with the dev timing log (`tf_megamap.cpp`): a 253x253 map, eight players (seven AI), at
 the server's 59 ticks a second. A 200x200 skirmish against the AI plays with no slowdown felt.
 
-| Per tick, early game | 253x253 |
-|---|---|
-| Game logic (the tick) | about 2 ms, spikes to 10-20 ms from house AI |
-| Dynamic map export (smudges, overlays, aprons) | about 0.9 ms |
-| Shroud export | about 1 ms |
-| Occupier export | about 0.6 ms |
-| Objects, sidebar, player info | under 0.5 ms together |
+| Per tick | Early game | Late game (maze map) |
+|---|---|---|
+| Game logic (the tick) | about 2 ms | 4-5 ms, single ticks to 15-45 ms |
+| of which pathfinding (A*) | 0.1-0.4 ms | 1-2 ms, about 200 searches a second |
+| Dynamic map export (smudges, overlays, aprons) | about 0.9 ms | about 1.1 ms |
+| Shroud export | about 1 ms | about 1.2 ms |
+| Occupier export | about 0.6 ms | about 0.6 ms |
+| Objects, sidebar, player info | under 0.5 ms together | under 0.5 ms together |
+
+At its worst the server spends about 8 ms of each 17 ms tick, and the whole Deck stays under a quarter busy.
 
 - TS aprons resolve only on cells a standing TS building's apron covers (`TF_Mark_Apron_Cells`). Resolving them on
   every cell made the dynamic map export cost 4.5-6 ms a tick at 253x253.
@@ -108,10 +111,14 @@ These are the other costs the code shows.
 - **The per-tick exports grow with the map's area.** `Get_Shroud_State` and `Get_Occupier_State` write an entry
   per cell. While units are selected, `Get_Player_Info_State` calls `What_Action` for every cell, about 64000 on a
   253x253 map against at most 16384 before.
-- **Long orders across a big map** may hit A*'s 4096-node budget (`ASTAR_MAX_EXPANSIONS`, `findpath.cpp`) and
-  fall back.
+- **Long orders across a big map** can hit A*'s 4096-node budget (`ASTAR_MAX_EXPANSIONS`, `findpath.cpp`), about
+  3 ms a search. `FootClass::Basic_Path` retries a failed path at each looser `MoveType`, so one unit can spend
+  10-20 ms in a tick: the single-tick spikes in the table. A budget that grows with the map would fail fewer long
+  routes and make those spikes longer; it is a design decision, not made.
+- A* keeps visited cells in a per-cell table stamped per search, which halved the cost of a full search against the
+  hash map it replaced.
 - **`Zone_Span` fills from an explicit stack**, not recursion, so a maze-like 250x250 map cannot exhaust
-  InstanceServerG's stack.
+  InstanceServerG's stack. A full `Zone_Reset` of the maze test map takes well under a millisecond a tick.
 - Memory rises by about 10 MB: the cell array, the two export arrays and `PlacementDistance`.
 
 ## Traps
