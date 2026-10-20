@@ -4807,12 +4807,12 @@ void DisplayClass::Read_INI(CCINIClass& ini)
     char const* const name = "Map";
     int x = ini.Get_Int(name, "X", 1);
     int y = ini.Get_Int(name, "Y", 1);
-    int w = ini.Get_Int(name, "Width", MAP_CELL_W - 2);
-    int h = ini.Get_Int(name, "Height", MAP_CELL_H - 2);
-
-    // TF: the map and its one-cell border end by cell 255, the last the launcher's byte-wide cell numbers reach.
-    x = Bound(x, 1, MAP_CELL_W - 2);
-    y = Bound(y, 1, MAP_CELL_H - 2);
+    // TF: a missing size fills the file's own grid, and the map and its one-cell border end by cell 255, the last
+    // the launcher's byte-wide cell numbers reach.
+    int w = ini.Get_Int(name, "Width", TF_File_Grid_Width() - 2);
+    int h = ini.Get_Int(name, "Height", TF_File_Grid_Width() - 2);
+    x = Bound(x, 0, MAP_CELL_W - 2);
+    y = Bound(y, 0, MAP_CELL_H - 2);
     w = Bound(w, 1, MAP_CELL_W - 1 - x);
     h = Bound(h, 1, MAP_CELL_H - 1 - y);
 
