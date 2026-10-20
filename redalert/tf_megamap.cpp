@@ -229,9 +229,24 @@ TF_Megamap_Timer::~TF_Megamap_Timer()
         Report_Timers(now);
     }
 }
+static int Stress = -1;
+
+bool TF_Megamap_Stress_Spares(HouseClass* house)
+{
+    if (Stress != 1 || house != PlayerPtr) {
+        return false;
+    }
+    static int logged = 0;
+    if (logged++ < 5) {
+        Log("stress: frame %d spared the human's defeat (units %u, infantry %u, buildings %u, aircraft %u, vessels %u)",
+            (int)Frame, house->CurUnits, house->CurInfantry, house->CurBuildings, house->CurAircraft, house->CurVessels);
+    }
+    return true;
+}
+
 void TF_Megamap_Stress_Tick(void)
 {
-    static int stress = -1;
+    int& stress = Stress;
     if (stress < 0) {
         const char* home = getenv("USERPROFILE");
         char path[512];
@@ -299,6 +314,11 @@ void TF_Megamap_Stress_Tick(void)
     }
 }
 #else
+bool TF_Megamap_Stress_Spares(HouseClass*)
+{
+    return false;
+}
+
 void TF_Megamap_Stress_Tick(void)
 {
 }

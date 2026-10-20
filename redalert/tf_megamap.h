@@ -3,6 +3,8 @@
 
 #include "dllinterface.h"
 
+class HouseClass;
+
 // Maps past the launcher ABI's 128x128 export arrays: InstanceServerG is patched to read the static map and the
 // per-cell action list from arrays sized for the 256x256 grid (docs/megamaps.md).
 
@@ -26,6 +28,9 @@ short TF_Megamap_Launcher_Offset(int offset);
 // buildings under an Iron Curtain with every AI treating it as an ally and its defeat cancelled, so an AI stress
 // match runs unattended.
 void TF_Megamap_Stress_Tick(void);
+
+// Dev builds under the stress switch: true, after logging why, when the human would be defeated, so it isn't.
+bool TF_Megamap_Stress_Spares(HouseClass* house);
 
 // Times its scope into a slot: 0 is a game tick, 1-8 a GameStateRequestEnum export, 9-13 parts of a tick (objects,
 // map logic, one house's AI, a zone rebuild, teams), 14 an A* search, 15 a whole Find_Path. Dev builds log each slot's
