@@ -155,10 +155,10 @@ DllActionTypeEnum* TF_Megamap_Actions(CNCPlayerInfoStruct* player_info, int coun
 #if TF_DEV_BUILD
 namespace {
 
-const int TIMER_SLOTS = 14;
-const char* const TIMER_NAMES[TIMER_SLOTS] = {"tick",   "static", "dynamic", "layers", "sidebar",
-                                              "placement", "shroud", "occupier", "player", "objects",
-                                              "map",    "house",  "zones",   "teams"};
+const int TIMER_SLOTS = 16;
+const char* const TIMER_NAMES[TIMER_SLOTS] = {"tick",    "static", "dynamic", "layers", "sidebar", "placement",
+                                              "shroud",  "occupier", "player", "objects", "map",    "house",
+                                              "zones",   "teams",  "astar",   "path"};
 long long TimerTotal[TIMER_SLOTS];
 long long TimerWorst[TIMER_SLOTS];
 int TimerCount[TIMER_SLOTS];
