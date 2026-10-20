@@ -187,10 +187,11 @@ void Report_Timers(long long now)
     int len = snprintf(line, sizeof(line), "frame %d map %d,%d %dx%d |", (int)Frame, Map.MapCellX, Map.MapCellY,
                        Map.MapCellWidth, Map.MapCellHeight);
     double ms = 1000.0 / (double)frequency.QuadPart;
+    int ticks = (TimerCount[0] > 0) ? TimerCount[0] : 1;
     for (int slot = 0; slot < TIMER_SLOTS && len < (int)sizeof(line); slot++) {
         if (TimerCount[slot] > 0) {
-            len += snprintf(line + len, sizeof(line) - len, " %s %d x %.2f/%.2f ms |", TIMER_NAMES[slot], TimerCount[slot],
-                            TimerTotal[slot] * ms / TimerCount[slot], TimerWorst[slot] * ms);
+            len += snprintf(line + len, sizeof(line) - len, " %s %.2f ms/tick (%d calls, worst %.2f) |", TIMER_NAMES[slot],
+                            TimerTotal[slot] * ms / ticks, TimerCount[slot], TimerWorst[slot] * ms);
         }
         TimerTotal[slot] = TimerWorst[slot] = 0;
         TimerCount[slot] = 0;

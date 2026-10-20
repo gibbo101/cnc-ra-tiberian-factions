@@ -28,7 +28,7 @@ void TF_Megamap_Stress_Tick(void);
 
 // Times its scope into a slot: 0 is a game tick, 1-8 a GameStateRequestEnum export, 9-13 parts of a tick (objects,
 // map logic, one house's AI, a zone rebuild, teams). Dev builds log each slot's
-// average and worst time every 10 seconds to tf_megamap.log; the Workshop build times nothing.
+// time per tick and worst call every 10 seconds to tf_megamap.log; the Workshop build times nothing.
 class TF_Megamap_Timer
 {
 public:
