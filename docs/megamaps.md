@@ -129,8 +129,8 @@ These are the other costs the code shows.
 - `scripts/probes/hpath_test/run.sh` checks the router natively against brute-force shortest paths on 253x253 open,
   maze and random grids: no wrong unreachable verdict, routes within 11% of the shortest (0.3% on average), and
   incremental rebuilds that match full ones. On the dev PC a full build takes 8-15 ms and a route 0.03-0.1 ms.
-- A* keeps visited cells in a per-cell table stamped per search, which halved the cost of a full search against the
-  hash map it replaced.
+- A* keeps visited cells in a per-cell table stamped per search, on every map: against the hash map it replaced, a
+  full search at 253x253 costs half, and the same searches on a 126x126 map run 2.27 times faster.
 - **`Zone_Span` fills from an explicit stack**, not recursion, so a maze-like 250x250 map cannot exhaust
   InstanceServerG's stack. A full `Zone_Reset` at 253x253 takes 14-16 ms, open map or maze; it runs at load
   and when walls or bridges change.
