@@ -26,7 +26,8 @@ short TF_Megamap_Launcher_Offset(int offset);
 // buildings under an Iron Curtain with every AI treating it as an ally, so an AI stress match runs unattended.
 void TF_Megamap_Stress_Tick(void);
 
-// Times its scope into a slot: 0 is a game tick, 1-8 a GameStateRequestEnum export. Dev builds log each slot's
+// Times its scope into a slot: 0 is a game tick, 1-8 a GameStateRequestEnum export, 9-13 parts of a tick (objects,
+// map logic, one house's AI, a zone rebuild, teams). Dev builds log each slot's
 // average and worst time every 10 seconds to tf_megamap.log; the Workshop build times nothing.
 class TF_Megamap_Timer
 {
