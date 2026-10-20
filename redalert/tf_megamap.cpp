@@ -1,5 +1,6 @@
 #include "function.h"
 #include "tf_megamap.h"
+#include "tf_grid.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -244,6 +245,10 @@ void TF_Megamap_Stress_Tick(void)
     }
     if (stress == 0 || PlayerPtr == NULL) {
         return;
+    }
+    if (Frame == 30) {
+        Log("stress: map %dx%d, internal view %ux%u leptons, past view %d", Map.MapCellWidth, Map.MapCellHeight,
+            (unsigned)Map.TacLeptonWidth, (unsigned)Map.TacLeptonHeight, TF_Map_Past_Internal_View());
     }
     if (PlayerPtr->IsToDie) {
         Log("stress: frame %d the human was flagged to die (units %u, infantry %u, buildings %u); cleared", (int)Frame,
