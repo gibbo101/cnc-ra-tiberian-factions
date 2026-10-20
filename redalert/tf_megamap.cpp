@@ -161,6 +161,7 @@ const char* const TIMER_NAMES[TIMER_SLOTS] = {"tick",    "static", "dynamic", "l
                                               "zones",   "teams",  "astar",   "path"};
 long long TimerTotal[TIMER_SLOTS];
 long long TimerWorst[TIMER_SLOTS];
+const char* TimerWorstLabel[TIMER_SLOTS];
 int TimerCount[TIMER_SLOTS];
 long long TimerReported;
 
@@ -190,19 +191,22 @@ void Report_Timers(long long now)
     int ticks = (TimerCount[0] > 0) ? TimerCount[0] : 1;
     for (int slot = 0; slot < TIMER_SLOTS && len < (int)sizeof(line); slot++) {
         if (TimerCount[slot] > 0) {
-            len += snprintf(line + len, sizeof(line) - len, " %s %.2f ms/tick (%d calls, worst %.2f) |", TIMER_NAMES[slot],
-                            TimerTotal[slot] * ms / ticks, TimerCount[slot], TimerWorst[slot] * ms);
+            len += snprintf(line + len, sizeof(line) - len, " %s %.2f ms/tick (%d calls, worst %.2f%s%s) |",
+                            TIMER_NAMES[slot], TimerTotal[slot] * ms / ticks, TimerCount[slot], TimerWorst[slot] * ms,
+                            TimerWorstLabel[slot] ? " " : "", TimerWorstLabel[slot] ? TimerWorstLabel[slot] : "");
         }
         TimerTotal[slot] = TimerWorst[slot] = 0;
         TimerCount[slot] = 0;
+        TimerWorstLabel[slot] = NULL;
     }
     Log("%s", line);
 }
 
 } // namespace
 
-TF_Megamap_Timer::TF_Megamap_Timer(int slot)
+TF_Megamap_Timer::TF_Megamap_Timer(int slot, const char* label)
     : Slot(slot)
+    , Label(label)
     , Start(Now())
 {
 }
@@ -218,6 +222,7 @@ TF_Megamap_Timer::~TF_Megamap_Timer()
     TimerCount[Slot]++;
     if (spent > TimerWorst[Slot]) {
         TimerWorst[Slot] = spent;
+        TimerWorstLabel[Slot] = Label;
     }
     if (Slot == 0) {
         Report_Timers(now);
@@ -292,8 +297,9 @@ void TF_Megamap_Stress_Tick(void)
 {
 }
 
-TF_Megamap_Timer::TF_Megamap_Timer(int slot)
+TF_Megamap_Timer::TF_Megamap_Timer(int slot, const char* label)
     : Slot(slot)
+    , Label(label)
     , Start(0)
 {
 }

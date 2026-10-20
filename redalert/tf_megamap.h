@@ -33,11 +33,12 @@ void TF_Megamap_Stress_Tick(void);
 class TF_Megamap_Timer
 {
 public:
-    explicit TF_Megamap_Timer(int slot);
+    explicit TF_Megamap_Timer(int slot, const char* label = NULL);
     ~TF_Megamap_Timer();
 
 private:
     int Slot;
+    const char* Label; // Static text naming the timed call; the log names the label of each slot's worst call.
     long long Start;
 };
 

@@ -351,7 +351,7 @@ void LogicClass::AI(void)
 
         BStart(BENCH_AI);
         {
-            TF_Megamap_Timer tf_timer(9); // TF: dev builds time each part of a tick (tf_megamap.log)
+            TF_Megamap_Timer tf_timer(9, obj->Class_Of().IniName); // TF: dev builds time each part of a tick
             obj->AI();
         }
         BEnd(BENCH_AI);
