@@ -62,6 +62,7 @@
 #include "function.h"
 #include "tf_megamap.h"
 #include "tf_grid.h"
+#include "tf_hpath.h"
 #include "lcwpipe.h"
 #include "lcwstraw.h"
 #include "common/endianness.h"
@@ -1924,6 +1925,8 @@ bool MapClass::Zone_Reset(int method)
         }
     }
 
+    // TF: big maps' coarse routes follow the new zones.
+    TF_HPath_Zones_Changed(method);
     return (false);
 }
 

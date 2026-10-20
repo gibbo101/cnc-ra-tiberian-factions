@@ -33,8 +33,8 @@ void TF_Megamap_Stress_Tick(void);
 bool TF_Megamap_Stress_Spares(HouseClass* house);
 
 // Times its scope into a slot: 0 is a game tick, 1-8 a GameStateRequestEnum export, 9-13 parts of a tick (objects,
-// map logic, one house's AI, a zone rebuild, teams), 14 an A* search, 15 a whole Find_Path. Dev builds log each slot's
-// time per tick and worst call every 10 seconds to tf_megamap.log; the Workshop build times nothing.
+// map logic, one house's AI, a zone rebuild, teams), 14 an A* search, 15 a whole Find_Path, 16-18 a coarse route, an
+// unreachable verdict and a coarse rebuild. Dev builds log each slot every 10 s to tf_megamap.log; Workshop builds don't.
 class TF_Megamap_Timer
 {
 public:

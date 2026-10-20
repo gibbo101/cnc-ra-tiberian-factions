@@ -54,6 +54,7 @@
 #include "function.h"
 #include "tf_settings.h"
 #include "tf_megamap.h"
+#include "tf_hpath.h"
 //#include	<string.h>
 
 /*
@@ -759,11 +760,22 @@ PathType* FootClass::Find_Path(CELL dest, FacingType* final_moves, int maxlen, M
     // TF: an A* search (CFE Patch Redux port) runs first, unless the A* switch is off, and the edge-follower below
     // only when it finds no path.
     if (TF_Units_AStar()) {
+        // TF: on a big map a far dest is searched toward its coarse route's next waypoint, and one in another zone
+        // is not searched (tf_hpath.h). Paths through walls are judged on the wall destroyers' zones.
+        MZoneType mzone = Techno_Type_Class()->MZone;
+        if (threshhold >= MOVE_DESTROYABLE && (mzone == MZONE_NORMAL || mzone == MZONE_CRUSHER)) {
+            mzone = MZONE_DESTROYER;
+        }
+        const CELL waypoint = TF_HPath_Waypoint(source, dest, mzone);
         int asThreat = threat;
         int as_threat_stage = threat_stage;
         bool result = false;
         do {
-            result = Find_Path_AStar(&path, source, dest, maxlen, threshhold, asThreat) != 0;
+            if (waypoint == TF_HPATH_UNREACHABLE) {
+                break;
+            }
+            result = (waypoint >= 0 && Find_Path_AStar(&path, source, waypoint, maxlen, threshhold, asThreat) != 0)
+                     || Find_Path_AStar(&path, source, dest, maxlen, threshhold, asThreat) != 0;
 
             if (!result && asThreat != -1) {
                 switch (++as_threat_stage) {
