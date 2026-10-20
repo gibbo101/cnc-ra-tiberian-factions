@@ -3,8 +3,8 @@
 **Status:** Design; built on branch `megamaps-spike`, not in a release. The engine runs a 256x256 cell grid, a
 200x200 skirmish map plays under the Remastered launcher, and every older map loads onto the new grid.
 An official RA map and a TD-pack map play unchanged on the new grid.
-**Open:** LAN with a joiner; a map editor that writes format 4; A*'s node budget on big maps; the lobby preview's start markers, which the
-launcher reads on the 128-wide grid.
+**Open:** LAN with a joiner; a map editor that writes format 4; coarse routing measured in play on the Deck; the lobby
+preview's start markers, which the launcher reads on the 128-wide grid.
 
 The largest playable map is 253x253 inside the 255-cell limit, about four times the area of the old 126x126.
 `scripts/probes/megamap_test_map.py` writes the 200x200 test map (`TFMEGA`) for `Local_Custom_Maps/Red_Alert`.
@@ -114,10 +114,21 @@ These are the other costs the code shows.
 - **The per-tick exports grow with the map's area.** `Get_Shroud_State` and `Get_Occupier_State` write an entry
   per cell. While units are selected, `Get_Player_Info_State` calls `What_Action` for every cell, about 64000 on a
   253x253 map against at most 16384 before.
-- **Long orders across a big map** can hit A*'s 4096-node budget (`ASTAR_MAX_EXPANSIONS`, `findpath.cpp`), about
-  3 ms a search. `FootClass::Basic_Path` retries a failed path at each looser `MoveType`, so one unit can spend
-  10-20 ms in a tick: the single-tick spikes in the table. A budget that grows with the map would fail fewer long
-  routes and make those spikes longer; it is a design decision, not made.
+- **Long orders route over sectors** (`tf_hpath.cpp`). A* alone runs out of its 4096-node budget
+  (`ASTAR_MAX_EXPANSIONS`, `findpath.cpp`) on a long route, about 3 ms a search, and `FootClass::Basic_Path`
+  retries a failed path at each looser `MoveType`: 10-20 ms for one unit in a tick, the single-tick spikes in the
+  table. On a map past the old grid, `Find_Path` asks `TF_HPath_Waypoint` first:
+  - a dest in another zone of the unit's `MZone` (the wall destroyers' zones for a path through walls) is not
+    searched;
+  - a dest more than 40 cells away is searched toward a waypoint up to 40 cells along a coarse route, since a unit
+    drives only the first 12 moves of a path before it searches again; a failed waypoint search falls back to the
+    search to dest.
+- **The coarse graph** splits the map into 16x16-cell sectors, with entrances where zoned ground crosses a border
+  and the cost between each pair inside a sector. It follows `Zone_Reset`, rebuilding only sectors whose zoned cells
+  changed and their neighbours. Zones ignore buildings and units, so A* steers round those near the unit.
+- `scripts/probes/hpath_test/run.sh` checks the router natively against brute-force shortest paths on 253x253 open,
+  maze and random grids: no wrong unreachable verdict, routes within 11% of the shortest (0.3% on average), and
+  incremental rebuilds that match full ones. On the dev PC a full build takes 8-15 ms and a route 0.03-0.1 ms.
 - A* keeps visited cells in a per-cell table stamped per search, which halved the cost of a full search against the
   hash map it replaced.
 - **`Zone_Span` fills from an explicit stack**, not recursion, so a maze-like 250x250 map cannot exhaust
