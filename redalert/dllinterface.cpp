@@ -7843,6 +7843,21 @@ static TF_ProducerMasks TF_Compute_Producer_Masks(HouseClass const* house)
     return masks;
 }
 
+// A TS Nod player's sidebar shows the shared TS types in Nod's own cameos: the key gains an N (TSPROCN).
+static void TF_Faction_Cameo_Key(char* asset_name, HouseClass const* house)
+{
+    static char const* const nod_cameos[] = {"TSPROC", "TSSILO", "TSHARV", "TSPULS", "TSLPST", "TSLIMP"};
+    if (asset_name == NULL || house == NULL || !Is_TS_Nod(house->Class->House)) {
+        return;
+    }
+    for (char const* name : nod_cameos) {
+        if (strcmp(asset_name, name) == 0) {
+            strncat(asset_name, "N", CNC_OBJECT_ASSET_NAME_LENGTH - strlen(asset_name) - 1);
+            return;
+        }
+    }
+}
+
 // Appends _<badge> to a sidebar asset key, one base-32 digit: the entry's factions among those the player
 // makes its category from; 0 below two such factions or with the player's badges switch off.
 static void TF_Apply_Cameo_Badge(char* asset_name, int entry_owner_mask, int held_mask, HouseClass const* house)
@@ -8129,6 +8144,7 @@ bool DLLExportClass::Get_Sidebar_State(uint64 player_id, unsigned char* buffer_i
                     sidebar_entry.BuildTime = tech->Time_To_Build(
                         PlayerPtr->Class->House); // sidebar_entry.BuildTime = tech->Time_To_Build() / 60;
                     strncpy(sidebar_entry.AssetName, tech->IniName, CNC_OBJECT_ASSET_NAME_LENGTH);
+                    TF_Faction_Cameo_Key(sidebar_entry.AssetName, PlayerPtr); // TF: Nod's cameos for TS Nod.
                 } else {
                     sidebar_entry.Cost = 0;
                     sidebar_entry.AssetName[0] = 0;
@@ -8335,6 +8351,7 @@ bool DLLExportClass::Get_Sidebar_State(uint64 player_id, unsigned char* buffer_i
                         sidebar_entry.BuildTime = tech->Time_To_Build(
                             PlayerPtr->Class->House); // sidebar_entry.BuildTime = tech->Time_To_Build() / 60;
                         strncpy(sidebar_entry.AssetName, tech->IniName, CNC_OBJECT_ASSET_NAME_LENGTH);
+                        TF_Faction_Cameo_Key(sidebar_entry.AssetName, PlayerPtr); // TF: Nod's cameos for TS Nod.
                     } else {
                         sidebar_entry.Cost = 0;
                         sidebar_entry.AssetName[0] = 0;
