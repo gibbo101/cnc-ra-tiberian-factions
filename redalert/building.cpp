@@ -1187,6 +1187,11 @@ int BuildingClass::Shape_Number(void) const
         return (96 + ((Health_Ratio() <= Rule.ConditionYellow) ? 1 : 0));
     }
 
+    // TF: the TS Obelisk's eye sweeps while its house has power and rests on its first frame on low power.
+    if (*this == STRUCT_TSNOBEL && BState == BSTATE_IDLE && House->Power_Fraction() < 1) {
+        return ((Health_Ratio() <= Rule.ConditionYellow) ? Class->Anims[BSTATE_IDLE].Count : 0);
+    }
+
     // TF: the EMP cannon's body is a static mound, healthy or damaged; Draw_It draws the cannon over it.
     if (*this == STRUCT_TSPULS && BState != BSTATE_CONSTRUCTION) {
         return ((Health_Ratio() <= Rule.ConditionYellow) ? 1 : 0);

@@ -3961,7 +3961,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
                     ElectricZapWhich = which;
                 }
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
-                if (What_Am_I() != RTTI_INFANTRY) {
+                // TF: the TS Obelisk charges on its own counter, so its stage stays with its sweeping eye.
+                if (What_Am_I() != RTTI_INFANTRY
+                    && !(What_Am_I() == RTTI_BUILDING && *(BuildingClass*)this == STRUCT_TSNOBEL)) {
                     Set_Stage(0);
                     Set_Rate(0);
                 }
