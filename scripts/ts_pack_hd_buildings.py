@@ -331,9 +331,9 @@ BUILDINGS = {
     "TSDLIMP": dict(src="tsdlimp", make=("build-up/limpet-mine-build", 42), frames=("loop/limpet-mine-loop", 20)),
 }
 
-# The Temple's wings reach a fifth of a cell past its 3-wide plot: 0.88 brings them inside, about the foundation's
-# front middle (288, 608) on the delivered canvas.
-TEMPLE_FIT = shrink_about(0.88, (288, 608))
+# The Temple, turned 25 degrees, spans 236 px either side of its foundation's front middle (288, 608) on the delivered
+# canvas: 0.80 brings it inside its 3-wide plot (x 96-480).
+TEMPLE_FIT = shrink_about(0.80, (288, 608))
 # The turned Stealth Generator's damaged rubble reaches 6 px past its plot's west edge: 0.96 about its front middle
 # (224, 320) fits it.
 STEALTH_FIT = shrink_about(0.96, (224, 320))

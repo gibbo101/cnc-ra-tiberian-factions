@@ -32,6 +32,9 @@ VIEWS
              3x4 plot (384 x 512 px), centred, the foundation's south edge on the plot's: the plot at x 96-480, y
              96-608. CANVAS 576x704: grown 96 px each side and 96 px top and bottom for the wings, the tube and the
              shadow. Everything, shadow included, stays inside it: x 67-534, y 123-625.
+             Then turned 25 degrees further, the mouth towards the south-east (as the Construction Yard is turned,
+             not straight on), with the Nod logo on both wing plates (the badge house, its tail dark), re-rendered
+             with this package's renderer (TMPL_TURN=25, TMPL_LOGO=scripts/tab_emblems/tsnod.png).
   ts-angle/  TS's own camera (30 degrees, looking north-west), TS's way round (the mouth east, as TS draws it), at the
              RA view's scale (1 px per unit = TS's frame x3.77, TS px (0, 0) at canvas (16, 0)): CANVAS 756x634. These
              tile on TS's diamond grid, not on RA's square one. Optional.
