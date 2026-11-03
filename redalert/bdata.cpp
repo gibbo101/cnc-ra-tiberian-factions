@@ -2408,10 +2408,10 @@ static BuildingTypeClass const ClassTsNTech(STRUCT_TSNTECH,
                                            true,                // remappable
                                            RTTI_NONE,
                                            DIR_N,
-                                           BSIZE_22,
+                                           BSIZE_21, // the plot row with the bib in front; the art rises behind
                                            NULL,
-                                           (short const*)List22_0011, // the south row; the north is headroom
-                                           (short const*)List22_1100);
+                                           (short const*)List21,
+                                           NULL);
 
 static BuildingTypeClass const ClassTsNStlh(STRUCT_TSNSTLH,
                                            TXT_NONE,
@@ -2512,10 +2512,10 @@ static BuildingTypeClass const ClassTsNMisl(STRUCT_TSNMISL,
                                            true,                // remappable
                                            RTTI_NONE,
                                            DIR_N,
-                                           BSIZE_22,
+                                           BSIZE_21, // the plot row with the bib in front; the art rises behind
                                            NULL,
-                                           (short const*)List22_0011, // the south row; the north is headroom
-                                           (short const*)List22_1100);
+                                           (short const*)List21,
+                                           NULL);
 
 static BuildingTypeClass const ClassTsNObel(STRUCT_TSNOBEL,
                                            TXT_NONE,
@@ -6622,9 +6622,7 @@ int BuildingTypeClass::Headroom_Rows(void) const
     case STRUCT_TSNHAND:
     case STRUCT_TSNRADR:
     case STRUCT_TSNHPAD:
-    case STRUCT_TSNTECH:
     case STRUCT_TSNSTLH:
-    case STRUCT_TSNMISL:
         return (Height() - 1);
     default:
         return (0);
