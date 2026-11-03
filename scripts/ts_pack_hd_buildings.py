@@ -66,6 +66,15 @@ TIBERIUM_RAMP = np.array([[93.0, 134.0, 28.0], [161.0, 213.0, 53.0], [190.0, 239
 WEAP_LANE = (160, 370, 316, 416)
 
 
+def shift_by(dx, dy):
+    """A recolour that moves a frame's art dx px right and dy px down on the same canvas."""
+    def shift(img):
+        out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        out.alpha_composite(img, (dx, dy))
+        return out
+    return shift
+
+
 def shrink_about(scale, anchor):
     """A recolour that shrinks a frame by scale about anchor (canvas px), on the same canvas: art made wider than
     its plot fits it, the anchor (its foundation's front middle) staying put."""
@@ -325,6 +334,8 @@ BUILDINGS = {
 # The Temple's wings reach a fifth of a cell past its 3-wide plot: 0.88 brings them inside, about the foundation's
 # front middle (288, 608) on the delivered canvas.
 TEMPLE_FIT = shrink_about(0.88, (288, 608))
+# The Missile Silo stands on its south row and bib: 40 px down brings its top from the headroom row onto its plot.
+SILO_FIT = shift_by(0, 40)
 # The Tech Center's slab reaches 8 px past its plot's east edge: 0.93 about its front middle (160, 320) fits it.
 TECH_FIT = shrink_about(0.93, (160, 320))
 
@@ -358,7 +369,8 @@ BUILDINGS.update({
                     recolour=TEMPLE_FIT, make_recolour=TEMPLE_FIT),
     "TSNWAST": _nod("tsnwast", "waste", 20, (3, 4),
                     [(40, [_halves("A-waste/waste-A", 20), _halves("B-lamps/waste-B", 8)])], under="bib/waste-bib"),
-    "TSNMISL": _nod("tsnmisl", "silo", 19, (3, 3), [(10, [_halves("B-lamps/silo-B", 10)])]),
+    "TSNMISL": _nod("tsnmisl", "silo", 19, (3, 3), [(10, [_halves("B-lamps/silo-B", 10)])],
+                    recolour=SILO_FIT, make_recolour=SILO_FIT),
     "TSNOBEL": _nod("tsnobel", "obelisk", 20, (2, 3), [(12, [_halves("A-glow/obelisk-A", 12)])]),
     # A laser fence section, its frames in NTFNCE's order: east-west with end glows (none, west, east, both), then
     # north-south (none, south, north, both), then the beams-off and damaged strips.
