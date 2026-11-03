@@ -66,6 +66,20 @@ TIBERIUM_RAMP = np.array([[93.0, 134.0, 28.0], [161.0, 213.0, 53.0], [190.0, 239
 WEAP_LANE = (160, 370, 316, 416)
 
 
+def centre_body(img):
+    """A recolour that moves a frame so its opaque body (alpha 200 and up) is centred on the canvas: a model whose
+    origin sits off its body then turns, and lands, about its middle."""
+    a = np.asarray(img)[..., 3]
+    ys, xs = np.where(a >= 200)
+    if len(xs) == 0:
+        return img
+    dx = round(img.width / 2 - (xs.min() + xs.max() + 1) / 2)
+    dy = round(img.height / 2 - (ys.min() + ys.max() + 1) / 2)
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.paste(img, (dx, dy))
+    return out
+
+
 def shift_by(dx, dy):
     """A recolour that moves a frame's art dx px right and dy px down on the same canvas."""
     def shift(img):
@@ -472,7 +486,7 @@ UNITS = {
     "TSWEED": _voxel_unit("tsweed", 32, contact_shadow=True),
     "TSSGEN": _voxel_unit("tssgen", 32, contact_shadow=True),
     "TSAPACHE": _voxel_unit("tsapache", 32, barrel_muzzle=dict(table="gun.txt", sets=((0, 32),))),
-    "TSSCRIN": _voxel_unit("tsscrin", 32),
+    "TSSCRIN": _voxel_unit("tsscrin", 32, recolour=centre_body),
     "R2APOC": _voxel_unit("r2apoc", 64, contact_shadow=True),
     "R2PRIS": _voxel_unit("r2pris", 64, contact_shadow=True),
 }
@@ -708,6 +722,8 @@ def pack_unit(name, spec):
     tiles = [Image.open(os.path.join(src, f"{path}-{i:0{digits}d}.png")).convert("RGBA") for i in range(count)]
     if spec.get("contact_shadow"):
         tiles = [contact_shadow(i) for i in tiles]
+    if spec.get("recolour"):
+        tiles = [spec["recolour"](i) for i in tiles]
     kind = spec.get("kind", "UNITS")
     write_zip(asset_packs.art_zip(name, kind), name.lower(), [clean(i) for i in tiles], spec.get("centred", False))
     patch_in_place(name, count, asset_packs.tileset_xml(name, kind))
