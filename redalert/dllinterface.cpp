@@ -6636,6 +6636,11 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                 dimx = 48;
                 dimy = 34;
                 break;
+            case STRUCT_TSNMISL:
+                // The silo's sides, from its roof to its front edge on the bib.
+                dimx = 42;
+                dimy = 34;
+                break;
             case STRUCT_TSDPSA:
                 // The box hugs the vehicle's sides (14 classic px west of the cell centre to 13
                 // east) and its body; the thin mast rises out of its top.
