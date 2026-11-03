@@ -7,7 +7,7 @@
 
 enum
 {
-    FENCE_RANGE = 10, // TS [NAPOST] GuardRange=10: the furthest apart two linked posts stand, in cells
+    FENCE_RANGE = 5,  // the furthest apart two linked posts stand, in cells (TS [NAPOST] GuardRange=10)
     FENCE_EVERY = 8,  // frames between fence updates
     MAX_FENCE = 512,  // the most sections all houses' links can ask for at once
 };
