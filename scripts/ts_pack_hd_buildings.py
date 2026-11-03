@@ -308,6 +308,55 @@ BUILDINGS = {
     # all 42 of TS's DLIMPMK frames, the drone landing and digging in.
     "TSDLIMP": dict(src="tsdlimp", make=("build-up/limpet-mine-build", 42), frames=("loop/limpet-mine-loop", 20)),
 }
+
+# TS Nod's buildings (TSN*), each on its delivered canvas grown to whole cells, the plot still centred. Each overlay
+# runs its healthy frames then the same number damaged; under= is a ground layer drawn beneath the building.
+def _nod(src, name, build, cells, runs, **extra):
+    return dict(dict(src=src, make=(f"build-up/{name}-build", build), base=f"building/{name}", runs=runs, cells=cells),
+                **extra)
+
+
+def _halves(path, n):
+    return (path, range(0, n), range(n, 2 * n))
+
+
+BUILDINGS.update({
+    "TSNPOWR": _nod("tsnpowr", "nod-power-plant", 19, (3, 3),
+                    [(9, [_halves("A-lights/nod-power-plant-lights", 9)])]),
+    "TSNAPWR": _nod("tsnapwr", "nod-advanced-power-plant", 19, (4, 3),
+                    [(9, [_halves("A-lights/nod-advanced-power-plant-lights", 9)])]),
+    "TSNHAND": _nod("tsnhand", "hand-of-nod", 20, (4, 3),
+                    [(60, [_halves("A-sparkle/hand-of-nod-sparkle", 10), _halves("B-lamps/hand-of-nod-lamps", 12)])]),
+    "TSNRADR": _nod("tsnradr", "nod-radar", 20, (4, 3), [(24, [_halves("A-dish/nod-radar-dish", 24)])]),
+    "TSNHPAD": _nod("tsnhpad", "helipad", 20, (3, 3), [(46, [_halves("A-lights/helipad-lights", 46)])],
+                    under="bib/helipad-bib"),
+    "TSNTECH": _nod("tsntech", "tech-center", 18, (3, 3), [(10, [_halves("A-lights/tech-center-lights", 10)])]),
+    "TSNSTLH": _nod("tsnstlh", "stealth-generator", 20, (4, 3),
+                    [(4, [_halves("A-traces/stealth-generator-A", 4)])]),
+    # The temple's 3x4 plot on a 3x3 box with a walk-behind row: 128 px under it raise the art half a cell.
+    "TSNTMPL": _nod("tsntmpl", "temple", 18, (5, 7), [(16, [_halves("A-scanner/temple-A", 16)])], pad_bottom=128),
+    "TSNWAST": _nod("tsnwast", "waste", 20, (3, 4),
+                    [(40, [_halves("A-waste/waste-A", 20), _halves("B-lamps/waste-B", 8)])], under="bib/waste-bib"),
+    "TSNMISL": _nod("tsnmisl", "silo", 19, (3, 3), [(10, [_halves("B-lamps/silo-B", 10)])]),
+    "TSNOBEL": _nod("tsnobel", "obelisk", 20, (2, 3), [(12, [_halves("A-glow/obelisk-A", 12)])]),
+    "TSNPOST": _nod("tsnpost", "laser-post", 13, (2, 3), [(84, [_halves("A-crackle/laser-post-A", 12),
+                                                               _halves("B-sparks/laser-post-B", 14)])]),
+    "TSNLASR": _nod("tsnlasr", "laser-turret", 21, (2, 3), [(1, [])]),
+    "TSNSAM": _nod("tsnsam", "sam-site", 16, (2, 3), [(1, [])]),
+    # The war factory in TSWEAP's layers: the bay (pads on the floor, the apron beneath) under units, the near face and
+    # the door over them; the door's 10 stages healthy then damaged.
+    # Its 3x4 plot on TSWEAP's 3x3 box with the empty row behind: 128 px under it raise the art half a cell.
+    "TSNWEAP": _nod("tsnweap", "nod-war-factory", 22, (4, 6), [(32, [_halves("A-pads/nod-war-factory-pads", 16)])],
+                    base="building-bay/nod-war-factory-bay", under="bib/nod-war-factory-bib", pad_bottom=128),
+    "TSNWEAPNF": dict(src="tsnweap", make=None, base="2-over-units/nod-war-factory-over", runs=[(32, [])],
+                      pad_bottom=128, cells=(4, 6)),
+    "TSNWEAPDR": dict(src="tsnweap", make=None, frames=("B-door/nod-war-factory-door", 20), pad_bottom=128,
+                      cells=(4, 6)),
+    "TSNWEAPUD": dict(src="tsnweap", make=None, frames=("1-under-door/nod-war-factory-under", 2), repeat=2,
+                      pad_bottom=128, cells=(4, 6)),
+})
+BUILDINGS["TSNWEAPNU"] = BUILDINGS["TSNWEAPNF"]
+BUILDINGS["TSNWEAPNP"] = dict(BUILDINGS["TSNWEAPNF"], strip=(144, 368))
 # The open-door near face is the same layer: the door is its own layer here.
 BUILDINGS["TSWEAPNU"] = BUILDINGS["TSWEAPNF"]
 BUILDINGS["TSDWEAPNU"] = BUILDINGS["TSDWEAPNF"]
@@ -360,6 +409,19 @@ UNITS = {
     "TSMEDIC": _voxel_unit("tsmedic", 307),
     "TSJUMPJET": _voxel_unit("tsjumpjet", 451),
     "TSE3": _voxel_unit("tse3", 292),
+    "TSCYBORG": _voxel_unit("tscyborg", 292),
+    "TSCYC2": _voxel_unit("tscyc2", 292),
+    "TSMHIJACK": _voxel_unit("tsmhijack", 292),
+    # TS Nod's vehicles and aircraft: 32 facings each; the aircraft's rotor and engines are not packed yet.
+    "TSBGGY": _voxel_unit("tsbggy", 32, contact_shadow=True),
+    "TSBIKE": _voxel_unit("tsbike", 32, contact_shadow=True),
+    "TSART2": _voxel_unit("tsart2", 32, contact_shadow=True),
+    "TSSTNK": _voxel_unit("tsstnk", 32, contact_shadow=True),
+    "TSREPAIR": _voxel_unit("tsrepair", 32, contact_shadow=True),
+    "TSWEED": _voxel_unit("tsweed", 32, contact_shadow=True),
+    "TSSGEN": _voxel_unit("tssgen", 32, contact_shadow=True),
+    "TSAPACHE": _voxel_unit("tsapache", 32),
+    "TSSCRIN": _voxel_unit("tsscrin", 32),
     "R2APOC": _voxel_unit("r2apoc", 64, contact_shadow=True),
     "R2PRIS": _voxel_unit("r2pris", 64, contact_shadow=True),
 }
@@ -484,6 +546,10 @@ def frames(src, spec):
         for block in spec.get("blocks", [[]]):
             for state in (0, 1):
                 base = load(spec["base"], state)
+                if spec.get("under"):
+                    floor = load(spec["under"], state)
+                    floor.alpha_composite(base)
+                    base = floor
                 for count, overlays in spec["runs"]:
                     for i in range(count):
                         img = base.copy()

@@ -1,0 +1,40 @@
+Mobile Repair Vehicle (TSREPAIR): the repair beam's start point on the 384 x 384 canvas, for each frame (canvas px).
+'tool' is the tip of the repair claw at the end of the arm (TS's tool head's black tip, REPAIR.VXL x 22, z 20),
+10.3 voxels forward of the unit's centre and 19.2 up.  TS repairs from PrimaryFireFLH=110,0,105, listed as 'FLH'
+(taken at this canvas's scale: 192 px a cell, 256 leptons a cell): 13.2 voxels forward and 12.6 up, in front of
+the hull's nose, below the arm.
+
+frame  facing               tool                FLH
+                      x        y         x        y
+    0       N     189.2     55.0     192.0     80.5
+    1             176.7     56.0     175.9     81.3
+    2             164.7     58.2     160.4     83.8
+    3             153.8     61.6     146.2     87.9
+    4      NW     144.3     66.1     133.7     93.3
+    5             136.7     71.5     123.4     99.9
+    6             131.2     77.6     115.8    107.5
+    7             128.0     84.1     111.1    115.7
+    8       W     127.3     90.8     109.5    124.2
+    9             129.1     97.4     111.1    132.7
+   10             133.3    103.8     115.8    140.9
+   11             139.8    109.6     123.4    148.5
+   12      SW     148.2    114.6     133.7    155.1
+   13             158.4    118.6     146.2    160.6
+   14             169.8    121.5     160.4    164.6
+   15             182.1    123.2     175.9    167.1
+   16       S     194.8    123.6     192.0    167.9
+   17             207.3    122.6     208.1    167.1
+   18             219.3    120.4     223.6    164.6
+   19             230.2    117.0     237.8    160.6
+   20      SE     239.7    112.5     250.3    155.1
+   21             247.3    107.1     260.6    148.5
+   22             252.8    101.1     268.2    140.9
+   23             256.0     94.6     272.9    132.7
+   24       E     256.7     87.9     274.5    124.2
+   25             254.9     81.2     272.9    115.7
+   26             250.7     74.8     268.2    107.5
+   27             244.2     69.1     260.6     99.9
+   28      NE     235.8     64.0     250.3     93.3
+   29             225.6     60.0     237.8     87.9
+   30             214.2     57.1     223.6     83.8
+   31             201.9     55.4     208.1     81.3

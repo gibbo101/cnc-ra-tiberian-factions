@@ -230,5 +230,89 @@
  "TSDWEAPNP": [
   96,
   72
+ ],
+ "TSNPOWR": [
+  72,
+  72
+ ],
+ "TSNAPWR": [
+  96,
+  72
+ ],
+ "TSNHAND": [
+  96,
+  72
+ ],
+ "TSNRADR": [
+  96,
+  72
+ ],
+ "TSNHPAD": [
+  72,
+  72
+ ],
+ "TSNTECH": [
+  72,
+  72
+ ],
+ "TSNSTLH": [
+  96,
+  72
+ ],
+ "TSNTMPL": [
+  120,
+  168
+ ],
+ "TSNWAST": [
+  72,
+  96
+ ],
+ "TSNMISL": [
+  72,
+  72
+ ],
+ "TSNOBEL": [
+  48,
+  72
+ ],
+ "TSNPOST": [
+  48,
+  72
+ ],
+ "TSNLASR": [
+  48,
+  72
+ ],
+ "TSNSAM": [
+  48,
+  72
+ ],
+ "TSNWEAP": [
+  96,
+  144
+ ],
+ "TSNWEAPNF": [
+  96,
+  144
+ ],
+ "TSNWEAPDR": [
+  96,
+  144
+ ],
+ "TSNWEAPUD": [
+  96,
+  144
+ ],
+ "TSNWEAPNU": [
+  96,
+  144
+ ],
+ "TSNWEAPNP": [
+  96,
+  144
+ ],
+ "TSNFACT": [
+  72,
+  72
  ]
 }

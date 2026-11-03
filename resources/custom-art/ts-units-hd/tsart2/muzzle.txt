@@ -1,0 +1,39 @@
+Artillery (TSART2): the folded barrel's muzzle on the 416 x 416 canvas, for each frame (canvas px).
+'barrel tip' is the front of the muzzle brake (ART2.VXL: x 46, at y 9-11, z 12-15) on the barrel's centre line.
+TS's Artillery fires deployed, from the deployed gun (ART2TUR/ART2BARL, the buildings hand-off's 18-GAARTY); driving
+it doesn't fire, so this is for completeness (and for a deploy that starts from the driving frames).
+
+frame  facing         barrel tip
+                      x        y
+    0       N     206.5     56.4
+    1             177.6     58.0
+    2             150.0     62.6
+    3             124.6     70.0
+    4      NW     102.3     79.9
+    5              84.2     91.9
+    6              70.8    105.5
+    7              62.7    120.2
+    8       W      60.1    135.5
+    9              63.3    150.8
+   10              72.0    165.5
+   11              85.9    178.9
+   12      SW     104.5    190.7
+   13             127.1    200.3
+   14             152.8    207.4
+   15             180.7    211.7
+   16       S     209.5    213.1
+   17             238.4    211.4
+   18             266.0    206.8
+   19             291.4    199.4
+   20      SE     313.7    189.6
+   21             331.8    177.6
+   22             345.2    164.0
+   23             353.3    149.2
+   24       E     355.9    133.9
+   25             352.7    118.6
+   26             344.0    104.0
+   27             330.1     90.5
+   28      NE     311.5     78.7
+   29             288.9     69.1
+   30             263.2     62.0
+   31             235.3     57.7

@@ -57,7 +57,7 @@ PACKS = {
 # their CCDATA marker; the others are libraries for other modders, and the mod keeps its own copies.
 WORKSHOP = {
     "TS-HD-Assets": {
-        "packs": ("TS-HD-Graphics-Pack", "TS-SFX-Pack", "TS-EVA-eng", "TS-Voices-eng"),
+        "packs": ("TS-HD-Graphics-Pack", "TS-Nod-Graphics-Pack", "TS-SFX-Pack", "TS-EVA-eng", "TS-Voices-eng"),
         "required": True, "marker": "TSHDPACK.INI", "xml_id": "TSHDAssets", "version": (1, 2), "game": "TS",
         "prefix": "TS", "hosts": ("RA", "TD"), "workshop_ids": {"RA": "3819642604", "TD": "3819642832"},
         "name": "Tiberian Sun HD Assets",
@@ -210,9 +210,10 @@ def used_mod(pack):
     return next((mod for mod in USED if pack in WORKSHOP[mod]["packs"]), None)
 
 
-# TS Nod's art, which the TS-HD-Assets pack leaves out until TS Nod ships whole. Tiberian Factions carries it meanwhile
-# for its crate units. Every art name that starts with one of these, so an object's layers travel with it...
-TS_NOD = ("TSTTNK", "TSTICK", "TSSUBTANK", "TSSAPC", "TSNWALL", "TSNGATEH", "TSNGATEV")
+# TS Nod's art, its own source pack inside the TS-HD-Assets mod. Every art name that starts with one of these, so an
+# object's layers travel with it (TSN: the Nod buildings)...
+TS_NOD = ("TSN", "TSTTNK", "TSTICK", "TSSUBTANK", "TSSAPC", "TSBGGY", "TSBIKE", "TSART2", "TSSTNK", "TSREPAIR",
+          "TSWEED", "TSSGEN", "TSREAPER", "TSAPACHE", "TSSCRIN", "TSFIST", "TSCYBORG", "TSCYC2", "TSMHIJACK")
 # ...these names exactly, and these sidebar cameos (BuildIcon_<name>)
 TS_NOD_EXACT = ("TSE3",)
 TS_NOD_CAMEOS = ("TS_TICKTANK", "TS_DEVILSTONGUE", "TS_SUBAPC", "TS_NWALL", "TS_ROCKETINFANTRY")
@@ -263,7 +264,7 @@ def cameo_pack(icon):
         return None
     if name.upper() in OWN_TS_CAMEOS:
         return None
-    if name.upper() in TS_NOD_CAMEOS:
+    if name.upper() in TS_NOD_CAMEOS or name.upper().startswith("TS_NOD"):
         return "TS-Nod-Graphics-Pack"
     if re.match(r"TS_", name, re.I):
         return "TS-HD-Graphics-Pack"
