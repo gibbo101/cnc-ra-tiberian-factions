@@ -2436,8 +2436,8 @@ static BuildingTypeClass const ClassTsNStlh(STRUCT_TSNSTLH,
                                            DIR_N,
                                            BSIZE_32,
                                            NULL,
-                                           (short const*)List32,
-                                           (short const*)NULL);
+                                           (short const*)List32_000111, // the south row; the north is headroom
+                                           (short const*)List31);
 
 static BuildingTypeClass const ClassTsNTmpl(STRUCT_TSNTMPL,
                                            TXT_NONE,
@@ -6623,6 +6623,7 @@ int BuildingTypeClass::Headroom_Rows(void) const
     case STRUCT_TSNRADR:
     case STRUCT_TSNHPAD:
     case STRUCT_TSNTECH:
+    case STRUCT_TSNSTLH:
     case STRUCT_TSNMISL:
         return (Height() - 1);
     default:
