@@ -84,6 +84,21 @@ static short const ExitPyle[] = {XYCELL(1, 2),
 
 // TS Barracks: the entrance steps come down the east column's south face, so a soldier
 // walks straight out into the cell two rows down before trying the neighbours.
+// The Hand of Nod's exits, nearest its doorway first: south of the east column and the south-east corner, as TS's.
+static short const ExitTsNHand[] = {XYCELL(2, 2),
+                                    XYCELL(3, 2),
+                                    XYCELL(1, 2),
+                                    XYCELL(0, 2),
+                                    XYCELL(-1, 2),
+                                    XYCELL(3, 1),
+                                    XYCELL(-1, 1),
+                                    XYCELL(3, 0),
+                                    XYCELL(-1, 0),
+                                    XYCELL(1, -1),
+                                    XYCELL(2, -1),
+                                    XYCELL(0, -1),
+                                    REFRESH_EOL};
+
 static short const ExitTsPile[] = {XYCELL(1, 2),
                                    XYCELL(0, 2),
                                    XYCELL(2, 2),
@@ -2578,12 +2593,12 @@ static BuildingTypeClass const ClassTsNPost(STRUCT_TSNPOST,
                                            (short const*)List1,
                                            (short const*)NULL);
 
-// The Hand of Nod: infantry leave from the cuff's foot, onto the row in front.
+// The Hand of Nod: infantry leave from the doorway under the palm, in the south-east cell, onto the row in front.
 static BuildingTypeClass const ClassTsNHand(STRUCT_TSNHAND,
                                            TXT_NONE,
                                            "TSNHAND",
                                            FACING_NONE,
-                                           XYP_COORD(36, 44),
+                                           XYP_COORD(60, 41),
                                            REMAP_ALTERNATE,
                                            0x0000, 0x0000, 0x0000,
                                            false,               // fake
@@ -2601,7 +2616,7 @@ static BuildingTypeClass const ClassTsNHand(STRUCT_TSNHAND,
                                            RTTI_INFANTRYTYPE,
                                            DIR_N,
                                            BSIZE_32,
-                                           (short const*)ExitPyle,
+                                           (short const*)ExitTsNHand,
                                            (short const*)List32,
                                            (short const*)NULL);
 
