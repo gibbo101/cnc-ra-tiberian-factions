@@ -152,6 +152,11 @@ public:
     unsigned char TsFlameTick;
     short TsFlameTimer;
 
+    // TF: the TS Obelisk's crystal charge, on its own clock so its eye keeps sweeping: TsChargeStage 0..11 through
+    // its B-charge layer, a stage every TS_OBELISK_CHARGE_TICKS.
+    signed char TsChargeStage;
+    unsigned char TsChargeTick;
+
     // TF: TS addon plugs installed in this building, newest last, UpgradeLevel of them. They add their power to
     // Power_Output and refund on sale.
     unsigned char UpgradeLevel;

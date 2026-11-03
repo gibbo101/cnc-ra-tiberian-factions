@@ -1293,6 +1293,7 @@ UnitTypeClass::UnitTypeClass(UnitType type,
     , IsJammer(is_jammer)
     , IsGapper(is_gapper)
     , IsNoFireWhileMoving(false)
+    , IsFaceToFire(false)
     , Type(type)
     , TurretOffset(toffset)
     , Mission(order)
@@ -3028,6 +3029,7 @@ bool UnitTypeClass::Read_INI(CCINIClass& ini)
 {
     if (TechnoTypeClass::Read_INI(ini)) {
         IsNoFireWhileMoving = ini.Get_Bool(IniName, "NoMovingFire", IsNoFireWhileMoving);
+        IsFaceToFire = ini.Get_Bool(IniName, "FaceToFire", IsFaceToFire);
         WalkFrames = ini.Get_Int(IniName, "WalkFrames", WalkFrames);
         WalkFacings = ini.Get_Int(IniName, "WalkFacings", WalkFacings);
         IsDeployToFire = ini.Get_Bool(IniName, "DeployToFire", IsDeployToFire);

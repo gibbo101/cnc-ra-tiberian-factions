@@ -791,8 +791,7 @@ void InfantryClass::Per_Cell_Process(PCPType why)
                         tech->Mark(MARK_OVERLAP_DOWN);
                         if (tech->What_Am_I() == RTTI_BUILDING) {
                             StructType build = *(BuildingClass*)tech;
-                            if (build == STRUCT_RADAR || build == STRUCT_TDHQ || build == STRUCT_TDEYE
-                                || build == STRUCT_TSRADR) {
+                            if (TF_Is_Radar(build)) {
                                 tech->House->RadarSpied |= housespy;
                             }
 #ifdef REMASTER_BUILD
@@ -2354,6 +2353,8 @@ bool InfantryClass::Do_Action(DoType todo, bool force)
         Mark(MARK_OVERLAP_DOWN);
         if (todo == DO_IDLE1 || todo == DO_IDLE2) {
             Set_Rate(Options.Normalize_Delay(MasterDoControls[Doing].Rate));
+        } else if (todo == DO_WALK && Class->WalkRate > 0) {
+            Set_Rate(Class->WalkRate); // TF: a soldier with its own WalkRate= keeps its own gait.
         } else {
             Set_Rate(MasterDoControls[Doing].Rate);
         }

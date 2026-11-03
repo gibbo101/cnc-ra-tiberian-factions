@@ -835,6 +835,15 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             Techno_Draw_Object_Virtual(Get_Image_Data(), Shape_Number(), x, y, window, DIR_N, 0x0100, turret);
         }
 
+        // TF: the TS Obelisk's crystal lights over its charge (TSNOBELB: 12 stages healthy, then 12 damaged).
+        if (*this == STRUCT_TSNOBEL && (IsCharging || IsCharged) && Strength > 0 && BState != BSTATE_CONSTRUCTION) {
+            int stage = IsCharged ? 11 : TsChargeStage;
+            if (Health_Ratio() <= Rule.ConditionYellow) {
+                stage += 12;
+            }
+            Techno_Draw_Object_Virtual(Get_Image_Data(), stage, x, y, window, DIR_N, 0x0100, "TSNOBELB");
+        }
+
         // TF: a component tower draws its wall ends, links, connectors and couplings over the body, then its
         // turret and, while the house has power, its door lamp. Layer frames: scripts/ts_pack_ctwr_hd.py.
         // The tower stands on its plot's south cell, the north one the head's headroom.
@@ -1738,8 +1747,7 @@ void BuildingClass::AI(void)
     ** radar jammer.
     */
     // TF: the TD and TS radars and the TD SAM site are jammed by the same rules.
-    if ((*this == STRUCT_RADAR || *this == STRUCT_TDHQ || *this == STRUCT_TDEYE || *this == STRUCT_TSRADR
-         || *this == STRUCT_SAM || *this == STRUCT_TDSAM)
+    if ((TF_Is_Radar(*this) || *this == STRUCT_SAM || *this == STRUCT_TDSAM)
         && (Frame % TICKS_PER_SECOND) == 0) {
         IsJammed = false;
         for (int index = 0; index < Units.Count(); index++) {
@@ -2508,7 +2516,7 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
             if (SpiedBy) {
                 SpiedBy = 0;
                 StructType struc = *this;
-                if (struc == STRUCT_RADAR || struc == STRUCT_TDHQ || struc == STRUCT_TDEYE || struc == STRUCT_TSRADR) {
+                if (TF_Is_Radar(struc)) {
                     Update_Radar_Spied();
                 }
             }
@@ -2815,6 +2823,8 @@ BuildingClass::BuildingClass(BuildingTypeClass const* typeptr, HousesType house)
     , TsFlameStage(-1)
     , TsFlameTick(0)
     , TsFlameTimer(30)
+    , TsChargeStage(0)
+    , TsChargeTick(0)
     , UpgradeLevel(0)
     , IsCaptured(false)
     , IsJamming(false)
@@ -4960,7 +4970,7 @@ bool BuildingClass::Captured(HouseClass* newowner)
         */
         if (SpiedBy & (1 << (newowner->Class->House))) {
             SpiedBy -= (1 << (newowner->Class->House));
-            if (*this == STRUCT_RADAR || *this == STRUCT_TDHQ || *this == STRUCT_TDEYE || *this == STRUCT_TSRADR) {
+            if (TF_Is_Radar(*this)) {
                 Update_Radar_Spied();
             }
         }
@@ -8346,7 +8356,7 @@ void BuildingClass::Update_Radar_Spied(void)
     for (int index = 0; index < Buildings.Count(); index++) {
         BuildingClass* obj = Buildings.Ptr(index);
         if (obj && !obj->IsInLimbo && obj->House == House) {
-            if (*obj == STRUCT_RADAR || *obj == STRUCT_TDHQ || *obj == STRUCT_TDEYE || *obj == STRUCT_TSRADR) {
+            if (TF_Is_Radar(*obj)) {
                 House->RadarSpied |= obj->Spied_By();
             }
         }
@@ -8846,8 +8856,35 @@ void BuildingClass::Rotation_AI(void)
  * HISTORY:                                                                                    *
  *   07/29/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
+// TF: the TS Obelisk's 12 crystal stages at this many ticks each, about two and a half seconds of charge.
+static int const TS_OBELISK_CHARGE_TICKS = 3;
+
 void BuildingClass::Charging_AI(void)
 {
+    // TF: the TS Obelisk charges its crystal on its own counter and leaves the building's stage to the sweeping eye.
+    if (*this == STRUCT_TSNOBEL && Class->PrimaryWeapon != NULL && Class->PrimaryWeapon->IsElectric
+        && BState != BSTATE_CONSTRUCTION) {
+        if (Target_Legal(TarCom) && House->Power_Fraction() >= 1) {
+            if (IsCharging && ++TsChargeTick >= TS_OBELISK_CHARGE_TICKS) {
+                TsChargeTick = 0;
+                Mark(MARK_CHANGE);
+                if (++TsChargeStage >= 11) {
+                    IsCharged = true;
+                    IsCharging = false;
+                }
+            } else if (!IsCharging && !IsCharged && !Arm) {
+                IsCharging = true;
+                TsChargeStage = 0;
+                TsChargeTick = 0;
+                Sound_Effect(VOC_TS_OBELPOWR, Coord);
+            }
+        } else if (IsCharging || IsCharged) {
+            Mark(MARK_CHANGE);
+            IsCharging = false;
+            IsCharged = false;
+        }
+        return;
+    }
     if (Class->PrimaryWeapon != NULL && Class->PrimaryWeapon->IsElectric && BState != BSTATE_CONSTRUCTION) {
         if (Target_Legal(TarCom) && House->Power_Fraction() >= 1) {
             if (!IsCharged) {

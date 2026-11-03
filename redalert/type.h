@@ -1034,6 +1034,9 @@ public:
     */
     unsigned IsNoFireWhileMoving : 1;
 
+    // TF: a turretless unit that lines up fully on its target before firing a homing weapon (FaceToFire=).
+    unsigned IsFaceToFire : 1;
+
     /*
     **	This value represents the unit class. It can serve as a unique
     **	identification number for this unit class.
@@ -1350,6 +1353,9 @@ public:
     ** primarily used for the civilians.
     */
     unsigned char const* OverrideRemap;
+
+    // TF: game ticks per walk frame (WalkRate=); 0 keeps the walk rate every soldier shares.
+    int WalkRate;
 
     /*
     **	This is the explicit unit class constructor.

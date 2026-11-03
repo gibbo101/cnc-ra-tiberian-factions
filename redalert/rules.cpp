@@ -823,7 +823,6 @@ bool RulesClass::Heap_Maximums(CCINIClass& ini)
     WeaponTypeClass::As_Pointer(Weapon_From_Name("TDFlameBunker"))->IsTDPort = true;
     WeaponTypeClass::As_Pointer(Weapon_From_Name("TSBikeMissile"))->IsTDPort = true;
     WeaponTypeClass::As_Pointer(Weapon_From_Name("TSDragon"))->IsTDPort = true;
-    WeaponTypeClass::As_Pointer(Weapon_From_Name("TSProton"))->IsTDPort = true;
 
     return (true);
 }

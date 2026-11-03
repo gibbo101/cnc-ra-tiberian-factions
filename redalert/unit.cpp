@@ -6096,7 +6096,7 @@ FireErrorType UnitClass::Can_Fire(TARGET target, int which) const
         }
         diff = ABS(diff);
 
-        if (weapon->Bullet->ROT != 0) {
+        if (weapon->Bullet->ROT != 0 && !Class->IsFaceToFire) { // TF: FaceToFire= keeps the full line-up.
             diff >>= 2;
         }
         if (diff < 8) {

@@ -811,7 +811,33 @@ static InfantryTypeClass const TsCyborg(INFANTRY_TSCYBORG,
                                     0              // pointer to override remap table
 );
 
-// TS Cyborg Commando ([CYC2]): Nod's heavy commando, in TS GDI's infantry frame layout.
+// TS Cyborg Commando (INFANTRY_TSCYC2): TS art.ini [CyborgSequence], the delivered frame order: a 9-step run and crawl.
+// CyborgSequence has no lying down or getting up, so both hold the prone pose.
+static DoInfoStruct TsCyc2DoControls[DO_COUNT] = {
+    {0, 1, 1},     // DO_STAND_READY      Ready
+    {0, 1, 1},     // DO_STAND_GUARD      Guard
+    {110, 1, 9},   // DO_PRONE            Prone
+    {8, 9, 9},     // DO_WALK             Walk
+    {212, 6, 6},   // DO_FIRE_WEAPON      FireUp
+    {110, 1, 9},   // DO_LIE_DOWN
+    {110, 9, 9},   // DO_CRAWL            Crawl
+    {110, 1, 9},   // DO_GET_UP
+    {260, 6, 6},   // DO_FIRE_PRONE       FireProne
+    {80, 15, 0},   // DO_IDLE1            Idle1
+    {95, 15, 0},   // DO_IDLE2            Idle2
+    {182, 15, 0},  // DO_GUN_DEATH        Die1
+    {197, 15, 0},  // DO_EXPLOSION_DEATH  Die2
+    {197, 15, 0},  // DO_EXPLOSION2_DEATH Die2
+    {197, 15, 0},  // DO_GRENADE_DEATH    Die2
+    {182, 15, 0},  // DO_FIRE_DEATH       Die1
+    {0, 1, 1},     // DO_GESTURE1
+    {0, 1, 1},     // DO_SALUTE1
+    {0, 1, 1},     // DO_GESTURE2
+    {0, 1, 1},     // DO_SALUTE2
+    {0, 0, 0},     // DO_DOG_MAUL
+};
+
+// TS Cyborg Commando ([CYC2]): Nod's heavy commando, in its own CyborgSequence layout.
 static InfantryTypeClass const TsCyc2(INFANTRY_TSCYC2,
                                     TXT_E1,        // placeholder: the HD name comes from rules.ini Name=.
                                     "TSCYC2",
@@ -824,8 +850,8 @@ static InfantryTypeClass const TsCyc2(INFANTRY_TSCYC2,
                                     false,         // Always use the given name for the infantry?
                                     false,         // Theater specific graphic image?
                                     PIP_FULL,      // Transport pip shape/color to use.
-                                    TsE1DoControls,
-                                    TsE1DoControls,
+                                    TsCyc2DoControls,
+                                    TsCyc2DoControls,
                                     2,             // Frame of projectile launch.
                                     2,             // Frame of projectile launch while prone.
                                     0              // pointer to override remap table
@@ -1635,6 +1661,7 @@ InfantryTypeClass::InfantryTypeClass(InfantryType type,
     , FireLaunch(firelaunch)
     , ProneLaunch(pronelaunch)
     , OverrideRemap(override_remap)
+    , WalkRate(0)
 {
     /*
     **	Forced infantry overrides from the default.
@@ -2189,6 +2216,7 @@ bool InfantryTypeClass::Read_INI(CCINIClass& ini)
     if (TechnoTypeClass::Read_INI(ini)) {
         IsFraidyCat = ini.Get_Bool(Name(), "Fraidycat", IsFraidyCat);
         IsFearless = ini.Get_Bool(Name(), "Fearless", IsFearless);
+        WalkRate = max(0, ini.Get_Int(Name(), "WalkRate", WalkRate));
         IsCapture = ini.Get_Bool(Name(), "Infiltrate", IsCapture);
         IsBomber = ini.Get_Bool(Name(), "C4", IsBomber);
         IsDog = ini.Get_Bool(Name(), "IsCanine", IsDog);
