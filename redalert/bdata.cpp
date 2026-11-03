@@ -2698,8 +2698,8 @@ static BuildingTypeClass const ClassTsNHpad(STRUCT_TSNHPAD,
                                            DIR_N,
                                            BSIZE_22,
                                            NULL,
-                                           (short const*)List22,
-                                           (short const*)NULL);
+                                           (short const*)List22_0011, // the south row; the north is headroom
+                                           (short const*)List22_1100);
 
 // TD Communications Center, ported from TD's ClassCommand: the 2x2 radar.
 static BuildingTypeClass const ClassTdHq(STRUCT_TDHQ,
