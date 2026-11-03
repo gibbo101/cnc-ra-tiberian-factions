@@ -1433,6 +1433,8 @@ typedef enum BulletType : char
     BULLET_TSBALLISTIC2,    // Firestorm [Ballistic2]: the Juggernaut's arcing, inaccurate 120MM shell.
     BULLET_TSPULSBALL,      // TS [PulsPr]: the EMP Cannon's pulse ball. It lands as an E.M. Pulse, doing no damage.
     BULLET_TSCANNON,        // TS [Cannon]: the Tick Tank's arcing 120MM shell.
+    BULLET_TSPROTONTORPEDO, // TS [ProtonTorpedo]: the Banshee's homing plasma torpedo (TSTORPED).
+    BULLET_TSPROTONBLAST,   // TS [ProtonBlast]: the Cyborg Commando's plasma shot (TSTORPED), ground only.
 
     BULLET_COUNT,
     BULLET_FIRST = 0
@@ -3490,7 +3492,7 @@ typedef enum WeaponType : char
     WEAPON_TS155MM,        // TS [155mm], the TS Artillery's shell. Registered "TS155mm".
     WEAPON_TSDRAGON,       // TS [Dragon], the TS Stealth Tank's rockets on TDTOW. Registered "TSDragon".
     WEAPON_TSHARPYCLAW,    // TS [HarpyClaw], the Harpy's chain gun. Registered "TSHarpyClaw".
-    WEAPON_TSPROTON,       // TS [Proton], the Banshee's torpedoes on TDTOW. Registered "TSProton".
+    WEAPON_TSPROTON,       // TS [Proton], the Banshee's plasma torpedoes. Registered "TSProton".
     WEAPON_TSVULCAN3,      // TS [Vulcan3], the Cyborg's gun. Registered "TSVulcan3".
     WEAPON_TSCYCANNON,     // TS [CyCannon], the Cyborg Commando's plasma cannon. Registered "TSCyCannon".
 
@@ -4355,6 +4357,7 @@ typedef enum VocType : short
     VOC_TS_OBELRAY1, // TS Obelisk (OBELRAY1, [LaserFire] Report=). Bundled TSOBELRAY1.WAV.
     VOC_TS_CYGUN1,   // TS Cyborg and Harpy guns (CYGUN1, [Vulcan3] and [HarpyClaw] Report=). Bundled TSCYGUN1.WAV.
     VOC_TS_SCRIN5B,  // TS plasma shot (SCRIN5B, [Proton] and [CyCannon] Report=). Bundled TSSCRIN5B.WAV.
+    VOC_TS_OBELPOWR, // TS Obelisk charging (OBELPOWR, [AudioVisual] TeslaCharge=). Bundled TSOBELPOWR.WAV.
 
     VOC_COUNT,
     VOC_FIRST = 0
