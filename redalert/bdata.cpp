@@ -175,6 +175,7 @@ static short const ListFix[] = {1, MCW, MCW + 1, MCW + 2, MCW + MCW + 1, REFRESH
 static short const TsList33[] = {0,       1,           2,
                                  MCW,     MCW + 1,     MCW + 2,
                                  MCW * 2, MCW * 2 + 1, MCW * 2 + 2, REFRESH_EOL};
+static short const TsList33_011[] = {MCW, MCW + 1, MCW + 2, MCW * 2, MCW * 2 + 1, MCW * 2 + 2, REFRESH_EOL};
 static short const ListWeap[] = {0, 1, 2, (MCW * 1), (MCW * 1) + 1, (MCW * 1) + 2, REFRESH_EOL};
 static short const TsDeptList[] = {0, MCW, MCW + 1, MCW + 2, MCW * 2, MCW * 2 + 1, MCW * 2 + 2, REFRESH_EOL};
 static short const TsDeptOList[] = {1, 2, REFRESH_EOL};
@@ -2461,8 +2462,8 @@ static BuildingTypeClass const ClassTsNTmpl(STRUCT_TSNTMPL,
                                            DIR_N,
                                            BSIZE_33,
                                            NULL,
-                                           (short const*)TsList33,
-                                           (short const*)NULL);
+                                           (short const*)TsList33_011, // the two south rows; the north is headroom
+                                           (short const*)List31);
 
 static BuildingTypeClass const ClassTsNWast(STRUCT_TSNWAST,
                                            TXT_NONE,
@@ -6440,18 +6441,21 @@ short const* BuildingTypeClass::Occupy_List(bool placement) const
         return (_ts_weap3_place);
     }
 
-    // TF: a tall building's placement spans its headroom rows, its south row and the bib. The headroom need only
-    // be on the map, and the ghost is the south row and the bib (Placement_Ghost_Rows_Above).
-    if (placement && Is_Tall() && Width() == 2 && Type != STRUCT_TSRADR) {
-        static short const _ts_tall22_place[] = {0, 1, MAP_CELL_W, MAP_CELL_W + 1,
-                                                  MAP_CELL_W * 2, MAP_CELL_W * 2 + 1, REFRESH_EOL};
-        return (_ts_tall22_place);
-    }
-    if (placement && Type == STRUCT_TSRADR) {
-        static short const _ts_radr_place[] = {0, 1, MAP_CELL_W, MAP_CELL_W + 1, MAP_CELL_W * 2, MAP_CELL_W * 2 + 1,
-                                               MAP_CELL_W * 3, MAP_CELL_W * 3 + 1, MAP_CELL_W * 4, MAP_CELL_W * 4 + 1,
-                                               REFRESH_EOL};
-        return (_ts_radr_place);
+    // TF: a tall building's placement spans its whole box and the bib. The headroom need only be on the map, and
+    // the ghost leaves it out (Placement_Ghost_Rows_Above).
+    if (placement && Is_Tall()) {
+        static short _tall_place[STRUCT_COUNT][6 * 6 + 1];
+        short* list = _tall_place[Type];
+        if (list[0] == 0 && list[1] == 0) {
+            int n = 0;
+            for (int y = 0; y < Height(true) && n < 6 * 6; y++) {
+                for (int x = 0; x < Width() && n < 6 * 6; x++) {
+                    list[n++] = (short)(y * MAP_CELL_W + x);
+                }
+            }
+            list[n] = REFRESH_EOL;
+        }
+        return (list);
     }
     // TF: a weapon plug is placed on the tower it fits, one cell; it unlimbos with its headroom above.
     if (placement && (Type == STRUCT_TSVULC || Type == STRUCT_TSROCK || Type == STRUCT_TSCSAM)) {
@@ -6460,11 +6464,6 @@ short const* BuildingTypeClass::Occupy_List(bool placement) const
     // TF: the TS Service Depot's ghost is its whole 3x3, the free north-east cells included.
     if (placement && Type == STRUCT_TSDEPT) {
         return (TsList33);
-    }
-    if (placement && Is_Tall() && Width() == 3) {
-        static short const _ts_tall32_place[] = {0, 1, 2, MAP_CELL_W, MAP_CELL_W + 1, MAP_CELL_W + 2,
-                                                  MAP_CELL_W * 2, MAP_CELL_W * 2 + 1, MAP_CELL_W * 2 + 2, REFRESH_EOL};
-        return (_ts_tall32_place);
     }
 
     SmudgeType bib = SMUDGE_NONE;
@@ -6596,15 +6595,24 @@ int BuildingTypeClass::Height(bool bib) const
 */
 int BuildingTypeClass::Placement_Ghost_Rows_Above(void) const
 {
-    if (Is_Tall() || Type == STRUCT_TSCTWR) {
+    if (Type == STRUCT_TSCTWR) {
         return (Height() - 1);
     }
-    return (0);
+    return (Headroom_Rows());
 }
 
 bool BuildingTypeClass::Is_Tall(void) const
 {
+    return (Headroom_Rows() > 0);
+}
+
+// The box rows, from the north, that are walk-behind art headroom: one for the Temple of Nod, whose two south rows
+// stand; all but the south row for the rest of the tall TS buildings; none for any other building.
+int BuildingTypeClass::Headroom_Rows(void) const
+{
     switch (Type) {
+    case STRUCT_TSNTMPL:
+        return (1);
     case STRUCT_TSPOWR:
     case STRUCT_TSRADR:
     case STRUCT_TSTECH:
@@ -6617,9 +6625,9 @@ bool BuildingTypeClass::Is_Tall(void) const
     case STRUCT_TSNTECH:
     case STRUCT_TSNSTLH:
     case STRUCT_TSNMISL:
-        return (true);
+        return (Height() - 1);
     default:
-        return (false);
+        return (0);
     }
 }
 

@@ -876,6 +876,7 @@ public:
     int Placement_Ghost_Rows_Above(void) const;
     // TF: a TS building whose box rows above the south row are walk-behind art headroom, its bib the plot's front.
     bool Is_Tall(void) const;
+    int Headroom_Rows(void) const;
     virtual short const* Overlap_List(void) const;
     virtual void const* Get_Buildup_Data(void) const
     {
