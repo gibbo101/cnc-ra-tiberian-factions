@@ -1667,6 +1667,7 @@ typedef enum StructType : short
     STRUCT_TDGGATEV, // TD GDI Gate, north-south "TDGGATEV" (1x3).
     STRUCT_TDNGATEH, // TD Nod Laser Gate, east-west "TDNGATEH" (3x1): a gate like TSGATEH, its own art and door timing.
     STRUCT_TDNGATEV, // TD Nod Laser Gate, north-south "TDNGATEV" (1x3).
+    STRUCT_TSNFNCE,  // TS Nod Laser Fence section "TSNFNCE" (NAFNCE, 1x1): raised between linked posts, never built.
     STRUCT_TSTICK,   // TS Tick Tank dug in "TSTICK" ([GATICK], 1x1): UNIT_TSTTNK deployed, a turret building; the deploy order packs it back. Art: ts_pack_hd_buildings.py.
     STRUCT_COUNT,
     STRUCT_FIRST = 0,
