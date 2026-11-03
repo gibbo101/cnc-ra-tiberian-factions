@@ -6613,6 +6613,7 @@ bool BuildingTypeClass::Is_Tall(void) const
     case STRUCT_TSNAPWR:
     case STRUCT_TSNHAND:
     case STRUCT_TSNRADR:
+    case STRUCT_TSNHPAD:
     case STRUCT_TSNTECH:
     case STRUCT_TSNSTLH:
     case STRUCT_TSNMISL:
