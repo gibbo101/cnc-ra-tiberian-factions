@@ -3359,6 +3359,7 @@ typedef enum WarheadType : char
     WARHEAD_R2APOCAP, // YR [ApocAP], the Apocalypse cannon's. Registered "R2ApocAP".
     WARHEAD_R2COMET,  // YR [CometWH], the Prism Tank beam's. Registered "R2Comet".
     WARHEAD_TSAP,     // TS [AP] armour piercing, the Tick Tank's. Registered "TSAP".
+    WARHEAD_TSPLASMAWH, // TS [PlasmaWH], the Cyborg Commando's plasma cannon. Registered "TSPlasmaWH".
 
     WARHEAD_COUNT,
     WARHEAD_FIRST = 0
@@ -3482,6 +3483,16 @@ typedef enum WeaponType : char
     WEAPON_C3PREDCANNON,   // C&C3 Predator cannon (GDIPredatorTankCannon) at RA scale. Registered "C3PredCannon".
     WEAPON_TS90MM,         // TS [90mm], the Tick Tank's gun, dug in or not. Registered "TS90mm".
     WEAPON_TSBAZOOKA,      // TS [Bazooka], the Rocket Infantry's launcher, air and ground. Registered "TSBazooka".
+    WEAPON_TSLASERFIRE2,   // TS [LaserFire2], the Nod Laser Turret's. Registered "TSLaserFire2".
+    WEAPON_TSLASERFIRE,    // TS [LaserFire], the TS Obelisk's charged beam. Registered "TSLaserFire".
+    WEAPON_TSRAIDERCANNON, // TS [RaiderCannon], the Attack Buggy's gun. Registered "TSRaiderCannon".
+    WEAPON_TSBIKEMISSILE,  // TS [BikeMissile], the Attack Cycle's rockets on TDTOW. Registered "TSBikeMissile".
+    WEAPON_TS155MM,        // TS [155mm], the TS Artillery's shell. Registered "TS155mm".
+    WEAPON_TSDRAGON,       // TS [Dragon], the TS Stealth Tank's rockets on TDTOW. Registered "TSDragon".
+    WEAPON_TSHARPYCLAW,    // TS [HarpyClaw], the Harpy's chain gun. Registered "TSHarpyClaw".
+    WEAPON_TSPROTON,       // TS [Proton], the Banshee's torpedoes on TDTOW. Registered "TSProton".
+    WEAPON_TSVULCAN3,      // TS [Vulcan3], the Cyborg's gun. Registered "TSVulcan3".
+    WEAPON_TSCYCANNON,     // TS [CyCannon], the Cyborg Commando's plasma cannon. Registered "TSCyCannon".
 
     WEAPON_COUNT,
     WEAPON_FIRST = 0
@@ -4340,6 +4351,10 @@ typedef enum VocType : short
     VOC_TS_GATEUP1,  // TS gate rising (GATEUP1, [General] GateUp=). Bundled TSGATEUP1.WAV.
     VOC_TSLACHG2R,   // The Tesla Coil charge-up (TSLACHG2) reversed: the Tesla gate's arcs winding down. TSLACHG2R.WAV.
     VOC_TS_RKETINF1, // TS Rocket Infantry's bazooka (RKETINF1, [Bazooka] Report=). Bundled TSRKETINF1.WAV.
+    VOC_TS_LASTUR1,  // TS Laser Turret (LASTUR1, [LaserFire2] Report=). Bundled TSLASTUR1.WAV.
+    VOC_TS_OBELRAY1, // TS Obelisk (OBELRAY1, [LaserFire] Report=). Bundled TSOBELRAY1.WAV.
+    VOC_TS_CYGUN1,   // TS Cyborg and Harpy guns (CYGUN1, [Vulcan3] and [HarpyClaw] Report=). Bundled TSCYGUN1.WAV.
+    VOC_TS_SCRIN5B,  // TS plasma shot (SCRIN5B, [Proton] and [CyCannon] Report=). Bundled TSSCRIN5B.WAV.
 
     VOC_COUNT,
     VOC_FIRST = 0
