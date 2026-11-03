@@ -35,7 +35,7 @@ for nn in ('03',):
     SLOTS[nn] = ('UI_SIDEBAR_FACTIONLOGO_GDI', None)
 for nn in ('04',):
     SLOTS[nn] = ('UI_SIDEBAR_FACTIONLOGO_NOD', None)
-for nn in ('10', '06', '09'):
+for nn in ('10', '06'):
     SLOTS[nn] = ('UI_SIDEBAR_FACTIONLOGO_ALLIES', None)
 # _08 (Germany) is the Tiberian Sun GDI row when the fifth faction is switched on. Its
 # emblem has no atlas region to borrow, so the source is our own art file; a 'file:' key is
@@ -45,6 +45,11 @@ if os.environ.get('TF_TS_GDI_FACTION', '1') != '0':
     SLOTS['08'] = ('file:scripts/tab_emblems/tsgdi.png', None)
 else:
     SLOTS['08'] = ('UI_SIDEBAR_FACTIONLOGO_ALLIES', None)
+# _09 (France) is the Tiberian Sun Nod row, the same way, with TF_TS_NOD_FACTION.
+if os.environ.get('TF_TS_NOD_FACTION', '1') != '0':
+    SLOTS['09'] = ('file:scripts/tab_emblems/tsnod.png', None)
+else:
+    SLOTS['09'] = ('UI_SIDEBAR_FACTIONLOGO_ALLIES', None)
 for nn in ('05', '07'):
     SLOTS[nn] = ('UI_SIDEBAR_FACTIONLOGO_SOVIET', None)
 

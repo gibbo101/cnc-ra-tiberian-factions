@@ -48,6 +48,13 @@ if [[ "$TS_GDI_FACTION" == "0" ]]; then
                    TEXT_FACTION_REDALERT_GERMANY=Allies)
     echo "==> Fifth faction OFF: Germany's picker row stays an Allied duplicate"
 fi
+# The sixth faction's switch (TF_TS_NOD_FACTION): off, France's row reads "Allies" again.
+if [[ "${TF_TS_NOD_FACTION:-1}" == "0" ]]; then
+    LOC_OVERRIDES+=(TEXT_FACTION_NAME_FACTION_9=Allies
+                    TEXT_FACTION_BONUS_FRANCE=Allies
+                    TEXT_FACTION_REDALERT_FRANCE=Allies)
+    echo "==> Sixth faction OFF: France's picker row stays an Allied duplicate"
+fi
 BASE_BUI="scripts/bui_work/RA_MAIN_MENU.base.BUI"
 EDIT_BUI="scripts/bui_work/RA_MAIN_MENU.edited.BUI"
 BASE_DLG="scripts/bui_work/RA_DIALOGBOX_SOVIET.base.BUI"
