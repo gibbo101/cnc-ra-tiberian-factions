@@ -16,6 +16,9 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
   (`Yard_Factions`). Both use the TS GDI yard and MCV art: Tiberian Sun draws one yard for both sides.
 - **Fist of Nod** uses the TS GDI Mobile War Factory's art.
 - **Effects stay RA's and TD's,** as TS GDI's do: deaths, impacts, projectiles and damage smoke.
+- **Weapons are Tiberian Sun's,** with TS's numbers and firing sounds. Rockets fly TD's rocket and lasers draw
+  TD's Obelisk beam, as the Hover MLRS's missiles do. `scripts/ts_nod_weapon_sounds.py` packs the reports
+  the TS GDI weapons don't already ship.
 
 ## Phases
 
