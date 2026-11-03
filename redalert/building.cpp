@@ -1187,8 +1187,9 @@ int BuildingClass::Shape_Number(void) const
         return (96 + ((Health_Ratio() <= Rule.ConditionYellow) ? 1 : 0));
     }
 
-    // TF: the TS Obelisk's eye sweeps while its house has power and rests on its first frame on low power.
-    if (*this == STRUCT_TSNOBEL && BState == BSTATE_IDLE && House->Power_Fraction() < 1) {
+    // TF: a powered TS building's idle animation rests on its first frame on low power, as TS's do.
+    if (Class->IsPowered && Class->Is_TS_Era() && !Class->IsTurretEquipped && BState == BSTATE_IDLE
+        && House->Power_Fraction() < 1) {
         return ((Health_Ratio() <= Rule.ConditionYellow) ? Class->Anims[BSTATE_IDLE].Count : 0);
     }
 
