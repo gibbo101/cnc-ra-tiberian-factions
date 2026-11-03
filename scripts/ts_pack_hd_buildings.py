@@ -340,6 +340,9 @@ BUILDINGS.update({
                     [(40, [_halves("A-waste/waste-A", 20), _halves("B-lamps/waste-B", 8)])], under="bib/waste-bib"),
     "TSNMISL": _nod("tsnmisl", "silo", 19, (3, 3), [(10, [_halves("B-lamps/silo-B", 10)])]),
     "TSNOBEL": _nod("tsnobel", "obelisk", 20, (2, 3), [(12, [_halves("A-glow/obelisk-A", 12)])]),
+    # A laser fence section, its frames in NTFNCE's order: east-west with end glows (none, west, east, both), then
+    # north-south (none, south, north, both), then the beams-off and damaged strips.
+    "TSNFNCE": dict(src="tsnpost", make=None, frames=("fence/laser-fence", 16), cells=(2, 3)),
     # The crystal's charge, drawn over the Obelisk as it charges: 12 stages healthy, then damaged.
     "TSNOBELB": dict(src="tsnobel", make=None, frames=("B-charge/obelisk-B", 24), cells=(2, 3)),
     "TSNPOST": _nod("tsnpost", "laser-post", 13, (2, 3), [(84, [_halves("A-crackle/laser-post-A", 12),

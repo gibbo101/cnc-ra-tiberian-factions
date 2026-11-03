@@ -615,6 +615,8 @@ PACK_ARGS+=("$TMPDIR/tsnobel_stub.shp:TSNOBEL.SHP")
 ts_stub TSNOBEL "$TMPDIR/tsnobelmk_stub.shp" 48 72 20
 PACK_ARGS+=("$TMPDIR/tsnobelmk_stub.shp:TSNOBELMAKE.SHP")
 ts_stub TSNOBELB "$TMPDIR/tsnobelb_stub.shp" 48 72 24
+ts_stub TSNFNCE "$TMPDIR/tsnfnce_stub.shp" 48 72 16
+PACK_ARGS+=("$TMPDIR/tsnfnce_stub.shp:TSNFNCE.SHP")
 PACK_ARGS+=("$TMPDIR/tsnobelb_stub.shp:TSNOBELB.SHP")
 ts_stub TSNPOST "$TMPDIR/tsnpost_stub.shp" 48 72 168
 PACK_ARGS+=("$TMPDIR/tsnpost_stub.shp:TSNPOST.SHP")
