@@ -209,6 +209,7 @@ if(BUILD_REMASTERRA)
         tf_ai_classic.cpp
         puff.c
         tf_railgun.cpp
+        tf_laserfence.cpp
         sidebarglyphx.cpp
         ${REDALERT_SRC}
         ${REDALERT_HEADERS}

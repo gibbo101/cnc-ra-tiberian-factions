@@ -106,6 +106,7 @@
 
 #include "function.h"
 #include "tf_settings.h"
+#include "tf_laserfence.h"
 #include "utracker.h"
 #include "event.h"
 // The TS war factory's door-mouth seats, where a finished vehicle appears.
@@ -1202,6 +1203,11 @@ int BuildingClass::Shape_Number(void) const
             }
         }
         return (Door_Position() + damaged * gate->Stages);
+    }
+
+    // TF: a laser fence section runs along its link and lights the ends that meet a post.
+    if (*this == STRUCT_TSNFNCE) {
+        return (TF_Laser_Fence_Frame(this));
     }
 
     // TF: a Firestorm wall section's rail reaches towards each neighbouring section of its house
