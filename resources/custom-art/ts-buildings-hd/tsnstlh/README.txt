@@ -23,6 +23,9 @@ WHAT IT IS (read from TS's frames)
     between each pair a grey drum lying across the spine, its south end a black arch round a grey door; a lump of the
     cone's rock at the end.
 
+TURNED (in the mod): the ra-grid building, A-traces and build-up are rendered with the model turned 45 degrees about
+the plot centre (nstlh.py STLH_TURN=45), so RA's camera sees it from TS's own angle, as the cameo shows it.
+
 VIEWS
   ra-grid/   On RA's square grid: an orthographic camera 32 degrees above the ground, looking north. TS's way round
              (the sphere west, the arm east). The 3x2 plot (384 x 256 px) centred, the foundation's south edge on the

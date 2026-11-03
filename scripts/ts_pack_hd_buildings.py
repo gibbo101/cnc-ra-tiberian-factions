@@ -334,8 +334,9 @@ BUILDINGS = {
 # The Temple's wings reach a fifth of a cell past its 3-wide plot: 0.88 brings them inside, about the foundation's
 # front middle (288, 608) on the delivered canvas.
 TEMPLE_FIT = shrink_about(0.88, (288, 608))
-# The Stealth Generator's sphere reaches 26 px past its plot's west edge: 0.87 about its front middle (224, 320).
-STEALTH_FIT = shrink_about(0.87, (224, 320))
+# The turned Stealth Generator's damaged rubble reaches 6 px past its plot's west edge: 0.96 about its front middle
+# (224, 320) fits it.
+STEALTH_FIT = shrink_about(0.96, (224, 320))
 # The Missile Silo stands on its south row and bib: 40 px down brings its top from the headroom row onto its plot.
 SILO_FIT = shift_by(0, 40)
 # The Tech Center's slab reaches 8 px past its plot's east edge: 0.93 about its front middle (160, 320) fits it.
