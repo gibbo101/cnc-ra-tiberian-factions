@@ -661,7 +661,7 @@ COORDINATE TechnoClass::Fire_Coord(int which) const
     }
 
     // TF: the Devil's Tongue's two flame streams leave its two side cannons, one each (Fire_Stream_AI flips
-    // IsSecondShot per nozzle); points per hull frame from scripts/ts_glb_muzzle.py.
+    // IsSecondShot per nozzle); points per hull frame from its art's muzzle.txt (tssubtank_muzzle.h).
     if (What_Am_I() == RTTI_UNIT && ((UnitClass const*)this)->Class->Type == UNIT_TSSUBTANK) {
         int fi = TechnoClass::BodyShape[Dir_To_32(((UnitClass const*)this)->PrimaryFacing.Current())];
         short const* m = _tssubtank_muzzle[0][IsSecondShot ? 1 : 0][fi];

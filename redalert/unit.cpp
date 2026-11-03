@@ -2724,6 +2724,13 @@ int UnitClass::Shape_Number(void) const
                 return (72 + TunnelFacing * 5 + (TunnelStep - 1));
             }
         }
+        // TF: driving on the surface, its tracks run a 3-step loop: the driving frame, then 113 + 2 x facing and
+        // 114 + 2 x facing.
+        if (Is_Subterranean() && TunnelState == TUNNEL_IDLE && IsDriving) {
+            int const step = ((::Frame + ID) / 2) % 3;
+            int const body = UnitClass::BodyShape[facing];
+            return ((step == 0) ? body : 113 + body * 2 + (step - 1));
+        }
 
         // TF: a TS walker's tileset: walk blocks, firing blocks, then a DeployToFire walker's 64 set-down facings
         // (barrels level, then pitched onto a target as TS's BarrelPitch) and its ladder. Firing outranks the gait.

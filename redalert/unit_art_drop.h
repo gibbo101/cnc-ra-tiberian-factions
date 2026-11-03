@@ -18,8 +18,8 @@ static const struct
     {UNIT_TSMCV, 28},
     {UNIT_TSMEMP, 35},
     {UNIT_TSMWAR, 75},
-    {UNIT_TSSAPC, 45},
+    {UNIT_TSSAPC, 43},
     {UNIT_TSSONIC, 29},
-    {UNIT_TSSUBTANK, 45},
+    {UNIT_TSSUBTANK, 43},
     {UNIT_TSTTNK, 29},
 };
