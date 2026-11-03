@@ -874,6 +874,8 @@ public:
     virtual ObjectClass* Create_One_Of(HouseClass* house) const;
     virtual short const* Occupy_List(bool placement = false) const;
     int Placement_Ghost_Rows_Above(void) const;
+    // TF: a TS building whose box rows above the south row are walk-behind art headroom, its bib the plot's front.
+    bool Is_Tall(void) const;
     virtual short const* Overlap_List(void) const;
     virtual void const* Get_Buildup_Data(void) const
     {
