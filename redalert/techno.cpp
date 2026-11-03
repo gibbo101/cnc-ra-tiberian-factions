@@ -7183,7 +7183,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
                                      || House->Get_Quantity(STRUCT_TDAFLD) != 0
                                      || House->Get_Quantity(STRUCT_TDGAFLD) != 0))
                              || (looking_for_helipad
-                                 && (House->Get_Quantity(STRUCT_TDHPAD) != 0 || House->Get_Quantity(STRUCT_TSHPAD) != 0))
+                                 && (House->Get_Quantity(STRUCT_TDHPAD) != 0 || House->Get_Quantity(STRUCT_TSHPAD) != 0
+                                     || House->Get_Quantity(STRUCT_TSNHPAD) != 0))
                              || (looking_for_helipad
                                  && (House->Get_Quantity(STRUCT_AHPAD) != 0 || House->Get_Quantity(STRUCT_SHPAD) != 0
                                      || House->Get_Quantity(STRUCT_TDGHPAD) != 0

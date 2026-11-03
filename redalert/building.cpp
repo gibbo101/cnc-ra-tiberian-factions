@@ -305,6 +305,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
         case STRUCT_TDGHPAD:
         case STRUCT_TDNHPAD:
         case STRUCT_TSHPAD:    // TS Helipad -- same rotary-aircraft dock semantics.
+        case STRUCT_TSNHPAD:
             if (from->What_Am_I() == RTTI_AIRCRAFT && !((AircraftClass const*)from)->Class->IsFixedWing) {
                 return (RADIO_ROGER);
             }
@@ -373,6 +374,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
         case STRUCT_TDGHPAD:
         case STRUCT_TDNHPAD:
         case STRUCT_TSHPAD:    // TS Helipad -- repair-on-dock.
+        case STRUCT_TSNHPAD:
             Assign_Mission(MISSION_REPAIR);
             from->Assign_Mission(MISSION_SLEEP);
             return (RADIO_ROGER);
@@ -485,6 +487,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
             case STRUCT_TDGHPAD:
             case STRUCT_TDNHPAD:
             case STRUCT_TSHPAD:    // TS Helipad -- dock target is the building itself.
+            case STRUCT_TSNHPAD:
                 param = As_Target();
                 break;
 
@@ -823,9 +826,13 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             }
         }
 
-        // TF: the dug-in Tick Tank draws its turret over the body, from the frame its turret facing picks (TSTICKT).
-        if (*this == STRUCT_TSTICK && Strength > 0 && BState != BSTATE_CONSTRUCTION) {
-            Techno_Draw_Object_Virtual(Get_Image_Data(), Shape_Number(), x, y, window, DIR_N, 0x0100, "TSTICKT");
+        // TF: the dug-in Tick Tank, TS Nod laser turret and SAM site draw their turret over the body, from the frame
+        // its facing picks (<INI>T: TSTICKT, TSNLASRT, TSNSAMT).
+        if ((*this == STRUCT_TSTICK || *this == STRUCT_TSNLASR || *this == STRUCT_TSNSAM) && Strength > 0
+            && BState != BSTATE_CONSTRUCTION) {
+            char turret[16];
+            snprintf(turret, sizeof(turret), "%sT", Class->IniName);
+            Techno_Draw_Object_Virtual(Get_Image_Data(), Shape_Number(), x, y, window, DIR_N, 0x0100, turret);
         }
 
         // TF: a component tower draws its wall ends, links, connectors and couplings over the body, then its
@@ -1955,7 +1962,8 @@ static bool TF_Stealth_Drive(TechnoClass* obj, COORDINATE const* gcoord, HouseCl
     if (obj->Techno_Type_Class()->IsCloakable) {
         return false;
     }
-    if (obj->What_Am_I() == RTTI_BUILDING && *(BuildingClass*)obj == STRUCT_TDSTEALTH) {
+    if (obj->What_Am_I() == RTTI_BUILDING
+        && (*(BuildingClass*)obj == STRUCT_TDSTEALTH || *(BuildingClass*)obj == STRUCT_TSNSTLH)) {
         return false;
     }
 
@@ -2030,7 +2038,7 @@ void BuildingClass::Process_Stealth_Generators(void)
 
     for (int i = 0; i < Buildings.Count() && gcount < MAX_GENS; i++) {
         BuildingClass* gen = Buildings.Ptr(i);
-        if (gen != NULL && gen->IsActive && !gen->IsInLimbo && *gen == STRUCT_TDSTEALTH
+        if (gen != NULL && gen->IsActive && !gen->IsInLimbo && (*gen == STRUCT_TDSTEALTH || *gen == STRUCT_TSNSTLH)
             && gen->House->Power_Fraction() >= 1 && !gen->Is_Immobilized()) {
             gcoord[gcount] = gen->Center_Coord();
             ghouse[gcount] = gen->House;
@@ -3605,6 +3613,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
         case STRUCT_TDPYLE:     // TD GDI Barracks — same exit-cell pattern, as in TD.
         case STRUCT_TDHAND:     // TD Hand of Nod — same exit-cell pattern, as in TD.
         case STRUCT_TSPILE:     // TS Barracks: same exit-cell pattern, spawned at its doorway pixel.
+        case STRUCT_TSNHAND:
 
             cell = Find_Exit_Cell(base);
             if (cell != 0) {
@@ -4301,6 +4310,7 @@ void BuildingClass::Grand_Opening(bool captured)
                                         House->Class->House);
                 break;
             case STRUCT_TSHPAD:
+            case STRUCT_TSNHPAD:
                 air = NULL;
                 break;
             default:
@@ -4735,6 +4745,10 @@ COORDINATE BuildingClass::Docking_Coord(void) const
         **	cell: a quarter of a cell above its centre.
         */
         return (Coord_Add(Coord, XY_Coord(256, 192)));
+    }
+    // TF: the TS Nod pad's landing circle sits half a cell below its 2x2 plot's centre.
+    if (*this == STRUCT_TSNHPAD) {
+        return (Coord_Add(Coord, XYP_COORD(24, 36)));
     }
     if (Class->Is_Helipad()) {
         return (Coord_Add(Coord, XYP_COORD(24, 18)));

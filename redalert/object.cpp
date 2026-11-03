@@ -2377,7 +2377,7 @@ void ObjectTypeClass::One_Time(void)
 bool TF_Factory_Fits(BuildingClass const* factory, TechnoTypeClass const* type)
 {
     bool const ts_factory = (factory->Is_TS_War_Factory() || *factory == STRUCT_TSPILE || *factory == STRUCT_TSHPAD
-                             || *factory == STRUCT_TSDROP);
+                             || *factory == STRUCT_TSDROP || *factory == STRUCT_TSNHAND || *factory == STRUCT_TSNHPAD);
     return ((1L << factory->ActLike) & type->Get_Ownable()) && ts_factory == TF_Is_TS_Tree_Type(type);
 }
 
