@@ -618,12 +618,17 @@ ts_stub TSNPOST "$TMPDIR/tsnpost_stub.shp" 48 72 168
 PACK_ARGS+=("$TMPDIR/tsnpost_stub.shp:TSNPOST.SHP")
 ts_stub TSNPOST "$TMPDIR/tsnpostmk_stub.shp" 48 72 13
 PACK_ARGS+=("$TMPDIR/tsnpostmk_stub.shp:TSNPOSTMAKE.SHP")
-ts_stub TSNLASR "$TMPDIR/tsnlasr_stub.shp" 48 72 2
+# The laser turret and SAM site: 128 shapes in the turret layout, the gun or launcher its own layer.
+ts_stub TSNLASR "$TMPDIR/tsnlasr_stub.shp" 48 72 128
 PACK_ARGS+=("$TMPDIR/tsnlasr_stub.shp:TSNLASR.SHP")
+ts_stub TSNLASRT "$TMPDIR/tsnlasrt_stub.shp" 48 72 128
+PACK_ARGS+=("$TMPDIR/tsnlasrt_stub.shp:TSNLASRT.SHP")
 ts_stub TSNLASR "$TMPDIR/tsnlasrmk_stub.shp" 48 72 21
 PACK_ARGS+=("$TMPDIR/tsnlasrmk_stub.shp:TSNLASRMAKE.SHP")
-ts_stub TSNSAM "$TMPDIR/tsnsam_stub.shp" 48 72 2
+ts_stub TSNSAM "$TMPDIR/tsnsam_stub.shp" 48 72 128
 PACK_ARGS+=("$TMPDIR/tsnsam_stub.shp:TSNSAM.SHP")
+ts_stub TSNSAMT "$TMPDIR/tsnsamt_stub.shp" 48 72 128
+PACK_ARGS+=("$TMPDIR/tsnsamt_stub.shp:TSNSAMT.SHP")
 ts_stub TSNSAM "$TMPDIR/tsnsammk_stub.shp" 48 72 16
 PACK_ARGS+=("$TMPDIR/tsnsammk_stub.shp:TSNSAMMAKE.SHP")
 ts_stub TSNWEAP "$TMPDIR/tsnweap_stub.shp" 96 144 64

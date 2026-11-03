@@ -341,8 +341,16 @@ BUILDINGS.update({
     "TSNOBEL": _nod("tsnobel", "obelisk", 20, (2, 3), [(12, [_halves("A-glow/obelisk-A", 12)])]),
     "TSNPOST": _nod("tsnpost", "laser-post", 13, (2, 3), [(84, [_halves("A-crackle/laser-post-A", 12),
                                                                _halves("B-sparks/laser-post-B", 14)])]),
-    "TSNLASR": _nod("tsnlasr", "laser-turret", 21, (2, 3), [(1, [])]),
-    "TSNSAM": _nod("tsnsam", "sam-site", 16, (2, 3), [(1, [])]),
+    # The laser turret and SAM site in the Tick Tank's turret layout: the body one frame per state, the gun or
+    # launcher its own layer (TSNLASRT, TSNSAMT) at 32 facings x {idle, recoil, damaged idle, damaged recoil}.
+    "TSNLASR": dict(src="tsnlasr", make=("build-up/laser-turret-build", 21), frames=("building/laser-turret", 2),
+                    pick=[0] * 64 + [1] * 64, cells=(2, 3)),
+    "TSNLASRT": dict(src="tsnlasr", make=None, frames=("gun/laser-turret-gun", 32), pick=list(range(32)) * 4,
+                     cells=(2, 3)),
+    "TSNSAM": dict(src="tsnsam", make=("build-up/sam-site-build", 16), frames=("building/sam-site", 2),
+                   pick=[0] * 64 + [1] * 64, cells=(2, 3)),
+    "TSNSAMT": dict(src="tsnsam", make=None, cells=(2, 3),
+                    sequence=[("launcher/sam-site-launcher", 32)] * 2 + [("launcher/sam-site-launcher-damaged", 32)] * 2),
     # The war factory in TSWEAP's layers: the bay (pads on the floor, the apron beneath) under units, the near face and
     # the door over them; the door's 10 stages healthy then damaged.
     # Its 3x4 plot on TSWEAP's 3x3 box with the empty row behind: 128 px under it raise the art half a cell.
