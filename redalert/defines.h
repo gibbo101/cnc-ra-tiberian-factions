@@ -1189,16 +1189,24 @@ inline HousesType operator++(HousesType& ht)
 #ifndef TF_TS_GDI_FACTION
 #define TF_TS_GDI_FACTION 1
 #endif
-
+// TF_TS_NOD_FACTION 0 builds without the sixth faction: France is Allied again, Is_TS_Nod() is false.
+#ifndef TF_TS_NOD_FACTION
+#define TF_TS_NOD_FACTION 1
+#endif
 
 #if TF_TS_GDI_FACTION
-#define HOUSEF_ALLIES (HOUSEF_ENGLAND | HOUSEF_SPAIN | HOUSEF_GREECE | HOUSEF_FRANCE | HOUSEF_TURKEY)
-#define HOUSEF_TSGDI  (HOUSEF_GERMANY)
+#define HOUSEF_TSGDI (HOUSEF_GERMANY)
 #else
-#define HOUSEF_ALLIES                                                                                                  \
-    (HOUSEF_ENGLAND | HOUSEF_SPAIN | HOUSEF_GREECE | HOUSEF_GERMANY | HOUSEF_FRANCE | HOUSEF_TURKEY)
-#define HOUSEF_TSGDI  (HOUSEF_NONE)
+#define HOUSEF_TSGDI (HOUSEF_NONE)
 #endif
+#if TF_TS_NOD_FACTION
+#define HOUSEF_TSNOD (HOUSEF_FRANCE)
+#else
+#define HOUSEF_TSNOD (HOUSEF_NONE)
+#endif
+#define HOUSEF_ALLIES                                                                                                  \
+    ((HOUSEF_ENGLAND | HOUSEF_SPAIN | HOUSEF_GREECE | HOUSEF_GERMANY | HOUSEF_FRANCE | HOUSEF_TURKEY)                \
+     & ~(HOUSEF_TSGDI | HOUSEF_TSNOD))
 #define HOUSEF_SOVIET (HOUSEF_USSR | HOUSEF_UKRAINE)
 #define HOUSEF_GDI    (HOUSEF_GOOD)
 #define HOUSEF_NOD    (HOUSEF_BAD)
@@ -1217,6 +1225,23 @@ inline bool Is_TS_GDI(HousesType house)
     (void)house;
     return (false);
 #endif
+}
+
+// True when this house plays as TS Nod, which rides the France country house.
+inline bool Is_TS_Nod(HousesType house)
+{
+#if TF_TS_NOD_FACTION
+    return (house == HOUSE_FRANCE);
+#else
+    (void)house;
+    return (false);
+#endif
+}
+
+// True for either Tiberian Sun side: the branches both share (TS EVA, voices, sounds, the TS pack).
+inline bool Is_TS_Era(HousesType house)
+{
+    return (Is_TS_GDI(house) || Is_TS_Nod(house));
 }
 
 #define HOUSEF_ENGLAND (1L << HOUSE_ENGLAND)
@@ -1616,6 +1641,22 @@ typedef enum StructType : short
     STRUCT_TSGATEV, // TS GDI Gate, north-south "TSGATEV" (GAGATE_B, 1x3): TSGATEH turned.
     STRUCT_TSNGATEH, // TS Nod Gate, east-west "TSNGATEH" (3x1): a gate like TSGATEH, its own art and door timing.
     STRUCT_TSNGATEV, // TS Nod Gate, north-south "TSNGATEV" (1x3).
+    STRUCT_TSNFACT,  // TS Nod Construction Yard "TSNFACT" (Nod's GACNST, TSFACT's art): deployed from UNIT_TSNMCV, the gate on TS Nod's tree.
+    STRUCT_TSNPOWR,  // TS Nod Power Plant "TSNPOWR" (NAPOWR, 2x2).
+    STRUCT_TSNAPWR,  // TS Nod Advanced Power Plant "TSNAPWR" (NAAPWR, 3x2).
+    STRUCT_TSNHAND,  // TS Hand of Nod "TSNHAND" (NAHAND, 3x2): infantry factory.
+    STRUCT_TSNWEAP,  // TS Nod War Factory "TSNWEAP" (NAWEAP): TSWEAP's 3x3 box and layers (Is_TS_War_Factory).
+    STRUCT_TSNRADR,  // TS Nod Radar "TSNRADR" (NARADR, 2x2).
+    STRUCT_TSNHPAD,  // TS Nod Helipad "TSNHPAD" (NAHPAD, 2x2): aircraft factory.
+    STRUCT_TSNTECH,  // TS Nod Tech Center "TSNTECH" (NATECH, 2x2).
+    STRUCT_TSNSTLH,  // TS Nod Stealth Generator "TSNSTLH" (NASTLH, 3x2).
+    STRUCT_TSNTMPL,  // TS Temple of Nod "TSNTMPL" (NATMPL): a 3x4 plot on a 3x3 box, the north row walk-behind.
+    STRUCT_TSNWAST,  // TS Tiberium Waste Facility "TSNWAST" (NAWAST, 3x3).
+    STRUCT_TSNMISL,  // TS Nod Missile Silo "TSNMISL" (NAMISL, 2x2).
+    STRUCT_TSNOBEL,  // TS Obelisk of Light "TSNOBEL" (NAOBEL, 2x2).
+    STRUCT_TSNLASR,  // TS Nod Laser Turret "TSNLASR" (NALASR, 1x1).
+    STRUCT_TSNSAM,   // TS Nod SAM Site "TSNSAM" (NASAM, 1x1).
+    STRUCT_TSNPOST,  // TS Nod Laser Fence Post "TSNPOST" (NAPOST, 1x1).
     STRUCT_ALGATEH, // Allied Gate, east-west "ALGATEH" (3x1): a gate like TSGATEH, its own art and door timing.
     STRUCT_ALGATEV, // Allied Gate, north-south "ALGATEV" (1x3).
     STRUCT_SVGATEH, // Soviet Tesla Gate, east-west "SVGATEH" (3x1): a gate like TSGATEH, its own art and door timing.
@@ -1632,10 +1673,10 @@ typedef enum StructType : short
     // place-down audio (Is_Tiberian_Era). RA buildings appended past it keep RA's.
     STRUCT_TIBERIAN_LAST = STRUCT_TDNHPAD,
 
-    // TF: the TS-tree block (see STRUCT_TSFACT), Is_Tiberian_Era's second range. It ends at the TS gates; the
+    // TF: the TS-tree block (see STRUCT_TSFACT), Is_Tiberian_Era's second range. It ends at TS Nod's buildings; the
     // Allied, Soviet, GDI and Nod gates after it belong to their own factions' yards.
     STRUCT_TS_TREE_FIRST = STRUCT_TSFACT,
-    STRUCT_TS_TREE_LAST = STRUCT_TSNGATEV
+    STRUCT_TS_TREE_LAST = STRUCT_TSNPOST
 } StructType;
 
 /*
@@ -1798,7 +1839,10 @@ typedef enum InfantryType : char
     INFANTRY_TSMEDIC,    // TS Medic: heals friendly infantry with TSHeal.
     INFANTRY_TSGHOST,    // TS Ghost Stalker: TSLtRail railgun and C4, healed by Tiberium, one per house.
     INFANTRY_TSJUMPJET,  // TS Jumpjet Infantry: flies (InfantryClass::Jumpjet_AI), fires TSJumpCannon.
-    INFANTRY_TSE3,       // TS Rocket Infantry (E3): TS Nod's, fires TSBazooka. Not buildable until TS Nod is in.
+    INFANTRY_TSE3,       // TS Rocket Infantry (E3): TS Nod's, fires TSBazooka.
+    INFANTRY_TSCYBORG,   // TS Cyborg (CYBORG): Nod's armoured infantry.
+    INFANTRY_TSCYC2,     // TS Cyborg Commando (CYC2).
+    INFANTRY_TSMHIJACK,  // TS Mutant Hijacker (MHIJACK).
 
     INFANTRY_COUNT,
     INFANTRY_FIRST = 0
@@ -1894,6 +1938,15 @@ typedef enum UnitType : char
     UNIT_C3PRED,            // C&C3 Predator Tank (Tiberium Wars GDIPredator): single cannon, turret seated aft of the hull centre. Art = GUPREDTANK, same layout as UNIT_C3MK3.
     UNIT_TSTTNK,            // TS Tick Tank ([TTNK]): Nod's turret tank, found only in crates; turns south and digs in as STRUCT_TSTICK. Art: ts_pack_hd_buildings.py.
     UNIT_TS4PAIR,           // Mk. I Reserve: a dropship-bay group order; the pod lands two UNIT_TS4TNK.
+    UNIT_TSNMCV,            // TS Nod MCV "TSNMCV" (deploys to STRUCT_TSNFACT); the TS MCV's art.
+    UNIT_TSBGGY,            // TS Attack Buggy ([BGGY]).
+    UNIT_TSBIKE,            // TS Attack Cycle ([BIKE]).
+    UNIT_TSART2,            // TS Artillery ([ART2]).
+    UNIT_TSSTNK,            // TS Stealth Tank ([STNK]).
+    UNIT_TSREPAIR,          // TS Mobile Repair Vehicle ([REPAIR]).
+    UNIT_TSWEED,            // TS Weed Eater ([WEED]).
+    UNIT_TSSGEN,            // TS Mobile Stealth Generator ([SGEN]).
+    UNIT_TSFIST,            // Fist of Nod (Firestorm [MOBWARN]); the Mobile War Factory's art.
 
     UNIT_COUNT,
     UNIT_FIRST = 0
@@ -1986,6 +2039,8 @@ typedef enum AircraftType : char
     AIRCRAFT_TSORCAB,    // TS Orca Bomber (ORCAB): VTOL, drops TSBomb over the target. aadata.cpp TsOrcaB.
     AIRCRAFT_TSCARRY,    // TS Carryall (TRNSPORT): unarmed VTOL that lifts and carries one vehicle. aadata.cpp TsCarry.
     AIRCRAFT_TSORCATRAN, // TS Orca Transport (ORCATRAN): unarmed VTOL that carries five infantry, as the Chinook. aadata.cpp TsOrcaTran.
+    AIRCRAFT_TSAPACHE,   // TS Harpy (APACHE): Nod's attack helicopter, rearms at the TS Nod Helipad. aadata.cpp TsApache.
+    AIRCRAFT_TSSCRIN,    // TS Banshee (SCRIN): Nod's fighter, rearms at the TS Nod Helipad. aadata.cpp TsScrin.
 
     AIRCRAFT_COUNT,
     AIRCRAFT_NONE = -1,

@@ -275,6 +275,50 @@ static AircraftTypeClass const TsHunt(AIRCRAFT_TSHUNT,  // What kind of aircraft
                                       MISSION_ATTACK    // Default mission for aircraft.
 );
 
+// TS Harpy ([APACHE]): Nod's attack helicopter, built and rearmed at the TS Nod Helipad; its rotor is not drawn yet.
+static AircraftTypeClass const TsApache(AIRCRAFT_TSAPACHE,
+                                      TXT_ORCA,         // placeholder: the HD name comes from rules.ini Name=.
+                                      "TSAPACHE",
+                                      0x0000,           // Vertical offset.
+                                      0x0000,           // Primary weapon offset.
+                                      0x0000,           // Primary weapon lateral offset.
+                                      false,            // Fixed wing aircraft?
+                                      false,            // Equipped with a rotor?
+                                      false,            // Custom rotor sets for each facing?
+                                      false,            // Can this aircraft land on clear terrain?
+                                      false,            // Is it invisible on radar?
+                                      true,             // Can the player select it so as to give it orders?
+                                      true,             // Can it be assigned as a target for attack.
+                                      false,            // Is it insignificant (won't be announced)?
+                                      false,            // Is it immune to normal combat damage?
+                                      STRUCT_TSNHPAD,   // Preferred landing building.
+                                      0xFF,             // Landing speed
+                                      32,               // Number of rotation stages.
+                                      MISSION_HUNT      // Default mission for aircraft.
+);
+
+// TS Banshee ([SCRIN]): Nod's fighter, built and rearmed at the TS Nod Helipad.
+static AircraftTypeClass const TsScrin(AIRCRAFT_TSSCRIN,
+                                      TXT_ORCA,         // placeholder: the HD name comes from rules.ini Name=.
+                                      "TSSCRIN",
+                                      0x0000,           // Vertical offset.
+                                      0x0000,           // Primary weapon offset.
+                                      0x0000,           // Primary weapon lateral offset.
+                                      false,            // Fixed wing aircraft?
+                                      false,            // Equipped with a rotor?
+                                      false,            // Custom rotor sets for each facing?
+                                      false,            // Can this aircraft land on clear terrain?
+                                      false,            // Is it invisible on radar?
+                                      true,             // Can the player select it so as to give it orders?
+                                      true,             // Can it be assigned as a target for attack.
+                                      false,            // Is it insignificant (won't be announced)?
+                                      false,            // Is it immune to normal combat damage?
+                                      STRUCT_TSNHPAD,   // Preferred landing building.
+                                      0xFF,             // Landing speed
+                                      32,               // Number of rotation stages.
+                                      MISSION_HUNT      // Default mission for aircraft.
+);
+
 // TS Orca Fighter (AIRCRAFT_TSORCA), TS rules [ORCA]: a VTOL gunship with two Hellfire missiles a salvo, built and
 // rearmed at the TS Helipad. Voxel render, 32 facings.
 static AircraftTypeClass const TsOrca(AIRCRAFT_TSORCA, // What kind of aircraft is this.
@@ -585,6 +629,8 @@ void AircraftTypeClass::Init_Heap(void)
     new AircraftTypeClass(TsOrcaB);         // MUST follow TsOrca to match the AIRCRAFT_TSORCAB slot.
     new AircraftTypeClass(TsCarry);         // MUST follow TsOrcaB to match the AIRCRAFT_TSCARRY slot.
     new AircraftTypeClass(TsOrcaTran);      // MUST follow TsCarry to match the AIRCRAFT_TSORCATRAN slot.
+    new AircraftTypeClass(TsApache);        // MUST follow TsOrcaTran to match the AIRCRAFT_TSAPACHE slot.
+    new AircraftTypeClass(TsScrin);         // MUST follow TsApache to match the AIRCRAFT_TSSCRIN slot.
 }
 
 /***********************************************************************************************
@@ -916,6 +962,9 @@ void AircraftTypeClass::Dimensions(int& width, int& height) const
         width = 34;
         height = 20;
     } else if (Type == AIRCRAFT_TSORCA) {
+        width = 30;
+        height = 18;
+    } else if (Type == AIRCRAFT_TSAPACHE || Type == AIRCRAFT_TSSCRIN) {
         width = 30;
         height = 18;
     } else {

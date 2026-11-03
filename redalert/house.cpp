@@ -1438,6 +1438,29 @@ void TF_Wall_Line_Fill(HouseClass* house, StructType type, CELL cell)
 
 // Returns the HOUSEF_ bits of every faction construction yard the house has standing.
 // A yard grants its faction's tree to whoever holds it, so Can_Build tests Owner= against this.
+// TS Nod's building in the role of a TS GDI one, or STRUCT_NONE.
+StructType TF_TS_Nod_Equivalent(StructType ts_gdi)
+{
+    switch (ts_gdi) {
+    case STRUCT_TSFACT:
+        return (STRUCT_TSNFACT);
+    case STRUCT_TSPOWR:
+        return (STRUCT_TSNPOWR);
+    case STRUCT_TSPILE:
+        return (STRUCT_TSNHAND);
+    case STRUCT_TSWEAP:
+        return (STRUCT_TSNWEAP);
+    case STRUCT_TSRADR:
+        return (STRUCT_TSNRADR);
+    case STRUCT_TSHPAD:
+        return (STRUCT_TSNHPAD);
+    case STRUCT_TSTECH:
+        return (STRUCT_TSNTECH);
+    default:
+        return (STRUCT_NONE);
+    }
+}
+
 int HouseClass::Yard_Factions(void) const
 {
     int yards = 0;
@@ -1457,6 +1480,9 @@ int HouseClass::Yard_Factions(void) const
     // is Allied in that build, so a TS yard would unlock the whole Allied tree.
     if (Has_Building_Active(STRUCT_TSFACT)) {
         yards |= HOUSEF_TSGDI;
+    }
+    if (Has_Building_Active(STRUCT_TSNFACT)) {
+        yards |= HOUSEF_TSNOD;
     }
     return (yards);
 }
@@ -1599,7 +1625,7 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
 
             bool ts_tree = TF_Is_TS_Tree_Type((TechnoTypeClass const*)type);
 
-            int const factions = HOUSEF_GDI | HOUSEF_NOD | HOUSEF_ALLIES | HOUSEF_SOVIET | HOUSEF_TSGDI;
+            int const factions = HOUSEF_GDI | HOUSEF_NOD | HOUSEF_ALLIES | HOUSEF_SOVIET | HOUSEF_TSGDI | HOUSEF_TSNOD;
             int ownable = type->Get_Ownable();
             if (!ts_tree && (ownable & factions) != 0) {
                 int yards = Yard_Factions();
@@ -1610,13 +1636,20 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
         }
     }
 
-    // TF: every TS building needs the house's TS yard standing, in every game type. Otherwise shared
-    // prerequisites (a TD refinery for TSPROC) let other yards build and extend a TS base.
+    // TF: every TS building needs its side's TS yard standing, in every game type: TS Nod's the TS Nod yard, TS
+    // GDI's the TS GDI yard, the shared ones either. Otherwise shared prerequisites let other yards extend a TS base.
     if (type->What_Am_I() == RTTI_BUILDINGTYPE && !((BuildingTypeClass const*)type)->Is_Construction_Yard()) {
         StructType const st = ((BuildingTypeClass const*)type)->Type;
         bool const ts_building = (st == STRUCT_TSPOWR || (st >= STRUCT_TS_TREE_FIRST && st <= STRUCT_TS_TREE_LAST));
-        if (ts_building && !Has_Building_Active(STRUCT_TSFACT)) {
-            return (false);
+        if (ts_building) {
+            bool const nod = (st >= STRUCT_TSNFACT && st <= STRUCT_TSNPOST) || st == STRUCT_TSNWALL
+                             || st == STRUCT_TSNGATEH || st == STRUCT_TSNGATEV;
+            bool const shared = (st == STRUCT_TSPROC || st == STRUCT_TSSILO || st == STRUCT_TSPULS);
+            bool const gdi_yard = Has_Building_Active(STRUCT_TSFACT);
+            bool const nod_yard = Has_Building_Active(STRUCT_TSNFACT);
+            if (!(nod ? nod_yard : (shared ? (gdi_yard || nod_yard) : gdi_yard))) {
+                return (false);
+            }
         }
     }
 
@@ -1666,6 +1699,11 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
             continue;
         // TF: a deployed Mobile War Factory counts as a war factory, as in TS Firestorm.
         if (t == STRUCT_TSWEAP && Has_Building_Active(STRUCT_TSDWEAP))
+            continue;
+        // TF: TS Nod's buildings satisfy the shared TS types' prerequisites, which name TS GDI's.
+        if (TF_TS_Nod_Equivalent((StructType)t) != STRUCT_NONE && Has_Building_Active(TF_TS_Nod_Equivalent((StructType)t)))
+            continue;
+        if (t == STRUCT_TSPOWR && Has_Building_Active(STRUCT_TSNAPWR))
             continue;
         // TF: an armed component tower is still a component tower, as in TS.
         if (t == STRUCT_TSCTWR && TF_Has_Plug_Host(this, STRUCT_TSCTWR))
@@ -8561,12 +8599,68 @@ static BuildingTypeClass const* TF_TS_Equivalent(StructType ra)
     return (ts != STRUCT_NONE) ? &BuildingTypeClass::As_Reference(ts) : NULL;
 }
 
+// The TS Nod tree's building for a base role, or NULL where it has none (navy, airfield, repair bay).
+static BuildingTypeClass const* TF_TS_Nod_AI_Equivalent(StructType ra)
+{
+    StructType ts = STRUCT_NONE;
+    switch (ra) {
+    case STRUCT_POWER:
+        ts = STRUCT_TSNPOWR;
+        break;
+    case STRUCT_ADVANCED_POWER:
+        ts = STRUCT_TSNAPWR;
+        break;
+    case STRUCT_REFINERY:
+        ts = STRUCT_TSPROC;
+        break;
+    case STRUCT_BARRACKS:
+    case STRUCT_TENT:
+        ts = STRUCT_TSNHAND;
+        break;
+    case STRUCT_WEAP:
+        ts = STRUCT_TSNWEAP;
+        break;
+    case STRUCT_PILLBOX:
+    case STRUCT_CAMOPILLBOX:
+    case STRUCT_TURRET:
+    case STRUCT_FLAME_TURRET:
+        ts = STRUCT_TSNLASR;
+        break;
+    case STRUCT_TESLA:
+        ts = STRUCT_TSNOBEL;
+        break;
+    case STRUCT_SAM:
+    case STRUCT_AAGUN:
+        ts = STRUCT_TSNSAM;
+        break;
+    case STRUCT_RADAR:
+        ts = STRUCT_TSNRADR;
+        break;
+    case STRUCT_ADVANCED_TECH:
+    case STRUCT_SOVIET_TECH:
+        ts = STRUCT_TSNTECH;
+        break;
+    case STRUCT_HELIPAD:
+        ts = STRUCT_TSNHPAD;
+        break;
+    case STRUCT_CONST:
+        ts = STRUCT_TSNFACT;
+        break;
+    default:
+        break;
+    }
+    return (ts != STRUCT_NONE) ? &BuildingTypeClass::As_Reference(ts) : NULL;
+}
+
 // The house's own faction building for a vanilla base role, or NULL to keep the vanilla pick. RA houses
 // swap only their side's war factory, helipad, yard and naval yard.
 static BuildingTypeClass const* TF_Skirmish_Equivalent(StructType ra, HousesType actlike)
 {
     if (Is_TS_GDI(actlike)) {
         return (TF_TS_Equivalent(ra));
+    }
+    if (Is_TS_Nod(actlike)) {
+        return (TF_TS_Nod_AI_Equivalent(ra));
     }
 
     if (actlike != HOUSE_GOOD && actlike != HOUSE_BAD) {
@@ -9197,7 +9291,7 @@ static CELL TF_Ferry_Shore_Cell(int wzone, int landzone, COORDINATE nearto, CELL
 static bool TF_Is_MCV(UnitClass const* u)
 {
     return (*u == UNIT_MCV || *u == UNIT_TDMCV || *u == UNIT_AMCV || *u == UNIT_SMCV || *u == UNIT_TDGMCV
-            || *u == UNIT_TDNMCV || *u == UNIT_TSMCV);
+            || *u == UNIT_TDNMCV || *u == UNIT_TSMCV || *u == UNIT_TSNMCV);
 }
 
 /*
@@ -9389,7 +9483,7 @@ UnitType HouseClass::TF_Ferry_MCV_Type(void) const
 {
     assert(Houses.ID(this) == ID);
 
-    static UnitType const _mcvs[] = {UNIT_AMCV, UNIT_SMCV, UNIT_TDGMCV, UNIT_TDNMCV, UNIT_TSMCV};
+    static UnitType const _mcvs[] = {UNIT_AMCV, UNIT_SMCV, UNIT_TDGMCV, UNIT_TDNMCV, UNIT_TSMCV, UNIT_TSNMCV};
     for (int i = 0; i < (int)ARRAY_SIZE(_mcvs); i++) {
         if (Can_Build(&UnitTypeClass::As_Reference(_mcvs[i]), ActLike)) {
             return (_mcvs[i]);
@@ -10281,7 +10375,7 @@ int HouseClass::AI_Building(void)
 
         // TF: radar comes once the economy gate passes (it gates GDI/Nod tech and RA air). With the early-radar
         // switch off, Allies and Soviets leave it to the air-defence branch below, once an enemy flies, as vanilla.
-        if (TF_AI_Early_Radar() || ActLike == HOUSE_GOOD || ActLike == HOUSE_BAD || Is_TS_GDI(ActLike)) {
+        if (TF_AI_Early_Radar() || ActLike == HOUSE_GOOD || ActLike == HOUSE_BAD || Is_TS_Era(ActLike)) {
             int tf_hq = TF_Skirmish_Type(STRUCT_RADAR, ActLike);
             current = BQuantity[STRUCT_RADAR] + (tf_hq >= 0 ? BQuantity[tf_hq] : 0);
             if (current < 1 && tf_economy_ready && Power_Fraction() >= 1) {
@@ -10754,7 +10848,7 @@ int HouseClass::AI_Unit(void)
     // (TF_Harvesters_Owned): UQuantity folds types past UNIT_RA_COUNT onto vanilla slots, so can't count them.
     int tf_proc_t = TF_Skirmish_Type(STRUCT_REFINERY, ActLike);
     unsigned tf_refq = BQuantity[STRUCT_REFINERY] + (tf_proc_t >= 0 ? BQuantity[tf_proc_t] : 0);
-    UnitType tf_harv = Is_TS_GDI(ActLike) ? UNIT_TSHARV : ((tf_proc_t >= 0) ? UNIT_TDHARV : UNIT_HARVESTER);
+    UnitType tf_harv = Is_TS_Era(ActLike) ? UNIT_TSHARV : ((tf_proc_t >= 0) ? UNIT_TDHARV : UNIT_HARVESTER);
     int tf_harv_owned = TF_Harvesters_Owned();
     // TF: Classic AI keeps vanilla's one harvester a refinery.
     int tf_harv_target = TF_AI_Classic() ? (int)tf_refq : TF_Eco_Harvester_Target((int)tf_refq);

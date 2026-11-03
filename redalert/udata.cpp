@@ -2200,11 +2200,236 @@ static UnitTypeClass const UnitTsMcv(UNIT_TSMCV,
                                      MISSION_HUNT     // ORDERS:		Default order to give new unit.
 );
 
-// True for a mobile construction vehicle of any faction: the stock-campaign pair and the five faction MCVs.
+// TS Nod MCV (TS rules [MCV]): deploys STRUCT_TSNFACT, the yard that opens TS Nod's tree; the TS MCV's art.
+static UnitTypeClass const UnitTsNMcv(UNIT_TSNMCV,
+                                      TXT_NONE,
+                                      "TSNMCV",
+                                      ANIM_FBALL1,
+                                      REMAP_ALTERNATE,
+                                      0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+                                      true,     // crate goodie
+                                      false,        // always use the given name
+                                      true,     // crushes infantry
+                                      false,        // harvests
+                                      false,        // invisible to radar
+                                      false,        // insignificant
+                                      false,        // combat turret
+                                      false,        // rotating radar dish
+                                      false,        // firing animation
+                                      false,        // turret locked while moving
+                                      true,     // gigundo
+                                      false,        // constant animation
+                                      false,        // jams radar
+                                      false,        // mobile gap generator
+                                      32,           // rotation stages
+                                      0,            // turret centre offset
+                                      MISSION_HUNT);
+
+// TS Attack Buggy ([BGGY]): fast raider, no turret.
+static UnitTypeClass const UnitTsBggy(UNIT_TSBGGY,
+                                      TXT_NONE,
+                                      "TSBGGY",
+                                      ANIM_FRAG1,
+                                      REMAP_ALTERNATE,
+                                      0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+                                      true,     // crate goodie
+                                      false,        // always use the given name
+                                      false,    // crushes infantry
+                                      false,        // harvests
+                                      false,        // invisible to radar
+                                      false,        // insignificant
+                                      false,        // combat turret
+                                      false,        // rotating radar dish
+                                      false,        // firing animation
+                                      false,        // turret locked while moving
+                                      false,    // gigundo
+                                      false,        // constant animation
+                                      false,        // jams radar
+                                      false,        // mobile gap generator
+                                      32,           // rotation stages
+                                      0,            // turret centre offset
+                                      MISSION_HUNT);
+
+// TS Attack Cycle ([BIKE]): fast missile bike, no turret.
+static UnitTypeClass const UnitTsBike(UNIT_TSBIKE,
+                                      TXT_NONE,
+                                      "TSBIKE",
+                                      ANIM_FRAG1,
+                                      REMAP_ALTERNATE,
+                                      0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+                                      true,     // crate goodie
+                                      false,        // always use the given name
+                                      false,    // crushes infantry
+                                      false,        // harvests
+                                      false,        // invisible to radar
+                                      false,        // insignificant
+                                      false,        // combat turret
+                                      false,        // rotating radar dish
+                                      false,        // firing animation
+                                      false,        // turret locked while moving
+                                      false,    // gigundo
+                                      false,        // constant animation
+                                      false,        // jams radar
+                                      false,        // mobile gap generator
+                                      32,           // rotation stages
+                                      0,            // turret centre offset
+                                      MISSION_HUNT);
+
+// TS Artillery ([ART2]): long-range gun, no turret.
+static UnitTypeClass const UnitTsArt2(UNIT_TSART2,
+                                      TXT_NONE,
+                                      "TSART2",
+                                      ANIM_FRAG1,
+                                      REMAP_ALTERNATE,
+                                      0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+                                      true,     // crate goodie
+                                      false,        // always use the given name
+                                      true,     // crushes infantry
+                                      false,        // harvests
+                                      false,        // invisible to radar
+                                      false,        // insignificant
+                                      false,        // combat turret
+                                      false,        // rotating radar dish
+                                      false,        // firing animation
+                                      false,        // turret locked while moving
+                                      false,    // gigundo
+                                      false,        // constant animation
+                                      false,        // jams radar
+                                      false,        // mobile gap generator
+                                      32,           // rotation stages
+                                      0,            // turret centre offset
+                                      MISSION_HUNT);
+
+// TS Stealth Tank ([STNK]): cloaked missile tank, no turret.
+static UnitTypeClass const UnitTsStnk(UNIT_TSSTNK,
+                                      TXT_NONE,
+                                      "TSSTNK",
+                                      ANIM_FRAG1,
+                                      REMAP_ALTERNATE,
+                                      0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+                                      true,     // crate goodie
+                                      false,        // always use the given name
+                                      true,     // crushes infantry
+                                      false,        // harvests
+                                      false,        // invisible to radar
+                                      false,        // insignificant
+                                      false,        // combat turret
+                                      false,        // rotating radar dish
+                                      false,        // firing animation
+                                      false,        // turret locked while moving
+                                      false,    // gigundo
+                                      false,        // constant animation
+                                      false,        // jams radar
+                                      false,        // mobile gap generator
+                                      32,           // rotation stages
+                                      0,            // turret centre offset
+                                      MISSION_HUNT);
+
+// TS Mobile Repair Vehicle ([REPAIR]).
+static UnitTypeClass const UnitTsRepair(UNIT_TSREPAIR,
+                                      TXT_NONE,
+                                      "TSREPAIR",
+                                      ANIM_FRAG1,
+                                      REMAP_ALTERNATE,
+                                      0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+                                      true,     // crate goodie
+                                      false,        // always use the given name
+                                      true,     // crushes infantry
+                                      false,        // harvests
+                                      false,        // invisible to radar
+                                      false,        // insignificant
+                                      false,        // combat turret
+                                      false,        // rotating radar dish
+                                      false,        // firing animation
+                                      false,        // turret locked while moving
+                                      false,    // gigundo
+                                      false,        // constant animation
+                                      false,        // jams radar
+                                      false,        // mobile gap generator
+                                      32,           // rotation stages
+                                      0,            // turret centre offset
+                                      MISSION_GUARD);
+
+// TS Weed Eater ([WEED]): collects Tiberium vines.
+static UnitTypeClass const UnitTsWeed(UNIT_TSWEED,
+                                      TXT_NONE,
+                                      "TSWEED",
+                                      ANIM_FBALL1,
+                                      REMAP_ALTERNATE,
+                                      0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+                                      false,    // crate goodie
+                                      false,        // always use the given name
+                                      true,     // crushes infantry
+                                      false,        // harvests
+                                      false,        // invisible to radar
+                                      false,        // insignificant
+                                      false,        // combat turret
+                                      false,        // rotating radar dish
+                                      false,        // firing animation
+                                      false,        // turret locked while moving
+                                      false,    // gigundo
+                                      false,        // constant animation
+                                      false,        // jams radar
+                                      false,        // mobile gap generator
+                                      32,           // rotation stages
+                                      0,            // turret centre offset
+                                      MISSION_GUARD);
+
+// TS Mobile Stealth Generator ([SGEN]).
+static UnitTypeClass const UnitTsSgen(UNIT_TSSGEN,
+                                      TXT_NONE,
+                                      "TSSGEN",
+                                      ANIM_FBALL1,
+                                      REMAP_ALTERNATE,
+                                      0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+                                      false,    // crate goodie
+                                      false,        // always use the given name
+                                      true,     // crushes infantry
+                                      false,        // harvests
+                                      false,        // invisible to radar
+                                      false,        // insignificant
+                                      false,        // combat turret
+                                      false,        // rotating radar dish
+                                      false,        // firing animation
+                                      false,        // turret locked while moving
+                                      false,    // gigundo
+                                      false,        // constant animation
+                                      false,        // jams radar
+                                      false,        // mobile gap generator
+                                      32,           // rotation stages
+                                      0,            // turret centre offset
+                                      MISSION_GUARD);
+
+// Fist of Nod (Firestorm [MOBWARN]): Nod's Mobile War Factory, its art.
+static UnitTypeClass const UnitTsFist(UNIT_TSFIST,
+                                      TXT_NONE,
+                                      "TSFIST",
+                                      ANIM_FBALL1,
+                                      REMAP_ALTERNATE,
+                                      0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+                                      false,    // crate goodie
+                                      false,        // always use the given name
+                                      true,     // crushes infantry
+                                      false,        // harvests
+                                      false,        // invisible to radar
+                                      false,        // insignificant
+                                      false,        // combat turret
+                                      false,        // rotating radar dish
+                                      false,        // firing animation
+                                      false,        // turret locked while moving
+                                      false,    // gigundo
+                                      false,        // constant animation
+                                      false,        // jams radar
+                                      false,        // mobile gap generator
+                                      32,           // rotation stages
+                                      0,            // turret centre offset
+                                      MISSION_GUARD);
+
+// True for a mobile construction vehicle of any faction: the stock-campaign pair and the six faction MCVs.
 bool UnitTypeClass::Is_MCV(void) const
 {
     return (Type == UNIT_MCV || Type == UNIT_AMCV || Type == UNIT_SMCV || Type == UNIT_TDMCV
-            || Type == UNIT_TDGMCV || Type == UNIT_TDNMCV || Type == UNIT_TSMCV);
+            || Type == UNIT_TDGMCV || Type == UNIT_TDNMCV || Type == UNIT_TSMCV || Type == UNIT_TSNMCV);
 }
 
 /***********************************************************************************************
@@ -2301,6 +2526,15 @@ void UnitTypeClass::Init_Heap(void)
     new UnitTypeClass(UnitC3Pred);    // UNIT_C3PRED (C&C3 Predator Tank)
     new UnitTypeClass(UnitTsTtnk);    // UNIT_TSTTNK (TS Tick Tank)
     new UnitTypeClass(UnitTs4Pair);   // UNIT_TS4PAIR (Mk. I Reserve token)
+    new UnitTypeClass(UnitTsNMcv);    // UNIT_TSNMCV
+    new UnitTypeClass(UnitTsBggy);    // UNIT_TSBGGY
+    new UnitTypeClass(UnitTsBike);    // UNIT_TSBIKE
+    new UnitTypeClass(UnitTsArt2);    // UNIT_TSART2
+    new UnitTypeClass(UnitTsStnk);    // UNIT_TSSTNK
+    new UnitTypeClass(UnitTsRepair);  // UNIT_TSREPAIR
+    new UnitTypeClass(UnitTsWeed);    // UNIT_TSWEED
+    new UnitTypeClass(UnitTsSgen);    // UNIT_TSSGEN
+    new UnitTypeClass(UnitTsFist);    // UNIT_TSFIST
 }
 
 /***********************************************************************************************
@@ -2470,6 +2704,7 @@ void UnitTypeClass::One_Time(void)
             {UNIT_TDGMCV, UNIT_TDMCV},
             {UNIT_TDNMCV, UNIT_TDMCV},
             {UNIT_TSMCV, UNIT_MCV}, // TS tree: MCV.VXL render under TSMCV keys
+            {UNIT_TSNMCV, UNIT_MCV}, // TS Nod's MCV: the TS MCV's art
         };
         for (int di = 0; di < (int)(sizeof(_hd_udonors) / sizeof(_hd_udonors[0])); di++) {
             UnitTypeClass& u = As_Reference(_hd_udonors[di].hd);
@@ -2616,6 +2851,15 @@ void UnitTypeClass::Dimensions(int& width, int& height) const
         {UNIT_TSMEMP, 33, 22},
         {UNIT_TSLPST, 31, 23},
         {UNIT_TSMWAR, 33, 28},
+        {UNIT_TSNMCV, 35, 23},
+        {UNIT_TSFIST, 33, 28},
+        {UNIT_TSBGGY, 26, 19},
+        {UNIT_TSBIKE, 22, 16},
+        {UNIT_TSART2, 30, 22},
+        {UNIT_TSSTNK, 28, 20},
+        {UNIT_TSREPAIR, 28, 20},
+        {UNIT_TSWEED, 30, 24},
+        {UNIT_TSSGEN, 32, 24},
     };
     for (int i = 0; i < (int)ARRAY_SIZE(_art_boxes); i++) {
         if (_art_boxes[i].type == Type) {

@@ -3163,7 +3163,7 @@ static void Reserve_Unit()
 static void Create_Units(bool official)
 {
     // TF: the GDI and Nod columns follow TD's own Create_Units table, spread over RA's four rows. TS GDI's
-    // column leaves out the Mammoth Mk. II, which arrives by dropship, and has no tech-10 unit.
+    // column leaves out the Mammoth Mk. II, which arrives by dropship, and has no tech-10 unit; TS Nod's is its own.
     static struct
     {
         int MinLevel;
@@ -3172,30 +3172,35 @@ static void Create_Units(bool official)
         UnitType GdiType[2];
         UnitType NodType[2];
         UnitType TsGdiType[2];
+        UnitType TsNodType[2];
     } utable[] = {{4,
                    {UNIT_MTANK2, UNIT_LTANK},
                    {UNIT_MTANK, UNIT_NONE},
                    {UNIT_TDMTNK, UNIT_TDJEEP},
                    {UNIT_TDLTNK, UNIT_TDBGGY},
-                   {UNIT_TSTITN, UNIT_TSSMEC}},
+                   {UNIT_TSTITN, UNIT_TSSMEC},
+                   {UNIT_TSTTNK, UNIT_TSBGGY}},
                   {5,
                    {UNIT_APC, UNIT_NONE},
                    {UNIT_V2_LAUNCHER, UNIT_NONE},
                    {UNIT_TDAPC, UNIT_NONE},
                    {UNIT_TDBIKE, UNIT_NONE},
-                   {UNIT_TSAPC, UNIT_NONE}},
+                   {UNIT_TSAPC, UNIT_NONE},
+                   {UNIT_TSBIKE, UNIT_NONE}},
                   {8,
                    {UNIT_ARTY, UNIT_JEEP},
                    {UNIT_MTANK, UNIT_NONE},
                    {UNIT_TDMLRS, UNIT_TDJEEP},
                    {UNIT_TDARTY, UNIT_TDFTNK},
-                   {UNIT_TSHVR, UNIT_TSSMEC}},
+                   {UNIT_TSHVR, UNIT_TSSMEC},
+                   {UNIT_TSART2, UNIT_TSBGGY}},
                   {10,
                    {UNIT_MTANK2, UNIT_MTANK2},
                    {UNIT_HTANK, UNIT_NONE},
                    {UNIT_TDHTNK, UNIT_NONE},
                    {UNIT_TDSTNK, UNIT_TDMSAM},
-                   {UNIT_NONE, UNIT_NONE}}};
+                   {UNIT_NONE, UNIT_NONE},
+                   {UNIT_TSSTNK, UNIT_NONE}}};
     static int num_units[ARRAY_SIZE(utable)]; // # of each type of unit to create
     int tot_units;                            // total # units to create
 
@@ -3214,10 +3219,12 @@ static void Create_Units(bool official)
         InfantryType NodType;
         int TsGdiCount;
         InfantryType TsGdiType;
+        int TsNodCount;
+        InfantryType TsNodType;
     } itable[] = {
-        {0, 1, INFANTRY_E1, 1, INFANTRY_E1, 1, INFANTRY_TDE1, 1, INFANTRY_TDE1, 1, INFANTRY_TSE1},
-        {2, 1, INFANTRY_E3, 1, INFANTRY_E2, 1, INFANTRY_TDE2, 1, INFANTRY_TDE3, 1, INFANTRY_TSE2},
-        {4, 1, INFANTRY_E3, 1, INFANTRY_E4, 1, INFANTRY_TDE3, 1, INFANTRY_TDE4, 1, INFANTRY_TSE2},
+        {0, 1, INFANTRY_E1, 1, INFANTRY_E1, 1, INFANTRY_TDE1, 1, INFANTRY_TDE1, 1, INFANTRY_TSE1, 1, INFANTRY_TSE1},
+        {2, 1, INFANTRY_E3, 1, INFANTRY_E2, 1, INFANTRY_TDE2, 1, INFANTRY_TDE3, 1, INFANTRY_TSE2, 1, INFANTRY_TSE3},
+        {4, 1, INFANTRY_E3, 1, INFANTRY_E4, 1, INFANTRY_TDE3, 1, INFANTRY_TDE4, 1, INFANTRY_TSE2, 1, INFANTRY_TSE3},
 
         // removed because of bug B478 (inappropriate infantry given in a bases off scenario).
         //		{5,	1,INFANTRY_RENOVATOR,	1,INFANTRY_RENOVATOR},
@@ -3512,11 +3519,14 @@ static void Create_Units(bool official)
             scaleval = 1;
             Reserve_Unit();
             // TF: each faction starts on its own MCV, chosen by ActLike (Class->House is only the lobby slot).
-            // Spain and Greece picks arrive as HOUSE_GOOD and HOUSE_BAD (GDI, Nod); Germany is TS GDI.
+            // Spain and Greece picks arrive as HOUSE_GOOD and HOUSE_BAD (GDI, Nod); Germany is TS GDI, France TS Nod.
             UnitType mcv_type = UNIT_AMCV;
             switch (hptr->ActLike) {
             case HOUSE_GERMANY:
-                mcv_type = UNIT_TSMCV;
+                mcv_type = Is_TS_GDI(hptr->ActLike) ? UNIT_TSMCV : UNIT_AMCV;
+                break;
+            case HOUSE_FRANCE:
+                mcv_type = Is_TS_Nod(hptr->ActLike) ? UNIT_TSNMCV : UNIT_AMCV;
                 break;
             case HOUSE_GOOD:
                 mcv_type = UNIT_TDGMCV;
@@ -3547,7 +3557,8 @@ static void Create_Units(bool official)
             }
             // TF: Unholy Alliance gives every house, human or AI, the MCV of every faction it lacks.
             if (TF_UnholyAlliance) {
-                static const UnitType _all_mcvs[] = {UNIT_AMCV, UNIT_SMCV, UNIT_TDGMCV, UNIT_TDNMCV, UNIT_TSMCV};
+                static const UnitType _all_mcvs[] = {UNIT_AMCV,   UNIT_SMCV,  UNIT_TDGMCV,
+                                                     UNIT_TDNMCV, UNIT_TSMCV, UNIT_TSNMCV};
                 for (int m = 0; m < (int)ARRAY_SIZE(_all_mcvs); m++) {
                     if (_all_mcvs[m] == mcv_type) {
                         continue;
@@ -3600,6 +3611,8 @@ static void Create_Units(bool official)
                 HousesType const uside = hptr->ActLike;
                 if (Is_TS_GDI(uside)) {
                     upair = utable[i].TsGdiType;
+                } else if (Is_TS_Nod(uside)) {
+                    upair = utable[i].TsNodType;
                 } else if (uside == HOUSE_GOOD) {
                     upair = utable[i].GdiType;
                 } else if (uside == HOUSE_BAD) {
@@ -3653,6 +3666,9 @@ static void Create_Units(bool official)
                 if (Is_TS_GDI(iside)) {
                     icount = itable[i].TsGdiCount;
                     itype = itable[i].TsGdiType;
+                } else if (Is_TS_Nod(iside)) {
+                    icount = itable[i].TsNodCount;
+                    itype = itable[i].TsNodType;
                 } else if (iside == HOUSE_GOOD) {
                     icount = itable[i].GdiCount;
                     itype = itable[i].GdiType;

@@ -791,6 +791,66 @@ static InfantryTypeClass const TsE3(INFANTRY_TSE3, // Infantry type number.
                                     0              // pointer to override remap table
 );
 
+// TS Cyborg ([CYBORG]): Nod's armoured infantry, in TS GDI's infantry frame layout.
+static InfantryTypeClass const TsCyborg(INFANTRY_TSCYBORG,
+                                    TXT_E1,        // placeholder: the HD name comes from rules.ini Name=.
+                                    "TSCYBORG",
+                                    0x0035,        // Vertical offset.
+                                    0x0010,        // Primary weapon offset along centerline.
+                                    false,         // Is this a female type?
+                                    true,          // Has crawling animation frames?
+                                    false,         // Is this a civilian?
+                                    false,         // Does this unit use the override remap table?
+                                    false,         // Always use the given name for the infantry?
+                                    false,         // Theater specific graphic image?
+                                    PIP_FULL,      // Transport pip shape/color to use.
+                                    TsE1DoControls,
+                                    TsE1DoControls,
+                                    2,             // Frame of projectile launch.
+                                    2,             // Frame of projectile launch while prone.
+                                    0              // pointer to override remap table
+);
+
+// TS Cyborg Commando ([CYC2]): Nod's heavy commando, in TS GDI's infantry frame layout.
+static InfantryTypeClass const TsCyc2(INFANTRY_TSCYC2,
+                                    TXT_E1,        // placeholder: the HD name comes from rules.ini Name=.
+                                    "TSCYC2",
+                                    0x0035,        // Vertical offset.
+                                    0x0010,        // Primary weapon offset along centerline.
+                                    false,         // Is this a female type?
+                                    true,          // Has crawling animation frames?
+                                    false,         // Is this a civilian?
+                                    false,         // Does this unit use the override remap table?
+                                    false,         // Always use the given name for the infantry?
+                                    false,         // Theater specific graphic image?
+                                    PIP_FULL,      // Transport pip shape/color to use.
+                                    TsE1DoControls,
+                                    TsE1DoControls,
+                                    2,             // Frame of projectile launch.
+                                    2,             // Frame of projectile launch while prone.
+                                    0              // pointer to override remap table
+);
+
+// TS Mutant Hijacker ([MHIJACK]): unarmed, in TS GDI's infantry frame layout.
+static InfantryTypeClass const TsMhijack(INFANTRY_TSMHIJACK,
+                                    TXT_E1,        // placeholder: the HD name comes from rules.ini Name=.
+                                    "TSMHIJACK",
+                                    0x0035,        // Vertical offset.
+                                    0x0010,        // Primary weapon offset along centerline.
+                                    false,         // Is this a female type?
+                                    true,          // Has crawling animation frames?
+                                    false,         // Is this a civilian?
+                                    false,         // Does this unit use the override remap table?
+                                    false,         // Always use the given name for the infantry?
+                                    false,         // Theater specific graphic image?
+                                    PIP_FULL,      // Transport pip shape/color to use.
+                                    TsE1DoControls,
+                                    TsE1DoControls,
+                                    2,             // Frame of projectile launch.
+                                    2,             // Frame of projectile launch while prone.
+                                    0              // pointer to override remap table
+);
+
 // Grenadiers
 static InfantryTypeClass const E2(INFANTRY_E2, // Infantry type number.
                                   TXT_E2,      // Translate name number for infantry type.
@@ -1692,6 +1752,9 @@ void InfantryTypeClass::Init_Heap(void)
     new InfantryTypeClass(TsGhost);
     new InfantryTypeClass(TsJumpjet);
     new InfantryTypeClass(TsE3);
+    new InfantryTypeClass(TsCyborg);
+    new InfantryTypeClass(TsCyc2);
+    new InfantryTypeClass(TsMhijack);
 }
 
 /***********************************************************************************************
@@ -1986,6 +2049,30 @@ void InfantryTypeClass::One_Time(void)
     }
     if (tse3.CameoData == NULL) {
         ((void const*&)tse3.CameoData) = As_Reference(INFANTRY_E1).CameoData;
+    }
+
+    InfantryTypeClass& tscyborg = As_Reference(INFANTRY_TSCYBORG);
+    if (tscyborg.ImageData == NULL) {
+        ((void const*&)tscyborg.ImageData) = As_Reference(INFANTRY_E1).ImageData;
+    }
+    if (tscyborg.CameoData == NULL) {
+        ((void const*&)tscyborg.CameoData) = As_Reference(INFANTRY_E1).CameoData;
+    }
+
+    InfantryTypeClass& tscyc2 = As_Reference(INFANTRY_TSCYC2);
+    if (tscyc2.ImageData == NULL) {
+        ((void const*&)tscyc2.ImageData) = As_Reference(INFANTRY_E1).ImageData;
+    }
+    if (tscyc2.CameoData == NULL) {
+        ((void const*&)tscyc2.CameoData) = As_Reference(INFANTRY_E1).CameoData;
+    }
+
+    InfantryTypeClass& tsmhijack = As_Reference(INFANTRY_TSMHIJACK);
+    if (tsmhijack.ImageData == NULL) {
+        ((void const*&)tsmhijack.ImageData) = As_Reference(INFANTRY_E1).ImageData;
+    }
+    if (tsmhijack.CameoData == NULL) {
+        ((void const*&)tsmhijack.CameoData) = As_Reference(INFANTRY_E1).CameoData;
     }
 
     InfantryTypeClass& tde2 = As_Reference(INFANTRY_TDE2);  // TD Grenadier

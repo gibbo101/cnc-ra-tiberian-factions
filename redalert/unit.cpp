@@ -132,6 +132,8 @@ static StructType MCV_Deploy_Building(UnitClass const* unit)
             return STRUCT_TDFACT;
         case UNIT_TSMCV:
             return STRUCT_TSFACT;
+        case UNIT_TSNMCV:
+            return STRUCT_TSNFACT;
         default:
             break;
         }
@@ -4157,6 +4159,7 @@ int UnitClass::Mission_Unload(void)
     case UNIT_TDGMCV:
     case UNIT_TDNMCV:
     case UNIT_TSMCV:    // TS MCV — deploys STRUCT_TSFACT (the TS-tree gate).
+    case UNIT_TSNMCV:   // TS Nod MCV — deploys STRUCT_TSNFACT.
     case UNIT_TSLIMP:   // TS Limpet Drone — settles into STRUCT_TSDLIMP on its own cell.
     case UNIT_TSLPST:   // TS Mobile Sensor Array — settles into STRUCT_TSDPSA on its own cell.
     case UNIT_TSMWAR:   // TS Mobile War Factory — unfolds into STRUCT_TSDWEAP round its cell.

@@ -2238,6 +2238,427 @@ static BuildingTypeClass const ClassTsTick(STRUCT_TSTICK,
                                            (short const*)List1,
                                            (short const*)NULL);
 
+// TS Nod's buildings: TS stats in rules.ini, HD art from scripts/ts_pack_hd_buildings.py under TSN* tileset keys.
+
+static BuildingTypeClass const ClassTsNFact(STRUCT_TSNFACT,
+                                           TXT_NONE,
+                                           "TSNFACT",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           false,               // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_BUILDINGTYPE,
+                                           DIR_N,
+                                           BSIZE_32,
+                                           NULL,
+                                           (short const*)List32,
+                                           (short const*)NULL);
+
+static BuildingTypeClass const ClassTsNPowr(STRUCT_TSNPOWR,
+                                           TXT_NONE,
+                                           "TSNPOWR",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_22,
+                                           NULL,
+                                           (short const*)List22,
+                                           (short const*)NULL);
+
+static BuildingTypeClass const ClassTsNApwr(STRUCT_TSNAPWR,
+                                           TXT_NONE,
+                                           "TSNAPWR",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_32,
+                                           NULL,
+                                           (short const*)List32,
+                                           (short const*)NULL);
+
+static BuildingTypeClass const ClassTsNRadr(STRUCT_TSNRADR,
+                                           TXT_NONE,
+                                           "TSNRADR",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_22,
+                                           NULL,
+                                           (short const*)List22,
+                                           (short const*)NULL);
+
+static BuildingTypeClass const ClassTsNTech(STRUCT_TSNTECH,
+                                           TXT_NONE,
+                                           "TSNTECH",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_22,
+                                           NULL,
+                                           (short const*)List22,
+                                           (short const*)NULL);
+
+static BuildingTypeClass const ClassTsNStlh(STRUCT_TSNSTLH,
+                                           TXT_NONE,
+                                           "TSNSTLH",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_32,
+                                           NULL,
+                                           (short const*)List32,
+                                           (short const*)NULL);
+
+static BuildingTypeClass const ClassTsNTmpl(STRUCT_TSNTMPL,
+                                           TXT_NONE,
+                                           "TSNTMPL",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_33,
+                                           NULL,
+                                           (short const*)TsList33,
+                                           (short const*)NULL);
+
+static BuildingTypeClass const ClassTsNWast(STRUCT_TSNWAST,
+                                           TXT_NONE,
+                                           "TSNWAST",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_33,
+                                           NULL,
+                                           (short const*)TsList33,
+                                           (short const*)NULL);
+
+static BuildingTypeClass const ClassTsNMisl(STRUCT_TSNMISL,
+                                           TXT_NONE,
+                                           "TSNMISL",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_22,
+                                           NULL,
+                                           (short const*)List22,
+                                           (short const*)NULL);
+
+static BuildingTypeClass const ClassTsNObel(STRUCT_TSNOBEL,
+                                           TXT_NONE,
+                                           "TSNOBEL",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_22,
+                                           NULL,
+                                           (short const*)List22,
+                                           (short const*)NULL);
+
+static BuildingTypeClass const ClassTsNLasr(STRUCT_TSNLASR,
+                                           TXT_NONE,
+                                           "TSNLASR",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_11,
+                                           NULL,
+                                           (short const*)List1,
+                                           (short const*)NULL);
+
+static BuildingTypeClass const ClassTsNSam(STRUCT_TSNSAM,
+                                           TXT_NONE,
+                                           "TSNSAM",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_11,
+                                           NULL,
+                                           (short const*)List1,
+                                           (short const*)NULL);
+
+static BuildingTypeClass const ClassTsNPost(STRUCT_TSNPOST,
+                                           TXT_NONE,
+                                           "TSNPOST",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_11,
+                                           NULL,
+                                           (short const*)List1,
+                                           (short const*)NULL);
+
+// The Hand of Nod: infantry leave from the cuff's foot, onto the row in front.
+static BuildingTypeClass const ClassTsNHand(STRUCT_TSNHAND,
+                                           TXT_NONE,
+                                           "TSNHAND",
+                                           FACING_NONE,
+                                           XYP_COORD(36, 44),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_INFANTRYTYPE,
+                                           DIR_N,
+                                           BSIZE_32,
+                                           (short const*)ExitPyle,
+                                           (short const*)List32,
+                                           (short const*)NULL);
+
+// The Nod war factory on TSWEAP's box, seats and exits (Is_TS_War_Factory).
+static BuildingTypeClass const ClassTsNWeap(STRUCT_TSNWEAP,
+                                           TXT_NONE,
+                                           "TSNWEAP",
+                                           FACING_NONE,
+                                           TSWEAP3_SEAT,
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           false,               // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_UNITTYPE,
+                                           DIR_N,
+                                           BSIZE_33,
+                                           (short const*)TsWeap3Exit,
+                                           (short const*)TsWeap3List,
+                                           (short const*)TsWeap3OList);
+
+// The Nod helipad: the aircraft lands on the pad.
+static BuildingTypeClass const ClassTsNHpad(STRUCT_TSNHPAD,
+                                           TXT_NONE,
+                                           "TSNHPAD",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_AIRCRAFTTYPE,
+                                           DIR_N,
+                                           BSIZE_22,
+                                           NULL,
+                                           (short const*)List22,
+                                           (short const*)NULL);
+
 // TD Communications Center, ported from TD's ClassCommand: the 2x2 radar.
 static BuildingTypeClass const ClassTdHq(STRUCT_TDHQ,
                                          TXT_NONE,           // Display name (rules.ini Name= overrides).
@@ -4791,6 +5212,11 @@ void const* BuildingTypeClass::TsWeapUnderDoor;
 void const* BuildingTypeClass::TsWeapFront;
 void const* BuildingTypeClass::TsWeapFrontOpen;
 void const* BuildingTypeClass::TsWeapDoorFrame;
+void const* BuildingTypeClass::TsNweapShutter;
+void const* BuildingTypeClass::TsNweapUnderDoor;
+void const* BuildingTypeClass::TsNweapFront;
+void const* BuildingTypeClass::TsNweapFrontOpen;
+void const* BuildingTypeClass::TsNweapDoorFrame;
 void const* BuildingTypeClass::TsDweapShutter;
 void const* BuildingTypeClass::TsDweapUnderDoor;
 void const* BuildingTypeClass::TsDweapFront;
@@ -5067,6 +5493,8 @@ long TF_Building_Scan_Bit(int btype)
     case STRUCT_TDEYE:
     case STRUCT_TSRADR:
     case STRUCT_TSTECH:
+    case STRUCT_TSNRADR:
+    case STRUCT_TSNTECH:
         return (STRUCTF_RADAR);
 
     case STRUCT_TDFACT:
@@ -5075,6 +5503,7 @@ long TF_Building_Scan_Bit(int btype)
     case STRUCT_SFACT:
     case STRUCT_AFACT:
     case STRUCT_TSFACT:
+    case STRUCT_TSNFACT:
         return (STRUCTF_CONST);
 
     case STRUCT_TDPROC:
@@ -5086,6 +5515,7 @@ long TF_Building_Scan_Bit(int btype)
     case STRUCT_SWEAP:
     case STRUCT_TSWEAP:
     case STRUCT_TSDWEAP:
+    case STRUCT_TSNWEAP:
         return (STRUCTF_WEAP);
 
     case STRUCT_TDAFLD:
@@ -5098,6 +5528,7 @@ long TF_Building_Scan_Bit(int btype)
     case STRUCT_AHPAD:
     case STRUCT_SHPAD:
     case STRUCT_TSHPAD:
+    case STRUCT_TSNHPAD:
         return (STRUCTF_HELIPAD);
 
     case STRUCT_TDFIX:
@@ -5107,6 +5538,7 @@ long TF_Building_Scan_Bit(int btype)
     case STRUCT_TDPYLE:
     case STRUCT_TDHAND:
     case STRUCT_TSPILE:
+    case STRUCT_TSNHAND:
         return (STRUCTF_BARRACKS);
 
     default:
@@ -5283,6 +5715,22 @@ void BuildingTypeClass::Init_Heap(void)
     new BuildingTypeClass(ClassTsGateV);       // STRUCT_TSGATEV (TS GDI gate, north-south)
     new BuildingTypeClass(ClassTSNGATEH);
     new BuildingTypeClass(ClassTSNGATEV);
+    new BuildingTypeClass(ClassTsNFact);       // STRUCT_TSNFACT (TS Nod Construction Yard)
+    new BuildingTypeClass(ClassTsNPowr);       // STRUCT_TSNPOWR
+    new BuildingTypeClass(ClassTsNApwr);       // STRUCT_TSNAPWR
+    new BuildingTypeClass(ClassTsNHand);       // STRUCT_TSNHAND
+    new BuildingTypeClass(ClassTsNWeap);       // STRUCT_TSNWEAP
+    new BuildingTypeClass(ClassTsNRadr);       // STRUCT_TSNRADR
+    new BuildingTypeClass(ClassTsNHpad);       // STRUCT_TSNHPAD
+    new BuildingTypeClass(ClassTsNTech);       // STRUCT_TSNTECH
+    new BuildingTypeClass(ClassTsNStlh);       // STRUCT_TSNSTLH
+    new BuildingTypeClass(ClassTsNTmpl);       // STRUCT_TSNTMPL
+    new BuildingTypeClass(ClassTsNWast);       // STRUCT_TSNWAST
+    new BuildingTypeClass(ClassTsNMisl);       // STRUCT_TSNMISL
+    new BuildingTypeClass(ClassTsNObel);       // STRUCT_TSNOBEL
+    new BuildingTypeClass(ClassTsNLasr);       // STRUCT_TSNLASR
+    new BuildingTypeClass(ClassTsNSam);        // STRUCT_TSNSAM
+    new BuildingTypeClass(ClassTsNPost);       // STRUCT_TSNPOST
     new BuildingTypeClass(ClassALGATEH);
     new BuildingTypeClass(ClassALGATEV);
     new BuildingTypeClass(ClassSVGATEH);
@@ -5448,6 +5896,24 @@ void BuildingTypeClass::One_Time(void)
         {STRUCT_TSWEAP, BSTATE_IDLE, 0, 32, 3},  // GAWEAP _A/_B (Rate 400) + _C (Rate 800) baked at 32 steps  // GAWEAP halved windows _A(8)+_B(4)+_C(2) -> LCM 8, swept fwd+back (ping-pong, packer order)
         {STRUCT_TSRADR, BSTATE_IDLE, 0, 28, 3},  // GARADR _A dish: 15-frame half-sweep baked as fwd+reverse ping-pong (28); damaged = torn-dish run at +28
         {STRUCT_TSHPAD, BSTATE_IDLE, 0, 8, 3},   // GAHPAD _A halved (8 healthy + 8 damaged)
+        // TS Nod (ts_pack_hd_buildings.py): each idle run healthy, then the same run damaged.
+        {STRUCT_TSNFACT, BSTATE_IDLE, 0, 30, 4},
+        {STRUCT_TSNFACT, BSTATE_ACTIVE, 30, 20, 3},
+        {STRUCT_TSNPOWR, BSTATE_IDLE, 0, 9, 4},
+        {STRUCT_TSNAPWR, BSTATE_IDLE, 0, 9, 4},
+        {STRUCT_TSNHAND, BSTATE_IDLE, 0, 60, 3},
+        {STRUCT_TSNWEAP, BSTATE_IDLE, 0, 32, 3},
+        {STRUCT_TSNRADR, BSTATE_IDLE, 0, 24, 3},
+        {STRUCT_TSNHPAD, BSTATE_IDLE, 0, 46, 2},
+        {STRUCT_TSNTECH, BSTATE_IDLE, 0, 10, 4},
+        {STRUCT_TSNSTLH, BSTATE_IDLE, 0, 4, 6},
+        {STRUCT_TSNTMPL, BSTATE_IDLE, 0, 16, 4},
+        {STRUCT_TSNWAST, BSTATE_IDLE, 0, 40, 3},
+        {STRUCT_TSNMISL, BSTATE_IDLE, 0, 10, 4},
+        {STRUCT_TSNOBEL, BSTATE_IDLE, 0, 12, 4},
+        {STRUCT_TSNPOST, BSTATE_IDLE, 0, 84, 2},
+        {STRUCT_TSNLASR, BSTATE_IDLE, 0, 1, 4},
+        {STRUCT_TSNSAM, BSTATE_IDLE, 0, 1, 4},
         {STRUCT_TSDLIMP, BSTATE_IDLE, 0, 10, 3}, // DLIMP_A blink halved (10 healthy + 10 damaged)
         {STRUCT_TSDPSA, BSTATE_IDLE, 0, 5, 4},   // HD sensor: the head's flash (5 healthy + 5 damaged, unlit)
         {STRUCT_TSTECH, BSTATE_IDLE, 0, 8, 4},   // HD tech centre: the dome's panels pulse (8 healthy + 8 damaged)
@@ -5529,6 +5995,16 @@ void BuildingTypeClass::One_Time(void)
     TsDweapFrontOpen = MFCD::Retrieve(fullname);
     _makepath(fullname, NULL, NULL, (char const*)"TSDWEAPNP", ".SHP");
     TsDweapDoorFrame = MFCD::Retrieve(fullname);
+    _makepath(fullname, NULL, NULL, (char const*)"TSNWEAPDR", ".SHP");
+    TsNweapShutter = MFCD::Retrieve(fullname);
+    _makepath(fullname, NULL, NULL, (char const*)"TSNWEAPUD", ".SHP");
+    TsNweapUnderDoor = MFCD::Retrieve(fullname);
+    _makepath(fullname, NULL, NULL, (char const*)"TSNWEAPNF", ".SHP");
+    TsNweapFront = MFCD::Retrieve(fullname);
+    _makepath(fullname, NULL, NULL, (char const*)"TSNWEAPNU", ".SHP");
+    TsNweapFrontOpen = MFCD::Retrieve(fullname);
+    _makepath(fullname, NULL, NULL, (char const*)"TSNWEAPNP", ".SHP");
+    TsNweapDoorFrame = MFCD::Retrieve(fullname);
     // TS refinery event layer (fireball burst), sized to its stub.
     _makepath(fullname, NULL, NULL, (char const*)"TSPROCFR", ".SHP");
     TsRefineryFlame = MFCD::Retrieve(fullname);
@@ -5576,6 +6052,15 @@ void BuildingTypeClass::One_Time(void)
             {STRUCT_TSDWEAP, STRUCT_TDWEAP},
             {STRUCT_TSRADR, STRUCT_TDHQ},
             {STRUCT_TSHPAD, STRUCT_TDHPAD},
+            // TS Nod's yard and factories borrow their TS GDI or TD counterpart's classic data.
+            {STRUCT_TSNFACT, STRUCT_TDFACT},
+            {STRUCT_TSNHAND, STRUCT_TDHAND},
+            {STRUCT_TSNWEAP, STRUCT_TDWEAP},
+            {STRUCT_TSNHPAD, STRUCT_TDHPAD},
+            {STRUCT_TSNRADR, STRUCT_TDHQ},
+            {STRUCT_TSNTECH, STRUCT_TDEYE},
+            {STRUCT_TSNPOWR, STRUCT_POWER},
+            {STRUCT_TSNAPWR, STRUCT_ADVANCED_POWER},
             {STRUCT_TSTECH, STRUCT_TDEYE},
             {STRUCT_TSFGEN, STRUCT_TDEYE},
             {STRUCT_TSDEPT, STRUCT_TDFIX},
@@ -5905,7 +6390,7 @@ short const* BuildingTypeClass::Occupy_List(bool placement) const
                                                REFRESH_EOL};
         return (_ts_proc_place);
     }
-    if (placement && (Type == STRUCT_TSWEAP || Type == STRUCT_TSDWEAP)) {
+    if (placement && (Type == STRUCT_TSWEAP || Type == STRUCT_TSDWEAP || Type == STRUCT_TSNWEAP)) {
         // The ghost covers the hall and the concrete in front of it.
         static short const _ts_weap3_place[] = {0, 1, 2, MAP_CELL_W, MAP_CELL_W + 1, MAP_CELL_W + 2,
                                                 MAP_CELL_W * 2, MAP_CELL_W * 2 + 1, MAP_CELL_W * 2 + 2, REFRESH_EOL};

@@ -444,7 +444,7 @@ public:
     */
     bool Is_TS_War_Factory(void) const
     {
-        return (*this == STRUCT_TSWEAP || *this == STRUCT_TSDWEAP);
+        return (*this == STRUCT_TSWEAP || *this == STRUCT_TSDWEAP || *this == STRUCT_TSNWEAP);
     }
     // The dug-in Tick Tank: a tank set down, which takes a tank's stop and force-fire orders.
     bool Is_Dug_In_Tank(void) const
@@ -453,7 +453,7 @@ public:
     }
     int TS_Door_Stages(void) const
     {
-        return (*this == STRUCT_TSDWEAP) ? 12 : 9;
+        return (*this == STRUCT_TSDWEAP) ? 12 : ((*this == STRUCT_TSNWEAP) ? 10 : 9);
     }
     int TS_Weap_Exit_Offset(void) const
     {

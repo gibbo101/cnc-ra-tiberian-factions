@@ -909,6 +909,11 @@ public:
     static void const* TsDweapFront;
     static void const* TsDweapFrontOpen;
     static void const* TsDweapDoorFrame;
+    static void const* TsNweapShutter; // the Nod war factory's TSNWEAPDR/UD/NF/NU/NP layers
+    static void const* TsNweapUnderDoor;
+    static void const* TsNweapFront;
+    static void const* TsNweapFrontOpen;
+    static void const* TsNweapDoorFrame;
     static void const* TsRefineryFlame;
     static void const* TsPulseTurret; // TS EMP cannon PULSCAN layer (TSPULST.SHP stub, 32 facings)
     static void const* TsRefineryFront;

@@ -276,7 +276,7 @@ void CreditClass::AI(bool forced, HouseClass* player_ptr, bool logic_only)
                 TF_Fire_Credit_Tick(player_ptr, IsUp);
             }
             if (player_ptr == PlayerPtr) {
-                if (Is_TS_GDI(player_ptr->ActLike)) {
+                if (Is_TS_Era(player_ptr->ActLike)) {
                     Sound_Effect(IsUp ? VOC_TS_MONEY_UP : VOC_TS_MONEY_DOWN, fixed(1, 2));
                 } else if (player_ptr->ActLike == HOUSE_GOOD || player_ptr->ActLike == HOUSE_BAD) {
                     Sound_Effect(IsUp ? VOC_TD_MONEY_UP : VOC_TD_MONEY_DOWN, fixed(1, 2));

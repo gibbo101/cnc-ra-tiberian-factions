@@ -929,11 +929,19 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
         // its door frame in front of a vehicle in the bay, then the shutter.
         if (Is_TS_War_Factory() && Strength > 1) {
             bool mobile = (*this == STRUCT_TSDWEAP);
+            bool nod = (*this == STRUCT_TSNWEAP);
+            void const* under = nod ? Class->TsNweapUnderDoor : (mobile ? Class->TsDweapUnderDoor : Class->TsWeapUnderDoor);
+            void const* front_open = nod ? Class->TsNweapFrontOpen : (mobile ? Class->TsDweapFrontOpen : Class->TsWeapFrontOpen);
+            void const* front = nod ? Class->TsNweapFront : (mobile ? Class->TsDweapFront : Class->TsWeapFront);
+            void const* door_frame = nod ? Class->TsNweapDoorFrame : (mobile ? Class->TsDweapDoorFrame : Class->TsWeapDoorFrame);
+            void const* shutter = nod ? Class->TsNweapShutter : (mobile ? Class->TsDweapShutter : Class->TsWeapShutter);
+            char const* pre = nod ? "TSNWEAP" : (mobile ? "TSDWEAP" : "TSWEAP");
+            char layer[16];
             int stages = TS_Door_Stages();
             int dmg = (Health_Ratio() <= Rule.ConditionYellow) ? 1 : 0;
             if (Mission == MISSION_UNLOAD) {
-                Techno_Draw_Object_Virtual(mobile ? Class->TsDweapUnderDoor : Class->TsWeapUnderDoor, dmg, x, y, window,
-                                           DIR_N, 0x0100, mobile ? "TSDWEAPUD" : "TSWEAPUD");
+                sprintf(layer, "%sUD", pre);
+                Techno_Draw_Object_Virtual(under, dmg, x, y, window, DIR_N, 0x0100, layer);
             }
             int stage = Door_Stage();
             if (stage < 0) {
@@ -943,16 +951,16 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
                 stage = stages - 1;
             }
             if (Mission == MISSION_UNLOAD) {
-                Techno_Draw_Object_Virtual(mobile ? Class->TsDweapFrontOpen : Class->TsWeapFrontOpen, Shape_Number(), x, y,
-                                           window, DIR_N, 0x0100, mobile ? "TSDWEAPNU" : "TSWEAPNU");
+                sprintf(layer, "%sNU", pre);
+                Techno_Draw_Object_Virtual(front_open, Shape_Number(), x, y, window, DIR_N, 0x0100, layer);
             } else {
-                Techno_Draw_Object_Virtual(mobile ? Class->TsDweapFront : Class->TsWeapFront, Shape_Number(), x, y, window,
-                                           DIR_N, 0x0100, mobile ? "TSDWEAPNF" : "TSWEAPNF");
+                sprintf(layer, "%sNF", pre);
+                Techno_Draw_Object_Virtual(front, Shape_Number(), x, y, window, DIR_N, 0x0100, layer);
             }
-            Techno_Draw_Object_Virtual(mobile ? Class->TsDweapDoorFrame : Class->TsWeapDoorFrame, Shape_Number(), x, y,
-                                       window, DIR_N, 0x0100, mobile ? "TSDWEAPNP" : "TSWEAPNP");
-            Techno_Draw_Object_Virtual(mobile ? Class->TsDweapShutter : Class->TsWeapShutter, stage + dmg * stages, x, y,
-                                       window, DIR_N, 0x0100, mobile ? "TSDWEAPDR" : "TSWEAPDR");
+            sprintf(layer, "%sNP", pre);
+            Techno_Draw_Object_Virtual(door_frame, Shape_Number(), x, y, window, DIR_N, 0x0100, layer);
+            sprintf(layer, "%sDR", pre);
+            Techno_Draw_Object_Virtual(shutter, stage + dmg * stages, x, y, window, DIR_N, 0x0100, layer);
         }
 
         // TF: the faction war factories draw their own AWEAP2 / SWEAP2 door overlays, which the launcher resolves
@@ -3462,6 +3470,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
 
         case STRUCT_TSWEAP:
         case STRUCT_TSDWEAP:
+        case STRUCT_TSNWEAP:
             if (Mission == MISSION_UNLOAD) {
 #if TF_DEV_BUILD
                 TF_WF_Log(this, "exit %s#%d: busy, 1", base->Class_Of().IniName, base->ID);
@@ -3484,7 +3493,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                     is_titan = (ut == UNIT_TSTITN);
                 }
                 COORDINATE seat;
-                if (*this == STRUCT_TSWEAP) {
+                if (*this == STRUCT_TSWEAP || *this == STRUCT_TSNWEAP) {
                     seat = Coord_Add(Coord, is_mech ? TSWEAP3_SEAT_MECH : TSWEAP3_SEAT);
                 } else {
                     seat = Coord_Add(Coord, is_mech ? TSDWEAP_SEAT_MECH : TSDWEAP_SEAT);
@@ -5494,6 +5503,9 @@ bool Is_TS_Apron_Cell(CELL cell)
         {STRUCT_TSDWEAP, MAP_CELL_W - 1},
         {STRUCT_TSDWEAP, MAP_CELL_W},
         {STRUCT_TSDWEAP, MAP_CELL_W + 1},
+        {STRUCT_TSNWEAP, MAP_CELL_W - 1},
+        {STRUCT_TSNWEAP, MAP_CELL_W},
+        {STRUCT_TSNWEAP, MAP_CELL_W + 1},
     };
 
     for (int i = 0; i < (int)(sizeof(_to_centre) / sizeof(_to_centre[0])); i++) {
@@ -6020,6 +6032,9 @@ int BuildingClass::Mission_Deconstruction(void)
                     break;
                 case STRUCT_TSFACT:
                     mcv_type = UNIT_TSMCV;
+                    break;
+                case STRUCT_TSNFACT:
+                    mcv_type = UNIT_TSNMCV;
                     break;
                 default:
                     break;
