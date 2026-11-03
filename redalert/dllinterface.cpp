@@ -6631,6 +6631,11 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
             case STRUCT_TSPILE:
                 dimy = 38; // 2x2 box, approved 2026-08-13
                 break;
+            case STRUCT_TSNTECH:
+                // Two cells across, from just above the roof to just short of the front lip.
+                dimx = 48;
+                dimy = 34;
+                break;
             case STRUCT_TSDPSA:
                 // The box hugs the vehicle's sides (14 classic px west of the cell centre to 13
                 // east) and its body; the thin mast rises out of its top.
