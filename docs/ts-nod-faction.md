@@ -1,0 +1,81 @@
+# Tiberian Sun Nod, the sixth faction
+
+**Status:** Design. Nothing built; the HD art is delivered, most of it not yet signed off in game.
+**Open:** every phase below.
+
+TS Nod joins the lobby as the sixth faction, on France, the way TS GDI joined on Germany
+(`ts-gdi-faction.md`): its own yard and tree, Tiberian Sun's Nod army in HD, CABAL's EVA and a crest. Its art
+goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
+
+## Decisions
+
+- **Shared TS types stay shared,** as in Tiberian Sun: the refinery, silo, harvester, Light Infantry, Engineer,
+  EMP Cannon, Mobile Sensor Array and Limpet Drone gain France in `Owner=` and draw in Nod's colour from the same
+  art.
+- **TS Nod gets its own yard and MCV,** as TD's GDI and Nod do, because the yard grants the tree
+  (`Yard_Factions`). Both use the TS GDI yard and MCV art: Tiberian Sun draws one yard for both sides.
+- **Fist of Nod** uses the TS GDI Mobile War Factory's art.
+- **Effects stay RA's and TD's,** as TS GDI's do: deaths, impacts, projectiles and damage smoke.
+
+## Phases
+
+1. **The house.** `HOUSEF_TSNOD (HOUSEF_FRANCE)` and `Is_TS_Nod()`, France out of `HOUSEF_ALLIES`, a release
+   switch like `TF_TS_GDI_FACTION`. Picker row "TS Nod" with `tab_emblems/tsnod.png`, the TD HUD scene, a crest
+   (the atlas grows, `ui-atlas-modding.md`), a starting roster and MCV.
+2. **Buildings,** in batches, each signed off in game before the next.
+3. **Units and aircraft,** then **infantry.** The new mechanics: the Devil's Tongue and Subterranean APC
+   (354-frame art, the layout to map), cloaking (Stealth Tank, both Stealth Generators), the Weed Eater, the
+   Mobile Repair Vehicle, the Cyborg Reaper's net, the Mutant Hijacker, the Laser Fence.
+4. **Voices:** CABAL from `SPEECH02.MIX` as another `ERAS` entry (`eva_mailbox_build.py`), Nod's unit voice sets.
+5. **AI:** the TS tree mirroring TS GDI's (`TF_TS_Equivalent`). The full AI pass follows later.
+
+## Buildings
+
+| TS | Ours | Art (`ts-nod-buildings-hd`) | Signed off |
+|---|---|---|---|
+| GACNST (Nod's) | TSNFACT | the TS GDI yard | |
+| NAPOWR | TSNPOWR | power-plant | |
+| NAAPWR | TSNAPWR | advanced-power-plant | |
+| NAHAND | TSNHAND | hand-of-nod | |
+| NAWEAP | TSNWEAP | war-factory | |
+| NARADR | TSNRADR | radar | |
+| NAHPAD | TSNHPAD | helipad | |
+| NATECH | TSNTECH | tech-center | |
+| NASTLH | TSNSTLH | stealth-generator | |
+| NATMPL | TSNTMPL | temple-of-nod | |
+| NAWAST | TSNWAST | waste-facility | |
+| NAMISL | TSNMISL | missile-silo | |
+| NAOBEL | TSNOBEL | obelisk | |
+| NALASR | TSNLASR | laser-turret | |
+| NASAM | TSNSAM | sam-site | |
+| NAPOST | TSNPOST | laser-fence | |
+| NAWALL, NAGATE | TSNWALL, TSNGATE* | in, dormant | |
+| shared | TSPROC, TSSILO, TSPULS | TS GDI's | |
+
+Also delivered, and not in Tiberian Sun's buildable Nod list: the pyramid, the Kodiak and the Montauk.
+
+## Units and infantry
+
+| TS | Ours | Art (`ts-nod-units-hd`) | Signed off |
+|---|---|---|---|
+| BGGY | TSBGGY | ts-bggy-hd | yes |
+| BIKE | TSBIKE | ts-bike-hd | |
+| TTNK | TSTTNK | in | yes |
+| ART2 | TSART2 | ts-art2-hd, deployed GAARTY | |
+| STNK | TSSTNK | ts-stnk-hd | |
+| REPAIR | TSREPAIR | ts-repair-hd | |
+| WEED | TSWEED | ts-weed-hd | |
+| SGEN | TSSGEN | ts-sgen-hd, deployed MSTL | |
+| SUBTANK | TSSUBTANK | ts-subtank-hd (new layout) | |
+| SAPC | TSSAPC | ts-sapc-hd (new layout) | |
+| REAPER | TSREAPER | ts-reaper-hd | |
+| APACHE | TSAPACHE | ts-apache-hd | |
+| SCRIN | TSSCRIN | ts-scrin-hd | |
+| MOBWARN | TSFIST | the TS GDI Mobile War Factory | |
+| CYBORG | TSCYBORG | ts-cyborg-hd-all | |
+| CYC2 | TSCYC2 | ts-cyc2-hd-all | |
+| MHIJACK | TSMHIJACK | ts-mhijack-hd-all | |
+| E3 | TSE3 | in, dormant | |
+| shared | TSHARV, TSE1, TSENGINEER, TSLPST, TSLIMP | TS GDI's | |
+
+The names in Ours are proposed until each lands.
