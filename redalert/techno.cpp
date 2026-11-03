@@ -5182,6 +5182,23 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
      * HISTORY:                                                                                    *
      *   05/08/1995 JLB : Created.                                                                 *
      *=============================================================================================*/
+    // The sound an object makes cloaking or uncloaking: every submarine the submarine's, TS types and TS sides'
+    // objects TS's CLOAK5, TD land cloakers TD's, and RA's land cloakers RA's.
+    VocType TechnoClass::TF_Cloak_Sound(void) const
+    {
+        if (What_Am_I() == RTTI_VESSEL) {
+            return (VOC_SUBSHOW);
+        }
+        char const* ini = Techno_Type_Class()->IniName;
+        if ((ini != NULL && ini[0] == 'T' && ini[1] == 'S') || (House != NULL && Is_TS_Era(House->ActLike))) {
+            return (VOC_TS_CLOAK5);
+        }
+        if (ini != NULL && ini[0] == 'T' && ini[1] == 'D') {
+            return (VOC_TD_CLOAK);
+        }
+        return (VOC_IRON1);
+    }
+
     void TechnoClass::Do_Uncloak(void)
     {
         assert(IsActive);
@@ -5193,24 +5210,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             Cloak = UNCLOAKING;
             CloakingDevice.Set_Stage(0);
             CloakingDevice.Set_Rate(1);
-            // TF: TD land cloakers (the Stealth Tank) play TD's cloak sound. Every submarine, RA or TD, keeps the
-            // submarine sound and RA's land cloakers keep VOC_IRON1.
-            {
-                char const* tf_ini = Techno_Type_Class()->IniName;
-                if (tf_ini != NULL && tf_ini[0] == 'T' && tf_ini[1] == 'D' && What_Am_I() != RTTI_VESSEL) {
-                    Sound_Effect(VOC_TD_CLOAK, Coord);
-                } else {
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98
-                    if (What_Am_I() == RTTI_VESSEL) {
-                        Sound_Effect(VOC_SUBSHOW, Coord);
-                    } else {
-                        Sound_Effect(VOC_IRON1, Coord);
-                    }
-#else
-                    Sound_Effect(VOC_SUBSHOW, Coord);
-#endif
-                }
-            }
+            Sound_Effect(TF_Cloak_Sound(), Coord); // TF: the cloak sound of the object's era.
         }
     }
 
@@ -5242,24 +5242,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             Cloak = CLOAKING;
             CloakingDevice.Set_Stage(0);
             CloakingDevice.Set_Rate(1);
-            // TF: TD land cloakers (the Stealth Tank) play TD's cloak sound. Every submarine, RA or TD, keeps the
-            // submarine sound and RA's land cloakers keep VOC_IRON1.
-            {
-                char const* tf_ini = Techno_Type_Class()->IniName;
-                if (tf_ini != NULL && tf_ini[0] == 'T' && tf_ini[1] == 'D' && What_Am_I() != RTTI_VESSEL) {
-                    Sound_Effect(VOC_TD_CLOAK, Coord);
-                } else {
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98
-                    if (What_Am_I() == RTTI_VESSEL) {
-                        Sound_Effect(VOC_SUBSHOW, Coord);
-                    } else {
-                        Sound_Effect(VOC_IRON1, Coord);
-                    }
-#else
-                    Sound_Effect(VOC_SUBSHOW, Coord);
-#endif
-                }
-            }
+            Sound_Effect(TF_Cloak_Sound(), Coord); // TF: the cloak sound of the object's era.
         }
     }
 

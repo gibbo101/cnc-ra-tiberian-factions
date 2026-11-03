@@ -507,6 +507,7 @@ public:
     virtual bool Mark(MarkType mark = MARK_CHANGE);
     virtual int Exit_Object(TechnoClass*);
     virtual void Do_Uncloak(void);
+    VocType TF_Cloak_Sound(void) const;
     virtual void Do_Cloak(void);
     virtual void Do_Shimmer(void);
 

@@ -459,6 +459,7 @@ struct SoundEffectNameStruct
     {"TSCYGUN1", 1, IN_NOVAR},    // VOC_TS_CYGUN1 -- TS Cyborg and Harpy guns
     {"TSSCRIN5B", 1, IN_NOVAR},   // VOC_TS_SCRIN5B -- TS Banshee and Cyborg Commando plasma
     {"TSOBELPOWR", 1, IN_NOVAR},  // VOC_TS_OBELPOWR -- TS Obelisk charging
+    {"TSCLOAK5", 1, IN_NOVAR},    // VOC_TS_CLOAK5 -- TS cloak and uncloak
 };
 
 //
