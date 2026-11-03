@@ -72,4 +72,4 @@ static const short _tsnsam_muzzle[32][2] = {
     {-9, -127}
 };
 // The Obelisk's crystal tip.
-static const short TSNOBEL_TIP[2] = {-135, -189};
+static const short TSNOBEL_TIP[2] = {135, -189};
