@@ -2339,8 +2339,7 @@ void HouseClass::AI(void)
 #else
                 if (building && building->House == PlayerPtr) {
 #endif
-                    if (*building == STRUCT_RADAR || *building == STRUCT_TDHQ || *building == STRUCT_TDEYE
-                        || *building == STRUCT_TSRADR) {
+                    if (TF_Is_Radar(*building)) {
                         if (!building->IsJammed) {
                             jammed = false;
                             break;
@@ -2394,7 +2393,7 @@ void HouseClass::AI(void)
             for (int ri = 0; ri < Buildings.Count(); ri++) {
                 BuildingClass* rb = Buildings.Ptr(ri);
                 if (rb != NULL && !rb->IsInLimbo && rb->House == PlayerPtr && !rb->Is_Immobilized()
-                    && (*rb == STRUCT_RADAR || *rb == STRUCT_TDHQ || *rb == STRUCT_TDEYE || *rb == STRUCT_TSRADR)) {
+                    && TF_Is_Radar(*rb)) {
                     radar_count++;
                 }
             }
