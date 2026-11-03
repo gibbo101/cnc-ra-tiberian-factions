@@ -2331,8 +2331,8 @@ static BuildingTypeClass const ClassTsNPowr(STRUCT_TSNPOWR,
                                            DIR_N,
                                            BSIZE_22,
                                            NULL,
-                                           (short const*)List22,
-                                           (short const*)NULL);
+                                           (short const*)List22_0011, // the south row; the north is headroom
+                                           (short const*)List22_1100);
 
 static BuildingTypeClass const ClassTsNApwr(STRUCT_TSNAPWR,
                                            TXT_NONE,
@@ -2357,8 +2357,8 @@ static BuildingTypeClass const ClassTsNApwr(STRUCT_TSNAPWR,
                                            DIR_N,
                                            BSIZE_32,
                                            NULL,
-                                           (short const*)List32,
-                                           (short const*)NULL);
+                                           (short const*)List32_000111, // the south row; the north is headroom
+                                           (short const*)List31);
 
 static BuildingTypeClass const ClassTsNRadr(STRUCT_TSNRADR,
                                            TXT_NONE,
@@ -2383,8 +2383,8 @@ static BuildingTypeClass const ClassTsNRadr(STRUCT_TSNRADR,
                                            DIR_N,
                                            BSIZE_22,
                                            NULL,
-                                           (short const*)List22,
-                                           (short const*)NULL);
+                                           (short const*)List22_0011, // the south row; the north is headroom
+                                           (short const*)List22_1100);
 
 static BuildingTypeClass const ClassTsNTech(STRUCT_TSNTECH,
                                            TXT_NONE,
@@ -2409,8 +2409,8 @@ static BuildingTypeClass const ClassTsNTech(STRUCT_TSNTECH,
                                            DIR_N,
                                            BSIZE_22,
                                            NULL,
-                                           (short const*)List22,
-                                           (short const*)NULL);
+                                           (short const*)List22_0011, // the south row; the north is headroom
+                                           (short const*)List22_1100);
 
 static BuildingTypeClass const ClassTsNStlh(STRUCT_TSNSTLH,
                                            TXT_NONE,
@@ -2435,8 +2435,8 @@ static BuildingTypeClass const ClassTsNStlh(STRUCT_TSNSTLH,
                                            DIR_N,
                                            BSIZE_32,
                                            NULL,
-                                           (short const*)List32,
-                                           (short const*)NULL);
+                                           (short const*)List32_000111, // the south row; the north is headroom
+                                           (short const*)List31);
 
 static BuildingTypeClass const ClassTsNTmpl(STRUCT_TSNTMPL,
                                            TXT_NONE,
@@ -2513,8 +2513,8 @@ static BuildingTypeClass const ClassTsNMisl(STRUCT_TSNMISL,
                                            DIR_N,
                                            BSIZE_22,
                                            NULL,
-                                           (short const*)List22,
-                                           (short const*)NULL);
+                                           (short const*)List22_0011, // the south row; the north is headroom
+                                           (short const*)List22_1100);
 
 static BuildingTypeClass const ClassTsNObel(STRUCT_TSNOBEL,
                                            TXT_NONE,
@@ -2644,8 +2644,8 @@ static BuildingTypeClass const ClassTsNHand(STRUCT_TSNHAND,
                                            DIR_N,
                                            BSIZE_32,
                                            (short const*)ExitTsNHand,
-                                           (short const*)List32,
-                                           (short const*)NULL);
+                                           (short const*)List32_000111, // the south row; the north is headroom
+                                           (short const*)List31);
 
 // The Nod war factory on TSWEAP's box, seats and exits (Is_TS_War_Factory).
 static BuildingTypeClass const ClassTsNWeap(STRUCT_TSNWEAP,
@@ -6442,7 +6442,7 @@ short const* BuildingTypeClass::Occupy_List(bool placement) const
 
     // TF: a tall building's placement spans its headroom rows, its south row and the bib. The headroom need only
     // be on the map, and the ghost is the south row and the bib (Placement_Ghost_Rows_Above).
-    if (placement && Type == STRUCT_TSPOWR) {
+    if (placement && Is_Tall() && Width() == 2 && Type != STRUCT_TSRADR) {
         static short const _ts_tall22_place[] = {0, 1, MAP_CELL_W, MAP_CELL_W + 1,
                                                   MAP_CELL_W * 2, MAP_CELL_W * 2 + 1, REFRESH_EOL};
         return (_ts_tall22_place);
@@ -6461,7 +6461,7 @@ short const* BuildingTypeClass::Occupy_List(bool placement) const
     if (placement && Type == STRUCT_TSDEPT) {
         return (TsList33);
     }
-    if (placement && (Type == STRUCT_TSTECH || Type == STRUCT_TSFGEN)) {
+    if (placement && Is_Tall() && Width() == 3) {
         static short const _ts_tall32_place[] = {0, 1, 2, MAP_CELL_W, MAP_CELL_W + 1, MAP_CELL_W + 2,
                                                   MAP_CELL_W * 2, MAP_CELL_W * 2 + 1, MAP_CELL_W * 2 + 2, REFRESH_EOL};
         return (_ts_tall32_place);
@@ -6596,11 +6596,30 @@ int BuildingTypeClass::Height(bool bib) const
 */
 int BuildingTypeClass::Placement_Ghost_Rows_Above(void) const
 {
-    if (Type == STRUCT_TSPOWR || Type == STRUCT_TSRADR || Type == STRUCT_TSTECH || Type == STRUCT_TSFGEN
-        || Type == STRUCT_TSCTWR) {
+    if (Is_Tall() || Type == STRUCT_TSCTWR) {
         return (Height() - 1);
     }
     return (0);
+}
+
+bool BuildingTypeClass::Is_Tall(void) const
+{
+    switch (Type) {
+    case STRUCT_TSPOWR:
+    case STRUCT_TSRADR:
+    case STRUCT_TSTECH:
+    case STRUCT_TSFGEN:
+    case STRUCT_TSNPOWR:
+    case STRUCT_TSNAPWR:
+    case STRUCT_TSNHAND:
+    case STRUCT_TSNRADR:
+    case STRUCT_TSNTECH:
+    case STRUCT_TSNSTLH:
+    case STRUCT_TSNMISL:
+        return (true);
+    default:
+        return (false);
+    }
 }
 
 
