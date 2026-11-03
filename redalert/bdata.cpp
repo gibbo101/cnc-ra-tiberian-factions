@@ -2040,6 +2040,33 @@ static BuildingTypeClass const ClassTDNGATEV(STRUCT_TDNGATEV,
                                             (short const*)List13,
                                             (short const*)NULL);
 
+// TS Nod Laser Fence section ([NAFNCE]): raised between two linked posts by tf_laserfence.cpp, not selectable or
+// targetable, as TS's (Selectable=no, LegalTarget=false).
+static BuildingTypeClass const ClassTsNFnce(STRUCT_TSNFNCE,
+                                            TXT_NONE,
+                                            "TSNFNCE",
+                                            FACING_NONE,
+                                            XYP_COORD(0, 0),
+                                            REMAP_ALTERNATE,
+                                            0x0000, 0x0000, 0x0000,
+                                            false,               // fake
+                                            false,               // regulated anim
+                                            false,               // always use the given name
+                                            false,               // IsWall
+                                            false,               // simple damage imagery
+                                            false,               // invisible to radar
+                                            false,               // selectable
+                                            false,               // legal target
+                                            true,                // insignificant
+                                            false,               // theater specific
+                                            false,               // turret
+                                            true,                // remappable
+                                            RTTI_NONE,
+                                            DIR_N,
+                                            BSIZE_11,
+                                            NULL,
+                                            (short const*)List1,
+                                            (short const*)NULL);
 
 // TS Upgrade Centre ([GAPLUG]): the two-slot host for the Ion Cannon, Drop Pod and Seeker plugs, on a 2x2 plot
 // with a bib row (TS's 2x3), sockets to the south. A scanner, as in TS: it detects cloaked units in its sight range.
@@ -5754,6 +5781,7 @@ void BuildingTypeClass::Init_Heap(void)
     new BuildingTypeClass(ClassTDGGATEV);
     new BuildingTypeClass(ClassTDNGATEH);
     new BuildingTypeClass(ClassTDNGATEV);
+    new BuildingTypeClass(ClassTsNFnce);       // STRUCT_TSNFNCE
     new BuildingTypeClass(ClassTsTick);        // STRUCT_TSTICK (TS Tick Tank dug in)
 
     // TF: addon wiring (TS PowersUpBuilding= and Upgrades=). The statics are const, so it is set on the heap
