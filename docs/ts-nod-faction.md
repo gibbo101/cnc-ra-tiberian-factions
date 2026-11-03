@@ -1,7 +1,7 @@
 # Tiberian Sun Nod, the sixth faction
 
-**Status:** Design. Nothing built; the HD art is delivered, most of it not yet signed off in game.
-**Open:** every phase below.
+**Status:** Design, being built on the ts-nod branch: the house and every building are signed off in game.
+**Open:** the units' and aircraft's sign-off, the Banshee's flight, CABAL's voice, the AI, TS Nod's own crest.
 
 TS Nod joins the lobby as the sixth faction, on France, the way TS GDI joined on Germany
 (`ts-gdi-faction.md`): its own yard and tree, Tiberian Sun's Nod army in HD, CABAL's EVA and a crest. Its art
@@ -40,21 +40,21 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
 | TS | Ours | Art (`ts-nod-buildings-hd`) | Signed off |
 |---|---|---|---|
 | GACNST (Nod's) | TSNFACT | the TS GDI yard | |
-| NAPOWR | TSNPOWR | power-plant | |
-| NAAPWR | TSNAPWR | advanced-power-plant | |
-| NAHAND | TSNHAND | hand-of-nod | |
-| NAWEAP | TSNWEAP | war-factory | |
-| NARADR | TSNRADR | radar | |
-| NAHPAD | TSNHPAD | helipad | |
-| NATECH | TSNTECH | tech-center | |
-| NASTLH | TSNSTLH | stealth-generator | |
-| NATMPL | TSNTMPL | temple-of-nod | |
-| NAWAST | TSNWAST | waste-facility | |
-| NAMISL | TSNMISL | missile-silo | |
-| NAOBEL | TSNOBEL | obelisk | |
-| NALASR | TSNLASR | laser-turret | |
-| NASAM | TSNSAM | sam-site | |
-| NAPOST | TSNPOST | laser-fence | |
+| NAPOWR | TSNPOWR | power-plant | yes |
+| NAAPWR | TSNAPWR | advanced-power-plant | yes |
+| NAHAND | TSNHAND | hand-of-nod | yes |
+| NAWEAP | TSNWEAP | war-factory | yes |
+| NARADR | TSNRADR | radar | yes |
+| NAHPAD | TSNHPAD | helipad | yes |
+| NATECH | TSNTECH | tech-center | yes |
+| NASTLH | TSNSTLH | stealth-generator | yes |
+| NATMPL | TSNTMPL | temple-of-nod | yes |
+| NAWAST | TSNWAST | waste-facility, off the sidebar until the TS maps |  |
+| NAMISL | TSNMISL | missile-silo | yes |
+| NAOBEL | TSNOBEL | obelisk | yes |
+| NALASR | TSNLASR | laser-turret | yes |
+| NASAM | TSNSAM | sam-site | yes |
+| NAPOST | TSNPOST | laser-fence | yes |
 | NAWALL, NAGATE | TSNWALL, TSNGATE* | in, dormant | |
 | shared | TSPROC, TSSILO, TSPULS | TS GDI's | |
 
