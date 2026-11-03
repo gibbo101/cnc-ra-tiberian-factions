@@ -87,3 +87,6 @@ JUDGEMENT CALLS
   - The pedestal carries a thinner mast for the dish (TS's build-up shows it); the dish hides it once it is up.
   - The build-up: TS's bell grows with its collar full size from the start; here it rises out of the ground under it.
   - TS's tan patches are desert sand (your note): left out of both states.
+
+FIXED (Tiberian Factions): the damaged dish (A-dish 24-47) re-rendered with this renderer, keeping only the dish
+shell joined to the dish: the ragged break had cut a loose panel off it that floated beside the dish.
