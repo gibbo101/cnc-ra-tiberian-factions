@@ -5190,7 +5190,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             return (VOC_SUBSHOW);
         }
         char const* ini = Techno_Type_Class()->IniName;
-        if ((ini != NULL && ini[0] == 'T' && ini[1] == 'S') || (House != NULL && Is_TS_Era(House->ActLike))) {
+        HouseClass const* house = House;
+        if ((ini != NULL && ini[0] == 'T' && ini[1] == 'S') || (house != NULL && Is_TS_Era(house->ActLike))) {
             return (VOC_TS_CLOAK5);
         }
         if (ini != NULL && ini[0] == 'T' && ini[1] == 'D') {
