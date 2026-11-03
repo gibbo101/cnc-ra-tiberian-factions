@@ -364,7 +364,7 @@ BUILDINGS.update({
     "TSNHPAD": _nod("tsnhpad", "helipad", 20, (3, 3), [(46, [_halves("A-lights/helipad-lights", 46)])],
                     under="bib/helipad-bib"),
     "TSNTECH": _nod("tsntech", "tech-center", 18, (3, 3), [(10, [_halves("A-lights/tech-center-lights", 10)])],
-                    recolour=TECH_FIT, make_recolour=TECH_FIT),
+                    recolour=TECH_FIT, make_recolour=TECH_FIT, pad_bottom=128),
     "TSNSTLH": _nod("tsnstlh", "stealth-generator", 20, (4, 3),
                     [(4, [_halves("A-traces/stealth-generator-A", 4)])], recolour=STEALTH_FIT, make_recolour=STEALTH_FIT),
     # The temple's 3x4 plot on a 3x3 box with a walk-behind row: 128 px under it raise the art half a cell.
@@ -373,7 +373,7 @@ BUILDINGS.update({
     "TSNWAST": _nod("tsnwast", "waste", 20, (3, 4),
                     [(40, [_halves("A-waste/waste-A", 20), _halves("B-lamps/waste-B", 8)])], under="bib/waste-bib"),
     "TSNMISL": _nod("tsnmisl", "silo", 19, (3, 3), [(10, [_halves("B-lamps/silo-B", 10)])],
-                    recolour=SILO_FIT, make_recolour=SILO_FIT),
+                    recolour=SILO_FIT, make_recolour=SILO_FIT, pad_bottom=128),
     "TSNOBEL": _nod("tsnobel", "obelisk", 20, (2, 3), [(12, [_halves("A-glow/obelisk-A", 12)])]),
     # A laser fence section, its frames in NTFNCE's order: east-west with end glows (none, west, east, both), then
     # north-south (none, south, north, both), then the beams-off and damaged strips.
