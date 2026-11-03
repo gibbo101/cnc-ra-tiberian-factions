@@ -1,7 +1,7 @@
 # Tiberian Sun Nod, the sixth faction
 
 **Status:** Design, being built on the ts-nod branch: the house and every building are signed off in game.
-**Open:** the units' and aircraft's sign-off, the Banshee's flight, CABAL's voice, the AI, TS Nod's own crest.
+**Open:** the Missile Silo's launch animation (untestable until its superweapon fires), the units' and aircraft's sign-off, the Banshee's flight, CABAL's voice, the AI, TS Nod's own crest.
 
 TS Nod joins the lobby as the sixth faction, on France, the way TS GDI joined on Germany
 (`ts-gdi-faction.md`): its own yard and tree, Tiberian Sun's Nod army in HD, CABAL's EVA and a crest. Its art
