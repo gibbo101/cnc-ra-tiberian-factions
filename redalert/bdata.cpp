@@ -2563,7 +2563,7 @@ static BuildingTypeClass const ClassTsNLasr(STRUCT_TSNLASR,
                                            true,                // rotating turret
                                            true,                // remappable
                                            RTTI_NONE,
-                                           DIR_SE,              // the gun rests facing south-east
+                                           DIR_SW,              // the gun rests facing south-west, as its cameo
                                            BSIZE_11,
                                            NULL,
                                            (short const*)List1,
