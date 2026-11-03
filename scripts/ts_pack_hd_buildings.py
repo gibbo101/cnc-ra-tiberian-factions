@@ -66,6 +66,18 @@ TIBERIUM_RAMP = np.array([[93.0, 134.0, 28.0], [161.0, 213.0, 53.0], [190.0, 239
 WEAP_LANE = (160, 370, 316, 416)
 
 
+def shrink_about(scale, anchor):
+    """A recolour that shrinks a frame by scale about anchor (canvas px), on the same canvas: art made wider than
+    its plot fits it, the anchor (its foundation's front middle) staying put."""
+    def shrink(img):
+        w, h = round(img.width * scale), round(img.height * scale)
+        small = img.convert("RGBa").resize((w, h), Image.LANCZOS).convert("RGBA")
+        out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        out.alpha_composite(small, (round(anchor[0] * (1 - scale)), round(anchor[1] * (1 - scale))))
+        return out
+    return shrink
+
+
 def lane_gold(img):
     """The lane's house green, antialiased edges included, as gold: a pixel's green beyond its red
     and blue is the stripe's share of it, and that share turns from (0, e, 0) to (e, 0.82e, 0)."""
@@ -310,6 +322,10 @@ BUILDINGS = {
     "TSDLIMP": dict(src="tsdlimp", make=("build-up/limpet-mine-build", 42), frames=("loop/limpet-mine-loop", 20)),
 }
 
+# The Temple's wings reach a fifth of a cell past its 3-wide plot: 0.88 brings them inside, about the foundation's
+# front middle (288, 608) on the delivered canvas.
+TEMPLE_FIT = shrink_about(0.88, (288, 608))
+
 # TS Nod's buildings (TSN*), each on its delivered canvas grown to whole cells, the plot still centred. Each overlay
 # runs its healthy frames then the same number damaged; under= is a ground layer drawn beneath the building.
 def _nod(src, name, build, cells, runs, **extra):
@@ -335,7 +351,8 @@ BUILDINGS.update({
     "TSNSTLH": _nod("tsnstlh", "stealth-generator", 20, (4, 3),
                     [(4, [_halves("A-traces/stealth-generator-A", 4)])]),
     # The temple's 3x4 plot on a 3x3 box with a walk-behind row: 128 px under it raise the art half a cell.
-    "TSNTMPL": _nod("tsntmpl", "temple", 18, (5, 7), [(16, [_halves("A-scanner/temple-A", 16)])], pad_bottom=128),
+    "TSNTMPL": _nod("tsntmpl", "temple", 18, (5, 7), [(16, [_halves("A-scanner/temple-A", 16)])], pad_bottom=128,
+                    recolour=TEMPLE_FIT, make_recolour=TEMPLE_FIT),
     "TSNWAST": _nod("tsnwast", "waste", 20, (3, 4),
                     [(40, [_halves("A-waste/waste-A", 20), _halves("B-lamps/waste-B", 8)])], under="bib/waste-bib"),
     "TSNMISL": _nod("tsnmisl", "silo", 19, (3, 3), [(10, [_halves("B-lamps/silo-B", 10)])]),
