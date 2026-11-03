@@ -20,8 +20,8 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
   TD's Obelisk beam, as the Hover MLRS's missiles do. `scripts/ts_pack_nod_weapons.py` packs the reports
   the TS GDI weapons don't already ship.
 - **Fire points follow the art:** the Laser Turret, SAM Site and Obelisk fire from their tips
-  (`scripts/ts_nod_turret_muzzle.py`), the Devil's Tongue from its side cannons and the Harpy from its chin gun
-  (`scripts/ts_glb_muzzle.py`, from their HD models).
+  (`scripts/ts_nod_turret_muzzle.py`), the Devil's Tongue from its side cannons (its art's own `muzzle.txt`) and the
+  Harpy from its chin gun (`scripts/ts_glb_muzzle.py`, from its HD model).
 
 ## Phases
 

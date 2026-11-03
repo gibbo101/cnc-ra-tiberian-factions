@@ -318,9 +318,9 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/tstickmk_stub.shp" 48 48 25
 PACK_ARGS+=("$TMPDIR/tstickmk_stub.shp:TSTICKMAKE.SHP")
 # Subterranean pair (Devil's Tongue / Sub APC) -- 112 shapes each: 32 driving
 # + 40 dive + 40 emerge pitch-ladder frames (docs/subterranean-design.md).
-python3 scripts/gen_stub_shp.py "$TMPDIR/tssubtank_stub.shp" 48 48 113
+python3 scripts/gen_stub_shp.py "$TMPDIR/tssubtank_stub.shp" 48 48 177
 PACK_ARGS+=("$TMPDIR/tssubtank_stub.shp:TSSUBTANK.SHP")
-python3 scripts/gen_stub_shp.py "$TMPDIR/tssapc_stub.shp" 48 48 113
+python3 scripts/gen_stub_shp.py "$TMPDIR/tssapc_stub.shp" 48 48 177
 PACK_ARGS+=("$TMPDIR/tssapc_stub.shp:TSSAPC.SHP")
 # TS-tree buildings with TS-authentic footprints (docs/ts-gdi-tree-plan.md):
 # classic stubs declare each one's canvas dims (dims x5.33 = HD canvas); the

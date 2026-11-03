@@ -96,7 +96,8 @@ TD Flame Tank weapon chain rather than porting the particle system.
   and both units carry `IsTilter=yes` runtime-tilt flags). Recreated by baking
   pitched renders, 8 directions. The ladder: dive `0/-8/-16/-24/-32/-40`,
   emerge `+40/+32/+24/+16/+8/0`, 8 main facings (DLL snaps facing at dig start),
-  ~112 total shapes — under the 128 sub-object cap. DLL adds the sink offset and
+  113 shapes, then a 64-frame track loop for driving (113-176, `Shape_Number`); all base draws, so the
+  128 sub-object cap doesn't apply. DLL adds the sink offset and
   plays DIG over the top during DIGGING_IN/EMERGING.
   ⚠ `vxl_render.py --pitch` was once parsed but never forwarded to `render_frame`, so every CLI
   pitch render was flat; fixed.

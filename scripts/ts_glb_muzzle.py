@@ -3,9 +3,6 @@
 written as the art's muzzle table (frame, x y per barrel, then their mean), which ts_pack_hd_buildings.py's
 barrel_muzzle turns into redalert/<ini>_muzzle.h:
 
-  tssubtank  the Devil's Tongue's two side flame cannons, driving frames 0-31: its model (ts-subtank-hd-3d.zip) is
-             one merged mesh, so the right cannon is its outermost strip on that side, whose front is the mouth, mirrored
-             for the left (the voxel strips differ by a voxel side to side)
   tsapache   the Harpy's chin gun (muzzle_ring in the TS Nod 3D models zip), frames 0-31
 
 Each mouth is the front face of its part, projected through the art's own camera (its README) for the 32 facings.
@@ -24,11 +21,9 @@ import ts_pack_hd_buildings as packer  # noqa: E402
 
 ART = os.path.join(HERE, "..", "resources", "custom-art", "ts-units-hd")
 
-# unit -> (parts right to left as they face: (mesh, south min, south max) in cells, or None for the right part
-# mirrored, the camera's unit position on the 384 canvas, the table's file name). Both cameras: 32 degrees above the
-# ground, 192 canvas px a cell.
+# unit -> (parts right to left as they face: (mesh, south min, south max) in cells), the camera's unit position on
+# the 384 canvas, the table's file name). The camera: 32 degrees above the ground, 192 canvas px a cell.
 UNITS = {
-    "tssubtank": ((("hull_dummy01", 0.42, 1.0), None), (192.0, 190.8), "muzzle.txt"),
     "tsapache": ((("muzzle_ring", -1.0, 1.0),), (192.0, 191.0), "gun.txt"),
 }
 ELEV = math.radians(32)
@@ -40,12 +35,7 @@ def points(unit, glb):
     parts, origin, _ = UNITS[unit]
     nodes = glb_nodes(glb)
     mouths = []
-    for part in parts:
-        if part is None:
-            fwd, up, side = mouths[0]
-            mouths.append((fwd, up, -side))
-            continue
-        mesh, z0, z1 = part
+    for mesh, z0, z1 in parts:
         pts = nodes[mesh]
         mouths.append(mouth(pts[(pts[:, 2] >= z0) & (pts[:, 2] <= z1)]))
     return [[canvas_point(fwd, up, side, f, origin=origin, elev=ELEV, px_per_cell=PX_PER_CELL)
