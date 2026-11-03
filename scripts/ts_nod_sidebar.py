@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """TS Nod's sidebar (docs/ts-nod-faction.md): for each building and unit, its cameo from Tiberian Sun's own icon,
 its plain sidebar entry, its name rows in ModText.csv and its TS badge mask; cameo_badge_build.py and
-cameo_variants_build.py then bake and list the badged and _0 variants from them, as for TS GDI.
+cameo_variants_build.py then bake and list the badged and _0 variants from them, as for TS GDI. The shared TS
+types also get Nod's own cameos, from SIDEC02, under <ini>N.
 
 The icons are read from the Steam Tiberian Sun install (CONQUER.MIX, SIDEC02.MIX, and Firestorm's expand01.mix) and
 drawn as TS GDI's original cameos were: 8x nearest, then down to 341x256. An HD cameo of the same name wins
@@ -10,6 +11,7 @@ drawn as TS GDI's original cameos were: 8x nearest, then down to 341x256. An HD 
 Usage: ts_nod_sidebar.py
 License: GPL v3.
 """
+import colorsys
 import os
 import subprocess
 import sys
@@ -64,6 +66,18 @@ ENTRIES = {
 }
 # Nod's units already in the mod, with their own cameos and entries: only their badge masks are added.
 MASKED_ONLY = ("TSTTNK", "TSSUBTANK", "TSSAPC", "TSE3")
+# The shared TS types in Nod's own cameos (SIDEC02), shown to a TS Nod player under <ini>N
+# (dllinterface.cpp TF_Faction_Cameo_Key): ini -> (text kind, TS icon, cameo name).
+NOD_CAMEOS = {
+    "TSPROC": ("STRUCTURE", "REFICON", "NodRefinery"),
+    "TSSILO": ("STRUCTURE", "SILOICON", "NodSilo"),
+    "TSPULS": ("STRUCTURE", "EMPICON", "NodEMPCannon"),
+    "TSHARV": ("UNIT", "HARVICON", "NodHarvester"),
+    "TSLPST": ("UNIT", "LPSTICON", "NodSensorArray"),
+}
+# Firestorm ships no Limpet cameo: Nod's is the GDI one with the drone's gold, inside its box, in Nod's cameo red.
+NOD_RECOLOURED = {"TSLIMP": ("UNIT", "BuildIcon_TS_LimpetDrone", "NodLimpetDrone", (100, 0, 240, 195))}
+NOD_RED = (182, 8, 8)  # the trim red of TS's Nod cameos (SIDEC02, CAMEO.PAL)
 
 
 def icon_paths(tmp):
@@ -72,7 +86,7 @@ def icon_paths(tmp):
         sys.exit("ts_nod_sidebar.py: tools/ts_extract.py not found beside the repo")
     tib = steam_library.path(f"{TS_DIR}/TIBSUN.MIX")
     expand = steam_library.path(f"{TS_DIR}/expand01.mix")
-    names = sorted({e[1] for e in ENTRIES.values()})
+    names = sorted({e[1] for e in ENTRIES.values()} | {e[1] for e in NOD_CAMEOS.values()})
     shps = [f"{n}.SHP" for n in names]
     for mix, sub in ((tib, "CONQUER.MIX"), (tib, "SIDEC02.MIX"), (expand, "E01SC02.MIX"), (expand, "E01SC01.MIX"),
                      (expand, "ECACHE01.MIX")):
@@ -94,8 +108,22 @@ def cameo(shp, pal):
     return icon.resize((icon.width * 8, icon.height * 8), Image.NEAREST).resize((341, 256), Image.LANCZOS)
 
 
-def add_entry(ini, kind, icon_name):
-    text_id = f"TEXT_{kind}_{ini}"
+def gold_to_red(img, box):
+    """The cameo with the gold pixels inside box (x0, y0, x1, y1) in Nod's red, each kept at its own brightness."""
+    out = img.convert("RGB")
+    px = out.load()
+    for y in range(box[1], box[3]):
+        for x in range(box[0], box[2]):
+            r, g, b = px[x, y]
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if 0.105 <= h <= 0.18 and s >= 0.5 and v >= 0.08:  # the ground's browns sit below hue 0.105
+                scale = v / (NOD_RED[0] / 255)
+                px[x, y] = tuple(min(255, round(c * scale)) for c in NOD_RED)
+    return out
+
+
+def add_entry(ini, kind, icon_name, text_ini=None):
+    text_id = f"TEXT_{kind}_{text_ini or ini}"
     entry = ('\t<ObjectTypeClass Name="%s" Classification="CNCBuildableObject" CanInstantiate="False">\n'
              "\t\t<CNCEncyclopediaComponent>\n"
              "\t\t\t<ObjectNameTextID>%s</ObjectNameTextID>\n"
@@ -127,7 +155,8 @@ def add_text(rows):
 def add_masks():
     lines = open(MASKS).read().splitlines()
     have = {line.split("\t")[0] for line in lines if "\t" in line}
-    lines += [f"{ini}\t{TS_BADGE}" for ini in (*ENTRIES, *MASKED_ONLY) if ini not in have]
+    nod = (f"{i}N" for i in (*NOD_CAMEOS, *NOD_RECOLOURED))
+    lines += [f"{ini}\t{TS_BADGE}" for ini in (*ENTRIES, *MASKED_ONLY, *nod) if ini not in have]
     open(MASKS, "w").write("\n".join(lines) + "\n")
 
 
@@ -141,9 +170,18 @@ def main():
             asset_packs.save_classic_cameo(cameo(icons[icon], pal), icon_name)
             add_entry(ini, kind, icon_name)
             rows += [(f"TEXT_{kind}_{ini}", display), (f"TEXT_{kind}_{ini}_DESC", desc)]
+        for ini, (kind, icon, name) in NOD_CAMEOS.items():
+            icon_name = f"BuildIcon_TS_{name}"
+            asset_packs.save_classic_cameo(cameo(icons[icon], pal), icon_name)
+            add_entry(f"{ini}N", kind, icon_name, text_ini=ini)
+    for ini, (kind, source, name, box) in NOD_RECOLOURED.items():
+        icon_name = f"BuildIcon_TS_{name}"
+        gdi = Image.open(os.path.join(asset_packs.HD_CAMEO_ART, f"{source}.png"))
+        asset_packs.save_classic_cameo(gold_to_red(gdi, box), icon_name)
+        add_entry(f"{ini}N", kind, icon_name, text_ini=ini)
     add_text(rows)
     add_masks()
-    print(f"ts_nod_sidebar.py: {len(ENTRIES)} entries")
+    print(f"ts_nod_sidebar.py: {len(ENTRIES)} entries, {len(NOD_CAMEOS) + len(NOD_RECOLOURED)} Nod cameos of shared types")
 
 
 if __name__ == "__main__":

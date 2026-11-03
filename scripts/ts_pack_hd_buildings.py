@@ -154,7 +154,8 @@ def tiberium(img):
 # box, so the canvas is the box; it may run past the source's edges, and only cast shadow and the art's 2 px
 # antialiased rim may fall outside it. cells=(w, h) ships every frame on w x h whole cells centred on the plot,
 # under the same rule; east=px keeps art that sat half a classic px east on an odd-width stub where it was.
-# strip=(x0, x1) keeps only the opaque px between those canvas columns, a copy of part of a layer to sort apart.
+# strip=(x0, x1) keeps only the opaque px between those canvas columns, a copy of part of a layer to sort apart;
+# strip=(x0, x1, y1) also drops the rows from y1 down.
 # make_pick takes those build-up frames, in that order, instead of all of them.
 # then=(path prefix, count) appends those frames after the tileset; then_over=(path prefix, frame) draws that
 # one frame over each of them.
@@ -339,6 +340,8 @@ BUILDINGS.update({
                     [(40, [_halves("A-waste/waste-A", 20), _halves("B-lamps/waste-B", 8)])], under="bib/waste-bib"),
     "TSNMISL": _nod("tsnmisl", "silo", 19, (3, 3), [(10, [_halves("B-lamps/silo-B", 10)])]),
     "TSNOBEL": _nod("tsnobel", "obelisk", 20, (2, 3), [(12, [_halves("A-glow/obelisk-A", 12)])]),
+    # The crystal's charge, drawn over the Obelisk as it charges: 12 stages healthy, then damaged.
+    "TSNOBELB": dict(src="tsnobel", make=None, frames=("B-charge/obelisk-B", 24), cells=(2, 3)),
     "TSNPOST": _nod("tsnpost", "laser-post", 13, (2, 3), [(84, [_halves("A-crackle/laser-post-A", 12),
                                                                _halves("B-sparks/laser-post-B", 14)])]),
     # The laser turret and SAM site in the Tick Tank's turret layout: the body one frame per state, the gun or
@@ -364,7 +367,8 @@ BUILDINGS.update({
                       pad_bottom=128, cells=(4, 6)),
 })
 BUILDINGS["TSNWEAPNU"] = BUILDINGS["TSNWEAPNF"]
-BUILDINGS["TSNWEAPNP"] = dict(BUILDINGS["TSNWEAPNF"], strip=(144, 368))
+# The Nod door frame stops above the doorway's sill (rows 461-464), which would draw across a vehicle driving out.
+BUILDINGS["TSNWEAPNP"] = dict(BUILDINGS["TSNWEAPNF"], strip=(144, 368, 461))
 # The open-door near face is the same layer: the door is its own layer here.
 BUILDINGS["TSWEAPNU"] = BUILDINGS["TSWEAPNF"]
 BUILDINGS["TSDWEAPNU"] = BUILDINGS["TSDWEAPNF"]
@@ -403,7 +407,8 @@ UNITS = {
     "TSORCATRAN": _voxel_unit("tsorcatran", 32),
     "TSSAPC": _voxel_unit("tssapc", 113),
     "TSSONIC": _voxel_unit("tssonic", 64, contact_shadow=True),
-    "TSSUBTANK": _voxel_unit("tssubtank", 113, contact_shadow=True),
+    "TSSUBTANK": _voxel_unit("tssubtank", 113, contact_shadow=True,
+                              barrel_muzzle=dict(table="muzzle.txt", sets=((0, 32),))),
     "TSTTNK": _voxel_unit("tsttnk", 64, contact_shadow=True),
     "TSDSHP": dict(root=UNITS_SRC, src="tsdshp", frames=("frames/tsdshp", 4), digits=4, kind="VFX"),
     "TSHUNT": _voxel_unit("tshunt", 8),
@@ -418,17 +423,17 @@ UNITS = {
     "TSJUMPJET": _voxel_unit("tsjumpjet", 451),
     "TSE3": _voxel_unit("tse3", 292),
     "TSCYBORG": _voxel_unit("tscyborg", 292),
-    "TSCYC2": _voxel_unit("tscyc2", 292),
+    "TSCYC2": _voxel_unit("tscyc2", 308),
     "TSMHIJACK": _voxel_unit("tsmhijack", 292),
     # TS Nod's vehicles and aircraft: 32 facings each; the aircraft's rotor and engines are not packed yet.
     "TSBGGY": _voxel_unit("tsbggy", 32, contact_shadow=True),
-    "TSBIKE": _voxel_unit("tsbike", 32, contact_shadow=True),
+    "TSBIKE": _voxel_unit("tsbike", 32, contact_shadow=True, barrel_muzzle=dict(table="muzzle.txt", sets=((0, 32),))),
     "TSART2": _voxel_unit("tsart2", 32, contact_shadow=True),
     "TSSTNK": _voxel_unit("tsstnk", 32, contact_shadow=True),
     "TSREPAIR": _voxel_unit("tsrepair", 32, contact_shadow=True),
     "TSWEED": _voxel_unit("tsweed", 32, contact_shadow=True),
     "TSSGEN": _voxel_unit("tssgen", 32, contact_shadow=True),
-    "TSAPACHE": _voxel_unit("tsapache", 32),
+    "TSAPACHE": _voxel_unit("tsapache", 32, barrel_muzzle=dict(table="gun.txt", sets=((0, 32),))),
     "TSSCRIN": _voxel_unit("tsscrin", 32),
     "R2APOC": _voxel_unit("r2apoc", 64, contact_shadow=True),
     "R2PRIS": _voxel_unit("r2pris", 64, contact_shadow=True),
@@ -517,6 +522,8 @@ def to_strip(img, strip):
     a = np.asarray(img).copy()
     keep = np.zeros(a.shape[:2], bool)
     keep[:, strip[0]:strip[1]] = a[:, strip[0]:strip[1], 3] >= OPAQUE_ALPHA
+    if len(strip) > 2:
+        keep[strip[2]:, :] = False
     a[~keep] = 0
     return Image.fromarray(a, "RGBA")
 
@@ -700,15 +707,15 @@ def write_muzzle(name, table, size):
 
 def write_barrel_muzzle(name, table, size, sets):
     """Each barrel's tip per facing for each set of frames (first frame, count), from the art's table of
-    barrel tips (frame, then x y for each barrel, then their mean), the mean left out: a salvo fires one
-    shell per barrel. Leptons east and south of the unit's position, the canvas centre, at 4/3 lepton per
+    barrel tips (frame, an optional compass label, then x y for each barrel, then a last pair left out: their
+    mean, or TS's FLH). Leptons east and south of the unit's position, the canvas centre, at 4/3 lepton per
     canvas px."""
     tips = {}
     with open(table) as f:
         for line in f:
             parts = line.split()
             if len(parts) >= 5 and parts[0].isdigit():
-                v = [float(p) for p in parts[1:]]
+                v = [float(p) for p in parts[1:] if re.fullmatch(r"-?\d+(\.\d+)?", p)]
                 tips[int(parts[0])] = [(v[i], v[i + 1]) for i in range(0, len(v) - 2, 2)]
     cx, cy = size[0] / 2, size[1] / 2
     blocks = []
@@ -718,7 +725,7 @@ def write_barrel_muzzle(name, table, size, sets):
                         for facing in range(count)] for b in range(barrels)])
     var = f"_{name.lower()}_muzzle"
     out = [f"// GENERATED by scripts/ts_pack_hd_buildings.py from {os.path.relpath(table, os.path.join(SCRIPTS, '..'))}; do not hand-edit.",
-           "// Barrel tips (leptons from the unit centre): per frame set, per barrel (right, middle, left as they face),",
+           "// Barrel tips (leptons from the unit centre): per frame set, per barrel (right to left as they face),",
            "// per CCW facing.",
            f"static const short {var}[{len(blocks)}][{len(blocks[0])}][{len(blocks[0][0])}][2] = {{"]
     for barrels in blocks:

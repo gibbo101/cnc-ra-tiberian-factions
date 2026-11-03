@@ -1,0 +1,41 @@
+Laser Turret: the laser's exit (the far emitter ring's front centre) for each gun frame, on the 176 x 320 RA-grid
+canvas and the 240 x 256 TS-angle canvas (canvas px), and as an offset from the cell's centre in leptons (256 a
+cell): east, south, and height above the ground.  The gun turns about its pivot on the claw's head:
+-12 leptons east of the cell's centre, 6 south, 96 up (RA grid (82.0, 120.9), TS angle (113.6, 153.4)).
+In the gun's own frame the exit is 113 leptons ahead of the pivot and 2 above it.
+TS's turret offsets (TurretAnimX=-8, TurretAnimY=16, TurretAnimZAdjust=-40) place TS's voxel on its sprite;
+here the gun sits on the claw's head, as in the frames.
+
+frame  facing      RA grid x      y   TS angle x      y      east   south  height (leptons)
+    0     0 N          82.0   90.2       153.7  132.7      -12    -107      98
+    1     1            71.0   90.8       145.1  129.1      -34    -105      98
+    2     2            60.3   92.5       135.3  126.5      -55     -99      98
+    3     3            50.5   95.2       124.7  124.9      -75     -88      98
+    4     4 NW         41.9   99.0       113.6  124.4      -92     -74      98
+    5     5            34.9  103.5       102.6  124.9     -106     -57      98
+    6     6            29.7  108.7        92.0  126.5     -117     -37      98
+    7     7            26.4  114.3        82.2  129.1     -123     -16      98
+    8     8 W          25.4  120.2        73.6  132.7     -125       6      98
+    9     9            26.4  126.1        66.5  136.9     -123      28      98
+   10    10            29.7  131.7        61.3  141.8     -117      49      98
+   11    11            34.9  136.9        58.1  147.2     -106      69      98
+   12    12 SW         41.9  141.4        57.0  152.7      -92      86      98
+   13    13            50.5  145.2        58.1  158.2      -75     100      98
+   14    14            60.3  147.9        61.3  163.5      -55     111      98
+   15    15            71.0  149.6        66.5  168.4      -34     117      98
+   16    16 S          82.0  150.2        73.6  172.7      -12     119      98
+   17    17            93.0  149.6        82.2  176.2       10     117      98
+   18    18           103.7  147.9        92.0  178.8       31     111      98
+   19    19           113.5  145.2       102.6  180.5       51     100      98
+   20    20 SE        122.1  141.4       113.6  181.0       68      86      98
+   21    21           129.1  136.9       124.7  180.5       82      69      98
+   22    22           134.3  131.7       135.3  178.8       93      49      98
+   23    23           137.6  126.1       145.1  176.2       99      28      98
+   24    24 E         138.6  120.2       153.7  172.7      101       6      98
+   25    25           137.6  114.3       160.7  168.4       99     -16      98
+   26    26           134.3  108.7       166.0  163.5       93     -37      98
+   27    27           129.1  103.5       169.2  158.2       82     -57      98
+   28    28 NE        122.1   99.0       170.3  152.7       68     -74      98
+   29    29           113.5   95.2       169.2  147.2       51     -88      98
+   30    30           103.7   92.5       166.0  141.8       31     -99      98
+   31    31            93.0   90.8       160.7  136.9       10    -105      98

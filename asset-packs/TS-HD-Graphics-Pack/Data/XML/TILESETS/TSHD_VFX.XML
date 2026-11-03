@@ -6999,6 +6999,39 @@
 			</Frames>
 		</Value>
 	</Tile>
+	<Tile>
+		<Key>
+			<Name>TSTORPED</Name>
+			<Shape>0</Shape>
+		</Key>
+		<Value>
+			<Frames>
+				<Frame>tstorped\tstorped-0000.tga</Frame>
+			</Frames>
+		</Value>
+	</Tile>
+	<Tile>
+		<Key>
+			<Name>TSTORPED</Name>
+			<Shape>1</Shape>
+		</Key>
+		<Value>
+			<Frames>
+				<Frame>tstorped\tstorped-0001.tga</Frame>
+			</Frames>
+		</Value>
+	</Tile>
+	<Tile>
+		<Key>
+			<Name>TSTORPED</Name>
+			<Shape>2</Shape>
+		</Key>
+		<Value>
+			<Frames>
+				<Frame>tstorped\tstorped-0002.tga</Frame>
+			</Frames>
+		</Value>
+	</Tile>
 </Tiles>
 	</TilesetTypeClass>
 </Tilesets>

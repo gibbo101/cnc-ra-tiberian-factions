@@ -614,6 +614,8 @@ ts_stub TSNOBEL "$TMPDIR/tsnobel_stub.shp" 48 72 24
 PACK_ARGS+=("$TMPDIR/tsnobel_stub.shp:TSNOBEL.SHP")
 ts_stub TSNOBEL "$TMPDIR/tsnobelmk_stub.shp" 48 72 20
 PACK_ARGS+=("$TMPDIR/tsnobelmk_stub.shp:TSNOBELMAKE.SHP")
+ts_stub TSNOBELB "$TMPDIR/tsnobelb_stub.shp" 48 72 24
+PACK_ARGS+=("$TMPDIR/tsnobelb_stub.shp:TSNOBELB.SHP")
 ts_stub TSNPOST "$TMPDIR/tsnpost_stub.shp" 48 72 168
 PACK_ARGS+=("$TMPDIR/tsnpost_stub.shp:TSNPOST.SHP")
 ts_stub TSNPOST "$TMPDIR/tsnpostmk_stub.shp" 48 72 13
@@ -778,6 +780,8 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/tscanist_stub.shp" 4 3 32
 PACK_ARGS+=("$TMPDIR/tscanist_stub.shp:TSCANIST.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsdiscus_stub.shp" 4 2 32
 PACK_ARGS+=("$TMPDIR/tsdiscus_stub.shp:TSDISCUS.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tstorped_stub.shp" 4 4 3
+PACK_ARGS+=("$TMPDIR/tstorped_stub.shp:TSTORPED.SHP")
 
 # Repack into TFASSETS.MIX with TD-prefix renames.
 python3 scripts/mix_tools.py pack "$OUTMIX" "${PACK_ARGS[@]}"

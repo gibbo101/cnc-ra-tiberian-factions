@@ -2963,6 +2963,50 @@
 
 
 
+	<ObjectTypeClass Name="RA_TSPROCN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPROC</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPROC_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodRefinery</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSSILON" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSSILO</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSSILO_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodSilo</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSPULSN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPULS</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPULS_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodEMPCannon</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSHARVN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSHARV</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSHARV_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodHarvester</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSLPSTN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLPST</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLPST_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodSensorArray</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSLIMPN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLIMP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLIMP_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodLimpetDrone</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 	<!-- BEGIN generated cameo mask variants (scripts/cameo_variants_build.py) -->
 	<ObjectTypeClass Name="RA_IRON_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
@@ -8249,6 +8293,102 @@
 			<ObjectNameTextID>TEXT_STRUCTURE_TSFSDF</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSFSDF_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TS_Fsdf</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSPROCN_0" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPROC</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPROC_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodRefinery</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSPROCN_G" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPROC</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPROC_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSPROCN_G</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSSILON_0" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSSILO</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSSILO_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodSilo</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSSILON_G" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSSILO</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSSILO_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSSILON_G</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSPULSN_0" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPULS</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPULS_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodEMPCannon</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSPULSN_G" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPULS</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPULS_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSPULSN_G</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSHARVN_0" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSHARV</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSHARV_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodHarvester</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSHARVN_G" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSHARV</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSHARV_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSHARVN_G</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSLPSTN_0" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLPST</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLPST_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodSensorArray</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSLPSTN_G" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLPST</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLPST_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSLPSTN_G</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSLIMPN_0" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLIMP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLIMP_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodLimpetDrone</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSLIMPN_G" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLIMP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLIMP_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSLIMPN_G</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 	<!-- END generated cameo mask variants -->

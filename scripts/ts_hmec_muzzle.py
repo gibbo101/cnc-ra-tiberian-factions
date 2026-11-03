@@ -80,13 +80,14 @@ def mouth(points):
     return front[:, 0].max(), (front[:, 1].min() + front[:, 1].max()) / 2, (front[:, 2].min() + front[:, 2].max()) / 2
 
 
-def canvas_point(fwd, up, right, facing):
-    """A model point on the 576 canvas for hull frame `facing` (counter-clockwise from north)."""
+def canvas_point(fwd, up, right, facing, origin=ORIGIN, elev=ELEV, px_per_cell=PX_PER_CELL):
+    """A model point on the canvas for hull frame `facing` (counter-clockwise from north), through a camera
+    `elev` above the ground with the unit's position at `origin`; the Mk. II's camera unless given."""
     a = math.radians(((32 - facing) % 32) * 11.25)
     east = fwd * math.sin(a) + right * math.cos(a)
     south = -fwd * math.cos(a) + right * math.sin(a)
-    return (ORIGIN[0] + east * PX_PER_CELL,
-            ORIGIN[1] + (south * math.sin(ELEV) - up * math.cos(ELEV)) * PX_PER_CELL)
+    return (origin[0] + east * px_per_cell,
+            origin[1] + (south * math.sin(elev) - up * math.cos(elev)) * px_per_cell)
 
 
 def table():
