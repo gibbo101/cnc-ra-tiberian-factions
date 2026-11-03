@@ -334,6 +334,8 @@ BUILDINGS = {
 # The Temple's wings reach a fifth of a cell past its 3-wide plot: 0.88 brings them inside, about the foundation's
 # front middle (288, 608) on the delivered canvas.
 TEMPLE_FIT = shrink_about(0.88, (288, 608))
+# The Stealth Generator's sphere reaches 26 px past its plot's west edge: 0.87 about its front middle (224, 320).
+STEALTH_FIT = shrink_about(0.87, (224, 320))
 # The Missile Silo stands on its south row and bib: 40 px down brings its top from the headroom row onto its plot.
 SILO_FIT = shift_by(0, 40)
 # The Tech Center's slab reaches 8 px past its plot's east edge: 0.93 about its front middle (160, 320) fits it.
@@ -363,7 +365,7 @@ BUILDINGS.update({
     "TSNTECH": _nod("tsntech", "tech-center", 18, (3, 3), [(10, [_halves("A-lights/tech-center-lights", 10)])],
                     recolour=TECH_FIT, make_recolour=TECH_FIT),
     "TSNSTLH": _nod("tsnstlh", "stealth-generator", 20, (4, 3),
-                    [(4, [_halves("A-traces/stealth-generator-A", 4)])]),
+                    [(4, [_halves("A-traces/stealth-generator-A", 4)])], recolour=STEALTH_FIT, make_recolour=STEALTH_FIT),
     # The temple's 3x4 plot on a 3x3 box with a walk-behind row: 128 px under it raise the art half a cell.
     "TSNTMPL": _nod("tsntmpl", "temple", 18, (5, 7), [(16, [_halves("A-scanner/temple-A", 16)])], pad_bottom=128,
                     recolour=TEMPLE_FIT, make_recolour=TEMPLE_FIT),
