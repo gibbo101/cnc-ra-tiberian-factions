@@ -12,7 +12,7 @@ TS's (your OK). Rendered with the GDI buildings' renderer (hd.py) to their stand
 in out/v1/.
 
 LASER EXIT (the crystal's tip)
-  RA grid (128.0, 82.7) on the 256 x 384 canvas; TS angle (243.7, 100.9) on the 448 x 320 canvas (canvas px,
+  RA grid (128.0, 82.7) as delivered, (60.3, 97.6) turned to face south-east, on the 256 x 384 canvas; TS angle (243.7, 100.9) on the 448 x 320 canvas (canvas px,
   pixel-edge coordinates: subtract 0.5 for pixel centres). As an offset from the plot's centre: 0 leptons east, -192
   south, 280 up (the tip is 140 units above the ground).
 
@@ -31,8 +31,11 @@ WHAT IT IS (symmetric about its axis, facing south: the RA camera)
     pointing down and back, in line with it.
 
 VIEWS
-  ra-grid/   On RA's square grid: an orthographic camera 32 degrees above the ground, looking north. Its front (the
-             shield and its slot) faces the camera, the tower leaning away. The 2x2 plot (256 x 256 px) centred, the
+  ra-grid/   On RA's square grid: an orthographic camera 32 degrees above the ground, looking north. Turned 45 degrees
+             to face south-east (the art's renderer with NOBEL_TURN=-45): its front (the shield and its slot) faces the
+             camera's lower right, the tower leaning away to the north-west; the crystal's tip at (60.3, 97.6), shadow
+             included everything inside x 21-214, y 96-299. As delivered, facing south: the front faced the camera, the
+             tower leaning away. The 2x2 plot (256 x 256 px) centred, the
              foundation's south edge on the plot's: the plot at x 0-256, y 64-320. CANVAS 256x384: the hand-off's
              256x384 as it is (nothing grown). Everything, shadow included, stays inside it: x 28-251, y 81-300.
   ts-angle/  TS's own camera (30 degrees, looking north-west), lit from TS's side, at the RA view's scale (1 px per
