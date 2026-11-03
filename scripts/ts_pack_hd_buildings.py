@@ -325,6 +325,8 @@ BUILDINGS = {
 # The Temple's wings reach a fifth of a cell past its 3-wide plot: 0.88 brings them inside, about the foundation's
 # front middle (288, 608) on the delivered canvas.
 TEMPLE_FIT = shrink_about(0.88, (288, 608))
+# The Tech Center's slab reaches 8 px past its plot's east edge: 0.93 about its front middle (160, 320) fits it.
+TECH_FIT = shrink_about(0.93, (160, 320))
 
 # TS Nod's buildings (TSN*), each on its delivered canvas grown to whole cells, the plot still centred. Each overlay
 # runs its healthy frames then the same number damaged; under= is a ground layer drawn beneath the building.
@@ -347,7 +349,8 @@ BUILDINGS.update({
     "TSNRADR": _nod("tsnradr", "nod-radar", 20, (4, 3), [(24, [_halves("A-dish/nod-radar-dish", 24)])]),
     "TSNHPAD": _nod("tsnhpad", "helipad", 20, (3, 3), [(46, [_halves("A-lights/helipad-lights", 46)])],
                     under="bib/helipad-bib"),
-    "TSNTECH": _nod("tsntech", "tech-center", 18, (3, 3), [(10, [_halves("A-lights/tech-center-lights", 10)])]),
+    "TSNTECH": _nod("tsntech", "tech-center", 18, (3, 3), [(10, [_halves("A-lights/tech-center-lights", 10)])],
+                    recolour=TECH_FIT, make_recolour=TECH_FIT),
     "TSNSTLH": _nod("tsnstlh", "stealth-generator", 20, (4, 3),
                     [(4, [_halves("A-traces/stealth-generator-A", 4)])]),
     # The temple's 3x4 plot on a 3x3 box with a walk-behind row: 128 px under it raise the art half a cell.
