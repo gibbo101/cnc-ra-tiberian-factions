@@ -2588,7 +2588,7 @@ static BuildingTypeClass const ClassTsNSam(STRUCT_TSNSAM,
                                            true,                // rotating turret
                                            true,                // remappable
                                            RTTI_NONE,
-                                           DIR_N,
+                                           DIR_SW,              // the launcher rests facing south-west
                                            BSIZE_11,
                                            NULL,
                                            (short const*)List1,
