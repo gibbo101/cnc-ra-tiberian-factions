@@ -4359,6 +4359,7 @@ typedef enum VocType : short
     VOC_TS_CYGUN1,   // TS Cyborg and Harpy guns (CYGUN1, [Vulcan3] and [HarpyClaw] Report=). Bundled TSCYGUN1.WAV.
     VOC_TS_SCRIN5B,  // TS plasma shot (SCRIN5B, [Proton] and [CyCannon] Report=). Bundled TSSCRIN5B.WAV.
     VOC_TS_OBELPOWR, // TS Obelisk charging (OBELPOWR, [AudioVisual] TeslaCharge=). Bundled TSOBELPOWR.WAV.
+    VOC_TS_CLOAK5,   // TS cloaking and uncloaking (CLOAK5, [AudioVisual] CloakSound=). Bundled TSCLOAK5.WAV.
 
     VOC_COUNT,
     VOC_FIRST = 0
