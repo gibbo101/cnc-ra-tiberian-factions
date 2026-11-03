@@ -2508,7 +2508,7 @@ static BuildingTypeClass const ClassTsNLasr(STRUCT_TSNLASR,
                                            REMAP_ALTERNATE,
                                            0x0000, 0x0000, 0x0000,
                                            false,               // fake
-                                           true,                // regulated anim
+                                           false,               // regulated anim
                                            false,               // always use the given name
                                            false,               // IsWall
                                            false,               // simple damage imagery
@@ -2517,7 +2517,7 @@ static BuildingTypeClass const ClassTsNLasr(STRUCT_TSNLASR,
                                            true,                // legal target
                                            false,               // insignificant
                                            false,               // theater specific
-                                           false,               // rotating turret
+                                           true,                // rotating turret
                                            true,                // remappable
                                            RTTI_NONE,
                                            DIR_N,
@@ -2534,7 +2534,7 @@ static BuildingTypeClass const ClassTsNSam(STRUCT_TSNSAM,
                                            REMAP_ALTERNATE,
                                            0x0000, 0x0000, 0x0000,
                                            false,               // fake
-                                           true,                // regulated anim
+                                           false,               // regulated anim
                                            false,               // always use the given name
                                            false,               // IsWall
                                            false,               // simple damage imagery
@@ -2543,7 +2543,7 @@ static BuildingTypeClass const ClassTsNSam(STRUCT_TSNSAM,
                                            true,                // legal target
                                            false,               // insignificant
                                            false,               // theater specific
-                                           false,               // rotating turret
+                                           true,                // rotating turret
                                            true,                // remappable
                                            RTTI_NONE,
                                            DIR_N,
@@ -5453,7 +5453,7 @@ bool BuildingTypeClass::Is_Construction_Yard(void) const
 bool BuildingTypeClass::Is_Helipad(void) const
 {
     return (Type == STRUCT_HELIPAD || Type == STRUCT_TDHPAD || Type == STRUCT_AHPAD || Type == STRUCT_SHPAD
-            || Type == STRUCT_TDGHPAD || Type == STRUCT_TDNHPAD || Type == STRUCT_TSHPAD);
+            || Type == STRUCT_TDGHPAD || Type == STRUCT_TDNHPAD || Type == STRUCT_TSHPAD || Type == STRUCT_TSNHPAD);
 }
 
 // True for TD and TS buildings, and for TD and TS gates. Tested on enum runs bounded by markers, never by
