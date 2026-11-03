@@ -4609,8 +4609,12 @@ void InfantryClass::Movement_AI(void)
         Enter_Idle_Mode();
     }
 
-    // TF: a jumpjet's flight takes over its movement while airborne, or once sent where it would rather fly.
+    // TF: a jumpjet's flight takes over its movement while airborne, or once sent where it would rather fly. In
+    // flight it shimmers whatever is cloaked in the cell below it, as TS's (CloakDetectionRadius 0).
     if (Is_Jumpjet() && Jumpjet_AI()) {
+        if (JumpjetState != JJ_GROUNDED) {
+            Map[Coord_Cell(Coord)].Shimmer();
+        }
         return;
     }
 
