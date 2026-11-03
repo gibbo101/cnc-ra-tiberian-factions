@@ -7847,7 +7847,7 @@ static TF_ProducerMasks TF_Compute_Producer_Masks(HouseClass const* house)
 static void TF_Faction_Cameo_Key(char* asset_name, HouseClass const* house)
 {
     static char const* const nod_cameos[] = {"TSPROC", "TSSILO", "TSHARV", "TSPULS", "TSLPST", "TSLIMP"};
-    if (asset_name == NULL || house == NULL || !Is_TS_Nod(house->Class->House)) {
+    if (asset_name == NULL || house == NULL || !Is_TS_Nod(house->ActLike)) {
         return;
     }
     for (char const* name : nod_cameos) {
