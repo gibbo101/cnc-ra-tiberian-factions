@@ -10241,7 +10241,7 @@ int HouseClass::AI_Building(void)
                 int hpad = ehp->BQuantity[STRUCT_HELIPAD] + ehp->BQuantity[STRUCT_TDHPAD]
                            + ehp->BQuantity[STRUCT_AHPAD] + ehp->BQuantity[STRUCT_SHPAD]
                            + ehp->BQuantity[STRUCT_TDGHPAD] + ehp->BQuantity[STRUCT_TDNHPAD]
-                           + ehp->BQuantity[STRUCT_TSHPAD];
+                           + ehp->BQuantity[STRUCT_TSHPAD] + ehp->BQuantity[STRUCT_TSNHPAD];
                 if (afld > enemy_airstrips) enemy_airstrips = afld;
                 if (hpad > enemy_helipads) enemy_helipads = hpad;
             }
