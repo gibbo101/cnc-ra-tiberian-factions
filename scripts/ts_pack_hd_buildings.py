@@ -419,11 +419,13 @@ BUILDINGS.update({
                       pad_bottom=128, cells=(4, 6)),
 })
 BUILDINGS["TSNWEAPNU"] = BUILDINGS["TSNWEAPNF"]
-# The Obelisk facing north, east and west: TSNOBEL's layers from its turned renders (tsnobeln, tsnobele, tsnobelw).
-# Turned east or west its tower leans across the plot, so those renders are 64 px wider each side, on 3 cells.
-for _way, _cells in (("N", (2, 3)), ("E", (3, 3)), ("W", (3, 3))):
-    BUILDINGS[f"TSNOBEL{_way}"] = dict(BUILDINGS["TSNOBEL"], src=f"tsnobel{_way.lower()}", cells=_cells)
-    BUILDINGS[f"TSNOBEL{_way}B"] = dict(BUILDINGS["TSNOBELB"], src=f"tsnobel{_way.lower()}", cells=_cells)
+# The Obelisk facing north, east and west: TSNOBEL's layers from its turned renders.
+# Facing east or west its tower leans across the plot, so those renders are 64 px wider each side, on 3 cells, moved
+# 28 px towards the plate so the whole tower, crystal included, is centred on its plot.
+for _way, _cells, _dx in (("N", (2, 3), 0), ("E", (3, 3), 28), ("W", (3, 3), -28)):
+    _move = dict(recolour=shift_by(_dx, 0), make_recolour=shift_by(_dx, 0)) if _dx else {}
+    BUILDINGS[f"TSNOBEL{_way}"] = dict(BUILDINGS["TSNOBEL"], src=f"tsnobel{_way.lower()}", cells=_cells, **_move)
+    BUILDINGS[f"TSNOBEL{_way}B"] = dict(BUILDINGS["TSNOBELB"], src=f"tsnobel{_way.lower()}", cells=_cells, **_move)
 # The Nod door frame stops above the doorway's sill (rows 461-464), which would draw across a vehicle driving out.
 BUILDINGS["TSNWEAPNP"] = dict(BUILDINGS["TSNWEAPNF"], strip=(144, 368, 461))
 # The open-door near face is the same layer: the door is its own layer here.

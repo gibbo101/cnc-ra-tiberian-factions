@@ -51,7 +51,7 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
 | NATMPL | TSNTMPL | temple-of-nod | yes |
 | NAWAST | TSNWAST | waste-facility, off the sidebar until the TS maps |  |
 | NAMISL | TSNMISL | missile-silo | yes |
-| NAOBEL | TSNOBEL (facing south), TSNOBELN/E/W | obelisk; north, east and west turned by its renderer | south |
+| NAOBEL | TSNOBEL (facing south), TSNOBELN/E/W | obelisk without its fin; north, east and west turned by its renderer | yes |
 | NALASR | TSNLASR | laser-turret | yes |
 | NASAM | TSNSAM | sam-site | yes |
 | NAPOST | TSNPOST | laser-fence | yes |

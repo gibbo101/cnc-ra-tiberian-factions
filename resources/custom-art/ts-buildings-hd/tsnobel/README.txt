@@ -83,5 +83,7 @@ JUDGEMENT CALLS (each easy to change)
     shows.
   - The overlays' glow brightens the house colour itself (no halo), as TS's frames do.
 
-IN THE MOD  This set is the Obelisk facing south (TSNOBEL), as delivered. The north, east and west Obelisks (TSNOBELN/E/W)
-           are this model turned by the renderer here (NOBEL_TURN 180, -90, 90), in ../tsnobeln, ../tsnobele, ../tsnobelw.
+IN THE MOD  The model without the dark spike under the crystal (the renderer here with NOBEL_FIN=0), facing south as
+           delivered, is the Obelisk facing south (TSNOBEL), its armour plate south. Turned by the renderer (NOBEL_TURN
+           180, -90, 90) it is the Obelisk facing north, east and west (TSNOBELN/E/W), in ../tsnobeln, ../tsnobele and
+           ../tsnobelw.

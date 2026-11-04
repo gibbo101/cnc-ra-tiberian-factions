@@ -3,8 +3,8 @@
 
   _tsnlasr_muzzle  the Laser Turret's emitter per gun frame (resources/custom-art/ts-buildings-hd/tsnlasr/muzzle.txt)
   _tsnsam_muzzle   the SAM Site's launch face per launcher frame (tsnsam/muzzle.txt, its first table)
-  _tsnobel_tip     the Obelisk's crystal tip facing south, north, east and west (TSNOBEL, TSNOBELN/E/W), from the art's
-                   renderer, nobelspec.tip_px with NOBEL_TURN 0, 180, -90 and 90
+  _tsnobel_tip     the Obelisk's crystal tip facing south, north, east and west (TSNOBEL, TSNOBELN/E/W), from the
+                   art's renderer, nobelspec.tip_px with NOBEL_TURN 0, 180, -90 and 90 (east and west moved 28 px as packed)
 
 Screen offsets in leptons east and south of the building's centre (south includes the height), on the RA-grid
 canvases: the turrets' 176 x 320 with the cell's centre at (88, 160), the Obelisk's 256 x 384 with its plot's centre at
@@ -22,7 +22,7 @@ from ts_ttnk_muzzle import rows, table  # noqa: E402
 ART = os.path.join(HERE, "..", "resources", "custom-art", "ts-buildings-hd")
 HEADER = os.path.join(HERE, "..", "redalert", "tsnturret_muzzle.h")
 LEPTONS_PER_PX = 256 / 128
-OBELISK_TIPS = ((128.0, 82.7), (128.0, 184.2), (32.25, 133.4), (223.75, 133.4))
+OBELISK_TIPS = ((128.0, 82.7), (128.0, 184.2), (60.25, 133.4), (195.75, 133.4))
 OBELISK_CENTRE = (128, 192)
 
 
