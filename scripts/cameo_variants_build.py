@@ -191,6 +191,7 @@ def main():
     generated = BEGIN + "\n" + "\n".join(blocks) + END + "\n"
     if "</ObjectTypeList>" not in xml:
         sys.exit("ERROR: root close tag </ObjectTypeList> not found")
+    xml = re.sub(r"\n\s*</ObjectTypeList>", "\n\n</ObjectTypeList>", xml, count=1)
     xml = xml.replace("</ObjectTypeList>", generated + "\n</ObjectTypeList>", 1)
 
     XML.write_text(xml, encoding="utf-8")
