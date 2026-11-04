@@ -176,6 +176,37 @@ def variant_key(asset, mask):
     return asset + "_" + badge_code(mask)
 
 
+_emblems = {}
+
+
+def emblem(bit, size):
+    """The faction's emblem at size x size: squared, or fitted at its own proportions (KEEP_ASPECT)."""
+    key = (bit, size)
+    if key not in _emblems:
+        filename = next(f for b, _, f in FACTIONS if b == bit)
+        src = Image.open(EMBLEMS / filename).convert("RGBA")
+        if filename in KEEP_ASPECT:
+            k = size / max(src.size)
+            fitted = src.resize((round(src.width * k), round(src.height * k)), Image.LANCZOS)
+            _emblems[key] = Image.new("RGBA", (size, size))
+            _emblems[key].alpha_composite(fitted, ((size - fitted.width) // 2, (size - fitted.height) // 2))
+        else:
+            _emblems[key] = src.resize((size, size), Image.LANCZOS)
+    return _emblems[key]
+
+
+def badged(pristine, mask):
+    """The cameo with the emblems of mask's factions in a row along its top left."""
+    cameo = pristine.copy()
+    size, spacing = emblem_layout(bin(mask).count("1"), cameo.width)
+    slot = 0
+    for bit, _, _ in FACTIONS:
+        if mask & bit:
+            cameo.alpha_composite(emblem(bit, size), (EMBLEM_ORIGIN[0] + slot * spacing, EMBLEM_ORIGIN[1]))
+            slot += 1
+    return cameo
+
+
 def subsets(mask):
     """Every non-empty subset of a faction bitmask."""
     bits = [b for b, _, _ in FACTIONS if mask & b]
@@ -202,23 +233,6 @@ def main(argv):
     plain = json.loads(ICON_MAP.read_text(encoding="utf-8"))
     atlas = Image.open(ATLAS)
     sources = pristine_sources(plain)
-
-    emblem_src = {bit: Image.open(EMBLEMS / filename).convert("RGBA") for bit, _, filename in FACTIONS}
-    keep_aspect = {bit for bit, _, filename in FACTIONS if filename in KEEP_ASPECT}
-    resized = {}
-
-    def emblem(bit, size):
-        key = (bit, size)
-        if key not in resized:
-            src = emblem_src[bit]
-            if bit in keep_aspect:
-                k = size / max(src.size)
-                fitted = src.resize((round(src.width * k), round(src.height * k)), Image.LANCZOS)
-                resized[key] = Image.new("RGBA", (size, size))
-                resized[key].alpha_composite(fitted, ((size - fitted.width) // 2, (size - fitted.height) // 2))
-            else:
-                resized[key] = src.resize((size, size), Image.LANCZOS)
-        return resized[key]
 
     written = skipped = 0
     for entry_name, region_name in sorted(sources.items()):
@@ -250,19 +264,8 @@ def main(argv):
             if len(key) > 15:
                 print(f"  WARN {asset}: key '{key}' exceeds AssetName[16], skipped")
                 continue
-            cameo = pristine.copy()
-            count = bin(combo).count("1")
-            size, spacing = emblem_layout(count, cameo.width)
-            slot = 0
-            for bit, _, _ in FACTIONS:
-                if combo & bit:
-                    cameo.alpha_composite(
-                        emblem(bit, size),
-                        (EMBLEM_ORIGIN[0] + slot * spacing, EMBLEM_ORIGIN[1]),
-                    )
-                    slot += 1
             if not dry_run:
-                cameo.save(asset_packs.cameo_tga(f"BuildIcon_{key}"))
+                badged(pristine, combo).save(asset_packs.cameo_tga(f"BuildIcon_{key}"))
             written += 1
 
     verb = "would write" if dry_run else "wrote"

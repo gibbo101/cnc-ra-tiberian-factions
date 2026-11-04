@@ -815,7 +815,21 @@
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_SW_TSEMP</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_SW_TSEMP_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_SW_TSEMP</BuildIcon>
+			<BuildIcon>BuildIcon_SG_TSEMP</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_SGN_TSEMP" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_SW_TSEMP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_SW_TSEMP_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SGN_TSEMP</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_SGB_TSEMP" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_SW_TSEMP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_SW_TSEMP_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SGB_TSEMP</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -5177,7 +5191,7 @@
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_SW_TSEMP</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_SW_TSEMP_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_SW_TSEMP</BuildIcon>
+			<BuildIcon>BuildIcon_SG_TSEMP</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 

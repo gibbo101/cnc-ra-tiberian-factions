@@ -155,7 +155,7 @@ def main():
         # are generated entries too, not buildables -- skip them, along with
         # the locked-cameo keys (_LK), which the DLL writes and which never
         # take a badge suffix.
-        if (asset.startswith("SW_") or re.match(r"S[0-9A-F]_", asset)
+        if (asset.startswith("SW_") or re.match(r"S([0-9A-F]|[0-9A-V][NB])_", asset)
                 or re.search(r"_LK$", asset)):
             continue
 
