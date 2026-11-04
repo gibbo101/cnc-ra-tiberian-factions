@@ -60,6 +60,9 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
 
 Also delivered, and not in Tiberian Sun's buildable Nod list: the pyramid, the Kodiak and the Montauk.
 
+The Nod Radar's HD cameo is its in-game frame with the dish on the cameo backdrop
+(`resources/custom-art/ts-hd-cameos/src/nod_radar.py`): the delivered render left the dish out.
+
 ## Units and infantry
 
 | TS | Ours | Art (`ts-nod-units-hd`) | Signed off |
