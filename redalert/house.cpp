@@ -1642,7 +1642,7 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
         StructType const st = ((BuildingTypeClass const*)type)->Type;
         bool const ts_building = (st == STRUCT_TSPOWR || (st >= STRUCT_TS_TREE_FIRST && st <= STRUCT_TS_TREE_LAST));
         if (ts_building) {
-            bool const nod = (st >= STRUCT_TSNFACT && st <= STRUCT_TSNPOST) || st == STRUCT_TSNWALL
+            bool const nod = (st >= STRUCT_TSNFACT && st <= STRUCT_TSNOBELW) || st == STRUCT_TSNWALL
                              || st == STRUCT_TSNGATEH || st == STRUCT_TSNGATEV;
             bool const shared = (st == STRUCT_TSPROC || st == STRUCT_TSSILO || st == STRUCT_TSPULS);
             bool const gdi_yard = Has_Building_Active(STRUCT_TSFACT);
