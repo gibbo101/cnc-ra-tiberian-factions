@@ -856,13 +856,16 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             Techno_Draw_Object_Virtual(Get_Image_Data(), Shape_Number(), x, y, window, DIR_N, 0x0100, turret);
         }
 
-        // TF: the TS Obelisk's crystal lights over its charge (TSNOBELB: 12 stages healthy, then 12 damaged).
-        if (*this == STRUCT_TSNOBEL && (IsCharging || IsCharged) && Strength > 0 && BState != BSTATE_CONSTRUCTION) {
+        // TF: the TS Obelisk's crystal lights over its charge (<INI>B: 12 stages healthy, then 12 damaged).
+        if (TF_Is_TS_Obelisk(Class->Type) && (IsCharging || IsCharged) && Strength > 0
+            && BState != BSTATE_CONSTRUCTION) {
             int stage = IsCharged ? 11 : TsChargeStage;
             if (Health_Ratio() <= Rule.ConditionYellow) {
                 stage += 12;
             }
-            Techno_Draw_Object_Virtual(Get_Image_Data(), stage, x, y, window, DIR_N, 0x0100, "TSNOBELB");
+            char charge[16];
+            snprintf(charge, sizeof(charge), "%sB", Class->IniName);
+            Techno_Draw_Object_Virtual(Get_Image_Data(), stage, x, y, window, DIR_N, 0x0100, charge);
         }
 
         // TF: a component tower draws its wall ends, links, connectors and couplings over the body, then its
@@ -8896,7 +8899,7 @@ static int const TS_OBELISK_CHARGE_TICKS = 3;
 void BuildingClass::Charging_AI(void)
 {
     // TF: the TS Obelisk charges its crystal on its own counter and leaves the building's stage to the sweeping eye.
-    if (*this == STRUCT_TSNOBEL && Class->PrimaryWeapon != NULL && Class->PrimaryWeapon->IsElectric
+    if (TF_Is_TS_Obelisk(Class->Type) && Class->PrimaryWeapon != NULL && Class->PrimaryWeapon->IsElectric
         && BState != BSTATE_CONSTRUCTION) {
         if (Target_Legal(TarCom) && House->Power_Fraction() >= 1) {
             if (IsCharging && ++TsChargeTick >= TS_OBELISK_CHARGE_TICKS) {

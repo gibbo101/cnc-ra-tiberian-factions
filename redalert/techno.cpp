@@ -715,14 +715,17 @@ COORDINATE TechnoClass::Fire_Coord(int which) const
     }
 
     // TF: TS Nod's Laser Turret and SAM Site fire from the gun's tip and the launch face in the turret frame drawn,
-    // the Obelisk from its crystal's tip (tsnturret_muzzle.h).
+    // the Obelisk from its crystal's tip for the way it faces (tsnturret_muzzle.h).
     if (What_Am_I() == RTTI_BUILDING) {
         StructType stype = ((BuildingClass const*)this)->Class->Type;
-        if (stype == STRUCT_TSNLASR || stype == STRUCT_TSNSAM || stype == STRUCT_TSNOBEL) {
+        if (stype == STRUCT_TSNLASR || stype == STRUCT_TSNSAM || TF_Is_TS_Obelisk(stype)) {
             int fi = TechnoClass::BodyShape[Dir_To_32(dir)];
-            short const* m = (stype == STRUCT_TSNLASR)  ? _tsnlasr_muzzle[fi]
-                             : (stype == STRUCT_TSNSAM) ? _tsnsam_muzzle[fi]
-                                                        : TSNOBEL_TIP;
+            short const* m = (stype == STRUCT_TSNLASR)    ? _tsnlasr_muzzle[fi]
+                             : (stype == STRUCT_TSNSAM)   ? _tsnsam_muzzle[fi]
+                             : (stype == STRUCT_TSNOBELN) ? _tsnobel_tip[1]
+                             : (stype == STRUCT_TSNOBELE) ? _tsnobel_tip[2]
+                             : (stype == STRUCT_TSNOBELW) ? _tsnobel_tip[3]
+                                                          : _tsnobel_tip[0];
             return XY_Coord((int)Coord_X(Center_Coord()) + m[0], (int)Coord_Y(Center_Coord()) + m[1]);
         }
     }
@@ -3963,7 +3966,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
                 // TF: the TS Obelisk charges on its own counter, so its stage stays with its sweeping eye.
                 if (What_Am_I() != RTTI_INFANTRY
-                    && !(What_Am_I() == RTTI_BUILDING && *(BuildingClass*)this == STRUCT_TSNOBEL)) {
+                    && !(What_Am_I() == RTTI_BUILDING && TF_Is_TS_Obelisk(((BuildingClass*)this)->Class->Type))) {
                     Set_Stage(0);
                     Set_Rate(0);
                 }

@@ -71,5 +71,5 @@ static const short _tsnsam_muzzle[32][2] = {
     {-1, -126},
     {-9, -127}
 };
-// The Obelisk's crystal tip.
-static const short TSNOBEL_TIP[2] = {135, -189};
+// The Obelisk's crystal tip facing south, north, east and west.
+static const short _tsnobel_tip[4][2] = {{0, -219}, {0, -16}, {-192, -117}, {192, -117}};
