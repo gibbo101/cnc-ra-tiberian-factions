@@ -948,6 +948,13 @@ bool TF_Is_TS_Tree_Type(TechnoTypeClass const* type)
     return false;
 }
 
+// True for TS Nod's own buildings: its yard and tree, the Obelisk's facings, its wall and gates.
+bool TF_Is_TS_Nod_Building(StructType type)
+{
+    return ((type >= STRUCT_TSNFACT && type <= STRUCT_TSNOBELW) || type == STRUCT_TSNWALL || type == STRUCT_TSNGATEH
+            || type == STRUCT_TSNGATEV);
+}
+
 // Every unit the dropship bay delivers: the one list the factory binding, order gates, sidebar and countdown
 // cameo consult. The delivery cooldown is the bay's, shared by everything it sends.
 bool TF_Is_Dropship_Delivered(UnitTypeClass const* type)
@@ -1642,8 +1649,7 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
         StructType const st = ((BuildingTypeClass const*)type)->Type;
         bool const ts_building = (st == STRUCT_TSPOWR || (st >= STRUCT_TS_TREE_FIRST && st <= STRUCT_TS_TREE_LAST));
         if (ts_building) {
-            bool const nod = (st >= STRUCT_TSNFACT && st <= STRUCT_TSNOBELW) || st == STRUCT_TSNWALL
-                             || st == STRUCT_TSNGATEH || st == STRUCT_TSNGATEV;
+            bool const nod = TF_Is_TS_Nod_Building(st);
             bool const shared = (st == STRUCT_TSPROC || st == STRUCT_TSSILO || st == STRUCT_TSPULS);
             bool const gdi_yard = Has_Building_Active(STRUCT_TSFACT);
             bool const nod_yard = Has_Building_Active(STRUCT_TSNFACT);

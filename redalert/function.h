@@ -152,6 +152,7 @@ extern bool TF_Dev_Reveal(void); // full-map reveal on its own (tf_dev_reveal.fl
 extern long TF_Building_Scan_Bit(int btype); // building Type -> its BScan/ActiveBScan/OldBScan bit
 extern bool TF_Is_TS_Tree_Type(TechnoTypeClass const* type); // Prerequisite= names a TS-tree building (house.cpp)
 extern StructType TF_TS_Nod_Equivalent(StructType ts_gdi); // TS Nod's building in a TS GDI role (house.cpp)
+extern bool TF_Is_TS_Nod_Building(StructType type); // TS Nod's yard, tree, wall and gates (house.cpp)
 extern bool TF_Factory_Fits(BuildingClass const* factory, TechnoTypeClass const* type); // side and era (object.cpp)
 extern void TF_Sound_Effect_For(HouseClass const* player, VocType voc, COORDINATE coord); // (dllinterface.cpp)
 // Faction bits; a sidebar cameo's AssetName suffix names the factions that make it (cameo_variants_build.py).
