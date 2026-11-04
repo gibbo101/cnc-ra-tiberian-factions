@@ -2543,6 +2543,83 @@ static BuildingTypeClass const ClassTsNObel(STRUCT_TSNOBEL,
                                            (short const*)List22,
                                            (short const*)NULL);
 
+// The Obelisk facing north, east and west: TSNOBEL's class, its art turned by the art's own renderer.
+static BuildingTypeClass const ClassTsNObelN(STRUCT_TSNOBELN,
+                                           TXT_NONE,
+                                           "TSNOBELN",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_22,
+                                           NULL,
+                                           (short const*)List22,
+                                           (short const*)NULL);
+static BuildingTypeClass const ClassTsNObelE(STRUCT_TSNOBELE,
+                                           TXT_NONE,
+                                           "TSNOBELE",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_22,
+                                           NULL,
+                                           (short const*)List22,
+                                           (short const*)NULL);
+static BuildingTypeClass const ClassTsNObelW(STRUCT_TSNOBELW,
+                                           TXT_NONE,
+                                           "TSNOBELW",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000, 0x0000, 0x0000,
+                                           false,               // fake
+                                           true,                // regulated anim
+                                           false,               // always use the given name
+                                           false,               // IsWall
+                                           false,               // simple damage imagery
+                                           false,               // invisible to radar
+                                           true,                // selectable
+                                           true,                // legal target
+                                           false,               // insignificant
+                                           false,               // theater specific
+                                           false,               // rotating turret
+                                           true,                // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_22,
+                                           NULL,
+                                           (short const*)List22,
+                                           (short const*)NULL);
+
 static BuildingTypeClass const ClassTsNLasr(STRUCT_TSNLASR,
                                            TXT_NONE,
                                            "TSNLASR",
@@ -5774,6 +5851,9 @@ void BuildingTypeClass::Init_Heap(void)
     new BuildingTypeClass(ClassTsNLasr);       // STRUCT_TSNLASR
     new BuildingTypeClass(ClassTsNSam);        // STRUCT_TSNSAM
     new BuildingTypeClass(ClassTsNPost);       // STRUCT_TSNPOST
+    new BuildingTypeClass(ClassTsNObelN);      // STRUCT_TSNOBELN
+    new BuildingTypeClass(ClassTsNObelE);      // STRUCT_TSNOBELE
+    new BuildingTypeClass(ClassTsNObelW);      // STRUCT_TSNOBELW
     new BuildingTypeClass(ClassALGATEH);
     new BuildingTypeClass(ClassALGATEV);
     new BuildingTypeClass(ClassSVGATEH);
@@ -5955,6 +6035,9 @@ void BuildingTypeClass::One_Time(void)
         {STRUCT_TSNWAST, BSTATE_IDLE, 0, 40, 3},
         {STRUCT_TSNMISL, BSTATE_IDLE, 0, 10, 4},
         {STRUCT_TSNOBEL, BSTATE_IDLE, 0, 12, 4},
+        {STRUCT_TSNOBELN, BSTATE_IDLE, 0, 12, 4},
+        {STRUCT_TSNOBELE, BSTATE_IDLE, 0, 12, 4},
+        {STRUCT_TSNOBELW, BSTATE_IDLE, 0, 12, 4},
         {STRUCT_TSNPOST, BSTATE_IDLE, 0, 84, 2},
         {STRUCT_TSNLASR, BSTATE_IDLE, 0, 1, 4},
         {STRUCT_TSNSAM, BSTATE_IDLE, 0, 1, 4},
