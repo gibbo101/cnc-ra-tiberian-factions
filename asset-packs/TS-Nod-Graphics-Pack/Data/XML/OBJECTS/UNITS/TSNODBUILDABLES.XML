@@ -137,7 +137,7 @@
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBEL</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBEL_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TS_NodObelisk</BuildIcon>
+			<BuildIcon>BuildIcon_TS_NodObeliskSouth</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_TSNLASR" Classification="CNCBuildableObject" CanInstantiate="False">
@@ -257,6 +257,27 @@
 			<ObjectNameTextID>TEXT_UNIT_TSMHIJACK</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSMHIJACK_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TS_NodHijacker</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNOBELN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBELN</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBELN_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodObeliskNorth</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNOBELE" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBELE</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBELE_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodObeliskEast</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNOBELW" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBELW</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBELW_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodObeliskWest</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 </ObjectTypeList>

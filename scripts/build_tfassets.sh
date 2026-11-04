@@ -618,6 +618,24 @@ ts_stub TSNOBELB "$TMPDIR/tsnobelb_stub.shp" 48 72 24
 ts_stub TSNFNCE "$TMPDIR/tsnfnce_stub.shp" 48 72 16
 PACK_ARGS+=("$TMPDIR/tsnfnce_stub.shp:TSNFNCE.SHP")
 PACK_ARGS+=("$TMPDIR/tsnobelb_stub.shp:TSNOBELB.SHP")
+ts_stub TSNOBELN "$TMPDIR/tsnobeln_stub.shp" 48 72 24
+PACK_ARGS+=("$TMPDIR/tsnobeln_stub.shp:TSNOBELN.SHP")
+ts_stub TSNOBELN "$TMPDIR/tsnobelnmk_stub.shp" 48 72 20
+PACK_ARGS+=("$TMPDIR/tsnobelnmk_stub.shp:TSNOBELNMAKE.SHP")
+ts_stub TSNOBELNB "$TMPDIR/tsnobelnb_stub.shp" 48 72 24
+PACK_ARGS+=("$TMPDIR/tsnobelnb_stub.shp:TSNOBELNB.SHP")
+ts_stub TSNOBELE "$TMPDIR/tsnobele_stub.shp" 72 72 24
+PACK_ARGS+=("$TMPDIR/tsnobele_stub.shp:TSNOBELE.SHP")
+ts_stub TSNOBELE "$TMPDIR/tsnobelemk_stub.shp" 72 72 20
+PACK_ARGS+=("$TMPDIR/tsnobelemk_stub.shp:TSNOBELEMAKE.SHP")
+ts_stub TSNOBELEB "$TMPDIR/tsnobeleb_stub.shp" 72 72 24
+PACK_ARGS+=("$TMPDIR/tsnobeleb_stub.shp:TSNOBELEB.SHP")
+ts_stub TSNOBELW "$TMPDIR/tsnobelw_stub.shp" 72 72 24
+PACK_ARGS+=("$TMPDIR/tsnobelw_stub.shp:TSNOBELW.SHP")
+ts_stub TSNOBELW "$TMPDIR/tsnobelwmk_stub.shp" 72 72 20
+PACK_ARGS+=("$TMPDIR/tsnobelwmk_stub.shp:TSNOBELWMAKE.SHP")
+ts_stub TSNOBELWB "$TMPDIR/tsnobelwb_stub.shp" 72 72 24
+PACK_ARGS+=("$TMPDIR/tsnobelwb_stub.shp:TSNOBELWB.SHP")
 ts_stub TSNPOST "$TMPDIR/tsnpost_stub.shp" 48 72 168
 PACK_ARGS+=("$TMPDIR/tsnpost_stub.shp:TSNPOST.SHP")
 ts_stub TSNPOST "$TMPDIR/tsnpostmk_stub.shp" 48 72 13

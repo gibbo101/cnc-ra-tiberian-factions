@@ -12,7 +12,7 @@ TS's (your OK). Rendered with the GDI buildings' renderer (hd.py) to their stand
 in out/v1/.
 
 LASER EXIT (the crystal's tip)
-  RA grid (128.0, 82.7) as delivered, (195.7, 97.6) turned to face south-west, on the 256 x 384 canvas; TS angle (243.7, 100.9) on the 448 x 320 canvas (canvas px,
+  RA grid (128.0, 82.7) on the 256 x 384 canvas; TS angle (243.7, 100.9) on the 448 x 320 canvas (canvas px,
   pixel-edge coordinates: subtract 0.5 for pixel centres). As an offset from the plot's centre: 0 leptons east, -192
   south, 280 up (the tip is 140 units above the ground).
 
@@ -31,11 +31,8 @@ WHAT IT IS (symmetric about its axis, facing south: the RA camera)
     pointing down and back, in line with it.
 
 VIEWS
-  ra-grid/   On RA's square grid: an orthographic camera 32 degrees above the ground, looking north. Turned 45 degrees
-             to face south-west, as its cameo (the art's renderer with NOBEL_TURN=45): its front (the shield and its
-             slot) faces the camera's lower left, the tower leaning away to the north-east; the crystal's tip at
-             (195.7, 97.6), shadow included everything inside x 43-253, y 96-293. As delivered, facing south: the front faced the camera, the
-             tower leaning away. The 2x2 plot (256 x 256 px) centred, the
+  ra-grid/   On RA's square grid: an orthographic camera 32 degrees above the ground, looking north. Its front (the
+             shield and its slot) faces the camera, the tower leaning away. The 2x2 plot (256 x 256 px) centred, the
              foundation's south edge on the plot's: the plot at x 0-256, y 64-320. CANVAS 256x384: the hand-off's
              256x384 as it is (nothing grown). Everything, shadow included, stays inside it: x 28-251, y 81-300.
   ts-angle/  TS's own camera (30 degrees, looking north-west), lit from TS's side, at the RA view's scale (1 px per
@@ -85,3 +82,6 @@ JUDGEMENT CALLS (each easy to change)
   - The shield's face is dark plate (no emblem); the slot's lens is house green, dimmer than the eye so the sweep
     shows.
   - The overlays' glow brightens the house colour itself (no halo), as TS's frames do.
+
+IN THE MOD  This set is the Obelisk facing south (TSNOBEL), as delivered. The north, east and west Obelisks (TSNOBELN/E/W)
+           are this model turned by the renderer here (NOBEL_TURN 180, -90, 90), in ../tsnobeln, ../tsnobele, ../tsnobelw.
