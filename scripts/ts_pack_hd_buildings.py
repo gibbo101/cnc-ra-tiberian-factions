@@ -31,7 +31,7 @@ keep their art's own shadows.
 Usage: ts_pack_hd_buildings.py [INI ...]   (buildings, units and aprons by ini; none = all)
 License: GPL v3.
 """
-import io, json, math, os, re, sys, zipfile
+import functools, io, json, math, os, re, sys, zipfile
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -66,18 +66,22 @@ TIBERIUM_RAMP = np.array([[93.0, 134.0, 28.0], [161.0, 213.0, 53.0], [190.0, 239
 WEAP_LANE = (160, 370, 316, 416)
 
 
-def centre_body(img):
-    """A recolour that moves a frame so its opaque body (alpha 200 and up) is centred on the canvas: a model whose
-    origin sits off its body then turns, and lands, about its middle."""
-    a = np.asarray(img)[..., 3]
-    ys, xs = np.where(a >= 200)
-    if len(xs) == 0:
-        return img
-    dx = round(img.width / 2 - (xs.min() + xs.max() + 1) / 2)
-    dy = round(img.height / 2 - (ys.min() + ys.max() + 1) / 2)
-    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    out.paste(img, (dx, dy))
+@functools.lru_cache(None)
+def body_shifts(src, count, cy):
+    """Per unit frame, the (dx, dy) that centres its opaque body (alpha 200 and up) across the canvas and at height
+    cy: a model whose origin sits off its body then turns, and lands, about its middle."""
+    out = []
+    for i in range(count):
+        a = np.asarray(Image.open(os.path.join(UNITS_SRC, src, "frames", f"{src}-{i:04d}.png")))[..., 3]
+        ys, xs = np.where(a >= 200)
+        out.append((round(a.shape[1] / 2 - (xs.min() + xs.max() + 1) / 2), round(cy - (ys.min() + ys.max() + 1) / 2)))
     return out
+
+
+def with_body(src, count, cy, per=1):
+    """A per-frame recolour moving frame n as body_shifts moves body frame n // per: the body itself, or a layer
+    drawn over it with per frames to each facing."""
+    return lambda n, img: shift_by(*body_shifts(src, count, cy)[n // per])(img)
 
 
 def shift_by(dx, dy):
@@ -440,7 +444,7 @@ BUILDINGS["TSDWEAPNP"] = dict(BUILDINGS["TSDWEAPNF"], strip=(144, 368))
 # overrides the folder the source sits in, digits the frame number's width, and muzzle names the
 # art's table of barrel tips (frame, facing, canvas x, canvas y) for the generated header. kind is
 # the art folder (UNITS unless named); centred crops every frame about the canvas centre;
-# contact_shadow swaps the art's cast shadow for EA's vehicle shadow.
+# contact_shadow swaps the art's cast shadow for EA's vehicle shadow; recolour_each(n, img) adjusts frame n.
 def _voxel_unit(src, count, **extra):
     return dict(root=UNITS_SRC, src=src, frames=(f"frames/{src}", count), digits=4, centred=True, **extra)
 
@@ -493,7 +497,13 @@ UNITS = {
     "TSWEED": _voxel_unit("tsweed", 32, contact_shadow=True),
     "TSSGEN": _voxel_unit("tssgen", 32, contact_shadow=True),
     "TSAPACHE": _voxel_unit("tsapache", 32, barrel_muzzle=dict(table="gun.txt", sets=((0, 32),))),
-    "TSSCRIN": _voxel_unit("tsscrin", 32, recolour=centre_body),
+    # The Banshee's body centred at the Harpy's mean height on the canvas, so it sits on the Nod pad as the Harpy does;
+    # its engine glow and lift jets (facing x 4 + flicker step) move with each facing's body.
+    "TSSCRIN": _voxel_unit("tsscrin", 32, recolour_each=with_body("tsscrin", 32, 167)),
+    "TSSCRINENG": dict(root=UNITS_SRC, src="tsscrin", frames=("engine/tsscrin-engine", 128), digits=4, centred=True,
+                       recolour_each=with_body("tsscrin", 32, 167, per=4)),
+    "TSSCRINLIFT": dict(root=UNITS_SRC, src="tsscrin", frames=("lift/tsscrin-lift", 128), digits=4, centred=True,
+                        recolour_each=with_body("tsscrin", 32, 167, per=4)),
     "R2APOC": _voxel_unit("r2apoc", 64, contact_shadow=True),
     "R2PRIS": _voxel_unit("r2pris", 64, contact_shadow=True),
 }
@@ -731,6 +741,8 @@ def pack_unit(name, spec):
         tiles = [contact_shadow(i) for i in tiles]
     if spec.get("recolour"):
         tiles = [spec["recolour"](i) for i in tiles]
+    if spec.get("recolour_each"):
+        tiles = [spec["recolour_each"](n, i) for n, i in enumerate(tiles)]
     kind = spec.get("kind", "UNITS")
     write_zip(asset_packs.art_zip(name, kind), name.lower(), [clean(i) for i in tiles], spec.get("centred", False))
     patch_in_place(name, count, asset_packs.tileset_xml(name, kind))
