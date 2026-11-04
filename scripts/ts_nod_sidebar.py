@@ -30,7 +30,8 @@ EXTRACT = next((os.path.join(d, "tools", "ts_extract.py") for d in (os.path.dirn
                 os.path.dirname(os.path.dirname(asset_packs.REPO)))
                 if os.path.exists(os.path.join(d, "tools", "ts_extract.py"))), None)
 MASKS = os.path.join(asset_packs.REPO, "scripts", "cameo_work", "faction_masks.txt")
-TS_BADGE = 16
+TS_NOD_BADGE = 0x20  # TS Nod's badge bit (cameo_badge_build.FACTIONS)
+TS_SHARED_BADGE = 0x30  # both TS sides'
 
 # ini: (text kind, TS icon, cameo name, display name, description)
 ENTRIES = {
@@ -156,10 +157,15 @@ def add_text(rows):
 
 
 def add_masks():
-    lines = open(MASKS).read().splitlines()
-    have = {line.split("\t")[0] for line in lines if "\t" in line}
-    nod = (f"{i}N" for i in (*NOD_CAMEOS, *NOD_RECOLOURED))
-    lines += [f"{ini}\t{TS_BADGE}" for ini in (*ENTRIES, *MASKED_ONLY, *nod) if ini not in have]
+    """Badge Nod's own types with TS Nod's bit, and the shared types (and their Nod cameos) with both TS sides'."""
+    want = {ini: TS_NOD_BADGE for ini in (*ENTRIES, *MASKED_ONLY)}
+    for ini in (*NOD_CAMEOS, *NOD_RECOLOURED):
+        want[ini] = want[f"{ini}N"] = TS_SHARED_BADGE
+    lines = []
+    for line in open(MASKS).read().splitlines():
+        ini = line.split("\t")[0]
+        lines.append(f"{ini}\t{want.pop(ini)}" if ini in want else line)
+    lines += [f"{ini}\t{mask}" for ini, mask in want.items()]
     open(MASKS, "w").write("\n".join(lines) + "\n")
 
 

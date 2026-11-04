@@ -12,7 +12,8 @@ factions that can build the entry (0 = none, so no emblems). The launcher then
 resolves that key to the matching baked cameo.
 
   <hex> bit values: Allied=1, Soviet=2, GDI=4, Nod=8. So TDNUKE_C = GDI+Nod,
-  SBAG_5 = Allied+GDI, POWR_0 = pristine Power Plant with no badge.
+  SBAG_5 = Allied+GDI, POWR_0 = pristine Power Plant with no badge. The TS sides
+  add G and a letter (cameo_badge_build.badge_code): TSPROC_GB = TS GDI+TS Nod.
 
 For each entry the emitted variants are:
   _0                          -> the pristine (unbadged) cameo
@@ -29,7 +30,7 @@ Idempotent. Re-running replaces the generated block rather than stacking it.
 WARNING: hand-written entries placed INSIDE the generated block are wiped by a
 re-run (the TS base entries were). Keep hand entries outside the
 BEGIN/END markers, and diff entry names before committing a regenerated file.
-TS-tree _G variants are appended by hand in their own block, not by this tool.
+TS GDI's older _G variants sit by hand in their own block; this tool skips the keys defined there.
 
 License: GPL v3.
 """
@@ -42,6 +43,7 @@ from itertools import combinations
 from pathlib import Path
 
 import asset_packs
+import cameo_badge_build
 import stage_asset_packs
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,8 +52,7 @@ MAP = ROOT / "scripts/cameo_work/plain_icon_map.json"
 MASKS = ROOT / "scripts/cameo_work/faction_masks.txt"
 MTD = ROOT / "scripts/cameo_work/MT_COMMANDBAR_COMMON.MTD"
 
-FACTION_BITS = [0x1, 0x2, 0x4, 0x8, 0x10]  # 0x10 = the TS tree, digit 'G'
-DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUV"
+FACTION_BITS = [bit for bit, _, _ in cameo_badge_build.FACTIONS]
 
 BEGIN = "\t<!-- BEGIN generated cameo mask variants (scripts/cameo_variants_build.py) -->"
 END = "\t<!-- END generated cameo mask variants -->"
@@ -184,9 +185,10 @@ def main():
         # the entry's owner subsets; an entry with no owner mask gets _0 alone.
         add("0", pristine)
         for combo in subsets(masks.get(asset, 0)):
-            icon = f"BuildIcon_{asset}_{DIGITS[combo]}"
+            code = cameo_badge_build.badge_code(combo)
+            icon = f"BuildIcon_{asset}_{code}"
             if resolves(icon):
-                add(DIGITS[combo], icon)
+                add(code, icon)
 
     generated = BEGIN + "\n" + "\n".join(blocks) + END + "\n"
     if "</ObjectTypeList>" not in xml:

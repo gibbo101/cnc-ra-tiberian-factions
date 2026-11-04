@@ -249,8 +249,8 @@ def graphics_pack(name):
     return None
 
 
-# the sidebar variants: one base-32 faction-mask digit (TS GDI alone is G), locked
-CAMEO_VARIANT = re.compile(r"_([0-9A-V]|LK)$")
+# the sidebar variants: a faction-mask badge code (cameo_badge_build.badge_code: TS GDI G, TS Nod GN), locked
+CAMEO_VARIANT = re.compile(r"_([0-9A-V][NB]?|LK)$")
 
 
 def cameo_pack(icon):

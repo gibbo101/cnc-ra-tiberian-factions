@@ -2314,13 +2314,6 @@
 			<BuildIcon>BuildIcon_TSRADR_G</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
-	<ObjectTypeClass Name="RA_TSSAPC_G" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_UNIT_TSSAPC</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_UNIT_TSSAPC_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSSAPC_G</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_TSSILO_G" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSSILO</ObjectNameTextID>
@@ -2340,13 +2333,6 @@
 			<ObjectNameTextID>TEXT_UNIT_TSSONIC</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSSONIC_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TSSONIC_G</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
-	<ObjectTypeClass Name="RA_TSSUBTANK_G" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_UNIT_TSSUBTANK</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_UNIT_TSSUBTANK_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSSUBTANK_G</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_TSTECH_G" Classification="CNCBuildableObject" CanInstantiate="False">
@@ -2455,20 +2441,6 @@
 			<BuildIcon>BuildIcon_TSWALL_G</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
-	<ObjectTypeClass Name="RA_TSNGATEH_G" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_STRUCTURE_TSNGATEH</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNGATEH_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNGATEH_G</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
-	<ObjectTypeClass Name="RA_TSNGATEV_G" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_STRUCTURE_TSNGATEV</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNGATEV_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNGATEV_G</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_ALGATEH_1" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_ALGATEH</ObjectNameTextID>
@@ -2537,13 +2509,6 @@
 			<ObjectNameTextID>TEXT_STRUCTURE_TSGATEV</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSGATEV_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TSGATEV_G</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
-	<ObjectTypeClass Name="RA_TSNWALL_G" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_STRUCTURE_TSNWALL</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNWALL_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNWALL_G</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_TSCTWR_G" Classification="CNCBuildableObject" CanInstantiate="False">
@@ -6448,6 +6413,22 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
+	<ObjectTypeClass Name="RA_TSPULS_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPULS</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPULS_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSPULS_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSPULS_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPULS</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPULS_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSPULS_GB</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 	<ObjectTypeClass Name="RA_TSAPC_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSAPC</ObjectNameTextID>
@@ -6496,6 +6477,22 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
+	<ObjectTypeClass Name="RA_TSHARV_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSHARV</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSHARV_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSHARV_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSHARV_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSHARV</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSHARV_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSHARV_GB</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 	<ObjectTypeClass Name="RA_TSHPAD_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSHPAD</ObjectNameTextID>
@@ -6528,6 +6525,22 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
+	<ObjectTypeClass Name="RA_TSPROC_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPROC</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPROC_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSPROC_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSPROC_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPROC</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPROC_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSPROC_GB</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 	<ObjectTypeClass Name="RA_TSRADR_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSRADR</ObjectNameTextID>
@@ -6541,6 +6554,22 @@
 			<ObjectNameTextID>TEXT_STRUCTURE_TSSILO</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSSILO_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TS_Silo</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSSILO_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSSILO</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSSILO_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSSILO_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSSILO_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSSILO</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSSILO_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSSILO_GB</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -6592,6 +6621,22 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
+	<ObjectTypeClass Name="RA_TSE1_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSE1</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSE1_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSE1_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSE1_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSE1</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSE1_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSE1_GB</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 	<ObjectTypeClass Name="RA_TSE2_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSE2</ObjectNameTextID>
@@ -6621,6 +6666,22 @@
 			<ObjectNameTextID>TEXT_UNIT_TSENGINEER</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSENGINEER_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TSENGINEER_G</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSENGINEER_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSENGINEER</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSENGINEER_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSENGINEER_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSENGINEER_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSENGINEER</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSENGINEER_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSENGINEER_GB</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -6752,6 +6813,22 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
+	<ObjectTypeClass Name="RA_TSLIMP_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLIMP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLIMP_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSLIMP_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSLIMP_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLIMP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLIMP_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSLIMP_GB</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 	<ObjectTypeClass Name="RA_TSDLIMP_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSDLIMP</ObjectNameTextID>
@@ -6773,6 +6850,22 @@
 			<ObjectNameTextID>TEXT_UNIT_TSLPST</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSLPST_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TSLPST_G</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSLPST_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLPST</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLPST_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSLPST_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSLPST_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLPST</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLPST_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSLPST_GB</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -6832,11 +6925,27 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
+	<ObjectTypeClass Name="RA_TSSUBTANK_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSSUBTANK</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSSUBTANK_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSSUBTANK_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 	<ObjectTypeClass Name="RA_TSSAPC_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSSAPC</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSSAPC_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TS_SubAPC</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSSAPC_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSSAPC</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSSAPC_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSSAPC_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -6848,11 +6957,35 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSE3_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSE3_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSE3</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSE3_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSE3_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSE3_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSNGATEH_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNGATEH</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNGATEH_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSNGATEH_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSNGATEV_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNGATEV</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNGATEV_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSNGATEV_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSNWALL_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNWALL</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNWALL_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSNWALL_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -6864,11 +6997,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSTTNK_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSTTNK_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSTTNK</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSTTNK_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSTTNK_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSTTNK_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -6888,11 +7021,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNPOWR_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNPOWR_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNPOWR</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNPOWR_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNPOWR_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNPOWR_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -6904,11 +7037,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNAPWR_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNAPWR_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNAPWR</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNAPWR_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNAPWR_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNAPWR_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -6920,11 +7053,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNHAND_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNHAND_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNHAND</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNHAND_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNHAND_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNHAND_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -6936,11 +7069,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNWEAP_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNWEAP_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNWEAP</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNWEAP_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNWEAP_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNWEAP_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -6952,11 +7085,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNRADR_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNRADR_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNRADR</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNRADR_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNRADR_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNRADR_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -6968,11 +7101,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNHPAD_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNHPAD_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNHPAD</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNHPAD_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNHPAD_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNHPAD_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -6984,11 +7117,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNTECH_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNTECH_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNTECH</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNTECH_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNTECH_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNTECH_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7000,11 +7133,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNSTLH_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNSTLH_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNSTLH</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNSTLH_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNSTLH_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNSTLH_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7016,11 +7149,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNTMPL_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNTMPL_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNTMPL</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNTMPL_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNTMPL_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNTMPL_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7032,11 +7165,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNWAST_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNWAST_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNWAST</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNWAST_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNWAST_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNWAST_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7048,11 +7181,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNMISL_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNMISL_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNMISL</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNMISL_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNMISL_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNMISL_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7064,11 +7197,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNOBEL_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNOBEL_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBEL</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBEL_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNOBEL_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNOBEL_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7080,11 +7213,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNLASR_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNLASR_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNLASR</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNLASR_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNLASR_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNLASR_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7096,11 +7229,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNSAM_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNSAM_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNSAM</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNSAM_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNSAM_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNSAM_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7112,11 +7245,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNPOST_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNPOST_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNPOST</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNPOST_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNPOST_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNPOST_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7128,11 +7261,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNMCV_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNMCV_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSNMCV</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSNMCV_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNMCV_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNMCV_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7144,11 +7277,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSBGGY_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSBGGY_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSBGGY</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSBGGY_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSBGGY_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSBGGY_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7160,11 +7293,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSBIKE_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSBIKE_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSBIKE</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSBIKE_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSBIKE_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSBIKE_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7176,11 +7309,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSART2_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSART2_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSART2</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSART2_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSART2_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSART2_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7192,11 +7325,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSSTNK_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSSTNK_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSSTNK</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSSTNK_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSSTNK_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSSTNK_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7208,11 +7341,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSREPAIR_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSREPAIR_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSREPAIR</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSREPAIR_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSREPAIR_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSREPAIR_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7224,11 +7357,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSWEED_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSWEED_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSWEED</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSWEED_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSWEED_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSWEED_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7240,11 +7373,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSSGEN_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSSGEN_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSSGEN</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSSGEN_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSSGEN_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSSGEN_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7256,11 +7389,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSFIST_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSFIST_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSFIST</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSFIST_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSFIST_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSFIST_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7272,11 +7405,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSAPACHE_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSAPACHE_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSAPACHE</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSAPACHE_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSAPACHE_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSAPACHE_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7288,11 +7421,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSSCRIN_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSSCRIN_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSSCRIN</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSSCRIN_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSSCRIN_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSSCRIN_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7304,11 +7437,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSCYBORG_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSCYBORG_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSCYBORG</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSCYBORG_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSCYBORG_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSCYBORG_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7320,11 +7453,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSCYC2_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSCYC2_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSCYC2</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSCYC2_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSCYC2_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSCYC2_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7336,11 +7469,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSMHIJACK_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSMHIJACK_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSMHIJACK</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSMHIJACK_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSMHIJACK_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSMHIJACK_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7352,11 +7485,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNOBELN_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNOBELN_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBELN</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBELN_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNOBELN_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNOBELN_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7368,11 +7501,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNOBELE_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNOBELE_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBELE</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBELE_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNOBELE_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNOBELE_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7384,11 +7517,11 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNOBELW_G" Classification="CNCBuildableObject" CanInstantiate="False">
+	<ObjectTypeClass Name="RA_TSNOBELW_GN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBELW</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBELW_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNOBELW_G</BuildIcon>
+			<BuildIcon>BuildIcon_TSNOBELW_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7736,14 +7869,6 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSSAPC_G_0" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_UNIT_TSSAPC</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_UNIT_TSSAPC_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSSAPC_G</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
-
 	<ObjectTypeClass Name="RA_TSSILO_G_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSSILO</ObjectNameTextID>
@@ -7765,14 +7890,6 @@
 			<ObjectNameTextID>TEXT_UNIT_TSSONIC</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSSONIC_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TSSONIC_G</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
-
-	<ObjectTypeClass Name="RA_TSSUBTANK_G_0" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_UNIT_TSSUBTANK</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_UNIT_TSSUBTANK_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSSUBTANK_G</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -7872,22 +7989,6 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_TSNGATEH_G_0" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_STRUCTURE_TSNGATEH</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNGATEH_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNGATEH_G</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
-
-	<ObjectTypeClass Name="RA_TSNGATEV_G_0" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_STRUCTURE_TSNGATEV</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNGATEV_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNGATEV_G</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
-
 	<ObjectTypeClass Name="RA_ALGATEH_1_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_ALGATEH</ObjectNameTextID>
@@ -7965,14 +8066,6 @@
 			<ObjectNameTextID>TEXT_STRUCTURE_TSGATEV</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSGATEV_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TSGATEV_G</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
-
-	<ObjectTypeClass Name="RA_TSNWALL_G_0" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_STRUCTURE_TSNWALL</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNWALL_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_TSNWALL_G</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -8360,6 +8453,22 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
+	<ObjectTypeClass Name="RA_TSPROCN_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPROC</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPROC_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSPROCN_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSPROCN_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPROC</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPROC_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSPROCN_GB</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 	<ObjectTypeClass Name="RA_TSSILON_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSSILO</ObjectNameTextID>
@@ -8373,6 +8482,22 @@
 			<ObjectNameTextID>TEXT_STRUCTURE_TSSILO</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSSILO_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TSSILON_G</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSSILON_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSSILO</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSSILO_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSSILON_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSSILON_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSSILO</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSSILO_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSSILON_GB</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -8392,6 +8517,22 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
+	<ObjectTypeClass Name="RA_TSPULSN_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPULS</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPULS_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSPULSN_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSPULSN_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSPULS</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSPULS_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSPULSN_GB</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 	<ObjectTypeClass Name="RA_TSHARVN_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSHARV</ObjectNameTextID>
@@ -8405,6 +8546,22 @@
 			<ObjectNameTextID>TEXT_UNIT_TSHARV</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSHARV_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TSHARVN_G</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSHARVN_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSHARV</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSHARV_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSHARVN_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSHARVN_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSHARV</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSHARV_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSHARVN_GB</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
@@ -8424,6 +8581,22 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
+	<ObjectTypeClass Name="RA_TSLPSTN_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLPST</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLPST_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSLPSTN_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSLPSTN_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLPST</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLPST_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSLPSTN_GB</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 	<ObjectTypeClass Name="RA_TSLIMPN_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSLIMP</ObjectNameTextID>
@@ -8437,6 +8610,22 @@
 			<ObjectNameTextID>TEXT_UNIT_TSLIMP</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSLIMP_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TSLIMPN_G</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSLIMPN_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLIMP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLIMP_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSLIMPN_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSLIMPN_GB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSLIMP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSLIMP_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSLIMPN_GB</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 	<!-- END generated cameo mask variants -->

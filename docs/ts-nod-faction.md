@@ -85,3 +85,9 @@ Also delivered, and not in Tiberian Sun's buildable Nod list: the pyramid, the K
 | shared | TSHARV, TSE1, TSENGINEER, TSLPST, TSLIMP | TS GDI's | |
 
 The names in Ours are proposed until each lands.
+
+## Sidebar badges
+
+TS Nod has its own badge bit (`TF_FACTION_TSNOD`), so its types carry its hexagon (`_GN`) and the shared types
+carry the emblems of whichever TS sides the player builds them from: TS GDI's eagle (`_G`), TS Nod's hexagon (`_GN`),
+or both (`_GB`). A type's TS sides come from its `Owner=` (Germany, France), a factory's from its tree.

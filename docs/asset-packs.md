@@ -48,7 +48,7 @@ only the `RA_` files. A pack's XML files are what a modder copies, and what the 
   civilian). TS art goes to TS-HD, TS Nod's (its `TS_NOD` lists) to TS-Nod.
 - Cameos: the plain `BuildIcon_` of those objects (`scripts/ts_hd_cameos.py` installs the HD ones). A
   TS-named cameo of the mod's own object stays in `resources/` (`OWN_TS_CAMEOS`: TD Nod's Stealth
-  Generator, drawn from TS art). The `_G`, `_LK` and `_<n>`
+  Generator, drawn from TS art). The `_<n>`, `_G`/`_GN`/`_GB` (TS badge) and `_LK`
   variants and the `SW_`/`SG_` superweapon cameos drive the mod's sidebar and stay in
   `resources/`.
 - Sounds: `TS_SFX_EVA_*` EVA, `TS_SFX_UNT_*` voices, other `TS*` effects; RA2 and C&C3 crew lines
