@@ -505,6 +505,14 @@ void AircraftClass::Draw_It(int x, int y, WindowNumberType window) const
         Techno_Draw_Object(shapefile, shapenum, x, y + jitter, window, rotation);
     }
 
+    // TF: the Banshee's lift jets fire as it rises, settles or hovers, and its engines as it flies along (layers
+    // TSSCRINLIFT and TSSCRINENG, facing x 4 + a flicker step every 2 ticks; HD only, the classic stub has 32 frames).
+    if (*this == AIRCRAFT_TSSCRIN && Height > 0 && window == WINDOW_VIRTUAL) {
+        int const layer = shapenum * 4 + (int)((::Frame / 2) % 4);
+        char const* jets = (Height < FLIGHT_LEVEL || Speed == 0) ? "TSSCRINLIFT" : "TSSCRINENG";
+        Techno_Draw_Object_Virtual(shapefile, layer, x, y + jitter, window, rotation, 0x0100, jets);
+    }
+
     /*
     **	If this aircraft is equipped with rotor blades, then draw them at this time.
     */
