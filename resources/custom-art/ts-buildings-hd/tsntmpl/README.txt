@@ -33,8 +33,9 @@ VIEWS
              96-608. CANVAS 576x704: grown 96 px each side and 96 px top and bottom for the wings, the tube and the
              shadow. Everything, shadow included, stays inside it: x 67-534, y 123-625.
              Then turned 25 degrees further, the mouth towards the south-east (as the Construction Yard is turned,
-             not straight on), with the Nod logo on both wing plates (the badge house, its tail dark), re-rendered
-             with this package's renderer (TMPL_TURN=25, TMPL_LOGO=scripts/tab_emblems/tsnod.png).
+             not straight on), with the Nod logo on both wing plates (the plate house, its raised rim and the scorpion dark; the
+             west wing's emblem turned 90 degrees clockwise, the east wing's counter-clockwise), re-rendered with
+             this package's renderer (TMPL_TURN=25, TMPL_LOGO=scripts/tab_emblems/tsnod.png, TMPL_LOGO_ROT=-1,-1).
   ts-angle/  TS's own camera (30 degrees, looking north-west), TS's way round (the mouth east, as TS draws it), at the
              RA view's scale (1 px per unit = TS's frame x3.77, TS px (0, 0) at canvas (16, 0)): CANVAS 756x634. These
              tile on TS's diamond grid, not on RA's square one. Optional.
