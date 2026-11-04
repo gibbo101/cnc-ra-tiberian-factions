@@ -6641,6 +6641,11 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                 dimx = 42;
                 dimy = 34;
                 break;
+            case STRUCT_TSNOBELE:
+            case STRUCT_TSNOBELW:
+                // The default box, reaching down to the base's front edge.
+                dimy = 43;
+                break;
             case STRUCT_TSDPSA:
                 // The box hugs the vehicle's sides (14 classic px west of the cell centre to 13
                 // east) and its body; the thin mast rises out of its top.
