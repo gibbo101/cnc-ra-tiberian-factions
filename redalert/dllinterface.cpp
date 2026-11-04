@@ -7923,7 +7923,8 @@ static void TF_Apply_Cameo_Badge(char* asset_name, int entry_owner_mask, int hel
 }
 
 // The faction bits a special is badged with, from the buildings that grant it. The missile silo takes the
-// house's own RA side (both for anyone else), GPS whichever tech centre the house holds.
+// house's own RA side (both for anyone else), GPS whichever tech centre the house holds, the E.M. Pulse the TS
+// sides whose yards the house holds (its own side with neither).
 static int TF_Special_Display_Mask(SpecialWeaponType id, HouseClass* house)
 {
     switch (id) {
@@ -7940,9 +7941,13 @@ static int TF_Special_Display_Mask(SpecialWeaponType id, HouseClass* house)
     case SPC_TS_ION_CANNON:
     case SPC_TS_DROPPODS:
     case SPC_TS_HUNTSEEK:
-    case SPC_TS_EMP:
     case SPC_TS_FIRESTORM:
         return (TF_FACTION_TSGDI);
+    case SPC_TS_EMP: {
+        int mask = (house->Has_Building_Active(STRUCT_TSFACT) ? TF_FACTION_TSGDI : 0)
+                   | (house->Has_Building_Active(STRUCT_TSNFACT) ? TF_FACTION_TSNOD : 0);
+        return (mask ? mask : (Is_TS_Nod(house->ActLike) ? TF_FACTION_TSNOD : TF_FACTION_TSGDI));
+    }
     case SPC_TD_NUKE:
     case SPC_TD_PARA_INFANTRY:
     case SPC_TD_SPY_MISSION:
@@ -7972,8 +7977,8 @@ static int TF_Special_Display_Mask(SpecialWeaponType id, HouseClass* house)
     }
 }
 
-// Rewrites a special's "SW_" key to "S<digit>_" once the house's specials span two or more factions, unless its
-// player's badges switch is off. The digit is base-32, as for buildables; the key keeps its length to fit.
+// Rewrites a special's "SW_" key to "S<badge code>_" (TF_Badge_Code) once the house's specials span two or more
+// factions, unless its player's badges switch is off.
 static void TF_Apply_Special_Badge(char* asset_name, SpecialWeaponType id, HouseClass* house)
 {
     if (asset_name == NULL || strncmp(asset_name, "SW_", 3) != 0 || house == NULL
@@ -8001,11 +8006,12 @@ static void TF_Apply_Special_Badge(char* asset_name, SpecialWeaponType id, House
     if (badge == 0) {
         return;
     }
+    char code[3] = {0};
+    TF_Badge_Code(badge, code);
     char rest[CNC_OBJECT_ASSET_NAME_LENGTH];
     strncpy(rest, asset_name + 3, sizeof(rest) - 1);
     rest[sizeof(rest) - 1] = '\0';
-    snprintf(asset_name, CNC_OBJECT_ASSET_NAME_LENGTH, "S%c_%s",
-             "0123456789ABCDEFGHIJKLMNOPQRSTUV"[badge & 0x1F], rest);
+    snprintf(asset_name, CNC_OBJECT_ASSET_NAME_LENGTH, "S%s_%s", code, rest);
 }
 
 // Sidebar order key: cost, cheapest first. Superweapons, with no cost, sort first.
