@@ -1655,7 +1655,7 @@ typedef enum StructType : short
     STRUCT_TSNTMPL,  // TS Temple of Nod "TSNTMPL" (NATMPL): a 3x4 plot on a 3x3 box, the north row walk-behind.
     STRUCT_TSNWAST,  // TS Tiberium Waste Facility "TSNWAST" (NAWAST, 3x3).
     STRUCT_TSNMISL,  // TS Nod Missile Silo "TSNMISL" (NAMISL, 2x2).
-    STRUCT_TSNOBEL,  // TS Obelisk of Light "TSNOBEL" (NAOBEL, 2x2), facing south; TSNOBELN/E/W face the other ways.
+    STRUCT_TSNOBEL,  // TS Obelisk of Light "TSNOBEL" (NAOBEL, 2x1 under a 2x2 box), facing south.
     STRUCT_TSNLASR,  // TS Nod Laser Turret "TSNLASR" (NALASR, 1x1).
     STRUCT_TSNSAM,   // TS Nod SAM Site "TSNSAM" (NASAM, 1x1).
     STRUCT_TSNPOST,  // TS Nod Laser Fence Post "TSNPOST" (NAPOST, 1x1).
