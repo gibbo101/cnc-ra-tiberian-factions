@@ -1655,10 +1655,13 @@ typedef enum StructType : short
     STRUCT_TSNTMPL,  // TS Temple of Nod "TSNTMPL" (NATMPL): a 3x4 plot on a 3x3 box, the north row walk-behind.
     STRUCT_TSNWAST,  // TS Tiberium Waste Facility "TSNWAST" (NAWAST, 3x3).
     STRUCT_TSNMISL,  // TS Nod Missile Silo "TSNMISL" (NAMISL, 2x2).
-    STRUCT_TSNOBEL,  // TS Obelisk of Light "TSNOBEL" (NAOBEL, 2x2).
+    STRUCT_TSNOBEL,  // TS Obelisk of Light "TSNOBEL" (NAOBEL, 2x2), facing south; TSNOBELN/E/W face the other ways.
     STRUCT_TSNLASR,  // TS Nod Laser Turret "TSNLASR" (NALASR, 1x1).
     STRUCT_TSNSAM,   // TS Nod SAM Site "TSNSAM" (NASAM, 1x1).
     STRUCT_TSNPOST,  // TS Nod Laser Fence Post "TSNPOST" (NAPOST, 1x1).
+    STRUCT_TSNOBELN, // TS Obelisk of Light facing north "TSNOBELN": TSNOBEL turned, the player's pick of facing.
+    STRUCT_TSNOBELE, // TS Obelisk of Light facing east "TSNOBELE".
+    STRUCT_TSNOBELW, // TS Obelisk of Light facing west "TSNOBELW".
     STRUCT_ALGATEH, // Allied Gate, east-west "ALGATEH" (3x1): a gate like TSGATEH, its own art and door timing.
     STRUCT_ALGATEV, // Allied Gate, north-south "ALGATEV" (1x3).
     STRUCT_SVGATEH, // Soviet Tesla Gate, east-west "SVGATEH" (3x1): a gate like TSGATEH, its own art and door timing.
@@ -1679,7 +1682,7 @@ typedef enum StructType : short
     // TF: the TS-tree block (see STRUCT_TSFACT), Is_Tiberian_Era's second range. It ends at TS Nod's buildings; the
     // Allied, Soviet, GDI and Nod gates after it belong to their own factions' yards.
     STRUCT_TS_TREE_FIRST = STRUCT_TSFACT,
-    STRUCT_TS_TREE_LAST = STRUCT_TSNPOST
+    STRUCT_TS_TREE_LAST = STRUCT_TSNOBELW
 } StructType;
 
 /*
