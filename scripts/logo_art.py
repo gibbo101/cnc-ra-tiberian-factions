@@ -3,8 +3,7 @@
 
 Square, on a dark radial backdrop, for the Workshop preview, ModDB and the README. Columns are the
 eras (RA, TD, TS); the top row is the GDI side (Allied, GDI, TS GDI), the bottom row the enemies
-(Soviet, Nod, TS Nod). TS GDI's gold coin is toned down to sit with the others, and TS Nod is a
-blacked-out silhouette with a faint red rim until that faction is playable.
+(Soviet, Nod, TS Nod). TS GDI's gold coin is toned down to sit with the others.
 
 usage: logo_art.py <out.png> [emblem height, default 280] [--size N]
 """
@@ -13,7 +12,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops, ImageEnhance, ImageFilter
+from PIL import Image, ImageEnhance, ImageFilter
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
@@ -55,28 +54,12 @@ def tame(e, sat, bright):
     return rgb
 
 
-def blackout(e):
-    """A dark silhouette keeping a ghost of the emblem's relief, with a thin red rim light."""
-    a = e.getchannel('A')
-    lum = np.array(e.convert('L')).astype(float)
-    lo, hi = np.percentile(lum[np.array(a) > 128], [5, 95])
-    body = (14 + ((lum - lo) / (hi - lo)).clip(0, 1) * 38).astype('uint8')
-    sil = Image.merge('RGBA', [Image.fromarray(body)] * 3 + [a])
-    rim = ImageChops.subtract(a, a.filter(ImageFilter.MinFilter(7))).filter(ImageFilter.GaussianBlur(1.2))
-    glow = Image.new('RGBA', e.size, (150, 40, 40, 0))
-    glow.putalpha(rim.point(lambda v: int(v * 0.55)))
-    sil.alpha_composite(glow)
-    return sil
-
-
 def compose(emblem_h=280):
     img = backdrop()
     for name, c, r, k in CELLS:
         e = load(name, int(emblem_h * k))
         if name == 'tsgdi.png':
             e = tame(e, 0.80, 0.90)
-        if name == 'tsnod.png':
-            e = blackout(e)
         put(img, e, COLS[c], ROWS[r])
     t = title_art.render()
     t = t.resize((1150, round(t.height * 1150 / t.width)), Image.LANCZOS)
