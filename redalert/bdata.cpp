@@ -2540,8 +2540,8 @@ static BuildingTypeClass const ClassTsNObel(STRUCT_TSNOBEL,
                                            DIR_N,
                                            BSIZE_22,
                                            NULL,
-                                           (short const*)List22,
-                                           (short const*)NULL);
+                                           (short const*)List22_0011, // the south row; the north is headroom
+                                           (short const*)List22_1100);
 
 // The Obelisk facing north, east and west: TSNOBEL's class, its art turned by the art's own renderer.
 static BuildingTypeClass const ClassTsNObelN(STRUCT_TSNOBELN,
@@ -2567,8 +2567,8 @@ static BuildingTypeClass const ClassTsNObelN(STRUCT_TSNOBELN,
                                            DIR_N,
                                            BSIZE_22,
                                            NULL,
-                                           (short const*)List22,
-                                           (short const*)NULL);
+                                           (short const*)List22_0011, // the south row; the north is headroom
+                                           (short const*)List22_1100);
 static BuildingTypeClass const ClassTsNObelE(STRUCT_TSNOBELE,
                                            TXT_NONE,
                                            "TSNOBELE",
@@ -2592,8 +2592,8 @@ static BuildingTypeClass const ClassTsNObelE(STRUCT_TSNOBELE,
                                            DIR_N,
                                            BSIZE_22,
                                            NULL,
-                                           (short const*)List22,
-                                           (short const*)NULL);
+                                           (short const*)List22_0011, // the south row; the north is headroom
+                                           (short const*)List22_1100);
 static BuildingTypeClass const ClassTsNObelW(STRUCT_TSNOBELW,
                                            TXT_NONE,
                                            "TSNOBELW",
@@ -2617,8 +2617,8 @@ static BuildingTypeClass const ClassTsNObelW(STRUCT_TSNOBELW,
                                            DIR_N,
                                            BSIZE_22,
                                            NULL,
-                                           (short const*)List22,
-                                           (short const*)NULL);
+                                           (short const*)List22_0011, // the south row; the north is headroom
+                                           (short const*)List22_1100);
 
 static BuildingTypeClass const ClassTsNLasr(STRUCT_TSNLASR,
                                            TXT_NONE,
@@ -6706,6 +6706,10 @@ int BuildingTypeClass::Headroom_Rows(void) const
     case STRUCT_TSNRADR:
     case STRUCT_TSNHPAD:
     case STRUCT_TSNSTLH:
+    case STRUCT_TSNOBEL:
+    case STRUCT_TSNOBELN:
+    case STRUCT_TSNOBELE:
+    case STRUCT_TSNOBELW:
         return (Height() - 1);
     default:
         return (0);
