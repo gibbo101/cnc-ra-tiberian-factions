@@ -7762,11 +7762,15 @@ static int TF_Faction_Mask_From_Ownable(int ownable)
     return mask;
 }
 
-// The faction bits an entry is badged with: the TS bit for TS-tree types, its Owner= factions otherwise.
+// The faction bits an entry is badged with: for TS-tree types the TS sides its Owner= names (TS GDI when it names
+// neither), its Owner= factions otherwise.
 int TF_Entry_Faction_Mask(TechnoTypeClass const* type)
 {
     if (type != NULL && TF_Is_TS_Tree_Type(type)) {
-        return TF_FACTION_TSGDI;
+        int const ownable = type->Get_Ownable();
+        int const mask =
+            ((ownable & HOUSEF_TSGDI) ? TF_FACTION_TSGDI : 0) | ((ownable & HOUSEF_TSNOD) ? TF_FACTION_TSNOD : 0);
+        return mask ? mask : TF_FACTION_TSGDI;
     }
     return TF_Faction_Mask_From_Ownable(type != NULL ? type->Get_Ownable() : 0);
 }
@@ -7827,7 +7831,7 @@ static void TF_Dump_Faction_Masks(void)
 #endif
 
 // Per production category, the faction bits of the player's factories that make it: barracks for infantry,
-// war factories for vehicles, yards for buildings. TS-tree factories count as the TS faction. None in a campaign.
+// war factories for vehicles, yards for buildings. TS-tree factories count as their TS side. None in a campaign.
 struct TF_ProducerMasks
 {
     int by_rtti[RTTI_COUNT];
@@ -7852,7 +7856,9 @@ static TF_ProducerMasks TF_Compute_Producer_Masks(HouseClass const* house)
         if (makes > RTTI_NONE && makes < RTTI_COUNT) {
             bool const ts = (building->Class->Type == STRUCT_TSFACT
                              || (building->Class->Type >= STRUCT_TS_TREE_FIRST && building->Class->Type <= STRUCT_TS_TREE_LAST));
-            masks.by_rtti[makes] |= ts ? TF_FACTION_TSGDI : TF_Faction_Mask_From_Ownable(building->Class->Get_Ownable());
+            int const ts_side =
+                TF_Is_TS_Nod_Building(building->Class->Type) ? TF_FACTION_TSNOD : TF_FACTION_TSGDI;
+            masks.by_rtti[makes] |= ts ? ts_side : TF_Faction_Mask_From_Ownable(building->Class->Get_Ownable());
         }
     }
     return masks;
@@ -7873,8 +7879,21 @@ static void TF_Faction_Cameo_Key(char* asset_name, HouseClass const* house)
     }
 }
 
-// Appends _<badge> to a sidebar asset key, one base-32 digit: the entry's factions among those the player
-// makes its category from; 0 below two such factions or with the player's badges switch off.
+// A badge's key text: a base-32 digit of the RA, TD and TS bits, either TS side setting the TS bit ('G'), then
+// N for TS Nod alone or B for both TS sides. Returns its length (1 or 2).
+static int TF_Badge_Code(int badge, char* out)
+{
+    int const ts = TF_FACTION_TSGDI | TF_FACTION_TSNOD;
+    out[0] = "0123456789ABCDEFGHIJKLMNOPQRSTUV"[(badge & 0xF) | ((badge & ts) ? TF_FACTION_TSGDI : 0)];
+    if (!(badge & TF_FACTION_TSNOD)) {
+        return 1;
+    }
+    out[1] = (badge & TF_FACTION_TSGDI) ? 'B' : 'N';
+    return 2;
+}
+
+// Appends _<badge code> to a sidebar asset key: the entry's factions among those the player makes its category
+// from; 0 below two such factions or with the player's badges switch off.
 static void TF_Apply_Cameo_Badge(char* asset_name, int entry_owner_mask, int held_mask, HouseClass const* house)
 {
     if (asset_name == NULL || asset_name[0] == '\0') {
@@ -7884,7 +7903,7 @@ static void TF_Apply_Cameo_Badge(char* asset_name, int entry_owner_mask, int hel
     int badge = 0;
     int held_count = 0;
     int held = house != NULL && TF_Sidebar_Has_Badges(house->Class->House) ? held_mask : 0;
-    for (int bit = 0x1; bit <= TF_FACTION_TSGDI; bit <<= 1) {
+    for (int bit = 0x1; bit <= TF_FACTION_TSNOD; bit <<= 1) {
         if (held & bit) {
             held_count++;
         }
@@ -7893,12 +7912,13 @@ static void TF_Apply_Cameo_Badge(char* asset_name, int entry_owner_mask, int hel
         badge = entry_owner_mask & held;
     }
 
+    char code[2];
+    int const code_length = TF_Badge_Code(badge, code);
     size_t length = strnlen(asset_name, CNC_OBJECT_ASSET_NAME_LENGTH);
-    /* Need room for '_' + one base-32 digit + NUL ('G' = the TS bit alone). */
-    if (length + 3 <= CNC_OBJECT_ASSET_NAME_LENGTH) {
+    if (length + 2 + code_length <= CNC_OBJECT_ASSET_NAME_LENGTH) {
         asset_name[length] = '_';
-        asset_name[length + 1] = "0123456789ABCDEFGHIJKLMNOPQRSTUV"[badge & 0x1F];
-        asset_name[length + 2] = '\0';
+        memcpy(asset_name + length + 1, code, code_length);
+        asset_name[length + 1 + code_length] = '\0';
     }
 }
 
@@ -7968,7 +7988,7 @@ static void TF_Apply_Special_Badge(char* asset_name, SpecialWeaponType id, House
         }
     }
     int held_count = 0;
-    for (int bit = 0x1; bit <= TF_FACTION_TSGDI; bit <<= 1) {
+    for (int bit = 0x1; bit <= TF_FACTION_TSNOD; bit <<= 1) {
         if (held & bit) {
             held_count++;
         }

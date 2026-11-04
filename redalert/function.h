@@ -160,7 +160,8 @@ extern void TF_Sound_Effect_For(HouseClass const* player, VocType voc, COORDINAT
 #define TF_FACTION_SOVIET 0x2
 #define TF_FACTION_GDI    0x4
 #define TF_FACTION_NOD    0x8
-#define TF_FACTION_TSGDI  0x10 /* the TS tree; badge digit 'G' */
+#define TF_FACTION_TSGDI  0x10 /* TS GDI's tree; badge code G */
+#define TF_FACTION_TSNOD  0x20 /* TS Nod's tree; badge code GN, both TS sides GB */
 extern int TF_Entry_Faction_Mask(TechnoTypeClass const* type); // the TF_FACTION_ bits a type is badged with (dllinterface.cpp)
 extern int TF_Plug_Layer_Frame(StructType type, int socket, bool damaged); // an Upgrade Centre plug's TSPLUGP frame (building.cpp)
 extern unsigned TF_Save_Version(void); // the save version this build writes and loads (saveload.cpp)
