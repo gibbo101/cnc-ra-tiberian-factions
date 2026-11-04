@@ -3093,7 +3093,7 @@ int AircraftClass::Mission_Attack(void)
         FIRE_AT_TARGET,
         FIRE_AT_TARGET2,
         RETURN_TO_BASE,
-        TF_BOMB_LOOP
+        TF_RUN_LOOP
     };
     switch (Status) {
 
@@ -3130,6 +3130,11 @@ int AircraftClass::Mission_Attack(void)
             } else {
                 Status = (Height < FLIGHT_LEVEL) ? TAKE_OFF : FLY_TO_POSITION;
             }
+        } else if (*this == AIRCRAFT_TSSCRIN) {
+            // TF: the Banshee strafes as in TS: each run flies straight at the target.
+            Assign_Destination(TarCom);
+            TFBombsThisRun = 0;
+            Status = (Height < FLIGHT_LEVEL) ? TAKE_OFF : FLY_TO_POSITION;
         } else {
             Assign_Destination(Good_Fire_Location(TarCom));
             if (Target_Legal(NavCom)) {
@@ -3164,14 +3169,18 @@ int AircraftClass::Mission_Attack(void)
                 */
                 int diff = SecondaryFacing.Difference(Direction(NavCom));
                 diff = Bound(diff, -128, 128);
+                // TF: the Banshee sets off along its nose and banks round, as a plane does.
+                if (*this == AIRCRAFT_TSSCRIN) {
+                    diff = 0;
+                }
                 PrimaryFacing = DirType((int)SecondaryFacing.Current() + diff);
             }
             return (1);
         }
         break;
 
-    // TF: the Orca Bomber's turn between runs: fly through the turning point, then line up again.
-    case TF_BOMB_LOOP:
+    // TF: the Orca Bomber's and the Banshee's turn between runs: fly through the turning point, then line up again.
+    case TF_RUN_LOOP:
         if (!Target_Legal(TarCom) || !Ammo) {
             Status = RETURN_TO_BASE;
             return (1);
@@ -3220,7 +3229,51 @@ int AircraftClass::Mission_Attack(void)
                 COORDINATE turn = Coord_Move(Coord, bank, 3 * CELL_LEPTON_W);
                 if (Map.In_Radar(Coord_Cell(turn))) {
                     Assign_Destination(::As_Target(Coord_Cell(turn)));
-                    Status = TF_BOMB_LOOP;
+                    Status = TF_RUN_LOOP;
+                } else {
+                    Status = PICK_ATTACK_LOCATION;
+                }
+            }
+            return (1);
+        }
+        // TF: the Banshee's run (TS strafe): nose-on and in range, up to five torpedoes at its rate of fire for one
+        // ammo, then on past the target for its range and four cells more, and round for the next run.
+        if (*this == AIRCRAFT_TSSCRIN) {
+            if (!Target_Legal(TarCom) || (!Ammo && TFBombsThisRun == 0)) {
+                Status = RETURN_TO_BASE;
+                return (1);
+            }
+            if (Speed != 0xFF) {
+                Set_Speed(0xFF);
+            }
+            Assign_Destination(TarCom);
+            Process_Fly_To(false, NavCom);
+            COORDINATE const tc = As_Coord(TarCom);
+            int const off = (int)(signed char)((int)::Direction(Center_Coord(), tc) - (int)PrimaryFacing.Current());
+            bool const ahead = (ABS(off) <= 32);
+            if (TFBombsThisRun < 5 && (TFBombsThisRun > 0 || ahead)) {
+                // Only a run's first torpedo spends ammo: the rest are lent back for Can_Fire and Fire_At to take.
+                if (TFBombsThisRun > 0) {
+                    Ammo++;
+                }
+                if (Can_Fire(TarCom, 0) == FIRE_OK) {
+                    Fire_At(TarCom, 0);
+                    Map[::As_Cell(TarCom)].Incoming(Coord, true);
+                    TFBombsThisRun++;
+                } else if (TFBombsThisRun > 0) {
+                    Ammo--;
+                }
+            }
+            bool const passed = (TFBombsThisRun > 0 && ABS(off) > 64);
+            bool const overflown =
+                (TFBombsThisRun == 0 && !ahead && ::Distance(Center_Coord(), tc) < 2 * CELL_LEPTON_W);
+            if (TFBombsThisRun >= 5 || passed || overflown) {
+                TFBombsThisRun = 0;
+                COORDINATE out =
+                    Coord_Move(Coord, PrimaryFacing.Current(), Class->PrimaryWeapon->Range + 4 * CELL_LEPTON_W);
+                if (Map.In_Radar(Coord_Cell(out))) {
+                    Assign_Destination(::As_Target(Coord_Cell(out)));
+                    Status = TF_RUN_LOOP;
                 } else {
                     Status = PICK_ATTACK_LOCATION;
                 }
@@ -3626,14 +3679,14 @@ DirType AircraftClass::Desired_Load_Dir(ObjectClass* object, CELL& moveto) const
 }
 
 /*
-**	The TS aircraft announce leaving and reaching the ground (TS AuxSound1/AuxSound2): the
-**	Orcas and the Orca Transport with ORCAUP1/ORCADWN1, the Carryall with the dropship's DROPUP1/DROPDWN1.
+**	The TS aircraft announce leaving and reaching the ground (TS AuxSound1/AuxSound2): the Orcas and the Orca
+**	Transport with ORCAUP1/ORCADWN1, the Carryall and the Banshee with the dropship's DROPUP1/DROPDWN1.
 */
 static void TF_TS_Aircraft_Aux_Sound(AircraftClass const* air, bool up)
 {
     if (*air == AIRCRAFT_TSORCA || *air == AIRCRAFT_TSORCAB || *air == AIRCRAFT_TSORCATRAN) {
         Sound_Effect(up ? VOC_TS_ORCAUP1 : VOC_TS_ORCADWN1, air->Center_Coord());
-    } else if (*air == AIRCRAFT_TSCARRY) {
+    } else if (*air == AIRCRAFT_TSCARRY || *air == AIRCRAFT_TSSCRIN) {
         Sound_Effect(up ? VOC_TS_DROPUP1 : VOC_TS_DROPDWN1, air->Center_Coord());
     }
 }
@@ -5111,6 +5164,10 @@ void AircraftClass::Rotation_AI(void)
     }
     if (Class->IsFixedWing) {
         SecondaryFacing = PrimaryFacing;
+    }
+    // TF: the Banshee flies nose first, as a plane does, until it slows to land.
+    if (*this == AIRCRAFT_TSSCRIN && Height > 0 && Speed >= 0x0080) {
+        SecondaryFacing.Set_Desired(PrimaryFacing.Current());
     }
     if (SecondaryFacing.Is_Rotating()) {
         Mark(MARK_CHANGE_REDRAW);
