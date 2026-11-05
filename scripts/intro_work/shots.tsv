@@ -1,9 +1,11 @@
-# The Tiberian Factions startup intro montage. Hell March Remastered, 120 BPM: 1 beat = 15 frames at 30 fps.
+# The Tiberian Factions startup intro montage. Hell March Remastered, 120 BPM: 1 beat = 15 frames at 30 fps; its opening
+# march phrase plays twice (intro_cut.py REPEAT), so every time below is 4 s later than in Hell March itself.
 # movie	first_frame	beats	note
-# --- 2-second shots (4 beats) from the first big accent at 4.28 s; the band enters at 32.28 s on the cut into the 15th ---
+# --- 2-second shots (4 beats) from the first big accent at 4.28 s; the band enters at 36.28 s on the cut into the 17th ---
 RA/V2ROCKET	225	4	V2 battery launch at sunset
 TD/NUKE	440	4	missile rises up the silo
 TS/COUP	105	4	Nod wall lasers shoot back at the Wolverines
+TS/NOD_M04	640	4	Kane appears on the rally screen at Hassan's execution, shouting KANE LIVES
 RA/TESLA	195	4	Tesla coil fries a tank
 TD/OBEL	630	4	Obelisk lasers the humvees
 TS/MECHATAK	266	4	three Titans fire their cannons
@@ -13,11 +15,12 @@ TS/KILLMECH	160	4	Banshees kill a Mammoth Mk II
 RA/OVERRUN	270	4	Soviet tank rolls over the camera
 TD/STEALTH	640	4	Stealth Tank decloaks, base explodes
 TS/UNSTPBLE	100	4	Mammoth Mk II through a Nod base
+TS/CAP_TRAT	24	4	Nod's Devil's Tongue drills through the GDI eagle wall
 RA/CRONFAIL	120	4	Chronosphere overload
 TD/SPYCRASH	300	4	a plane hits a minaret, fireball behind the dome
 TS/ORCASTRK	105	4	Orca strike
 RA/TRINITY	210	4	nuke by the Eiffel Tower
-# --- half-second cuts (1 beat) from the hit two bars into the band (36.28 s) to the next phrase (40.28 s) ---
+# --- half-second cuts (1 beat) from the hit two bars into the band (40.28 s) to the next phrase (44.28 s) ---
 RA/AAGUN	470	1	AA gun downs a fighter
 TD/SAMSITE	200	1	SAM kills a jet
 TS/MEKATAK2	160	1	Titan fireball
@@ -26,5 +29,5 @@ TD/NAPALM	700	1	napalm
 TS/EMPULSE	220	1	EMP pulse
 RA/SITDUCK	900	1	battleship explodes
 TD/IONTEST	380	1	Ion Cannon test
-# --- the finale, from the phrase at 40.28 s: the flames engulf the street on the next bar (42.28 s), where Hell March starts to fade; the shot dissolves into the title over its last beat ---
+# --- the finale, from the phrase at 44.28 s: the flames engulf the street on the next bar (46.28 s), where Hell March starts to fade; the shot dissolves into the title over its last beat ---
 TD/NOD9	1484	7	Nod flame tanks roll in and flame the street

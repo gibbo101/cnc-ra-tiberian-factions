@@ -1,17 +1,19 @@
 # Startup intro
 
 The mod replaces Red Alert's startup movie (the metal logo slam and targeting scope) with its own,
-47.8 s, 1920x1080, 30 fps:
+51.8 s, 1920x1080, 30 fps:
 
-Hell March (Remastered) plays from its first note:
+Hell March (Remastered) plays from its first note, its opening march phrase (bars 2-3) twice, which makes
+room for two more shots (`REPEAT` in `intro_cut.py`; the join is crossfaded just ahead of its downbeat):
 
 1. **Logo (0-4.27 s).** The fire Tiberian Factions title slams in on Hell March's opening hit and
    the six faction emblems pop in, one per beat.
 2. **Montage (from 4.27 s).** Two bars in, on the first big accent, a flash cuts to a Red Alert /
-   Tiberian Dawn / Tiberian Sun FMV montage in a steel-framed window: 16 two-second shots (the band
-   comes in, with a flash, on the cut into the 15th at 32.28 s), then eight half-second cuts.
-3. **Finale (from 40.28 s).** On the next phrase a flash cuts to Nod's flame tanks; their flames
-   engulf the street on the bar after (42.28 s), where Hell March starts to fade. Over the shot's
+   Tiberian Dawn / Tiberian Sun FMV montage in a steel-framed window: 18 two-second shots (the band
+   comes in, with a flash, on the cut into the 17th, the Orca strike, at 36.28 s), then eight half-second
+   cuts. Each game has nine scenes.
+3. **Finale (from 44.28 s).** On the next phrase a flash cuts to Nod's flame tanks; their flames
+   engulf the street on the bar after (46.28 s), where Hell March starts to fade. Over the shot's
    last beat it dissolves into the title and emblems, which hold, then fade out into the main
    menu's own background, so the menu appears over the same picture. The menu fades in its own
    music, the Hell March Retaliation remix (`scripts/musicevents_build.py`).
