@@ -9,6 +9,7 @@
 #include "tf_asset_pack.h"
 #include "tf_music.h"
 #include "tf_settings.h"
+#include "tf_compressed_art.h"
 
 extern "C" {
 #include "puff.h"
@@ -3563,8 +3564,9 @@ const char* TF_Launcher_Install(void)
     const char* notice = Pack_Notice_Install();
     const char* music = TF_Music_Install();
     const char* preload = Keep_Splash_Preload();
-    static char result[256];
-    snprintf(result, sizeof(result), "%s; %s; %s; %s; %s", page, notice, music, Carrier_Install(), preload);
+    const char* art = TF_Compressed_Art_Install();
+    static char result[320];
+    snprintf(result, sizeof(result), "%s; %s; %s; %s; %s; %s", page, notice, music, Carrier_Install(), preload, art);
     return result;
 }
 

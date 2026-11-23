@@ -2,7 +2,8 @@
 # Build the mod (mingw cross-compile) and mirror-deploy it to the Steam Deck or the Linux desktop.
 #
 # Prereqs (one-time):
-#   - apt: cmake g++-mingw-w64 mingw-w64-tools ninja-build rsync openssh-client
+#   - apt: cmake g++-mingw-w64 mingw-w64-tools ninja-build rsync openssh-client g++ python3-numpy
+#     (g++ and numpy build the compressed sprite pack, scripts/bc7_pack.py)
 #   - ssh: passwordless key auth to deck@steamdeck (Tailscale hostname)
 #   - C&C Remastered launched at least once on the target (creates the Mods folder)
 #
@@ -90,6 +91,7 @@ if [[ "$NO_BUILD" -eq 0 ]]; then
     done
     python3 scripts/stage_asset_packs.py "$LOCAL_OUTPUT" --full --strict
     cp build/remaster/RelWithDebInfo/RedAlert.dll "${LOCAL_OUTPUT}Data/"
+    python3 scripts/bc7_pack.py "${LOCAL_OUTPUT}Data/TFBC7.PAK" "$LOCAL_OUTPUT" "${USED_MODS[@]/#/$LOCAL_ROOT}"
 fi
 
 if [[ ! -f "${LOCAL_OUTPUT}Data/RedAlert.dll" ]]; then

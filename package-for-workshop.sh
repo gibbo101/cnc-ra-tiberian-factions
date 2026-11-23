@@ -78,6 +78,13 @@ scripts/clear_dir.sh "$BUILD_DIR"
 python3 scripts/stage_asset_packs.py --full --strict "$BUILD_DIR"
 cp "$BUILT_DLL" "$BUILD_DIR/Data/RedAlert.dll"
 
+# The compressed sprite pack covers the mod's art and its required asset packs' (docs/sprite-memory.md).
+PACK_DIRS=()
+while read -r mod; do
+    PACK_DIRS+=("build/remaster/$mod")
+done < <(python3 scripts/asset_packs.py required)
+python3 scripts/bc7_pack.py "$BUILD_DIR/Data/TFBC7.PAK" "$BUILD_DIR" "${PACK_DIRS[@]}"
+
 mkdir -p "$STAGE_DIR/$SUBFOLDER_NAME"
 # Remove any existing symlink at the destination (legacy from earlier script versions)
 [[ -L "$STAGE_DIR/$SUBFOLDER_NAME" ]] && rm "$STAGE_DIR/$SUBFOLDER_NAME" && mkdir -p "$STAGE_DIR/$SUBFOLDER_NAME"
