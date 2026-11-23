@@ -82,7 +82,8 @@ The upload needs the mod in a named subfolder, `<workshop-item>/Vanilla_RA/ccmod
 
 It makes the release build itself (`TF_DEV_BUILD=0`: dev cheats compiled out; the fifth
 faction ships), stages the mod folder from scratch (the mod's own tree, the asset packs, the DLL)
-so files left in `build/` by earlier work cannot ship, mirrors it into
+so files left in `build/` by earlier work cannot ship, builds the compressed sprite pack from the staged mod and
+its required asset packs (`sprite-memory.md`), mirrors it into
 `dist/workshop-content/Vanilla_RA` as a **real folder** (why: the field manual's Traps, Upload real files),
 checks the intro and strips the DLL.
 
@@ -184,6 +185,9 @@ The zip has `Vanilla_RA/` at its root (ModDB links to it). Then bump the local `
 ---
 
 ## Asset packs
+
+When a required pack's art changed, publish it with the same release: the mod's compressed sprite pack is
+built from the staged pack, and a frame whose ZIP differs from it loads uncompressed (`sprite-memory.md`).
 
 Each Workshop pack in `asset_packs.WORKSHOP` goes up as one item per game it is built for:
 `<mod>` for Red Alert and `<mod>-TD` for Tiberian Dawn, because each game reads art only from its

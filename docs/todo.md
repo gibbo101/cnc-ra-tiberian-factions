@@ -9,7 +9,7 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 
 ## Next version: first jobs
 
-Order: TS Nod, the match warm-up (`sprite-memory.md`), maps past 128x128, TS theatres, AI pass, campaigns.
+Order: TS Nod, compressed sprites on Windows (`sprite-memory.md`), maps past 128x128, TS theatres, AI pass, campaigns.
 
 - **Pack updates in ADD-ONS:** keep the hard minimum per pack (`PACK_NEEDS_*`, 1.0) and add the current
   version (TS-HD 1.2). An older installed pack shows its version and UPDATE AVAILABLE, and ADD-ONS asks Steam to
@@ -27,7 +27,7 @@ Order: TS Nod, the match warm-up (`sprite-memory.md`), maps past 128x128, TS the
   tracked script and art source is named by a build step, script or doc. The asset-pack instance
   owns `asset-packs/`, so it checks that folder.
 - **Shrink the package.** Players with 4 to 6 GB cards lag (`known-issues.md`: about 4.7 GB of video memory at the menu
-  in TF against 2.3 GB in vanilla); the warm-up comes first. Other leads: `TSWEAP2.ZIP` (2.5 MB), the war factory overlay
+  in TF against 2.3 GB in vanilla); compressed sprites (`sprite-memory.md`) take about 2 GB off. Other leads: `TSWEAP2.ZIP` (2.5 MB), the war factory overlay
   the game never draws, once the map editor's factory overlay (`editor_manifest.py`) reads the current layers.
   Movies (67 MB), lobby thumbnails (51 MB) and CONFIG.MEG (43 MB) are EA's sizes. Restage clean
   (`stage_asset_packs.py --full`) before measuring.

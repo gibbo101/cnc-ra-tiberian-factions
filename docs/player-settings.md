@@ -48,6 +48,8 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 - **Bug fixes stay on, as balance does:** a refinery takes docking only from its own customer, a stale refinery
   booking is dropped, and a cameo leaves the sidebar when its prerequisite goes (the `Who_Can_Build_Me` check in
   `sidebarglyphx.cpp`, which closes a build exploit).
+- **Compressed sprites stay on** (`sprite-memory.md`): they change how the art reaches the graphics card, not what
+  the player sees, and a card that refuses them gets the launcher's own loading without a switch.
 - **Content stays on:** any faction's harvester docks at any refinery; the faction EVA, voices and build sounds.
 - **The AI's anti-air response** is vanilla Red Alert's (`HouseClass::AI_Building`: build AA when an enemy has
   aircraft). Ours only teaches it the GDI, Nod and TS SAMs and radars, so it has no switch.

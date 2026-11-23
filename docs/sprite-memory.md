@@ -1,8 +1,8 @@
 # Sprite memory
 
-**Status:** Design, partly shipped: a DDS UI atlas, and the splash preload always on. Sprites ship as their ZIPs (Sprites
-as DDS). The match warm-up below follows, with the preload off.
-**Open:** the warm-up; a Steam Deck and a LAN test of it.
+**Status:** Design, partly shipped: a DDS UI atlas, and the splash preload always on. Sprites ship as their ZIPs
+(Sprites as DDS). Compressed sprites (below) are built, proven in game on the Linux desktop and a Steam Deck.
+**Open:** compressed sprites on Windows.
 
 The launcher holds every texture it draws in video memory. Tiberian Factions and its asset packs carry far more art
 than the base game, so how that art is stored, and when it loads, decides whether the mod fits on a 4 GB card.
@@ -32,13 +32,55 @@ for the preload, the `NOSPLASHPRELOAD` test and why art drops to the frog withou
 (`share_tileset_zips.py`) and opener tiles (`td-base-art.md`) need it, so `Keep_Splash_Preload` (`tf_launcher.cpp`)
 patches the test and the preload always runs.
 
-## The match warm-up
+## Compressed sprites
 
-Without the preload a match holds 0.7 to 1 GB (Measured), if those ZIPs are opened some other way. ClientG's
-`Load_Archive` (`0x1747030`) opens `<type root>\<name>.zip` by name, and a hook on the per-frame update call at
-`0x7AF105` runs on the main thread, through the loading screen too. Opening all 240 such ZIPs at once took 3.4 s and
-1.4 GB, so the warm-up opens each ZIP when its object is first built, by any house; crate drops and reinforcements
-still load on first draw.
+The launcher unzips every frame of every ZIP at start-up and uploads it as uncompressed RGBA (the field manual's
+[Sprite memory and DDS](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/sprite-memory-and-dds.md#what-a-zip-frame-costs)).
+TF ships its art, and its required asset packs' art, a second time as BC7 in `Data/TFBC7.PAK`, and the DLL
+(`tf_compressed_art.cpp`) hands those frames to the graphics card compressed. The ZIPs ship unchanged, so map
+editors and other mods read them as before. Base-game art is never touched. The pack costs 383 MB on disk (TS-HD-Assets'
+art 266 MB, TF's own 117 MB), about 150 MB of download once Steam compresses it.
+
+Measured on the same scripted setups, TF with TS-HD-Assets:
+
+| | Today's loading | Compressed sprites |
+|---|---|---|
+| Desktop, video memory at the menu (1080p) | 5.47 GB | 3.44 GB |
+| Desktop, click to front end | 28.5 s | 23.7 s |
+| Steam Deck, graphics memory in a match | 4.8 GB | 3.4 GB |
+| Steam Deck, click to front end | 40 s | 34 s |
+
+Frame times in play are the same with either (a played Deck match, 90 fps). Every frame was compared with its
+source: a median error of 1.2 in 255, and the encoder penalises a grey pixel leaning towards team green, so no
+measured frame drew team-colour speckle.
+
+**The pack** (`scripts/bc7_pack.py`, run by `deploy.sh` and the packager): a 16-byte header (`TFB7`, version 1,
+index bytes, data offset), a text index with one line per frame, `KEY W H OFFSET SIZE CRC TGA_SIZE [X0 Y0 X1 Y1]`,
+then the blocks. The key is the frame's path under `SRGB`, upper case. Each frame is the RGBA the launcher would
+upload (top-down, BGRA to RGBA), padded with transparent pixels to a multiple of 4 on the side its canvas has room
+for, since Direct3D 11 needs BC7 sizes in whole blocks; the padded frame's crop is the last four fields. A frame
+with no room stays out and loads as before. Identical frames are stored once. The encoder
+(`scripts/bc7_encode.cpp`, BC7 modes 1, 3, 5, 6 and 7) is built from source on first use, and encoded frames are
+cached in `build/bc7_cache`, so a rebuild encodes only new art.
+
+**In the launcher** (ClientG.exe 1.153.745903):
+
+- **At the mount.** The mount loop (`0xB40CF0`) fills a minizip `unz_file_info` at `ebp-0x9D0` before unzipping
+  each member at `0xB4130B` (`.tga`) and `0xB413CA` (`.meta`). For a `.tga` the pack holds with the same CRC
+  (`ebp-0x9BC`) and size, the hook writes an 18-byte TGA header with the padded size instead of unzipping, and
+  sets the entry's size (`esi+0x20`) to 18; the header carries `TFB7` in its unused origin fields. Its `.meta`,
+  read next into one shared buffer (`0x2001C90`), has its crop rewritten in place to the padded one. A frame whose
+  CRC differs, such as an asset pack newer than the pack, or whose `.meta` comes first, unzips as before.
+- **At the load.** The TGA dispatcher's calls of the uncompressed loader (`0xFC6FC4`, `0xFC70CD`) are hooked: a
+  header marked `TFB7` loads header-only with blank pixels, and the texture made from those pixels takes the
+  pack's blocks.
+- **On the device.** The hook on `D3D11CreateDevice` (ClientG's import slot `0x1BEB02C`) first makes a 4 x 4 BC7
+  texture and view. Only if both succeed are `CreateTexture2D` and `CreateShaderResourceView` hooked and any frame
+  skipped; the device exists before the first mount. A texture made from the pack is BC7; the launcher names
+  RGBA8 for every sprite's view, so a BC7 texture's view takes BC7. If the device refuses one frame, that frame is
+  decoded from the pack (`tf_bc7.cpp`) and made as RGBA. The pack's index is checked against its file size when
+  the DLL loads, so a damaged pack's frames load as before.
+- **No switch.** It changes nothing the player sees, so it is always on (`player-settings.md`).
 
 ## Sprites as DDS
 

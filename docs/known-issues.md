@@ -160,9 +160,11 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
 ### Lag on cards with little video memory, worst on large ore-filled maps
 - **Severity:** major for players with 4 to 6 GB cards (reported on "Fields of Gold", Workshop 2120367076, 126x126
   and 92% ore).
-- ClientG holds about 4.7 GB of video memory at the menu in a TF skirmish setup against about 2.3 GB for vanilla in
-  play, nearly all of it loaded at startup; bringing it down needs the match warm-up (`sprite-memory.md`). Where the card runs out, textures swap in as the view moves, so the lag
-  grows as more is revealed. The NOSPLASHPRELOAD launch option no longer lowers it: the preload always runs.
+- ClientG holds 4.7 to 5.5 GB of video memory at the menu in a TF skirmish setup, by resolution and asset packs,
+  against about 2.3 GB for vanilla in
+  play, nearly all of it loaded at startup. Compressed sprites (`sprite-memory.md`) bring the mod's own art down by
+  about 2 GB; where the card still runs out, textures swap in as the view moves, so the lag grows as more is
+  revealed. The NOSPLASHPRELOAD launch option no longer lowers it: the preload always runs.
 
 ## Found in code review, not seen in play
 
