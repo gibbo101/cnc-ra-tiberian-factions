@@ -118,6 +118,12 @@ def parse_ini(text):
     return sections
 
 
+def ini_int(value, default=0):
+    """An INI integer as the games' INI reader takes it (atoi): its leading digits, 0 when there are none."""
+    m = re.match(r"\s*[-+]?\d+", str(value)) if value is not None else None
+    return int(m.group()) if m else (default if value is None else 0)
+
+
 def unpack_blocks(section, decode):
     """The bytes of a base64 map pack whose blocks (u16 packed, u16 unpacked, data) `decode` unpacks."""
     raw = base64.b64decode("".join(section[k] for k in sorted(section, key=int)))
@@ -207,7 +213,7 @@ class Tileset:
         old_count = 0
         for name in sorted((s for s in ini if re.fullmatch(r"TileSet\d{4}", s)), key=lambda s: int(s[7:])):
             entry = ini[name]
-            count = int(entry.get("TilesInSet", 0))
+            count = ini_int(entry.get("TilesInSet"))
             anims = ini.get(entry.get("SetName", ""), {})
             for i in range(count):
                 anim = anims.get(f"Tile{i + 1:02d}Anim")
@@ -216,7 +222,7 @@ class Tileset:
                                                    int(anims.get(f"Tile{i + 1:02d}YOffset", 0)),
                                                    int(anims.get(f"Tile{i + 1:02d}AttachesTo", 0)))
                 self.tiles.append((entry.get("SetName", ""), f"{entry.get('FileName', '')}{i + 1:02d}.{self.ext}"))
-            last = int(entry.get("LastTilesInSet", -1))
+            last = ini_int(entry.get("LastTilesInSet"), -1)
             if last in (-1, count):
                 old_count += count
             else:
