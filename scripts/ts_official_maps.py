@@ -111,6 +111,7 @@ def map_ini(conv, title, art_name=""):
     if civilians:
         sec("TFCivilianArt", [("Name", art_name.replace("TFSPAN", "TFCIV"))])
         sec("TFCivilians", [(str(i), ",".join(str(n) for n in c)) for i, c in enumerate(civilians)])
+        sec("TFCivilianNames", [(str(i), civilian_type(n)) for i, n in enumerate(conv.civilian_names)])
     for house in td_map_to_ra.HOUSES:
         sec(house, [("Allies", house)] + td_map_to_ra.HOUSE_BLOCK)
     sec("Waypoints", [(str(i), c) for i, c in enumerate(conv.starts)])
@@ -142,6 +143,12 @@ def map_ini(conv, title, art_name=""):
     sec("MapPack", td_map_to_ra.uublock_encode(td_map_to_ra.lcw_block_compress(conv.mappack)))
     sec("OverlayPack", td_map_to_ra.uublock_encode(td_map_to_ra.lcw_block_compress(conv.overlay)))
     return "\r\n".join(out) + "\r\n"
+
+
+def civilian_type(name):
+    """The type name an RA2 map's building goes to the launcher as: RA2 plus RA2's own, so TEXT_STRUCTURE_<it> names
+    it in the tooltip."""
+    return ("RA2" + name)[:15]
 
 
 def thumbnail(conv, header):
@@ -349,7 +356,39 @@ def write_strings(addon, listed):
     sizes = sorted({(info["width"], info["height"]) for _, info in listed.values()})
     rows += [csv_row(f"TEXT_TF_{tag}_SIZE_{w}X{h}", f"{w} x {h}") for w, h in sizes]
     rows += [csv_row(f"TEXT_TF_{tag}_MAP_{n}", name.replace('"', "'")) for n, (name, _) in sorted(listed.items())]
+    rows += [csv_row(f"TEXT_STRUCTURE_{t}", text.replace('"', "'")) for t, text in sorted(building_names(addon).items())]
     write_text(addon, rows)
+
+
+def building_names(addon):
+    """{launcher type name: display name} of every building the add-on's maps place, in the game's own words."""
+    if addon.game is not ts_map.RA2:
+        return {}
+    install = addon.install()
+    rules = ts_map.parse_ini(install.file(addon.game.rules).decode("latin-1"))
+    names = {}
+    for section, entries in rules.items():
+        ui = entries.get("UIName")
+        if ui and any(entries.get(k, "").lower() == "yes" for k in addon.game.live_buildings or ()):
+            names[civilian_type(section)] = install.string(ui) or section
+    return names
+
+
+def write_buildables(addon):
+    """An RABUILDABLES.XML entry per building the add-on's maps place, naming it by its TEXT_STRUCTURE_ string: the
+    launcher's tooltip reads the object's name from here."""
+    path = os.path.join(MOD, "Data/XML/OBJECTS/UNITS/RABUILDABLES.XML")
+    with open(path, encoding="utf-8", newline="") as f:
+        text = f.read()
+    block = "".join(f'\t<ObjectTypeClass Name="RA_{t}" Classification="CNCBuildableObject" CanInstantiate="False">\n'
+                    f"\t\t<CNCEncyclopediaComponent>\n\t\t\t<ObjectNameTextID>TEXT_STRUCTURE_{t}</ObjectNameTextID>\n"
+                    "\t\t\t<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>\n"
+                    "\t\t</CNCEncyclopediaComponent>\n\t</ObjectTypeClass>\n" for t in sorted(building_names(addon)))
+    begin, end = f"\t<!-- TF_{addon.tag}_BUILDINGS BEGIN -->\n", f"\t<!-- TF_{addon.tag}_BUILDINGS END -->\n"
+    if block or begin in text:
+        text = td_official_splice(text, block, begin, end, "</ObjectTypeList>")
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
 
 
 def csv_row(text_id, english):
@@ -508,6 +547,7 @@ def main():
     listed = pack_maps(addon, pack)
     write_lists(addon, listed)
     write_strings(addon, listed)
+    write_buildables(addon)
     write_bridge_tiles(addon, pack)
     print(f"{len(listed)} maps listed")
 

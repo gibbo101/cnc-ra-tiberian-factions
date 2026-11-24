@@ -504,7 +504,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                     for bx, by, img in body[:1]:
                         building[by:by + img.shape[0], bx:bx + img.shape[1]] |= img[..., 3] > 0
                     fw, fh = art.foundation(name)
-                    live.append((x, y, fw, fh, body))
+                    live.append((x, y, fw, fh, body, name))
                 continue
             _blit(target, frames[0], canvas, lit(pal, x, y, False), cx, cy,
                   owner=building if what == "structure" and with_walls else None, owner_id=True)
@@ -899,9 +899,9 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                     out.wall_art.append(Image.fromarray(frame))
     # Live buildings: each sits on the RA cell under its foundation's centre, its art a rectangle from that plot's
     # top-left in classic pixels (24 a cell), whole frame then damaged on one canvas (redalert/tf_ts_maps.cpp).
-    out.civilians, out.civilian_art = [], []
+    out.civilians, out.civilian_art, out.civilian_names = [], [], []
     classic = 24 / ra_px
-    for x, y, fw, fh, body in live:
+    for x, y, fw, fh, body, name in live:
         lvl = tsmap.cells.get((x, y), (0, 0, 0))[2]
         gx, gy = x + fw / 2, y + fh / 2
         px = (gx - gy) * half_w + origin[0]
@@ -915,6 +915,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
         plot_x, plot_y = left + u * ra_px, top + v * ra_px
         out.civilians.append((cell_number(u, v), len(out.civilian_art), round((bx - plot_x) * classic),
                               round((by - plot_y) * classic), max(1, round(bw * classic)), max(1, round(bh * classic))))
+        out.civilian_names.append(name)
         for fx, fy, frame in (body + body)[:2]:
             sheet = Image.new("RGBA", (bw, bh))
             sheet.paste(Image.fromarray(frame, "RGBA"), (fx - bx, fy - by))
