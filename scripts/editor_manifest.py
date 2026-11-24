@@ -227,9 +227,18 @@ RESOURCES = [
 ]
 
 
+# The overlays TF adds (redalert/defines.h): TS's walls, and TS's green and blue Tiberium.
+OVERLAYS = [
+    {"id": 26, "name": "tswall", "display_name": "GDI Wall (TS)", "flags": ["Wall"]},
+    {"id": 27, "name": "tsnwall", "display_name": "Nod Wall (TS)", "flags": ["Wall"]},
+    {"id": 28, "name": "tibts", "display_name": "TS Tiberium", "flags": ["Tiberium"]},
+    {"id": 29, "name": "tibtsblue", "display_name": "TS Blue Tiberium", "flags": ["Tiberium"]},
+]
+
+
 def manifest():
     return {"format": 1, "game_type": "RA", "buildings": BUILDINGS, "units": UNITS,
-            "infantry": INFANTRY, "templates": templates(), "resources": RESOURCES}
+            "infantry": INFANTRY, "templates": templates(), "overlays": OVERLAYS, "resources": RESOURCES}
 
 
 def normalized(m):
