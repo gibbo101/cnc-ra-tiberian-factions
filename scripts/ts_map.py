@@ -401,7 +401,8 @@ class TsMap:
         return out
 
     def light(self, level):
-        """The ground's lighting at a height level: (red, green, blue) multipliers from [Lighting]."""
+        """The ground's lighting at a height level: (red, green, blue) multipliers from [Lighting], as the engine's
+        CellClass::Recalc_Attributes adds them."""
         lit = self.ini.get("Lighting", {})
-        base = float(lit.get("Ambient", 1.0)) + float(lit.get("Level", 0.0)) * level
+        base = float(lit.get("Ambient", 1.0)) + float(lit.get("Level", 0.0)) * level - float(lit.get("Ground", 0.0))
         return tuple(base * float(lit.get(c, 1.0)) for c in ("Red", "Green", "Blue"))
