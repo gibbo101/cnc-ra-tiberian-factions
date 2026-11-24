@@ -629,7 +629,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
             continue
         for u, v in ends:
             land[v][u] = "clear"
-        tubes.setdefault((cell_number(*ends[1]), cell_number(*ends[2])), len(steps))
+        tubes.setdefault((cell_number(*ends[1]), cell_number(*ends[2])), (len(steps), cell_number(*ends[3])))
 
     # Routes TS has between start points survive: where the picture hides one (ground behind a cliff, as TS's
     # camera sees it), the cells along TS's own shortest route open.
@@ -713,7 +713,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
     out.mappack = b"".join(struct.pack("<H", t) for t in ttype) + bytes(grid * grid)
     out.overlay = bytes(overlay)
     out.starts = starts
-    out.tubes = [(a, b, n) for (a, b), n in sorted(tubes.items())]
+    out.tubes = [(a, b, n, beyond) for (a, b), (n, beyond) in sorted(tubes.items())]
     # A bridge falls whole: every cell its pixels cover (BRIDGE_COVER of the cell) shows the ground without it, and
     # its span cells take the land under the deck.
     pieces = {}

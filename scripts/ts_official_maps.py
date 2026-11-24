@@ -52,8 +52,9 @@ def ts_maps(install):
 
 
 def map_ini(conv, title, art_name=""):
-    """The RA map INI of a converted map: format 3 on the 128 grid, format 4 on the 256 grid. Its TS tunnels,
-    bridge spans (frame = index in [TFBridges], art art_name) and repair huts are in sections of TF's DLL."""
+    """The RA map INI of a converted map: format 3 on the 128 grid, format 4 on the 256 grid. Its TS tunnels (mouth,
+    far mouth, length, cell past the far mouth), bridges, cliffs, ice and repair huts are sections of TF's DLL; art
+    names start art_name."""
     out = []
 
     def sec(title, kvs):
@@ -73,7 +74,7 @@ def map_ini(conv, title, art_name=""):
         sec(house, [("Allies", house)] + td_map_to_ra.HOUSE_BLOCK)
     sec("Waypoints", [(str(i), c) for i, c in enumerate(conv.starts)])
     if conv.tubes:
-        sec("TFTubes", [(str(i), f"{a},{b},{n}") for i, (a, b, n) in enumerate(conv.tubes)])
+        sec("TFTubes", [(str(i), f"{a},{b},{n},{beyond}") for i, (a, b, n, beyond) in enumerate(conv.tubes)])
     if conv.spans:
         sec("TFBridgeArt", [("Name", art_name)])
         sec("TFBridges", [(str(i), f"{c},{('clear', 'water', 'rock').index(kind)},{g}")
