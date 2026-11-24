@@ -376,6 +376,26 @@ class TsMap:
             x, y, tile, sub, level, _ice = struct.unpack_from("<HHiBBB", data, i)
             if x or y:
                 self.cells[x, y] = (tile, sub, level)
+        self.holes = self._fill_holes()
+
+    def _fill_holes(self):
+        """Cells inside the map that its pack leaves out read as clear ground at level 0, as the engine's cells start;
+        a cell is inside when packed cells lie on both sides of it along both screen axes. Returns how many."""
+        rows, cols = {}, {}
+        for x, y in self.cells:
+            lo, hi = rows.get(x + y, (x - y, x - y))
+            rows[x + y] = (min(lo, x - y), max(hi, x - y))
+            lo, hi = cols.get(x - y, (x + y, x + y))
+            cols[x - y] = (min(lo, x + y), max(hi, x + y))
+        holes = 0
+        for r, (lo, hi) in rows.items():
+            for d in range(lo, hi + 1, 2):
+                x, y = (r + d) // 2, (r - d) // 2
+                c = cols.get(d)
+                if (x, y) not in self.cells and c and c[0] <= r <= c[1]:
+                    self.cells[x, y] = (0, 0, 0)
+                    holes += 1
+        return holes
 
     def overlays(self):
         """{(x, y): (overlay index, overlay data)} of every cell with an overlay."""
