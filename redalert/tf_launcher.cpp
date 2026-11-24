@@ -3260,34 +3260,68 @@ int Mod_Map_Number(const MsvcString* name)
 
 static char SkirmishCarrierText[] = "MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP";
 
-// TS maps (the TS Theatres add-on) are entries from 1001, played from TFTS<n>.INI, with thumbnails of their own.
-const int TS_MAP_FIRST = 1001;
-const char TS_THEATRES_MARKER[] = "CCDATA\\TSTHEATRES.INI";
+// A maps add-on's entries: First to First + 999, played from <Prefix><n>.INI, with thumbnails of their own, their
+// pictures in the add-on's Data\<Archives> (docs/ts-theatres.md, docs/ra2-theatres.md).
+struct MapsAddonType
+{
+    int First;
+    const char* Marker;
+    const char* Archives;
+    const char* Prefix;
+    const wchar_t* Missing;
+};
+
+static const MapsAddonType MapsAddons[] = {
+    {1001,
+     "CCDATA\\TSTHEATRES.INI",
+     "TS_*.MEG",
+     "TFTS",
+     L"Tiberian Sun's maps need the TS Theatres add-on. Switch it on under Options, Mods, then restart the game."},
+    {2001,
+     "CCDATA\\RA2THEATRES.INI",
+     "RA2_*.MEG",
+     "TFR2",
+     L"Red Alert 2's maps need the RA2 Theatres add-on. Switch it on under Options, Mods, then restart the game."},
+};
+const int MAPS_ADDON_COUNT = sizeof(MapsAddons) / sizeof(MapsAddons[0]);
 
 /*
-**	True when this session has the TS Theatres add-on loaded, which carries the TS maps' files and pictures.
+**	The maps add-on an official-list entry number belongs to, or -1.
 */
-bool Ts_Theatres_Loaded(void)
+int Maps_Addon(int number)
 {
-    static int loaded = -1;
-    if (loaded >= 0) {
-        return loaded != 0;
+    for (int i = 0; i < MAPS_ADDON_COUNT; i++) {
+        if (number >= MapsAddons[i].First && number < MapsAddons[i].First + 1000) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/*
+**	True when this session has the maps add-on loaded, which carries its maps' files and pictures.
+*/
+bool Maps_Addon_Loaded(int addon)
+{
+    static int loaded[MAPS_ADDON_COUNT] = {-1, -1};
+    if (loaded[addon] >= 0) {
+        return loaded[addon] != 0;
     }
     const MsvcString* roots = NULL;
     int count = TF_Mod_Roots(&roots);
     bool found = false;
     for (const MsvcString* root = roots; root < roots + count && !found; root++) {
-        found = Has_Pack_Marker(TF_String_Chars(root), TS_THEATRES_MARKER);
+        found = Has_Pack_Marker(TF_String_Chars(root), MapsAddons[addon].Marker);
     }
     if (count > 0) {
-        loaded = found ? 1 : 0;
+        loaded[addon] = found ? 1 : 0;
     }
     return found;
 }
 
 /*
-**	At each map list's test of an entry (a stub that lists every one): a TS map is listed only with the TS Theatres
-**	add-on loaded.
+**	At each map list's test of an entry (a stub that lists every one): an add-on's map is listed only with its add-on
+**	loaded.
 */
 const SIZE_T INSTANCE_LISTED = 0x11875C0;
 const SIZE_T INSTANCE_LISTED_CALLS[] =
@@ -3301,20 +3335,22 @@ bool __fastcall Instance_Listed(void* list, void*, const void* instance)
         return false;
     }
     DWORD mission = Instance_Field(instance, INSTANCE_MISSION);
-    return mission < (DWORD)TS_MAP_FIRST || mission >= (DWORD)TS_MAP_FIRST + 1000 || Ts_Theatres_Loaded();
+    int addon = mission < 100000 ? Maps_Addon((int)mission) : -1;
+    return addon < 0 || Maps_Addon_Loaded(addon);
 }
 
 /*
-**	The message box for a TS map picked or started without the add-on, on the next UI tick and one at a time.
+**	The message box for an add-on's map picked or started without the add-on, on the next UI tick and one at a time.
 */
-void CALLBACK Ts_Maps_Popup_Tick(HWND, UINT, UINT_PTR timer, DWORD)
+static const wchar_t* MapsPopupText = L"";
+
+void CALLBACK Maps_Addon_Popup_Tick(HWND, UINT, UINT_PTR timer, DWORD)
 {
     KillTimer(NULL, timer);
-    Show_Message(L"Tiberian Sun's maps need the TS Theatres add-on. Switch it on under Options, Mods, "
-                 L"then restart the game.");
+    Show_Message(MapsPopupText);
 }
 
-void Ts_Maps_Popup(void)
+void Maps_Addon_Popup(int addon)
 {
     static DWORD shown = 0;
     DWORD now = GetTickCount();
@@ -3322,44 +3358,45 @@ void Ts_Maps_Popup(void)
         return;
     }
     shown = now;
-    SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Ts_Maps_Popup_Tick);
+    MapsPopupText = MapsAddons[addon].Missing;
+    SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Maps_Addon_Popup_Tick);
 }
 
 /*
-**	Mounts the TS Theatres add-on's map archives (Data\TS_*.MEG) in the launcher's archive manager, once, when a TS map
-**	is first shown or launched: the launcher lists the add-on's folder only once its mods have loaded.
+**	Mounts a maps add-on's archives in the launcher's archive manager, once, when one of its maps is first shown or
+**	launched: the launcher lists the add-on's folder only once its mods have loaded.
 */
 const SIZE_T MEGAFILE_MANAGER = 0x1FE8AF0;
 const SIZE_T MEGAFILE_ADD = 0x9F4E60;
 typedef unsigned(__thiscall* MegafileAddFn)(void* manager, const MsvcString* path, int open, int access, int precedence);
 
-const char* Mount_Ts_Theatres(void)
+const char* Mount_Maps_Addon(int addon)
 {
-    static char result[64] = "";
-    static char done[256][32]; // archives already mounted, so a retry after a partial failure adds only the rest
-    static int done_count = 0;
-    static bool all_mounted = false;
-    if (all_mounted) {
-        return result;
+    static char result[MAPS_ADDON_COUNT][64] = {};
+    static char done[MAPS_ADDON_COUNT][256][32]; // archives already mounted: a retry after a partial failure adds the rest
+    static int done_count[MAPS_ADDON_COUNT] = {};
+    static bool all_mounted[MAPS_ADDON_COUNT] = {};
+    if (all_mounted[addon]) {
+        return result[addon];
     }
     static const unsigned char add_stock[10] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x28, 0xA1, 0x68, 0x80, 0xF8};
     if (memcmp((const void*)MEGAFILE_ADD, add_stock, sizeof(add_stock)) != 0) {
-        return "ts maps: unknown launcher build, left alone";
+        return "maps add-on: unknown launcher build, left alone";
     }
     void* manager = *(void**)MEGAFILE_MANAGER;
     if (manager == NULL) {
-        return "ts maps: no archive manager";
+        return "maps add-on: no archive manager";
     }
     int found = 0, mounted = 0;
     const MsvcString* roots = NULL;
     int count = TF_Mod_Roots(&roots);
     for (const MsvcString* root = roots; root < roots + count; root++) {
         const char* folder = TF_String_Chars(root);
-        if (!Has_Pack_Marker(folder, TS_THEATRES_MARKER)) {
+        if (!Has_Pack_Marker(folder, MapsAddons[addon].Marker)) {
             continue;
         }
         char pattern[MAX_PATH];
-        snprintf(pattern, sizeof(pattern), "%s\\Data\\TS_*.MEG", folder);
+        snprintf(pattern, sizeof(pattern), "%s\\Data\\%s", folder, MapsAddons[addon].Archives);
         WIN32_FIND_DATAA data;
         HANDLE find = FindFirstFileA(pattern, &data);
         if (find == INVALID_HANDLE_VALUE) {
@@ -3368,8 +3405,8 @@ const char* Mount_Ts_Theatres(void)
         do {
             found++;
             bool already = false;
-            for (int i = 0; i < done_count && !already; i++) {
-                already = _stricmp(done[i], data.cFileName) == 0;
+            for (int i = 0; i < done_count[addon] && !already; i++) {
+                already = _stricmp(done[addon][i], data.cFileName) == 0;
             }
             if (already) {
                 mounted++;
@@ -3382,8 +3419,8 @@ const char* Mount_Ts_Theatres(void)
             ((StringAssignFn)STRING_ASSIGN)(&name, path, strlen(path));
             if (((MegafileAddFn)MEGAFILE_ADD)(manager, &name, 0, 0, 0) != 0xFFFFFFFF) {
                 mounted++;
-                if (done_count < 256) {
-                    snprintf(done[done_count++], sizeof(done[0]), "%s", data.cFileName);
+                if (done_count[addon] < 256) {
+                    snprintf(done[addon][done_count[addon]++], sizeof(done[0][0]), "%s", data.cFileName);
                 }
             }
             if (name.capacity >= 16) {
@@ -3393,23 +3430,26 @@ const char* Mount_Ts_Theatres(void)
         FindClose(find);
     }
     if (found > 0) {
-        snprintf(result, sizeof(result), "ts maps: %d of %d archives mounted", mounted, found);
-        all_mounted = mounted == found;
+        snprintf(result[addon], sizeof(result[addon]), "maps add-on: %d of %d archives mounted", mounted, found);
+        all_mounted[addon] = mounted == found;
     }
-    return found > 0 ? result : "ts maps: no archives yet";
+    return found > 0 ? result[addon] : "maps add-on: no archives yet";
 }
 
 /*
-**	Readies a mod official-list entry's launch as Hastings' D6: hands its map over (TFTD<n>.INI, TFTS<n>.INI, or
-**	SCMD6EA.INI for Hastings' own entry, 999) and has the D6 key read as the entry's.
+**	Readies a mod official-list entry's launch as Hastings' D6: hands its map over (TFTD<n>.INI, an add-on's
+**	<prefix><n>.INI, or SCMD6EA.INI for Hastings' own entry, 999) and has the D6 key read as the entry's.
 */
 void Begin_Carrier_Launch(int number, const MsvcString* name)
 {
     char map[16];
+    int addon = Maps_Addon(number);
     if (number == 999) {
         strcpy(map, HASTINGS_MAP);
+    } else if (addon >= 0) {
+        snprintf(map, sizeof(map), "%s%d.INI", MapsAddons[addon].Prefix, number);
     } else {
-        snprintf(map, sizeof(map), TS_MAP_FIRST <= number ? "TFTS%d.INI" : "TFTD%03d.INI", number);
+        snprintf(map, sizeof(map), "TFTD%03d.INI", number);
     }
     Write_Handoff(map);
     CarrierEntryKey = Name_Key(TF_String_Chars(name));
@@ -3432,7 +3472,8 @@ char Skirmish_Carrier_Send(void* ipc, const MsvcString* name, int number, void* 
 
 /*
 **	At the GUI's set-texture call: a mod entry's thumbnail is the base game's own (TD map n's for 9nn,
-**	community map k's for 979+k, D6's for 999) or a TS map's own, and D6 then reads as that entry, as a LAN joiner needs.
+**	community map k's for 979+k, D6's for 999) or an add-on map's own, and D6 then reads as that entry, as a LAN joiner
+**	needs.
 */
 const SIZE_T SET_TEXTURE = 0xF604C0;
 const SIZE_T SET_TEXTURE_CAVE = 0x1BE96C0;
@@ -3454,11 +3495,12 @@ void __stdcall Set_Texture_Hit(const DWORD* regs)
     char entry[48];
     snprintf(entry, sizeof(entry), "MOBIUS_RED_ALERT_MULTIPLAYER_%03d_MAP", number);
     CarrierEntryKey = Name_Key(entry);
-    if (number >= TS_MAP_FIRST) {
-        if (Ts_Theatres_Loaded()) {
-            Mount_Ts_Theatres();
+    int addon = Maps_Addon(number);
+    if (addon >= 0) {
+        if (Maps_Addon_Loaded(addon)) {
+            Mount_Maps_Addon(addon);
         } else {
-            Ts_Maps_Popup();
+            Maps_Addon_Popup(addon);
         }
         return;
     }
@@ -3563,12 +3605,13 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
     CarrierSession = false;
 #endif
     int number = Mod_Map_Number(name);
-    if (number >= TS_MAP_FIRST) {
-        if (!Ts_Theatres_Loaded()) {
-            Ts_Maps_Popup();
+    int addon = Maps_Addon(number);
+    if (addon >= 0) {
+        if (!Maps_Addon_Loaded(addon)) {
+            Maps_Addon_Popup(addon);
             return 0;
         }
-        Mount_Ts_Theatres();
+        Mount_Maps_Addon(addon);
     }
     if (number != 0) {
         return Skirmish_Carrier_Send(ipc, name, number, settings, mode, a, b);
@@ -3583,7 +3626,7 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
 
 /*
 **	Sends a lobby's IPC message; a launch naming a mod official-list entry goes out under Hastings' D6
-**	entry, renamed in place with ClientG's own string assign. A TS map without its add-on plays Hastings.
+**	entry, renamed in place with ClientG's own string assign. An add-on's map without its add-on plays Hastings.
 */
 void __fastcall Lobby_Ipc_Send(void* ipc, void*, void* message)
 {
@@ -3591,12 +3634,13 @@ void __fastcall Lobby_Ipc_Send(void* ipc, void*, void* message)
         && *(const DWORD*)message == LAUNCH_MESSAGE_VTABLE) {
         MsvcString* name = (MsvcString*)((char*)message + LAUNCH_MESSAGE_NAME);
         int number = Mod_Map_Number(name);
-        bool missing = number >= TS_MAP_FIRST && !Ts_Theatres_Loaded();
+        int addon = Maps_Addon(number);
+        bool missing = addon >= 0 && !Maps_Addon_Loaded(addon);
         if (missing) {
-            Ts_Maps_Popup();
+            Maps_Addon_Popup(addon);
             Clear_Handoff();
-        } else if (number >= TS_MAP_FIRST) {
-            Mount_Ts_Theatres();
+        } else if (addon >= 0) {
+            Mount_Maps_Addon(addon);
         }
         if (number != 0) {
             if (!missing) {
