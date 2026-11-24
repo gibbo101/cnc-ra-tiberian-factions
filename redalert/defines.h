@@ -1759,6 +1759,9 @@ typedef enum OverlayType : char
     // OVERLAY_TSTIBB. Maps store them by index (scripts/ts_map_picture.py).
     OVERLAY_RA2ORE,
     OVERLAY_RA2GEMS,
+    // TF: a converted RA2 map's wall cell, a brick wall drawn by the map's own picture; when it falls, the cells its
+    // picture covered draw the map's art (tf_ts_maps.cpp).
+    OVERLAY_RA2WALL,
 
     OVERLAY_COUNT,
     OVERLAY_FIRST = 0
