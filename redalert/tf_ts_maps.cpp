@@ -35,11 +35,30 @@ struct TsTubeType
 struct TsTravellerType
 {
     TARGET Unit;
+    TechnoTypeClass const* Type; // a deleted unit's slot can hold another unit; its type tells them apart
     int Tube;
     CELL NavCell; // where it was heading, 0 for nowhere
-    TeamClass* Team;
+    TARGET Team;  // its team, TARGET_NONE for none
     MissionType Mission;
     long Arrival; // frame it reaches the far mouth; 0 while it waits to go in
+};
+
+// A tunnel traveller as a saved game stores it.
+struct TsSavedTravellerType
+{
+    TARGET Unit;
+    int Tube;
+    CELL NavCell;
+    TARGET Team;
+    int Mission;
+    long Arrival;
+};
+
+// An AP or HE hit on a TS map's ice, bridge or cliff cell, applied next tick.
+struct TsBlastType
+{
+    CELL Cell;
+    int Damage;
 };
 
 // A cell of a TS bridge's picture or of a destroyable cliff: it falls with its bridge or cliff, to the overlay Fallen,
@@ -60,6 +79,12 @@ static std::vector<TARGET> TsRepairers;             // engineers that reached a 
 static std::vector<unsigned char> TsIce;            // per cell: 1 for TS ice; empty on maps without
 static std::vector<std::pair<CELL, long>> TsCracks; // cracked ice and the frame it refreezes
 static std::vector<CELL> TsIceHits;                 // ice a heavy vehicle drove onto, cracked next tick
+static std::vector<TsBlastType> TsBlasts;
+static std::vector<int> TsSpanAt;                   // per cell: its index in TsSpans plus one, 0 for none
+static std::vector<int> TsCliffAt;                  // per cell: its index in TsCliffs plus one, 0 for none
+static std::vector<int> TsMouthAt;                  // per cell: the nearest tunnel within TS_MOUTH_REACH plus one
+static std::vector<TsSavedTravellerType> TsLoadedTravellers; // a loading save's travellers, until its map is read
+static std::vector<std::pair<CELL, long>> TsLoadedCracks;
 static bool TsZonesDirty = false;                   // land changed this tick; zones are rebuilt once, next tick
 static char TsSpanArt[16];
 static char TsCliffArt[16];
@@ -137,8 +162,46 @@ void TF_Ts_Maps_Clear(void)
     TsIce.clear();
     TsCracks.clear();
     TsIceHits.clear();
+    TsBlasts.clear();
+    TsSpanAt.clear();
+    TsCliffAt.clear();
+    TsMouthAt.clear();
     TsZonesDirty = false;
     TsSpanArt[0] = TsCliffArt[0] = TsIceArt[0] = '\0';
+}
+
+// Fills the per-cell lookups of bridge and cliff pieces and of the cells that show a tunnel's cursor.
+static void Build_Lookups(void)
+{
+    if (!TsSpans.empty() || !TsCliffs.empty()) {
+        TsSpanAt.assign(MAP_CELL_TOTAL, 0);
+        TsCliffAt.assign(MAP_CELL_TOTAL, 0);
+    }
+    for (size_t i = 0; i < TsSpans.size(); i++) {
+        TsSpanAt[TsSpans[i].Cell] = (int)i + 1;
+    }
+    for (size_t i = 0; i < TsCliffs.size(); i++) {
+        TsCliffAt[TsCliffs[i].Cell] = (int)i + 1;
+    }
+    if (TsTubes.empty()) {
+        return;
+    }
+    TsMouthAt.assign(MAP_CELL_TOTAL, 0);
+    std::vector<unsigned char> nearest(MAP_CELL_TOTAL, TS_MOUTH_REACH + 1);
+    for (size_t i = 0; i < TsTubes.size(); i++) {
+        int mx = Cell_X(TsTubes[i].Enter);
+        int my = Cell_Y(TsTubes[i].Enter);
+        for (int y = MAX(0, my - TS_MOUTH_REACH); y <= MIN(MAP_CELL_W - 1, my + TS_MOUTH_REACH); y++) {
+            for (int x = MAX(0, mx - TS_MOUTH_REACH); x <= MIN(MAP_CELL_W - 1, mx + TS_MOUTH_REACH); x++) {
+                int distance = MAX(ABS(x - mx), ABS(y - my));
+                CELL cell = XY_Cell(x, y);
+                if (distance < nearest[cell]) {
+                    nearest[cell] = (unsigned char)distance;
+                    TsMouthAt[cell] = (int)i + 1;
+                }
+            }
+        }
+    }
 }
 
 void TF_Ts_Maps_Read(CCINIClass& ini)
@@ -181,6 +244,7 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
             }
         }
     }
+    Build_Lookups();
 #if TF_DEV_BUILD
     if (!TsTubes.empty() || !TsSpans.empty() || !TsCliffs.empty() || !TsIce.empty()) {
         Ts_Log("read %d tunnels, %d bridge cells, %d cliff cells, %s", (int)TsTubes.size(), (int)TsSpans.size(),
@@ -194,9 +258,68 @@ void TF_Ts_Maps_Reload(void)
     CCFileClass file(Scen.ScenarioName);
     CCINIClass ini;
     if (file.Is_Available() && ini.Load(file, false)) {
+        // The format sets the grid width every cell number in the sections is read on.
+        NewINIFormat = ini.Get_Int("Basic", "NewINIFormat", 0);
         TF_Ts_Maps_Read(ini);
     } else {
         TF_Ts_Maps_Clear();
+    }
+    for (TsSavedTravellerType const& saved : TsLoadedTravellers) {
+        TechnoClass* techno = As_Techno(saved.Unit);
+        if (techno != NULL && techno->Is_Foot() && saved.Tube >= 0 && saved.Tube < (int)TsTubes.size()) {
+            TsTravellerType traveller = {saved.Unit,
+                                         (TechnoTypeClass const*)&techno->Class_Of(),
+                                         saved.Tube,
+                                         saved.NavCell,
+                                         saved.Team,
+                                         (MissionType)saved.Mission,
+                                         saved.Arrival};
+            TsTravellers.push_back(traveller);
+        }
+    }
+    for (auto const& crack : TsLoadedCracks) {
+        if ((unsigned)crack.first < MAP_CELL_TOTAL && Map[crack.first].Overlay == OVERLAY_TSICEC) {
+            TsCracks.push_back(crack);
+        }
+    }
+    TsLoadedTravellers.clear();
+    TsLoadedCracks.clear();
+}
+
+void TF_Ts_Maps_Save(Pipe& file)
+{
+    int count = (int)TsTravellers.size();
+    file.Put(&count, sizeof(count));
+    for (TsTravellerType const& t : TsTravellers) {
+        TsSavedTravellerType saved = {t.Unit, t.Tube, t.NavCell, t.Team, (int)t.Mission, t.Arrival};
+        file.Put(&saved, sizeof(saved));
+    }
+    count = (int)TsCracks.size();
+    file.Put(&count, sizeof(count));
+    for (auto const& crack : TsCracks) {
+        file.Put(&crack.first, sizeof(crack.first));
+        file.Put(&crack.second, sizeof(crack.second));
+    }
+}
+
+void TF_Ts_Maps_Load(Straw& file)
+{
+    TsLoadedTravellers.clear();
+    TsLoadedCracks.clear();
+    int count = 0;
+    file.Get(&count, sizeof(count));
+    for (int i = 0; i < count; i++) {
+        TsSavedTravellerType saved;
+        file.Get(&saved, sizeof(saved));
+        TsLoadedTravellers.push_back(saved);
+    }
+    count = 0;
+    file.Get(&count, sizeof(count));
+    for (int i = 0; i < count; i++) {
+        std::pair<CELL, long> crack;
+        file.Get(&crack.first, sizeof(crack.first));
+        file.Get(&crack.second, sizeof(crack.second));
+        TsLoadedCracks.push_back(crack);
     }
 }
 
@@ -219,15 +342,20 @@ static void Kill_Occupiers(CELL cell)
     }
 }
 
-// Lays a piece's fallen overlay on its cell, or lifts it.
-static void Set_Piece(TsPieceType const& piece, bool fallen)
+// Lays a piece's fallen overlay on its cell, or lifts it; false when the cell is left as it is. A cell whose land
+// stays clear keeps an overlay it already holds, such as a wall or Tiberium.
+static bool Set_Piece(TsPieceType const& piece, bool fallen)
 {
     CellClass& cell = Map[piece.Cell];
+    if (fallen ? (piece.Fallen == OVERLAY_TSSPANC && cell.Overlay != OVERLAY_NONE) : cell.Overlay != piece.Fallen) {
+        return false;
+    }
     cell.Overlay = fallen ? piece.Fallen : OVERLAY_NONE;
     cell.OverlayData = 0;
     cell.Recalc_Attributes();
     cell.Redraw_Objects();
     TsZonesDirty = true;
+    return true;
 }
 
 // Cracks TS ice at cell, or breaks it when already cracked: broken ice is water and drowns what stands on it.
@@ -255,10 +383,9 @@ static void Fall_Group(std::vector<TsPieceType> const& pieces, int group, bool k
 {
     int index = 0;
     for (TsPieceType const& piece : pieces) {
-        if (piece.Group != group || Map[piece.Cell].Overlay == piece.Fallen) {
+        if (piece.Group != group || Map[piece.Cell].Overlay == piece.Fallen || !Set_Piece(piece, true)) {
             continue;
         }
-        Set_Piece(piece, true);
         if (kill && piece.Fallen != OVERLAY_TSSPANC) {
             Detach_This_From_All(::As_Target(piece.Cell), true);
             Kill_Occupiers(piece.Cell);
@@ -271,45 +398,59 @@ static void Fall_Group(std::vector<TsPieceType> const& pieces, int group, bool k
 
 void TF_Ts_Explosion(CELL cell, int damage, WarheadType warhead)
 {
-    if (warhead != WARHEAD_AP && warhead != WARHEAD_HE) {
+    if ((warhead != WARHEAD_AP && warhead != WARHEAD_HE) || (unsigned)cell >= MAP_CELL_TOTAL) {
         return;
     }
+    if ((!TsIce.empty() && TsIce[cell]) || (!TsSpanAt.empty() && (TsSpanAt[cell] || TsCliffAt[cell]))) {
+        TsBlastType blast = {cell, damage};
+        TsBlasts.push_back(blast);
+    }
+}
+
+// Applies a queued hit: ice cracks, a cliff collapses, a bridge may fall.
+static void Blast(TsBlastType const& blast)
+{
+    CELL cell = blast.Cell;
     if (!TsIce.empty() && TsIce[cell]) {
         Crack_Ice(cell);
     }
-    for (TsPieceType const& piece : TsCliffs) {
-        if (piece.Cell == cell && Map[cell].Overlay != piece.Fallen) {
+    if (TsSpanAt.empty()) {
+        return;
+    }
+    if (TsCliffAt[cell]) {
+        TsPieceType const& piece = TsCliffs[TsCliffAt[cell] - 1];
+        if (Map[cell].Overlay != piece.Fallen) {
             Fall_Group(TsCliffs, piece.Group, false, ANIM_NAPALM2);
-            break;
         }
     }
-    for (TsPieceType const& piece : TsSpans) {
-        if (piece.Cell == cell && Map[cell].Overlay != piece.Fallen) {
-            if (Random_Pick(1, Rule.BridgeStrength) < damage) {
-                Fall_Group(TsSpans, piece.Group, true, ANIM_NAPALM3);
-                Shake_The_Screen(3);
-            }
-            break;
+    if (TsSpanAt[cell]) {
+        TsPieceType const& piece = TsSpans[TsSpanAt[cell] - 1];
+        if (Map[cell].Overlay != piece.Fallen && Random_Pick(1, Rule.BridgeStrength) < blast.Damage) {
+            Fall_Group(TsSpans, piece.Group, true, ANIM_NAPALM3);
+            Shake_The_Screen(3);
         }
     }
 }
 
-// The art name and frame of the piece of pieces at cell whose fallen overlay lies there; false for none.
-static bool Piece_Art(std::vector<TsPieceType> const& pieces, char const* name, CELL cell, char const*& art, int& frame)
+// The art name and frame of the piece at, an index plus one into pieces, when its fallen overlay lies on cell.
+static bool Piece_Art(std::vector<TsPieceType> const& pieces, int at, char const* name, CELL cell, char const*& art,
+                      int& frame)
 {
-    for (size_t i = 0; i < pieces.size(); i++) {
-        if (pieces[i].Cell == cell && Map[cell].Overlay == pieces[i].Fallen) {
-            art = name;
-            frame = (int)i;
-            return true;
-        }
+    if (at == 0 || Map[cell].Overlay != pieces[at - 1].Fallen) {
+        return false;
     }
-    return false;
+    art = name;
+    frame = at - 1;
+    return true;
 }
 
 bool TF_Ts_Span_Art(CELL cell, char const*& art, int& frame)
 {
-    return Piece_Art(TsSpans, TsSpanArt, cell, art, frame) || Piece_Art(TsCliffs, TsCliffArt, cell, art, frame);
+    if (TsSpanAt.empty() || (unsigned)cell >= MAP_CELL_TOTAL) {
+        return false;
+    }
+    return Piece_Art(TsSpans, TsSpanAt[cell], TsSpanArt, cell, art, frame)
+           || Piece_Art(TsCliffs, TsCliffAt[cell], TsCliffArt, cell, art, frame);
 }
 
 bool TF_Ts_Ice_Art(CELL cell, char const*& art, int& frame)
@@ -432,7 +573,9 @@ static void Queue_Traveller(FootClass* foot, int tube)
         }
     }
     CELL nav = Target_Legal(foot->NavCom) ? As_Cell(foot->NavCom) : 0;
-    TsTravellerType traveller = {foot->As_Target(), tube, nav, foot->Team, foot->Get_Mission(), 0};
+    TARGET team = foot->Team.Is_Valid() ? foot->Team->As_Target() : TARGET_NONE;
+    TsTravellerType traveller = {foot->As_Target(), (TechnoTypeClass const*)&foot->Class_Of(), tube, nav, team,
+                                 foot->Get_Mission(), 0};
     TsTravellers.push_back(traveller);
 #if TF_DEV_BUILD
     Ts_Log("t%ld %s at %d goes into tunnel %d", (long)Frame, foot->Class_Of().IniName, (int)Coord_Cell(foot->Coord),
@@ -468,19 +611,10 @@ bool TF_Ts_In_Tube(TechnoClass const* techno)
     return false;
 }
 
-// The tunnel whose mouth is within TS_MOUTH_REACH cells of cell, nearest first; -1 when none.
+// The tunnel whose mouth is nearest cell, within TS_MOUTH_REACH cells; -1 when none.
 static int Tube_At(CELL cell)
 {
-    int best = -1;
-    int best_distance = 0;
-    for (size_t i = 0; i < TsTubes.size(); i++) {
-        int distance = MAX(ABS(Cell_X(TsTubes[i].Enter) - Cell_X(cell)), ABS(Cell_Y(TsTubes[i].Enter) - Cell_Y(cell)));
-        if (distance <= TS_MOUTH_REACH && (best < 0 || distance < best_distance)) {
-            best = (int)i;
-            best_distance = distance;
-        }
-    }
-    return best;
+    return (TsMouthAt.empty() || (unsigned)cell >= MAP_CELL_TOTAL) ? -1 : TsMouthAt[cell] - 1;
 }
 
 ActionType TF_Ts_Tube_Action(FootClass const* foot, CELL cell, ActionType action)
@@ -574,7 +708,10 @@ static void Move_Travellers(void)
         TsTravellerType& t = TsTravellers[i];
         TsTubeType const& tube = TsTubes[t.Tube];
         TechnoClass* techno = As_Techno(t.Unit);
-        FootClass* foot = (techno != NULL && techno->Is_Foot()) ? (FootClass*)techno : NULL;
+        FootClass* foot = (techno != NULL && techno->Is_Foot() && &techno->Class_Of() == (ObjectTypeClass const*)t.Type
+                           && (t.Arrival == 0 || techno->IsInLimbo))
+                              ? (FootClass*)techno
+                              : NULL;
         if (foot == NULL) {
             TsTravellers.erase(TsTravellers.begin() + i);
             continue;
@@ -599,8 +736,9 @@ static void Move_Travellers(void)
             if (exit != 0 && foot->Unlimbo(Cell_Coord(exit), DIR_N)) {
                 foot->Assign_Mission(t.Mission);
                 foot->Assign_Destination(t.NavCell != 0 ? ::As_Target(t.NavCell) : TARGET_NONE);
-                if (t.Team != NULL && t.Team->IsActive && !foot->Team) {
-                    t.Team->Add(foot);
+                TeamClass* team = As_Team(t.Team, true);
+                if (team != NULL && !foot->Team) {
+                    team->Add(foot);
                 }
                 TsTravellers.erase(TsTravellers.begin() + i);
                 continue;
@@ -615,6 +753,10 @@ void TF_Ts_Maps_AI(void)
     if (TsTubes.empty() && TsSpans.empty() && TsCliffs.empty() && TsIce.empty()) {
         return;
     }
+    for (TsBlastType const& blast : TsBlasts) {
+        Blast(blast);
+    }
+    TsBlasts.clear();
     for (CELL cell : TsIceHits) {
         Crack_Ice(cell);
     }

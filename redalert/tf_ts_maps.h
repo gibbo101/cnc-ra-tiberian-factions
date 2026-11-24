@@ -4,6 +4,8 @@
 #include "defines.h"
 
 class CCINIClass;
+class Pipe;
+class Straw;
 class FootClass;
 class TechnoClass;
 
@@ -21,15 +23,22 @@ void TF_Ts_Maps_Read(CCINIClass& ini);
 // Forgets the last map's TS sections and everything moving through them.
 void TF_Ts_Maps_Clear(void);
 
-// Reads the TS sections again from the playing scenario's file, after a saved game loads.
+// Reads the TS sections again from the playing scenario's file after a saved game loads, then restores the units
+// that were inside tunnels and the cracked ice TF_Ts_Maps_Load read.
 void TF_Ts_Maps_Reload(void);
+
+// Writes the units inside tunnels and the cracked ice still to refreeze into a saved game.
+void TF_Ts_Maps_Save(Pipe& file);
+
+// Reads what TF_Ts_Maps_Save wrote; TF_Ts_Maps_Reload puts it back once the map's sections are read.
+void TF_Ts_Maps_Load(Straw& file);
 
 // Once a tick: units into and out of tunnels, ice cracked and refrozen, bridges repaired, zones rebuilt after land
 // changed.
 void TF_Ts_Maps_AI(void);
 
-// An AP or HE hit at cell: TS ice cracks, or breaks when already cracked; a destroyable cliff collapses to a slope; a
-// bridge may fall whole, by RA's bridge rule (Rule.BridgeStrength).
+// An AP or HE hit at cell, applied next tick: TS ice cracks, or breaks when already cracked; a destroyable cliff
+// collapses to a slope; a bridge may fall whole, by RA's bridge rule (Rule.BridgeStrength).
 void TF_Ts_Explosion(CELL cell, int damage, WarheadType warhead);
 
 // The art name and frame the launcher draws for a fallen bridge's or collapsed cliff's cell; false for any other.
