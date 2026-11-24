@@ -227,12 +227,14 @@ RESOURCES = [
 ]
 
 
-# The overlays TF adds (redalert/defines.h): TS's walls, and TS's green and blue Tiberium.
+# The overlays TF adds (redalert/defines.h): TS's walls, and TS's green and blue Tiberium, whose art spills over
+# its cell (canvas, HD pixels) in several layouts (TF_Ts_Tiberium_Frame, redalert/tf_ts_maps.cpp).
 OVERLAYS = [
     {"id": 26, "name": "tswall", "display_name": "GDI Wall (TS)", "flags": ["Wall"]},
     {"id": 27, "name": "tsnwall", "display_name": "Nod Wall (TS)", "flags": ["Wall"]},
-    {"id": 28, "name": "tibts", "display_name": "TS Tiberium", "flags": ["Tiberium"]},
-    {"id": 29, "name": "tibtsblue", "display_name": "TS Blue Tiberium", "flags": ["Tiberium"]},
+    {"id": 28, "name": "tibts", "display_name": "TS Tiberium", "flags": ["Tiberium"], "canvas": 320, "layouts": 8},
+    {"id": 29, "name": "tibtsblue", "display_name": "TS Blue Tiberium", "flags": ["Tiberium"], "canvas": 320,
+     "layouts": 8},
 ]
 
 

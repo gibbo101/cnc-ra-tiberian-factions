@@ -4117,7 +4117,9 @@
       "display_name": "TS Tiberium",
       "flags": [
         "Tiberium"
-      ]
+      ],
+      "canvas": 320,
+      "layouts": 8
     },
     {
       "id": 29,
@@ -4125,7 +4127,9 @@
       "display_name": "TS Blue Tiberium",
       "flags": [
         "Tiberium"
-      ]
+      ],
+      "canvas": 320,
+      "layouts": 8
     }
   ],
   "resources": [
