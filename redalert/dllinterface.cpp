@@ -10004,11 +10004,7 @@ bool DLLExportClass::Get_Shroud_State(uint64 player_id, unsigned char* buffer_in
                 return false;
             }
 
-            int xpixel;
-            int ypixel;
-
-            Map.Coord_To_Pixel(coord, xpixel, ypixel);
-
+            // TF: no pixel position is computed: the shroud entry carries none, and on a 256x256 map the call costs.
             CellClass* cellptr = &Map[Coord_Cell(coord)];
 
             CNCShroudEntryStruct& shroud_entry = shroud->Entries[entry_index];
