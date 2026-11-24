@@ -60,7 +60,6 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
-#include "tf_megamap.h"
 #include "tf_grid.h"
 #include "tf_hpath.h"
 #include "lcwpipe.h"
@@ -1314,7 +1313,6 @@ bool MapClass::Read_Binary(Straw& straw)
  *=============================================================================================*/
 void MapClass::Logic(void)
 {
-    TF_Megamap_Timer tf_timer(10); // TF: dev builds time each part of a tick (tf_megamap.log)
     if (Debug_Force_Crash) {
         *((int*)0) = 1;
     }
@@ -1832,7 +1830,6 @@ static int TF_Next_Zone(int zone)
  *=============================================================================================*/
 bool MapClass::Zone_Reset(int method)
 {
-    TF_Megamap_Timer tf_timer(12); // TF: dev builds time each part of a tick (tf_megamap.log)
     /*
     **	Zero out all zones to a null state.
     */

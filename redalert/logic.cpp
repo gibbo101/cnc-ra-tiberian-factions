@@ -36,7 +36,6 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
-#include "tf_megamap.h"
 #include "factory.h"
 #include "logic.h"
 #include "vortex.h"
@@ -330,7 +329,6 @@ void LogicClass::AI(void)
     **	Team AI is processed.
     */
     for (index = 0; index < Teams.Count(); index++) {
-        TF_Megamap_Timer tf_timer(13); // TF: dev builds time each part of a tick (tf_megamap.log)
         Teams.Ptr(index)->AI();
     }
 
@@ -352,10 +350,7 @@ void LogicClass::AI(void)
         int count = Count();
 
         BStart(BENCH_AI);
-        {
-            TF_Megamap_Timer tf_timer(9, obj->Class_Of().IniName); // TF: dev builds time each part of a tick
-            obj->AI();
-        }
+        obj->AI();
         BEnd(BENCH_AI);
 
         if (TimeQuake && obj != NULL && obj->IsActive && !obj->IsInLimbo && obj->Strength) {

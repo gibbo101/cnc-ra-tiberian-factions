@@ -1,7 +1,6 @@
 #include "function.h"
 #include "tf_grid.h"
 #include "tf_hpath.h"
-#include "tf_megamap.h"
 #include <algorithm>
 #include <functional>
 #include <utility>
@@ -178,7 +177,6 @@ void Refresh(Graph& graph, MZoneType mzone)
     if (!graph.stale) {
         return;
     }
-    TF_Megamap_Timer tf_timer(18);
     int side = (TF_Grid_Scan_Side() + SECTOR - 1) / SECTOR;
     bool all = side != graph.side;
     static bool changed[SECTOR_COUNT];
@@ -277,11 +275,9 @@ CELL TF_HPath_Waypoint(CELL source, CELL dest, MZoneType mzone)
         return TF_HPATH_DIRECT;
     }
     if (Map[source].Zones[mzone] != Map[dest].Zones[mzone]) {
-        TF_Megamap_Timer tf_timer(17);
         return TF_HPATH_UNREACHABLE;
     }
 
-    TF_Megamap_Timer tf_timer(16);
     Graph& graph = Graphs[mzone];
     Refresh(graph, mzone);
 

@@ -53,7 +53,6 @@
 #include <vector>
 #include "function.h"
 #include "tf_settings.h"
-#include "tf_megamap.h"
 #include "tf_hpath.h"
 #include "tf_ts_maps.h"
 //#include	<string.h>
@@ -554,7 +553,6 @@ CELL FootClass::Find_Spread_Cell(const CELL target, const int maxRadius, Dynamic
 // takes the moves, cut to maxLen. Costs build on Passable_Cell's; infantry avoid TD Tiberium (docs/cfe-port-plan.md).
 int FootClass::Find_Path_AStar(PathType* const resultPath, const CELL source, CELL dest, const int maxLen, const MoveType threshhold, const int threat)
 {
-    TF_Megamap_Timer tf_timer(14); // TF: dev builds time each search (tf_megamap.log)
     struct AStarCell {
         AStarCell* prev = nullptr;
         CELL position = 0;
@@ -700,7 +698,6 @@ int FootClass::Find_Path_AStar(PathType* const resultPath, const CELL source, CE
 
 PathType* FootClass::Find_Path(CELL dest, FacingType* final_moves, int maxlen, MoveType threshhold)
 {
-    TF_Megamap_Timer tf_timer(15); // TF: dev builds time each path search (tf_megamap.log)
     CELL source = Coord_Cell(Coord); // Source expressed as cell
     static PathType path;            // Main path control.
     CELL next;                       // Next cell to enter
