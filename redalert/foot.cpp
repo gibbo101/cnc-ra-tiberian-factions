@@ -1425,6 +1425,9 @@ void FootClass::Active_Click_With(ActionType action, CELL cell)
     assert(IsActive);
 
     action = What_Action(cell);
+    if (action == ACTION_ENTER && TF_Ts_Tube_Order(this, cell)) { // TF: clicking a TS tunnel mouth sends units through
+        return;
+    }
     switch (action) {
     case ACTION_HARVEST:
         Player_Assign_Mission(MISSION_HARVEST, TARGET_NONE, ::As_Target(cell));
@@ -1536,7 +1539,7 @@ void FootClass::Per_Cell_Process(PCPType why)
     assert(IsActive);
 
     if (why == PCP_END) {
-        TF_Ts_Tube_Arrived(this); // TF: a unit at a tunnel mouth on its way goes in next tick
+        TF_Ts_Cell_Entered(this); // TF: a TS map's tunnel mouths, ice and repair huts react to a unit arriving
 
         IsScattering = false;
 

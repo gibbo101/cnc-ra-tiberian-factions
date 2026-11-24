@@ -343,7 +343,7 @@ void LogicClass::AI(void)
     }
 
     ChronalVortex.AI();
-    TF_Ts_Tubes_AI(); // TF: units go into and come out of TS map tunnels
+    TF_Ts_Maps_AI(); // TF: a TS map's tunnels, ice and bridges move on
     /*
     **	AI for all sentient objects is processed.
     */

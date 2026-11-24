@@ -83,6 +83,7 @@
 
 #include "function.h"
 #include "tf_grid.h"
+#include "tf_ts_maps.h"
 #include "tsghost_muzzle.h"
 #include <math.h>
 
@@ -3686,6 +3687,7 @@ ActionType InfantryClass::What_Action(CELL cell) const
     assert(IsActive);
 
     ActionType action = FootClass::What_Action(cell);
+    action = TF_Ts_Tube_Action(this, cell, action); // TF: a TS map's tunnel mouth takes the enter cursor
 
     /*
     ** Dogs can only attack infantrymen
@@ -4638,9 +4640,11 @@ void InfantryClass::Movement_AI(void)
             **	that it can't travel to. In such a case, abort the movement process by clearing
             **	the navigation computer.
             */
+            // TF: a dest a TS map's tunnel reaches counts as reachable.
             if ((!IsZoneCheat || Can_Enter_Cell(Coord_Cell(Coord)) != MOVE_NO) && !IsDriving && !IsTethered
                 && Target_Legal(NavCom) && IsLocked
-                && Map[Coord].Zones[Class->MZone] != Map[As_Cell(NavCom)].Zones[Class->MZone]) {
+                && Map[Coord].Zones[Class->MZone] != Map[As_Cell(NavCom)].Zones[Class->MZone]
+                && !TF_Ts_Tube_Reaches(Class->MZone, Coord_Cell(Coord), As_Cell(NavCom))) {
                 // hack: if it's tanya, spy, or engineer, let 'em move there anyway.
                 if (!Class->IsCapture && Mission != MISSION_ENTER) {
                     //				if (*this != INFANTRY_TANYA && *this != INFANTRY_SPY && *this != INFANTRY_RENOVATOR)
@@ -4750,13 +4754,16 @@ void InfantryClass::Movement_AI(void)
                                     **	or else the game will bog down with repeated path failures.
                                     **	Only perform the abort of the target is in a different zone.
                                     */
+                                    // TF: a dest or target a TS map's tunnel reaches counts as reachable.
                                     if ((!IsZoneCheat || Can_Enter_Cell(Coord_Cell(Coord)) != MOVE_NO) && IsLocked
                                         && Target_Legal(NavCom)
-                                        && Map[As_Cell(NavCom)].Zones[Class->MZone] != Map[Coord].Zones[Class->MZone]) {
+                                        && Map[As_Cell(NavCom)].Zones[Class->MZone] != Map[Coord].Zones[Class->MZone]
+                                        && !TF_Ts_Tube_Reaches(Class->MZone, Coord_Cell(Coord), As_Cell(NavCom))) {
                                         Assign_Destination(TARGET_NONE);
                                     }
                                     if (IsLocked && Target_Legal(TarCom)
-                                        && Map[As_Cell(TarCom)].Zones[Class->MZone] != Map[Coord].Zones[Class->MZone]) {
+                                        && Map[As_Cell(TarCom)].Zones[Class->MZone] != Map[Coord].Zones[Class->MZone]
+                                        && !TF_Ts_Tube_Reaches(Class->MZone, Coord_Cell(Coord), As_Cell(TarCom))) {
                                         Assign_Target(TARGET_NONE);
                                     }
 

@@ -53,6 +53,7 @@
 #include "lcwstraw.h"
 #include "vortex.h"
 #include "carry.h"
+#include "tf_ts_maps.h"
 
 #ifdef REMASTER_BUILD
 extern bool DLLSave(Pipe& file);
@@ -1039,6 +1040,8 @@ bool Load_Game(const char* file_name)
     if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
         Rule.IsSmartDefense = true;
     }
+
+    TF_Ts_Maps_Reload(); // TF: a TS map's tunnels, bridges, cliffs and ice come back from its scenario file
 
     return (true);
 }

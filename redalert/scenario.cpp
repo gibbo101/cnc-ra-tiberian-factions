@@ -913,6 +913,7 @@ void Post_Load_Game(int load_multi)
  *=============================================================================================*/
 void Clear_Scenario(void)
 {
+    TF_Ts_Maps_Clear(); // TF: nothing of the last TS map carries into the next scenario
     // TCTCTC -- possibly just use in-place new of scenario object?
     ChronalVortex.Stop();
 
@@ -2529,7 +2530,7 @@ bool Read_Scenario_INI(char* fname, bool)
     **	as well as theater information.
     */
     Map.Read_INI(ini);
-    TF_Ts_Maps_Read(ini); // TF: a TS map's tunnels
+    TF_Ts_Maps_Read(ini); // TF: a TS map's tunnels, bridges, huts, cliffs and ice
     Call_Back();
 
     /*

@@ -261,7 +261,7 @@ void Explosion_Damage(COORDINATE coord, int strength, TechnoClass* source, Warhe
         }
     }
 
-    TF_Ts_Bridge_Hit(cell, strength, warhead); // TF: a TS map's bridges fall by the same rule as RA's
+    TF_Ts_Explosion(cell, strength, warhead); // TF: a TS map's ice, destroyable cliffs and bridges take the hit
 
     /*
     **	If there is a bridge at this location, then it may be destroyed by the

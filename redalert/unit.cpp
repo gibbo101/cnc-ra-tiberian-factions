@@ -100,6 +100,7 @@
 #include "function.h"
 #include "tf_settings.h"
 #include "tf_grid.h"
+#include "tf_ts_maps.h"
 
 // TF: attack-move (CFE port) -- launcher-side Shift state, per local player.
 extern bool DLL_Export_Get_Input_Key_State(KeyNumType key);
@@ -5457,6 +5458,7 @@ ActionType UnitClass::What_Action(CELL cell) const
     if (action == ACTION_MOVE && Map[cell].Land_Type() == LAND_TIBERIUM && Class->IsToHarvest) {
         return (ACTION_HARVEST);
     }
+    action = TF_Ts_Tube_Action(this, cell, action); // TF: a TS map's tunnel mouth takes the enter cursor
     // TF: a subterranean vehicle may be ordered onto any cell and surfaces at the nearest it can stand on.
     // This runs every frame for the hovered cell, so it must not search; Tunnel_AI finds that cell on arrival.
     if (action == ACTION_NOMOVE && Is_Subterranean() && House->IsPlayerControl && Map.In_Radar(cell)) {
