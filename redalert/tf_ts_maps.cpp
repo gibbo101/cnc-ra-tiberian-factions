@@ -110,6 +110,17 @@ static std::vector<TsWallPieceType> TsWallPieces;
 static std::vector<int> TsWallAt;      // per cell: its index in TsWalls plus one, 0 for none
 static std::vector<int> TsWallPieceAt; // per cell: its index in TsWallPieces plus one, 0 for none
 static char TsWallArt[16];
+
+// A converted RA2 map's civilian building: its plot, first art frame and draw rectangle from the plot's top-left in
+// classic pixels.
+struct Ra2CivilianType
+{
+    CELL Plot;
+    int Frame;
+    int X, Y, Width, Height;
+};
+static std::vector<Ra2CivilianType> Ra2Civilians;
+static char Ra2CivilianArt[16];
 static char TsSpanArt[16];
 static char TsCliffArt[16];
 static char TsIceArt[16];
@@ -212,6 +223,8 @@ void TF_Ts_Maps_Clear(void)
     TsWallPieces.clear();
     TsWallAt.clear();
     TsWallPieceAt.clear();
+    Ra2Civilians.clear();
+    Ra2CivilianArt[0] = '\0';
     TsZonesDirty = false;
     TsSpanArt[0] = TsCliffArt[0] = TsIceArt[0] = TsWallArt[0] = '\0';
 }
@@ -307,6 +320,14 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
                 piece.Groups[piece.Count++] = row[i];
             }
             TsWallPieces.push_back(piece);
+        }
+    }
+
+    ini.Get_String("TFCivilianArt", "Name", "", Ra2CivilianArt, sizeof(Ra2CivilianArt));
+    for (std::vector<int> const& row : Read_Rows(ini, "TFCivilians")) {
+        if (row.size() == 6 && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL) {
+            Ra2CivilianType civilian = {TF_File_Cell(row[0]), row[1], row[2], row[3], row[4], row[5]};
+            Ra2Civilians.push_back(civilian);
         }
     }
 
@@ -600,6 +621,23 @@ bool TF_Ts_Wall_Hidden(CELL cell)
     char const* art = NULL;
     int frame = 0;
     return Map[cell].Overlay == OVERLAY_RA2WALL && !TF_Ts_Wall_Art(cell, art, frame);
+}
+
+bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int& x, int& y, int& width, int& height, int& frame,
+                          char const*& art)
+{
+    for (Ra2CivilianType const& civilian : Ra2Civilians) {
+        if (civilian.Plot == plot) {
+            x += (2 * civilian.X + civilian.Width - CELL_PIXEL_W) / 2;
+            y += (2 * civilian.Y + civilian.Height - CELL_PIXEL_H) / 2;
+            width = civilian.Width;
+            height = civilian.Height;
+            frame = civilian.Frame + (damaged ? 1 : 0);
+            art = Ra2CivilianArt;
+            return true;
+        }
+    }
+    return false;
 }
 
 bool TF_Ts_Ice_Art(CELL cell, char const*& art, int& frame)

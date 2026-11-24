@@ -58,6 +58,12 @@ bool TF_Ts_Wall_Art(CELL cell, char const*& art, int& frame);
 // True for a standing RA2 wall cell the map's picture still draws whole, which the launcher draws nothing for.
 bool TF_Ts_Wall_Hidden(CELL cell);
 
+// A converted RA2 map's civilian building at its plot cell draws its map's art: the art name, its frame (the damaged
+// frame after the whole one) and its rectangle, centred from the plot cell's centre, where a building draws from.
+// False for any other building.
+bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int& x, int& y, int& width, int& height, int& frame,
+                          char const*& art);
+
 // The art name and frame the launcher draws for cracked or broken TS ice at cell; false when cell has neither.
 bool TF_Ts_Ice_Art(CELL cell, char const*& art, int& frame);
 
