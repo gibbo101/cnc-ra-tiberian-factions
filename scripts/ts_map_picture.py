@@ -30,6 +30,9 @@ BLOCKING_SHARE = 0.4       # a cell is rock when its centre, or this share of it
 # A light source's reach is this share of its LightVisibility; its colour channel gains up to LIGHT_GAIN and the
 # others dip by LIGHT_DIP at its centre, fading linearly to its reach (measured against TS's own screen).
 LIGHT_REACH, LIGHT_GAIN, LIGHT_DIP = 0.47, 0.68, 0.13
+# The tint spread of the lamp those were measured on (TS's INGRNLMP); a game with light_scale scales a lamp's glow by
+# its own spread against it, as the engine adds tints linearly.
+LIGHT_TINT_REF = 1.49
 
 # TS's ice sets: in each, the first 16 tiles are whole ice and the 17th cracked (OpenTS isotype.hh).
 ICE_SETS = ("Ice 01", "Ice 02", "Ice 03")
@@ -51,6 +54,9 @@ TEMPLATE_NONE = 0xFFFF
 OVERLAY_NONE = 0xFF
 # Overlay numbers maps store (redalert/defines.h): each game's Tiberium, ore and gems.
 TIBERIUM_OVERLAY = {"green": 28, "blue": 29, "ore": 36, "gems": 37}
+OVERLAY_RA2WALL = 38
+# A cell shows a painted wall when the wall covers this share of it; it takes art for at most WALL_GROUPS walls.
+WALL_COVER, WALL_GROUPS = 0.02, 2
 TIB_HUE = {"green": 85, "blue": 164}   # TS [Colors] NeonGreen, NeonBlue
 
 # Overlays drawn into the picture, and what their cells become. RA2's walls are painted and block.
@@ -111,7 +117,7 @@ class Art:
     def palette_for(self, type_name):
         """The palette the game draws an object in: Tiberium trees and crystals in their Tiberium's ramp, veins in the
         unit palette, walls in the unit palette remapped (to the neutral grey), everything else in the terrain palette."""
-        if (self.rules.get(type_name) or {}).get("Wall", "").lower() in ("yes", "true"):
+        if self.is_wall(type_name):
             return self.grey_remap()
         if type_name.startswith("TIBTRE"):
             return self.tiberium_palette("green")
@@ -120,6 +126,9 @@ class Art:
         if type_name.startswith("VEIN"):
             return self.unit
         return self.iso
+
+    def is_wall(self, type_name):
+        return (self.rules.get(type_name) or {}).get("Wall", "").lower() in ("yes", "true")
 
     def image(self, type_name):
         """The art section name of a TS object type."""
@@ -248,7 +257,12 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         tint = [_ini_float(rule.get(k), 1.0) for k in ("LightRedTint", "LightGreenTint", "LightBlueTint")]
         bright = _ini_float(rule.get("LightIntensity"), 0.0)
         spread = max(tint) - min(tint)
-        weight = [(t - min(tint)) / spread if spread > 0.1 else 0.0 for t in tint]
+        if game.light_scale:
+            weight = [(t - min(tint)) / LIGHT_TINT_REF for t in tint]
+            strength = max(weight)
+        else:
+            weight = [(t - min(tint)) / spread if spread > 0.1 else 0.0 for t in tint]
+            strength = 1.0
         fw, fh = art.foundation(name)
         lx, ly = x * 256 + fw * 128, y * 256 + fh * 128
         r = int(reach) // 256 + 1
@@ -257,7 +271,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                 f = 1 - math.hypot(cx * 256 + 128 - lx, cy * 256 + 128 - ly) / reach
                 if f > 0 and (cx, cy) in cells:
                     old = glow.get((cx, cy), (0.0, 0.0, 0.0))
-                    glow[cx, cy] = tuple(o + f * (bright + LIGHT_GAIN * w - LIGHT_DIP * (1 - w))
+                    glow[cx, cy] = tuple(o + f * (bright + LIGHT_GAIN * w - LIGHT_DIP * (strength - w))
                                          for o, w in zip(old, weight))
 
     def lit(pal, x, y, tinted=True):
@@ -384,6 +398,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
     # Overlays: Tiberium and walls become RA overlays; the rest is painted, flat ones first.
     open_cells, blocked_cells, decks = set(), set(), {}
     tiberium, walls, flat, standing = {}, {}, [], []
+    painted_walls = {}  # (x, y) -> index, for the walls the DLL breaks
     for (x, y), (kind, data) in tsmap.overlays().items():
         name = overlay_names[kind] if kind < len(overlay_names) else ""
         colour = game.tiberium(name)
@@ -392,6 +407,10 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         elif name in game.walls:
             walls[x, y] = game.walls[name]
         else:
+            if game.destroyable_walls and art.is_wall(name):
+                painted_walls[x, y] = len(painted_walls)
+                standing.append((x, y, name, data))
+                continue
             if OPEN_OVERLAYS.match(name):
                 open_cells.add((x, y))
                 if HIGH_BRIDGES.match(name) or LOW_BRIDGES.match(name):
@@ -411,8 +430,11 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                 _blit(pic, *draw)
 
     # Standing objects: bridges, rocks, trees and neutral buildings, back to front, shadows first, lit as their cell.
-    # A building's pixels are marked: units walking behind it would draw over the painting.
+    # A building's pixels are marked: units walking behind it would draw over the painting. Breakable walls label
+    # their pixels, and the picture is drawn again without them for the art of a wall that falls.
     building = np.zeros(pic.shape[:2], bool)
+    wall_label = np.full(pic.shape[:2], -1, np.int32) if painted_walls else None
+    before_standing = pic.copy() if painted_walls else None
     objects = [(x + y, x, "overlay", name, data) for x, y, name, data in standing]
     for (x, y), name in tsmap.terrain().items():
         objects.append((x + y, x, "terrain", name, (x, y)))
@@ -427,32 +449,44 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         for a in range(fw):
             for b in range(fh):
                 blocked_cells.add((x + a, y + b))
-    for _depth, _x, what, name, data in sorted(objects, key=lambda o: (o[0], o[1])):
-        shp = art.shp(name)
-        if not shp or not shp[2]:
-            continue
-        canvas, frames = shp[:2], shp[2]
-        if what == "overlay":
-            x, y = _x, _depth - _x
+    def draw_standing(target, with_walls):
+        """Draws the standing objects on target; bridges go to the bridges list on the first pass."""
+        for _depth, _x, what, name, data in sorted(objects, key=lambda o: (o[0], o[1])):
+            shp = art.shp(name)
+            if not shp or not shp[2]:
+                continue
+            canvas, frames = shp[:2], shp[2]
+            if what == "overlay":
+                x, y = _x, _depth - _x
+                wall = painted_walls.get((x, y)) if painted_walls and name else None
+                if wall is not None and not with_walls:
+                    continue
+                cx, cy = centre(x, y)
+                draw = (frames[min(data, len(frames) - 1)], canvas, lit(art.palette_for(name), x, y, False), cx, cy)
+                if HIGH_BRIDGES.match(name):
+                    if with_walls:
+                        bridges.append(((x, y), draw[:4] + (cy - half_h - 1,)))
+                elif wall is not None:
+                    _blit(target, *draw, owner=wall_label, owner_id=wall)
+                else:
+                    _blit(target, *draw)
+                continue
+            x, y = data
             cx, cy = centre(x, y)
-            draw = (frames[min(data, len(frames) - 1)], canvas, lit(art.palette_for(name), x, y, False), cx, cy)
-            if HIGH_BRIDGES.match(name):
-                bridges.append(((x, y), draw[:4] + (cy - half_h - 1,)))
-            else:
-                _blit(pic, *draw)
-            continue
-        x, y = data
-        if what == "terrain":
-            cx, cy = centre(x, y)
-        else:
-            cx, cy = centre(x, y)
-            cy -= half_h
-        half = len(frames) // 2
-        if half and len(frames) % 2 == 0:
-            _blit(pic, frames[half], canvas, art.iso, cx, cy, shadow=True)
-        pal = art.palette_for(name) if what == "terrain" else art.structure_palette(name)
-        _blit(pic, frames[0], canvas, lit(pal, x, y, False), cx, cy, owner=building if what == "structure" else None,
-              owner_id=True)
+            if what != "terrain":
+                cy -= half_h
+            half = len(frames) // 2
+            if half and len(frames) % 2 == 0:
+                _blit(target, frames[half], canvas, art.iso, cx, cy, shadow=True)
+            pal = art.palette_for(name) if what == "terrain" else art.structure_palette(name)
+            _blit(target, frames[0], canvas, lit(pal, x, y, False), cx, cy,
+                  owner=building if what == "structure" and with_walls else None, owner_id=True)
+
+    draw_standing(pic, True)
+    no_walls = None
+    if painted_walls:
+        no_walls = before_standing
+        draw_standing(no_walls, False)
 
     # Each bridge (decks joined cell to cell) is drawn in turn and labels the pixels it covers.
     bridge_of = {}
@@ -475,11 +509,14 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         before = pic.copy()
         _blit(pic, *draw)
         bridge_pixels[(pic != before).any(axis=2)] = bridge_of.get(cell, -1)
+        if no_walls is not None:
+            _blit(no_walls, *draw)
     huts = [(x, y) for _owner, name, x, y in tsmap.objects("Structures") if name == "CABHUT"]
 
     cliffs = (cliff_pic, changed, collapsed, cliff_piece) if collapsed else None
+    breakable = (painted_walls, wall_label, no_walls) if painted_walls else None
     return _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, building,
-                 order, (ox, oy), open_cells, blocked_cells, decks, huts, tiberium, walls, grid)
+                 order, (ox, oy), open_cells, blocked_cells, decks, huts, tiberium, walls, grid, breakable)
 
 
 def local_rect(tsmap, origin):
@@ -501,7 +538,7 @@ def ra_size(tsmap):
 
 
 def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, building, order,
-          origin, open_cells, blocked_cells, decks, huts, tiberium, walls, grid):
+          origin, open_cells, blocked_cells, decks, huts, tiberium, walls, grid, breakable=None):
     game = tsmap.game
     half_w, half_h, level_px, ra_px = game.half_w, game.half_h, game.level_px, game.ra_cell_px
     left, top, right, bottom = local_rect(tsmap, origin)
@@ -644,6 +681,25 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
             land[v][u] = "clear"
         tubes.setdefault((cell_number(*ends[1]), cell_number(*ends[2])), (len(steps), cell_number(*ends[3])))
 
+    # Breakable walls: each RA cell an RA2 wall stands on is one of the DLL's wall cells, whose group is that cell;
+    # where two touch only at a corner, the cell beside them joins the first's group, so nothing passes between.
+    wall_cells = {}
+    if breakable:
+        painted, wall_label, no_walls = breakable
+        wall_group = np.full(len(painted), -1, np.int32)
+        for (x, y), k in sorted(painted.items(), key=lambda kv: kv[1]):
+            u, v = ra_cell(x, y)
+            if 0 <= u < w and 0 <= v < h and land[v][u] != "water":
+                wall_group[k] = wall_cells.setdefault((u, v), len(wall_cells))
+        for (u, v), g in sorted(wall_cells.items(), key=lambda kv: kv[1]):
+            for du, dv in ((1, 1), (1, -1)):
+                if (u + du, v + dv) in wall_cells and (u + du, v) not in wall_cells and (u, v + dv) not in wall_cells:
+                    fill = (u + du, v) if land[v][u + du] != "water" else (u, v + dv)
+                    if 0 <= fill[0] < w and 0 <= fill[1] < h:
+                        wall_cells[fill] = g
+        for u, v in wall_cells:
+            land[v][u] = "clear"
+
     # Routes TS has between start points survive: where the picture hides one (ground behind a cliff, as TS's
     # camera sees it), the cells along TS's own shortest route open.
     def ts_route(a, b):
@@ -702,6 +758,9 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
             ttype[cell_number(u, v)] = {"clear": TEMPLATE_CLEAR, "water": TEMPLATE_WATER, "rock": TEMPLATE_ROCK}[land[v][u]]
     overlay = bytearray([OVERLAY_NONE]) * (grid * grid)
     counts = {**{k: 0 for k in game.tiberium_kinds}, "walls": 0}
+    for (u, v) in wall_cells:
+        overlay[cell_number(u, v)] = OVERLAY_RA2WALL
+        counts["walls"] += 1
     for (x, y), wall in walls.items():
         u, v = ra_cell(x, y)
         if 0 <= u < w and 0 <= v < h and land[v][u] == "clear":
@@ -785,6 +844,32 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                 out.cliffs.append((cell_number(u, v), "open" if opens else "art", near[0]))
                 out.cliff_art.append(after.crop((round(u * ra_px), round(v * ra_px), round((u + 1) * ra_px),
                                                  round((v + 1) * ra_px))))
+    # Each cell a breakable wall's painting covers (WALL_COVER of it) takes a frame for every set of its walls that
+    # can have fallen: the picture with those walls' pixels from the picture drawn without walls.
+    out.walls = [(cell_number(u, v), g) for (u, v), g in sorted(wall_cells.items(), key=lambda kv: kv[1])]
+    out.wall_pieces, out.wall_art = [], []
+    if wall_cells:
+        labels = wall_label[box[1]:box[3], box[0]:box[2]]
+        groups = np.where(labels >= 0, wall_group[np.maximum(labels, 0)], -1)
+        full = np.asarray(out.crop)
+        bare_walls = no_walls[box[1]:box[3], box[0]:box[2]]
+        for v in range(h):
+            for u in range(w):
+                rows = slice(round(v * ra_px), round((v + 1) * ra_px))
+                cols = slice(round(u * ra_px), round((u + 1) * ra_px))
+                block = groups[rows, cols]
+                ids, covered = np.unique(block[block >= 0], return_counts=True)
+                keep = [int(i) for i, n in sorted(zip(ids, covered), key=lambda ic: -ic[1])
+                        if n >= WALL_COVER * block.size][:WALL_GROUPS]
+                if not keep:
+                    continue
+                out.wall_pieces.append((cell_number(u, v), len(out.wall_art), keep))
+                for mask in range(1, 1 << len(keep)):
+                    fallen = [g for i, g in enumerate(keep) if mask >> i & 1]
+                    frame = full[rows, cols].copy()
+                    gone = np.isin(block, fallen)
+                    frame[gone] = bare_walls[rows, cols][gone]
+                    out.wall_art.append(Image.fromarray(frame))
     out.huts = [cell_number(*nearest_clear(*ra_cell(x, y))) for x, y in huts
                 if 0 <= ra_cell(x, y)[0] < w and 0 <= ra_cell(x, y)[1] < h]
     out.counts = counts
