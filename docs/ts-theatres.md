@@ -54,7 +54,8 @@ The picture paints the height; units don't climb. Each RA cell takes a stock RA 
 under the picture: `CLEAR1`, `W1` (water) or `B1` (rock). The converter reads the TS cell visible at the centre and at
 9 by 9 points of each RA cell:
 
-- **Water** where half the points show water.
+- **Water** where half the points show water. A shore tile's point counts as water where the picture there is the
+  map's own water colour, so a pond or coast is water as far as it is drawn.
 - **Rock** where the centre, or 40% of the points, show a cliff face, rock, a tunnel, a building or nothing. A tree,
   building, rock overlay or vein hole makes its cells rock, and a building's painting counts wherever it shows, so units
   never walk behind it and draw over its roof.
@@ -117,7 +118,9 @@ an empty name and no patches. A map's tiles load during its loading screen.
 The map's sections of TF's DLL (`redalert/tf_ts_maps.cpp`) carry TS's moving parts. They read nothing on any other map,
 and a saved game reads them again from its scenario file, keeping the units inside tunnels and the cracked ice.
 Each changing cell draws one-cell art from the map's own pictures, named by the map (`TFSPAN<n>`, `TFCLIFF<n>`,
-`TFICE<n>` in the add-on's theatre folder, listed in the mod's tileset XMLs), through overlays the DLL lays.
+`TFICE<n>` in the add-on's theatre folder, listed in the mod's tileset XMLs), through overlays the DLL lays. The
+launcher draws shapes 0 to 255 only, so a set of more frames splits into banks of 256, the first under its name and the
+rest under its name plus B, C and on (`TF_Art_Bank`).
 
 - **Tunnels** (`[TFTubes]`: mouth, far mouth, length in TS cells, the cell past the far mouth): each TS tube joins two
   mouths. As in TS, the player's units show the enter cursor over a mouth or its roof, and a click sends them to the

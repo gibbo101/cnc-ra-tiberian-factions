@@ -52,9 +52,9 @@ Draw one map: `scripts/ts_map_picture.py XMP33U4 --game ra2 --preview DIR` (file
 
 `OVERLAY_RA2ORE` and `OVERLAY_RA2GEMS` behave as TS's green and blue Tiberium: they grow, spread and bank as Ore and
 Gems, and draw in one of eight layouts per cell on TS Tiberium's larger canvas. Their art, `RA2ORE` and `RA2GEMS`, is
-RA2's ore (`TIB01`-`12`) and gems (`GEM01`-`12`) in the theatre's game palette, two clumps a cell, built into the mod by
-the add-on builder. The radar shows ore in RA's ore colour and gems in its gem colour. A converted RA2 map plants RA2 ore
-where nothing grows nearby.
+RA2's ore (`TIB01`-`12`) and gems (`GEM01`-`12`) in the theatre's game palette, two clumps a cell, each centred by its
+grown art on its point so a field stays on its cells, built into the mod by the add-on builder. The radar shows ore in
+RA's ore colour and gems in its gem colour. A converted RA2 map plants RA2 ore where nothing grows nearby.
 
 ## Walls
 
@@ -63,7 +63,8 @@ or any explosion beside it. The launcher draws nothing for it while the picture 
 
 Each wall cell belongs to a group, the RA cell its RA2 wall stood on. When one falls, its whole group goes
 (`TF_Ts_Wall_Fallen`, `tf_ts_maps.cpp`), and every cell the group's painting covered draws a frame from the map's own
-picture drawn without walls. A cell shows the painting of at most two groups, and holds a frame for each set of them
+picture drawn without walls. A wall cell keeps the land under it, so a wall on a cliff's edge falls to rock. A cell
+shows the painting of at most two groups, and holds a frame for each set of them
 that can have fallen: frame = base + the mask of its fallen groups - 1 (`[TFWallPieces]`: cell, base, groups). The
 frames are `TFWALL<n>.ZIP` in the add-on at 64 pixels; a cell takes them when 2% of it shows a wall. An empty cell
 takes the overlay `OVERLAY_TSSPANC` to carry its art; a cell with ore or another wall keeps that.
@@ -78,12 +79,16 @@ drawn by their own sprites; the rest of the scenery stays painted.
 
 - **The converter** draws each one's shadow into the picture and cuts its body out, whole and damaged frames on one
   canvas, lit as the map lights it. It sits on the RA cell under its foundation's centre, as `RA2CIV` or, when RA2
-  can capture it, `RA2TECH`, owned by Neutral in `[STRUCTURES]`. Its cells stay blocked by the picture's land.
+  can capture it, `RA2TECH`, owned by Neutral in `[STRUCTURES]`. Its cells stay blocked by the picture's land. It
+  occupies the cells whose centre shows its RA2 foundation, then the rock cells its art covers, at most 31 and none
+  shared with another building, so a click, a shell or an engineer anywhere on it reaches it.
 - **The map** gives each its art and rectangle: `[TFCivilianArt]` (`TFCIV<n>.ZIP`, frames at the picture's own
-  resolution), `[TFCivilians]` (plot, first frame, the rectangle in classic pixels from the plot's top-left) and
-  `[TFCivilianNames]` (`RA2<type>`).
-- **The launcher** draws it from the DLL's export (`TF_Ra2_Civilian_Draw`): a building draws centred from its plot
-  cell's centre, so the rectangle is moved from there. It goes out under its `RA2<type>` name, which
+  resolution), `[TFCivilians]` (plot, first frame, the rectangle in classic pixels from the plot's top-left),
+  `[TFCivilianNames]` (`RA2<type>`), `[TFCivilianCells]` (the cells it occupies, as offsets from the plot) and
+  `[TFCivilianBox]` (its selection box: the foundation's cells, centred on the plot).
+- **The launcher** draws it from the DLL's export (`TF_Ra2_Civilian_Draw`): it centres an `RA2CIV`'s art 36 classic
+  pixels right of and below the position it is handed, measured in game against the converter's picture, so the
+  rectangle is moved from there. It goes out under its `RA2<type>` name, which
   `RABUILDABLES.XML` and `ModText.csv` name as RA2 does (McBurger Kong, Tech Oil Derrick), for the tooltip.
 - **Tech buildings:** one engineer of any faction captures one outright, as in RA2. A captured Oil Derrick pays 1000
   once and 20 every 100 frames; a Civilian Hospital heals its owner's infantry by a sixth of their strength every 50
