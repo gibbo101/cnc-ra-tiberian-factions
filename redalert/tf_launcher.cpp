@@ -3262,6 +3262,102 @@ static char SkirmishCarrierText[] = "MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP";
 
 // TS maps (the TS Theatres add-on) are entries from 1001, played from TFTS<n>.INI, with thumbnails of their own.
 const int TS_MAP_FIRST = 1001;
+const char TS_THEATRES_MARKER[] = "CCDATA\\TSTHEATRES.INI";
+
+/*
+**	True when this session has the TS Theatres add-on loaded, which carries the TS maps' files and pictures.
+*/
+bool Ts_Theatres_Loaded(void)
+{
+    const MsvcString* roots = NULL;
+    int count = TF_Mod_Roots(&roots);
+    for (const MsvcString* root = roots; root < roots + count; root++) {
+        if (Has_Pack_Marker(TF_String_Chars(root), TS_THEATRES_MARKER)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
+**	The message box for a TS map picked or started without the add-on, on the next UI tick and one at a time.
+*/
+void CALLBACK Ts_Maps_Popup_Tick(HWND, UINT, UINT_PTR timer, DWORD)
+{
+    KillTimer(NULL, timer);
+    Show_Message(L"Tiberian Sun's maps need the TS Theatres add-on. Switch it on under Options, Mods, "
+                 L"then restart the game.");
+}
+
+void Ts_Maps_Popup(void)
+{
+    static DWORD shown = 0;
+    DWORD now = GetTickCount();
+    if (shown != 0 && now - shown < PACK_POPUP_HOLD_MS) {
+        return;
+    }
+    shown = now;
+    SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Ts_Maps_Popup_Tick);
+}
+
+/*
+**	Mounts the TS Theatres add-on's map archives (Data\TS_*.MEG) in the launcher's archive manager, once, when a TS map
+**	is first shown or launched: the launcher lists the add-on's folder only once its mods have loaded.
+*/
+const SIZE_T MEGAFILE_MANAGER = 0x1FE8AF0;
+const SIZE_T MEGAFILE_ADD = 0x9F4E60;
+typedef unsigned(__thiscall* MegafileAddFn)(void* manager, const MsvcString* path, int open, int access, int precedence);
+
+const char* Mount_Ts_Theatres(void)
+{
+    static char result[64] = "";
+    if (result[0] != 0) {
+        return result;
+    }
+    static const unsigned char add_stock[10] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x28, 0xA1, 0x68, 0x80, 0xF8};
+    if (memcmp((const void*)MEGAFILE_ADD, add_stock, sizeof(add_stock)) != 0) {
+        return "ts maps: unknown launcher build, left alone";
+    }
+    void* manager = *(void**)MEGAFILE_MANAGER;
+    if (manager == NULL) {
+        return "ts maps: no archive manager";
+    }
+    int found = 0, mounted = 0;
+    const MsvcString* roots = NULL;
+    int count = TF_Mod_Roots(&roots);
+    for (const MsvcString* root = roots; root < roots + count; root++) {
+        const char* folder = TF_String_Chars(root);
+        if (!Has_Pack_Marker(folder, TS_THEATRES_MARKER)) {
+            continue;
+        }
+        char pattern[MAX_PATH];
+        snprintf(pattern, sizeof(pattern), "%s\\Data\\TS_*.MEG", folder);
+        WIN32_FIND_DATAA data;
+        HANDLE find = FindFirstFileA(pattern, &data);
+        if (find == INVALID_HANDLE_VALUE) {
+            continue;
+        }
+        do {
+            char path[MAX_PATH];
+            snprintf(path, sizeof(path), "%s\\Data\\%s", folder, data.cFileName);
+            MsvcString name = {};
+            name.capacity = 15;
+            ((StringAssignFn)STRING_ASSIGN)(&name, path, strlen(path));
+            found++;
+            if (((MegafileAddFn)MEGAFILE_ADD)(manager, &name, 0, 0, 0) != 0xFFFFFFFF) {
+                mounted++;
+            }
+            if (name.capacity >= 16) {
+                ((ClientFreeFn)CLIENT_FREE)(*(char**)name.buf);
+            }
+        } while (FindNextFileA(find, &data));
+        FindClose(find);
+    }
+    if (found > 0) {
+        snprintf(result, sizeof(result), "ts maps: %d of %d archives mounted", mounted, found);
+    }
+    return found > 0 ? result : "ts maps: no archives yet";
+}
 
 /*
 **	Readies a mod official-list entry's launch as Hastings' D6: hands its map over (TFTD<n>.INI, TFTS<n>.INI, or
@@ -3319,6 +3415,11 @@ void __stdcall Set_Texture_Hit(const DWORD* regs)
     snprintf(entry, sizeof(entry), "MOBIUS_RED_ALERT_MULTIPLAYER_%03d_MAP", number);
     CarrierEntryKey = Name_Key(entry);
     if (number >= TS_MAP_FIRST) {
+        if (Ts_Theatres_Loaded()) {
+            Mount_Ts_Theatres();
+        } else {
+            Ts_Maps_Popup();
+        }
         return;
     }
     if (number == 999) {
@@ -3422,6 +3523,13 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
     CarrierSession = false;
 #endif
     int number = Mod_Map_Number(name);
+    if (number >= TS_MAP_FIRST) {
+        if (!Ts_Theatres_Loaded()) {
+            Ts_Maps_Popup();
+            return 0;
+        }
+        Mount_Ts_Theatres();
+    }
     if (number != 0) {
         return Skirmish_Carrier_Send(ipc, name, number, settings, mode, a, b);
     }
@@ -3443,6 +3551,9 @@ void __fastcall Lobby_Ipc_Send(void* ipc, void*, void* message)
         && *(const DWORD*)message == LAUNCH_MESSAGE_VTABLE) {
         MsvcString* name = (MsvcString*)((char*)message + LAUNCH_MESSAGE_NAME);
         int number = Mod_Map_Number(name);
+        if (number >= TS_MAP_FIRST && Ts_Theatres_Loaded()) {
+            Mount_Ts_Theatres();
+        }
         if (number != 0) {
             Begin_Carrier_Launch(number, name);
             ((StringAssignFn)STRING_ASSIGN)(name, SkirmishCarrierText, sizeof(SkirmishCarrierText) - 1);
