@@ -130,6 +130,11 @@ class Art:
     def is_wall(self, type_name):
         return (self.rules.get(type_name) or {}).get("Wall", "").lower() in ("yes", "true")
 
+    def is_live(self, type_name):
+        """True for a neutral building the DLL makes a building of, drawn by its own art."""
+        rule = self.rules.get(type_name) or {}
+        return any(rule.get(k, "").lower() in ("yes", "true") for k in (self.game.live_buildings or ()))
+
     def image(self, type_name):
         """The art section name of a TS object type."""
         return (self.rules.get(type_name) or {}).get("Image", type_name)
@@ -201,6 +206,19 @@ def _decode_shp(d):
                 pix[:] = d[off:off + w * h]
         frames.append((x, y, w, h, bytes(pix)))
     return cw, ch, frames
+
+
+def _rgba(frame, canvas, pal, cx, cy):
+    """(left, top, RGBA array) of an SHP frame whose canvas is centred on (cx, cy)."""
+    cw, ch = canvas
+    x, y, w, h, pix = frame
+    img = np.zeros((max(h, 1), max(w, 1), 4), np.uint8)
+    if w and h:
+        idx = np.frombuffer(pix, np.uint8).reshape(h, w)
+        m = idx > 0
+        img[m, :3] = pal[idx[m]]
+        img[m, 3] = 255
+    return int(cx - cw // 2 + x), int(cy - ch // 2 + y), img
 
 
 def _blit(pic, frame, canvas, pal, cx, cy, shadow=False, owner=None, owner_id=-1):
@@ -433,6 +451,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
     # A building's pixels are marked: units walking behind it would draw over the painting. Breakable walls label
     # their pixels, and the picture is drawn again without them for the art of a wall that falls.
     building = np.zeros(pic.shape[:2], bool)
+    live = []  # (x, y, foundation w, h, [(left, top, RGBA)] whole then damaged) of buildings drawn by their own art
     wall_label = np.full(pic.shape[:2], -1, np.int32) if painted_walls else None
     before_standing = pic.copy() if painted_walls else None
     objects = [(x + y, x, "overlay", name, data) for x, y, name, data in standing]
@@ -479,6 +498,14 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
             if half and len(frames) % 2 == 0:
                 _blit(target, frames[half], canvas, art.iso, cx, cy, shadow=True)
             pal = art.palette_for(name) if what == "terrain" else art.structure_palette(name)
+            if what == "structure" and art.is_live(name):
+                if with_walls:
+                    body = [_rgba(f, canvas, lit(pal, x, y, False), cx, cy) for f in frames[:max(1, half)][:2]]
+                    for bx, by, img in body[:1]:
+                        building[by:by + img.shape[0], bx:bx + img.shape[1]] |= img[..., 3] > 0
+                    fw, fh = art.foundation(name)
+                    live.append((x, y, fw, fh, body))
+                continue
             _blit(target, frames[0], canvas, lit(pal, x, y, False), cx, cy,
                   owner=building if what == "structure" and with_walls else None, owner_id=True)
 
@@ -516,7 +543,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
     cliffs = (cliff_pic, changed, collapsed, cliff_piece) if collapsed else None
     breakable = (painted_walls, wall_label, no_walls) if painted_walls else None
     return _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, building,
-                 order, (ox, oy), open_cells, blocked_cells, decks, huts, tiberium, walls, grid, breakable)
+                 order, (ox, oy), open_cells, blocked_cells, decks, huts, tiberium, walls, grid, breakable, live)
 
 
 def local_rect(tsmap, origin):
@@ -538,7 +565,7 @@ def ra_size(tsmap):
 
 
 def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, building, order,
-          origin, open_cells, blocked_cells, decks, huts, tiberium, walls, grid, breakable=None):
+          origin, open_cells, blocked_cells, decks, huts, tiberium, walls, grid, breakable=None, live=()):
     game = tsmap.game
     half_w, half_h, level_px, ra_px = game.half_w, game.half_h, game.level_px, game.ra_cell_px
     left, top, right, bottom = local_rect(tsmap, origin)
@@ -870,6 +897,28 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                     gone = np.isin(block, fallen)
                     frame[gone] = bare_walls[rows, cols][gone]
                     out.wall_art.append(Image.fromarray(frame))
+    # Live buildings: each sits on the RA cell under its foundation's centre, its art a rectangle from that plot's
+    # top-left in classic pixels (24 a cell), whole frame then damaged on one canvas (redalert/tf_ts_maps.cpp).
+    out.civilians, out.civilian_art = [], []
+    classic = 24 / ra_px
+    for x, y, fw, fh, body in live:
+        lvl = tsmap.cells.get((x, y), (0, 0, 0))[2]
+        gx, gy = x + fw / 2, y + fh / 2
+        px = (gx - gy) * half_w + origin[0]
+        py = (gx + gy) * half_h - lvl * level_px + origin[1]
+        u, v = int((px - left) // ra_px), int((py - top) // ra_px)
+        if not (0 <= u < w and 0 <= v < h):
+            continue
+        bx, by = min(b[0] for b in body), min(b[1] for b in body)
+        bw = max(b[0] + b[2].shape[1] for b in body) - bx
+        bh = max(b[1] + b[2].shape[0] for b in body) - by
+        plot_x, plot_y = left + u * ra_px, top + v * ra_px
+        out.civilians.append((cell_number(u, v), len(out.civilian_art), round((bx - plot_x) * classic),
+                              round((by - plot_y) * classic), max(1, round(bw * classic)), max(1, round(bh * classic))))
+        for fx, fy, frame in (body + body)[:2]:
+            sheet = Image.new("RGBA", (bw, bh))
+            sheet.paste(Image.fromarray(frame, "RGBA"), (fx - bx, fy - by))
+            out.civilian_art.append(sheet)
     out.huts = [cell_number(*nearest_clear(*ra_cell(x, y))) for x, y in huts
                 if 0 <= ra_cell(x, y)[0] < w and 0 <= ra_cell(x, y)[1] < h]
     out.counts = counts

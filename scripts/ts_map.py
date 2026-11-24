@@ -48,16 +48,19 @@ class Game:
     """What a map's game draws differently: a cell's diamond and a height level in screen pixels, the screen pixels
     one RA cell covers, its theatres, rules files and how its overlays and buildings read: walls become the
     overlays numbered in `walls` (redalert/defines.h), any other wall is painted, and with `destroyable_walls` a wall
-    the DLL can break. With `light_scale` a lamp's glow scales with its tint, as the engine adds it."""
+    the DLL can break. With `light_scale` a lamp's glow scales with its tint, as the engine adds it. The rules keys in
+    `live_buildings` mark the neutral buildings that become the DLL's buildings, drawn by their own art."""
 
     def __init__(self, name, half_w, half_h, level_px, ra_cell_px, theatres, rules, art, tiberium, tiberium_kinds,
-                 walls, remap_default, generic_letter=None, destroyable_walls=False, light_scale=False):
+                 walls, remap_default, generic_letter=None, destroyable_walls=False, light_scale=False,
+                 live_buildings=None):
         self.name, self.half_w, self.half_h, self.level_px, self.ra_cell_px = name, half_w, half_h, level_px, ra_cell_px
         self.theatres, self.rules, self.art = theatres, rules, art
         self.tiberium, self.tiberium_kinds = tiberium, tiberium_kinds
         self.walls = walls
         self.destroyable_walls = destroyable_walls
         self.light_scale = light_scale
+        self.live_buildings = live_buildings
         self.remap_default = remap_default
         self.generic_letter = generic_letter
 
@@ -98,7 +101,7 @@ RA2 = Game("ra2", 30, 15, 15, 128 / 3.7712 * 30 / 24,
             "DESERT": Theatre("DESERTMD.INI", None, "des", "ISODES.PAL", "UNITDES.PAL", "DESERT.PAL", "D", (None,)),
             "LUNAR": Theatre("LUNARMD.INI", None, "lun", "ISOLUN.PAL", "UNITLUN.PAL", "LUNAR.PAL", "L", (None,))},
            "RULESMD.INI", "ARTMD.INI", _ra2_tiberium, ("ore", "gems"), {},
-           True, "G", True, True)
+           True, "G", True, True, ("CanBeOccupied", "Capturable"))
 
 
 
