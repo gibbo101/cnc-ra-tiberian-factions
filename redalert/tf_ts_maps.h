@@ -22,10 +22,10 @@ void TF_Ts_Maps_Read(CCINIClass& ini);
 CELL TF_Ts_Tube_Detour(FootClass const* foot, CELL source, CELL dest);
 
 // An AP or HE hit on a TS bridge's cell may bring the whole bridge down, by RA's bridge rule (Rule.BridgeStrength);
-// on TS ice it cracks the ice, or breaks it when already cracked.
+// on TS ice it cracks the ice, or breaks it when already cracked; on a destroyable cliff it collapses it to a slope.
 void TF_Ts_Bridge_Hit(CELL cell, int damage, WarheadType warhead);
 
-// The art name and frame the launcher draws for a fallen bridge's cell; false when cell is no bridge's.
+// The art name and frame the launcher draws for a fallen bridge's or collapsed cliff's cell; false for any other.
 bool TF_Ts_Span_Art(CELL cell, char const*& art, int& frame);
 
 // The art name and frame the launcher draws for cracked or broken TS ice at cell; false when cell has neither.

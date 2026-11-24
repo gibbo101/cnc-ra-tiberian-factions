@@ -39,6 +39,8 @@ struct TsSpanType
 static std::vector<TsTubeType> TsTubes;
 static std::vector<TsTravellerType> TsTravellers;
 static std::vector<TsSpanType> TsSpans;
+static std::vector<TsSpanType> TsCliffs; // collapsed: Fallen is OVERLAY_TSCLIFF where a slope opens, else art only
+static char TsCliffArt[16];
 static std::vector<CELL> TsHuts;
 static std::vector<TARGET> TsRepairers; // engineers that reached a hut, repairing next tick
 static char TsSpanArt[16];
@@ -121,6 +123,14 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
             if ((unsigned)cell < MAP_CELL_TOTAL) {
                 TsIce[cell] = 1;
             }
+        }
+    }
+    TsCliffs.clear();
+    ini.Get_String("TFCliffArt", "Name", "", TsCliffArt, sizeof(TsCliffArt));
+    for (std::vector<int> const& row : Read_Rows(ini, "TFCliffs")) {
+        if (row.size() == 3 && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL) {
+            TsSpanType piece = {TF_File_Cell(row[0]), row[1] == 1 ? OVERLAY_TSCLIFF : OVERLAY_TSSPANC, row[2]};
+            TsCliffs.push_back(piece);
         }
     }
     ini.Get_String("TFBridgeArt", "Name", "", TsSpanArt, sizeof(TsSpanArt));
@@ -222,6 +232,25 @@ void TF_Ts_Bridge_Hit(CELL cell, int damage, WarheadType warhead)
     if (!TsIce.empty() && TsIce[cell]) {
         Crack_Ice(cell);
     }
+    for (TsSpanType const& hit : TsCliffs) {
+        if (hit.Cell != cell || Map[cell].Overlay != OVERLAY_NONE) {
+            continue;
+        }
+        int index = 0;
+        for (TsSpanType const& piece : TsCliffs) {
+            if (piece.Bridge == hit.Bridge && Map[piece.Cell].Overlay == OVERLAY_NONE) {
+                Map[piece.Cell].Overlay = piece.Fallen;
+                Map[piece.Cell].OverlayData = 0;
+                Map[piece.Cell].Recalc_Attributes();
+                Map[piece.Cell].Redraw_Objects();
+                if (index++ % 4 == 0) {
+                    new AnimClass(ANIM_NAPALM2, Cell_Coord(piece.Cell));
+                }
+            }
+        }
+        Map.Zone_Reset(MZONEF_ALL);
+        break;
+    }
     if (TsSpans.empty()) {
         return;
     }
@@ -250,8 +279,15 @@ void TF_Ts_Bridge_Hit(CELL cell, int damage, WarheadType warhead)
 bool TF_Ts_Span_Art(CELL cell, char const*& art, int& frame)
 {
     for (size_t i = 0; i < TsSpans.size(); i++) {
-        if (TsSpans[i].Cell == cell) {
+        if (TsSpans[i].Cell == cell && Map[cell].Overlay == TsSpans[i].Fallen) {
             art = TsSpanArt;
+            frame = (int)i;
+            return true;
+        }
+    }
+    for (size_t i = 0; i < TsCliffs.size(); i++) {
+        if (TsCliffs[i].Cell == cell && Map[cell].Overlay == TsCliffs[i].Fallen) {
+            art = TsCliffArt;
             frame = (int)i;
             return true;
         }
@@ -455,7 +491,7 @@ void TF_Ts_Tubes_AI(void)
 
 #if TF_DEV_BUILD
     // Dev test: tf_bridge_test.flag breaks the map's first bridge span 150 ticks in and repairs it at 450.
-    if (!TsSpans.empty() && (Frame == 150 || Frame == 9000)) {
+    if ((!TsSpans.empty() || !TsCliffs.empty()) && (Frame == 150 || Frame == 9000)) {
         const char* home = getenv("USERPROFILE");
         char path[512];
         snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_bridge_test.flag", home ? home : ".");
@@ -468,6 +504,9 @@ void TF_Ts_Tubes_AI(void)
                 } else {
                     Set_Span(span, false);
                 }
+            }
+            for (size_t i = 0; Frame == 150 && i < TsCliffs.size(); i++) {
+                TF_Ts_Bridge_Hit(TsCliffs[i].Cell, 100000, WARHEAD_HE);
             }
             Map.Zone_Reset(MZONEF_ALL);
             Tube_Log("test: all spans %s", Frame == 150 ? "fallen" : "repaired");
