@@ -35,12 +35,13 @@ RAMP_LIFT_PX = 13
 
 
 class Theatre:
-    """One theatre's files: tileset INI, tile archive, file extension, terrain and unit palettes, the letter a
-    NewTheater object's file name takes, and the archives its objects are looked up in."""
+    """One theatre's files: tileset INI, tile archive, file extension, terrain, unit and game palettes (RA2 draws ore
+    and gems in the game's), the letter a NewTheater object's file name takes, and the archives objects are found in."""
 
-    def __init__(self, ini, tile_mix, ext, iso_pal, unit_pal, letter, object_mixes):
+    def __init__(self, ini, tile_mix, ext, iso_pal, unit_pal, game_pal, letter, object_mixes):
         self.ini, self.tile_mix, self.ext = ini, tile_mix, ext
-        self.iso_pal, self.unit_pal, self.letter, self.object_mixes = iso_pal, unit_pal, letter, object_mixes
+        self.iso_pal, self.unit_pal, self.game_pal = iso_pal, unit_pal, game_pal
+        self.letter, self.object_mixes = letter, object_mixes
 
 
 class Game:
@@ -80,19 +81,19 @@ _TS_OBJECTS = ("CACHE.MIX", "CONQUER.MIX", "LOCAL.MIX")
 # One RA cell is 33.94 of TS's screen pixels (TF's TS art scale, 128 world units a cell) and the same share of
 # RA2's larger cell: two TS or RA2 cells to an RA cell.
 TS = Game("ts", 24, 12, 12, 128 / 3.7712,
-          {"TEMPERATE": Theatre("TEMPERAT.INI", "ISOTEMP.MIX", "tem", "ISOTEM.PAL", "UNITTEM.PAL", "T",
-                                ("TEMPERAT.MIX", "ISOTEMP.MIX") + _TS_OBJECTS),
-           "SNOW": Theatre("SNOW.INI", "ISOSNOW.MIX", "sno", "ISOSNO.PAL", "UNITSNO.PAL", "A",
+          {"TEMPERATE": Theatre("TEMPERAT.INI", "ISOTEMP.MIX", "tem", "ISOTEM.PAL", "UNITTEM.PAL", "TEMPERAT.PAL",
+                                "T", ("TEMPERAT.MIX", "ISOTEMP.MIX") + _TS_OBJECTS),
+           "SNOW": Theatre("SNOW.INI", "ISOSNOW.MIX", "sno", "ISOSNO.PAL", "UNITSNO.PAL", "SNOW.PAL", "A",
                            ("SNOW.MIX", "ISOSNOW.MIX") + _TS_OBJECTS)},
           "RULES.INI", "ART.INI", _ts_tiberium, ("green", "blue"),
           {"GAWALL": 26, "NAWALL": 27}, False)
 RA2 = Game("ra2", 30, 15, 15, 128 / 3.7712 * 30 / 24,
-           {"TEMPERATE": Theatre("TEMPERATMD.INI", None, "tem", "ISOTEM.PAL", "UNITTEM.PAL", "T", (None,)),
-            "SNOW": Theatre("SNOWMD.INI", None, "sno", "ISOSNO.PAL", "UNITSNO.PAL", "A", (None,)),
-            "URBAN": Theatre("URBANMD.INI", None, "urb", "ISOURB.PAL", "UNITURB.PAL", "U", (None,)),
-            "NEWURBAN": Theatre("URBANNMD.INI", None, "ubn", "ISOUBN.PAL", "UNITUBN.PAL", "N", (None,)),
-            "DESERT": Theatre("DESERTMD.INI", None, "des", "ISODES.PAL", "UNITDES.PAL", "D", (None,)),
-            "LUNAR": Theatre("LUNARMD.INI", None, "lun", "ISOLUN.PAL", "UNITLUN.PAL", "L", (None,))},
+           {"TEMPERATE": Theatre("TEMPERATMD.INI", None, "tem", "ISOTEM.PAL", "UNITTEM.PAL", "TEMPERAT.PAL", "T", (None,)),
+            "SNOW": Theatre("SNOWMD.INI", None, "sno", "ISOSNO.PAL", "UNITSNO.PAL", "SNOW.PAL", "A", (None,)),
+            "URBAN": Theatre("URBANMD.INI", None, "urb", "ISOURB.PAL", "UNITURB.PAL", "URBAN.PAL", "U", (None,)),
+            "NEWURBAN": Theatre("URBANNMD.INI", None, "ubn", "ISOUBN.PAL", "UNITUBN.PAL", "URBANN.PAL", "N", (None,)),
+            "DESERT": Theatre("DESERTMD.INI", None, "des", "ISODES.PAL", "UNITDES.PAL", "DESERT.PAL", "D", (None,)),
+            "LUNAR": Theatre("LUNARMD.INI", None, "lun", "ISOLUN.PAL", "UNITLUN.PAL", "LUNAR.PAL", "L", (None,))},
            "RULESMD.INI", "ARTMD.INI", _ra2_tiberium, ("ore", "gems"), {},
            True, "G")
 

@@ -79,6 +79,19 @@ class Art:
         data = self.install.member("CACHE.MIX", name)
         return np.array([[min(255, c * 4) for c in data[i * 3:i * 3 + 3]] for i in range(256)], np.uint8)
 
+    def game_palette(self):
+        """The theatre's game palette, which RA2 draws its ore and gems in."""
+        if "game" not in self._cache:
+            self._cache["game"] = self._pal(self.spec.game_pal)
+        return self._cache["game"]
+
+    def grey_remap(self):
+        """The unit palette with its remap range in the neutral houses' grey."""
+        pal = self.unit.copy()
+        for i in range(16):
+            pal[16 + i] = (self.unit[16 + i][0],) * 3
+        return pal
+
     def tiberium_palette(self, colour):
         pal = self.unit.copy()
         for i in range(16):
@@ -92,16 +105,14 @@ class Art:
         art = self.art.get(self.image(type_name)) or self.art.get(type_name) or {}
         if art.get("TerrainPalette", "").lower() in ("yes", "true"):
             return self.iso
-        pal = self.unit.copy()
         remap = art.get("Remapable", "yes" if self.game.remap_default else "no")
-        if remap.lower() in ("yes", "true"):
-            for i in range(16):
-                pal[16 + i] = (self.unit[16 + i][0],) * 3
-        return pal
+        return self.grey_remap() if remap.lower() in ("yes", "true") else self.unit
 
     def palette_for(self, type_name):
-        """The palette TS draws an object in: Tiberium trees and crystals in their Tiberium's ramp, veins in the
-        unit palette, everything else in the terrain palette."""
+        """The palette the game draws an object in: Tiberium trees and crystals in their Tiberium's ramp, veins in the
+        unit palette, walls in the unit palette remapped (to the neutral grey), everything else in the terrain palette."""
+        if (self.rules.get(type_name) or {}).get("Wall", "").lower() in ("yes", "true"):
+            return self.grey_remap()
         if type_name.startswith("TIBTRE"):
             return self.tiberium_palette("green")
         if type_name.startswith("BIGBLUE"):
