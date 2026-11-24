@@ -181,41 +181,62 @@ def write_text(rows):
         f.write("\r\n".join(lines).encode("utf-16"))
 
 
+TIB_VARIANTS = 8        # redalert/tf_ts_maps.cpp picks one per cell
+TIB_POINTS = ((32, 32), (96, 96))   # TS's density, two clumps a cell, on a lattice that repeats with RA's grid
+
+
+def tiberium_frame(art, pal, images, stage, seed, scale=3.7712, cell=128, canvas=320):
+    """One RA cell of TS Tiberium at a growth stage: a TS crystal clump (one of its type's 12 images, with its
+    shadow) at each of the cell's TIB_POINTS, nudged a little so neighbouring cells don't line up."""
+    rng = np.random.default_rng(seed)
+    full = Image.new("RGBA", (canvas, canvas))
+    margin = (canvas - cell) // 2
+    for px, py in TIB_POINTS:
+        cw, ch, frames = art.shp(f"{images}{int(rng.integers(1, 13)):02d}")
+        px, py = px + int(rng.integers(-14, 15)), py + int(rng.integers(-10, 11))
+        for frame, shadow in ((frames[stage + 12], True), (frames[stage], False)):
+            x, y, w, h, pix = frame
+            if not (w and h):
+                continue
+            small = np.zeros((ch, cw, 4), np.uint8)
+            idx = np.frombuffer(pix, np.uint8).reshape(h, w)
+            m_ = idx > 0
+            region = small[y:y + h, x:x + w]
+            if shadow:
+                region[m_] = (0, 0, 0, 110)
+            else:
+                region[m_, :3] = pal[idx[m_]]
+                region[m_, 3] = 255
+            img = Image.fromarray(small, "RGBA").resize((round(cw * scale), round(ch * scale)), Image.LANCZOS)
+            full.alpha_composite(img, (margin + px - img.width // 2, margin + py - img.height // 2))
+    return full
+
+
 def tiberium_art(install):
-    """TS's Tiberium crystals (TIB01's 12 growth stages) in green and in blue, as the mod's TIBTS and TIBTSBLUE."""
-    scale = 3.7712
-    canvas = 192
+    """TS's Riparius (green, TIB01-12) and Cruentus (blue, TIB2_01-12), as the mod's TIBTS and TIBTSBLUE: 12 growth stages for each of
+    TIB_VARIANTS layouts, frame = stage + 12 * variant."""
+    canvas = 320
+    shapes = 12 * TIB_VARIANTS
     for theatre, folder in (("TEMPERATE", "TEMPERATE"), ("SNOW", "SNOW")):
         art = picture_mod.Art(install, theatre)
-        shp = art.shp("TIB01")
-        cw, ch, frames = shp
-        for colour, name in (("green", "TIBTS"), ("blue", "TIBTSBLUE")):
+        for colour, name, images in (("green", "TIBTS", "TIB"), ("blue", "TIBTSBLUE", "TIB2_")):
             pal = art.tiberium_palette(colour)
             out = os.path.join(MOD, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", folder, name + ".ZIP")
             with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-                for stage in range(12):
-                    small = np.zeros((ch, cw, 4), np.uint8)
-                    x, y, w, h, pix = frames[stage]
-                    if w and h:
-                        idx = np.frombuffer(pix, np.uint8).reshape(h, w)
-                        m = idx > 0
-                        region = small[y:y + h, x:x + w]
-                        region[m, :3] = pal[idx[m]]
-                        region[m, 3] = 255
-                    img = Image.fromarray(small, "RGBA").resize((round(cw * scale), round(ch * scale)), Image.LANCZOS)
-                    full = Image.new("RGBA", (canvas, canvas))
-                    full.paste(img, ((canvas - img.width) // 2, (canvas - img.height) // 2))
-                    box = full.getbbox() or (0, 0, 1, 1)
-                    buf = io.BytesIO()
-                    full.crop(box).save(buf, "TGA")
-                    stem = f"{name.lower()}-{stage:04d}"
-                    z.writestr(stem + ".tga", buf.getvalue())
-                    z.writestr(stem + ".meta", json.dumps({"size": [canvas, canvas], "crop": list(box)}))
+                for v in range(TIB_VARIANTS):
+                    for stage in range(12):
+                        full = tiberium_frame(art, pal, images, stage, seed=v * 7919 + 17)
+                        box = full.getbbox() or (0, 0, 1, 1)
+                        buf = io.BytesIO()
+                        full.crop(box).save(buf, "TGA")
+                        stem = f"{name.lower()}-{stage + 12 * v:04d}"
+                        z.writestr(stem + ".tga", buf.getvalue())
+                        z.writestr(stem + ".meta", json.dumps({"size": [canvas, canvas], "crop": list(box)}))
             tiles = "".join(
                 f"\t\t\t<Tile>\n\t\t\t\t<Key>\n\t\t\t\t\t<Name>{name}</Name>\n\t\t\t\t\t<Shape>{s}</Shape>\n"
                 f"\t\t\t\t</Key>\n\t\t\t\t<Value>\n\t\t\t\t\t<Frames>\n\t\t\t\t\t\t<Frame>{name.lower()}\\"
                 f"{name.lower()}-{s:04d}.tga</Frame>\n\t\t\t\t\t</Frames>\n\t\t\t\t</Value>\n\t\t\t</Tile>\n"
-                for s in range(12))
+                for s in range(shapes))
             xml = os.path.join(MOD, f"Data/XML/TILESETS/RA_TERRAIN_{folder}.XML")
             with open(xml, encoding="utf-8", newline="") as f:
                 text = f.read()
