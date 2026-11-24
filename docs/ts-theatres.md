@@ -140,9 +140,4 @@ Each changing cell draws one-cell art from the map's own pictures, named by the 
 
 ## Red Alert 2
 
-RA2 is the same engine: the same tile files, `IsoMapPack5` and map INI. `ts_map.py` reads a tile's diamond size from its
-file (60 by 30 in RA2), so RA2's maps draw the same way. They are larger.
-
-`scripts/ra2_map.py` reads Yuri's Revenge's install as YR finds its files: every archive indexed by name, the
-multiplayer list from its map list file, and its six theatres' tilesets and palettes. YR lists 161 maps, 107 of them
-distinct once the co-op, Duel, Mega Wealth and Tournament copies are left out.
+RA2's maps go through the same converter and builder, each reading the game's own profile: `ra2-theatres.md`.
