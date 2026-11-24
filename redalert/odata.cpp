@@ -316,6 +316,9 @@ static OverlayTypeClass const TsIceCracked(OVERLAY_TSICEC, "TSICEC", TXT_BRICK_W
                                            false, false, false, false, false, false, false);
 static OverlayTypeClass const TsIceBroken(OVERLAY_TSICEB, "TSICEB", TXT_BRICK_WALL, LAND_WATER, 0, 0, false, false,
                                           false, false, false, false, false, false, false);
+// A collapsed TS destroyable cliff's cell that became a slope (OVERLAY_TSCLIFF): passable over the rock template.
+static OverlayTypeClass const TsCliff(OVERLAY_TSCLIFF, "TSCLIFF", TXT_BRICK_WALL, LAND_ROUGH, 0, 0, false, false, false,
+                                      false, false, false, false, false, false);
 
 // TS GDI concrete wall (OVERLAY_TSWALL), TS [GAWALL] Strength=150: built like Brick, 3 damage levels of 50 points,
 // cross-theatre art. It reuses TXT_BRICK_WALL, as overlays are never selected.
@@ -683,6 +686,7 @@ void OverlayTypeClass::Init_Heap(void)
     new OverlayTypeClass(TsSpanClear); // OVERLAY_TSSPANC
     new OverlayTypeClass(TsIceCracked); // OVERLAY_TSICEC
     new OverlayTypeClass(TsIceBroken);  // OVERLAY_TSICEB
+    new OverlayTypeClass(TsCliff);      // OVERLAY_TSCLIFF
 }
 
 /***********************************************************************************************
@@ -961,7 +965,7 @@ void OverlayTypeClass::Init(TheaterType theater)
             }
             if ((index == OVERLAY_TSWALL || index == OVERLAY_TSNWALL || index == OVERLAY_TSSPANW
                  || index == OVERLAY_TSSPANR || index == OVERLAY_TSSPANC || index == OVERLAY_TSICEC
-                 || index == OVERLAY_TSICEB)
+                 || index == OVERLAY_TSICEB || index == OVERLAY_TSCLIFF)
                 && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_BRICK_WALL).Get_Image_Data();
             }
