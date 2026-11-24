@@ -282,9 +282,9 @@ Order: TS Nod, compressed sprites on Windows (`sprite-memory.md`), maps past 128
   1.2 / ROF .8 / Cost .8), and difficulty is meant to be behavioural only. Skirmish never reads them: every house
   gets `Assign_Handicap(Scen.Difficulty)`, Normal, and `CNC_Set_Difficulty` acts only in `GAME_NORMAL`.
 - **Co-op missions** (`coop-missions-design.md`).
-- **Maps past 128x128,** up to 253x253: branch `megamaps-spike`, worktree `../worktrees/tf-megamaps`, its doc
-  megamaps.md. After 5.6.0: rebase onto main, a 253x253 stress run of its sector routing, LAN with a joiner,
-  format 4 in `cnc-map-editor`, the lobby's start markers, then its diagnostics out and the branch review.
+- **Maps past 128x128,** up to 253x253: built on branch `ts-maps` with the TS maps, its doc megamaps.md. Left: a
+  253x253 AI match to measure its sector routing, LAN with a joiner, format 4 in `cnc-map-editor`, the lobby's start
+  markers.
 
 ## Decided: not doing
 

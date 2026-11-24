@@ -2,8 +2,7 @@
 
 **Status:** Design, built on branch `ts-maps`. All 39 of TS and Firestorm's multiplayer maps convert, and play from the
 Official list through the TS Theatres add-on. Not released.
-**Open:** the add-on's Workshop item and its ADD-ONS row; LAN joiners; a saved game loses the units inside a tunnel and
-cracked ice's refreeze; the dev test hooks in `tf_ts_maps.cpp`, deleted before release.
+**Open:** the add-on's Workshop item and its ADD-ONS row; LAN joiners.
 
 TS's multiplayer maps played in Red Alert, looking as TS draws them: TS renders each map in its isometric camera, with
 heights, cliffs and its own lighting. The converter draws the map the same way and cuts the picture into one tile per Red
@@ -56,8 +55,9 @@ under the picture: `CLEAR1`, `W1` (water) or `B1` (rock). The converter reads th
 9 by 9 points of each RA cell:
 
 - **Water** where half the points show water.
-- **Rock** where the centre, or 40% of the points, show a cliff face, rock, a tunnel or nothing. A tree, building, rock
-  overlay or vein hole makes its cells rock.
+- **Rock** where the centre, or 40% of the points, show a cliff face, rock, a tunnel, a building or nothing. A tree,
+  building, rock overlay or vein hole makes its cells rock, and a building's painting counts wherever it shows, so units
+  never walk behind it and draw over its roof.
 - **Height steps:** TS refuses a step between two cells unless they are level, or one level apart with the lower cell a
   ramp (`FootClass::Can_Reach`). Where two neighbouring RA cells' centre TS cells can't reach each other within three
   such steps, the lower cell is rock. That closes a plateau's back edge, where the picture shows the plateau's top
@@ -94,7 +94,8 @@ Every start point of all 39 maps reaches every other, Hot Springs' through its t
   keeps them when it rebuilds the preview data). Every map list tests each entry through a stub that lists all of them
   (`0x11875C0`); the DLL redirects its 10 calls (`Instance_Listed`, `tf_launcher.cpp`) to drop entries from 1001 up
   while the add-on isn't loaded. A TS map still selected from an earlier session, or launched some other way without
-  the add-on, shows a message pointing to Options, Mods, and the launch is refused.
+  the add-on, shows a message pointing to Options, Mods. A launch from the map list is refused; a LAN or Steam
+  lobby's launch, which can't be held back once sent, plays the carrier's own Hastings.
 - **Tiles in archives:** each map's tile patches go in one MEG, `Data/TS_TFTS<n>.MEG` (`scripts/meg_build.py`,
   `scripts/tile_patches.py`). The add-on's 485,000 loose tiles put three minutes on the game's start; in 39 archives it
   starts in 26 seconds, as without it. The launcher's archive list is its own install's, so the DLL mounts the
@@ -114,7 +115,7 @@ an empty name and no patches. A map's tiles load during its loading screen.
 ## Tunnels, bridges, ice and cliffs
 
 The map's sections of TF's DLL (`redalert/tf_ts_maps.cpp`) carry TS's moving parts. They read nothing on any other map,
-and a saved game reads them again from its scenario file.
+and a saved game reads them again from its scenario file, keeping the units inside tunnels and the cracked ice.
 Each changing cell draws one-cell art from the map's own pictures, named by the map (`TFSPAN<n>`, `TFCLIFF<n>`,
 `TFICE<n>` in the add-on's theatre folder, listed in the mod's tileset XMLs), through overlays the DLL lays.
 

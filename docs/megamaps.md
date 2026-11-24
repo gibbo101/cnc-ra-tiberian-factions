@@ -1,6 +1,6 @@
 # Mega maps: up to 255x255 cells
 
-**Status:** Design; built on branch `megamaps-spike`, not in a release. The engine runs a 256x256 cell grid, a
+**Status:** Design; built on branch `ts-maps`, whose TS maps use it, not in a release. The engine runs a 256x256 cell grid, a
 200x200 skirmish map plays under the Remastered launcher, and every older map loads onto the new grid.
 An official RA map and a TD-pack map play unchanged on the new grid.
 **Open:** LAN with a joiner; a map editor that writes format 4; coarse routing measured in play on the Deck; the lobby
@@ -86,7 +86,7 @@ A scenario numbers its cells as `y * width + x`, in the MapPack and OverlayPack 
 
 ## Performance
 
-Measured on the Steam Deck with the dev timing log (`tf_megamap.cpp`): a 253x253 map, eight players (seven AI), at
+Measured on the Steam Deck: a 253x253 map, eight players (seven AI), at
 the server's 59 ticks a second. A 200x200 skirmish against the AI plays with no slowdown felt.
 
 | Per tick | Early game | Late game, 25 minutes in |
