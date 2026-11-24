@@ -2,8 +2,8 @@
 
 **Status:** Design, built on branch `ts-maps`. All 39 of TS and Firestorm's multiplayer maps convert, and play from the
 Official list through the TS Theatres add-on. Not released.
-**Open:** TS tunnels and destroyable cliffs; listing the maps only while the add-on is on; the add-on's Workshop item and
-its ADD-ONS row; LAN joiners; loading a saved TS game; the add-on's size; Tiberium fields read as rows while young.
+**Open:** TS tunnels and destroyable cliffs; TS ice that breaks; bridges that can be destroyed, with their repair huts;
+the add-on's Workshop item and its ADD-ONS row; LAN joiners; loading a saved TS game; the add-on's size; Tiberium fields read as rows while young.
 
 TS's multiplayer maps played in Red Alert, looking as TS draws them: TS renders each map in its isometric camera, with
 heights, cliffs and its own lighting. The converter draws the map the same way and cuts the picture into one tile per Red
@@ -76,8 +76,10 @@ cell on each TS diamond, holds TS's step rule and a route check between start po
   names the climate "TS Temperate" or "TS Snow" and shows the map's size; the strings are in the mod's `ModText.csv`.
 - **The list files** are the mod's: with two mods on, the launcher read the mod's `INSTANCES.XML` and ignored the
   add-on's. So the TS entries are in the mod's `INSTANCES.XML` and `CNCMAPPREVIEWDATA.XML` (`td_official_maps.py`
-  keeps them when it rebuilds the preview data), and the maps are listed with the add-on off too. A TS map picked or
-  started without the add-on shows a message pointing to Options, Mods, and the launch is refused.
+  keeps them when it rebuilds the preview data). Every map list tests each entry through a stub that lists all of them
+  (`0x11875C0`); the DLL redirects its 10 calls (`Instance_Listed`, `tf_launcher.cpp`) to drop entries from 1001 up
+  while the add-on isn't loaded. A TS map still selected from an earlier session, or launched some other way without
+  the add-on, shows a message pointing to Options, Mods, and the launch is refused.
 - **Tiles in archives:** each map's tile patches go in one MEG, `Data/TS_TFTS<n>.MEG` (`scripts/meg_build.py`,
   `scripts/tile_patches.py`). The add-on's 485,000 loose tiles put three minutes on the game's start; in 39 archives it
   starts in 26 seconds, as without it. The launcher's archive list is its own install's, so the DLL mounts the
@@ -101,7 +103,14 @@ an empty name and no patches. A map's tiles load during its loading screen.
   mouths are rock.
 - **Destroyable cliffs:** TS's "Destroyable Cliffs" tileset, whose cells become passable when destroyed. The picture
   would carry the broken version, with the intact piece as a destructible object over it that blocks its cells.
-- **Listing only with the add-on:** the launcher's list keeps the mod's entries; hiding them needs a hook in the list.
+- **Ice:** 16 maps have TS ice. In TS a vehicle of weight 4 or more breaks the 2 by 2 block ahead of it into water, weight
+  2 or 3 cracks it, damage cracks it, cracked ice refreezes, and what stands on breaking ice sinks or drowns
+  (OpenTS `MapClass::Break_Ice`). Here the picture would show the water, with the ice an overlay of the DLL's in its
+  solid, cracked and broken states over it, deciding the cells' land. Today ice is solid ground.
+- **Bridges and repair huts:** 27 maps have bridges and 26 have repair huts (`CABHUT`, 218). In TS bridges can be shot
+  away, and an engineer entering a hut rebuilds the nearest broken span (`MapClass::Repair_Bridge`). Here the picture
+  would show the gap, with each span a destructible overlay over it, open while it stands, and the hut a neutral
+  building linked to its spans. Today bridges and huts are painted and can't be destroyed.
 
 ## Red Alert 2
 
