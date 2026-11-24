@@ -10692,10 +10692,22 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             if (cell_ptr->Overlay == OVERLAY_TSTIB || cell_ptr->Overlay == OVERLAY_TSTIBB) {
                 overlay_entry.Width = overlay_entry.Height = TF_TS_TIBERIUM_CANVAS;
             }
+            // TF: a fallen TS bridge's cell draws its map's art for the cell, as a plain one-cell overlay.
+            char const* span_art = NULL;
+            int span_frame = 0;
+            bool span = (cell_ptr->Overlay == OVERLAY_TSSPANW || cell_ptr->Overlay == OVERLAY_TSSPANR
+                         || cell_ptr->Overlay == OVERLAY_TSSPANC)
+                        && TF_Ts_Span_Art(cell, span_art, span_frame);
+            if (span) {
+                strncpy(overlay_entry.AssetName, span_art, CNC_OBJECT_ASSET_NAME_LENGTH);
+                overlay_entry.Type = (short)OVERLAY_V12;
+                overlay_entry.Width = overlay_entry.Height = ICON_PIXEL_W;
+            }
             overlay_entry.CellX = Cell_X(cell);
             overlay_entry.CellY = Cell_Y(cell);
-            // TF: TS Tiberium draws one of several layouts per cell.
-            overlay_entry.ShapeIndex = (cell_ptr->Overlay == OVERLAY_TSTIB || cell_ptr->Overlay == OVERLAY_TSTIBB)
+            // TF: TS Tiberium draws one of several layouts per cell; a fallen span, its cell's frame.
+            overlay_entry.ShapeIndex = span ? span_frame
+                                       : (cell_ptr->Overlay == OVERLAY_TSTIB || cell_ptr->Overlay == OVERLAY_TSTIBB)
                                            ? TF_Ts_Tiberium_Frame(cell, cell_ptr->OverlayData)
                                            : cell_ptr->OverlayData;
             overlay_entry.IsSmudge = false;
