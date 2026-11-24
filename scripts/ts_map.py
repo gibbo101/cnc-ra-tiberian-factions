@@ -139,12 +139,19 @@ class Tileset:
         self.palette = install.palette(pal)
         ini = parse_ini(install.member("LOCAL.MIX", ini_name).decode("latin-1"))
         self.tiles = []
+        self.anims = {}
         self.inserts = []
         old_count = 0
         for name in sorted((s for s in ini if re.fullmatch(r"TileSet\d{4}", s)), key=lambda s: int(s[7:])):
             entry = ini[name]
             count = int(entry.get("TilesInSet", 0))
+            anims = ini.get(entry.get("SetName", ""), {})
             for i in range(count):
+                anim = anims.get(f"Tile{i + 1:02d}Anim")
+                if anim:
+                    self.anims[len(self.tiles)] = (anim, int(anims.get(f"Tile{i + 1:02d}XOffset", 0)),
+                                                   int(anims.get(f"Tile{i + 1:02d}YOffset", 0)),
+                                                   int(anims.get(f"Tile{i + 1:02d}AttachesTo", 0)))
                 self.tiles.append((entry.get("SetName", ""), f"{entry.get('FileName', '')}{i + 1:02d}.{self.ext}"))
             last = int(entry.get("LastTilesInSet", -1))
             if last in (-1, count):
@@ -188,12 +195,16 @@ class Tileset:
             if offset == 0:
                 recs.append(None)
                 continue
-            x, y, extra_off, _z, _ez, ex, ey, ew, eh, flags, height_lvl, control, ramp = \
+            x, y, extra_off, z_off, ez_off, ex, ey, ew, eh, flags, height_lvl, control, ramp = \
                 struct.unpack_from("<9iIBbb", data, offset)
             rec = {"x": x, "y": y, "height": height_lvl, "land": CONTROL_LAND[control & 15], "ramp": ramp,
-                   "pixels": data[offset + 52:offset + 52 + size], "extra": None}
+                   "pixels": data[offset + 52:offset + 52 + size], "extra": None, "z": None, "extra_z": None}
+            if flags & 2:
+                rec["z"] = data[offset + z_off:offset + z_off + size]
             if flags & 1:
                 rec["extra"] = (ex, ey, ew, eh, data[offset + extra_off:offset + extra_off + ew * eh])
+                if flags & 2:
+                    rec["extra_z"] = data[offset + ez_off:offset + ez_off + ew * eh]
             recs.append(rec)
         return recs
 
@@ -211,6 +222,16 @@ class Tileset:
                                           min(255, int(b * light[2])), 255)
         return img
 
+
+    def diamond_z(self, rec):
+        """A sub-tile's depth bytes laid out as its diamond (0 where the file has none)."""
+        z = np.zeros((self.block_h, self.block_w), np.int32)
+        if rec["z"]:
+            i = 0
+            for row, (x0, width) in enumerate(diamond_rows(self.block_w, self.block_h)):
+                z[row, x0:x0 + width] = list(rec["z"][i:i + width])
+                i += width
+        return z
 
     def flat_diamond(self, rec, light=(1.0, 1.0, 1.0)):
         """A sub-tile's diamond as if its ground were level: a ramp's art, face included, warped back

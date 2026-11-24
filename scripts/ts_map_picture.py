@@ -28,6 +28,10 @@ LEVEL_PX = 12              # OpenTS LEVEL_PIXEL_H
 HALF_W, HALF_H = 24, 12
 LOCAL_REACH = 3            # TS steps a link between neighbouring RA cells may take
 
+# A light source's reach is this share of its LightVisibility; its colour channel gains up to LIGHT_GAIN and the
+# others dip by LIGHT_DIP at its centre, fading linearly to its reach (measured against TS's own screen).
+LIGHT_REACH, LIGHT_GAIN, LIGHT_DIP = 0.47, 0.68, 0.13
+
 TEMPLATE_CLEAR, TEMPLATE_WATER, TEMPLATE_ROCK = 0xFFFF, 1, 97
 TEMPLATE_NONE = 0xFFFF
 OVERLAY_NONE = 0xFF
@@ -76,6 +80,18 @@ class Art:
             pal[16 + i] = (int(r * 255), int(g * 255), int(b * 255))
         return pal
 
+    def structure_palette(self, type_name):
+        """The palette TS draws a building in: the terrain palette when its art says TerrainPalette, otherwise the
+        unit palette with its remap range in the neutral houses' grey."""
+        art = self.art.get(self.image(type_name)) or self.art.get(type_name) or {}
+        if art.get("TerrainPalette", "").lower() in ("yes", "true"):
+            return self.iso
+        pal = self.unit.copy()
+        if art.get("Remapable", "").lower() in ("yes", "true"):
+            for i in range(16):
+                pal[16 + i] = (self.unit[16 + i][0],) * 3
+        return pal
+
     def palette_for(self, type_name):
         """The palette TS draws an object in: Tiberium trees and crystals in their Tiberium's ramp, veins in the
         unit palette, everything else in the terrain palette."""
@@ -120,6 +136,14 @@ class Art:
                 break
         self._cache[image] = _decode_shp(data) if data else None
         return self._cache[image]
+
+
+def _ini_float(value, default):
+    """An INI number, read as TS reads it; TS's own rules write some decimals with a comma."""
+    try:
+        return float(str(value).replace(",", "."))
+    except (TypeError, ValueError):
+        return default
 
 
 def _decode_shp(d):
@@ -188,19 +212,50 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
     pic = np.zeros((height, width, 3), np.uint8)
     owner = np.full((height, width), -1, np.int32)
     face = np.zeros((height, width), bool)
+    depth = np.full((height, width), 1 << 30, np.int32)
 
     def centre(x, y):
         lvl = cells.get((x, y), (0, 0, 0))[2]
         return (x - y) * HALF_W + ox, (x + y) * HALF_H - lvl * LEVEL_PX + oy + HALF_H
 
-    # Ground, back to front.
+    # Light sources tint the ground around them, as measured against TS's own screen (docs/ts-theatres.md).
+    glow = {}
+    for _owner, name, x, y in tsmap.objects("Structures"):
+        rule = art.rules.get(name) or {}
+        reach = int(rule.get("LightVisibility", 0) or 0) * LIGHT_REACH
+        if reach <= 0:
+            continue
+        tint = [_ini_float(rule.get(k), 1.0) for k in ("LightRedTint", "LightGreenTint", "LightBlueTint")]
+        bright = _ini_float(rule.get("LightIntensity"), 0.0)
+        spread = max(tint) - min(tint)
+        weight = [(t - min(tint)) / spread if spread > 0.1 else 0.0 for t in tint]
+        fw, fh = art.foundation(name)
+        lx, ly = x * 256 + fw * 128, y * 256 + fh * 128
+        r = int(reach) // 256 + 1
+        for cy in range(y - r, y + fh + r):
+            for cx in range(x - r, x + fw + r):
+                f = 1 - math.hypot(cx * 256 + 128 - lx, cy * 256 + 128 - ly) / reach
+                if f > 0 and (cx, cy) in cells:
+                    old = glow.get((cx, cy), (0.0, 0.0, 0.0))
+                    glow[cx, cy] = tuple(o + f * (bright + LIGHT_GAIN * w - LIGHT_DIP * (1 - w))
+                                         for o, w in zip(old, weight))
+
+    def lit(pal, x, y, tinted=True):
+        """`pal` lit as cell (x, y): ground and tile animations take the light sources' tint, objects don't."""
+        light = tsmap.light(cells.get((x, y), (0, 0, 0))[2])
+        if tinted:
+            light = [c * (1 + g) for c, g in zip(light, glow.get((x, y), (0.0, 0.0, 0.0)))]
+        return (pal * np.array(light)).clip(0, 255).astype(np.uint8)
+
+    # Ground, back to front, depth-tested as TS does: a pixel draws where it is no farther than what is there.
     cache = {}
     for (x, y) in sorted(cells, key=lambda c: (c[0] + c[1], c[0])):
         tile, sub, lvl = cells[x, y]
-        key = (tile, sub, lvl)
+        glow_here = tuple(round(v, 2) for v in glow.get((x, y), (0.0, 0.0, 0.0)))
+        key = (tile, sub, lvl, glow_here)
         if key not in cache:
             rec = tileset.record(tile, sub)
-            light = tsmap.light(lvl)
+            light = tuple(c * (1 + g) for c, g in zip(tsmap.light(lvl), glow_here))
             dia = np.asarray(tileset.diamond(rec, light))
             extra = None
             if rec["extra"]:
@@ -211,23 +266,42 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                         r, g, b = tileset.palette[p]
                         img[i // ew, i % ew] = (min(255, int(r * light[0])), min(255, int(g * light[1])),
                                                 min(255, int(b * light[2])), 255)
-                extra = (ex - rec["x"], ey - rec["y"], img, rec["ramp"] == 0)
-            cache[key] = (dia, extra)
-        dia, extra = cache[key]
+                ez = np.zeros((eh, ew), np.int32)
+                if rec["extra_z"]:
+                    ez[:] = np.frombuffer(rec["extra_z"], np.uint8).reshape(eh, ew)
+                extra = (ex - rec["x"], ey - rec["y"], img, rec["ramp"] == 0, ez)
+            cache[key] = (dia, tileset.diamond_z(rec), extra)
+        dia, dz, extra = cache[key]
         px, py = (x - y) * HALF_W + ox - HALF_W, (x + y) * HALF_H - lvl * LEVEL_PX + oy
-        mask = dia[..., 3] > 0
-        h, w = mask.shape
+        base = -(x + y) * HALF_H
+        h, w = dz.shape
+        pz = base + dz
+        mask = (dia[..., 3] > 0) & (depth[py:py + h, px:px + w] >= pz)
         pic[py:py + h, px:px + w][mask] = dia[..., :3][mask]
         owner[py:py + h, px:px + w][mask] = index[x, y]
         face[py:py + h, px:px + w][mask] = False
+        depth[py:py + h, px:px + w][mask] = pz[mask]
         if extra:
-            dx, dy, img, is_face = extra
-            m = img[..., 3] > 0
-            eh, ew = m.shape
+            dx, dy, img, is_face, ez = extra
+            eh, ew = ez.shape
             y0, x0 = py + dy, px + dx
+            pz = base + ez
+            m = (img[..., 3] > 0) & (depth[y0:y0 + eh, x0:x0 + ew] >= pz)
             pic[y0:y0 + eh, x0:x0 + ew][m] = img[..., :3][m]
             owner[y0:y0 + eh, x0:x0 + ew][m] = index[x, y]
             face[y0:y0 + eh, x0:x0 + ew][m] = is_face
+            depth[y0:y0 + eh, x0:x0 + ew][m] = pz[m]
+
+    # Tile animations (tunnel roofs, waterfalls), first frame, centred on their cell plus the theatre's offset.
+    for (x, y) in sorted(cells, key=lambda c: (c[0] + c[1], c[0])):
+        tile, sub, lvl = cells[x, y]
+        anim = tileset.anims.get(tileset.fixup(tile))
+        if not anim or anim[3] != sub:
+            continue
+        shp = art.shp(anim[0])
+        if shp and shp[2]:
+            cx, cy = centre(x, y)
+            _blit(pic, shp[2][0], shp[:2], lit(art.iso, x, y), cx + anim[1], cy + anim[2])
 
     # Overlays: Tiberium and walls become RA overlays; the rest is painted, flat ones first.
     open_cells, blocked_cells = set(), set()
@@ -249,15 +323,17 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         shp = art.shp(name)
         if shp and shp[2]:
             cx, cy = centre(x, y)
-            _blit(pic, shp[2][min(data, len(shp[2]) - 1)], shp[:2], art.palette_for(name), cx, cy)
+            _blit(pic, shp[2][min(data, len(shp[2]) - 1)], shp[:2], lit(art.palette_for(name), x, y), cx, cy)
 
-    # Standing objects: bridges, rocks, trees and neutral buildings, back to front, shadows first.
+    # Standing objects: bridges, rocks, trees and neutral buildings, back to front, shadows first, lit as their cell.
     objects = [(x + y, x, "overlay", name, data) for x, y, name, data in standing]
     for (x, y), name in tsmap.terrain().items():
         objects.append((x + y, x, "terrain", name, (x, y)))
         blocked_cells.add((x, y))
     for owner_name, name, x, y in tsmap.objects("Structures"):
         if owner_name.lower() not in ("neutral", "special", "civilian"):
+            continue
+        if (art.rules.get(name) or {}).get("InvisibleInGame", "").lower() in ("yes", "true"):
             continue
         fw, fh = art.foundation(name)
         objects.append((x + y + fw + fh - 2, x, "structure", name, (x, y)))
@@ -274,7 +350,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
             cx, cy = centre(x, y)
             if re.match(r"BRIDGE|RAILBRDG", name):
                 cy -= HALF_H + 1
-            _blit(pic, frames[min(data, len(frames) - 1)], canvas, art.palette_for(name), cx, cy)
+            _blit(pic, frames[min(data, len(frames) - 1)], canvas, lit(art.palette_for(name), x, y, False), cx, cy)
             continue
         x, y = data
         if what == "terrain":
@@ -285,7 +361,8 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         half = len(frames) // 2
         if half and len(frames) % 2 == 0:
             _blit(pic, frames[half], canvas, art.iso, cx, cy, shadow=True)
-        _blit(pic, frames[0], canvas, art.palette_for(name), cx, cy)
+        pal = art.palette_for(name) if what == "terrain" else art.structure_palette(name)
+        _blit(pic, frames[0], canvas, lit(pal, x, y, False), cx, cy)
 
     return _grid(tsmap, tileset, pic, owner, face, order, (ox, oy), open_cells, blocked_cells, tiberium, walls, grid)
 
