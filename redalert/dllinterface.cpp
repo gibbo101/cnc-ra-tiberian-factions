@@ -6545,8 +6545,10 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
             */
             static short const _ts_proc_render[] = {
                 0, 1, 2, 3, MAP_CELL_W, MAP_CELL_W + 1, MAP_CELL_W * 2, MAP_CELL_W * 2 + 1, REFRESH_EOL};
-            short const* occupy_list =
-                (building_type->Type == STRUCT_TSPROC) ? _ts_proc_render : building_type->Occupy_List();
+            // TF: a converted RA2 map's building hands the cells under its RA2 foundation and its art.
+            short const* occupy_list = (building_type->Type == STRUCT_TSPROC) ? _ts_proc_render
+                                       : TF_Is_Ra2_Building(building)        ? building->Occupy_List()
+                                                                             : building_type->Occupy_List();
             if (occupy_list) {
                 while (*occupy_list != REFRESH_EOL && new_object.OccupyListLength < MAX_OCCUPY_CELLS) {
                     // TF: the launcher decodes offsets on a 128-wide grid.
@@ -6662,6 +6664,10 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                 break;
             default:
                 break;
+            }
+            // TF: a converted RA2 map's building boxes its RA2 foundation's cells.
+            if (TF_Is_Ra2_Building(object)) {
+                TF_Ra2_Dimensions(Coord_Cell(object->Coord), dimx, dimy);
             }
         }
         new_object.DimensionX = dimx;
@@ -10714,6 +10720,7 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
                          && TF_Ts_Span_Art(cell, span_art, span_frame))
                         || TF_Ts_Ice_Art(cell, span_art, span_frame) || TF_Ts_Wall_Art(cell, span_art, span_frame);
             if (span) {
+                span_art = TF_Art_Bank(span_art, span_frame);
                 strncpy(overlay_entry.AssetName, span_art, CNC_OBJECT_ASSET_NAME_LENGTH);
                 overlay_entry.Type = (short)OVERLAY_V12;
                 overlay_entry.Width = overlay_entry.Height = ICON_PIXEL_W;
