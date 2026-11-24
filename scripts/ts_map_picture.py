@@ -26,8 +26,6 @@ import ts_map_to_ra  # noqa: E402
 TS_PX = 128 / 3.7712       # TS screen pixels per RA cell: TF's TS art scale
 LEVEL_PX = 12              # OpenTS LEVEL_PIXEL_H
 HALF_W, HALF_H = 24, 12
-RA_W = 128
-RA_MAX = 126
 LOCAL_REACH = 3            # TS steps a link between neighbouring RA cells may take
 
 TEMPLATE_CLEAR, TEMPLATE_WATER, TEMPLATE_ROCK = 0xFFFF, 1, 97
@@ -179,7 +177,7 @@ class Converted:
     """A converted map: picture, land per RA cell, bounds and the RA map packs."""
 
 
-def convert(tsmap, tileset, art, overlay_names):
+def convert(tsmap, tileset, art, overlay_names, grid=128):
     cells = tsmap.cells
     order = list(cells)
     index = {c: i for i, c in enumerate(order)}
@@ -289,7 +287,7 @@ def convert(tsmap, tileset, art, overlay_names):
             _blit(pic, frames[half], canvas, art.iso, cx, cy, shadow=True)
         _blit(pic, frames[0], canvas, art.palette_for(name), cx, cy)
 
-    return _grid(tsmap, tileset, pic, owner, face, order, (ox, oy), open_cells, blocked_cells, tiberium, walls)
+    return _grid(tsmap, tileset, pic, owner, face, order, (ox, oy), open_cells, blocked_cells, tiberium, walls, grid)
 
 
 def local_rect(tsmap, origin):
@@ -308,7 +306,7 @@ def ra_size(tsmap):
     return math.floor(2 * lw * HALF_W / TS_PX), math.floor((2 * lh * HALF_H + 2 * HALF_H) / TS_PX)
 
 
-def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_cells, tiberium, walls):
+def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_cells, tiberium, walls, grid):
     left, top, right, bottom = local_rect(tsmap, origin)
     w, h = math.floor((right - left) / TS_PX), math.floor((bottom - top) / TS_PX)
     info_cache = {}
@@ -395,7 +393,8 @@ def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_c
 
     out = Converted()
     out.width, out.height = w, h
-    out.mapx, out.mapy = (RA_W - w) // 2, (RA_W - h) // 2
+    out.grid = grid
+    out.mapx, out.mapy = (grid - w) // 2, (grid - h) // 2
     out.land = land
     out.theatre = tsmap.theatre
     crop = Image.fromarray(pic).crop((int(left), int(top), int(left + round(w * TS_PX)), int(top + round(h * TS_PX))))
@@ -416,13 +415,13 @@ def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_c
         return min(max(u, 0), w - 1), min(max(v, 0), h - 1)
 
     def cell_number(u, v):
-        return (out.mapy + v) * RA_W + out.mapx + u
+        return (out.mapy + v) * grid + out.mapx + u
 
-    ttype = [TEMPLATE_NONE] * (RA_W * RA_W)
+    ttype = [TEMPLATE_NONE] * (grid * grid)
     for v in range(h):
         for u in range(w):
             ttype[cell_number(u, v)] = {"clear": TEMPLATE_CLEAR, "water": TEMPLATE_WATER, "rock": TEMPLATE_ROCK}[land[v][u]]
-    overlay = bytearray([OVERLAY_NONE]) * (RA_W * RA_W)
+    overlay = bytearray([OVERLAY_NONE]) * (grid * grid)
     counts = {"green": 0, "blue": 0, "walls": 0}
     for (x, y), wall in walls.items():
         u, v = ra_cell(x, y)
@@ -445,7 +444,7 @@ def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_c
         if n < 8:
             starts.append(cell_number(*nearest_clear(*ra_cell(x, y))))
     out.ttype = ttype
-    out.mappack = b"".join(struct.pack("<H", t) for t in ttype) + bytes(RA_W * RA_W)
+    out.mappack = b"".join(struct.pack("<H", t) for t in ttype) + bytes(grid * grid)
     out.overlay = bytes(overlay)
     out.starts = starts
     out.counts = counts
