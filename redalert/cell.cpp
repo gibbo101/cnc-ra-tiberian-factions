@@ -86,6 +86,7 @@
 #include "sidebarglyphx.h"
 #include "utracker.h"
 #include "tf_asset_pack.h"
+#include "tf_ts_maps.h"
 
 /***********************************************************************************************
  * CellClass::CellClass -- Constructor for cell objects.                                       *
@@ -1895,6 +1896,7 @@ int CellClass::Reduce_Wall(int damage)
                     if (ecell)
                         ecell->Wall_Update();
                     Detach_This_From_All(As_Target());
+                    TF_Ts_Wall_Fallen(Cell_Number()); // TF: a converted RA2 map's wall falls with its group
 
                     /*
                     **	The zone calculation changes now for non-crushable zone sensitive

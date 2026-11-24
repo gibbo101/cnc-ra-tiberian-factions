@@ -322,6 +322,10 @@ static OverlayTypeClass const TsIceCracked(OVERLAY_TSICEC, "TSICEC", TXT_BRICK_W
                                            false, false, false, false, false, false, false);
 static OverlayTypeClass const TsIceBroken(OVERLAY_TSICEB, "TSICEB", TXT_BRICK_WALL, LAND_WATER, 0, 0, false, false,
                                           false, false, false, false, false, false, false);
+// A converted RA2 map's wall cell (OVERLAY_RA2WALL): a brick wall the map's picture draws, so the launcher draws it
+// only once a neighbouring wall has fallen (tf_ts_maps.cpp).
+static OverlayTypeClass const Ra2Wall(OVERLAY_RA2WALL, "RA2WALL", TXT_BRICK_WALL, LAND_WALL, 3, 70, false, false, true,
+                                      false, false, true, false, true, false);
 // A collapsed TS destroyable cliff's cell that became a slope (OVERLAY_TSCLIFF): passable over the rock template.
 static OverlayTypeClass const TsCliff(OVERLAY_TSCLIFF, "TSCLIFF", TXT_BRICK_WALL, LAND_ROUGH, 0, 0, false, false, false,
                                       false, false, false, false, false, false);
@@ -695,6 +699,7 @@ void OverlayTypeClass::Init_Heap(void)
     new OverlayTypeClass(TsCliff);      // OVERLAY_TSCLIFF
     new OverlayTypeClass(Ra2Ore);       // OVERLAY_RA2ORE
     new OverlayTypeClass(Ra2Gems);      // OVERLAY_RA2GEMS
+    new OverlayTypeClass(Ra2Wall);      // OVERLAY_RA2WALL
 }
 
 /***********************************************************************************************
@@ -973,7 +978,7 @@ void OverlayTypeClass::Init(TheaterType theater)
             }
             if ((index == OVERLAY_TSWALL || index == OVERLAY_TSNWALL || index == OVERLAY_TSSPANW
                  || index == OVERLAY_TSSPANR || index == OVERLAY_TSSPANC || index == OVERLAY_TSICEC
-                 || index == OVERLAY_TSICEB || index == OVERLAY_TSCLIFF)
+                 || index == OVERLAY_TSICEB || index == OVERLAY_TSCLIFF || index == OVERLAY_RA2WALL)
                 && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_BRICK_WALL).Get_Image_Data();
             }

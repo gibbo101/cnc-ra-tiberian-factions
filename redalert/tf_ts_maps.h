@@ -48,6 +48,16 @@ void TF_Ts_Explosion(CELL cell, int damage, WarheadType warhead);
 // The art name and frame the launcher draws for a fallen bridge's or collapsed cliff's cell; false for any other.
 bool TF_Ts_Span_Art(CELL cell, char const*& art, int& frame);
 
+// A converted RA2 map's wall cell at cell was destroyed: the rest of its group falls, and every cell its picture
+// covered draws the map's art without the fallen walls.
+void TF_Ts_Wall_Fallen(CELL cell);
+
+// The art name and frame the launcher draws for a cell a fallen RA2 wall's picture covered; false for any other.
+bool TF_Ts_Wall_Art(CELL cell, char const*& art, int& frame);
+
+// True for a standing RA2 wall cell the map's picture still draws whole, which the launcher draws nothing for.
+bool TF_Ts_Wall_Hidden(CELL cell);
+
 // The art name and frame the launcher draws for cracked or broken TS ice at cell; false when cell has neither.
 bool TF_Ts_Ice_Art(CELL cell, char const*& art, int& frame);
 

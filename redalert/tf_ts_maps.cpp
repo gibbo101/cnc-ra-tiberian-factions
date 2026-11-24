@@ -70,6 +70,24 @@ struct TsPieceType
     int Group;
 };
 
+// A converted RA2 map's wall cell and the group of cells it falls with.
+struct TsWallType
+{
+    CELL Cell;
+    int Group;
+};
+
+// A cell an RA2 wall's picture covers: its first art frame and the wall groups it shows; frame = Base + the mask of
+// its fallen groups - 1.
+static const int TS_WALL_GROUPS = 3;
+struct TsWallPieceType
+{
+    CELL Cell;
+    int Base;
+    int Groups[TS_WALL_GROUPS];
+    int Count;
+};
+
 static std::vector<TsTubeType> TsTubes;
 static std::vector<TsTravellerType> TsTravellers;
 static std::vector<TsPieceType> TsSpans;
@@ -86,6 +104,12 @@ static std::vector<int> TsMouthAt;                  // per cell: the nearest tun
 static std::vector<TsSavedTravellerType> TsLoadedTravellers; // a loading save's travellers, until its map is read
 static std::vector<std::pair<CELL, long>> TsLoadedCracks;
 static bool TsZonesDirty = false;                   // land changed this tick; zones are rebuilt once, next tick
+static std::vector<TsWallType> TsWalls;
+static std::vector<CELL> TsWallGroupCell;  // per group: one of its cells, which holds its wall while the group stands
+static std::vector<TsWallPieceType> TsWallPieces;
+static std::vector<int> TsWallAt;      // per cell: its index in TsWalls plus one, 0 for none
+static std::vector<int> TsWallPieceAt; // per cell: its index in TsWallPieces plus one, 0 for none
+static char TsWallArt[16];
 static char TsSpanArt[16];
 static char TsCliffArt[16];
 static char TsIceArt[16];
@@ -183,8 +207,13 @@ void TF_Ts_Maps_Clear(void)
     TsSpanAt.clear();
     TsCliffAt.clear();
     TsMouthAt.clear();
+    TsWalls.clear();
+    TsWallGroupCell.clear();
+    TsWallPieces.clear();
+    TsWallAt.clear();
+    TsWallPieceAt.clear();
     TsZonesDirty = false;
-    TsSpanArt[0] = TsCliffArt[0] = TsIceArt[0] = '\0';
+    TsSpanArt[0] = TsCliffArt[0] = TsIceArt[0] = TsWallArt[0] = '\0';
 }
 
 // Fills the per-cell lookups of bridge and cliff pieces and of the cells that show a tunnel's cursor.
@@ -199,6 +228,16 @@ static void Build_Lookups(void)
     }
     for (size_t i = 0; i < TsCliffs.size(); i++) {
         TsCliffAt[TsCliffs[i].Cell] = (int)i + 1;
+    }
+    if (!TsWalls.empty()) {
+        TsWallAt.assign(MAP_CELL_TOTAL, 0);
+        TsWallPieceAt.assign(MAP_CELL_TOTAL, 0);
+    }
+    for (size_t i = 0; i < TsWalls.size(); i++) {
+        TsWallAt[TsWalls[i].Cell] = (int)i + 1;
+    }
+    for (size_t i = 0; i < TsWallPieces.size() && !TsWallPieceAt.empty(); i++) {
+        TsWallPieceAt[TsWallPieces[i].Cell] = (int)i + 1;
     }
     if (TsTubes.empty()) {
         return;
@@ -245,6 +284,29 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
     for (std::vector<int> const& row : Read_Rows(ini, "TFBridgeHuts")) {
         if (row.size() == 1 && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL) {
             TsHuts.push_back(TF_File_Cell(row[0]));
+        }
+    }
+
+    ini.Get_String("TFWallArt", "Name", "", TsWallArt, sizeof(TsWallArt));
+    for (std::vector<int> const& row : Read_Rows(ini, "TFWalls")) {
+        if (row.size() == 2 && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL && row[1] >= 0 && row[1] < 65536) {
+            TsWallType wall = {TF_File_Cell(row[0]), row[1]};
+            TsWalls.push_back(wall);
+            if ((int)TsWallGroupCell.size() <= row[1]) {
+                TsWallGroupCell.resize(row[1] + 1, -1);
+            }
+            if (TsWallGroupCell[row[1]] < 0) {
+                TsWallGroupCell[row[1]] = wall.Cell;
+            }
+        }
+    }
+    for (std::vector<int> const& row : Read_Rows(ini, "TFWallPieces")) {
+        if (row.size() >= 3 && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL) {
+            TsWallPieceType piece = {TF_File_Cell(row[0]), row[1], {-1, -1, -1}, 0};
+            for (size_t i = 2; i < row.size() && piece.Count < TS_WALL_GROUPS; i++) {
+                piece.Groups[piece.Count++] = row[i];
+            }
+            TsWallPieces.push_back(piece);
         }
     }
 
@@ -468,6 +530,76 @@ bool TF_Ts_Span_Art(CELL cell, char const*& art, int& frame)
     }
     return Piece_Art(TsSpans, TsSpanAt[cell], TsSpanArt, cell, art, frame)
            || Piece_Art(TsCliffs, TsCliffAt[cell], TsCliffArt, cell, art, frame);
+}
+
+// True once an RA2 wall group's walls have fallen.
+static bool Wall_Group_Fallen(int group)
+{
+    if (group < 0 || group >= (int)TsWallGroupCell.size() || TsWallGroupCell[group] < 0) {
+        return false;
+    }
+    return Map[TsWallGroupCell[group]].Overlay != OVERLAY_RA2WALL;
+}
+
+void TF_Ts_Wall_Fallen(CELL cell)
+{
+    if (TsWallAt.empty() || (unsigned)cell >= MAP_CELL_TOTAL || TsWallAt[cell] == 0) {
+        return;
+    }
+    int group = TsWalls[TsWallAt[cell] - 1].Group;
+    for (TsWallType const& wall : TsWalls) {
+        CellClass& other = Map[wall.Cell];
+        if (wall.Group == group && other.Overlay == OVERLAY_RA2WALL) {
+            other.Owner = HOUSE_NONE;
+            other.Overlay = OVERLAY_NONE;
+            other.OverlayData = 0;
+            other.Recalc_Attributes();
+            other.Redraw_Objects();
+            Detach_This_From_All(::As_Target(wall.Cell), true);
+        }
+    }
+    for (TsWallPieceType const& piece : TsWallPieces) {
+        for (int i = 0; i < piece.Count; i++) {
+            if (piece.Groups[i] != group) {
+                continue;
+            }
+            CellClass& shown = Map[piece.Cell];
+            if (shown.Overlay == OVERLAY_NONE) {
+                shown.Overlay = OVERLAY_TSSPANC;
+                shown.OverlayData = 0;
+                shown.Recalc_Attributes();
+            }
+            shown.Redraw_Objects();
+        }
+    }
+    TsZonesDirty = true;
+}
+
+bool TF_Ts_Wall_Art(CELL cell, char const*& art, int& frame)
+{
+    if (TsWallPieceAt.empty() || (unsigned)cell >= MAP_CELL_TOTAL || TsWallPieceAt[cell] == 0) {
+        return false;
+    }
+    TsWallPieceType const& piece = TsWallPieces[TsWallPieceAt[cell] - 1];
+    int mask = 0;
+    for (int i = 0; i < piece.Count; i++) {
+        if (Wall_Group_Fallen(piece.Groups[i])) {
+            mask |= 1 << i;
+        }
+    }
+    if (mask == 0) {
+        return false;
+    }
+    art = TsWallArt;
+    frame = piece.Base + mask - 1;
+    return true;
+}
+
+bool TF_Ts_Wall_Hidden(CELL cell)
+{
+    char const* art = NULL;
+    int frame = 0;
+    return Map[cell].Overlay == OVERLAY_RA2WALL && !TF_Ts_Wall_Art(cell, art, frame);
 }
 
 bool TF_Ts_Ice_Art(CELL cell, char const*& art, int& frame)
