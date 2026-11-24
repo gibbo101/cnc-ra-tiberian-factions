@@ -1,0 +1,482 @@
+#!/usr/bin/env python3
+"""A Tiberian Sun map converted to a Red Alert map drawn with TS's own picture of it (docs/ts-theatres.md).
+
+TS's isometric picture of the map (tiles, heights, cliff faces, lighting, painted props and bridges) is cut into
+one tile per RA cell; each RA cell takes a stock template for its land type, read from the TS cells it shows.
+
+usage: ts_map_picture.py "<TS map name>" [--preview DIR]    writes the picture and a passability overlay
+License: GPL v3.
+"""
+import argparse
+import colorsys
+import math
+import os
+import re
+import struct
+import sys
+from collections import deque
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ts_map  # noqa: E402
+import ts_map_to_ra  # noqa: E402
+
+TS_PX = 128 / 3.7712       # TS screen pixels per RA cell: TF's TS art scale
+LEVEL_PX = 12              # OpenTS LEVEL_PIXEL_H
+HALF_W, HALF_H = 24, 12
+RA_W = 128
+RA_MAX = 126
+LOCAL_REACH = 3            # TS steps a link between neighbouring RA cells may take
+
+TEMPLATE_CLEAR, TEMPLATE_WATER, TEMPLATE_ROCK = 0xFFFF, 1, 97
+TEMPLATE_NONE = 0xFFFF
+OVERLAY_NONE = 0xFF
+# Overlay numbers maps store (redalert/defines.h): TS walls and the TS Tiberium overlays.
+OVERLAY_TSWALL, OVERLAY_TSNWALL, OVERLAY_TSTIB, OVERLAY_TSTIBB = 26, 27, 28, 29
+
+THEATRE_LETTER = {"TEMPERATE": "T", "SNOW": "A"}
+THEATRE_MIX = {"TEMPERATE": "TEMPERAT.MIX", "SNOW": "SNOW.MIX"}
+ISO_PAL = {"TEMPERATE": "ISOTEM.PAL", "SNOW": "ISOSNO.PAL"}
+UNIT_PAL = {"TEMPERATE": "UNITTEM.PAL", "SNOW": "UNITSNO.PAL"}
+TIB_HUE = {"green": 85, "blue": 164}   # TS [Colors] NeonGreen, NeonBlue
+
+# TS overlays drawn into the picture, and what their cells become.
+OPEN_OVERLAYS = re.compile(r"^(LOBRDG|BRIDGE|RAILBRDG|TRACKS|VEINS|BRIDGEB|LOBRDGB)")
+BLOCKING_OVERLAYS = re.compile(r"^(TROCK|SROCK|GASAND|VEINHOLE|NAFNCE|GAFNCE|FENCE|CRAT)")
+
+
+def tiberium_colour(name):
+    """green, blue or None for a TS overlay type name."""
+    if re.fullmatch(r"TIB\d\d", name):
+        return "green"
+    if re.match(r"TIB[234]_\d\d|BTIB", name):
+        return "blue"
+    return None
+
+
+class Art:
+    """TS's SHP art and palettes for one theatre, read from the installed game."""
+
+    def __init__(self, install, theatre):
+        self.install, self.theatre = install, theatre
+        self.rules = ts_map.parse_ini(install.member("LOCAL.MIX", "RULES.INI").decode("latin-1"))
+        self.art = ts_map.parse_ini(install.member("LOCAL.MIX", "ART.INI").decode("latin-1"))
+        self.iso = self._pal(ISO_PAL[theatre])
+        self.unit = self._pal(UNIT_PAL[theatre])
+        self._cache = {}
+
+    def _pal(self, name):
+        data = self.install.member("CACHE.MIX", name)
+        return np.array([[min(255, c * 4) for c in data[i * 3:i * 3 + 3]] for i in range(256)], np.uint8)
+
+    def tiberium_palette(self, colour):
+        pal = self.unit.copy()
+        for i in range(16):
+            r, g, b = colorsys.hsv_to_rgb(TIB_HUE[colour] / 255, 1.0, self.unit[16 + i][0] / 255)
+            pal[16 + i] = (int(r * 255), int(g * 255), int(b * 255))
+        return pal
+
+    def palette_for(self, type_name):
+        """The palette TS draws an object in: Tiberium trees and crystals in their Tiberium's ramp, veins in the
+        unit palette, everything else in the terrain palette."""
+        if type_name.startswith("TIBTRE"):
+            return self.tiberium_palette("green")
+        if type_name.startswith("BIGBLUE"):
+            return self.tiberium_palette("blue")
+        if type_name.startswith("VEIN"):
+            return self.unit
+        return self.iso
+
+    def image(self, type_name):
+        """The art section name of a TS object type."""
+        return (self.rules.get(type_name) or {}).get("Image", type_name)
+
+    def foundation(self, type_name):
+        f = (self.art.get(self.image(type_name)) or {}).get("Foundation", "1x1")
+        w, h = f.lower().split("x")
+        return int(w), int(h)
+
+    def shp(self, type_name):
+        """(canvas w, h, frames) of an object's SHP, frames as (x, y, w, h, index bytes); None if absent."""
+        image = self.image(type_name)
+        if image in self._cache:
+            return self._cache[image]
+        section = self.art.get(image) or {}
+        ext = {"TEMPERATE": "tem", "SNOW": "sno"}[self.theatre]
+        names = [f"{image}.{ext}", f"{image}.shp"]
+        if section.get("NewTheater", "").lower() in ("yes", "true") and len(image) > 1:
+            names.insert(0, f"{image[0]}{THEATRE_LETTER[self.theatre]}{image[2:]}.shp")
+        data = None
+        for name in names:
+            for mix in (THEATRE_MIX[self.theatre], "ISO" + THEATRE_MIX[self.theatre][:4] + ".MIX", "CACHE.MIX",
+                        "CONQUER.MIX", "LOCAL.MIX"):
+                try:
+                    data = self.install.member(mix, name.lower())
+                except TypeError:
+                    data = None
+                if data:
+                    break
+            if data:
+                break
+        self._cache[image] = _decode_shp(data) if data else None
+        return self._cache[image]
+
+
+def _decode_shp(d):
+    _zero, cw, ch, count = struct.unpack_from("<HHHH", d, 0)
+    frames = []
+    for f in range(count):
+        x, y, w, h = struct.unpack_from("<HHHH", d, 8 + f * 24)
+        flags, = struct.unpack_from("<I", d, 8 + f * 24 + 8)
+        off, = struct.unpack_from("<I", d, 8 + f * 24 + 20)
+        pix = bytearray(w * h)
+        if off and w and h:
+            if flags & 2:
+                p = off
+                for row in range(h):
+                    n, = struct.unpack_from("<H", d, p)
+                    q, end, col = p + 2, p + n, 0
+                    while q < end:
+                        b = d[q]
+                        q += 1
+                        if b == 0:
+                            col += d[q]
+                            q += 1
+                        else:
+                            pix[row * w + col] = b
+                            col += 1
+                    p = end
+            else:
+                pix[:] = d[off:off + w * h]
+        frames.append((x, y, w, h, bytes(pix)))
+    return cw, ch, frames
+
+
+def _blit(pic, frame, canvas, pal, cx, cy, shadow=False, owner=None, owner_id=-1):
+    """Draws an SHP frame whose canvas is centred on (cx, cy)."""
+    cw, ch = canvas
+    x, y, w, h, pix = frame
+    if not w or not h:
+        return
+    idx = np.frombuffer(pix, np.uint8).reshape(h, w)
+    x0, y0 = int(cx - cw // 2 + x), int(cy - ch // 2 + y)
+    H, W = pic.shape[:2]
+    ys, xs = slice(max(0, y0), min(H, y0 + h)), slice(max(0, x0), min(W, x0 + w))
+    sub = idx[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]
+    m = sub > 0
+    if shadow:
+        region = pic[ys, xs]
+        region[m] = (region[m] * 0.55).astype(np.uint8)
+        return
+    pic[ys, xs][m] = pal[sub[m]]
+    if owner is not None:
+        owner[ys, xs][m] = owner_id
+
+
+class Converted:
+    """A converted map: picture, land per RA cell, bounds and the RA map packs."""
+
+
+def convert(tsmap, tileset, art, overlay_names):
+    cells = tsmap.cells
+    order = list(cells)
+    index = {c: i for i, c in enumerate(order)}
+    xs = [(x - y) * HALF_W for x, y in cells]
+    ys = [(x + y) * HALF_H - lvl * LEVEL_PX for (x, y), (_t, _s, lvl) in cells.items()]
+    ox, oy = -min(xs) + 4 * HALF_W, -min(ys) + 10 * LEVEL_PX
+    width, height = max(xs) + ox + 4 * HALF_W, max(ys) + oy + 8 * HALF_H
+    pic = np.zeros((height, width, 3), np.uint8)
+    owner = np.full((height, width), -1, np.int32)
+    face = np.zeros((height, width), bool)
+
+    def centre(x, y):
+        lvl = cells.get((x, y), (0, 0, 0))[2]
+        return (x - y) * HALF_W + ox, (x + y) * HALF_H - lvl * LEVEL_PX + oy + HALF_H
+
+    # Ground, back to front.
+    cache = {}
+    for (x, y) in sorted(cells, key=lambda c: (c[0] + c[1], c[0])):
+        tile, sub, lvl = cells[x, y]
+        key = (tile, sub, lvl)
+        if key not in cache:
+            rec = tileset.record(tile, sub)
+            light = tsmap.light(lvl)
+            dia = np.asarray(tileset.diamond(rec, light))
+            extra = None
+            if rec["extra"]:
+                ex, ey, ew, eh, data = rec["extra"]
+                img = np.zeros((eh, ew, 4), np.uint8)
+                for i, p in enumerate(data):
+                    if p:
+                        r, g, b = tileset.palette[p]
+                        img[i // ew, i % ew] = (min(255, int(r * light[0])), min(255, int(g * light[1])),
+                                                min(255, int(b * light[2])), 255)
+                extra = (ex - rec["x"], ey - rec["y"], img, rec["ramp"] == 0)
+            cache[key] = (dia, extra)
+        dia, extra = cache[key]
+        px, py = (x - y) * HALF_W + ox - HALF_W, (x + y) * HALF_H - lvl * LEVEL_PX + oy
+        mask = dia[..., 3] > 0
+        h, w = mask.shape
+        pic[py:py + h, px:px + w][mask] = dia[..., :3][mask]
+        owner[py:py + h, px:px + w][mask] = index[x, y]
+        face[py:py + h, px:px + w][mask] = False
+        if extra:
+            dx, dy, img, is_face = extra
+            m = img[..., 3] > 0
+            eh, ew = m.shape
+            y0, x0 = py + dy, px + dx
+            pic[y0:y0 + eh, x0:x0 + ew][m] = img[..., :3][m]
+            owner[y0:y0 + eh, x0:x0 + ew][m] = index[x, y]
+            face[y0:y0 + eh, x0:x0 + ew][m] = is_face
+
+    # Overlays: Tiberium and walls become RA overlays; the rest is painted, flat ones first.
+    open_cells, blocked_cells = set(), set()
+    tiberium, walls, flat, standing = {}, {}, [], []
+    for (x, y), (kind, data) in tsmap.overlays().items():
+        name = overlay_names[kind] if kind < len(overlay_names) else ""
+        colour = tiberium_colour(name)
+        if colour:
+            tiberium[x, y] = colour
+        elif name in ("GAWALL", "NAWALL"):
+            walls[x, y] = OVERLAY_TSWALL if name == "GAWALL" else OVERLAY_TSNWALL
+        else:
+            if OPEN_OVERLAYS.match(name):
+                open_cells.add((x, y))
+            elif BLOCKING_OVERLAYS.match(name):
+                blocked_cells.add((x, y))
+            (flat if re.match(r"TRACKS|VEINS|LOBRDG", name) else standing).append((x, y, name, data))
+    for x, y, name, data in sorted(flat, key=lambda o: (o[0] + o[1], o[0])):
+        shp = art.shp(name)
+        if shp and shp[2]:
+            cx, cy = centre(x, y)
+            _blit(pic, shp[2][min(data, len(shp[2]) - 1)], shp[:2], art.palette_for(name), cx, cy)
+
+    # Standing objects: bridges, rocks, trees and neutral buildings, back to front, shadows first.
+    objects = [(x + y, x, "overlay", name, data) for x, y, name, data in standing]
+    for (x, y), name in tsmap.terrain().items():
+        objects.append((x + y, x, "terrain", name, (x, y)))
+        blocked_cells.add((x, y))
+    for owner_name, name, x, y in tsmap.objects("Structures"):
+        if owner_name.lower() not in ("neutral", "special", "civilian"):
+            continue
+        fw, fh = art.foundation(name)
+        objects.append((x + y + fw + fh - 2, x, "structure", name, (x, y)))
+        for a in range(fw):
+            for b in range(fh):
+                blocked_cells.add((x + a, y + b))
+    for _depth, _x, what, name, data in sorted(objects, key=lambda o: (o[0], o[1])):
+        shp = art.shp(name)
+        if not shp or not shp[2]:
+            continue
+        canvas, frames = shp[:2], shp[2]
+        if what == "overlay":
+            x, y = _x, _depth - _x
+            cx, cy = centre(x, y)
+            if re.match(r"BRIDGE|RAILBRDG", name):
+                cy -= HALF_H + 1
+            _blit(pic, frames[min(data, len(frames) - 1)], canvas, art.palette_for(name), cx, cy)
+            continue
+        x, y = data
+        if what == "terrain":
+            cx, cy = centre(x, y)
+        else:
+            cx, cy = centre(x, y)
+            cy -= HALF_H
+        half = len(frames) // 2
+        if half and len(frames) % 2 == 0:
+            _blit(pic, frames[half], canvas, art.iso, cx, cy, shadow=True)
+        _blit(pic, frames[0], canvas, art.palette_for(name), cx, cy)
+
+    return _grid(tsmap, tileset, pic, owner, face, order, (ox, oy), open_cells, blocked_cells, tiberium, walls)
+
+
+def local_rect(tsmap, origin):
+    """The picture rectangle TS shows for the map's LocalSize."""
+    lx, ly, lw, lh = tsmap.local
+    dx0 = min(x - y for x, y in tsmap.cells)
+    dy0 = min(x + y for x, y in tsmap.cells)
+    ox, oy = origin
+    return ((dx0 + 2 * lx) * HALF_W + ox, (dy0 + 2 * ly) * HALF_H + oy,
+            (dx0 + 2 * (lx + lw)) * HALF_W + ox, (dy0 + 2 * (ly + lh)) * HALF_H + oy + 2 * HALF_H)
+
+
+def ra_size(tsmap):
+    """(width, height) in RA cells of a TS map's picture."""
+    lx, ly, lw, lh = tsmap.local
+    return math.floor(2 * lw * HALF_W / TS_PX), math.floor((2 * lh * HALF_H + 2 * HALF_H) / TS_PX)
+
+
+def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_cells, tiberium, walls):
+    left, top, right, bottom = local_rect(tsmap, origin)
+    w, h = math.floor((right - left) / TS_PX), math.floor((bottom - top) / TS_PX)
+    info_cache = {}
+
+    def info(i):
+        if i not in info_cache:
+            c = order[i]
+            t, s, lvl = tsmap.cells[c]
+            r = tileset.record(t, s)
+            land = r["land"]
+            if c in open_cells:
+                land = "road"
+            elif c in blocked_cells:
+                land = "rock"
+            info_cache[i] = (land, lvl, r["ramp"])
+        return info_cache[i]
+
+    def sample(u, v, fx, fy):
+        px, py = int(left + (u + fx) * TS_PX), int(top + (v + fy) * TS_PX)
+        if not (0 <= py < owner.shape[0] and 0 <= px < owner.shape[1]):
+            return -1, False
+        return owner[py, px], face[py, px]
+
+    blocking = ("face", "rock", "tunnel", "void")
+    land = [[None] * w for _ in range(h)]
+    centre = [[-1] * w for _ in range(h)]
+    for v in range(h):
+        for u in range(w):
+            kinds = []
+            for fx, fy in ((0.5, 0.5), (0.2, 0.2), (0.8, 0.2), (0.2, 0.8), (0.8, 0.8)):
+                i, f = sample(u, v, fx, fy)
+                if i < 0:
+                    kinds.append("void")
+                elif f and order[i] not in open_cells:
+                    kinds.append("face")
+                else:
+                    kinds.append(info(i)[0])
+            centre[v][u] = sample(u, v, 0.5, 0.5)[0]
+            if kinds.count("water") >= 3:
+                land[v][u] = "water"
+            elif kinds[0] in blocking or sum(k in blocking for k in kinds) >= 3:
+                land[v][u] = "rock"
+            else:
+                land[v][u] = "clear"
+
+    pos = {c: i for i, c in enumerate(order)}
+
+    def ts_ok(c):
+        return c in tsmap.cells and info(pos[c])[0] not in ("rock", "water", "tunnel")
+
+    def linked(a, b):
+        ca, cb = order[a], order[b]
+        seen, queue = {ca}, deque([(ca, 0)])
+        while queue:
+            c, d = queue.popleft()
+            if c == cb:
+                return True
+            if d == LOCAL_REACH:
+                continue
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    n = (c[0] + dx, c[1] + dy)
+                    if n in seen or not ts_ok(n):
+                        continue
+                    ea, eb = info(pos[c]), info(pos[n])
+                    if c in open_cells or n in open_cells or ts_map_to_ra.can_step(ea[1], ea[2], eb[1], eb[2]):
+                        seen.add(n)
+                        queue.append((n, d + 1))
+        return False
+
+    for v in range(h):
+        for u in range(w):
+            for du, dv in ((1, 0), (0, 1), (1, 1), (-1, 1)):
+                a, b = (u, v), (u + du, v + dv)
+                if not (0 <= b[0] < w and 0 <= b[1] < h):
+                    continue
+                if land[a[1]][a[0]] != "clear" or land[b[1]][b[0]] != "clear":
+                    continue
+                ia, ib = centre[a[1]][a[0]], centre[b[1]][b[0]]
+                if ia < 0 or ib < 0 or ia == ib or linked(ia, ib):
+                    continue
+                lower = a if info(ia)[1] < info(ib)[1] else b
+                land[lower[1]][lower[0]] = "rock"
+
+    out = Converted()
+    out.width, out.height = w, h
+    out.mapx, out.mapy = (RA_W - w) // 2, (RA_W - h) // 2
+    out.land = land
+    out.theatre = tsmap.theatre
+    crop = Image.fromarray(pic).crop((int(left), int(top), int(left + round(w * TS_PX)), int(top + round(h * TS_PX))))
+    out.crop = crop
+
+    def ra_cell(x, y):
+        lvl = tsmap.cells.get((x, y), (0, 0, 0))[2]
+        px = (x - y) * HALF_W + origin[0]
+        py = (x + y) * HALF_H - lvl * LEVEL_PX + origin[1] + HALF_H
+        return int((px - left) // TS_PX), int((py - top) // TS_PX)
+
+    def nearest_clear(u, v):
+        for r in range(8):
+            for a in range(-r, r + 1):
+                for b in range(-r, r + 1):
+                    if 0 <= u + a < w and 0 <= v + b < h and land[v + b][u + a] == "clear":
+                        return u + a, v + b
+        return min(max(u, 0), w - 1), min(max(v, 0), h - 1)
+
+    def cell_number(u, v):
+        return (out.mapy + v) * RA_W + out.mapx + u
+
+    ttype = [TEMPLATE_NONE] * (RA_W * RA_W)
+    for v in range(h):
+        for u in range(w):
+            ttype[cell_number(u, v)] = {"clear": TEMPLATE_CLEAR, "water": TEMPLATE_WATER, "rock": TEMPLATE_ROCK}[land[v][u]]
+    overlay = bytearray([OVERLAY_NONE]) * (RA_W * RA_W)
+    counts = {"green": 0, "blue": 0, "walls": 0}
+    for (x, y), wall in walls.items():
+        u, v = ra_cell(x, y)
+        if 0 <= u < w and 0 <= v < h and land[v][u] == "clear":
+            overlay[cell_number(u, v)] = wall
+            counts["walls"] += 1
+    blue_votes = {}
+    for (x, y), colour in tiberium.items():
+        u, v = ra_cell(x, y)
+        if 0 <= u < w and 0 <= v < h and land[v][u] == "clear":
+            votes = blue_votes.setdefault((u, v), [0, 0])
+            votes[colour == "blue"] += 1
+    for (u, v), (g, b) in blue_votes.items():
+        if overlay[cell_number(u, v)] == OVERLAY_NONE:
+            colour = "blue" if b > g else "green"
+            overlay[cell_number(u, v)] = OVERLAY_TSTIBB if colour == "blue" else OVERLAY_TSTIB
+            counts[colour] += 1
+    starts = []
+    for n, (x, y) in sorted(tsmap.waypoints().items()):
+        if n < 8:
+            starts.append(cell_number(*nearest_clear(*ra_cell(x, y))))
+    out.ttype = ttype
+    out.mappack = b"".join(struct.pack("<H", t) for t in ttype) + bytes(RA_W * RA_W)
+    out.overlay = bytes(overlay)
+    out.starts = starts
+    out.counts = counts
+    return out
+
+
+def picture(conv, cell_px):
+    """The map's picture at cell_px pixels per RA cell."""
+    return conv.crop.resize((conv.width * cell_px, conv.height * cell_px), Image.LANCZOS)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("map")
+    ap.add_argument("--preview", required=True)
+    args = ap.parse_args()
+    inst = ts_map.TsInstall()
+    tsmap = ts_map.TsMap(inst.maps()[args.map])
+    conv = convert(tsmap, ts_map.Tileset(inst, tsmap.theatre), Art(inst, tsmap.theatre), inst.overlay_names())
+    os.makedirs(args.preview, exist_ok=True)
+    stem = re.sub(r"[^A-Za-z0-9]", "", args.map)
+    conv.crop.save(os.path.join(args.preview, f"{stem}_ts.png"))
+    big = picture(conv, 32).convert("RGBA")
+    over = Image.new("RGBA", big.size)
+    colours = {"clear": (0, 0, 0, 0), "water": (40, 90, 220, 140), "rock": (220, 40, 40, 150)}
+    for v, row in enumerate(conv.land):
+        for u, k in enumerate(row):
+            over.paste(colours[k], (u * 32, v * 32, (u + 1) * 32, (v + 1) * 32))
+    Image.alpha_composite(big, over).save(os.path.join(args.preview, f"{stem}_land.png"))
+    print(args.map, conv.width, conv.height, conv.counts, len(conv.starts), "starts")
+
+
+if __name__ == "__main__":
+    main()
