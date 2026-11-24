@@ -101,8 +101,8 @@ the server's 59 ticks a second. A 200x200 skirmish against the AI plays with no 
 At its worst the server spends about 8 ms of each 17 ms tick. A 25-minute eight-player match at 253x253 ran without
 a fault.
 
-- TS aprons resolve only on cells a standing TS building's apron covers (`TF_Mark_Apron_Cells`). Resolving them on
-  every cell made the dynamic map export cost 4.5-6 ms a tick at 253x253.
+- TS aprons are stamped once a frame from the standing TS buildings (`TF_Apron_Stamp`), and each cell reads its
+  stamp. Searching for them on every cell made the dynamic map export cost 4.5-6 ms a tick at 253x253.
 - The legacy render does not run on a big map, which saves its per-tick draw as well as avoiding the crash above.
 
 These are the other costs the code shows.
