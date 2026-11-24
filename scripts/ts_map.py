@@ -178,6 +178,14 @@ class Tileset:
             self._records[tile] = self._read(self.tiles[tile][1])
         return self._records[tile]
 
+    def record_fixed(self, tile, sub):
+        """record() for a tile index already past fixup()."""
+        if tile not in self._records:
+            self._records[tile] = self._read(self.tiles[tile][1])
+        recs = self._records[tile]
+        rec = recs[sub] if 0 <= sub < len(recs) else None
+        return rec or self.records(0)[0]
+
     def record(self, tile, sub):
         """One sub-tile's record; a missing sub-tile reads as clear ground."""
         recs = self.records(tile)

@@ -34,6 +34,11 @@ BLOCKING_SHARE = 0.4       # a cell is rock when its centre, or this share of it
 # others dip by LIGHT_DIP at its centre, fading linearly to its reach (measured against TS's own screen).
 LIGHT_REACH, LIGHT_GAIN, LIGHT_DIP = 0.47, 0.68, 0.13
 
+# TS's ice sets: in each, the first 16 tiles are whole ice and the 17th cracked (OpenTS isotype.hh).
+ICE_SETS = ("Ice 01", "Ice 02", "Ice 03")
+ICE_FULL_TILES, ICE_CRACKED = 16, 16
+ICE_VARIANTS = 8
+
 # Levels a high bridge's deck stands above its cells (OpenTS BRIDGE_CELL_HEIGHT); a cell is part of a bridge's
 # picture when the bridge covers this share of it.
 BRIDGE_LIFT = 4
@@ -258,49 +263,72 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         return (pal * np.array(light)).clip(0, 255).astype(np.uint8)
 
     # Ground, back to front, depth-tested as TS does: a pixel draws where it is no farther than what is there.
+    # `swap` maps a cell to a tile index past fixup() to draw instead (ice cracked or broken), or None.
     cache = {}
-    for (x, y) in sorted(cells, key=lambda c: (c[0] + c[1], c[0])):
-        tile, sub, lvl = cells[x, y]
-        glow_here = tuple(round(v, 2) for v in glow.get((x, y), (0.0, 0.0, 0.0)))
-        key = (tile, sub, lvl, glow_here)
-        if key not in cache:
-            rec = tileset.record(tile, sub)
-            light = tuple(c * (1 + g) for c, g in zip(tsmap.light(lvl), glow_here))
-            dia = np.asarray(tileset.diamond(rec, light))
-            extra = None
-            if rec["extra"]:
-                ex, ey, ew, eh, data = rec["extra"]
-                img = np.zeros((eh, ew, 4), np.uint8)
-                for i, p in enumerate(data):
-                    if p:
-                        r, g, b = tileset.palette[p]
-                        img[i // ew, i % ew] = (min(255, int(r * light[0])), min(255, int(g * light[1])),
-                                                min(255, int(b * light[2])), 255)
-                ez = np.zeros((eh, ew), np.int32)
-                if rec["extra_z"]:
-                    ez[:] = np.frombuffer(rec["extra_z"], np.uint8).reshape(eh, ew)
-                extra = (ex - rec["x"], ey - rec["y"], img, rec["ramp"] == 0, ez)
-            cache[key] = (dia, tileset.diamond_z(rec), extra)
-        dia, dz, extra = cache[key]
-        px, py = (x - y) * HALF_W + ox - HALF_W, (x + y) * HALF_H - lvl * LEVEL_PX + oy
-        base = -(x + y) * HALF_H
-        h, w = dz.shape
-        pz = base + dz
-        mask = (dia[..., 3] > 0) & (depth[py:py + h, px:px + w] >= pz)
-        pic[py:py + h, px:px + w][mask] = dia[..., :3][mask]
-        owner[py:py + h, px:px + w][mask] = index[x, y]
-        face[py:py + h, px:px + w][mask] = False
-        depth[py:py + h, px:px + w][mask] = pz[mask]
-        if extra:
-            dx, dy, img, is_face, ez = extra
-            eh, ew = ez.shape
-            y0, x0 = py + dy, px + dx
-            pz = base + ez
-            m = (img[..., 3] > 0) & (depth[y0:y0 + eh, x0:x0 + ew] >= pz)
-            pic[y0:y0 + eh, x0:x0 + ew][m] = img[..., :3][m]
-            owner[y0:y0 + eh, x0:x0 + ew][m] = index[x, y]
-            face[y0:y0 + eh, x0:x0 + ew][m] = is_face
-            depth[y0:y0 + eh, x0:x0 + ew][m] = pz[m]
+
+    def ground(pic, depth, owner, face, swap=None):
+        for (x, y) in sorted(cells, key=lambda c: (c[0] + c[1], c[0])):
+            tile, sub, lvl = cells[x, y]
+            fixed = swap(x, y) if swap else None
+            if fixed is not None:
+                tile, sub = ("fixed", fixed), 0
+            glow_here = tuple(round(v, 2) for v in glow.get((x, y), (0.0, 0.0, 0.0)))
+            key = (tile, sub, lvl, glow_here)
+            if key not in cache:
+                rec = tileset.record_fixed(tile[1], sub) if isinstance(tile, tuple) else tileset.record(tile, sub)
+                light = tuple(c * (1 + g) for c, g in zip(tsmap.light(lvl), glow_here))
+                dia = np.asarray(tileset.diamond(rec, light))
+                extra = None
+                if rec["extra"]:
+                    ex, ey, ew, eh, data = rec["extra"]
+                    img = np.zeros((eh, ew, 4), np.uint8)
+                    for i, p in enumerate(data):
+                        if p:
+                            r, g, b = tileset.palette[p]
+                            img[i // ew, i % ew] = (min(255, int(r * light[0])), min(255, int(g * light[1])),
+                                                    min(255, int(b * light[2])), 255)
+                    ez = np.zeros((eh, ew), np.int32)
+                    if rec["extra_z"]:
+                        ez[:] = np.frombuffer(rec["extra_z"], np.uint8).reshape(eh, ew)
+                    extra = (ex - rec["x"], ey - rec["y"], img, rec["ramp"] == 0, ez)
+                cache[key] = (dia, tileset.diamond_z(rec), extra)
+            dia, dz, extra = cache[key]
+            px, py = (x - y) * HALF_W + ox - HALF_W, (x + y) * HALF_H - lvl * LEVEL_PX + oy
+            base = -(x + y) * HALF_H
+            h, w = dz.shape
+            pz = base + dz
+            mask = (dia[..., 3] > 0) & (depth[py:py + h, px:px + w] >= pz)
+            pic[py:py + h, px:px + w][mask] = dia[..., :3][mask]
+            owner[py:py + h, px:px + w][mask] = index[x, y]
+            face[py:py + h, px:px + w][mask] = False
+            depth[py:py + h, px:px + w][mask] = pz[mask]
+            if extra:
+                dx, dy, img, is_face, ez = extra
+                eh, ew = ez.shape
+                y0, x0 = py + dy, px + dx
+                pz = base + ez
+                m = (img[..., 3] > 0) & (depth[y0:y0 + eh, x0:x0 + ew] >= pz)
+                pic[y0:y0 + eh, x0:x0 + ew][m] = img[..., :3][m]
+                owner[y0:y0 + eh, x0:x0 + ew][m] = index[x, y]
+                face[y0:y0 + eh, x0:x0 + ew][m] = is_face
+                depth[y0:y0 + eh, x0:x0 + ew][m] = pz[m]
+
+    ground(pic, depth, owner, face)
+
+    # Ice: the ground again with every ice cell cracked, then broken, for the art of ice the DLL cracks and breaks.
+    ice_first = [n for n, (name, _f) in enumerate(tileset.tiles)
+                 if name in ICE_SETS and (n == 0 or tileset.tiles[n - 1][0] != name)]
+    ice_cells = {}
+    for c, (tile, _sub, _lvl) in cells.items():
+        fixed = tileset.fixup(tile)
+        for first in ice_first:
+            if first <= fixed < first + ICE_FULL_TILES:
+                ice_cells[c] = first
+    ice_pics = []
+    if ice_cells:
+        ice_pics.append(np.zeros_like(pic))
+        ground(ice_pics[0], np.full_like(depth, 1 << 30), np.full_like(owner, -1), np.zeros_like(face),
+               lambda x, y: ice_cells[x, y] + ICE_CRACKED if (x, y) in ice_cells else None)
 
     # Tile animations (tunnel roofs, waterfalls), first frame, centred on their cell plus the theatre's offset.
     for (x, y) in sorted(cells, key=lambda c: (c[0] + c[1], c[0])):
@@ -406,8 +434,8 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         bridge_pixels[(pic != before).any(axis=2)] = bridge_of.get(cell, -1)
     huts = [(x, y) for _owner, name, x, y in tsmap.objects("Structures") if name == "CABHUT"]
 
-    return _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, owner, face, order, (ox, oy), open_cells,
-                 blocked_cells, decks, huts, tiberium, walls, grid)
+    return _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, owner, face, order, (ox, oy),
+                 open_cells, blocked_cells, decks, huts, tiberium, walls, grid)
 
 
 def local_rect(tsmap, origin):
@@ -426,8 +454,8 @@ def ra_size(tsmap):
     return math.floor(2 * lw * HALF_W / TS_PX), math.floor((2 * lh * HALF_H + 2 * HALF_H) / TS_PX)
 
 
-def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, owner, face, order, origin, open_cells, blocked_cells,
-          decks, huts, tiberium, walls, grid):
+def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, owner, face, order, origin,
+          open_cells, blocked_cells, decks, huts, tiberium, walls, grid):
     left, top, right, bottom = local_rect(tsmap, origin)
     w, h = math.floor((right - left) / TS_PX), math.floor((bottom - top) / TS_PX)
     info_cache = {}
@@ -661,6 +689,23 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, owner, face, orde
     pieces.update(spans)
     out.spans = [(u, v, kind, g) for (u, v), (kind, g) in sorted(pieces.items(), key=lambda kv: (kv[0][1], kv[0][0]))]
     out.span_cells = [cell_number(u, v) for u, v, _k, _g in out.spans]
+    # Ice: cells whose centre shows whole ice. The art is ICE_VARIANTS cells of the ground drawn cracked, then as
+    # many of the map's open water for ice broken through.
+    out.ice = [(u, v) for v in range(h) for u in range(w)
+               if land[v][u] == "clear" and centre[v][u] >= 0 and order[centre[v][u]] in ice_cells]
+    out.ice_art = []
+    if out.ice:
+        ice_set = set(out.ice)
+        inner = [c for c in out.ice if all((c[0] + a, c[1] + b) in ice_set for a in (-1, 0, 1) for b in (-1, 0, 1))]
+        pool = inner or out.ice
+        water = [(u, v) for v in range(1, h - 1) for u in range(1, w - 1)
+                 if all(land[v + b][u + a] == "water" for a in (-1, 0, 1) for b in (-1, 0, 1))] or pool
+
+        def cut(img, cells):
+            return [img.crop((round(u * TS_PX), round(v * TS_PX), round((u + 1) * TS_PX), round((v + 1) * TS_PX)))
+                    for u, v in (cells[(k * 7919) % len(cells)] for k in range(ICE_VARIANTS))]
+        out.ice_art = cut(Image.fromarray(ice_pics[0]).crop(box), pool) + cut(out.crop, water)
+    out.ice_cells = [cell_number(u, v) for u, v in out.ice]
     out.huts = [cell_number(*nearest_clear(*ra_cell(x, y))) for x, y in huts
                 if 0 <= ra_cell(x, y)[0] < w and 0 <= ra_cell(x, y)[1] < h]
     out.counts = counts
