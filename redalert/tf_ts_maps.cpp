@@ -27,8 +27,24 @@ struct TsTravellerType
     long Arrival; // frame it leaves the far mouth; 0 while it waits to go in
 };
 
+// A cell of a TS bridge's picture: it falls with its bridge, to water, a drop or land, and comes back when the bridge
+// is repaired.
+struct TsSpanType
+{
+    CELL Cell;
+    OverlayType Fallen;
+    int Bridge;
+};
+
 static std::vector<TsTubeType> TsTubes;
 static std::vector<TsTravellerType> TsTravellers;
+static std::vector<TsSpanType> TsSpans;
+static std::vector<CELL> TsHuts;
+static std::vector<TARGET> TsRepairers; // engineers that reached a hut, repairing next tick
+static char TsSpanArt[16];
+
+// A hut repairs a bridge whose fallen cells come this near.
+static const int TS_HUT_REACH = 12;
 
 #if TF_DEV_BUILD
 #include <stdarg.h>
@@ -62,10 +78,43 @@ int TF_Ts_Tiberium_Frame(CELL cell, int stage)
     return stage + 12 * (int)((hash >> 16) % TS_TIBERIUM_LAYOUTS);
 }
 
+// Reads "n=a,b,c" entries of a section as integer triples.
+static std::vector<std::vector<int>> Read_Rows(CCINIClass& ini, char const* section)
+{
+    std::vector<std::vector<int>> rows;
+    int count = ini.Entry_Count(section);
+    for (int i = 0; i < count; i++) {
+        char buffer[64];
+        ini.Get_String(section, ini.Get_Entry(section, i), "", buffer, sizeof(buffer));
+        std::vector<int> row;
+        for (char* token = strtok(buffer, ","); token != NULL; token = strtok(NULL, ",")) {
+            row.push_back(atoi(token));
+        }
+        rows.push_back(row);
+    }
+    return rows;
+}
+
 void TF_Ts_Maps_Read(CCINIClass& ini)
 {
     TsTubes.clear();
     TsTravellers.clear();
+    TsSpans.clear();
+    TsHuts.clear();
+    TsRepairers.clear();
+    ini.Get_String("TFBridgeArt", "Name", "", TsSpanArt, sizeof(TsSpanArt));
+    for (std::vector<int> const& row : Read_Rows(ini, "TFBridges")) {
+        if (row.size() == 3 && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL) {
+            static OverlayType const _fallen[3] = {OVERLAY_TSSPANC, OVERLAY_TSSPANW, OVERLAY_TSSPANR};
+            TsSpanType span = {TF_File_Cell(row[0]), _fallen[row[1] < 0 || row[1] > 2 ? 0 : row[1]], row[2]};
+            TsSpans.push_back(span);
+        }
+    }
+    for (std::vector<int> const& row : Read_Rows(ini, "TFBridgeHuts")) {
+        if (row.size() == 1 && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL) {
+            TsHuts.push_back(TF_File_Cell(row[0]));
+        }
+    }
     static char const* const SECTION = "TFTubes";
     int count = ini.Entry_Count(SECTION);
     for (int i = 0; i < count; i++) {
@@ -82,6 +131,85 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
 #if TF_DEV_BUILD
     Tube_Log("read %d tubes", (int)TsTubes.size());
 #endif
+}
+
+// Drops or restores a bridge's span cells: fallen, a cell takes its overlay and anything standing on it is killed.
+static void Set_Span(TsSpanType const& span, bool fallen)
+{
+    CellClass& cell = Map[span.Cell];
+    cell.Overlay = fallen ? span.Fallen : OVERLAY_NONE;
+    cell.OverlayData = 0;
+    cell.Recalc_Attributes();
+    cell.Redraw_Objects();
+    if (fallen) {
+        Detach_This_From_All(::As_Target(span.Cell), true);
+        ObjectClass* obj = cell.Cell_Occupier();
+        while (obj != NULL) {
+            ObjectClass* next = obj->Next;
+            if (obj->Is_Techno()) {
+                int damage = obj->Strength;
+                obj->Take_Damage(damage, 0, WARHEAD_HE, NULL, true);
+            }
+            obj = next;
+        }
+    }
+}
+
+void TF_Ts_Bridge_Hit(CELL cell, int damage, WarheadType warhead)
+{
+    if (TsSpans.empty() || (warhead != WARHEAD_AP && warhead != WARHEAD_HE)) {
+        return;
+    }
+    int bridge = -1;
+    for (TsSpanType const& span : TsSpans) {
+        if (span.Cell == cell && Map[cell].Overlay == OVERLAY_NONE) {
+            bridge = span.Bridge;
+        }
+    }
+    if (bridge < 0 || Random_Pick(1, Rule.BridgeStrength) >= damage) {
+        return;
+    }
+    int index = 0;
+    for (TsSpanType const& span : TsSpans) {
+        if (span.Bridge == bridge && Map[span.Cell].Overlay == OVERLAY_NONE) {
+            Set_Span(span, true);
+            if (span.Fallen != OVERLAY_TSSPANC && index++ % 3 == 0) {
+                new AnimClass(ANIM_NAPALM3, Cell_Coord(span.Cell));
+            }
+        }
+    }
+    Shake_The_Screen(3);
+    Map.Zone_Reset(MZONEF_ALL);
+}
+
+bool TF_Ts_Span_Art(CELL cell, char const*& art, int& frame)
+{
+    for (size_t i = 0; i < TsSpans.size(); i++) {
+        if (TsSpans[i].Cell == cell) {
+            art = TsSpanArt;
+            frame = (int)i;
+            return true;
+        }
+    }
+    return false;
+}
+
+// The bridge a hut at cell repairs: the nearest with a fallen span within TS_HUT_REACH; -1 when none.
+static int Bridge_To_Repair(CELL hut)
+{
+    int best = -1;
+    int best_distance = 0;
+    for (TsSpanType const& span : TsSpans) {
+        if (Map[span.Cell].Overlay != span.Fallen) {
+            continue;
+        }
+        int distance = ::Distance(Cell_Coord(hut), Cell_Coord(span.Cell)) / CELL_LEPTON_W;
+        if (distance <= TS_HUT_REACH && (best < 0 || distance < best_distance)) {
+            best = span.Bridge;
+            best_distance = distance;
+        }
+    }
+    return best;
 }
 
 // The tube to take first from source towards dest for a mover in mzone: among the tubes out of source's zone into
@@ -175,10 +303,22 @@ bool TF_Ts_In_Tube(TechnoClass const* techno)
 
 void TF_Ts_Tube_Arrived(FootClass* foot)
 {
-    if (TsTubes.empty() || foot->IsInLimbo) {
+    if (foot->IsInLimbo) {
         return;
     }
     CELL cell = Coord_Cell(foot->Coord);
+    if (!TsHuts.empty() && foot->What_Am_I() == RTTI_INFANTRY && ((InfantryClass*)foot)->Class->IsCapture) {
+        for (CELL hut : TsHuts) {
+            if (ABS(Cell_X(hut) - Cell_X(cell)) <= 1 && ABS(Cell_Y(hut) - Cell_Y(cell)) <= 1
+                && Bridge_To_Repair(hut) >= 0) {
+                TsRepairers.push_back(foot->As_Target());
+                return;
+            }
+        }
+    }
+    if (TsTubes.empty()) {
+        return;
+    }
     CELL dest = Target_Legal(foot->NavCom) ? As_Cell(foot->NavCom) : 0;
     if (dest == 0) {
         return;
@@ -201,7 +341,71 @@ void TF_Ts_Tube_Arrived(FootClass* foot)
 
 void TF_Ts_Tubes_AI(void)
 {
+    for (TARGET target : TsRepairers) {
+        TechnoClass* engineer = As_Techno(target);
+        if (engineer == NULL || engineer->IsInLimbo) {
+            continue;
+        }
+        CELL cell = Coord_Cell(engineer->Coord);
+        for (CELL hut : TsHuts) {
+            int bridge = Bridge_To_Repair(hut);
+            if (bridge < 0 || ABS(Cell_X(hut) - Cell_X(cell)) > 1 || ABS(Cell_Y(hut) - Cell_Y(cell)) > 1) {
+                continue;
+            }
+            for (TsSpanType const& span : TsSpans) {
+                if (span.Bridge == bridge) {
+                    Set_Span(span, false);
+                }
+            }
+            Map.Zone_Reset(MZONEF_ALL);
 #if TF_DEV_BUILD
+            Tube_Log("hut at %d: engineer repaired bridge %d", (int)hut, bridge);
+#endif
+            delete engineer;
+            break;
+        }
+    }
+    TsRepairers.clear();
+
+#if TF_DEV_BUILD
+    // Dev test: tf_bridge_test.flag breaks the map's first bridge span 150 ticks in and repairs it at 450.
+    if (!TsSpans.empty() && (Frame == 150 || Frame == 9000)) {
+        const char* home = getenv("USERPROFILE");
+        char path[512];
+        snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_bridge_test.flag", home ? home : ".");
+        FILE* f = fopen(path, "r");
+        if (f != NULL) {
+            fclose(f);
+            for (TsSpanType const& span : TsSpans) {
+                if (Frame == 150) {
+                    TF_Ts_Bridge_Hit(span.Cell, 100000, WARHEAD_HE);
+                } else {
+                    Set_Span(span, false);
+                }
+            }
+            Map.Zone_Reset(MZONEF_ALL);
+            Tube_Log("test: all spans %s", Frame == 150 ? "fallen" : "repaired");
+        }
+    }
+    if (!TsHuts.empty() && Frame == 600) {
+        const char* home = getenv("USERPROFILE");
+        char path[512];
+        snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_bridge_test.flag", home ? home : ".");
+        FILE* f = fopen(path, "r");
+        if (f != NULL) {
+            fclose(f);
+            for (CELL hut : TsHuts) {
+                if (Bridge_To_Repair(hut) >= 0) {
+                    InfantryClass* engineer = new InfantryClass(INFANTRY_RENOVATOR, PlayerPtr->Class->House);
+                    if (engineer != NULL && engineer->Unlimbo(Cell_Coord(hut), DIR_N)) {
+                        Tube_Log("test: engineer at hut %d", (int)hut);
+                        TF_Ts_Tube_Arrived(engineer);
+                    }
+                    break;
+                }
+            }
+        }
+    }
     // Dev test: tf_tube_test.flag holds "x,y"; 150 ticks in, the player's units are sent to that map cell.
     static bool tested = false;
     if (!tested && Frame > 150 && !TsTubes.empty()) {
