@@ -122,6 +122,20 @@ int TF_Ts_Tiberium_Frame(CELL cell, int stage)
     return stage + 12 * (int)((hash >> 16) % TS_TIBERIUM_LAYOUTS);
 }
 
+OverlayType TF_Tiberium_To_Plant(CELL cell)
+{
+    if (TF_Is_Tiberium(Map[cell].Overlay)) {
+        return Map[cell].Overlay;
+    }
+    for (FacingType facing = FACING_N; facing < FACING_COUNT; facing++) {
+        CellClass const* near_cell = Map[cell].Adjacent_Cell(facing);
+        if (near_cell != NULL && TF_Is_Tiberium(near_cell->Overlay)) {
+            return near_cell->Overlay;
+        }
+    }
+    return _strnicmp(Scen.ScenarioName, "TFTS", 4) == 0 ? OVERLAY_TSTIB : OVERLAY_TIB01;
+}
+
 // Reads "n=a,b,..." entries of a section as rows of integers.
 static std::vector<std::vector<int>> Read_Rows(CCINIClass& ini, char const* section)
 {

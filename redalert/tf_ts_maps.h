@@ -13,6 +13,9 @@ class TechnoClass;
 // the cell so a field doesn't repeat cell by cell (docs/ts-theatres.md).
 int TF_Ts_Tiberium_Frame(CELL cell, int stage);
 
+// The Tiberium to plant at cell: what it or a neighbour already holds, else TS green on a TS map and TD's elsewhere.
+OverlayType TF_Tiberium_To_Plant(CELL cell);
+
 // The classic-pixel size of TS Tiberium's art canvas: 320 HD pixels, 2.5 cells, so clumps overlap their neighbours.
 #define TF_TS_TIBERIUM_CANVAS 60
 

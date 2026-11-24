@@ -380,17 +380,18 @@ ResultType InfantryClass::Take_Damage(int& damage, int distance, WarheadType war
         if (*this == INFANTRY_TSGHOST) {
             static FacingType const _spew[] = {FACING_N, FACING_E, FACING_S, FACING_W};
             CellClass* center = &Map[Coord_Cell(Center_Coord())];
+            OverlayType kind = TF_Tiberium_To_Plant(Coord_Cell(Center_Coord()));
             for (int index = -1; index < (int)(sizeof(_spew) / sizeof(_spew[0])); index++) {
                 CellClass* cellptr = (index < 0) ? center : center->Adjacent_Cell(_spew[index]);
                 if (cellptr == NULL) {
                     continue;
                 }
-                if (cellptr->Overlay == OVERLAY_TIB01) {
+                if (TF_Is_Tiberium(cellptr->Overlay)) {
                     cellptr->OverlayData = min((int)cellptr->OverlayData + Random_Pick(0, 2), 11);
                     cellptr->Recalc_Attributes();
                     cellptr->Redraw_Objects();
                 } else if (cellptr->Can_Tiberium_Germinate()) {
-                    new OverlayClass(OVERLAY_TIB01, cellptr->Cell_Number());
+                    new OverlayClass(kind, cellptr->Cell_Number());
                     cellptr->OverlayData = Random_Pick(0, 2);
                 }
             }

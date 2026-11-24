@@ -107,6 +107,7 @@
 #include "function.h"
 #include "tf_settings.h"
 #include "tf_grid.h"
+#include "tf_ts_maps.h"
 #include "utracker.h"
 #include "event.h"
 // The TS war factory's door-mouth seats, where a finished vehicle appears.
@@ -1775,7 +1776,7 @@ void BuildingClass::AI(void)
             bool spread = false;
             for (FacingType i = FACING_N; i < FACING_COUNT; i++) {
                 CellClass* nc = Map[center].Adjacent_Cell(i);
-                if (nc != NULL && nc->Overlay == OVERLAY_TIB01 && nc->Spread_Tiberium(true)) {
+                if (nc != NULL && TF_Is_Tiberium(nc->Overlay) && nc->Spread_Tiberium(true)) {
                     spread = true;
                     break;
                 }
@@ -1784,7 +1785,7 @@ void BuildingClass::AI(void)
                 for (FacingType i = FACING_N; i < FACING_COUNT; i++) {
                     CellClass* nc = Map[center].Adjacent_Cell(i);
                     if (nc != NULL && nc->Can_Tiberium_Germinate()) {
-                        new OverlayClass(OVERLAY_TIB01, nc->Cell_Number());
+                        new OverlayClass(TF_Tiberium_To_Plant(center), nc->Cell_Number());
                         nc->OverlayData = 0;
                         break;
                     }
