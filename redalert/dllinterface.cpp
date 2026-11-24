@@ -10658,7 +10658,8 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
 
         const OverlayTypeClass& overlay_type = OverlayTypeClass::As_Reference(cell_ptr->Overlay);
 
-        if (overlay_type.Get_Image_Data() != NULL) {
+        // TF: a standing RA2 wall the map's picture draws whole goes out as nothing.
+        if (overlay_type.Get_Image_Data() != NULL && !TF_Ts_Wall_Hidden(cell)) {
 
             CNCDynamicMapEntryStruct& overlay_entry = dynamic_map->Entries[entry_index++];
 
@@ -10691,14 +10692,14 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             if (TF_Is_Laid_Tiberium(cell_ptr->Overlay)) {
                 overlay_entry.Width = overlay_entry.Height = TF_TS_TIBERIUM_CANVAS;
             }
-            // TF: a fallen TS bridge's or collapsed cliff's cell, or cracked or broken TS ice, draws its map's art as a
-            // one-cell overlay.
+            // TF: a fallen TS bridge's or collapsed cliff's cell, cracked or broken TS ice, or a cell a fallen RA2 wall
+            // covered, draws its map's art as a one-cell overlay.
             char const* span_art = NULL;
             int span_frame = 0;
             bool span = ((cell_ptr->Overlay == OVERLAY_TSSPANW || cell_ptr->Overlay == OVERLAY_TSSPANR
                           || cell_ptr->Overlay == OVERLAY_TSSPANC || cell_ptr->Overlay == OVERLAY_TSCLIFF)
                          && TF_Ts_Span_Art(cell, span_art, span_frame))
-                        || TF_Ts_Ice_Art(cell, span_art, span_frame);
+                        || TF_Ts_Ice_Art(cell, span_art, span_frame) || TF_Ts_Wall_Art(cell, span_art, span_frame);
             if (span) {
                 strncpy(overlay_entry.AssetName, span_art, CNC_OBJECT_ASSET_NAME_LENGTH);
                 overlay_entry.Type = (short)OVERLAY_V12;
