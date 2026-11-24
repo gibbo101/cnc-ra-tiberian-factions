@@ -21,6 +21,9 @@ OverlayType TF_Tiberium_To_Plant(CELL cell);
 // The classic-pixel size of TS Tiberium's art canvas: 320 HD pixels, 2.5 cells, so clumps overlap their neighbours.
 #define TF_TS_TIBERIUM_CANVAS 60
 
+// Frames an art name holds, as scripts/ts_official_maps.py ART_BANK splits a map's art.
+#define TF_ART_BANK 256
+
 // Reads a TS map's tunnels, bridges, repair huts, destroyable cliffs and ice from its [TF...] sections; a map without
 // them leaves everything off.
 void TF_Ts_Maps_Read(CCINIClass& ini);
@@ -56,14 +59,26 @@ void TF_Ts_Wall_Fallen(CELL cell);
 // The art name and frame the launcher draws for a cell a fallen RA2 wall's picture covered; false for any other.
 bool TF_Ts_Wall_Art(CELL cell, char const*& art, int& frame);
 
+// The art name and frame a map's art set draws frame from: the launcher draws shapes 0-255 only, so the set is split
+// into banks of TF_ART_BANK frames, the first under art and the rest under art plus B, C and on.
+char const* TF_Art_Bank(char const* art, int& frame);
+
 // True for a standing RA2 wall cell the map's picture still draws whole, which the launcher draws nothing for.
 bool TF_Ts_Wall_Hidden(CELL cell);
 
 // A converted RA2 map's civilian building at its plot cell draws its map's art: the art name, its frame (the damaged
-// frame after the whole one) and its rectangle, centred from the plot cell's centre, where a building draws from.
+// frame after the whole one) and its rectangle, moved from where the launcher centres a building's art.
 // False for any other building.
 bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int& x, int& y, int& width, int& height, int& frame,
                           char const*& art);
+
+// The cells a converted RA2 map's building at its plot occupies, as offsets from the plot ended by REFRESH_EOL: the
+// cells under its RA2 foundation and its art. NULL for any other cell.
+short const* TF_Ra2_Occupy_List(CELL plot);
+
+// The selection box of a converted RA2 map's building at its plot, in classic pixels: its RA2 foundation's cells,
+// centred on the plot. False for any other cell.
+bool TF_Ra2_Dimensions(CELL plot, int& width, int& height);
 
 // True for a converted RA2 map's civilian or tech building (STRUCT_RA2CIV, STRUCT_RA2TECH).
 bool TF_Is_Ra2_Building(ObjectClass const* object);

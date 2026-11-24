@@ -9202,6 +9202,13 @@ short const* BuildingClass::Overlap_List(bool redraw) const
     return (TechnoClass::Overlap_List(redraw));
 }
 
+// The cells this building occupies: its type's, or the cells under a converted RA2 map's building's RA2 foundation.
+short const* BuildingClass::Occupy_List(bool placement) const
+{
+    short const* list = (!placement && TF_Is_Ra2_Building(this)) ? TF_Ra2_Occupy_List(Coord_Cell(Coord)) : NULL;
+    return (list != NULL) ? list : TechnoClass::Occupy_List(placement);
+}
+
 unsigned BuildingClass::Spied_By() const
 {
     unsigned spiedby = TechnoClass::Spied_By();

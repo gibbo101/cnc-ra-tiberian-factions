@@ -112,14 +112,23 @@ static std::vector<int> TsWallAt;      // per cell: its index in TsWalls plus on
 static std::vector<int> TsWallPieceAt; // per cell: its index in TsWallPieces plus one, 0 for none
 static char TsWallArt[16];
 
+// Cells a converted RA2 map's building occupies at most: MapClass::Place_Down copies 31 of an occupy list.
+static const int RA2_BUILDING_CELLS = 31;
+
+// Classic pixels right of and below the x, y it is handed where the launcher centres an RA2CIV's art (measured in
+// game: docs/ra2-theatres.md).
+static const int RA2_ART_CENTRE = 36;
+
 // A converted RA2 map's civilian building: its plot, first art frame and draw rectangle from the plot's top-left in
-// classic pixels.
+// classic pixels, and the cells it occupies as offsets from the plot, ended by REFRESH_EOL.
 struct Ra2CivilianType
 {
     CELL Plot;
     int Frame;
     int X, Y, Width, Height;
     char Name[16];
+    short Occupy[RA2_BUILDING_CELLS + 1];
+    int Box_Width, Box_Height; // its selection box in classic pixels, centred on the plot
 };
 static std::vector<Ra2CivilianType> Ra2Civilians;
 static std::vector<std::pair<TARGET, HousesType>> Ra2TechOwners; // each tech building's owner when last seen
@@ -183,7 +192,7 @@ static std::vector<std::vector<int>> Read_Rows(CCINIClass& ini, char const* sect
     std::vector<std::vector<int>> rows;
     int count = ini.Entry_Count(section);
     for (int i = 0; i < count; i++) {
-        char buffer[64];
+        char buffer[256];
         ini.Get_String(section, ini.Get_Entry(section, i), "", buffer, sizeof(buffer));
         std::vector<int> row;
         for (char* token = strtok(buffer, ","); token != NULL; token = strtok(NULL, ",")) {
@@ -330,14 +339,31 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
     ini.Get_String("TFCivilianArt", "Name", "", Ra2CivilianArt, sizeof(Ra2CivilianArt));
     for (std::vector<int> const& row : Read_Rows(ini, "TFCivilians")) {
         if (row.size() == 6 && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL) {
-            Ra2CivilianType civilian = {TF_File_Cell(row[0]), row[1], row[2], row[3], row[4], row[5], ""};
+            Ra2CivilianType civilian = {TF_File_Cell(row[0]), row[1], row[2], row[3], row[4], row[5], "",
+                                        {0, REFRESH_EOL}, CELL_PIXEL_W, CELL_PIXEL_H};
             Ra2Civilians.push_back(civilian);
         }
     }
+    std::vector<std::vector<int>> occupied = Read_Rows(ini, "TFCivilianCells");
+    std::vector<std::vector<int>> boxes = Read_Rows(ini, "TFCivilianBox");
     for (size_t i = 0; i < Ra2Civilians.size(); i++) {
         char entry[16];
         snprintf(entry, sizeof(entry), "%d", (int)i);
         ini.Get_String("TFCivilianNames", entry, "", Ra2Civilians[i].Name, sizeof(Ra2Civilians[i].Name));
+        Ra2CivilianType& civilian = Ra2Civilians[i];
+        int count = 0;
+        for (size_t k = 0; i < occupied.size() && k + 1 < occupied[i].size() && count < RA2_BUILDING_CELLS; k += 2) {
+            int du = occupied[i][k], dv = occupied[i][k + 1];
+            civilian.Occupy[count++] = (short)(dv * MAP_CELL_W + du);
+        }
+        if (count == 0) {
+            civilian.Occupy[count++] = 0;
+        }
+        civilian.Occupy[count] = REFRESH_EOL;
+        if (i < boxes.size() && boxes[i].size() == 2) {
+            civilian.Box_Width = boxes[i][0];
+            civilian.Box_Height = boxes[i][1];
+        }
     }
 
     ini.Get_String("TFIceArt", "Name", "", TsIceArt, sizeof(TsIceArt));
@@ -625,6 +651,21 @@ bool TF_Ts_Wall_Art(CELL cell, char const*& art, int& frame)
     return true;
 }
 
+char const* TF_Art_Bank(char const* art, int& frame)
+{
+    static char banked[2][sizeof(TsWallArt)];
+    static int next = 0;
+    int bank = frame / TF_ART_BANK;
+    if (art == NULL || bank == 0) {
+        return art;
+    }
+    char* name = banked[next];
+    next ^= 1;
+    snprintf(name, sizeof(TsWallArt), "%s%c", art, 'A' + bank);
+    frame %= TF_ART_BANK;
+    return name;
+}
+
 bool TF_Ts_Wall_Hidden(CELL cell)
 {
     char const* art = NULL;
@@ -637,12 +678,34 @@ bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int& x, int& y, int& width, i
 {
     for (Ra2CivilianType const& civilian : Ra2Civilians) {
         if (civilian.Plot == plot) {
-            x += (2 * civilian.X + civilian.Width - CELL_PIXEL_W) / 2;
-            y += (2 * civilian.Y + civilian.Height - CELL_PIXEL_H) / 2;
+            x += (2 * civilian.X + civilian.Width) / 2 - RA2_ART_CENTRE;
+            y += (2 * civilian.Y + civilian.Height) / 2 - RA2_ART_CENTRE;
             width = civilian.Width;
             height = civilian.Height;
             frame = civilian.Frame + (damaged ? 1 : 0);
-            art = Ra2CivilianArt;
+            art = TF_Art_Bank(Ra2CivilianArt, frame);
+            return true;
+        }
+    }
+    return false;
+}
+
+short const* TF_Ra2_Occupy_List(CELL plot)
+{
+    for (Ra2CivilianType const& civilian : Ra2Civilians) {
+        if (civilian.Plot == plot) {
+            return civilian.Occupy;
+        }
+    }
+    return NULL;
+}
+
+bool TF_Ra2_Dimensions(CELL plot, int& width, int& height)
+{
+    for (Ra2CivilianType const& civilian : Ra2Civilians) {
+        if (civilian.Plot == plot) {
+            width = civilian.Box_Width;
+            height = civilian.Box_Height;
             return true;
         }
     }
