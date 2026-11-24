@@ -89,23 +89,6 @@ static void Ts_Log(const char* fmt, ...)
     fputc('\n', f);
     fclose(f);
 }
-
-// Whether the dev flag file Documents/CnCRemastered/<name> exists; number, if given, takes the number it holds.
-static bool Dev_Flag(char const* name, int* number = NULL)
-{
-    const char* home = getenv("USERPROFILE");
-    char path[512];
-    snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/%s", home ? home : ".", name);
-    FILE* f = fopen(path, "r");
-    if (f == NULL) {
-        return false;
-    }
-    if (number != NULL && fscanf(f, "%d", number) != 1) {
-        *number = -1;
-    }
-    fclose(f);
-    return true;
-}
 #endif
 
 int TF_Ts_Tiberium_Frame(CELL cell, int stage)
@@ -627,113 +610,11 @@ static void Move_Travellers(void)
     }
 }
 
-#if TF_DEV_BUILD
-// Dev test, tf_ts_breaks.flag: 150 ticks in, every bridge and cliff falls and all ice cracks, at 160 every other ice
-// cell breaks, and at 600 an engineer is put by the first hut with a bridge to repair.
-static void Dev_Break_Test(void)
-{
-    if ((Frame != 150 && Frame != 160 && Frame != 600) || !Dev_Flag("tf_ts_breaks.flag")) {
-        return;
-    }
-    if (Frame == 150) {
-        for (TsPieceType const& piece : TsSpans) {
-            Fall_Group(TsSpans, piece.Group, true, ANIM_NAPALM3);
-        }
-        for (TsPieceType const& piece : TsCliffs) {
-            Fall_Group(TsCliffs, piece.Group, false, ANIM_NAPALM2);
-        }
-    }
-    for (CELL cell = 0; Frame != 600 && !TsIce.empty() && cell < MAP_CELL_TOTAL; cell++) {
-        if (TsIce[cell] && (Frame == 150 || (cell & 1))) {
-            Crack_Ice(cell);
-        }
-    }
-    for (CELL hut : TsHuts) {
-        if (Frame == 600 && Bridge_To_Repair(hut) >= 0) {
-            InfantryClass* engineer = new InfantryClass(INFANTRY_RENOVATOR, PlayerPtr->Class->House);
-            if (engineer != NULL && engineer->Unlimbo(Cell_Coord(hut), DIR_N)) {
-                TsRepairers.push_back(engineer->As_Target());
-            } else if (engineer != NULL) {
-                delete engineer;
-            }
-            break;
-        }
-    }
-    Ts_Log("t%ld: break test", (long)Frame);
-}
-
-// Dev test, tf_ts_group.flag holding a tunnel number: 150 ticks in a mixed group is put by its mouth and sent through
-// to the far end, and at 2400 sent back; every 150 ticks each one's cell is logged, "(in)" while underground.
-static void Dev_Group_Test(void)
-{
-    static std::vector<TARGET> group;
-    static int tube = -1;
-    if (Frame < 150) {
-        group.clear();
-    }
-    int number = -1;
-    if ((Frame == 150 || Frame == 2400) && Dev_Flag("tf_ts_group.flag", &number) && number >= 0
-        && number < (int)TsTubes.size()) {
-        if (Frame == 150) {
-            tube = number;
-            CELL mouth = TsTubes[tube].Enter;
-            static int const _infantry[] = {INFANTRY_E1, INFANTRY_E1, INFANTRY_E1, INFANTRY_RENOVATOR};
-            static int const _units[] = {UNIT_LTANK, UNIT_LTANK, UNIT_HTANK};
-            for (int r = 2; r <= 6 && group.size() < 7; r++) {
-                for (int dy = -r; dy <= r && group.size() < 7; dy++) {
-                    for (int dx = -r; dx <= r && group.size() < 7; dx++) {
-                        CELL cell = XY_Cell(Cell_X(mouth) + dx, Cell_Y(mouth) + dy);
-                        if (MAX(ABS(dx), ABS(dy)) != r
-                            || Map[cell].Zones[MZONE_NORMAL] != Map[mouth].Zones[MZONE_NORMAL]
-                            || Map[cell].Cell_Occupier() != NULL) {
-                            continue;
-                        }
-                        size_t k = group.size();
-                        FootClass* foot =
-                            k < 4 ? (FootClass*)new InfantryClass((InfantryType)_infantry[k], PlayerPtr->Class->House)
-                                  : (FootClass*)new UnitClass((UnitType)_units[k - 4], PlayerPtr->Class->House);
-                        if (foot != NULL && foot->Unlimbo(Cell_Coord(cell), DIR_N)) {
-                            group.push_back(foot->As_Target());
-                        } else if (foot != NULL) {
-                            delete foot;
-                        }
-                    }
-                }
-            }
-        }
-        CELL to = Frame == 150 ? TsTubes[tube].Out : TsTubes[tube].Enter;
-        for (TARGET t : group) {
-            TechnoClass* techno = As_Techno(t);
-            if (techno != NULL && techno->Is_Foot() && !techno->IsInLimbo) {
-                techno->Assign_Mission(MISSION_MOVE);
-                techno->Assign_Destination(::As_Target(to));
-            }
-        }
-        Ts_Log("t%ld: group of %d sent to %d", (long)Frame, (int)group.size(), (int)to);
-    }
-    if (!group.empty() && Frame % 150 == 0 && Frame <= 4500) {
-        char line[256] = "";
-        for (TARGET t : group) {
-            TechnoClass* techno = As_Techno(t);
-            char item[32];
-            snprintf(item, sizeof(item), " %s:%d%s", techno ? techno->Class_Of().IniName : "dead",
-                     techno ? (int)Coord_Cell(techno->Coord) : -1, techno && techno->IsInLimbo ? "(in)" : "");
-            strncat(line, item, sizeof(line) - strlen(line) - 1);
-        }
-        Ts_Log("t%ld%s", (long)Frame, line);
-    }
-}
-#endif
-
 void TF_Ts_Maps_AI(void)
 {
     if (TsTubes.empty() && TsSpans.empty() && TsCliffs.empty() && TsIce.empty()) {
         return;
     }
-#if TF_DEV_BUILD
-    Dev_Break_Test();
-    Dev_Group_Test();
-#endif
     for (CELL cell : TsIceHits) {
         Crack_Ice(cell);
     }
