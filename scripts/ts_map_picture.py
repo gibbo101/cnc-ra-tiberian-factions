@@ -543,7 +543,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
     cliffs = (cliff_pic, changed, collapsed, cliff_piece) if collapsed else None
     breakable = (painted_walls, wall_label, no_walls) if painted_walls else None
     return _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, building,
-                 order, (ox, oy), open_cells, blocked_cells, decks, huts, tiberium, walls, grid, breakable, live)
+                 order, (ox, oy), open_cells, blocked_cells, decks, huts, tiberium, walls, grid, breakable, live, art.rules)
 
 
 def local_rect(tsmap, origin):
@@ -565,7 +565,7 @@ def ra_size(tsmap):
 
 
 def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, building, order,
-          origin, open_cells, blocked_cells, decks, huts, tiberium, walls, grid, breakable=None, live=()):
+          origin, open_cells, blocked_cells, decks, huts, tiberium, walls, grid, breakable=None, live=(), art_rules=None):
     game = tsmap.game
     half_w, half_h, level_px, ra_px = game.half_w, game.half_h, game.level_px, game.ra_cell_px
     left, top, right, bottom = local_rect(tsmap, origin)
@@ -899,7 +899,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                     out.wall_art.append(Image.fromarray(frame))
     # Live buildings: each sits on the RA cell under its foundation's centre, its art a rectangle from that plot's
     # top-left in classic pixels (24 a cell), whole frame then damaged on one canvas (redalert/tf_ts_maps.cpp).
-    out.civilians, out.civilian_art, out.civilian_names = [], [], []
+    out.civilians, out.civilian_art, out.civilian_names, out.civilian_tech = [], [], [], []
     classic = 24 / ra_px
     for x, y, fw, fh, body, name in live:
         lvl = tsmap.cells.get((x, y), (0, 0, 0))[2]
@@ -916,6 +916,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
         out.civilians.append((cell_number(u, v), len(out.civilian_art), round((bx - plot_x) * classic),
                               round((by - plot_y) * classic), max(1, round(bw * classic)), max(1, round(bh * classic))))
         out.civilian_names.append(name)
+        out.civilian_tech.append((art_rules.get(name) or {}).get("Capturable", "").lower() in ("yes", "true"))
         for fx, fy, frame in (body + body)[:2]:
             sheet = Image.new("RGBA", (bw, bh))
             sheet.paste(Image.fromarray(frame, "RGBA"), (fx - bx, fy - by))

@@ -107,7 +107,9 @@ def map_ini(conv, title, art_name=""):
                  "TERRAIN"):
         sec(name, [])
     civilians = getattr(conv, "civilians", [])
-    sec("STRUCTURES", [(str(i), f"Neutral,RA2CIV,256,{c[0]},0,None") for i, c in enumerate(civilians)])
+    tech = getattr(conv, "civilian_tech", [False] * len(civilians))
+    sec("STRUCTURES", [(str(i), f"Neutral,{'RA2TECH' if t else 'RA2CIV'},256,{c[0]},0,None")
+                       for i, (c, t) in enumerate(zip(civilians, tech))])
     if civilians:
         sec("TFCivilianArt", [("Name", art_name.replace("TFSPAN", "TFCIV"))])
         sec("TFCivilians", [(str(i), ",".join(str(n) for n in c)) for i, c in enumerate(civilians)])
@@ -446,6 +448,13 @@ def tiberium_frame(art, pal, images, stage, seed, scale, cell=128, canvas=320):
     return full
 
 
+def _put(z, name, data):
+    """Writes a ZIP member with a fixed date, so the same art makes the same archive."""
+    info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+    info.compress_type = zipfile.ZIP_DEFLATED
+    z.writestr(info, data)
+
+
 def tiberium_art(addon, install):
     """The game's Tiberium, ore and gems as the mod's overlay art (TS's Riparius TIB01-12 and Cruentus TIB2_01-12 as
     TIBTS and TIBTSBLUE; RA2's ore TIB01-12 and gems GEM01-12 as RA2ORE and RA2GEMS): 12 growth stages for each of
@@ -466,8 +475,8 @@ def tiberium_art(addon, install):
                         buf = io.BytesIO()
                         full.crop(box).save(buf, "TGA")
                         stem = f"{name.lower()}-{stage + 12 * v:04d}"
-                        z.writestr(stem + ".tga", buf.getvalue())
-                        z.writestr(stem + ".meta", json.dumps({"size": [canvas, canvas], "crop": list(box)}))
+                        _put(z, stem + ".tga", buf.getvalue())
+                        _put(z, stem + ".meta", json.dumps({"size": [canvas, canvas], "crop": list(box)}))
             tiles = tile_entries(name, shapes)
             xml = os.path.join(MOD, f"Data/XML/TILESETS/RA_TERRAIN_{folder}.XML")
             with open(xml, encoding="utf-8", newline="") as f:
