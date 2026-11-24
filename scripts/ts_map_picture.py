@@ -27,6 +27,8 @@ TS_PX = 128 / 3.7712       # TS screen pixels per RA cell: TF's TS art scale
 LEVEL_PX = 12              # OpenTS LEVEL_PIXEL_H
 HALF_W, HALF_H = 24, 12
 LOCAL_REACH = 3            # TS steps a link between neighbouring RA cells may take
+SAMPLES = 9                # an RA cell's land is read from SAMPLES x SAMPLES points of the picture
+BLOCKING_SHARE = 0.4       # a cell is rock when its centre, or this share of it, shows cliff, rock or a tunnel
 
 # A light source's reach is this share of its LightVisibility; its colour channel gains up to LIGHT_GAIN and the
 # others dip by LIGHT_DIP at its centre, fading linearly to its reach (measured against TS's own screen).
@@ -413,7 +415,8 @@ def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_c
     for v in range(h):
         for u in range(w):
             kinds = []
-            for fx, fy in ((0.5, 0.5), (0.2, 0.2), (0.8, 0.2), (0.2, 0.8), (0.8, 0.8)):
+            for fx, fy in [(0.5, 0.5)] + [((a + 0.5) / SAMPLES, (b + 0.5) / SAMPLES)
+                                          for b in range(SAMPLES) for a in range(SAMPLES)]:
                 i, f = sample(u, v, fx, fy)
                 if i < 0:
                     kinds.append("void")
@@ -422,9 +425,10 @@ def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_c
                 else:
                     kinds.append(info(i)[0])
             centre[v][u] = sample(u, v, 0.5, 0.5)[0]
-            if kinds.count("water") >= 3:
+            share = len(kinds) - 1
+            if kinds[1:].count("water") * 2 >= share:
                 land[v][u] = "water"
-            elif kinds[0] in blocking or sum(k in blocking for k in kinds) >= 3:
+            elif kinds[0] in blocking or sum(k in blocking for k in kinds[1:]) >= BLOCKING_SHARE * share:
                 land[v][u] = "rock"
             else:
                 land[v][u] = "clear"
