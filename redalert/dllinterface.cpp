@@ -10692,11 +10692,12 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             if (cell_ptr->Overlay == OVERLAY_TSTIB || cell_ptr->Overlay == OVERLAY_TSTIBB) {
                 overlay_entry.Width = overlay_entry.Height = TF_TS_TIBERIUM_CANVAS;
             }
-            // TF: a fallen TS bridge's cell, or cracked or broken TS ice, draws its map's art as a one-cell overlay.
+            // TF: a fallen TS bridge's or collapsed cliff's cell, or cracked or broken TS ice, draws its map's art as a
+            // one-cell overlay.
             char const* span_art = NULL;
             int span_frame = 0;
             bool span = ((cell_ptr->Overlay == OVERLAY_TSSPANW || cell_ptr->Overlay == OVERLAY_TSSPANR
-                          || cell_ptr->Overlay == OVERLAY_TSSPANC)
+                          || cell_ptr->Overlay == OVERLAY_TSSPANC || cell_ptr->Overlay == OVERLAY_TSCLIFF)
                          && TF_Ts_Span_Art(cell, span_art, span_frame))
                         || TF_Ts_Ice_Art(cell, span_art, span_frame);
             if (span) {
