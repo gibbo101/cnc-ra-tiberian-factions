@@ -144,6 +144,7 @@
 */
 #include "sidebarglyphx.h"
 #include "tf_settings.h"
+#include "tf_ts_maps.h"
 
 TFixedIHeapClass<HouseClass::BuildChoiceClass> HouseClass::BuildChoice;
 
@@ -13227,7 +13228,8 @@ void HouseClass::Check_Pertinent_Structures(void)
             UnitClass* unit = Units.Ptr(index);
 
             if (unit && unit->IsActive && unit->Class->Is_MCV() && unit->House == this) {
-                if (!unit->IsInLimbo && unit->Strength > 0) {
+                // TF: an MCV inside a TS map tunnel still counts.
+                if ((!unit->IsInLimbo || TF_Ts_In_Tube(unit)) && unit->Strength > 0) {
                     any_good_buildings = true;
                     break;
                 }
