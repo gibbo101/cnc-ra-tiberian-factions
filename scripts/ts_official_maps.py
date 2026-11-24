@@ -189,7 +189,7 @@ def build_one(job):
     ice_art(conv, pack, art_name.replace("TFSPAN", "TFICE"))
     cell_art(conv, pack, art_name.replace("TFSPAN", "TFWALL"), conv.wall_art, 64)
     sprite_art(conv, pack, art_name.replace("TFSPAN", "TFCIV"), getattr(conv, "civilian_art", []))
-    patches = tile_patches.files(key, picture_mod.picture(conv, cell_px), cell_px)
+    patches = tile_patches.files(key, picture_mod.patch_picture(conv, cell_px), cell_px)
     tiles = sum(1 for name in patches if name.endswith(".DDS"))
     meg_build.write(os.path.join(pack, "Data", f"{addon.megs}{key}.MEG"), patches)
     with open(os.path.join(pack, "Data/ART/TEXTURES/SRGB", f"MOBIUS_RED_ALERT_MULTIPLAYER_{number}_MAP.DDS"), "wb") as f:

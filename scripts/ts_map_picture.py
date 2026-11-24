@@ -28,6 +28,7 @@ SAMPLES = 9                # an RA cell's land is read from SAMPLES x SAMPLES po
 BLOCKING_SHARE = 0.4       # a cell is rock when its centre, or this share of it, shows cliff, rock, a tunnel or a building
 WATER_NEAR = 50            # a shore pixel within this RGB distance (summed) of the map's water colour is water
 RA2_BUILDING_CELLS = 31    # cells an RA2 building occupies at most: MapClass::Place_Down copies 31
+EDGE_CELLS = 2             # cells past the map's right and bottom edges the tile patches draw
 
 # A light source's reach is this share of its LightVisibility; its colour channel gains up to LIGHT_GAIN and the
 # others dip by LIGHT_DIP at its centre, fading linearly to its reach (measured against TS's own screen).
@@ -681,6 +682,9 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
     box = (int(left), int(top), int(left + round(w * ra_px)), int(top + round(h * ra_px)))
     out.crop = Image.fromarray(pic).crop(box)
     out.bare = Image.fromarray(bare).crop(box)
+    out.edge = max(0, min(EDGE_CELLS, grid - out.mapx - w, grid - out.mapy - h))
+    out.edge_crop = Image.fromarray(pic).crop((box[0], box[1], int(left + round((w + out.edge) * ra_px)),
+                                               int(top + round((h + out.edge) * ra_px))))
 
     def ra_cell(x, y, lift=0):
         lvl = tsmap.cells.get((x, y), (0, 0, 0))[2] + lift
@@ -972,6 +976,13 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
 def picture(conv, cell_px):
     """The map's picture at cell_px pixels per RA cell."""
     return conv.crop.resize((conv.width * cell_px, conv.height * cell_px), Image.LANCZOS)
+
+
+def patch_picture(conv, cell_px):
+    """The picture the map's tile patches draw: its bounds and conv.edge cells past their right and bottom, which the
+    game shows at the map's edge."""
+    return conv.edge_crop.resize(((conv.width + conv.edge) * cell_px, (conv.height + conv.edge) * cell_px),
+                                 Image.LANCZOS)
 
 
 def main():

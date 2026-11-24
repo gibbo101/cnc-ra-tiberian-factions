@@ -45,7 +45,8 @@ as TS's own screen does. Pictures of TS's own maps, taken with TS's shroud off, 
 - **Palettes:** the terrain palette for ground, trees and tile animations; a building in the unit palette with its remap
   range in the neutral houses' grey, unless its art sets `TerrainPalette`; Tiberium trees and blue crystal formations in
   their Tiberium's colour ramp; veins in the unit palette. A NewTheater building's file swaps its second letter.
-- **Crop and scale:** the `LocalSize` rectangle, cut into 32 pixel tiles. TS's art holds 34 pixels a cell, so 32 keeps
+- **Crop and scale:** the `LocalSize` rectangle and two cells past its right and bottom edges, which the game shows at
+  the map's edge, cut into 32 pixel tiles. TS's art holds 34 pixels a cell, so 32 keeps
   nearly all of it at a quarter of 64's size; the launcher stretches each tile over its cell.
 
 ## Passability
