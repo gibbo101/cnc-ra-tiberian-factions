@@ -303,6 +303,15 @@ static OverlayTypeClass const TsTib(OVERLAY_TSTIB, "TIBTS", TXT_GOLD, LAND_TIBER
 static OverlayTypeClass const TsTibBlue(OVERLAY_TSTIBB, "TIBTSBLUE", TXT_GEMS, LAND_TIBERIUM, 0, 0, true, false, false,
                                         false, true, false, false, false, false);
 
+// A fallen TS bridge's cell (OVERLAY_TSSPANW over water, OVERLAY_TSSPANR over a drop, OVERLAY_TSSPANC over land): the
+// launcher draws the map's own art by AssetName (tf_ts_maps.cpp), so classic draws borrow Brick's frames.
+static OverlayTypeClass const TsSpanWater(OVERLAY_TSSPANW, "TSSPANW", TXT_BRICK_WALL, LAND_WATER, 0, 0, false, false,
+                                          false, false, false, false, false, false, false);
+static OverlayTypeClass const TsSpanRock(OVERLAY_TSSPANR, "TSSPANR", TXT_BRICK_WALL, LAND_ROCK, 0, 0, false, false,
+                                         false, false, false, false, false, false, false);
+static OverlayTypeClass const TsSpanClear(OVERLAY_TSSPANC, "TSSPANC", TXT_BRICK_WALL, LAND_CLEAR, 0, 0, false, false,
+                                          false, false, false, false, false, false, false);
+
 // TS GDI concrete wall (OVERLAY_TSWALL), TS [GAWALL] Strength=150: built like Brick, 3 damage levels of 50 points,
 // cross-theatre art. It reuses TXT_BRICK_WALL, as overlays are never selected.
 static OverlayTypeClass const Tswall(OVERLAY_TSWALL, // Overlay type number.
@@ -664,6 +673,9 @@ void OverlayTypeClass::Init_Heap(void)
     new OverlayTypeClass(Tsnwall);    // OVERLAY_TSNWALL (TS Nod wall)
     new OverlayTypeClass(TsTib);      // OVERLAY_TSTIB
     new OverlayTypeClass(TsTibBlue);  // OVERLAY_TSTIBB
+    new OverlayTypeClass(TsSpanWater); // OVERLAY_TSSPANW
+    new OverlayTypeClass(TsSpanRock);  // OVERLAY_TSSPANR
+    new OverlayTypeClass(TsSpanClear); // OVERLAY_TSSPANC
 }
 
 /***********************************************************************************************
@@ -940,7 +952,9 @@ void OverlayTypeClass::Init(TheaterType theater)
             if ((index == OVERLAY_TSTIB || index == OVERLAY_TSTIBB) && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_TIB01).Get_Image_Data();
             }
-            if ((index == OVERLAY_TSWALL || index == OVERLAY_TSNWALL) && overlay.ImageData == NULL) {
+            if ((index == OVERLAY_TSWALL || index == OVERLAY_TSNWALL || index == OVERLAY_TSSPANW
+                 || index == OVERLAY_TSSPANR || index == OVERLAY_TSSPANC)
+                && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_BRICK_WALL).Get_Image_Data();
             }
 
