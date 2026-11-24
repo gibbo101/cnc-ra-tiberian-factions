@@ -3453,6 +3453,36 @@ static BuildingTypeClass const ClassV01(STRUCT_V01,
                                         (short const*)List1100  // OVERLAPLIST:List of overlap cell offset.
 );
 
+// A converted RA2 map's civilian or tech building (STRUCT_RA2CIV): a one-cell plot whose art, frame and draw rectangle
+// come from its map (TF_Ra2_Civilian_Draw, tf_ts_maps.cpp); V01's classic shape stands in for the launcher's sizing.
+static BuildingTypeClass const ClassRa2Civ(STRUCT_RA2CIV,
+                                           TXT_CIV1,
+                                           "RA2CIV",
+                                           FACING_S,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000,
+                                           0x0000,
+                                           0x0000,
+                                           false,
+                                           true,
+                                           true,
+                                           false,
+                                           true,
+                                           true,
+                                           true,
+                                           true,
+                                           true,
+                                           true,
+                                           false,
+                                           false,
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_11,
+                                           NULL,
+                                           (short const*)List1,
+                                           NULL);
+
 static BuildingTypeClass const ClassV02(STRUCT_V02,
                                         TXT_CIV2,        // NAME:			Short name of the structure.
                                         "V02",           // NAME:			Short name of the structure.
@@ -5292,6 +5322,7 @@ void BuildingTypeClass::Init_Heap(void)
     new BuildingTypeClass(ClassTDNGATEH);
     new BuildingTypeClass(ClassTDNGATEV);
     new BuildingTypeClass(ClassTsTick);        // STRUCT_TSTICK (TS Tick Tank dug in)
+    new BuildingTypeClass(ClassRa2Civ);        // STRUCT_RA2CIV (a converted RA2 map's civilian building)
 
     // TF: addon wiring (TS PowersUpBuilding= and Upgrades=). The statics are const, so it is set on the heap
     // copies.
