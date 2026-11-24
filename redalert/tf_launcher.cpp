@@ -3223,8 +3223,8 @@ void Carrier_Name(InstanceNameView& view, char* text, size_t length, DWORD key)
 }
 
 /*
-**	The number of an official-list entry the mod adds (MOBIUS_RED_ALERT_MULTIPLAYER_<n>_MAP, n from
-**	900 to 999) that `text` starts with, with `rest` after it; 0 for any other name, RA's own included.
+**	The number of an official-list entry the mod adds (MOBIUS_RED_ALERT_MULTIPLAYER_<n>_MAP, n of three or four
+**	digits from 900) that `text` starts with, with `rest` after it; 0 for any other name, RA's own included.
 */
 int Mod_Map_Number(const char* text, const char** rest)
 {
@@ -3233,12 +3233,15 @@ int Mod_Map_Number(const char* text, const char** rest)
         return 0;
     }
     const char* digits = text + sizeof(prefix) - 1;
-    if (!isdigit((unsigned char)digits[0]) || !isdigit((unsigned char)digits[1])
-        || !isdigit((unsigned char)digits[2]) || _strnicmp(digits + 3, "_MAP", 4) != 0) {
+    int count = 0;
+    while (count < 4 && isdigit((unsigned char)digits[count])) {
+        count++;
+    }
+    if (count < 3 || _strnicmp(digits + count, "_MAP", 4) != 0) {
         return 0;
     }
     int number = atoi(digits);
-    *rest = digits + 7;
+    *rest = digits + count + 4;
     return number >= 900 ? number : 0;
 }
 
@@ -3257,8 +3260,11 @@ int Mod_Map_Number(const MsvcString* name)
 
 static char SkirmishCarrierText[] = "MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP";
 
+// TS maps (the TS Theatres add-on) are entries from 1001, played from TFTS<n>.INI, with thumbnails of their own.
+const int TS_MAP_FIRST = 1001;
+
 /*
-**	Readies a mod official-list entry's launch as Hastings' D6: hands its map over (TFTD<n>.INI, or
+**	Readies a mod official-list entry's launch as Hastings' D6: hands its map over (TFTD<n>.INI, TFTS<n>.INI, or
 **	SCMD6EA.INI for Hastings' own entry, 999) and has the D6 key read as the entry's.
 */
 void Begin_Carrier_Launch(int number, const MsvcString* name)
@@ -3267,7 +3273,7 @@ void Begin_Carrier_Launch(int number, const MsvcString* name)
     if (number == 999) {
         strcpy(map, HASTINGS_MAP);
     } else {
-        snprintf(map, sizeof(map), "TFTD%03d.INI", number);
+        snprintf(map, sizeof(map), TS_MAP_FIRST <= number ? "TFTS%d.INI" : "TFTD%03d.INI", number);
     }
     Write_Handoff(map);
     CarrierEntryKey = Name_Key(TF_String_Chars(name));
@@ -3290,7 +3296,7 @@ char Skirmish_Carrier_Send(void* ipc, const MsvcString* name, int number, void* 
 
 /*
 **	At the GUI's set-texture call: a mod entry's thumbnail is the base game's own (TD map n's for 9nn,
-**	community map k's for 979+k, D6's for 999), and D6 then reads as that entry, as a LAN joiner needs.
+**	community map k's for 979+k, D6's for 999) or a TS map's own, and D6 then reads as that entry, as a LAN joiner needs.
 */
 const SIZE_T SET_TEXTURE = 0xF604C0;
 const SIZE_T SET_TEXTURE_CAVE = 0x1BE96C0;
@@ -3312,6 +3318,9 @@ void __stdcall Set_Texture_Hit(const DWORD* regs)
     char entry[48];
     snprintf(entry, sizeof(entry), "MOBIUS_RED_ALERT_MULTIPLAYER_%03d_MAP", number);
     CarrierEntryKey = Name_Key(entry);
+    if (number >= TS_MAP_FIRST) {
+        return;
+    }
     if (number == 999) {
         snprintf(text, sizeof(text), "MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP%s", rest);
     } else if (number >= 980 && number <= 986) {
