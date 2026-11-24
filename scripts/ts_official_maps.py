@@ -117,6 +117,11 @@ def map_ini(conv, title, art_name=""):
                           for i, (c, (_u, _v, kind, g)) in enumerate(zip(conv.span_cells, conv.spans))])
     if conv.huts:
         sec("TFBridgeHuts", [(str(i), c) for i, c in enumerate(conv.huts)])
+    if conv.walls:
+        sec("TFWallArt", [("Name", art_name.replace("TFSPAN", "TFWALL"))])
+        sec("TFWalls", [(str(i), f"{c},{g}") for i, (c, g) in enumerate(conv.walls)])
+        sec("TFWallPieces", [(str(i), ",".join(str(n) for n in (c, base, *groups)))
+                             for i, (c, base, groups) in enumerate(conv.wall_pieces)])
     if conv.cliffs:
         sec("TFCliffArt", [("Name", art_name.replace("TFSPAN", "TFCLIFF"))])
         sec("TFCliffs", [(str(i), f"{c},{1 if kind == 'open' else 0},{g}") for i, (c, kind, g) in enumerate(conv.cliffs)])
@@ -164,6 +169,7 @@ def build_one(job):
     bridge_art(conv, pack, art_name)
     cell_art(conv, pack, art_name.replace("TFSPAN", "TFCLIFF"), conv.cliff_art)
     ice_art(conv, pack, art_name.replace("TFSPAN", "TFICE"))
+    cell_art(conv, pack, art_name.replace("TFSPAN", "TFWALL"), conv.wall_art, 64)
     patches = tile_patches.files(key, picture_mod.picture(conv, cell_px), cell_px)
     tiles = sum(1 for name in patches if name.endswith(".DDS"))
     meg_build.write(os.path.join(pack, "Data", f"{addon.megs}{key}.MEG"), patches)
@@ -174,9 +180,9 @@ def build_one(job):
     return number, name, info
 
 
-def cell_art(conv, pack, art_name, cells):
-    """A map's one-cell art frames (PIL images, one per frame) as <art_name>.ZIP in the add-on's theatre folder; none
-    removes it."""
+def cell_art(conv, pack, art_name, cells, px=128):
+    """A map's one-cell art frames (PIL images, one per frame) as <art_name>.ZIP in the add-on's theatre folder, px
+    pixels a side; none removes it."""
     folder = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", conv.ra_theatre)
     path = os.path.join(folder, art_name + ".ZIP")
     if not cells:
@@ -187,10 +193,10 @@ def cell_art(conv, pack, art_name, cells):
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for i, cell in enumerate(cells):
             buf = io.BytesIO()
-            cell.convert("RGBA").resize((128, 128), Image.LANCZOS).save(buf, "TGA")
+            cell.convert("RGBA").resize((px, px), Image.LANCZOS).save(buf, "TGA")
             stem = f"{art_name.lower()}-{i:04d}"
             z.writestr(stem + ".tga", buf.getvalue())
-            z.writestr(stem + ".meta", json.dumps({"size": [128, 128], "crop": [0, 0, 128, 128]}))
+            z.writestr(stem + ".meta", json.dumps({"size": [px, px], "crop": [0, 0, px, px]}))
 
 
 def bridge_art(conv, pack, art_name):
@@ -228,9 +234,18 @@ def tile_entries(name, frames):
         for s in range(frames))
 
 
+def wall_frames(ini):
+    """The number of wall art frames a map's [TFWallPieces] use: each piece's base plus one per set of its walls."""
+    frames = 0
+    for value in ini.get("TFWallPieces", {}).values():
+        nums = [int(n) for n in value.split(",")]
+        frames = max(frames, nums[1] + (1 << (len(nums) - 2)) - 1)
+    return frames
+
+
 def write_bridge_tiles(addon, pack):
-    """The fallen-bridge, collapsed-cliff and ice art of every map in the add-on, listed in the mod's tileset XMLs (the
-    launcher reads the mod's tileset lists, the add-on holds the art)."""
+    """The fallen-bridge, collapsed-cliff, ice and fallen-wall art of every map in the add-on, listed in the mod's tileset
+    XMLs (the launcher reads the mod's tileset lists, the add-on holds the art)."""
     blocks = {}
     for f in sorted(os.listdir(os.path.join(pack, "CCDATA"))):
         if not re.fullmatch(addon.key + r"\d+\.INI", f):
@@ -240,7 +255,8 @@ def write_bridge_tiles(addon, pack):
         blocks.setdefault(theatre, "")
         for art, frames in ((ini.get("TFBridgeArt", {}).get("Name"), len(ini.get("TFBridges", {}))),
                             (ini.get("TFCliffArt", {}).get("Name"), len(ini.get("TFCliffs", {}))),
-                            (ini.get("TFIceArt", {}).get("Name"), 16 if "TFIce" in ini else 0)):
+                            (ini.get("TFIceArt", {}).get("Name"), 16 if "TFIce" in ini else 0),
+                            (ini.get("TFWallArt", {}).get("Name"), wall_frames(ini))):
             if art and frames:
                 blocks[theatre] += tile_entries(art, frames)
     for theatre in ("TEMPERATE", "SNOW"):
