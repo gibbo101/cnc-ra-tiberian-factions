@@ -55,6 +55,7 @@
 #include "tf_settings.h"
 #include "tf_megamap.h"
 #include "tf_hpath.h"
+#include "tf_ts_maps.h"
 //#include	<string.h>
 
 /*
@@ -730,6 +731,9 @@ PathType* FootClass::Find_Path(CELL dest, FacingType* final_moves, int maxlen, M
     BStart(BENCH_FINDPATH);
 
     PathCount++;
+
+    // TF: on a TS map, a dest that only tunnels reach is pathed to the right tunnel's mouth.
+    dest = TF_Ts_Tube_Detour(this, source, dest);
 
     if (Team && Team->Class->IsRoundAbout) {
         unit_threat = (Team) ? Team->Risk : Risk();

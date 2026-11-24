@@ -40,6 +40,7 @@
 #include "factory.h"
 #include "logic.h"
 #include "vortex.h"
+#include "tf_ts_maps.h"
 
 static unsigned FramesPerSecond = 0;
 
@@ -342,6 +343,7 @@ void LogicClass::AI(void)
     }
 
     ChronalVortex.AI();
+    TF_Ts_Tubes_AI(); // TF: units go into and come out of TS map tunnels
     /*
     **	AI for all sentient objects is processed.
     */

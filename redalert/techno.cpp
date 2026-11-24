@@ -143,6 +143,7 @@
 #include "tsctwr_muzzle.h"
 #include "utracker.h"
 #include "tf_settings.h"
+#include "tf_ts_maps.h"
 
 /***************************************************************************
 **	Cloaking control values.
@@ -6073,7 +6074,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
     bool TechnoClass::Is_In_Same_Zone(CELL cell) const
     {
         MZoneType zone = Techno_Type_Class()->MZone;
-        return (Map[cell].Zones[zone] == Map[Center_Coord()].Zones[zone]);
+        // TF: on a TS map, a zone its tunnels lead to counts as reachable.
+        return (Map[cell].Zones[zone] == Map[Center_Coord()].Zones[zone])
+               || TF_Ts_Tube_Reaches(zone, Coord_Cell(Center_Coord()), cell);
     }
 
     /***********************************************************************************************

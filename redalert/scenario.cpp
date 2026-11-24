@@ -61,6 +61,7 @@
 
 #include "function.h"
 #include "tf_grid.h"
+#include "tf_ts_maps.h"
 #include "msgbox.h"
 #include "textbtn.h"
 #include "factory.h"
@@ -2528,6 +2529,7 @@ bool Read_Scenario_INI(char* fname, bool)
     **	as well as theater information.
     */
     Map.Read_INI(ini);
+    TF_Ts_Maps_Read(ini); // TF: a TS map's tunnels
     Call_Back();
 
     /*

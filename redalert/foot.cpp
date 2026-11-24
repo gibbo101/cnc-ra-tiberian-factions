@@ -80,6 +80,7 @@
 
 #include "function.h"
 #include "tf_settings.h"
+#include "tf_ts_maps.h"
 
 /***********************************************************************************************
  * FootClass::FootClass -- Default constructor for foot class objects.                         *
@@ -1535,6 +1536,7 @@ void FootClass::Per_Cell_Process(PCPType why)
     assert(IsActive);
 
     if (why == PCP_END) {
+        TF_Ts_Tube_Arrived(this); // TF: a unit at a tunnel mouth on its way goes in next tick
 
         IsScattering = false;
 
