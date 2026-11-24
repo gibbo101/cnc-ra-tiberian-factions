@@ -94,6 +94,7 @@ extern char const* Speech[VOX_COUNT];
 // Init_SpeechTD (audio.cpp). NULL slots fall back to Speech[].
 extern char const* SpeechTD[VOX_COUNT];
 extern void Init_SpeechTD(void);
+#include "tf_ts_maps.h"
 #include "tf_eva_mailbox.h"
 #include "tf_asset_pack.h"
 #include "tf_launcher.h"
@@ -10687,9 +10688,16 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             overlay_entry.PositionY = ypixel + (CELL_PIXEL_H >> 1);
             overlay_entry.Width = Get_Build_Frame_Width(overlay_type.Get_Image_Data());
             overlay_entry.Height = Get_Build_Frame_Height(overlay_type.Get_Image_Data());
+            // TF: the launcher scales an overlay's art to this size; TS Tiberium's spills over its cell.
+            if (cell_ptr->Overlay == OVERLAY_TSTIB || cell_ptr->Overlay == OVERLAY_TSTIBB) {
+                overlay_entry.Width = overlay_entry.Height = TF_TS_TIBERIUM_CANVAS;
+            }
             overlay_entry.CellX = Cell_X(cell);
             overlay_entry.CellY = Cell_Y(cell);
-            overlay_entry.ShapeIndex = cell_ptr->OverlayData;
+            // TF: TS Tiberium draws one of several layouts per cell.
+            overlay_entry.ShapeIndex = (cell_ptr->Overlay == OVERLAY_TSTIB || cell_ptr->Overlay == OVERLAY_TSTIBB)
+                                           ? TF_Ts_Tiberium_Frame(cell, cell_ptr->OverlayData)
+                                           : cell_ptr->OverlayData;
             overlay_entry.IsSmudge = false;
             overlay_entry.IsOverlay = true;
             // TF: OVERLAY_TIB01 lies outside the vanilla ore and gem range. Its entry already goes out as
