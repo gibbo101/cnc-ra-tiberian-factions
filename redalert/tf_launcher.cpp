@@ -3336,7 +3336,10 @@ typedef unsigned(__thiscall* MegafileAddFn)(void* manager, const MsvcString* pat
 const char* Mount_Ts_Theatres(void)
 {
     static char result[64] = "";
-    if (result[0] != 0) {
+    static char done[256][32]; // archives already mounted, so a retry after a partial failure adds only the rest
+    static int done_count = 0;
+    static bool all_mounted = false;
+    if (all_mounted) {
         return result;
     }
     static const unsigned char add_stock[10] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x28, 0xA1, 0x68, 0x80, 0xF8};
@@ -3363,14 +3366,25 @@ const char* Mount_Ts_Theatres(void)
             continue;
         }
         do {
+            found++;
+            bool already = false;
+            for (int i = 0; i < done_count && !already; i++) {
+                already = _stricmp(done[i], data.cFileName) == 0;
+            }
+            if (already) {
+                mounted++;
+                continue;
+            }
             char path[MAX_PATH];
             snprintf(path, sizeof(path), "%s\\Data\\%s", folder, data.cFileName);
             MsvcString name = {};
             name.capacity = 15;
             ((StringAssignFn)STRING_ASSIGN)(&name, path, strlen(path));
-            found++;
             if (((MegafileAddFn)MEGAFILE_ADD)(manager, &name, 0, 0, 0) != 0xFFFFFFFF) {
                 mounted++;
+                if (done_count < 256) {
+                    snprintf(done[done_count++], sizeof(done[0]), "%s", data.cFileName);
+                }
             }
             if (name.capacity >= 16) {
                 ((ClientFreeFn)CLIENT_FREE)(*(char**)name.buf);
@@ -3380,6 +3394,7 @@ const char* Mount_Ts_Theatres(void)
     }
     if (found > 0) {
         snprintf(result, sizeof(result), "ts maps: %d of %d archives mounted", mounted, found);
+        all_mounted = mounted == found;
     }
     return found > 0 ? result : "ts maps: no archives yet";
 }
@@ -3568,7 +3583,7 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
 
 /*
 **	Sends a lobby's IPC message; a launch naming a mod official-list entry goes out under Hastings' D6
-**	entry, renamed in place with ClientG's own string assign, as the skirmish carrier launches it.
+**	entry, renamed in place with ClientG's own string assign. A TS map without its add-on plays Hastings.
 */
 void __fastcall Lobby_Ipc_Send(void* ipc, void*, void* message)
 {
@@ -3576,11 +3591,17 @@ void __fastcall Lobby_Ipc_Send(void* ipc, void*, void* message)
         && *(const DWORD*)message == LAUNCH_MESSAGE_VTABLE) {
         MsvcString* name = (MsvcString*)((char*)message + LAUNCH_MESSAGE_NAME);
         int number = Mod_Map_Number(name);
-        if (number >= TS_MAP_FIRST && Ts_Theatres_Loaded()) {
+        bool missing = number >= TS_MAP_FIRST && !Ts_Theatres_Loaded();
+        if (missing) {
+            Ts_Maps_Popup();
+            Clear_Handoff();
+        } else if (number >= TS_MAP_FIRST) {
             Mount_Ts_Theatres();
         }
         if (number != 0) {
-            Begin_Carrier_Launch(number, name);
+            if (!missing) {
+                Begin_Carrier_Launch(number, name);
+            }
             ((StringAssignFn)STRING_ASSIGN)(name, SkirmishCarrierText, sizeof(SkirmishCarrierText) - 1);
         }
     }
@@ -3758,5 +3779,5 @@ bool TF_Launcher_Take_Carrier_Map(char* map, size_t size, const char* launched_m
     if (got) {
         map[strcspn(map, "\r\n")] = 0;
     }
-    return got && map[0] != 0;
+    return got && map[0] != 0 && CCFileClass(map).Is_Available();
 }

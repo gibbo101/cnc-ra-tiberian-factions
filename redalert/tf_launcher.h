@@ -46,7 +46,7 @@ const char* TF_Launcher_Install(void);
 
 /*
 **	Takes, and consumes, the map a carrier launch asked for (under a minute old) when this launch is
-**	a carrier's, named by its instance map and game type; false otherwise.
+**	a carrier's, named by its instance map and game type; false otherwise, or when the map isn't there.
 */
 bool TF_Launcher_Take_Carrier_Map(char* map, size_t size, const char* launched_map, bool campaign);
 
