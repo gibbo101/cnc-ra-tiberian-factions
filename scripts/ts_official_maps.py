@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Tiberian Sun's multiplayer maps as the TS Theatres add-on, listed in RA's Official list (docs/ts-theatres.md).
+"""Tiberian Sun's and Red Alert 2's multiplayer maps as the TS Theatres and RA2 Theatres add-ons, listed in RA's
+Official list (docs/ts-theatres.md, docs/ra2-theatres.md).
 
-usage: ts_official_maps.py [--pack DIR] [--only "Map name" ...] [--cell-px N] [--jobs N]
-Writes the add-on into DIR (default build/TS-Theatres): ccmod.json, the CCDATA marker, each map as
-CCDATA/TFTS<n>.INI, its picture as tile patches in its own archive (Data/TS_TFTS<n>.MEG, which the DLL mounts) and its
-lobby thumbnail. Writes the mod's side, between TF_TS_MAPS markers: the maps' Official-list entries in INSTANCES.XML,
-their preview data in CNCMAPPREVIEWDATA.XML and their names in ModText.csv. TS's green and blue Tiberium art and tileset
-entries go into the mod too. Entries are numbered from 1001 in name order; the DLL's carrier plays TFTS<n>.INI.
+usage: ts_official_maps.py [--game ts|ra2] [--pack DIR] [--only "Map name" ...] [--cell-px N] [--jobs N]
+Writes the add-on into DIR (default build/TS-Theatres or build/RA2-Theatres): ccmod.json, the CCDATA marker, each map
+as CCDATA/<key><n>.INI, its picture as tile patches in its own archive (Data/<prefix><key><n>.MEG, which the DLL mounts)
+and its lobby thumbnail. Writes the mod's side, between TF_TS_MAPS or TF_RA2_MAPS markers: the maps' Official-list
+entries in INSTANCES.XML, their preview data in CNCMAPPREVIEWDATA.XML and their names in ModText.csv. The game's
+Tiberium, ore and gems art and tileset entries go into the mod too. TS's entries are numbered from 1001 and played as
+TFTS<n>.INI, RA2's from 2001 as TFR2<n>.INI, each in name order.
 """
 import argparse
 import io
@@ -26,6 +28,7 @@ import dds_dxt5  # noqa: E402
 import td_map_to_ra  # noqa: E402
 import tile_patches  # noqa: E402
 import meg_build  # noqa: E402
+import ra2_map  # noqa: E402
 import ts_map  # noqa: E402
 import ts_map_picture as picture_mod  # noqa: E402
 from meg_extract import read_member  # noqa: E402
@@ -34,21 +37,53 @@ import steam_library  # noqa: E402
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOD = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA")
 GAME = str(steam_library.path("common/CnCRemastered/Data"))
-FIRST = 1001
 MAX_SIDE = 253
-MARKER = "TSTHEATRES.INI"
-BEGIN, END = "\t<!-- TF_TS_MAPS BEGIN -->\n", "\t<!-- TF_TS_MAPS END -->\n"
-PREVIEW_BEGIN, PREVIEW_END = "\t\t\t<!-- TF_TS_MAPS BEGIN -->\n", "\t\t\t<!-- TF_TS_MAPS END -->\n"
-TEXT_BEGIN, TEXT_END = "// TF_TS_MAPS BEGIN", "// TF_TS_MAPS END"
-CLIMATE = {"TEMPERATE": ("TEXT_TF_CLIMATE_TS_TEMPERATE", "TS Temperate", "Ambient_Temperate_Day"),
-           "SNOW": ("TEXT_TF_CLIMATE_TS_SNOW", "TS Snow", "Ambient_Arctic_Day")}
 THUMB = "DATA\\ART\\TEXTURES\\SRGB\\MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP.DDS"
 
 
-def ts_maps(install):
-    """[(entry number, map name, map text)] of TS's multiplayer maps, numbered in name order."""
-    maps = install.maps()
-    return [(FIRST + i, name, maps[name]) for i, name in enumerate(sorted(maps, key=str.lower))]
+class Addon:
+    """One game's maps add-on: its name, entry numbers, file names, marker tags and theatres. `climates` maps the
+    game's theatre to the RA theatre its maps play in, the lobby's climate name and the ambient sound."""
+
+    def __init__(self, game, title, description, key, first, megs, tag, climates, tiberium, install):
+        self.game, self.title, self.description = game, title, description
+        self.key, self.first, self.megs, self.tag = key, first, megs, tag
+        self.climates, self.tiberium, self.install = climates, tiberium, install
+        self.marker = title.upper().replace(" ", "") + ".INI"
+        self.begin, self.end = f"\t<!-- TF_{tag}_MAPS BEGIN -->\n", f"\t<!-- TF_{tag}_MAPS END -->\n"
+        self.preview_begin, self.preview_end = "\t\t" + self.begin, "\t\t" + self.end
+        self.text_begin, self.text_end = f"// TF_{tag}_MAPS BEGIN", f"// TF_{tag}_MAPS END"
+
+    def maps(self, install):
+        """[(entry number, map name, map text)] of the game's multiplayer maps, numbered in name order."""
+        if self.game is ts_map.RA2:
+            found = [(title, text) for _key, title, text in install.maps()]
+        else:
+            found = list(install.maps().items())
+        found.sort(key=lambda m: m[0].lower())
+        return [(self.first + i, name, text) for i, (name, text) in enumerate(found)]
+
+    def climate_id(self, theatre):
+        return f"TEXT_TF_CLIMATE_{self.tag}_{theatre}"
+
+
+# (overlay colour or kind, the mod's art name, the game's image name prefix) of each Tiberium the add-on draws.
+ADDONS = {
+    "ts": Addon(ts_map.TS, "TS Theatres", "Tiberian Sun's multiplayer maps in their own theatres, for Tiberian Factions.",
+                "TFTS", 1001, "TS_", "TS",
+                {"TEMPERATE": ("TEMPERATE", "TS Temperate", "Ambient_Temperate_Day"),
+                 "SNOW": ("SNOW", "TS Snow", "Ambient_Arctic_Day")},
+                (("green", "TIBTS", "TIB"), ("blue", "TIBTSBLUE", "TIB2_")), ts_map.TsInstall),
+    "ra2": Addon(ts_map.RA2, "RA2 Theatres", "Red Alert 2's multiplayer maps in their own theatres, for Tiberian "
+                 "Factions.", "TFR2", 2001, "RA2_", "RA2",
+                 {"TEMPERATE": ("TEMPERATE", "RA2 Temperate", "Ambient_Temperate_Day"),
+                  "SNOW": ("SNOW", "RA2 Snow", "Ambient_Arctic_Day"),
+                  "URBAN": ("TEMPERATE", "RA2 Urban", "Ambient_Temperate_Day"),
+                  "NEWURBAN": ("TEMPERATE", "RA2 New Urban", "Ambient_Temperate_Day"),
+                  "DESERT": ("TEMPERATE", "RA2 Desert", "Ambient_Desert_Day"),
+                  "LUNAR": ("TEMPERATE", "RA2 Lunar", "Ambient_Interior")},
+                 (("ore", "RA2ORE", "TIB"), ("gems", "RA2GEMS", "GEM")), ra2_map.Ra2Install),
+}
 
 
 def map_ini(conv, title, art_name=""):
@@ -65,8 +100,9 @@ def map_ini(conv, title, art_name=""):
                   ("Official", "no"), ("SoloMission", "False"), ("Theme", "No Theme"), ("CarryOverCap", "-1"),
                   ("CarryOverMoney", "0"), ("Percent", "100"), ("Intro", "<none>"), ("Win", "<none>"),
                   ("Lose", "<none>"), ("Brief", "<none>"), ("Action", "<none>"), ("Author", "Westwood Studios")])
-    sec("Map", [("Theater", conv.theatre), ("X", conv.mapx), ("Y", conv.mapy), ("Width", conv.width),
+    sec("Map", [("Theater", conv.ra_theatre), ("X", conv.mapx), ("Y", conv.mapy), ("Width", conv.width),
                 ("Height", conv.height)])
+    sec("TFClimate", [("Name", conv.theatre)])
     for name in ("SMUDGE", "CellTriggers", "TeamTypes", "INFANTRY", "Base", "UNITS", "AIRCRAFT", "SHIPS", "Trigs",
                  "STRUCTURES", "TERRAIN"):
         sec(name, [])
@@ -104,17 +140,24 @@ def thumbnail(conv, header):
     return header + dds_dxt5.encode_with_mips(img, 10)
 
 
+_installs = {}
+
+
 def build_one(job):
-    number, name, text, pack, cell_px, header = job
-    install = ts_map.TsInstall()
-    tsmap = ts_map.TsMap(text)
+    game, number, name, text, pack, cell_px, header = job
+    addon = ADDONS[game]
+    if game not in _installs:
+        _installs[game] = addon.install()
+    install = _installs[game]
+    tsmap = ts_map.TsMap(text, addon.game)
     w, h = picture_mod.ra_size(tsmap)
     if max(w, h) > MAX_SIDE:
         return number, name, None
     grid = 128 if max(w, h) <= 126 else 256
     conv = picture_mod.convert(tsmap, ts_map.Tileset(install, tsmap.theatre), picture_mod.Art(install, tsmap.theatre),
                                install.overlay_names(), grid)
-    key = f"TFTS{number}"
+    conv.ra_theatre = addon.climates[conv.theatre][0]
+    key = f"{addon.key}{number}"
     art_name = f"TFSPAN{number}"
     with open(os.path.join(pack, "CCDATA", key + ".INI"), "w", encoding="latin-1", newline="") as f:
         f.write(map_ini(conv, name, art_name))
@@ -123,10 +166,10 @@ def build_one(job):
     ice_art(conv, pack, art_name.replace("TFSPAN", "TFICE"))
     patches = tile_patches.files(key, picture_mod.picture(conv, cell_px), cell_px)
     tiles = sum(1 for name in patches if name.endswith(".DDS"))
-    meg_build.write(os.path.join(pack, "Data", f"TS_{key}.MEG"), patches)
+    meg_build.write(os.path.join(pack, "Data", f"{addon.megs}{key}.MEG"), patches)
     with open(os.path.join(pack, "Data/ART/TEXTURES/SRGB", f"MOBIUS_RED_ALERT_MULTIPLAYER_{number}_MAP.DDS"), "wb") as f:
         f.write(thumbnail(conv, header))
-    info = {"theatre": conv.theatre, "width": conv.width, "height": conv.height, "mapx": conv.mapx,
+    info = {"theatre": conv.ra_theatre, "climate": conv.theatre, "width": conv.width, "height": conv.height, "mapx": conv.mapx,
             "mapy": conv.mapy, "grid": grid, "starts": conv.starts, "tiles": tiles, "counts": conv.counts}
     return number, name, info
 
@@ -134,7 +177,7 @@ def build_one(job):
 def cell_art(conv, pack, art_name, cells):
     """A map's one-cell art frames (PIL images, one per frame) as <art_name>.ZIP in the add-on's theatre folder; none
     removes it."""
-    folder = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", conv.theatre)
+    folder = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", conv.ra_theatre)
     path = os.path.join(folder, art_name + ".ZIP")
     if not cells:
         if os.path.exists(path):
@@ -160,7 +203,7 @@ def bridge_art(conv, pack, art_name):
 
 def ice_art(conv, pack, art_name):
     """A map's cracked (frames 0-7) and broken (8-15) ice, from its ground drawn cracked and broken, in the add-on."""
-    folder = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", conv.theatre)
+    folder = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", conv.ra_theatre)
     path = os.path.join(folder, art_name + ".ZIP")
     if not conv.ice_art:
         if os.path.exists(path):
@@ -185,12 +228,12 @@ def tile_entries(name, frames):
         for s in range(frames))
 
 
-def write_bridge_tiles(pack):
+def write_bridge_tiles(addon, pack):
     """The fallen-bridge, collapsed-cliff and ice art of every map in the add-on, listed in the mod's tileset XMLs (the
     launcher reads the mod's tileset lists, the add-on holds the art)."""
     blocks = {}
     for f in sorted(os.listdir(os.path.join(pack, "CCDATA"))):
-        if not re.fullmatch(r"TFTS\d+\.INI", f):
+        if not re.fullmatch(addon.key + r"\d+\.INI", f):
             continue
         ini = ts_map.parse_ini(open(os.path.join(pack, "CCDATA", f), encoding="latin-1").read())
         theatre = ini["Map"]["Theater"].upper()
@@ -204,22 +247,24 @@ def write_bridge_tiles(pack):
         xml = os.path.join(MOD, f"Data/XML/TILESETS/RA_TERRAIN_{theatre}.XML")
         with open(xml, encoding="utf-8", newline="") as f:
             text = f.read()
-        marker = "\t\t\t<!-- TF_TS_BRIDGES BEGIN -->\n", "\t\t\t<!-- TF_TS_BRIDGES END -->\n"
+        marker = f"\t\t\t<!-- TF_{addon.tag}_BRIDGES BEGIN -->\n", f"\t\t\t<!-- TF_{addon.tag}_BRIDGES END -->\n"
         text = td_official_splice(text, blocks.get(theatre, ""), marker[0], marker[1], "</Tiles>")
         with open(xml, "w", encoding="utf-8", newline="") as f:
             f.write(text)
 
 
-def entry(number, name, info):
-    climate, _, ambient = CLIMATE[info["theatre"]]
+def entry(addon, number, info):
+    _, _, ambient = addon.climates[info["climate"]]
+    climate = addon.climate_id(info["climate"])
     players = max(2, len(info["starts"]))
+    tag = addon.tag
     return (f'\t<Instance Name="Mobius_Red_Alert_Multiplayer_{number}_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">\n'
             f"\t\t<MaxPlayers>{players}</MaxPlayers>\n"
-            f"\t\t<LocationNameTextID> TEXT_TF_TS_MAP_{number} </LocationNameTextID>\n"
-            f'\t\t<LocationDescriptionTextID network="client"> TEXT_TF_TS_MAP_{number} </LocationDescriptionTextID>\n'
+            f"\t\t<LocationNameTextID> TEXT_TF_{tag}_MAP_{number} </LocationNameTextID>\n"
+            f'\t\t<LocationDescriptionTextID network="client"> TEXT_TF_{tag}_MAP_{number} </LocationDescriptionTextID>\n'
             f"\t\t<Mission>{number}</Mission>\n"
             f'\t\t<JSONDataText> {{ "cnc_climate_text_id" : "{climate}", "cnc_size_value" : '
-            f'{info["width"] * info["height"]}, "cnc_size_text_id" : "TEXT_TF_TS_SIZE_{info["width"]}X{info["height"]}" }} '
+            f'{info["width"] * info["height"]}, "cnc_size_text_id" : "TEXT_TF_{tag}_SIZE_{info["width"]}X{info["height"]}" }} '
             "</JSONDataText>\n"
             f"\t\t<AmbientSFXEnvironmentName> {ambient} </AmbientSFXEnvironmentName>\n"
             "\t\t<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>\n"
@@ -254,21 +299,23 @@ def td_official_splice(text, block, begin, end, anchor):
     return text[:at] + begin + block + end + text[at:]
 
 
-def write_strings(listed):
-    """The TS maps' names, sizes and theatre names in the mod's ModText.csv."""
-    rows = [csv_row(cid, text) for cid, text, _ in CLIMATE.values()]
+def write_strings(addon, listed):
+    """The add-on's map names, sizes and theatre names in the mod's ModText.csv."""
+    tag = addon.tag
+    rows = [csv_row(addon.climate_id(theatre), label) for theatre, (_, label, _) in addon.climates.items()]
     sizes = sorted({(info["width"], info["height"]) for _, info in listed.values()})
-    rows += [csv_row(f"TEXT_TF_TS_SIZE_{w}X{h}", f"{w} x {h}") for w, h in sizes]
-    rows += [csv_row(f"TEXT_TF_TS_MAP_{n}", name.replace('"', "'")) for n, (name, _) in sorted(listed.items())]
-    write_text(rows)
+    rows += [csv_row(f"TEXT_TF_{tag}_SIZE_{w}X{h}", f"{w} x {h}") for w, h in sizes]
+    rows += [csv_row(f"TEXT_TF_{tag}_MAP_{n}", name.replace('"', "'")) for n, (name, _) in sorted(listed.items())]
+    write_text(addon, rows)
 
 
 def csv_row(text_id, english):
     return f'"{text_id}",,,"{english}"' + "," * 19
 
 
-def write_text(rows):
-    """Splices the TS map strings into ModText.csv (UTF-16 with a BOM, CRLF)."""
+def write_text(addon, rows):
+    """Splices an add-on's map strings into ModText.csv (UTF-16 with a BOM, CRLF)."""
+    TEXT_BEGIN, TEXT_END = addon.text_begin, addon.text_end
     path = os.path.join(MOD, "Data/ModText.csv")
     with open(path, "rb") as f:
         text = f.read().decode("utf-16")
@@ -290,9 +337,9 @@ TIB_VARIANTS = 8        # redalert/tf_ts_maps.cpp picks one per cell
 TIB_POINTS = ((32, 32), (96, 96))   # TS's density, two clumps a cell, on a lattice that repeats with RA's grid
 
 
-def tiberium_frame(art, pal, images, stage, seed, scale=3.7712, cell=128, canvas=320):
-    """One RA cell of TS Tiberium at a growth stage: a TS crystal clump (one of its type's 12 images, with its
-    shadow) at each of the cell's TIB_POINTS, nudged a little so neighbouring cells don't line up."""
+def tiberium_frame(art, pal, images, stage, seed, scale, cell=128, canvas=320):
+    """One RA cell of a game's Tiberium, ore or gems at a growth stage: a clump (one of its type's 12 images, with its
+    shadow) at each of the cell's TIB_POINTS, scaled from the game's screen, nudged so neighbours don't line up."""
     rng = np.random.default_rng(seed)
     full = Image.new("RGBA", (canvas, canvas))
     margin = (canvas - cell) // 2
@@ -317,20 +364,22 @@ def tiberium_frame(art, pal, images, stage, seed, scale=3.7712, cell=128, canvas
     return full
 
 
-def tiberium_art(install):
-    """TS's Riparius (green, TIB01-12) and Cruentus (blue, TIB2_01-12), as the mod's TIBTS and TIBTSBLUE: 12 growth stages for each of
+def tiberium_art(addon, install):
+    """The game's Tiberium, ore and gems as the mod's overlay art (TS's Riparius TIB01-12 and Cruentus TIB2_01-12 as
+    TIBTS and TIBTSBLUE; RA2's ore TIB01-12 and gems GEM01-12 as RA2ORE and RA2GEMS): 12 growth stages for each of
     TIB_VARIANTS layouts, frame = stage + 12 * variant."""
     canvas = 320
     shapes = 12 * TIB_VARIANTS
+    scale = 128 / addon.game.ra_cell_px
     for theatre, folder in (("TEMPERATE", "TEMPERATE"), ("SNOW", "SNOW")):
         art = picture_mod.Art(install, theatre)
-        for colour, name, images in (("green", "TIBTS", "TIB"), ("blue", "TIBTSBLUE", "TIB2_")):
-            pal = art.tiberium_palette(colour)
+        for colour, name, images in addon.tiberium:
+            pal = art.tiberium_palette(colour) if colour in picture_mod.TIB_HUE else art.game_palette()
             out = os.path.join(MOD, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", folder, name + ".ZIP")
             with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
                 for v in range(TIB_VARIANTS):
                     for stage in range(12):
-                        full = tiberium_frame(art, pal, images, stage, seed=v * 7919 + 17)
+                        full = tiberium_frame(art, pal, images, stage, v * 7919 + 17, scale)
                         box = full.getbbox() or (0, 0, 1, 1)
                         buf = io.BytesIO()
                         full.crop(box).save(buf, "TGA")
@@ -341,96 +390,82 @@ def tiberium_art(install):
             xml = os.path.join(MOD, f"Data/XML/TILESETS/RA_TERRAIN_{folder}.XML")
             with open(xml, encoding="utf-8", newline="") as f:
                 text = f.read()
-            marker = f"\t\t\t<!-- TF_TS_TIBERIUM {name} BEGIN -->\n", f"\t\t\t<!-- TF_TS_TIBERIUM {name} END -->\n"
+            marker = (f"\t\t\t<!-- TF_{addon.tag}_TIBERIUM {name} BEGIN -->\n",
+                      f"\t\t\t<!-- TF_{addon.tag}_TIBERIUM {name} END -->\n")
             text = td_official_splice(text, tiles, marker[0], marker[1], "</Tiles>")
             with open(xml, "w", encoding="utf-8", newline="") as f:
                 f.write(text)
 
 
-def pack_maps(pack):
+def pack_maps(addon, pack):
     """{entry number: [name, info]} of every map in the add-on, read from its map files."""
     listed = {}
     folder = os.path.join(pack, "CCDATA")
     for f in sorted(os.listdir(folder)):
-        m = re.fullmatch(r"TFTS(\d+)\.INI", f)
+        m = re.fullmatch(addon.key + r"(\d+)\.INI", f)
         if not m:
             continue
         ini = ts_map.parse_ini(open(os.path.join(folder, f), encoding="latin-1").read())
         grid = 256 if ini["Basic"].get("NewINIFormat") == "4" else 128
-        info = {"theatre": ini["Map"]["Theater"].upper(), "width": int(ini["Map"]["Width"]),
+        info = {"theatre": ini["Map"]["Theater"].upper(), "climate": ini.get("TFClimate", {}).get("Name", ini["Map"]["Theater"].upper()), "width": int(ini["Map"]["Width"]),
                 "height": int(ini["Map"]["Height"]), "mapx": int(ini["Map"]["X"]), "mapy": int(ini["Map"]["Y"]),
                 "grid": grid, "starts": [int(v) for _k, v in sorted(ini.get("Waypoints", {}).items(), key=lambda kv: int(kv[0]))]}
         listed[int(m.group(1))] = [ini["Basic"]["Name"], info]
     return listed
 
 
-def write_lists(listed):
-    """The TS maps' entries in the mod's INSTANCES.XML and CNCMAPPREVIEWDATA.XML: the launcher reads the mod's copies,
+def write_lists(addon, listed):
+    """The add-on's entries in the mod's INSTANCES.XML and CNCMAPPREVIEWDATA.XML: the launcher reads the mod's copies,
     not an add-on's, so the mod lists the maps and the DLL turns a launch away while the add-on is off."""
-    entries = "".join(entry(n, name, info) for n, (name, info) in sorted(listed.items()))
+    entries = "".join(entry(addon, n, info) for n, (name, info) in sorted(listed.items()))
     path = os.path.join(MOD, "Data/XML/INSTANCES.XML")
     with open(path, encoding="utf-8", newline="") as f:
         inst = f.read()
-    inst = td_official_splice(inst, entries, BEGIN, END, "\t<!-- TF_TD_MAPS BEGIN -->")
+    inst = td_official_splice(inst, entries, addon.begin, addon.end, "\t<!-- TF_TD_MAPS BEGIN -->")
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(inst)
     path = os.path.join(MOD, "Data/XML/CNCMAPPREVIEWDATA.XML")
     with open(path, encoding="latin-1", newline="") as f:
         pv = f.read()
     pv = td_official_splice(pv, "".join(preview(n, info) for n, (_, info) in sorted(listed.items())),
-                            PREVIEW_BEGIN, PREVIEW_END, "\t\t</CNCMapPreviewData>")
+                            addon.preview_begin, addon.preview_end, "\t\t</CNCMapPreviewData>")
     with open(path, "w", encoding="latin-1", newline="") as f:
         f.write(pv)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--pack", default=os.path.join(REPO, "build/TS-Theatres"))
+    ap.add_argument("--game", choices=sorted(ADDONS), default="ts")
+    ap.add_argument("--pack")
     ap.add_argument("--only", nargs="*")
-    ap.add_argument("--cell-px", type=int, default=128)
+    ap.add_argument("--cell-px", type=int, default=32)
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--lists-only", action="store_true", help="rewrite the lists and strings from the add-on's maps")
     args = ap.parse_args()
-    install = ts_map.TsInstall()
+    addon = ADDONS[args.game]
+    pack = args.pack or os.path.join(REPO, "build", addon.title.replace(" ", "-"))
+    install = addon.install()
     for sub in ("CCDATA", "Data/ART/TEXTURES/SRGB"):
-        os.makedirs(os.path.join(args.pack, sub), exist_ok=True)
-    with open(os.path.join(args.pack, "CCDATA", MARKER), "w") as f:
-        f.write("[TSTheatres]\nVersion=1.0\n")
-    with open(os.path.join(args.pack, "ccmod.json"), "w") as f:
-        json.dump({"name": "TS Theatres", "description": "Tiberian Sun's multiplayer maps in their own theatres, "
-                   "for Tiberian Factions.", "author": "gibbo101", "load_order": 2, "version_high": 1,
-                   "version_low": 0, "game_type": "RA"}, f, indent=4)
-    if args.lists_only:
-        listed = pack_maps(args.pack)
-        write_lists(listed)
-        write_strings(listed)
-        write_bridge_tiles(args.pack)
-        return
-    tiberium_art(install)
-    header = read_member(os.path.join(GAME, "TEXTURES_SRGB.MEG"), THUMB)[:128]
-    maps = ts_maps(install)
-    jobs = [(n, name, text, args.pack, args.cell_px, header) for n, name, text in maps
-            if not args.only or name in args.only]
-    results = {}
-    with Pool(args.jobs) as pool:
-        for number, name, info in pool.imap_unordered(build_one, jobs):
-            results[number] = (name, info)
-            print(f"{number}  {name:28} " + ("too big" if info is None else
-                  f"{info['width']}x{info['height']} grid {info['grid']}  {info['tiles']} tiles  {info['counts']}"),
-                  flush=True)
-    index_path = os.path.join(args.pack, "ts_maps.json")
-    index = {}
-    if os.path.exists(index_path):
-        with open(index_path) as f:
-            index = {int(k): v for k, v in json.load(f).items()}
-    index.update({n: [name, info] for n, (name, info) in results.items()})
-    with open(index_path, "w") as f:
-        json.dump(index, f, indent=1)
-    listed = {n: v for n, v in index.items() if v[1] is not None}
-    listed = pack_maps(args.pack)
-    write_lists(listed)
-    write_strings(listed)
-    write_bridge_tiles(args.pack)
+        os.makedirs(os.path.join(pack, sub), exist_ok=True)
+    with open(os.path.join(pack, "CCDATA", addon.marker), "w") as f:
+        f.write(f"[{addon.title.replace(' ', '')}]\nVersion=1.0\n")
+    with open(os.path.join(pack, "ccmod.json"), "w") as f:
+        json.dump({"name": addon.title, "description": addon.description, "author": "gibbo101", "load_order": 2,
+                   "version_high": 1, "version_low": 0, "game_type": "RA"}, f, indent=4)
+    if not args.lists_only:
+        tiberium_art(addon, install)
+        header = read_member(os.path.join(GAME, "TEXTURES_SRGB.MEG"), THUMB)[:128]
+        jobs = [(args.game, n, name, text, pack, args.cell_px, header) for n, name, text in addon.maps(install)
+                if not args.only or name in args.only]
+        with Pool(args.jobs) as pool:
+            for number, name, info in pool.imap_unordered(build_one, jobs):
+                print(f"{number}  {name:28} " + ("too big" if info is None else
+                      f"{info['width']}x{info['height']} grid {info['grid']}  {info['tiles']} tiles  {info['counts']}"),
+                      flush=True)
+    listed = pack_maps(addon, pack)
+    write_lists(addon, listed)
+    write_strings(addon, listed)
+    write_bridge_tiles(addon, pack)
     print(f"{len(listed)} maps listed")
 
 
