@@ -34,6 +34,12 @@ BLOCKING_SHARE = 0.4       # a cell is rock when its centre, or this share of it
 # others dip by LIGHT_DIP at its centre, fading linearly to its reach (measured against TS's own screen).
 LIGHT_REACH, LIGHT_GAIN, LIGHT_DIP = 0.47, 0.68, 0.13
 
+# Levels a high bridge's deck stands above its cells (OpenTS BRIDGE_CELL_HEIGHT).
+BRIDGE_LIFT = 4
+
+# TS's facings as cell steps, 0 = N, clockwise (OpenTS facing.hh).
+TS_FACINGS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
+
 TEMPLATE_CLEAR, TEMPLATE_WATER, TEMPLATE_ROCK = 0xFFFF, 1, 97
 TEMPLATE_NONE = 0xFFFF
 OVERLAY_NONE = 0xFF
@@ -306,7 +312,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
             _blit(pic, shp[2][0], shp[:2], lit(art.iso, x, y), cx + anim[1], cy + anim[2])
 
     # Overlays: Tiberium and walls become RA overlays; the rest is painted, flat ones first.
-    open_cells, blocked_cells = set(), set()
+    open_cells, blocked_cells, decks = set(), set(), {}
     tiberium, walls, flat, standing = {}, {}, [], []
     for (x, y), (kind, data) in tsmap.overlays().items():
         name = overlay_names[kind] if kind < len(overlay_names) else ""
@@ -318,6 +324,8 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         else:
             if OPEN_OVERLAYS.match(name):
                 open_cells.add((x, y))
+                if re.match(r"BRIDGE|RAILBRDG|LOBRDG", name):
+                    decks[x, y] = BRIDGE_LIFT if re.match(r"BRIDGE|RAILBRDG", name) else 0
             elif BLOCKING_OVERLAYS.match(name):
                 blocked_cells.add((x, y))
             (flat if re.match(r"TRACKS|VEINS|LOBRDG", name) else standing).append((x, y, name, data))
@@ -366,7 +374,8 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         pal = art.palette_for(name) if what == "terrain" else art.structure_palette(name)
         _blit(pic, frames[0], canvas, lit(pal, x, y, False), cx, cy)
 
-    return _grid(tsmap, tileset, pic, owner, face, order, (ox, oy), open_cells, blocked_cells, tiberium, walls, grid)
+    return _grid(tsmap, tileset, pic, owner, face, order, (ox, oy), open_cells, blocked_cells, decks, tiberium, walls,
+                 grid)
 
 
 def local_rect(tsmap, origin):
@@ -385,7 +394,7 @@ def ra_size(tsmap):
     return math.floor(2 * lw * HALF_W / TS_PX), math.floor((2 * lh * HALF_H + 2 * HALF_H) / TS_PX)
 
 
-def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_cells, tiberium, walls, grid):
+def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_cells, decks, tiberium, walls, grid):
     left, top, right, bottom = local_rect(tsmap, origin)
     w, h = math.floor((right - left) / TS_PX), math.floor((bottom - top) / TS_PX)
     info_cache = {}
@@ -481,8 +490,8 @@ def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_c
     crop = Image.fromarray(pic).crop((int(left), int(top), int(left + round(w * TS_PX)), int(top + round(h * TS_PX))))
     out.crop = crop
 
-    def ra_cell(x, y):
-        lvl = tsmap.cells.get((x, y), (0, 0, 0))[2]
+    def ra_cell(x, y, lift=0):
+        lvl = tsmap.cells.get((x, y), (0, 0, 0))[2] + lift
         px = (x - y) * HALF_W + origin[0]
         py = (x + y) * HALF_H - lvl * LEVEL_PX + origin[1] + HALF_H
         return int((px - left) // TS_PX), int((py - top) // TS_PX)
@@ -497,6 +506,77 @@ def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_c
 
     def cell_number(u, v):
         return (out.mapy + v) * grid + out.mapx + u
+
+    # Bridges: the deck hides the ground the land was read from, so every cell under a deck opens.
+    for (x, y), lift in decks.items():
+        u, v = ra_cell(x, y, lift)
+        if 0 <= u < w and 0 <= v < h:
+            land[v][u] = "clear"
+
+    # Tunnels: each TS tube becomes a link between the RA cells of its two mouths, which open with the cell
+    # outside each one; the DLL moves units through (redalert/tf_ts_maps.cpp).
+    tubes = {}
+    for (ex, ey), enter_dir, (xx, xy), steps in tsmap.tubes():
+        dx, dy = TS_FACINGS[enter_dir]
+        lx, ly = TS_FACINGS[steps[-1] if steps else enter_dir]
+        ends = [ra_cell(ex - dx, ey - dy), ra_cell(ex, ey), ra_cell(xx, xy), ra_cell(xx + lx, xy + ly)]
+        if not all(0 <= u < w and 0 <= v < h for u, v in ends) or ends[1] == ends[2]:
+            continue
+        for u, v in ends:
+            land[v][u] = "clear"
+        tubes.setdefault((cell_number(*ends[1]), cell_number(*ends[2])), len(steps))
+
+    # Routes TS has between start points survive: where the picture hides one (ground behind a cliff, as TS's
+    # camera sees it), the cells along TS's own shortest route open.
+    def ts_route(a, b):
+        prev, queue = {a: None}, deque([a])
+        while queue:
+            c = queue.popleft()
+            if c == b:
+                route = []
+                while c:
+                    route.append(c)
+                    c = prev[c]
+                return route
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    n = (c[0] + dx, c[1] + dy)
+                    if n in prev or not ts_ok(n):
+                        continue
+                    ea, eb = info(pos[c]), info(pos[n])
+                    if c in open_cells or n in open_cells or ts_map_to_ra.can_step(ea[1], ea[2], eb[1], eb[2]):
+                        prev[n] = c
+                        queue.append(n)
+        return []
+
+    links = {}
+    for a, b in tubes:
+        links.setdefault(a, []).append(b)
+
+    def ra_reach(start):
+        seen, queue = {start}, deque([start])
+        while queue:
+            u, v = queue.popleft()
+            for n in links.get(cell_number(u, v), []):
+                n = (n % grid - out.mapx, n // grid - out.mapy)
+                if n not in seen:
+                    seen.add(n)
+                    queue.append(n)
+            for du in (-1, 0, 1):
+                for dv in (-1, 0, 1):
+                    n = (u + du, v + dv)
+                    if n not in seen and 0 <= n[0] < w and 0 <= n[1] < h and land[n[1]][n[0]] == "clear":
+                        seen.add(n)
+                        queue.append(n)
+        return seen
+
+    ts_starts = [c for n, c in sorted(tsmap.waypoints().items()) if n < 8 and c in tsmap.cells and ts_ok(c)]
+    for a, b in zip(ts_starts, ts_starts[1:]):
+        if ra_cell(*b) not in ra_reach(ra_cell(*a)):
+            for c in ts_route(a, b):
+                u, v = ra_cell(*c)
+                if 0 <= u < w and 0 <= v < h:
+                    land[v][u] = "clear"
 
     ttype = [TEMPLATE_NONE] * (grid * grid)
     for v in range(h):
@@ -528,6 +608,7 @@ def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_c
     out.mappack = b"".join(struct.pack("<H", t) for t in ttype) + bytes(grid * grid)
     out.overlay = bytes(overlay)
     out.starts = starts
+    out.tubes = [(a, b, n) for (a, b), n in sorted(tubes.items())]
     out.counts = counts
     return out
 

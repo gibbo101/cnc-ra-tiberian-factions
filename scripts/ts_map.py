@@ -307,6 +307,15 @@ class TsMap:
         """{(x, y): terrain object type} (trees, lamps, rocks)."""
         return {split_cell(int(k)): v for k, v in self.ini.get("Terrain", {}).items()}
 
+    def tubes(self):
+        """The map's [Tubes]: (enter cell, enter facing, exit cell, [facing of each step]); facings 0 = N clockwise."""
+        out = []
+        for _k, v in sorted(self.ini.get("Tubes", {}).items(), key=lambda kv: int(kv[0])):
+            nums = [int(n) for n in v.split(",")]
+            steps = nums[5:nums.index(-1, 5)] if -1 in nums[5:] else nums[5:]
+            out.append(((nums[0], nums[1]), nums[2], (nums[3], nums[4]), steps))
+        return out
+
     def waypoints(self):
         """{waypoint number: (x, y)}."""
         return {int(k): split_cell(int(v)) for k, v in self.ini.get("Waypoints", {}).items()}

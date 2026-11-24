@@ -71,6 +71,8 @@ def map_ini(conv, title):
     for house in td_map_to_ra.HOUSES:
         sec(house, [("Allies", house)] + td_map_to_ra.HOUSE_BLOCK)
     sec("Waypoints", [(str(i), c) for i, c in enumerate(conv.starts)])
+    if conv.tubes:
+        sec("TFTubes", [(str(i), f"{a},{b},{n}") for i, (a, b, n) in enumerate(conv.tubes)])
     sec("MapPack", td_map_to_ra.uublock_encode(td_map_to_ra.lcw_block_compress(conv.mappack)))
     sec("OverlayPack", td_map_to_ra.uublock_encode(td_map_to_ra.lcw_block_compress(conv.overlay)))
     return "\r\n".join(out) + "\r\n"
