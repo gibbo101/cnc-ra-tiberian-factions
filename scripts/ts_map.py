@@ -32,9 +32,69 @@ RAMP_CORNERS = [(0, 0, 0, 0), (0, 1, 1, 0), (0, 0, 1, 1), (1, 0, 0, 1), (1, 1, 0
 # Screen pixels a ramp's art raises a corner per level: measured, the warp that leaves the fewest gaps.
 RAMP_LIFT_PX = 13
 
-# (tileset INI, tile MIX, tile file extension, palette) per theatre.
-THEATRES = {"TEMPERATE": ("TEMPERAT.INI", "ISOTEMP.MIX", "tem", "ISOTEM.PAL"),
-            "SNOW": ("SNOW.INI", "ISOSNOW.MIX", "sno", "ISOSNO.PAL")}
+
+
+class Theatre:
+    """One theatre's files: tileset INI, tile archive, file extension, terrain and unit palettes, the letter a
+    NewTheater object's file name takes, and the archives its objects are looked up in."""
+
+    def __init__(self, ini, tile_mix, ext, iso_pal, unit_pal, letter, object_mixes):
+        self.ini, self.tile_mix, self.ext = ini, tile_mix, ext
+        self.iso_pal, self.unit_pal, self.letter, self.object_mixes = iso_pal, unit_pal, letter, object_mixes
+
+
+class Game:
+    """What a map's game draws differently: a cell's diamond and a height level in screen pixels, the screen pixels
+    one RA cell covers, its theatres, rules files and how its overlays and buildings read: walls become the
+    overlays numbered in `walls` (redalert/defines.h), any other wall is painted."""
+
+    def __init__(self, name, half_w, half_h, level_px, ra_cell_px, theatres, rules, art, tiberium, tiberium_kinds,
+                 walls, remap_default, generic_letter=None):
+        self.name, self.half_w, self.half_h, self.level_px, self.ra_cell_px = name, half_w, half_h, level_px, ra_cell_px
+        self.theatres, self.rules, self.art = theatres, rules, art
+        self.tiberium, self.tiberium_kinds = tiberium, tiberium_kinds
+        self.walls = walls
+        self.remap_default = remap_default
+        self.generic_letter = generic_letter
+
+
+def _ts_tiberium(name):
+    """green, blue or None for a TS overlay type name."""
+    if re.fullmatch(r"TIB\d\d", name):
+        return "green"
+    if re.match(r"TIB[234]_\d\d|BTIB", name):
+        return "blue"
+    return None
+
+
+def _ra2_tiberium(name):
+    """ore, gems or None for an RA2 overlay type name: Riparius, Vinifera and Aboreus are ore, Cruentus gems."""
+    if re.fullmatch(r"TIB\d\d|TIB[23]_\d\d", name):
+        return "ore"
+    if re.fullmatch(r"GEM\d\d", name):
+        return "gems"
+    return None
+
+
+_TS_OBJECTS = ("CACHE.MIX", "CONQUER.MIX", "LOCAL.MIX")
+# One RA cell is 33.94 of TS's screen pixels (TF's TS art scale, 128 world units a cell) and the same share of
+# RA2's larger cell: two TS or RA2 cells to an RA cell.
+TS = Game("ts", 24, 12, 12, 128 / 3.7712,
+          {"TEMPERATE": Theatre("TEMPERAT.INI", "ISOTEMP.MIX", "tem", "ISOTEM.PAL", "UNITTEM.PAL", "T",
+                                ("TEMPERAT.MIX", "ISOTEMP.MIX") + _TS_OBJECTS),
+           "SNOW": Theatre("SNOW.INI", "ISOSNOW.MIX", "sno", "ISOSNO.PAL", "UNITSNO.PAL", "A",
+                           ("SNOW.MIX", "ISOSNOW.MIX") + _TS_OBJECTS)},
+          "RULES.INI", "ART.INI", _ts_tiberium, ("green", "blue"),
+          {"GAWALL": 26, "NAWALL": 27}, False)
+RA2 = Game("ra2", 30, 15, 15, 128 / 3.7712 * 30 / 24,
+           {"TEMPERATE": Theatre("TEMPERATMD.INI", None, "tem", "ISOTEM.PAL", "UNITTEM.PAL", "T", (None,)),
+            "SNOW": Theatre("SNOWMD.INI", None, "sno", "ISOSNO.PAL", "UNITSNO.PAL", "A", (None,)),
+            "URBAN": Theatre("URBANMD.INI", None, "urb", "ISOURB.PAL", "UNITURB.PAL", "U", (None,)),
+            "NEWURBAN": Theatre("URBANNMD.INI", None, "ubn", "ISOUBN.PAL", "UNITUBN.PAL", "N", (None,)),
+            "DESERT": Theatre("DESERTMD.INI", None, "des", "ISODES.PAL", "UNITDES.PAL", "D", (None,)),
+            "LUNAR": Theatre("LUNARMD.INI", None, "lun", "ISOLUN.PAL", "UNITLUN.PAL", "L", (None,))},
+           "RULESMD.INI", "ARTMD.INI", _ra2_tiberium, ("ore", "gems"), {},
+           True, "G")
 
 
 
@@ -82,6 +142,8 @@ EXPANSIONS = ("expand01.mix",)
 class TsInstall:
     """The archives of an installed Tiberian Sun, opened as needed."""
 
+    game = TS
+
     def __init__(self, folder=TS_DIR):
         self.folder = folder
         self.tibsun = open(os.path.join(folder, "TIBSUN.MIX"), "rb").read()
@@ -121,7 +183,7 @@ class TsInstall:
 
     def overlay_names(self):
         """TS's overlay type names, by overlay index."""
-        rules = parse_ini(self.member("LOCAL.MIX", "RULES.INI").decode("latin-1"))
+        rules = parse_ini(self.member("LOCAL.MIX", self.game.rules).decode("latin-1"))
         return [v for _k, v in rules["OverlayTypes"].items()]
 
     def palette(self, name):
@@ -134,10 +196,11 @@ class Tileset:
     """A theatre's tiles: each tile index's set name and file, and the tiles' records and art."""
 
     def __init__(self, install, theatre):
-        ini_name, self.mix, self.ext, pal = THEATRES[theatre]
+        spec = install.game.theatres[theatre]
+        self.mix, self.ext = spec.tile_mix, spec.ext
         self.install = install
-        self.palette = install.palette(pal)
-        ini = parse_ini(install.member("LOCAL.MIX", ini_name).decode("latin-1"))
+        self.palette = install.palette(spec.iso_pal)
+        ini = parse_ini(install.member("LOCAL.MIX", spec.ini).decode("latin-1"))
         self.tiles = []
         self.anims = {}
         self.inserts = []
@@ -289,7 +352,8 @@ class Tileset:
 class TsMap:
     """One TS map: its bounds, cells, overlays and objects."""
 
-    def __init__(self, text):
+    def __init__(self, text, game=TS):
+        self.game = game
         self.ini = parse_ini(text)
         info = self.ini["Map"]
         self.theatre = info["Theater"].upper()
@@ -337,7 +401,7 @@ class TsMap:
         return out
 
     def light(self, level):
-        """TS's ground lighting at a height level: (red, green, blue) multipliers from [Lighting]."""
+        """The ground's lighting at a height level: (red, green, blue) multipliers from [Lighting]."""
         lit = self.ini.get("Lighting", {})
         base = float(lit.get("Ambient", 1.0)) + float(lit.get("Level", 0.0)) * level
         return tuple(base * float(lit.get(c, 1.0)) for c in ("Red", "Green", "Blue"))

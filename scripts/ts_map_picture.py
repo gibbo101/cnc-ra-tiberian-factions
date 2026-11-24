@@ -4,7 +4,7 @@
 TS's isometric picture of the map (tiles, heights, cliff faces, lighting, painted props and bridges) is cut into
 one tile per RA cell; each RA cell takes a stock template for its land type, read from the TS cells it shows.
 
-usage: ts_map_picture.py "<TS map name>" [--preview DIR]    writes the picture and a passability overlay
+usage: ts_map_picture.py "<map>" [--game ts|ra2] --preview DIR    writes the picture and a passability overlay
 License: GPL v3.
 """
 import argparse
@@ -23,9 +23,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ts_map  # noqa: E402
 import ts_map_to_ra  # noqa: E402
 
-TS_PX = 128 / 3.7712       # TS screen pixels per RA cell: TF's TS art scale
-LEVEL_PX = 12              # OpenTS LEVEL_PIXEL_H
-HALF_W, HALF_H = 24, 12
 LOCAL_REACH = 3            # TS steps a link between neighbouring RA cells may take
 SAMPLES = 9                # an RA cell's land is read from SAMPLES x SAMPLES points of the picture
 BLOCKING_SHARE = 0.4       # a cell is rock when its centre, or this share of it, shows cliff, rock, a tunnel or a building
@@ -52,38 +49,30 @@ TS_FACINGS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -
 TEMPLATE_CLEAR, TEMPLATE_WATER, TEMPLATE_ROCK = 0xFFFF, 1, 97
 TEMPLATE_NONE = 0xFFFF
 OVERLAY_NONE = 0xFF
-# Overlay numbers maps store (redalert/defines.h): TS walls and the TS Tiberium overlays.
-OVERLAY_TSWALL, OVERLAY_TSNWALL, OVERLAY_TSTIB, OVERLAY_TSTIBB = 26, 27, 28, 29
-
-THEATRE_LETTER = {"TEMPERATE": "T", "SNOW": "A"}
-THEATRE_MIX = {"TEMPERATE": "TEMPERAT.MIX", "SNOW": "SNOW.MIX"}
-ISO_PAL = {"TEMPERATE": "ISOTEM.PAL", "SNOW": "ISOSNO.PAL"}
-UNIT_PAL = {"TEMPERATE": "UNITTEM.PAL", "SNOW": "UNITSNO.PAL"}
+# Overlay numbers maps store (redalert/defines.h): each game's Tiberium, ore and gems.
+TIBERIUM_OVERLAY = {"green": 28, "blue": 29, "ore": 36, "gems": 37}
 TIB_HUE = {"green": 85, "blue": 164}   # TS [Colors] NeonGreen, NeonBlue
 
-# TS overlays drawn into the picture, and what their cells become.
-OPEN_OVERLAYS = re.compile(r"^(LOBRDG|BRIDGE|RAILBRDG|TRACKS|VEINS|BRIDGEB|LOBRDGB)")
-BLOCKING_OVERLAYS = re.compile(r"^(TROCK|SROCK|GASAND|VEINHOLE|NAFNCE|GAFNCE|FENCE|CRAT)")
-
-
-def tiberium_colour(name):
-    """green, blue or None for a TS overlay type name."""
-    if re.fullmatch(r"TIB\d\d", name):
-        return "green"
-    if re.match(r"TIB[234]_\d\d|BTIB", name):
-        return "blue"
-    return None
+# Overlays drawn into the picture, and what their cells become. RA2's walls are painted and block.
+OPEN_OVERLAYS = re.compile(r"^(LOBRDG|LOBRDB|BRIDGE|RAILBRDG|TRACKS|VEINS)")
+BLOCKING_OVERLAYS = re.compile(r"^(TROCK|SROCK|GASAND|VEINHOLE|NAFNCE|GAFNCE|FENCE|CRAT|CAFNC|CAKRMW|GAFWLL|LUNRK|"
+                               r"BARB|WOOD|CYCL|GAWALL|NAWALL)")
+FLAT_OVERLAYS = re.compile(r"^(TRACKS|VEINS|LOBRDG|LOBRDB)")
+LOW_BRIDGES = re.compile(r"^(LOBRDG|LOBRDB)")
+HIGH_BRIDGES = re.compile(r"^(BRIDGE|RAILBRDG)")
 
 
 class Art:
-    """TS's SHP art and palettes for one theatre, read from the installed game."""
+    """A game's SHP art and palettes for one theatre, read from the installed game."""
 
     def __init__(self, install, theatre):
         self.install, self.theatre = install, theatre
-        self.rules = ts_map.parse_ini(install.member("LOCAL.MIX", "RULES.INI").decode("latin-1"))
-        self.art = ts_map.parse_ini(install.member("LOCAL.MIX", "ART.INI").decode("latin-1"))
-        self.iso = self._pal(ISO_PAL[theatre])
-        self.unit = self._pal(UNIT_PAL[theatre])
+        self.game = install.game
+        self.spec = self.game.theatres[theatre]
+        self.rules = ts_map.parse_ini(install.member("LOCAL.MIX", self.game.rules).decode("latin-1"))
+        self.art = ts_map.parse_ini(install.member("LOCAL.MIX", self.game.art).decode("latin-1"))
+        self.iso = self._pal(self.spec.iso_pal)
+        self.unit = self._pal(self.spec.unit_pal)
         self._cache = {}
 
     def _pal(self, name):
@@ -98,13 +87,14 @@ class Art:
         return pal
 
     def structure_palette(self, type_name):
-        """The palette TS draws a building in: the terrain palette when its art says TerrainPalette, otherwise the
-        unit palette with its remap range in the neutral houses' grey."""
+        """The palette the game draws a building in: the terrain palette when its art says TerrainPalette, otherwise
+        the unit palette with its remap range in the neutral houses' grey (RA2 remaps unless Remapable=no)."""
         art = self.art.get(self.image(type_name)) or self.art.get(type_name) or {}
         if art.get("TerrainPalette", "").lower() in ("yes", "true"):
             return self.iso
         pal = self.unit.copy()
-        if art.get("Remapable", "").lower() in ("yes", "true"):
+        remap = art.get("Remapable", "yes" if self.game.remap_default else "no")
+        if remap.lower() in ("yes", "true"):
             for i in range(16):
                 pal[16 + i] = (self.unit[16 + i][0],) * 3
         return pal
@@ -135,14 +125,14 @@ class Art:
         if image in self._cache:
             return self._cache[image]
         section = self.art.get(image) or {}
-        ext = {"TEMPERATE": "tem", "SNOW": "sno"}[self.theatre]
-        names = [f"{image}.{ext}", f"{image}.shp"]
+        names = [f"{image}.{self.spec.ext}", f"{image}.shp"]
         if section.get("NewTheater", "").lower() in ("yes", "true") and len(image) > 1:
-            names.insert(0, f"{image[0]}{THEATRE_LETTER[self.theatre]}{image[2:]}.shp")
+            names.insert(0, f"{image[0]}{self.spec.letter}{image[2:]}.shp")
+            if self.game.generic_letter:
+                names.insert(1, f"{image[0]}{self.game.generic_letter}{image[2:]}.shp")
         data = None
         for name in names:
-            for mix in (THEATRE_MIX[self.theatre], "ISO" + THEATRE_MIX[self.theatre][:4] + ".MIX", "CACHE.MIX",
-                        "CONQUER.MIX", "LOCAL.MIX"):
+            for mix in self.spec.object_mixes:
                 try:
                     data = self.install.member(mix, name.lower())
                 except TypeError:
@@ -219,13 +209,15 @@ class Converted:
 
 
 def convert(tsmap, tileset, art, overlay_names, grid=128):
+    game = tsmap.game
+    half_w, half_h, level_px = game.half_w, game.half_h, game.level_px
     cells = tsmap.cells
     order = list(cells)
     index = {c: i for i, c in enumerate(order)}
-    xs = [(x - y) * HALF_W for x, y in cells]
-    ys = [(x + y) * HALF_H - lvl * LEVEL_PX for (x, y), (_t, _s, lvl) in cells.items()]
-    ox, oy = -min(xs) + 4 * HALF_W, -min(ys) + 10 * LEVEL_PX
-    width, height = max(xs) + ox + 4 * HALF_W, max(ys) + oy + 8 * HALF_H
+    xs = [(x - y) * half_w for x, y in cells]
+    ys = [(x + y) * half_h - lvl * level_px for (x, y), (_t, _s, lvl) in cells.items()]
+    ox, oy = -min(xs) + 4 * half_w, -min(ys) + 10 * level_px
+    width, height = max(xs) + ox + 4 * half_w, max(ys) + oy + 8 * half_h
     pic = np.zeros((height, width, 3), np.uint8)
     owner = np.full((height, width), -1, np.int32)
     face = np.zeros((height, width), bool)
@@ -233,7 +225,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
 
     def centre(x, y):
         lvl = cells.get((x, y), (0, 0, 0))[2]
-        return (x - y) * HALF_W + ox, (x + y) * HALF_H - lvl * LEVEL_PX + oy + HALF_H
+        return (x - y) * half_w + ox, (x + y) * half_h - lvl * level_px + oy + half_h
 
     # Light sources tint the ground around them, as measured against TS's own screen (docs/ts-theatres.md).
     glow = {}
@@ -295,8 +287,8 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                     extra = (ex - rec["x"], ey - rec["y"], img, rec["ramp"] == 0, ez)
                 cache[key] = (dia, tileset.diamond_z(rec), extra)
             dia, dz, extra = cache[key]
-            px, py = (x - y) * HALF_W + ox - HALF_W, (x + y) * HALF_H - lvl * LEVEL_PX + oy
-            base = -(x + y) * HALF_H
+            px, py = (x - y) * half_w + ox - half_w, (x + y) * half_h - lvl * level_px + oy
+            base = -(x + y) * half_h
             h, w = dz.shape
             pz = base + dz
             mask = (dia[..., 3] > 0) & (depth[py:py + h, px:px + w] >= pz)
@@ -383,26 +375,26 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
     tiberium, walls, flat, standing = {}, {}, [], []
     for (x, y), (kind, data) in tsmap.overlays().items():
         name = overlay_names[kind] if kind < len(overlay_names) else ""
-        colour = tiberium_colour(name)
+        colour = game.tiberium(name)
         if colour:
             tiberium[x, y] = colour
-        elif name in ("GAWALL", "NAWALL"):
-            walls[x, y] = OVERLAY_TSWALL if name == "GAWALL" else OVERLAY_TSNWALL
+        elif name in game.walls:
+            walls[x, y] = game.walls[name]
         else:
             if OPEN_OVERLAYS.match(name):
                 open_cells.add((x, y))
-                if re.match(r"BRIDGE|RAILBRDG|LOBRDG", name):
-                    decks[x, y] = BRIDGE_LIFT if re.match(r"BRIDGE|RAILBRDG", name) else 0
+                if HIGH_BRIDGES.match(name) or LOW_BRIDGES.match(name):
+                    decks[x, y] = BRIDGE_LIFT if HIGH_BRIDGES.match(name) else 0
             elif BLOCKING_OVERLAYS.match(name):
                 blocked_cells.add((x, y))
-            (flat if re.match(r"TRACKS|VEINS|LOBRDG", name) else standing).append((x, y, name, data))
+            (flat if FLAT_OVERLAYS.match(name) else standing).append((x, y, name, data))
     bridges = []  # drawn last, so the picture without them is kept for bridges that fall
     for x, y, name, data in sorted(flat, key=lambda o: (o[0] + o[1], o[0])):
         shp = art.shp(name)
         if shp and shp[2]:
             cx, cy = centre(x, y)
             draw = (shp[2][min(data, len(shp[2]) - 1)], shp[:2], lit(art.palette_for(name), x, y), cx, cy)
-            if name.startswith("LOBRDG"):
+            if LOW_BRIDGES.match(name):
                 bridges.append(((x, y), draw))
             else:
                 _blit(pic, *draw)
@@ -433,8 +425,8 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
             x, y = _x, _depth - _x
             cx, cy = centre(x, y)
             draw = (frames[min(data, len(frames) - 1)], canvas, lit(art.palette_for(name), x, y, False), cx, cy)
-            if re.match(r"BRIDGE|RAILBRDG", name):
-                bridges.append(((x, y), draw[:4] + (cy - HALF_H - 1,)))
+            if HIGH_BRIDGES.match(name):
+                bridges.append(((x, y), draw[:4] + (cy - half_h - 1,)))
             else:
                 _blit(pic, *draw)
             continue
@@ -443,7 +435,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
             cx, cy = centre(x, y)
         else:
             cx, cy = centre(x, y)
-            cy -= HALF_H
+            cy -= half_h
         half = len(frames) // 2
         if half and len(frames) % 2 == 0:
             _blit(pic, frames[half], canvas, art.iso, cx, cy, shadow=True)
@@ -480,25 +472,29 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
 
 
 def local_rect(tsmap, origin):
-    """The picture rectangle TS shows for the map's LocalSize."""
+    """The picture rectangle the game shows for the map's LocalSize."""
+    half_w, half_h = tsmap.game.half_w, tsmap.game.half_h
     lx, ly, lw, lh = tsmap.local
     dx0 = min(x - y for x, y in tsmap.cells)
     dy0 = min(x + y for x, y in tsmap.cells)
     ox, oy = origin
-    return ((dx0 + 2 * lx) * HALF_W + ox, (dy0 + 2 * ly) * HALF_H + oy,
-            (dx0 + 2 * (lx + lw)) * HALF_W + ox, (dy0 + 2 * (ly + lh)) * HALF_H + oy + 2 * HALF_H)
+    return ((dx0 + 2 * lx) * half_w + ox, (dy0 + 2 * ly) * half_h + oy,
+            (dx0 + 2 * (lx + lw)) * half_w + ox, (dy0 + 2 * (ly + lh)) * half_h + oy + 2 * half_h)
 
 
 def ra_size(tsmap):
-    """(width, height) in RA cells of a TS map's picture."""
+    """(width, height) in RA cells of a map's picture."""
+    g = tsmap.game
     lx, ly, lw, lh = tsmap.local
-    return math.floor(2 * lw * HALF_W / TS_PX), math.floor((2 * lh * HALF_H + 2 * HALF_H) / TS_PX)
+    return math.floor(2 * lw * g.half_w / g.ra_cell_px), math.floor((2 * lh * g.half_h + 2 * g.half_h) / g.ra_cell_px)
 
 
 def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, building, order,
           origin, open_cells, blocked_cells, decks, huts, tiberium, walls, grid):
+    game = tsmap.game
+    half_w, half_h, level_px, ra_px = game.half_w, game.half_h, game.level_px, game.ra_cell_px
     left, top, right, bottom = local_rect(tsmap, origin)
-    w, h = math.floor((right - left) / TS_PX), math.floor((bottom - top) / TS_PX)
+    w, h = math.floor((right - left) / ra_px), math.floor((bottom - top) / ra_px)
     info_cache = {}
 
     def info(i):
@@ -515,7 +511,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
         return info_cache[i]
 
     def sample(u, v, fx, fy):
-        px, py = int(left + (u + fx) * TS_PX), int(top + (v + fy) * TS_PX)
+        px, py = int(left + (u + fx) * ra_px), int(top + (v + fy) * ra_px)
         if not (0 <= py < owner.shape[0] and 0 <= px < owner.shape[1]):
             return -1, False, False
         return owner[py, px], face[py, px], building[py, px]
@@ -591,15 +587,16 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
     out.mapx, out.mapy = (grid - w) // 2, (grid - h) // 2
     out.land = land
     out.theatre = tsmap.theatre
-    box = (int(left), int(top), int(left + round(w * TS_PX)), int(top + round(h * TS_PX)))
+    out.ra_px = ra_px
+    box = (int(left), int(top), int(left + round(w * ra_px)), int(top + round(h * ra_px)))
     out.crop = Image.fromarray(pic).crop(box)
     out.bare = Image.fromarray(bare).crop(box)
 
     def ra_cell(x, y, lift=0):
         lvl = tsmap.cells.get((x, y), (0, 0, 0))[2] + lift
-        px = (x - y) * HALF_W + origin[0]
-        py = (x + y) * HALF_H - lvl * LEVEL_PX + origin[1] + HALF_H
-        return int((px - left) // TS_PX), int((py - top) // TS_PX)
+        px = (x - y) * half_w + origin[0]
+        py = (x + y) * half_h - lvl * level_px + origin[1] + half_h
+        return int((px - left) // ra_px), int((py - top) // ra_px)
 
     def nearest_clear(u, v):
         for r in range(8):
@@ -693,22 +690,22 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
         for u in range(w):
             ttype[cell_number(u, v)] = {"clear": TEMPLATE_CLEAR, "water": TEMPLATE_WATER, "rock": TEMPLATE_ROCK}[land[v][u]]
     overlay = bytearray([OVERLAY_NONE]) * (grid * grid)
-    counts = {"green": 0, "blue": 0, "walls": 0}
+    counts = {**{k: 0 for k in game.tiberium_kinds}, "walls": 0}
     for (x, y), wall in walls.items():
         u, v = ra_cell(x, y)
         if 0 <= u < w and 0 <= v < h and land[v][u] == "clear":
             overlay[cell_number(u, v)] = wall
             counts["walls"] += 1
-    blue_votes = {}
+    votes = {}
     for (x, y), colour in tiberium.items():
         u, v = ra_cell(x, y)
         if 0 <= u < w and 0 <= v < h and land[v][u] == "clear":
-            votes = blue_votes.setdefault((u, v), [0, 0])
-            votes[colour == "blue"] += 1
-    for (u, v), (g, b) in blue_votes.items():
+            here = votes.setdefault((u, v), {})
+            here[colour] = here.get(colour, 0) + 1
+    for (u, v), here in votes.items():
         if overlay[cell_number(u, v)] == OVERLAY_NONE:
-            colour = "blue" if b > g else "green"
-            overlay[cell_number(u, v)] = OVERLAY_TSTIBB if colour == "blue" else OVERLAY_TSTIB
+            colour = max(game.tiberium_kinds, key=lambda k: here.get(k, 0))
+            overlay[cell_number(u, v)] = TIBERIUM_OVERLAY[colour]
             counts[colour] += 1
     starts = []
     for n, (x, y) in sorted(tsmap.waypoints().items()):
@@ -722,10 +719,10 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
     # A bridge falls whole: every cell its pixels cover (BRIDGE_COVER of the cell) shows the ground without it, and
     # its span cells take the land under the deck.
     pieces = {}
-    labels = bridge_pixels[int(top):int(top) + round(h * TS_PX), int(left):int(left) + round(w * TS_PX)]
+    labels = bridge_pixels[int(top):int(top) + round(h * ra_px), int(left):int(left) + round(w * ra_px)]
     for v in range(h):
         for u in range(w):
-            block = labels[round(v * TS_PX):round((v + 1) * TS_PX), round(u * TS_PX):round((u + 1) * TS_PX)]
+            block = labels[round(v * ra_px):round((v + 1) * ra_px), round(u * ra_px):round((u + 1) * ra_px)]
             ids, covered = np.unique(block[block >= 0], return_counts=True)
             if len(ids) and covered.max() >= BRIDGE_COVER * block.size:
                 pieces[u, v] = ("clear", int(ids[covered.argmax()]))
@@ -745,7 +742,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                  if all(land[v + b][u + a] == "water" for a in (-1, 0, 1) for b in (-1, 0, 1))] or pool
 
         def cut(img, cells):
-            return [img.crop((round(u * TS_PX), round(v * TS_PX), round((u + 1) * TS_PX), round((v + 1) * TS_PX)))
+            return [img.crop((round(u * ra_px), round(v * ra_px), round((u + 1) * ra_px), round((v + 1) * ra_px)))
                     for u, v in (cells[(k * 7919) % len(cells)] for k in range(ICE_VARIANTS))]
         out.ice_art = cut(Image.fromarray(ice_pics[0]).crop(box), pool) + cut(out.crop, water)
     out.ice_cells = [cell_number(u, v) for u, v in out.ice]
@@ -763,7 +760,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
         after = Image.fromarray(cliff_pic).crop(box)
         for v in range(h):
             for u in range(w):
-                block = mask[round(v * TS_PX):round((v + 1) * TS_PX), round(u * TS_PX):round((u + 1) * TS_PX)]
+                block = mask[round(v * ra_px):round((v + 1) * ra_px), round(u * ra_px):round((u + 1) * ra_px)]
                 if not block.any():
                     continue
                 near = [piece_at[u + a, v + b] for r in range(3) for a in range(-r, r + 1) for b in range(-r, r + 1)
@@ -775,8 +772,8 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                 opens = (land[v][u] == "rock" and tile is not None
                          and tileset.record_fixed(tile, sub)["land"] not in ("rock", "water", "cliff"))
                 out.cliffs.append((cell_number(u, v), "open" if opens else "art", near[0]))
-                out.cliff_art.append(after.crop((round(u * TS_PX), round(v * TS_PX), round((u + 1) * TS_PX),
-                                                 round((v + 1) * TS_PX))))
+                out.cliff_art.append(after.crop((round(u * ra_px), round(v * ra_px), round((u + 1) * ra_px),
+                                                 round((v + 1) * ra_px))))
     out.huts = [cell_number(*nearest_clear(*ra_cell(x, y))) for x, y in huts
                 if 0 <= ra_cell(x, y)[0] < w and 0 <= ra_cell(x, y)[1] < h]
     out.counts = counts
@@ -790,15 +787,22 @@ def picture(conv, cell_px):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("map")
+    ap.add_argument("map", help="a TS map's name, or an RA2 map's file name or title")
+    ap.add_argument("--game", choices=("ts", "ra2"), default="ts")
     ap.add_argument("--preview", required=True)
     args = ap.parse_args()
-    inst = ts_map.TsInstall()
-    tsmap = ts_map.TsMap(inst.maps()[args.map])
+    if args.game == "ra2":
+        import ra2_map
+        inst = ra2_map.Ra2Install()
+        text = next(t for key, title, t in inst.maps() if args.map in (key, title))
+        tsmap = ts_map.TsMap(text, inst.game)
+    else:
+        inst = ts_map.TsInstall()
+        tsmap = ts_map.TsMap(inst.maps()[args.map])
     conv = convert(tsmap, ts_map.Tileset(inst, tsmap.theatre), Art(inst, tsmap.theatre), inst.overlay_names())
     os.makedirs(args.preview, exist_ok=True)
     stem = re.sub(r"[^A-Za-z0-9]", "", args.map)
-    conv.crop.save(os.path.join(args.preview, f"{stem}_ts.png"))
+    conv.crop.save(os.path.join(args.preview, f"{stem}_{args.game}.png"))
     big = picture(conv, 32).convert("RGBA")
     over = Image.new("RGBA", big.size)
     colours = {"clear": (0, 0, 0, 0), "water": (40, 90, 220, 140), "rock": (220, 40, 40, 150)}

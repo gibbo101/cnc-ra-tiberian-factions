@@ -20,13 +20,28 @@ RA2_DIR = str(steam_library.path("common/Command & Conquer Red Alert II"))
 ARCHIVES = ("expandmd01.mix", "ra2md.mix", "ra2.mix", "langmd.mix", "language.mix", "multimd.mix", "MULTI.MIX",
             "mapsmd03.mix")
 
-# (tileset INI, tile file extension, terrain palette, unit palette) per theatre, YR's files.
-THEATRES = {"TEMPERATE": ("TEMPERATMD.INI", "tem", "ISOTEM.PAL", "UNITTEM.PAL"),
-            "SNOW": ("SNOWMD.INI", "sno", "ISOSNO.PAL", "UNITSNO.PAL"),
-            "URBAN": ("URBANMD.INI", "urb", "ISOURB.PAL", "UNITURB.PAL"),
-            "NEWURBAN": ("URBANNMD.INI", "ubn", "ISOUBN.PAL", "UNITUBN.PAL"),
-            "DESERT": ("DESERTMD.INI", "des", "ISODES.PAL", "UNITDES.PAL"),
-            "LUNAR": ("LUNARMD.INI", "lun", "ISOLUN.PAL", "UNITLUN.PAL")}
+# Game modes whose maps are copies of a standard map, or need a mode RA has no rules for.
+COPY_MODES = {"cooperative", "duel", "megawealth"}
+
+
+def read_csf(data):
+    """{label: text} of a CSF string table (each string UTF-16 with every bit flipped)."""
+    labels, _strings = struct.unpack_from("<II", data, 8)
+    out, at = {}, 24
+    for _ in range(labels):
+        _tag, count, length = struct.unpack_from("<4sII", data, at)
+        name = data[at + 12:at + 12 + length].decode("latin-1")
+        at += 12 + length
+        for k in range(count):
+            tag, chars = struct.unpack_from("<4sI", data, at)
+            raw = bytes(b ^ 0xFF for b in data[at + 8:at + 8 + chars * 2])
+            at += 8 + chars * 2
+            if tag == b"WRTS":
+                extra, = struct.unpack_from("<I", data, at)
+                at += 4 + extra
+            if k == 0:
+                out[name.upper()] = raw.decode("utf-16-le")
+    return out
 
 
 def _nested(blob, depth=0):
@@ -48,9 +63,12 @@ def _nested(blob, depth=0):
 class Ra2Install:
     """An installed RA2 with Yuri's Revenge: every file in its archives, by name."""
 
+    game = ts_map.RA2
+
     def __init__(self, folder=RA2_DIR):
         self.folder = folder
         self.index = {}
+        self._strings = None
         names = list(ARCHIVES) + sorted(n for n in os.listdir(folder) if n.lower().endswith((".mmx", ".yro")))
         for name in names:
             path = os.path.join(folder, name)
@@ -68,9 +86,16 @@ class Ra2Install:
         """ts_map.TsInstall's lookup: RA2 needs no container, its index covers every archive."""
         return self.file(name)
 
+    def string(self, label):
+        """A string of YR's string table (its own first, then RA2's), or None."""
+        if self._strings is None:
+            self._strings = read_csf(self.file("ra2.csf"))
+            self._strings.update(read_csf(self.file("ra2md.csf")))
+        return self._strings.get(label.upper())
+
     def map_list(self):
         """[(file name, title, max players, game modes)] of YR's multiplayer list, as its MISSIONSMD.PKT
-        orders it."""
+        orders it; the title is the name YR's lobby shows."""
         for crc, (raw, at, size) in self.index.items():
             text = raw[at:at + min(size, 400)]
             if text.startswith(b"[MultiMaps]") and b"XMP" in raw[at:at + size]:
@@ -79,11 +104,12 @@ class Ra2Install:
         else:
             return []
         ini = ts_map.parse_ini(pkt)
-        titles = {m.group(2).lower(): m.group(1) for m in re.finditer(r"^;\s*(.+?)\s*\n\[(\w+)\]", pkt, re.M)}
         out = []
         for key in ini["MultiMaps"].values():
             entry = ini.get(key, {})
-            out.append((key, titles.get(key.lower(), ""), int(entry.get("MaxPlayers", 0)),
+            label = entry.get("Description", "")
+            title = self.string(label) if label else None
+            out.append((key, re.sub(r"\s*\(\d+(-\d+)?\)$", "", title or key).strip(), int(entry.get("MaxPlayers", 0)),
                         [m.strip() for m in entry.get("GameMode", "").split(",") if m.strip()]))
         return out
 
@@ -95,8 +121,25 @@ class Ra2Install:
                 return data.decode("latin-1")
         return None
 
+    def maps(self):
+        """[(file name, title, map text)] of YR's distinct multiplayer maps: each map once, without the copies made for
+        co-op, Duel, Mega Wealth and the tournaments."""
+        out, seen = [], set()
+        for key, title, _players, modes in self.map_list():
+            if COPY_MODES.issuperset(modes) or key.upper().startswith("XTN"):
+                continue
+            text = self.map_text(key)
+            if text is None:
+                continue
+            info = ts_map.parse_ini(text)["Map"]
+            shape = (info["Size"], info["LocalSize"], info["Theater"].upper())
+            if shape not in seen:
+                seen.add(shape)
+                out.append((key, title, text))
+        return out
+
     def overlay_names(self):
-        rules = ts_map.parse_ini(self.file("RULESMD.INI").decode("latin-1"))
+        rules = ts_map.parse_ini(self.file(self.game.rules).decode("latin-1"))
         return [v for _k, v in rules["OverlayTypes"].items()]
 
     def palette(self, name):
@@ -109,8 +152,12 @@ def main():
     listed = inst.map_list()
     missing = [k for k, *_ in listed if inst.map_text(k) is None]
     print(f"{len(inst.index)} files indexed; {len(listed)} listed maps, {len(missing)} not found: {missing[:12]}")
-    for theatre, (ini, ext, pal, unit) in THEATRES.items():
-        print(theatre, {n: inst.file(n) is not None for n in (ini, pal, unit)})
+    distinct = inst.maps()
+    print(f"{len(distinct)} distinct maps")
+    for key, title, _text in distinct:
+        print(f"  {key:16} {title}")
+    for theatre, spec in inst.game.theatres.items():
+        print(theatre, {n: inst.file(n) is not None for n in (spec.ini, spec.iso_pal, spec.unit_pal)})
 
 
 if __name__ == "__main__":

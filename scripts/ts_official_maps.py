@@ -153,7 +153,7 @@ def cell_art(conv, pack, art_name, cells):
 def bridge_art(conv, pack, art_name):
     """A map's fallen-bridge art, one frame per bridge cell: the ground under the deck, from the picture drawn without
     bridges."""
-    step = picture_mod.TS_PX
+    step = conv.ra_px
     cell_art(conv, pack, art_name, [conv.bare.crop((round(u * step), round(v * step), round((u + 1) * step),
                                                     round((v + 1) * step))) for u, v, _kind, _g in conv.spans])
 
