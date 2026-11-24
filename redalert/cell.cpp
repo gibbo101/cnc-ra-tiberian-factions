@@ -2238,12 +2238,15 @@ int CellClass::Tiberium_Adjust(bool pregame)
                     Overlay = Random_Pick(OVERLAY_GEMS1, OVERLAY_GEMS4);
                     break;
 
-                // TF: Tiberium is worth the Ore value and uses the same 12-step density model; TS's blue, the Gem value.
+                // TF: Tiberium is worth the Ore value and uses the same 12-step density model; TS's blue and RA2's
+                // gems, the Gem value.
                 case OVERLAY_TIB01:
                 case OVERLAY_TSTIB:
+                case OVERLAY_RA2ORE:
                     value = Rule.GoldValue;
                     break;
                 case OVERLAY_TSTIBB:
+                case OVERLAY_RA2GEMS:
                     value = Rule.GemValue;
                     break;
 

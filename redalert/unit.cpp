@@ -3096,11 +3096,13 @@ int UnitClass::Tiberium_Check(CELL& center, int x, int y)
             case OVERLAY_GOLD2:
             case OVERLAY_GOLD3:
             case OVERLAY_GOLD4:
-            case OVERLAY_TIB01: // TF: Tiberium is worth the same as Ore, TS's blue as Gems.
+            case OVERLAY_TIB01: // TF: Tiberium and RA2 ore are worth the same as Ore, TS's blue and RA2 gems as Gems.
             case OVERLAY_TSTIB:
+            case OVERLAY_RA2ORE:
                 value = Rule.GoldValue;
                 break;
             case OVERLAY_TSTIBB:
+            case OVERLAY_RA2GEMS:
             case OVERLAY_GEMS1:
             case OVERLAY_GEMS2:
             case OVERLAY_GEMS3:
@@ -3153,10 +3155,12 @@ int UnitClass::Field_Tiberium_Value(CELL seed, int cap) const
         case OVERLAY_GOLD3:
         case OVERLAY_GOLD4:
         case OVERLAY_TIB01:
-        case OVERLAY_TSTIB: // TF: TS's green Tiberium is worth Ore, its blue Gems.
+        case OVERLAY_TSTIB: // TF: TS's green Tiberium and RA2 ore are worth Ore, TS's blue and RA2 gems Gems.
+        case OVERLAY_RA2ORE:
             value = Rule.GoldValue;
             break;
         case OVERLAY_TSTIBB:
+        case OVERLAY_RA2GEMS:
         case OVERLAY_GEMS1:
         case OVERLAY_GEMS2:
         case OVERLAY_GEMS3:
@@ -3604,12 +3608,14 @@ bool UnitClass::Harvesting(void)
         case OVERLAY_GOLD2:
         case OVERLAY_GOLD3:
         case OVERLAY_GOLD4:
-        case OVERLAY_TIB01: // TF: Tiberium banks as Ore, TS's blue as Gems.
+        case OVERLAY_TIB01: // TF: Tiberium and RA2 ore bank as Ore, TS's blue and RA2 gems as Gems.
         case OVERLAY_TSTIB:
+        case OVERLAY_RA2ORE:
             Gold += reducer;
             break;
 
         case OVERLAY_TSTIBB:
+        case OVERLAY_RA2GEMS:
         case OVERLAY_GEMS1:
         case OVERLAY_GEMS2:
         case OVERLAY_GEMS3:

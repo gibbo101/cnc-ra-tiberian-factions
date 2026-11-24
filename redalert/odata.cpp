@@ -303,6 +303,12 @@ static OverlayTypeClass const TsTib(OVERLAY_TSTIB, "TIBTS", TXT_GOLD, LAND_TIBER
 static OverlayTypeClass const TsTibBlue(OVERLAY_TSTIBB, "TIBTSBLUE", TXT_GEMS, LAND_TIBERIUM, 0, 0, true, false, false,
                                         false, true, false, false, false, false);
 
+// RA2's ore and gems (OVERLAY_RA2ORE, OVERLAY_RA2GEMS): TS's green and blue Tiberium with RA2's art.
+static OverlayTypeClass const Ra2Ore(OVERLAY_RA2ORE, "RA2ORE", TXT_GOLD, LAND_TIBERIUM, 0, 0, true, false, false, false,
+                                     true, false, false, false, false);
+static OverlayTypeClass const Ra2Gems(OVERLAY_RA2GEMS, "RA2GEMS", TXT_GEMS, LAND_TIBERIUM, 0, 0, true, false, false,
+                                      false, true, false, false, false, false);
+
 // A fallen TS bridge's cell (OVERLAY_TSSPANW over water, OVERLAY_TSSPANR over a drop, OVERLAY_TSSPANC over land): the
 // launcher draws the map's own art by AssetName (tf_ts_maps.cpp), so classic draws borrow Brick's frames.
 static OverlayTypeClass const TsSpanWater(OVERLAY_TSSPANW, "TSSPANW", TXT_BRICK_WALL, LAND_WATER, 0, 0, false, false,
@@ -687,6 +693,8 @@ void OverlayTypeClass::Init_Heap(void)
     new OverlayTypeClass(TsIceCracked); // OVERLAY_TSICEC
     new OverlayTypeClass(TsIceBroken);  // OVERLAY_TSICEB
     new OverlayTypeClass(TsCliff);      // OVERLAY_TSCLIFF
+    new OverlayTypeClass(Ra2Ore);       // OVERLAY_RA2ORE
+    new OverlayTypeClass(Ra2Gems);      // OVERLAY_RA2GEMS
 }
 
 /***********************************************************************************************
@@ -960,7 +968,7 @@ void OverlayTypeClass::Init(TheaterType theater)
             if (index == OVERLAY_TIB01 && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_GOLD1).Get_Image_Data();
             }
-            if ((index == OVERLAY_TSTIB || index == OVERLAY_TSTIBB) && overlay.ImageData == NULL) {
+            if (TF_Is_Laid_Tiberium(index) && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_TIB01).Get_Image_Data();
             }
             if ((index == OVERLAY_TSWALL || index == OVERLAY_TSNWALL || index == OVERLAY_TSSPANW
@@ -1021,9 +1029,18 @@ COORDINATE OverlayTypeClass::Coord_Fixup(COORDINATE coord) const
 }
 
 /*
-**	True for the overlays that act as Tiberium: TD's TIB01 and TS's green and blue.
+**	True for the overlays that act as Tiberium: TD's TIB01, TS's green and blue and RA2's ore and gems.
 */
 bool TF_Is_Tiberium(OverlayType overlay)
 {
-    return overlay == OVERLAY_TIB01 || overlay == OVERLAY_TSTIB || overlay == OVERLAY_TSTIBB;
+    return overlay == OVERLAY_TIB01 || TF_Is_Laid_Tiberium(overlay);
+}
+
+/*
+**	True for the Tiberium, ore and gems of converted TS and RA2 maps, drawn in layouts across a larger canvas.
+*/
+bool TF_Is_Laid_Tiberium(OverlayType overlay)
+{
+    return overlay == OVERLAY_TSTIB || overlay == OVERLAY_TSTIBB || overlay == OVERLAY_RA2ORE
+           || overlay == OVERLAY_RA2GEMS;
 }

@@ -133,6 +133,9 @@ OverlayType TF_Tiberium_To_Plant(CELL cell)
             return near_cell->Overlay;
         }
     }
+    if (_strnicmp(Scen.ScenarioName, "TFR2", 4) == 0) {
+        return OVERLAY_RA2ORE;
+    }
     return _strnicmp(Scen.ScenarioName, "TFTS", 4) == 0 ? OVERLAY_TSTIB : OVERLAY_TIB01;
 }
 
