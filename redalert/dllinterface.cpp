@@ -6330,6 +6330,13 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
         }
     }
 
+    // TF: a converted RA2 map's civilian building draws its map's art over the rectangle the map gives.
+    if (object != NULL && object->What_Am_I() == RTTI_BUILDING
+        && ((BuildingTypeClass const&)object->Class_Of()).Type == STRUCT_RA2CIV) {
+        TF_Ra2_Civilian_Draw(Coord_Cell(object->Coord), shape_number > 0, x, y, width, height, shape_number,
+                             shape_file_name);
+    }
+
     CNCObjectStruct& new_object = ObjectList->Objects[TotalObjectCount + CurrentDrawCount];
     memset(&new_object, 0, sizeof(new_object));
     Convert_Type(object, new_object);
