@@ -6331,8 +6331,7 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
     }
 
     // TF: a converted RA2 map's civilian building draws its map's art over the rectangle the map gives.
-    if (object != NULL && object->What_Am_I() == RTTI_BUILDING
-        && ((BuildingTypeClass const&)object->Class_Of()).Type == STRUCT_RA2CIV) {
+    if (TF_Is_Ra2_Building(object)) {
         TF_Ra2_Civilian_Draw(Coord_Cell(object->Coord), shape_number > 0, x, y, width, height, shape_number,
                              shape_file_name);
     }
@@ -6367,8 +6366,7 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
 
     strncpy(new_object.TypeName, object->Class_Of().IniName, CNC_OBJECT_ASSET_NAME_LENGTH);
     // TF: a converted RA2 map's building goes out under its RA2 type's name, so its tooltip names it.
-    if (object->What_Am_I() == RTTI_BUILDING
-        && ((BuildingTypeClass const&)object->Class_Of()).Type == STRUCT_RA2CIV) {
+    if (TF_Is_Ra2_Building(object)) {
         char const* civilian_name = TF_Ra2_Civilian_Name(Coord_Cell(object->Coord));
         if (civilian_name != NULL) {
             strncpy(new_object.TypeName, civilian_name, CNC_OBJECT_ASSET_NAME_LENGTH);
