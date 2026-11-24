@@ -3483,6 +3483,36 @@ static BuildingTypeClass const ClassRa2Civ(STRUCT_RA2CIV,
                                            (short const*)List1,
                                            NULL);
 
+// A converted RA2 map's tech building (STRUCT_RA2TECH): RA2CIV that an engineer captures, giving RA2's bonus
+// (TF_Ra2_Tech_AI, tf_ts_maps.cpp).
+static BuildingTypeClass const ClassRa2Tech(STRUCT_RA2TECH,
+                                            TXT_CIV1,
+                                            "RA2TECH",
+                                            FACING_S,
+                                            XYP_COORD(0, 0),
+                                            REMAP_ALTERNATE,
+                                            0x0000,
+                                            0x0000,
+                                            0x0000,
+                                            false,
+                                            true,
+                                            true,
+                                            false,
+                                            true,
+                                            true,
+                                            true,
+                                            true,
+                                            true,
+                                            true,
+                                            false,
+                                            false,
+                                            RTTI_NONE,
+                                            DIR_N,
+                                            BSIZE_11,
+                                            NULL,
+                                            (short const*)List1,
+                                            NULL);
+
 static BuildingTypeClass const ClassV02(STRUCT_V02,
                                         TXT_CIV2,        // NAME:			Short name of the structure.
                                         "V02",           // NAME:			Short name of the structure.
@@ -5323,6 +5353,7 @@ void BuildingTypeClass::Init_Heap(void)
     new BuildingTypeClass(ClassTDNGATEV);
     new BuildingTypeClass(ClassTsTick);        // STRUCT_TSTICK (TS Tick Tank dug in)
     new BuildingTypeClass(ClassRa2Civ);        // STRUCT_RA2CIV (a converted RA2 map's civilian building)
+    new BuildingTypeClass(ClassRa2Tech);       // STRUCT_RA2TECH (a converted RA2 map's tech building)
 
     // TF: addon wiring (TS PowersUpBuilding= and Upgrades=). The statics are const, so it is set on the heap
     // copies.
