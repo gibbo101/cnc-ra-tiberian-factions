@@ -104,8 +104,13 @@ def map_ini(conv, title, art_name=""):
                 ("Height", conv.height)])
     sec("TFClimate", [("Name", conv.theatre)])
     for name in ("SMUDGE", "CellTriggers", "TeamTypes", "INFANTRY", "Base", "UNITS", "AIRCRAFT", "SHIPS", "Trigs",
-                 "STRUCTURES", "TERRAIN"):
+                 "TERRAIN"):
         sec(name, [])
+    civilians = getattr(conv, "civilians", [])
+    sec("STRUCTURES", [(str(i), f"Neutral,RA2CIV,256,{c[0]},0,None") for i, c in enumerate(civilians)])
+    if civilians:
+        sec("TFCivilianArt", [("Name", art_name.replace("TFSPAN", "TFCIV"))])
+        sec("TFCivilians", [(str(i), ",".join(str(n) for n in c)) for i, c in enumerate(civilians)])
     for house in td_map_to_ra.HOUSES:
         sec(house, [("Allies", house)] + td_map_to_ra.HOUSE_BLOCK)
     sec("Waypoints", [(str(i), c) for i, c in enumerate(conv.starts)])
@@ -170,6 +175,7 @@ def build_one(job):
     cell_art(conv, pack, art_name.replace("TFSPAN", "TFCLIFF"), conv.cliff_art)
     ice_art(conv, pack, art_name.replace("TFSPAN", "TFICE"))
     cell_art(conv, pack, art_name.replace("TFSPAN", "TFWALL"), conv.wall_art, 64)
+    sprite_art(conv, pack, art_name.replace("TFSPAN", "TFCIV"), getattr(conv, "civilian_art", []))
     patches = tile_patches.files(key, picture_mod.picture(conv, cell_px), cell_px)
     tiles = sum(1 for name in patches if name.endswith(".DDS"))
     meg_build.write(os.path.join(pack, "Data", f"{addon.megs}{key}.MEG"), patches)
@@ -197,6 +203,26 @@ def cell_art(conv, pack, art_name, cells, px=128):
             stem = f"{art_name.lower()}-{i:04d}"
             z.writestr(stem + ".tga", buf.getvalue())
             z.writestr(stem + ".meta", json.dumps({"size": [px, px], "crop": [0, 0, px, px]}))
+
+
+def sprite_art(conv, pack, art_name, frames):
+    """A map's sprite frames (PIL images, each its own size) as <art_name>.ZIP in the add-on's theatre folder: the
+    launcher stretches each over the rectangle the DLL gives it. None removes it."""
+    folder = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", conv.ra_theatre)
+    path = os.path.join(folder, art_name + ".ZIP")
+    if not frames:
+        if os.path.exists(path):
+            os.remove(path)
+        return
+    os.makedirs(folder, exist_ok=True)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for i, frame in enumerate(frames):
+            buf = io.BytesIO()
+            frame.convert("RGBA").save(buf, "TGA")
+            stem = f"{art_name.lower()}-{i:04d}"
+            z.writestr(stem + ".tga", buf.getvalue())
+            z.writestr(stem + ".meta", json.dumps({"size": [frame.width, frame.height],
+                                                   "crop": [0, 0, frame.width, frame.height]}))
 
 
 def bridge_art(conv, pack, art_name):
@@ -256,7 +282,8 @@ def write_bridge_tiles(addon, pack):
         for art, frames in ((ini.get("TFBridgeArt", {}).get("Name"), len(ini.get("TFBridges", {}))),
                             (ini.get("TFCliffArt", {}).get("Name"), len(ini.get("TFCliffs", {}))),
                             (ini.get("TFIceArt", {}).get("Name"), 16 if "TFIce" in ini else 0),
-                            (ini.get("TFWallArt", {}).get("Name"), wall_frames(ini))):
+                            (ini.get("TFWallArt", {}).get("Name"), wall_frames(ini)),
+                            (ini.get("TFCivilianArt", {}).get("Name"), 2 * len(ini.get("TFCivilians", {})))):
             if art and frames:
                 blocks[theatre] += tile_entries(art, frames)
     for theatre in ("TEMPERATE", "SNOW"):
