@@ -4130,6 +4130,31 @@
       ],
       "canvas": 320,
       "layouts": 8
+    },
+    {
+      "id": 36,
+      "name": "ra2ore",
+      "display_name": "RA2 Ore",
+      "flags": [
+        "Tiberium"
+      ],
+      "canvas": 320,
+      "layouts": 8
+    },
+    {
+      "id": 37,
+      "name": "ra2gems",
+      "display_name": "RA2 Gems",
+      "flags": [
+        "Tiberium"
+      ],
+      "canvas": 320,
+      "layouts": 8
+    },
+    {
+      "id": 38,
+      "name": "ra2wall",
+      "display_name": "RA2 Wall (converted maps)"
     }
   ],
   "resources": [

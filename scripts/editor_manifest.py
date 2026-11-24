@@ -227,14 +227,18 @@ RESOURCES = [
 ]
 
 
-# The overlays TF adds (redalert/defines.h): TS's walls, and TS's green and blue Tiberium, whose art spills over
-# its cell (canvas, HD pixels) in several layouts (TF_Ts_Tiberium_Frame, redalert/tf_ts_maps.cpp).
+# The overlays TF adds (redalert/defines.h): TS's walls, TS's Tiberium and RA2's ore and gems, whose art spills over
+# its cell (canvas, HD pixels) in several layouts (TF_Ts_Tiberium_Frame), and a converted RA2 map's wall cell, which
+# the map's picture draws and its [TFWalls] group (redalert/tf_ts_maps.cpp).
 OVERLAYS = [
     {"id": 26, "name": "tswall", "display_name": "GDI Wall (TS)", "flags": ["Wall"]},
     {"id": 27, "name": "tsnwall", "display_name": "Nod Wall (TS)", "flags": ["Wall"]},
     {"id": 28, "name": "tibts", "display_name": "TS Tiberium", "flags": ["Tiberium"], "canvas": 320, "layouts": 8},
     {"id": 29, "name": "tibtsblue", "display_name": "TS Blue Tiberium", "flags": ["Tiberium"], "canvas": 320,
      "layouts": 8},
+    {"id": 36, "name": "ra2ore", "display_name": "RA2 Ore", "flags": ["Tiberium"], "canvas": 320, "layouts": 8},
+    {"id": 37, "name": "ra2gems", "display_name": "RA2 Gems", "flags": ["Tiberium"], "canvas": 320, "layouts": 8},
+    {"id": 38, "name": "ra2wall", "display_name": "RA2 Wall (converted maps)"},
 ]
 
 
