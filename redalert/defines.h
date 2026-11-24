@@ -1745,6 +1745,11 @@ typedef enum OverlayType : char
     // banks as gems. Maps store them by index (scripts/ts_map_picture.py).
     OVERLAY_TSTIB,
     OVERLAY_TSTIBB,
+    // TF: a fallen TS bridge's cell over water, a drop or land, laid by the DLL (tf_ts_maps.cpp), drawn by the
+    // map's own art; maps never store them.
+    OVERLAY_TSSPANW,
+    OVERLAY_TSSPANR,
+    OVERLAY_TSSPANC,
 
     OVERLAY_COUNT,
     OVERLAY_FIRST = 0
