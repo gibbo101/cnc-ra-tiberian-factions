@@ -10669,10 +10669,12 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             }
 
             strncpy(overlay_entry.AssetName, overlay_type.IniName, CNC_OBJECT_ASSET_NAME_LENGTH);
-            // TF: Tiberium goes out as GEMS3, whose radar pip is green (TS's blue as GEMS1, teal), and TS walls as
-            // BRIK for the launcher's wall and sell rules. AssetName draws their own art; the cell keeps its overlay.
-            overlay_entry.Type = (cell_ptr->Overlay == OVERLAY_TSTIBB)
+            // TF: Tiberium goes out as GEMS3, whose radar pip is green (TS's blue and RA2's gems as GEMS1, RA2's ore
+            // as GOLD1), and TS walls as BRIK for the launcher's wall and sell rules. AssetName draws the real art.
+            overlay_entry.Type = (cell_ptr->Overlay == OVERLAY_TSTIBB || cell_ptr->Overlay == OVERLAY_RA2GEMS)
                                      ? (short)OVERLAY_GEMS1
+                                     : (cell_ptr->Overlay == OVERLAY_RA2ORE)
+                                     ? (short)OVERLAY_GOLD1
                                      : TF_Is_Tiberium(cell_ptr->Overlay)
                                      ? (short)OVERLAY_GEMS3
                                      : (cell_ptr->Overlay == OVERLAY_TSWALL || cell_ptr->Overlay == OVERLAY_TSNWALL)
@@ -10685,8 +10687,8 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             overlay_entry.PositionY = ypixel + (CELL_PIXEL_H >> 1);
             overlay_entry.Width = Get_Build_Frame_Width(overlay_type.Get_Image_Data());
             overlay_entry.Height = Get_Build_Frame_Height(overlay_type.Get_Image_Data());
-            // TF: the launcher scales an overlay's art to this size; TS Tiberium's spills over its cell.
-            if (cell_ptr->Overlay == OVERLAY_TSTIB || cell_ptr->Overlay == OVERLAY_TSTIBB) {
+            // TF: the launcher scales an overlay's art to this size; TS Tiberium's and RA2 ore's spill over its cell.
+            if (TF_Is_Laid_Tiberium(cell_ptr->Overlay)) {
                 overlay_entry.Width = overlay_entry.Height = TF_TS_TIBERIUM_CANVAS;
             }
             // TF: a fallen TS bridge's or collapsed cliff's cell, or cracked or broken TS ice, draws its map's art as a
@@ -10704,9 +10706,9 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             }
             overlay_entry.CellX = Cell_X(cell);
             overlay_entry.CellY = Cell_Y(cell);
-            // TF: TS Tiberium draws one of several layouts per cell; a fallen span, its cell's frame.
+            // TF: TS Tiberium and RA2 ore draw one of several layouts per cell; a fallen span, its cell's frame.
             overlay_entry.ShapeIndex = span ? span_frame
-                                       : (cell_ptr->Overlay == OVERLAY_TSTIB || cell_ptr->Overlay == OVERLAY_TSTIBB)
+                                       : TF_Is_Laid_Tiberium(cell_ptr->Overlay)
                                            ? TF_Ts_Tiberium_Frame(cell, cell_ptr->OverlayData)
                                            : cell_ptr->OverlayData;
             overlay_entry.IsSmudge = false;
