@@ -641,7 +641,7 @@ int FootClass::Find_Path_AStar(PathType* const resultPath, const CELL source, CE
 
             static const float TIB_AVERSION_COST = 2.0f;
             if (cell_cost > 0 && What_Am_I() == RTTI_INFANTRY
-                && Map[adjacent_cell_id].Overlay == OVERLAY_TIB01) {
+                && TF_Is_Tiberium(Map[adjacent_cell_id].Overlay)) {
                 cell_cost += TIB_AVERSION_COST;
             }
 

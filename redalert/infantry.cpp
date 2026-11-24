@@ -1385,7 +1385,7 @@ void InfantryClass::AI(void)
     // TF: the Ghost Stalker heals in Tiberium (TS TiberiumHeal=.010 minutes): a point every 9 frames below green
     // health, snapping to full once past it. Tiberium never hurts him.
     if (*this == INFANTRY_TSGHOST && In_Which_Layer() == LAYER_GROUND && !IsInLimbo
-        && Map[Coord_Cell(Coord)].Overlay == OVERLAY_TIB01 && Strength > 0
+        && TF_Is_Tiberium(Map[Coord_Cell(Coord)].Overlay) && Strength > 0
         && Health_Ratio() < Rule.ConditionGreen && ((Frame + ID) % 9) == 0) {
         Strength++;
         if (Health_Ratio() > Rule.ConditionGreen) {
@@ -1397,7 +1397,7 @@ void InfantryClass::AI(void)
     // TF: TD's Tiberium (TIB01; ore and gems stay harmless) poisons infantry every 50 frames, staggered by ID.
     // One in a hundred it kills rises as a Visceroid hostile to all (docs/tiberium-ecosystem.md).
     if (In_Which_Layer() == LAYER_GROUND && !IsInLimbo && *this != INFANTRY_TSGHOST
-        && Map[Coord_Cell(Coord)].Overlay == OVERLAY_TIB01) {
+        && TF_Is_Tiberium(Map[Coord_Cell(Coord)].Overlay)) {
         if (((Frame + ID) % 50) == 0) {
             CELL deathcell = Coord_Cell(Coord);
             int damage = 2;

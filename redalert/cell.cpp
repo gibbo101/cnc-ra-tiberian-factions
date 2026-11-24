@@ -2238,9 +2238,13 @@ int CellClass::Tiberium_Adjust(bool pregame)
                     Overlay = Random_Pick(OVERLAY_GEMS1, OVERLAY_GEMS4);
                     break;
 
-                // TF: Tiberium is worth the Ore value and uses the same 12-step density model.
+                // TF: Tiberium is worth the Ore value and uses the same 12-step density model; TS's blue, the Gem value.
                 case OVERLAY_TIB01:
+                case OVERLAY_TSTIB:
                     value = Rule.GoldValue;
+                    break;
+                case OVERLAY_TSTIBB:
+                    value = Rule.GemValue;
                     break;
 
                 default:
@@ -3242,7 +3246,7 @@ bool CellClass::Can_Tiberium_Grow(void) const
 
     // TF: Tiberium grows like Gold; gems stay static.
     if (Overlay != OVERLAY_GOLD1 && Overlay != OVERLAY_GOLD2 && Overlay != OVERLAY_GOLD3 && Overlay != OVERLAY_GOLD4
-        && Overlay != OVERLAY_TIB01)
+        && !TF_Is_Tiberium(Overlay))
         return (false);
 
     return (true);
@@ -3283,7 +3287,7 @@ bool CellClass::Can_Tiberium_Spread(void) const
 
     // TF: Tiberium spreads like Gold once dense.
     if (Overlay != OVERLAY_GOLD1 && Overlay != OVERLAY_GOLD2 && Overlay != OVERLAY_GOLD3 && Overlay != OVERLAY_GOLD4
-        && Overlay != OVERLAY_TIB01)
+        && !TF_Is_Tiberium(Overlay))
         return (false);
 
     return (true);
@@ -3341,8 +3345,7 @@ bool CellClass::Spread_Tiberium(bool forced)
 
         if (newcell != NULL && newcell->Can_Tiberium_Germinate()) {
             // TF: a field spreads as its own resource, so Tiberium and Ore never mix.
-            OverlayType spawn =
-                (Overlay == OVERLAY_TIB01) ? OVERLAY_TIB01 : Random_Pick(OVERLAY_GOLD1, OVERLAY_GOLD4);
+            OverlayType spawn = TF_Is_Tiberium(Overlay) ? Overlay : Random_Pick(OVERLAY_GOLD1, OVERLAY_GOLD4);
             new OverlayClass(spawn, newcell->Cell_Number());
             newcell->OverlayData = 0;
             return (true);

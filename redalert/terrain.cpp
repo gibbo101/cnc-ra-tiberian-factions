@@ -504,7 +504,7 @@ void TerrainClass::AI(void)
         int tibcount = 0;
         for (FacingType i = FACING_N; i < FACING_COUNT; i++) {
             CellClass* nc = Map[center].Adjacent_Cell(i);
-            if (nc != NULL && nc->Overlay == OVERLAY_TIB01) {
+            if (nc != NULL && TF_Is_Tiberium(nc->Overlay)) {
                 tibcount++;
             }
         }

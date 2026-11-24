@@ -107,6 +107,7 @@ bool TF_Dev_Rich_Start(void);          // dev: 1,000,000 credits at skirmish sta
 bool TF_Dev_AI_Off(void);              // dev: skirmish computer houses do nothing, armed by tf_ai_off.flag
 bool Is_TS_Weap_Exit_Cell(CELL cell);  // TS war factory doorstep: kept clear for the leaving vehicle
 bool Is_TS_Apron_Cell(CELL cell);      // TS building apron: walkable, never buildable
+bool TF_Is_Tiberium(OverlayType overlay); // TD TIB01 or TS green or blue Tiberium
 #if TF_DEV_BUILD
 void TF_WF_Log(class BuildingClass const* wf, char const* fmt, ...); // TS war factory hand-offs (tf_mwf.log)
 #endif

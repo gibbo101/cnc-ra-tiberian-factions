@@ -1741,6 +1741,10 @@ typedef enum OverlayType : char
     // TF: TS Nod wall (NAWALL), arranged like OVERLAY_TSWALL: exported as OVERLAY_BRICK_WALL, drawn by
     // AssetName "TSNWALL", 48 = destroyed.
     OVERLAY_TSNWALL,
+    // TF: TS's green and blue Tiberium (art TIBTS, TIBTSBLUE) on converted TS maps, behaving as TIB01; blue
+    // banks as gems. Maps store them by index (scripts/ts_map_picture.py).
+    OVERLAY_TSTIB,
+    OVERLAY_TSTIBB,
 
     OVERLAY_COUNT,
     OVERLAY_FIRST = 0

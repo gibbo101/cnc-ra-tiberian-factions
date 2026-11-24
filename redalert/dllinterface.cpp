@@ -10671,9 +10671,11 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             }
 
             strncpy(overlay_entry.AssetName, overlay_type.IniName, CNC_OBJECT_ASSET_NAME_LENGTH);
-            // TF: Tiberium goes out as GEMS3, whose radar pip is green, and TS walls as BRIK for the launcher's
-            // wall and sell rules. AssetName still draws their own art, and the cell keeps its real overlay.
-            overlay_entry.Type = (cell_ptr->Overlay == OVERLAY_TIB01)
+            // TF: Tiberium goes out as GEMS3, whose radar pip is green (TS's blue as GEMS1, teal), and TS walls as
+            // BRIK for the launcher's wall and sell rules. AssetName draws their own art; the cell keeps its overlay.
+            overlay_entry.Type = (cell_ptr->Overlay == OVERLAY_TSTIBB)
+                                     ? (short)OVERLAY_GEMS1
+                                     : TF_Is_Tiberium(cell_ptr->Overlay)
                                      ? (short)OVERLAY_GEMS3
                                      : (cell_ptr->Overlay == OVERLAY_TSWALL || cell_ptr->Overlay == OVERLAY_TSNWALL)
                                      ? (short)OVERLAY_BRICK_WALL

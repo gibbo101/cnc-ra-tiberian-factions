@@ -296,6 +296,13 @@ static OverlayTypeClass const Tib01(OVERLAY_TIB01, // Overlay type number.
                                     false          // Is this a crate?
 );
 
+// TS's green and blue Tiberium (OVERLAY_TSTIB, OVERLAY_TSTIBB): Tiberium in every rule, drawn by AssetName from TS's
+// art; classic draws borrow TIB01's frames.
+static OverlayTypeClass const TsTib(OVERLAY_TSTIB, "TIBTS", TXT_GOLD, LAND_TIBERIUM, 0, 0, true, false, false, false,
+                                    true, false, false, false, false);
+static OverlayTypeClass const TsTibBlue(OVERLAY_TSTIBB, "TIBTSBLUE", TXT_GEMS, LAND_TIBERIUM, 0, 0, true, false, false,
+                                        false, true, false, false, false, false);
+
 // TS GDI concrete wall (OVERLAY_TSWALL), TS [GAWALL] Strength=150: built like Brick, 3 damage levels of 50 points,
 // cross-theatre art. It reuses TXT_BRICK_WALL, as overlays are never selected.
 static OverlayTypeClass const Tswall(OVERLAY_TSWALL, // Overlay type number.
@@ -655,6 +662,8 @@ void OverlayTypeClass::Init_Heap(void)
     new OverlayTypeClass(Tib01);      // OVERLAY_TIB01
     new OverlayTypeClass(Tswall);     // OVERLAY_TSWALL (TS GDI wall)
     new OverlayTypeClass(Tsnwall);    // OVERLAY_TSNWALL (TS Nod wall)
+    new OverlayTypeClass(TsTib);      // OVERLAY_TSTIB
+    new OverlayTypeClass(TsTibBlue);  // OVERLAY_TSTIBB
 }
 
 /***********************************************************************************************
@@ -928,6 +937,9 @@ void OverlayTypeClass::Init(TheaterType theater)
             if (index == OVERLAY_TIB01 && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_GOLD1).Get_Image_Data();
             }
+            if ((index == OVERLAY_TSTIB || index == OVERLAY_TSTIBB) && overlay.ImageData == NULL) {
+                overlay.ImageData = As_Reference(OVERLAY_TIB01).Get_Image_Data();
+            }
             if ((index == OVERLAY_TSWALL || index == OVERLAY_TSNWALL) && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_BRICK_WALL).Get_Image_Data();
             }
@@ -980,4 +992,12 @@ OverlayTypeClass& OverlayTypeClass::As_Reference(OverlayType type)
 COORDINATE OverlayTypeClass::Coord_Fixup(COORDINATE coord) const
 {
     return Coord_Whole(coord);
+}
+
+/*
+**	True for the overlays that act as Tiberium: TD's TIB01 and TS's green and blue.
+*/
+bool TF_Is_Tiberium(OverlayType overlay)
+{
+    return overlay == OVERLAY_TIB01 || overlay == OVERLAY_TSTIB || overlay == OVERLAY_TSTIBB;
 }
