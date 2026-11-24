@@ -42,6 +42,15 @@ static std::vector<TsSpanType> TsSpans;
 static std::vector<CELL> TsHuts;
 static std::vector<TARGET> TsRepairers; // engineers that reached a hut, repairing next tick
 static char TsSpanArt[16];
+static std::vector<unsigned char> TsIce;           // per cell: 1 for TS ice
+static std::vector<std::pair<CELL, long>> TsCracks; // cracked ice and the frame it refreezes
+static std::vector<CELL> TsIceHits;                 // ice a heavy vehicle drove onto, cracked next tick
+static char TsIceArt[16];
+
+// Vehicles this strong crack TS ice (TS Weight 2 and up); cracked ice refreezes after TS's IceSolidifyFrameTime.
+static const int TS_ICE_HEAVY = 400;
+static const int TS_ICE_REFREEZE = 1000;
+static const int TS_ICE_VARIANTS = 8;
 
 // A hut repairs a bridge whose fallen cells come this near.
 static const int TS_HUT_REACH = 12;
@@ -102,6 +111,18 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
     TsSpans.clear();
     TsHuts.clear();
     TsRepairers.clear();
+    TsIce.assign(MAP_CELL_TOTAL, 0);
+    TsCracks.clear();
+    TsIceHits.clear();
+    ini.Get_String("TFIceArt", "Name", "", TsIceArt, sizeof(TsIceArt));
+    for (std::vector<int> const& row : Read_Rows(ini, "TFIce")) {
+        for (int k = 0; row.size() == 2 && k < row[1]; k++) {
+            CELL cell = TF_File_Cell(row[0] + k);
+            if ((unsigned)cell < MAP_CELL_TOTAL) {
+                TsIce[cell] = 1;
+            }
+        }
+    }
     ini.Get_String("TFBridgeArt", "Name", "", TsSpanArt, sizeof(TsSpanArt));
     for (std::vector<int> const& row : Read_Rows(ini, "TFBridges")) {
         if (row.size() == 3 && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL) {
@@ -155,9 +176,53 @@ static void Set_Span(TsSpanType const& span, bool fallen)
     }
 }
 
+// Cracks TS ice at cell, or breaks it when already cracked: broken ice is water and drowns what stands on it.
+static void Crack_Ice(CELL cell)
+{
+    CellClass& ice = Map[cell];
+    if (ice.Overlay == OVERLAY_NONE) {
+        ice.Overlay = OVERLAY_TSICEC;
+        ice.OverlayData = 0;
+        ice.Recalc_Attributes();
+        ice.Redraw_Objects();
+        TsCracks.push_back(std::make_pair(cell, (long)Frame + TS_ICE_REFREEZE));
+    } else if (ice.Overlay == OVERLAY_TSICEC) {
+        ice.Overlay = OVERLAY_TSICEB;
+        ice.Recalc_Attributes();
+        ice.Redraw_Objects();
+        ObjectClass* obj = ice.Cell_Occupier();
+        while (obj != NULL) {
+            ObjectClass* next = obj->Next;
+            if (obj->Is_Techno()) {
+                int damage = obj->Strength;
+                obj->Take_Damage(damage, 0, WARHEAD_HE, NULL, true);
+            }
+            obj = next;
+        }
+        Map.Zone_Reset(MZONEF_ALL);
+    }
+}
+
+bool TF_Ts_Ice_Art(CELL cell, char const*& art, int& frame)
+{
+    if (TsIce.empty() || !TsIce[cell] || (Map[cell].Overlay != OVERLAY_TSICEC && Map[cell].Overlay != OVERLAY_TSICEB)) {
+        return false;
+    }
+    unsigned hash = (unsigned)cell * 2654435761u;
+    art = TsIceArt;
+    frame = (Map[cell].Overlay == OVERLAY_TSICEB ? TS_ICE_VARIANTS : 0) + (int)((hash >> 16) % TS_ICE_VARIANTS);
+    return true;
+}
+
 void TF_Ts_Bridge_Hit(CELL cell, int damage, WarheadType warhead)
 {
-    if (TsSpans.empty() || (warhead != WARHEAD_AP && warhead != WARHEAD_HE)) {
+    if (warhead != WARHEAD_AP && warhead != WARHEAD_HE) {
+        return;
+    }
+    if (!TsIce.empty() && TsIce[cell]) {
+        Crack_Ice(cell);
+    }
+    if (TsSpans.empty()) {
         return;
     }
     int bridge = -1;
@@ -307,6 +372,10 @@ void TF_Ts_Tube_Arrived(FootClass* foot)
         return;
     }
     CELL cell = Coord_Cell(foot->Coord);
+    if (!TsIce.empty() && TsIce[cell] && foot->What_Am_I() == RTTI_UNIT
+        && (int)foot->Techno_Type_Class()->MaxStrength >= TS_ICE_HEAVY) {
+        TsIceHits.push_back(cell);
+    }
     if (!TsHuts.empty() && foot->What_Am_I() == RTTI_INFANTRY && ((InfantryClass*)foot)->Class->IsCapture) {
         for (CELL hut : TsHuts) {
             if (ABS(Cell_X(hut) - Cell_X(cell)) <= 1 && ABS(Cell_Y(hut) - Cell_Y(cell)) <= 1
@@ -341,6 +410,23 @@ void TF_Ts_Tube_Arrived(FootClass* foot)
 
 void TF_Ts_Tubes_AI(void)
 {
+    for (CELL cell : TsIceHits) {
+        Crack_Ice(cell);
+    }
+    TsIceHits.clear();
+    for (size_t i = 0; i < TsCracks.size();) {
+        CellClass& ice = Map[TsCracks[i].first];
+        if (ice.Overlay != OVERLAY_TSICEC) {
+            TsCracks.erase(TsCracks.begin() + i);
+        } else if (Frame >= TsCracks[i].second) {
+            ice.Overlay = OVERLAY_NONE;
+            ice.Recalc_Attributes();
+            ice.Redraw_Objects();
+            TsCracks.erase(TsCracks.begin() + i);
+        } else {
+            i++;
+        }
+    }
     for (TARGET target : TsRepairers) {
         TechnoClass* engineer = As_Techno(target);
         if (engineer == NULL || engineer->IsInLimbo) {
@@ -385,6 +471,23 @@ void TF_Ts_Tubes_AI(void)
             }
             Map.Zone_Reset(MZONEF_ALL);
             Tube_Log("test: all spans %s", Frame == 150 ? "fallen" : "repaired");
+        }
+    }
+    if (!TsIce.empty() && (Frame == 150 || Frame == 160)) {
+        const char* home = getenv("USERPROFILE");
+        char path[512];
+        snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_bridge_test.flag", home ? home : ".");
+        FILE* f = fopen(path, "r");
+        if (f != NULL) {
+            fclose(f);
+            int count = 0;
+            for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+                if (TsIce[cell] && (Frame == 150 || (cell & 1))) {
+                    Crack_Ice(cell);
+                    count++;
+                }
+            }
+            Tube_Log("test: ice %s on %d cells", Frame == 150 ? "cracked" : "broken", count);
         }
     }
     if (!TsHuts.empty() && Frame == 600) {

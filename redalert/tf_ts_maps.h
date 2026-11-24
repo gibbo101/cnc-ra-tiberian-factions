@@ -21,11 +21,15 @@ void TF_Ts_Maps_Read(CCINIClass& ini);
 // only tunnels reach, otherwise dest.
 CELL TF_Ts_Tube_Detour(FootClass const* foot, CELL source, CELL dest);
 
-// A hit on a TS bridge's cell may bring the whole bridge down, by RA's bridge rule (Rule.BridgeStrength).
+// An AP or HE hit on a TS bridge's cell may bring the whole bridge down, by RA's bridge rule (Rule.BridgeStrength);
+// on TS ice it cracks the ice, or breaks it when already cracked.
 void TF_Ts_Bridge_Hit(CELL cell, int damage, WarheadType warhead);
 
 // The art name and frame the launcher draws for a fallen bridge's cell; false when cell is no bridge's.
 bool TF_Ts_Span_Art(CELL cell, char const*& art, int& frame);
+
+// The art name and frame the launcher draws for cracked or broken TS ice at cell; false when cell has neither.
+bool TF_Ts_Ice_Art(CELL cell, char const*& art, int& frame);
 
 // Whether a mover in mzone at source reaches dest's zone only through tunnels.
 bool TF_Ts_Tube_Reaches(MZoneType mzone, CELL source, CELL dest);
@@ -33,8 +37,8 @@ bool TF_Ts_Tube_Reaches(MZoneType mzone, CELL source, CELL dest);
 // Whether techno is travelling through a tunnel, off the map until it comes out.
 bool TF_Ts_In_Tube(TechnoClass const* techno);
 
-// Called as foot finishes entering a cell: on a tunnel mouth along its way, it enters the tunnel next tick; an
-// engineer beside a repair hut repairs the hut's nearest fallen bridge next tick and is used up.
+// Called as foot finishes entering a cell: on a tunnel mouth along its way it enters the tunnel, a heavy vehicle on
+// TS ice cracks it, and an engineer beside a repair hut repairs its nearest fallen bridge, each next tick.
 void TF_Ts_Tube_Arrived(FootClass* foot);
 
 // Once a tick: moves units into tunnels and brings them out at the far mouth after the tunnel's travel time.
