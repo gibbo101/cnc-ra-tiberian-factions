@@ -38,6 +38,8 @@ LIGHT_REACH, LIGHT_GAIN, LIGHT_DIP = 0.47, 0.68, 0.13
 ICE_SETS = ("Ice 01", "Ice 02", "Ice 03")
 ICE_FULL_TILES, ICE_CRACKED = 16, 16
 ICE_VARIANTS = 8
+# A destroyable cliff tile covers CLIFF_W by CLIFF_H cells; each of its two slope pieces SLOPE_W wide.
+CLIFF_W, CLIFF_H, SLOPE_W = 6, 4, 3
 
 # Levels a high bridge's deck stands above its cells (OpenTS BRIDGE_CELL_HEIGHT); a cell is part of a bridge's
 # picture when the bridge covers this share of it.
@@ -269,9 +271,9 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
     def ground(pic, depth, owner, face, swap=None):
         for (x, y) in sorted(cells, key=lambda c: (c[0] + c[1], c[0])):
             tile, sub, lvl = cells[x, y]
-            fixed = swap(x, y) if swap else None
-            if fixed is not None:
-                tile, sub = ("fixed", fixed), 0
+            swapped = swap(x, y) if swap else None
+            if swapped is not None:
+                tile, sub, lvl = ("fixed", swapped[0]), swapped[1], swapped[2]
             glow_here = tuple(round(v, 2) for v in glow.get((x, y), (0.0, 0.0, 0.0)))
             key = (tile, sub, lvl, glow_here)
             if key not in cache:
@@ -328,7 +330,42 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
     if ice_cells:
         ice_pics.append(np.zeros_like(pic))
         ground(ice_pics[0], np.full_like(depth, 1 << 30), np.full_like(owner, -1), np.zeros_like(face),
-               lambda x, y: ice_cells[x, y] + ICE_CRACKED if (x, y) in ice_cells else None)
+               lambda x, y: (ice_cells[x, y] + ICE_CRACKED, 0, cells[x, y][2]) if (x, y) in ice_cells else None)
+
+    # Destroyable cliffs: the ground again with every one collapsed as TS collapses it (MapClass::Collapse_Cliff):
+    # the cliff's heights come off its footprint and two slope pieces make a ramp.
+    cliff_first = next((n for n, (name, _f) in enumerate(tileset.tiles) if name == "Destroyable Cliffs"), None)
+    slope_first = next((n for n, (name, _f) in enumerate(tileset.tiles) if name == "Slope Set Pieces"), None)
+    collapsed, cliff_piece = {}, {}
+    if cliff_first is not None and slope_first is not None:
+        for (x, y), (tile, sub, lvl) in cells.items():
+            if tileset.fixup(tile) != cliff_first:
+                continue
+            point = (x - sub % CLIFF_W, y - sub // CLIFF_W)
+            if point in cliff_piece.values() and (x, y) in cliff_piece:
+                continue
+            for s_ in range(CLIFF_W * CLIFF_H):
+                c = (point[0] + s_ % CLIFF_W, point[1] + s_ // CLIFF_W)
+                rec = tileset.records(cliff_first)[s_] if s_ < len(tileset.records(cliff_first)) else None
+                if rec and c in cells:
+                    cliff_piece[c] = point
+                    collapsed[c] = (0, 0, cells[c][2] - rec["height"])
+            base = min(collapsed[c][2] for c, p_ in cliff_piece.items() if p_ == point)
+            for k, dx in ((0, 0), (1, SLOPE_W)):
+                recs = tileset.records(slope_first + k)
+                for j, rec in enumerate(recs):
+                    c = (point[0] + dx + j % SLOPE_W, point[1] + j // SLOPE_W)
+                    if rec and c in cells:
+                        cliff_piece[c] = point
+                        collapsed[c] = (slope_first + k, j, base + rec["height"])
+    cliff_pic = None
+    if collapsed:
+        before, after = np.zeros_like(pic), np.zeros_like(pic)
+        for target, swap in ((before, None), (after, lambda x, y: collapsed.get((x, y)))):
+            ground(target, np.full_like(depth, 1 << 30), np.full_like(owner, -1), np.zeros_like(face), swap)
+        changed = (before != after).any(axis=2)
+        cliff_pic = pic.copy()
+        cliff_pic[changed] = after[changed]
 
     # Tile animations (tunnel roofs, waterfalls), first frame, centred on their cell plus the theatre's offset.
     for (x, y) in sorted(cells, key=lambda c: (c[0] + c[1], c[0])):
@@ -434,8 +471,9 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         bridge_pixels[(pic != before).any(axis=2)] = bridge_of.get(cell, -1)
     huts = [(x, y) for _owner, name, x, y in tsmap.objects("Structures") if name == "CABHUT"]
 
-    return _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, owner, face, order, (ox, oy),
-                 open_cells, blocked_cells, decks, huts, tiberium, walls, grid)
+    cliffs = (cliff_pic, changed, collapsed, cliff_piece) if collapsed else None
+    return _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, order,
+                 (ox, oy), open_cells, blocked_cells, decks, huts, tiberium, walls, grid)
 
 
 def local_rect(tsmap, origin):
@@ -454,7 +492,7 @@ def ra_size(tsmap):
     return math.floor(2 * lw * HALF_W / TS_PX), math.floor((2 * lh * HALF_H + 2 * HALF_H) / TS_PX)
 
 
-def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, owner, face, order, origin,
+def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, order, origin,
           open_cells, blocked_cells, decks, huts, tiberium, walls, grid):
     left, top, right, bottom = local_rect(tsmap, origin)
     w, h = math.floor((right - left) / TS_PX), math.floor((bottom - top) / TS_PX)
@@ -706,6 +744,34 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                     for u, v in (cells[(k * 7919) % len(cells)] for k in range(ICE_VARIANTS))]
         out.ice_art = cut(Image.fromarray(ice_pics[0]).crop(box), pool) + cut(out.crop, water)
     out.ice_cells = [cell_number(u, v) for u, v in out.ice]
+    # Destroyable cliffs: each cell whose picture changes when a cliff collapses, the cliff it belongs to, whether it
+    # opens (a slope where there was rock), and the collapsed art.
+    out.cliffs, out.cliff_art = [], []
+    if cliffs:
+        cliff_pic, changed, collapsed, cliff_piece = cliffs
+        pieces = sorted(set(cliff_piece.values()))
+        piece_at = {}
+        for c, point in cliff_piece.items():
+            u, v = ra_cell(*c)
+            piece_at.setdefault((u, v), pieces.index(point))
+        mask = changed[box[1]:box[3], box[0]:box[2]]
+        after = Image.fromarray(cliff_pic).crop(box)
+        for v in range(h):
+            for u in range(w):
+                block = mask[round(v * TS_PX):round((v + 1) * TS_PX), round(u * TS_PX):round((u + 1) * TS_PX)]
+                if not block.any():
+                    continue
+                near = [piece_at[u + a, v + b] for r in range(3) for a in range(-r, r + 1) for b in range(-r, r + 1)
+                        if (u + a, v + b) in piece_at]
+                if not near:
+                    continue
+                centre_cell = order[centre[v][u]] if centre[v][u] >= 0 else None
+                tile, sub, _lvl = collapsed.get(centre_cell, (None, 0, 0))
+                opens = (land[v][u] == "rock" and tile is not None
+                         and tileset.record_fixed(tile, sub)["land"] not in ("rock", "water", "cliff"))
+                out.cliffs.append((cell_number(u, v), "open" if opens else "art", near[0]))
+                out.cliff_art.append(after.crop((round(u * TS_PX), round(v * TS_PX), round((u + 1) * TS_PX),
+                                                 round((v + 1) * TS_PX))))
     out.huts = [cell_number(*nearest_clear(*ra_cell(x, y))) for x, y in huts
                 if 0 <= ra_cell(x, y)[0] < w and 0 <= ra_cell(x, y)[1] < h]
     out.counts = counts

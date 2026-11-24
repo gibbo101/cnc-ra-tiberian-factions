@@ -80,6 +80,9 @@ def map_ini(conv, title, art_name=""):
                           for i, (c, (_u, _v, kind, g)) in enumerate(zip(conv.span_cells, conv.spans))])
     if conv.huts:
         sec("TFBridgeHuts", [(str(i), c) for i, c in enumerate(conv.huts)])
+    if conv.cliffs:
+        sec("TFCliffArt", [("Name", art_name.replace("TFSPAN", "TFCLIFF"))])
+        sec("TFCliffs", [(str(i), f"{c},{1 if kind == 'open' else 0},{g}") for i, (c, kind, g) in enumerate(conv.cliffs)])
     if conv.ice_cells:
         runs = []
         for c in conv.ice_cells:
@@ -115,6 +118,7 @@ def build_one(job):
     with open(os.path.join(pack, "CCDATA", key + ".INI"), "w", encoding="latin-1", newline="") as f:
         f.write(map_ini(conv, name, art_name))
     bridge_art(conv, pack, art_name)
+    cell_art(conv, pack, art_name.replace("TFSPAN", "TFCLIFF"), conv.cliff_art)
     ice_art(conv, pack, art_name.replace("TFSPAN", "TFICE"))
     patches = tile_patches.files(key, picture_mod.picture(conv, cell_px), cell_px)
     tiles = sum(1 for name in patches if name.endswith(".DDS"))
@@ -126,25 +130,31 @@ def build_one(job):
     return number, name, info
 
 
-def bridge_art(conv, pack, art_name):
-    """A map's fallen-bridge art, one frame per span cell: the ground under the deck, from the picture drawn without
-    bridges, in the add-on's theatre folder."""
+def cell_art(conv, pack, art_name, cells):
+    """A map's one-cell art frames (PIL images, one per frame) as <art_name>.ZIP in the add-on's theatre folder; none
+    removes it."""
     folder = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", conv.theatre)
     path = os.path.join(folder, art_name + ".ZIP")
-    if not conv.spans:
+    if not cells:
         if os.path.exists(path):
             os.remove(path)
         return
     os.makedirs(folder, exist_ok=True)
-    step = picture_mod.TS_PX
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        for i, (u, v, _kind, _g) in enumerate(conv.spans):
-            cell = conv.bare.crop((round(u * step), round(v * step), round((u + 1) * step), round((v + 1) * step)))
+        for i, cell in enumerate(cells):
             buf = io.BytesIO()
             cell.convert("RGBA").resize((128, 128), Image.LANCZOS).save(buf, "TGA")
             stem = f"{art_name.lower()}-{i:04d}"
             z.writestr(stem + ".tga", buf.getvalue())
             z.writestr(stem + ".meta", json.dumps({"size": [128, 128], "crop": [0, 0, 128, 128]}))
+
+
+def bridge_art(conv, pack, art_name):
+    """A map's fallen-bridge art, one frame per bridge cell: the ground under the deck, from the picture drawn without
+    bridges."""
+    step = picture_mod.TS_PX
+    cell_art(conv, pack, art_name, [conv.bare.crop((round(u * step), round(v * step), round((u + 1) * step),
+                                                    round((v + 1) * step))) for u, v, _kind, _g in conv.spans])
 
 
 def ice_art(conv, pack, art_name):
@@ -175,8 +185,8 @@ def tile_entries(name, frames):
 
 
 def write_bridge_tiles(pack):
-    """The fallen-bridge and ice art of every map in the add-on, listed in the mod's tileset XMLs (the launcher reads
-    the mod's tileset lists, the add-on holds the art)."""
+    """The fallen-bridge, collapsed-cliff and ice art of every map in the add-on, listed in the mod's tileset XMLs (the
+    launcher reads the mod's tileset lists, the add-on holds the art)."""
     blocks = {}
     for f in sorted(os.listdir(os.path.join(pack, "CCDATA"))):
         if not re.fullmatch(r"TFTS\d+\.INI", f):
@@ -185,6 +195,7 @@ def write_bridge_tiles(pack):
         theatre = ini["Map"]["Theater"].upper()
         blocks.setdefault(theatre, "")
         for art, frames in ((ini.get("TFBridgeArt", {}).get("Name"), len(ini.get("TFBridges", {}))),
+                            (ini.get("TFCliffArt", {}).get("Name"), len(ini.get("TFCliffs", {}))),
                             (ini.get("TFIceArt", {}).get("Name"), 16 if "TFIce" in ini else 0)):
             if art and frames:
                 blocks[theatre] += tile_entries(art, frames)
