@@ -131,7 +131,6 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
-#include "tf_megamap.h"
 #include "tf_grid.h"
 #include "vortex.h"
 #include "rules.h"
@@ -1970,7 +1969,6 @@ extern void On_Message(const char* message, float timeout_seconds, long long mes
 
 void HouseClass::AI(void)
 {
-    TF_Megamap_Timer tf_timer(11); // TF: dev builds time each part of a tick (tf_megamap.log)
     assert(Houses.ID(this) == ID);
 #ifdef REMASTER_BUILD
     // Set PlayerPtr to be this house. ST - 8/7/2019 10:12AM
@@ -5555,11 +5553,6 @@ void HouseClass::MPlayer_Defeated(void)
     int num_alive;
     int num_humans;
     int all_allies;
-
-    // TF: the dev megamap stress switch keeps the human in an AI-only match.
-    if (TF_Megamap_Stress_Spares(this)) {
-        return;
-    }
 
     /*
     **	Set the defeat flag for this house
