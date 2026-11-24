@@ -1750,6 +1750,9 @@ typedef enum OverlayType : char
     OVERLAY_TSSPANW,
     OVERLAY_TSSPANR,
     OVERLAY_TSSPANC,
+    // TF: TS ice cracked (still passable) and broken (water), laid by the DLL (tf_ts_maps.cpp).
+    OVERLAY_TSICEC,
+    OVERLAY_TSICEB,
 
     OVERLAY_COUNT,
     OVERLAY_FIRST = 0
