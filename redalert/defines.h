@@ -1755,6 +1755,10 @@ typedef enum OverlayType : char
     OVERLAY_TSICEB,
     // TF: a collapsed TS destroyable cliff's cell that became a slope, laid by the DLL (tf_ts_maps.cpp).
     OVERLAY_TSCLIFF,
+    // TF: RA2's ore and gems (art RA2ORE, RA2GEMS) on converted RA2 maps, behaving as OVERLAY_TSTIB and
+    // OVERLAY_TSTIBB. Maps store them by index (scripts/ts_map_picture.py).
+    OVERLAY_RA2ORE,
+    OVERLAY_RA2GEMS,
 
     OVERLAY_COUNT,
     OVERLAY_FIRST = 0
