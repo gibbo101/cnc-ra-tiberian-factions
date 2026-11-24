@@ -1753,6 +1753,8 @@ typedef enum OverlayType : char
     // TF: TS ice cracked (still passable) and broken (water), laid by the DLL (tf_ts_maps.cpp).
     OVERLAY_TSICEC,
     OVERLAY_TSICEB,
+    // TF: a collapsed TS destroyable cliff's cell that became a slope, laid by the DLL (tf_ts_maps.cpp).
+    OVERLAY_TSCLIFF,
 
     OVERLAY_COUNT,
     OVERLAY_FIRST = 0
