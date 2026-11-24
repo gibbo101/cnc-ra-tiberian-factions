@@ -28,7 +28,7 @@ LEVEL_PX = 12              # OpenTS LEVEL_PIXEL_H
 HALF_W, HALF_H = 24, 12
 LOCAL_REACH = 3            # TS steps a link between neighbouring RA cells may take
 SAMPLES = 9                # an RA cell's land is read from SAMPLES x SAMPLES points of the picture
-BLOCKING_SHARE = 0.4       # a cell is rock when its centre, or this share of it, shows cliff, rock or a tunnel
+BLOCKING_SHARE = 0.4       # a cell is rock when its centre, or this share of it, shows cliff, rock, a tunnel or a building
 
 # A light source's reach is this share of its LightVisibility; its colour channel gains up to LIGHT_GAIN and the
 # others dip by LIGHT_DIP at its centre, fading linearly to its reach (measured against TS's own screen).
@@ -408,6 +408,8 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                 _blit(pic, *draw)
 
     # Standing objects: bridges, rocks, trees and neutral buildings, back to front, shadows first, lit as their cell.
+    # A building's pixels are marked: units walking behind it would draw over the painting.
+    building = np.zeros(pic.shape[:2], bool)
     objects = [(x + y, x, "overlay", name, data) for x, y, name, data in standing]
     for (x, y), name in tsmap.terrain().items():
         objects.append((x + y, x, "terrain", name, (x, y)))
@@ -446,7 +448,8 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         if half and len(frames) % 2 == 0:
             _blit(pic, frames[half], canvas, art.iso, cx, cy, shadow=True)
         pal = art.palette_for(name) if what == "terrain" else art.structure_palette(name)
-        _blit(pic, frames[0], canvas, lit(pal, x, y, False), cx, cy)
+        _blit(pic, frames[0], canvas, lit(pal, x, y, False), cx, cy, owner=building if what == "structure" else None,
+              owner_id=True)
 
     # Each bridge (decks joined cell to cell) is drawn in turn and labels the pixels it covers.
     bridge_of = {}
@@ -472,8 +475,8 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
     huts = [(x, y) for _owner, name, x, y in tsmap.objects("Structures") if name == "CABHUT"]
 
     cliffs = (cliff_pic, changed, collapsed, cliff_piece) if collapsed else None
-    return _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, order,
-                 (ox, oy), open_cells, blocked_cells, decks, huts, tiberium, walls, grid)
+    return _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, building,
+                 order, (ox, oy), open_cells, blocked_cells, decks, huts, tiberium, walls, grid)
 
 
 def local_rect(tsmap, origin):
@@ -492,8 +495,8 @@ def ra_size(tsmap):
     return math.floor(2 * lw * HALF_W / TS_PX), math.floor((2 * lh * HALF_H + 2 * HALF_H) / TS_PX)
 
 
-def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, order, origin,
-          open_cells, blocked_cells, decks, huts, tiberium, walls, grid):
+def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pics, cliffs, owner, face, building, order,
+          origin, open_cells, blocked_cells, decks, huts, tiberium, walls, grid):
     left, top, right, bottom = local_rect(tsmap, origin)
     w, h = math.floor((right - left) / TS_PX), math.floor((bottom - top) / TS_PX)
     info_cache = {}
@@ -514,10 +517,10 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
     def sample(u, v, fx, fy):
         px, py = int(left + (u + fx) * TS_PX), int(top + (v + fy) * TS_PX)
         if not (0 <= py < owner.shape[0] and 0 <= px < owner.shape[1]):
-            return -1, False
-        return owner[py, px], face[py, px]
+            return -1, False, False
+        return owner[py, px], face[py, px], building[py, px]
 
-    blocking = ("face", "rock", "tunnel", "void")
+    blocking = ("face", "rock", "tunnel", "void", "building")
     land = [[None] * w for _ in range(h)]
     centre = [[-1] * w for _ in range(h)]
     for v in range(h):
@@ -525,9 +528,11 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
             kinds = []
             for fx, fy in [(0.5, 0.5)] + [((a + 0.5) / SAMPLES, (b + 0.5) / SAMPLES)
                                           for b in range(SAMPLES) for a in range(SAMPLES)]:
-                i, f = sample(u, v, fx, fy)
+                i, f, b = sample(u, v, fx, fy)
                 if i < 0:
                     kinds.append("void")
+                elif b:
+                    kinds.append("building")
                 elif f and order[i] not in open_cells:
                     kinds.append("face")
                 else:
