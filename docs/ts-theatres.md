@@ -2,8 +2,8 @@
 
 **Status:** Design, built on branch `ts-maps`. All 39 of TS and Firestorm's multiplayer maps convert, and play from the
 Official list through the TS Theatres add-on. Not released.
-**Open:** TS tunnels and destroyable cliffs; TS ice that breaks; bridges that can be destroyed, with their repair huts;
-the add-on's Workshop item and its ADD-ONS row; LAN joiners; loading a saved TS game; the add-on's size; Tiberium fields read as rows while young.
+**Open:** the add-on's Workshop item and its ADD-ONS row; LAN joiners; a saved game loses the units inside a tunnel and
+cracked ice's refreeze; the dev test hooks in `tf_ts_maps.cpp`, deleted before release.
 
 TS's multiplayer maps played in Red Alert, looking as TS draws them: TS renders each map in its isometric camera, with
 heights, cliffs and its own lighting. The converter draws the map the same way and cuts the picture into one tile per Red
@@ -27,44 +27,59 @@ level 12 pixels up (OpenTS `LEVEL_PIXEL_H`).
 
 `scripts/ts_map_picture.py` reads the map from the installed game (`scripts/ts_map.py`: the map INI, `IsoMapPack5`
 through `scripts/lzo1x.py`, overlays, the theatre's tileset INI and tile files, `ART.INI` and `RULES.INI`) and draws it
-back to front by `x + y`:
+as TS's own screen does. Pictures of TS's own maps, taken with TS's shroud off, are the reference it was checked against.
 
-- **Tiles:** each cell's sub-tile diamond, lit by the map's `[Lighting]` (`Ambient` plus `Level` per height level), and
-  its extra image, which holds cliff faces and the raised part of ramps. Firestorm's `TEMPERAT.INI` and `ISOTEMP.MIX`
-  come first, as TS's own maps use their tiles 960 and up.
+- **Tiles:** each cell's sub-tile diamond and its extra image (cliff faces, the raised part of ramps), back to front
+  by `x + y` and depth-tested as TS draws them: each tile pixel's depth is `-(x + y) * 12` plus the depth byte the tile
+  file stores for it, and a pixel draws only where it is no farther than what is there. Firestorm's `TEMPERAT.INI` and
+  `ISOTEMP.MIX` come first, as TS's own maps use their tiles 960 and up.
+- **Tile animations:** a tile set's `TileNNAnim` (in the section named after the set) draws its first frame over the
+  tile it `AttachesTo`, centred on the cell plus `TileNNXOffset/YOffset`: tunnel roofs (`TUNTOP01` to `04`) over each
+  tunnel mouth, and waterfalls.
+- **Light:** the map's `[Lighting]` (`Ambient` plus `Level` per height level). A building with `LightVisibility`,
+  visible or not, tints the ground around it: its strongest tint channel gains up to 0.68 and the others dip by 0.13 at
+  its centre, fading to nothing at 0.47 of its `LightVisibility`. Those three values were measured against TS's screen.
+  Objects take the cell's light but not the tint. `InvisibleInGame` buildings (TS's invisible lamps) aren't drawn.
 - **Flat overlays:** railway tracks, veins and low bridges.
 - **Standing objects:** high and rail bridges (their deck 13 pixels up), rocks, trees and the map's neutral buildings
-  and lights, each with its shadow frame. Trees and buildings draw from TS's SD art; the HD props can replace them.
-- **Palettes:** the terrain palette for most; Tiberium trees and blue crystal formations in their Tiberium's colour ramp
-  (below); veins in the unit palette. A NewTheater building's file swaps its second letter for the theatre's.
-- **Crop and scale:** the `LocalSize` rectangle, scaled to 64 pixels a cell. TS's art holds 34 pixels a cell, so 64
-  keeps all of it; the launcher stretches each tile over its cell.
+  and lamps, each with its shadow frame. Trees and buildings draw from TS's SD art; the HD props can replace them.
+- **Palettes:** the terrain palette for ground, trees and tile animations; a building in the unit palette with its remap
+  range in the neutral houses' grey, unless its art sets `TerrainPalette`; Tiberium trees and blue crystal formations in
+  their Tiberium's colour ramp; veins in the unit palette. A NewTheater building's file swaps its second letter.
+- **Crop and scale:** the `LocalSize` rectangle, cut into 32 pixel tiles. TS's art holds 34 pixels a cell, so 32 keeps
+  nearly all of it at a quarter of 64's size; the launcher stretches each tile over its cell.
 
 ## Passability
 
 The picture paints the height; units don't climb. Each RA cell takes a stock RA template for its land type, hidden
-under the picture: `CLEAR1`, `W1` (water) or `B1` (rock). The converter reads the TS cell visible at five points of
-each RA cell:
+under the picture: `CLEAR1`, `W1` (water) or `B1` (rock). The converter reads the TS cell visible at the centre and at
+9 by 9 points of each RA cell:
 
-- **Water** where three or more points show water.
-- **Rock** where the centre, or three points, show a cliff face, rock, a tunnel or nothing. A tree, building, rock
-  overlay or vein hole makes its cells rock; a bridge makes its cells open.
+- **Water** where half the points show water.
+- **Rock** where the centre, or 40% of the points, show a cliff face, rock, a tunnel or nothing. A tree, building, rock
+  overlay or vein hole makes its cells rock.
 - **Height steps:** TS refuses a step between two cells unless they are level, or one level apart with the lower cell a
   ramp (`FootClass::Can_Reach`). Where two neighbouring RA cells' centre TS cells can't reach each other within three
   such steps, the lower cell is rock. That closes a plateau's back edge, where the picture shows the plateau's top
   against the ground behind it.
+- **Bridges:** every cell under a bridge deck is open; the deck hides the ground the land would be read from.
+- **Tunnel mouths:** each mouth and the cell outside it are open.
+- **Routes between starts:** where TS's own step rule joins two start points and the RA land doesn't (ground TS's camera
+  shows behind a cliff), the cells along TS's shortest route open.
 
-On Tiers of Sorrow both start points connect, and 2,520 of the 2,542 open cells are reachable; a unit sent onto the
-upper level goes round a ridge and up TS's own ramp. `scripts/ts_map_to_ra.py`, the earlier converter that laid one RA
-cell on each TS diamond, holds TS's step rule and a route check between start points.
+Every start point of all 39 maps reaches every other, Hot Springs' through its tunnels.
 
 ## Tiberium and walls
 
-- **Tiberium:** TS's `TIB01` to `TIB20` are green, its `TIB2_`, `TIB3_`, `TIB4_` and `BTIB` blue. Each RA cell takes
-  the colour most of its TS cells carry, as one of two overlays of the DLL's (`OVERLAY_TSTIB`, `OVERLAY_TSTIBB`):
+- **Tiberium:** TS's `TIB01` to `TIB20` are green (Riparius), its `TIB2_`, `TIB3_`, `TIB4_` and `BTIB` blue. Each RA cell
+  takes the colour most of its TS cells carry, as one of two overlays of the DLL's (`OVERLAY_TSTIB`, `OVERLAY_TSTIBB`):
   Tiberium in every rule `TIB01` follows (`TF_Is_Tiberium`), a field spreads its own colour, green banks as ore and
-  blue as gems. Their art (`TIBTS`, `TIBTSBLUE`) is TS's `TIB01` crystals, 12 growth stages, drawn with TS's
-  `NeonGreen` or `NeonBlue` ramp in the remap range, as TS draws them; the radar shows green and teal.
+  blue as gems; the radar shows green and teal.
+- **Tiberium art:** `TIBTS` and `TIBTSBLUE` hold TS's density: two crystal clumps a cell, at points that repeat with RA's
+  grid, each one of its type's 12 images (Riparius `TIB01`-`12`, Cruentus `TIB2_01`-`12`) with its shadow, in TS's
+  `NeonGreen` or `NeonBlue` ramp. Eight layouts of the 12 growth stages make frame = stage + 12 x layout; the DLL
+  (`TF_Ts_Tiberium_Frame`) picks the layout from the cell. The canvas is 320 pixels, so clumps overlap their
+  neighbours, and the DLL reports that size to the launcher, which fits an overlay's art to the size it is given.
 - **Walls:** TS's `GAWALL` and `NAWALL` become the mod's TS walls.
 
 ## The add-on and the Official list
@@ -85,7 +100,7 @@ cell on each TS diamond, holds TS's step rule and a route check between start po
   starts in 26 seconds, as without it. The launcher's archive list is its own install's, so the DLL mounts the
   add-on's archives (`Mount_Ts_Theatres`, `tf_launcher.cpp`) the first time a TS map is shown or launched, when the
   launcher has listed the add-on's folder. A MEG names at most 65,535 files; the largest map has 20,394 tiles.
-- **Size:** 1.4 GB in all, Tread Lightly the largest at 54 MB.
+- **Size:** see the add-on's archives; 32 pixel tiles are a quarter of 64's.
 - **Screenshots:** `scripts/probes/ts_showcase_map.py` writes a map with a base for the player and two armies, for
   pictures.
 
@@ -96,21 +111,31 @@ manual's [Per-map art with tile patches](https://github.com/gibbo101/remastered-
 The launcher keys them by the running map's file name, so a carrier map finds `TFTS<n>`; a map from the Custom list gets
 an empty name and no patches. A map's tiles load during its loading screen.
 
-## Still to build
+## Tunnels, bridges, ice and cliffs
 
-- **Tunnels:** two mouths joined by a route in the map's `[Tubes]` (8 of the 39 maps). Units would enter one mouth and
-  leave the other after the route's travel time, with the mouths as a link the A* pathfinder can use. Until then the
-  mouths are rock.
-- **Destroyable cliffs:** TS's "Destroyable Cliffs" tileset, whose cells become passable when destroyed. The picture
-  would carry the broken version, with the intact piece as a destructible object over it that blocks its cells.
-- **Ice:** 16 maps have TS ice. In TS a vehicle of weight 4 or more breaks the 2 by 2 block ahead of it into water, weight
-  2 or 3 cracks it, damage cracks it, cracked ice refreezes, and what stands on breaking ice sinks or drowns
-  (OpenTS `MapClass::Break_Ice`). Here the picture would show the water, with the ice an overlay of the DLL's in its
-  solid, cracked and broken states over it, deciding the cells' land. Today ice is solid ground.
-- **Bridges and repair huts:** 27 maps have bridges and 26 have repair huts (`CABHUT`, 218). In TS bridges can be shot
-  away, and an engineer entering a hut rebuilds the nearest broken span (`MapClass::Repair_Bridge`). Here the picture
-  would show the gap, with each span a destructible overlay over it, open while it stands, and the hut a neutral
-  building linked to its spans. Today bridges and huts are painted and can't be destroyed.
+The map's sections of TF's DLL (`redalert/tf_ts_maps.cpp`) carry TS's moving parts. They read nothing on any other map,
+and a saved game reads them again from its scenario file.
+Each changing cell draws one-cell art from the map's own pictures, named by the map (`TFSPAN<n>`, `TFCLIFF<n>`,
+`TFICE<n>` in the add-on's theatre folder, listed in the mod's tileset XMLs), through overlays the DLL lays.
+
+- **Tunnels** (`[TFTubes]`: mouth, far mouth, length in TS cells, the cell past the far mouth): each TS tube joins two
+  mouths. As in TS, the player's units show the enter cursor over a mouth or its roof, and a click sends them to the
+  cell past the far mouth. A dest only tunnels reach, or that cell when the tunnel is the shorter way, paths to the
+  mouth (`Find_Path`); there the unit leaves the map for 15 ticks a TS cell and comes out at the far mouth, or beside it
+  when the mouth stays blocked, and carries on with its mission and its team. Zone checks, the infantry's among them,
+  count a tunnel route as reachable, and an MCV inside one keeps its house in the game.
+- **Bridges** (`[TFBridges]`: cell, land beneath, bridge; `[TFBridgeHuts]`): an AP or HE hit on a bridge's cell brings
+  the whole bridge down by RA's own rule (`Random_Pick(1, BridgeStrength) < damage`), as its picture can't be cut
+  cleanly on RA's grid. Every cell the bridge covers draws the ground without it; cells over water or a drop become
+  that, and what stood on them dies. An engineer reaching a repair hut (`CABHUT`) restores the nearest fallen bridge
+  within 12 cells and is used up, as in TS.
+- **Ice** (`[TFIce]`: runs of cells): a vehicle of 400 strength or more (TS's heavy units, Weight 2 and up) or an AP or
+  HE hit cracks ice; cracked ice cracked again breaks to water and drowns what is on it. Cracked ice refreezes after
+  TS's 1000 frames, broken ice stays open. The art is eight cells of the map's ground drawn cracked and eight of its
+  open water.
+- **Destroyable cliffs** (`[TFCliffs]`: cell, opens, cliff): an AP or HE hit collapses the whole cliff as TS's
+  `MapClass::Collapse_Cliff` does: its heights come off and two slope pieces make a ramp. The converter draws the map
+  with every cliff collapsed for the art, and the cells that become slope turn to rough, passable ground.
 
 ## Red Alert 2
 
