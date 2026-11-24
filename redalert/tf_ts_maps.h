@@ -64,6 +64,10 @@ bool TF_Ts_Wall_Hidden(CELL cell);
 bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int& x, int& y, int& width, int& height, int& frame,
                           char const*& art);
 
+// The type name a converted RA2 map's building at its plot goes to the launcher as, which names it in the tooltip
+// (TEXT_STRUCTURE_<name>); NULL for any other.
+char const* TF_Ra2_Civilian_Name(CELL plot);
+
 // The art name and frame the launcher draws for cracked or broken TS ice at cell; false when cell has neither.
 bool TF_Ts_Ice_Art(CELL cell, char const*& art, int& frame);
 

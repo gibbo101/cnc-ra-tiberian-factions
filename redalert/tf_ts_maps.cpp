@@ -118,6 +118,7 @@ struct Ra2CivilianType
     CELL Plot;
     int Frame;
     int X, Y, Width, Height;
+    char Name[16];
 };
 static std::vector<Ra2CivilianType> Ra2Civilians;
 static char Ra2CivilianArt[16];
@@ -326,9 +327,14 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
     ini.Get_String("TFCivilianArt", "Name", "", Ra2CivilianArt, sizeof(Ra2CivilianArt));
     for (std::vector<int> const& row : Read_Rows(ini, "TFCivilians")) {
         if (row.size() == 6 && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL) {
-            Ra2CivilianType civilian = {TF_File_Cell(row[0]), row[1], row[2], row[3], row[4], row[5]};
+            Ra2CivilianType civilian = {TF_File_Cell(row[0]), row[1], row[2], row[3], row[4], row[5], ""};
             Ra2Civilians.push_back(civilian);
         }
+    }
+    for (size_t i = 0; i < Ra2Civilians.size(); i++) {
+        char entry[16];
+        snprintf(entry, sizeof(entry), "%d", (int)i);
+        ini.Get_String("TFCivilianNames", entry, "", Ra2Civilians[i].Name, sizeof(Ra2Civilians[i].Name));
     }
 
     ini.Get_String("TFIceArt", "Name", "", TsIceArt, sizeof(TsIceArt));
@@ -638,6 +644,16 @@ bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int& x, int& y, int& width, i
         }
     }
     return false;
+}
+
+char const* TF_Ra2_Civilian_Name(CELL plot)
+{
+    for (Ra2CivilianType const& civilian : Ra2Civilians) {
+        if (civilian.Plot == plot && civilian.Name[0] != '\0') {
+            return civilian.Name;
+        }
+    }
+    return NULL;
 }
 
 bool TF_Ts_Ice_Art(CELL cell, char const*& art, int& frame)
