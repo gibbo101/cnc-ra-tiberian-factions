@@ -1,6 +1,10 @@
 {
   "format": 1,
   "game_type": "RA",
+  "map": {
+    "grid": 256,
+    "ini_format": 4
+  },
   "buildings": [
     {
       "id": 87,

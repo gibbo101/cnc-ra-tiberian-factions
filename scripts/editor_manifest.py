@@ -236,8 +236,12 @@ OVERLAYS = [
 ]
 
 
+# TF's DLL reads maps on the 256 grid, written as NewINIFormat 4 (docs/megamaps.md).
+MAP = {"grid": 256, "ini_format": 4}
+
+
 def manifest():
-    return {"format": 1, "game_type": "RA", "buildings": BUILDINGS, "units": UNITS,
+    return {"format": 1, "game_type": "RA", "map": MAP, "buildings": BUILDINGS, "units": UNITS,
             "infantry": INFANTRY, "templates": templates(), "overlays": OVERLAYS, "resources": RESOURCES}
 
 
