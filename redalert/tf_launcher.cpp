@@ -3269,14 +3269,39 @@ const char TS_THEATRES_MARKER[] = "CCDATA\\TSTHEATRES.INI";
 */
 bool Ts_Theatres_Loaded(void)
 {
+    static int loaded = -1;
+    if (loaded >= 0) {
+        return loaded != 0;
+    }
     const MsvcString* roots = NULL;
     int count = TF_Mod_Roots(&roots);
-    for (const MsvcString* root = roots; root < roots + count; root++) {
-        if (Has_Pack_Marker(TF_String_Chars(root), TS_THEATRES_MARKER)) {
-            return true;
-        }
+    bool found = false;
+    for (const MsvcString* root = roots; root < roots + count && !found; root++) {
+        found = Has_Pack_Marker(TF_String_Chars(root), TS_THEATRES_MARKER);
     }
-    return false;
+    if (count > 0) {
+        loaded = found ? 1 : 0;
+    }
+    return found;
+}
+
+/*
+**	At each map list's test of an entry (a stub that lists every one): a TS map is listed only with the TS Theatres
+**	add-on loaded.
+*/
+const SIZE_T INSTANCE_LISTED = 0x11875C0;
+const SIZE_T INSTANCE_LISTED_CALLS[] =
+    {0x68E3DA, 0x690E89, 0x6C1A6B, 0x6C1B92, 0x6CB669, 0x6D466A, 0x6D6519, 0x719CDB, 0x719E02, 0x724C1A};
+
+typedef bool(__thiscall* InstanceListedFn)(void* list, const void* instance);
+
+bool __fastcall Instance_Listed(void* list, void*, const void* instance)
+{
+    if (!((InstanceListedFn)INSTANCE_LISTED)(list, instance)) {
+        return false;
+    }
+    DWORD mission = Instance_Field(instance, INSTANCE_MISSION);
+    return mission < (DWORD)TS_MAP_FIRST || mission >= (DWORD)TS_MAP_FIRST + 1000 || Ts_Theatres_Loaded();
 }
 
 /*
@@ -3631,14 +3656,24 @@ const char* Carrier_Install(void)
             lobby_redirected++;
         }
     }
-    static char result[80];
+    const int list_sites = sizeof(INSTANCE_LISTED_CALLS) / sizeof(INSTANCE_LISTED_CALLS[0]);
+    int list_redirected = 0;
+    for (int i = 0; i < list_sites; i++) {
+        if (TF_Call_Ready(INSTANCE_LISTED_CALLS[i], INSTANCE_LISTED)
+            && TF_Redirect_Call(INSTANCE_LISTED_CALLS[i], (SIZE_T)&Instance_Listed)) {
+            list_redirected++;
+        }
+    }
+    static char result[112];
     snprintf(result,
              sizeof(result),
-             "carrier installed, %d of %d launch sites, %d of %d lobby sites",
+             "carrier installed, %d of %d launch sites, %d of %d lobby sites, %d of %d list sites",
              redirected + 1,
              sites + 1,
              lobby_redirected,
-             lobby_sites);
+             lobby_sites,
+             list_redirected,
+             list_sites);
     return result;
 }
 
