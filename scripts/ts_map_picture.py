@@ -26,6 +26,8 @@ import ts_map_to_ra  # noqa: E402
 LOCAL_REACH = 3            # TS steps a link between neighbouring RA cells may take
 SAMPLES = 9                # an RA cell's land is read from SAMPLES x SAMPLES points of the picture
 BLOCKING_SHARE = 0.4       # a cell is rock when its centre, or this share of it, shows cliff, rock, a tunnel or a building
+WATER_NEAR = 50            # a shore pixel within this RGB distance (summed) of the map's water colour is water
+RA2_BUILDING_CELLS = 31    # cells an RA2 building occupies at most: MapClass::Place_Down copies 31
 
 # A light source's reach is this share of its LightVisibility; its colour channel gains up to LIGHT_GAIN and the
 # others dip by LIGHT_DIP at its centre, fading linearly to its reach (measured against TS's own screen).
@@ -591,6 +593,17 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
             return -1, False, False
         return owner[py, px], face[py, px], building[py, px]
 
+    water_owners = [i for i in np.unique(owner) if i >= 0 and info(i)[0] == "water"]
+    water_mask = np.isin(owner, water_owners) & ~building
+    water_rgb = np.median(pic[water_mask], axis=0) if water_mask.any() else None
+
+    def shows_water(u, v, fx, fy):
+        """Whether the picture at a point is the map's water colour: a shore tile's water half."""
+        if water_rgb is None:
+            return False
+        rgb = pic[int(top + (v + fy) * ra_px), int(left + (u + fx) * ra_px)].astype(np.float32)
+        return float(np.abs(rgb - water_rgb).sum()) <= WATER_NEAR
+
     blocking = ("face", "rock", "tunnel", "void", "building")
     land = [[None] * w for _ in range(h)]
     centre = [[-1] * w for _ in range(h)]
@@ -606,6 +619,8 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                     kinds.append("building")
                 elif f and order[i] not in open_cells:
                     kinds.append("face")
+                elif info(i)[0] == "beach" and shows_water(u, v, fx, fy):
+                    kinds.append("water")
                 else:
                     kinds.append(info(i)[0])
             centre[v][u] = sample(u, v, 0.5, 0.5)[0]
@@ -710,6 +725,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
 
     # Breakable walls: each RA cell an RA2 wall stands on is one of the DLL's wall cells, whose group is that cell;
     # where two touch only at a corner, the cell beside them joins the first's group, so nothing passes between.
+    # A wall cell keeps its land, so a wall on a cliff's edge falls to rock.
     wall_cells = {}
     if breakable:
         painted, wall_label, no_walls = breakable
@@ -724,8 +740,6 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                     fill = (u + du, v) if land[v][u + du] != "water" else (u, v + dv)
                     if 0 <= fill[0] < w and 0 <= fill[1] < h:
                         wall_cells[fill] = g
-        for u, v in wall_cells:
-            land[v][u] = "clear"
 
     # Routes TS has between start points survive: where the picture hides one (ground behind a cliff, as TS's
     # camera sees it), the cells along TS's own shortest route open.
@@ -898,17 +912,45 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                     frame[gone] = bare_walls[rows, cols][gone]
                     out.wall_art.append(Image.fromarray(frame))
     # Live buildings: each sits on the RA cell under its foundation's centre, its art a rectangle from that plot's
-    # top-left in classic pixels (24 a cell), whole frame then damaged on one canvas (redalert/tf_ts_maps.cpp).
+    # top-left in classic pixels (24 a cell), whole frame then damaged on one canvas (redalert/tf_ts_maps.cpp). It
+    # occupies the cells whose centre shows its foundation, then the rock cells its art covers, none shared with
+    # another building; its selection box spans the foundation's cells, centred on the plot.
     out.civilians, out.civilian_art, out.civilian_names, out.civilian_tech = [], [], [], []
+    out.civilian_cells = []
     classic = 24 / ra_px
+    plots = []
     for x, y, fw, fh, body, name in live:
         lvl = tsmap.cells.get((x, y), (0, 0, 0))[2]
         gx, gy = x + fw / 2, y + fh / 2
         px = (gx - gy) * half_w + origin[0]
         py = (gx + gy) * half_h - lvl * level_px + origin[1]
         u, v = int((px - left) // ra_px), int((py - top) // ra_px)
-        if not (0 <= u < w and 0 <= v < h):
-            continue
+        if 0 <= u < w and 0 <= v < h and (u, v) not in [p[0] for p in plots]:
+            plots.append(((u, v), (x, y, fw, fh, body, name)))
+    claimed = {p[0] for p in plots}
+    out.civilian_box = []
+    for (u, v), (x, y, fw, fh, body, name) in plots:
+        foundation = {(x + a, y + b) for a in range(fw) for b in range(fh)}
+        art_x, art_y, art = body[0]
+
+        def under(cu, cv):
+            return centre[cv][cu] >= 0 and order[centre[cv][cu]] in foundation
+
+        def on_art(cu, cv):
+            ax, ay = int(left + (cu + 0.5) * ra_px) - art_x, int(top + (cv + 0.5) * ra_px) - art_y
+            return land[cv][cu] == "rock" and 0 <= ay < art.shape[0] and 0 <= ax < art.shape[1] and art[ay, ax, 3] > 0
+
+        reach = fw + fh + math.ceil(art.shape[0] / ra_px)
+        cells = [(u, v)] + sorted(
+            ((u + a, v + b) for a in range(-reach, reach + 1) for b in range(-reach, reach + 1)
+             if (a or b) and 0 <= u + a < w and 0 <= v + b < h and (u + a, v + b) not in claimed
+             and (under(u + a, v + b) or on_art(u + a, v + b))),
+            key=lambda c: (not under(*c), abs(c[0] - u) + abs(c[1] - v)))[:RA2_BUILDING_CELLS - 1]
+        claimed.update(cells)
+        out.civilian_cells.append([(cu - u, cv - v) for cu, cv in cells])
+        base = [(cu, cv) for cu, cv in cells if (cu, cv) == (u, v) or under(cu, cv)]
+        out.civilian_box.append(((2 * max(abs(cu - u) for cu, _ in base) + 1) * 24,
+                                 (2 * max(abs(cv - v) for _, cv in base) + 1) * 24))
         bx, by = min(b[0] for b in body), min(b[1] for b in body)
         bw = max(b[0] + b[2].shape[1] for b in body) - bx
         bh = max(b[1] + b[2].shape[0] for b in body) - by

@@ -38,6 +38,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOD = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA")
 GAME = str(steam_library.path("common/CnCRemastered/Data"))
 MAX_SIDE = 253
+ART_BANK = 256  # frames per art name: the launcher draws shapes 0-255 only (TF_Art_Bank, redalert/tf_ts_maps.cpp)
 THUMB = "DATA\\ART\\TEXTURES\\SRGB\\MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP.DDS"
 
 
@@ -114,6 +115,9 @@ def map_ini(conv, title, art_name=""):
         sec("TFCivilianArt", [("Name", art_name.replace("TFSPAN", "TFCIV"))])
         sec("TFCivilians", [(str(i), ",".join(str(n) for n in c)) for i, c in enumerate(civilians)])
         sec("TFCivilianNames", [(str(i), civilian_type(n)) for i, n in enumerate(conv.civilian_names)])
+        sec("TFCivilianCells", [(str(i), ",".join(f"{du},{dv}" for du, dv in cells))
+                                for i, cells in enumerate(conv.civilian_cells)])
+        sec("TFCivilianBox", [(str(i), f"{bw},{bh}") for i, (bw, bh) in enumerate(conv.civilian_box)])
     for house in td_map_to_ra.HOUSES:
         sec(house, [("Allies", house)] + td_map_to_ra.HOUSE_BLOCK)
     sec("Waypoints", [(str(i), c) for i, c in enumerate(conv.starts)])
@@ -195,43 +199,44 @@ def build_one(job):
     return number, name, info
 
 
-def cell_art(conv, pack, art_name, cells, px=128):
-    """A map's one-cell art frames (PIL images, one per frame) as <art_name>.ZIP in the add-on's theatre folder, px
-    pixels a side; none removes it."""
+def art_banks(art_name, frames):
+    """(name, first frame, count) of each bank a map's art set of `frames` frames splits into: ART_BANK frames a name,
+    the first under art_name and the rest under art_name plus B, C and on."""
+    return [(art_name if b == 0 else art_name + chr(ord("A") + b), b * ART_BANK, min(ART_BANK, frames - b * ART_BANK))
+            for b in range(math.ceil(frames / ART_BANK))]
+
+
+def write_art(conv, pack, art_name, images):
+    """A map's art frames (RGBA PIL images) as <bank>.ZIP for each of art_banks in the add-on's theatre folder; none
+    removes them."""
     folder = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", conv.ra_theatre)
-    path = os.path.join(folder, art_name + ".ZIP")
-    if not cells:
-        if os.path.exists(path):
-            os.remove(path)
+    if os.path.isdir(folder):
+        for f in os.listdir(folder):
+            if re.fullmatch(re.escape(art_name) + r"[B-Z]?\.ZIP", f):
+                os.remove(os.path.join(folder, f))
+    if not images:
         return
     os.makedirs(folder, exist_ok=True)
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        for i, cell in enumerate(cells):
-            buf = io.BytesIO()
-            cell.convert("RGBA").resize((px, px), Image.LANCZOS).save(buf, "TGA")
-            stem = f"{art_name.lower()}-{i:04d}"
-            z.writestr(stem + ".tga", buf.getvalue())
-            z.writestr(stem + ".meta", json.dumps({"size": [px, px], "crop": [0, 0, px, px]}))
+    for name, first, count in art_banks(art_name, len(images)):
+        with zipfile.ZipFile(os.path.join(folder, name + ".ZIP"), "w", zipfile.ZIP_DEFLATED) as z:
+            for i, img in enumerate(images[first:first + count]):
+                buf = io.BytesIO()
+                img.save(buf, "TGA")
+                stem = f"{name.lower()}-{i:04d}"
+                _put(z, stem + ".tga", buf.getvalue())
+                _put(z, stem + ".meta", json.dumps({"size": [img.width, img.height],
+                                                    "crop": [0, 0, img.width, img.height]}))
+
+
+def cell_art(conv, pack, art_name, cells, px=128):
+    """A map's one-cell art frames (PIL images, one per frame) in the add-on, px pixels a side (write_art)."""
+    write_art(conv, pack, art_name, [cell.convert("RGBA").resize((px, px), Image.LANCZOS) for cell in cells])
 
 
 def sprite_art(conv, pack, art_name, frames):
-    """A map's sprite frames (PIL images, each its own size) as <art_name>.ZIP in the add-on's theatre folder: the
-    launcher stretches each over the rectangle the DLL gives it. None removes it."""
-    folder = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", conv.ra_theatre)
-    path = os.path.join(folder, art_name + ".ZIP")
-    if not frames:
-        if os.path.exists(path):
-            os.remove(path)
-        return
-    os.makedirs(folder, exist_ok=True)
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        for i, frame in enumerate(frames):
-            buf = io.BytesIO()
-            frame.convert("RGBA").save(buf, "TGA")
-            stem = f"{art_name.lower()}-{i:04d}"
-            z.writestr(stem + ".tga", buf.getvalue())
-            z.writestr(stem + ".meta", json.dumps({"size": [frame.width, frame.height],
-                                                   "crop": [0, 0, frame.width, frame.height]}))
+    """A map's sprite frames (PIL images, each its own size) in the add-on (write_art): the launcher stretches each
+    over the rectangle the DLL gives it."""
+    write_art(conv, pack, art_name, [frame.convert("RGBA") for frame in frames])
 
 
 def bridge_art(conv, pack, art_name):
@@ -244,20 +249,7 @@ def bridge_art(conv, pack, art_name):
 
 def ice_art(conv, pack, art_name):
     """A map's cracked (frames 0-7) and broken (8-15) ice, from its ground drawn cracked and broken, in the add-on."""
-    folder = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", conv.ra_theatre)
-    path = os.path.join(folder, art_name + ".ZIP")
-    if not conv.ice_art:
-        if os.path.exists(path):
-            os.remove(path)
-        return
-    os.makedirs(folder, exist_ok=True)
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        for i, cell in enumerate(conv.ice_art):
-            buf = io.BytesIO()
-            cell.convert("RGBA").resize((64, 64), Image.LANCZOS).save(buf, "TGA")
-            stem = f"{art_name.lower()}-{i:04d}"
-            z.writestr(stem + ".tga", buf.getvalue())
-            z.writestr(stem + ".meta", json.dumps({"size": [64, 64], "crop": [0, 0, 64, 64]}))
+    cell_art(conv, pack, art_name, conv.ice_art, 64)
 
 
 def tile_entries(name, frames):
@@ -294,7 +286,8 @@ def write_bridge_tiles(addon, pack):
                             (ini.get("TFWallArt", {}).get("Name"), wall_frames(ini)),
                             (ini.get("TFCivilianArt", {}).get("Name"), 2 * len(ini.get("TFCivilians", {})))):
             if art and frames:
-                blocks[theatre] += tile_entries(art, frames)
+                for name, _first, count in art_banks(art, frames):
+                    blocks[theatre] += tile_entries(name, count)
     for theatre in ("TEMPERATE", "SNOW"):
         xml = os.path.join(MOD, f"Data/XML/TILESETS/RA_TERRAIN_{theatre}.XML")
         with open(xml, encoding="utf-8", newline="") as f:
@@ -423,13 +416,18 @@ TIB_POINTS = ((32, 32), (96, 96))   # TS's density, two clumps a cell, on a latt
 
 def tiberium_frame(art, pal, images, stage, seed, scale, cell=128, canvas=320):
     """One RA cell of a game's Tiberium, ore or gems at a growth stage: a clump (one of its type's 12 images, with its
-    shadow) at each of the cell's TIB_POINTS, scaled from the game's screen, nudged so neighbours don't line up."""
+    shadow) centred by its grown art on each of the cell's TIB_POINTS, scaled from the game's screen, nudged so
+    neighbours don't line up."""
     rng = np.random.default_rng(seed)
     full = Image.new("RGBA", (canvas, canvas))
     margin = (canvas - cell) // 2
     for px, py in TIB_POINTS:
         cw, ch, frames = art.shp(f"{images}{int(rng.integers(1, 13)):02d}")
         px, py = px + int(rng.integers(-14, 15)), py + int(rng.integers(-10, 11))
+        bx, by, bw, bh, _ = frames[11]
+        if bw and bh:
+            px -= round((bx + bw / 2 - cw / 2) * scale)
+            py -= round((by + bh / 2 - ch / 2) * scale)
         for frame, shadow in ((frames[stage + 12], True), (frames[stage], False)):
             x, y, w, h, pix = frame
             if not (w and h):
