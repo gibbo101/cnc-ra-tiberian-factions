@@ -2,7 +2,8 @@
 
 **Status:** Design, built on branch `ra2-maps`. Yuri's Revenge's 107 distinct multiplayer maps convert and play from
 the Official list through the RA2 Theatres add-on, with RA2's ore and gems and walls that break. Not released.
-**Open:** RA2's tech buildings as capturable buildings; the add-on's Workshop item and its ADD-ONS row.
+**Open:** garrisons; the Airport, Secret Lab, Outpost and Tech Power Plant's bonuses; each building's own strength;
+the add-on's Workshop item and its ADD-ONS row.
 
 RA2's maps played in Red Alert, drawn as RA2 draws them. RA2 is TS's engine: the same tile files, `IsoMapPack5` and
 map INI, so its maps go through TS's converter and builder (`ts-theatres.md`), each step reading the game's own profile.
@@ -69,6 +70,25 @@ takes the overlay `OVERLAY_TSSPANC` to carry its art; a cell with ore or another
 
 The add-on's per-map art (bridges, walls) costs no video memory at start-up: with RA2 Theatres on or off, the game
 measured 3,442 MB at the main menu on the desktop.
+
+## Buildings
+
+RA2's garrisonable and capturable buildings (`CanBeOccupied` or `Capturable` in its rules) are buildings of the DLL's,
+drawn by their own sprites; the rest of the scenery stays painted.
+
+- **The converter** draws each one's shadow into the picture and cuts its body out, whole and damaged frames on one
+  canvas, lit as the map lights it. It sits on the RA cell under its foundation's centre, as `RA2CIV` or, when RA2
+  can capture it, `RA2TECH`, owned by Neutral in `[STRUCTURES]`. Its cells stay blocked by the picture's land.
+- **The map** gives each its art and rectangle: `[TFCivilianArt]` (`TFCIV<n>.ZIP`, frames at the picture's own
+  resolution), `[TFCivilians]` (plot, first frame, the rectangle in classic pixels from the plot's top-left) and
+  `[TFCivilianNames]` (`RA2<type>`).
+- **The launcher** draws it from the DLL's export (`TF_Ra2_Civilian_Draw`): a building draws centred from its plot
+  cell's centre, so the rectangle is moved from there. It goes out under its `RA2<type>` name, which
+  `RABUILDABLES.XML` and `ModText.csv` name as RA2 does (McBurger Kong, Tech Oil Derrick), for the tooltip.
+- **Tech buildings:** one engineer of any faction captures one outright, as in RA2. A captured Oil Derrick pays 1000
+  once and 20 every 100 frames; a Civilian Hospital heals its owner's infantry by a sixth of their strength every 50
+  frames, a Machine Shop their vehicles by 5/400 every 75: RA2's `SelfHeal` amounts taken as a share of RA2's
+  infantry (125) and tank strength.
 
 ## The add-on
 
