@@ -34,8 +34,10 @@ BLOCKING_SHARE = 0.4       # a cell is rock when its centre, or this share of it
 # others dip by LIGHT_DIP at its centre, fading linearly to its reach (measured against TS's own screen).
 LIGHT_REACH, LIGHT_GAIN, LIGHT_DIP = 0.47, 0.68, 0.13
 
-# Levels a high bridge's deck stands above its cells (OpenTS BRIDGE_CELL_HEIGHT).
+# Levels a high bridge's deck stands above its cells (OpenTS BRIDGE_CELL_HEIGHT); a cell is part of a bridge's
+# picture when the bridge covers this share of it.
 BRIDGE_LIFT = 4
+BRIDGE_COVER = 0.002
 
 # TS's facings as cell steps, 0 = N, clockwise (OpenTS facing.hh).
 TS_FACINGS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
@@ -329,11 +331,16 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
             elif BLOCKING_OVERLAYS.match(name):
                 blocked_cells.add((x, y))
             (flat if re.match(r"TRACKS|VEINS|LOBRDG", name) else standing).append((x, y, name, data))
+    bridges = []  # drawn last, so the picture without them is kept for bridges that fall
     for x, y, name, data in sorted(flat, key=lambda o: (o[0] + o[1], o[0])):
         shp = art.shp(name)
         if shp and shp[2]:
             cx, cy = centre(x, y)
-            _blit(pic, shp[2][min(data, len(shp[2]) - 1)], shp[:2], lit(art.palette_for(name), x, y), cx, cy)
+            draw = (shp[2][min(data, len(shp[2]) - 1)], shp[:2], lit(art.palette_for(name), x, y), cx, cy)
+            if name.startswith("LOBRDG"):
+                bridges.append(((x, y), draw))
+            else:
+                _blit(pic, *draw)
 
     # Standing objects: bridges, rocks, trees and neutral buildings, back to front, shadows first, lit as their cell.
     objects = [(x + y, x, "overlay", name, data) for x, y, name, data in standing]
@@ -358,9 +365,11 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         if what == "overlay":
             x, y = _x, _depth - _x
             cx, cy = centre(x, y)
+            draw = (frames[min(data, len(frames) - 1)], canvas, lit(art.palette_for(name), x, y, False), cx, cy)
             if re.match(r"BRIDGE|RAILBRDG", name):
-                cy -= HALF_H + 1
-            _blit(pic, frames[min(data, len(frames) - 1)], canvas, lit(art.palette_for(name), x, y, False), cx, cy)
+                bridges.append(((x, y), draw[:4] + (cy - HALF_H - 1,)))
+            else:
+                _blit(pic, *draw)
             continue
         x, y = data
         if what == "terrain":
@@ -374,8 +383,31 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         pal = art.palette_for(name) if what == "terrain" else art.structure_palette(name)
         _blit(pic, frames[0], canvas, lit(pal, x, y, False), cx, cy)
 
-    return _grid(tsmap, tileset, pic, owner, face, order, (ox, oy), open_cells, blocked_cells, decks, tiberium, walls,
-                 grid)
+    # Each bridge (decks joined cell to cell) is drawn in turn and labels the pixels it covers.
+    bridge_of = {}
+    for start in decks:
+        if start in bridge_of:
+            continue
+        bridge_of[start] = len(set(bridge_of.values()))
+        queue = deque([start])
+        while queue:
+            x, y = queue.popleft()
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    n = (x + dx, y + dy)
+                    if n in decks and n not in bridge_of:
+                        bridge_of[n] = bridge_of[start]
+                        queue.append(n)
+    bare = pic.copy()
+    bridge_pixels = np.full(pic.shape[:2], -1, np.int32)
+    for cell, draw in bridges:
+        before = pic.copy()
+        _blit(pic, *draw)
+        bridge_pixels[(pic != before).any(axis=2)] = bridge_of.get(cell, -1)
+    huts = [(x, y) for _owner, name, x, y in tsmap.objects("Structures") if name == "CABHUT"]
+
+    return _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, owner, face, order, (ox, oy), open_cells,
+                 blocked_cells, decks, huts, tiberium, walls, grid)
 
 
 def local_rect(tsmap, origin):
@@ -394,7 +426,8 @@ def ra_size(tsmap):
     return math.floor(2 * lw * HALF_W / TS_PX), math.floor((2 * lh * HALF_H + 2 * HALF_H) / TS_PX)
 
 
-def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_cells, decks, tiberium, walls, grid):
+def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, owner, face, order, origin, open_cells, blocked_cells,
+          decks, huts, tiberium, walls, grid):
     left, top, right, bottom = local_rect(tsmap, origin)
     w, h = math.floor((right - left) / TS_PX), math.floor((bottom - top) / TS_PX)
     info_cache = {}
@@ -487,8 +520,9 @@ def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_c
     out.mapx, out.mapy = (grid - w) // 2, (grid - h) // 2
     out.land = land
     out.theatre = tsmap.theatre
-    crop = Image.fromarray(pic).crop((int(left), int(top), int(left + round(w * TS_PX)), int(top + round(h * TS_PX))))
-    out.crop = crop
+    box = (int(left), int(top), int(left + round(w * TS_PX)), int(top + round(h * TS_PX)))
+    out.crop = Image.fromarray(pic).crop(box)
+    out.bare = Image.fromarray(bare).crop(box)
 
     def ra_cell(x, y, lift=0):
         lvl = tsmap.cells.get((x, y), (0, 0, 0))[2] + lift
@@ -507,10 +541,15 @@ def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_c
     def cell_number(u, v):
         return (out.mapy + v) * grid + out.mapx + u
 
-    # Bridges: the deck hides the ground the land was read from, so every cell under a deck opens.
+    # Bridges: the deck hides the ground the land was read from, so every cell under a deck opens. A cell over
+    # water or a drop is a span the DLL can break, back to that land (redalert/tf_ts_maps.cpp).
+    spans = {}
     for (x, y), lift in decks.items():
         u, v = ra_cell(x, y, lift)
         if 0 <= u < w and 0 <= v < h:
+            under = tileset.record(*tsmap.cells[x, y][:2])["land"] if (x, y) in tsmap.cells else "clear"
+            if under in ("water", "rock", "cliff"):
+                spans.setdefault((u, v), ("water" if under == "water" else "rock", bridge_of[x, y]))
             land[v][u] = "clear"
 
     # Tunnels: each TS tube becomes a link between the RA cells of its two mouths, which open with the cell
@@ -609,6 +648,21 @@ def _grid(tsmap, tileset, pic, owner, face, order, origin, open_cells, blocked_c
     out.overlay = bytes(overlay)
     out.starts = starts
     out.tubes = [(a, b, n) for (a, b), n in sorted(tubes.items())]
+    # A bridge falls whole: every cell its pixels cover (BRIDGE_COVER of the cell) shows the ground without it, and
+    # its span cells take the land under the deck.
+    pieces = {}
+    labels = bridge_pixels[int(top):int(top) + round(h * TS_PX), int(left):int(left) + round(w * TS_PX)]
+    for v in range(h):
+        for u in range(w):
+            block = labels[round(v * TS_PX):round((v + 1) * TS_PX), round(u * TS_PX):round((u + 1) * TS_PX)]
+            ids, covered = np.unique(block[block >= 0], return_counts=True)
+            if len(ids) and covered.max() >= BRIDGE_COVER * block.size:
+                pieces[u, v] = ("clear", int(ids[covered.argmax()]))
+    pieces.update(spans)
+    out.spans = [(u, v, kind, g) for (u, v), (kind, g) in sorted(pieces.items(), key=lambda kv: (kv[0][1], kv[0][0]))]
+    out.span_cells = [cell_number(u, v) for u, v, _k, _g in out.spans]
+    out.huts = [cell_number(*nearest_clear(*ra_cell(x, y))) for x, y in huts
+                if 0 <= ra_cell(x, y)[0] < w and 0 <= ra_cell(x, y)[1] < h]
     out.counts = counts
     return out
 

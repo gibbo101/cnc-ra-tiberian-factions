@@ -51,8 +51,9 @@ def ts_maps(install):
     return [(FIRST + i, name, maps[name]) for i, name in enumerate(sorted(maps, key=str.lower))]
 
 
-def map_ini(conv, title):
-    """The RA map INI of a converted map: format 3 on the 128 grid, format 4 on the 256 grid."""
+def map_ini(conv, title, art_name=""):
+    """The RA map INI of a converted map: format 3 on the 128 grid, format 4 on the 256 grid. Its TS tunnels,
+    bridge spans (frame = index in [TFBridges], art art_name) and repair huts are in sections of TF's DLL."""
     out = []
 
     def sec(title, kvs):
@@ -73,6 +74,12 @@ def map_ini(conv, title):
     sec("Waypoints", [(str(i), c) for i, c in enumerate(conv.starts)])
     if conv.tubes:
         sec("TFTubes", [(str(i), f"{a},{b},{n}") for i, (a, b, n) in enumerate(conv.tubes)])
+    if conv.spans:
+        sec("TFBridgeArt", [("Name", art_name)])
+        sec("TFBridges", [(str(i), f"{c},{('clear', 'water', 'rock').index(kind)},{g}")
+                          for i, (c, (_u, _v, kind, g)) in enumerate(zip(conv.span_cells, conv.spans))])
+    if conv.huts:
+        sec("TFBridgeHuts", [(str(i), c) for i, c in enumerate(conv.huts)])
     sec("MapPack", td_map_to_ra.uublock_encode(td_map_to_ra.lcw_block_compress(conv.mappack)))
     sec("OverlayPack", td_map_to_ra.uublock_encode(td_map_to_ra.lcw_block_compress(conv.overlay)))
     return "\r\n".join(out) + "\r\n"
@@ -95,8 +102,10 @@ def build_one(job):
     conv = picture_mod.convert(tsmap, ts_map.Tileset(install, tsmap.theatre), picture_mod.Art(install, tsmap.theatre),
                                install.overlay_names(), grid)
     key = f"TFTS{number}"
+    art_name = f"TFSPAN{number}"
     with open(os.path.join(pack, "CCDATA", key + ".INI"), "w", encoding="latin-1", newline="") as f:
-        f.write(map_ini(conv, name))
+        f.write(map_ini(conv, name, art_name))
+    bridge_art(conv, pack, art_name)
     patches = tile_patches.files(key, picture_mod.picture(conv, cell_px), cell_px)
     tiles = sum(1 for name in patches if name.endswith(".DDS"))
     meg_build.write(os.path.join(pack, "Data", f"TS_{key}.MEG"), patches)
@@ -105,6 +114,56 @@ def build_one(job):
     info = {"theatre": conv.theatre, "width": conv.width, "height": conv.height, "mapx": conv.mapx,
             "mapy": conv.mapy, "grid": grid, "starts": conv.starts, "tiles": tiles, "counts": conv.counts}
     return number, name, info
+
+
+def bridge_art(conv, pack, art_name):
+    """A map's fallen-bridge art, one frame per span cell: the ground under the deck, from the picture drawn without
+    bridges, in the add-on's theatre folder."""
+    folder = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", conv.theatre)
+    path = os.path.join(folder, art_name + ".ZIP")
+    if not conv.spans:
+        if os.path.exists(path):
+            os.remove(path)
+        return
+    os.makedirs(folder, exist_ok=True)
+    step = picture_mod.TS_PX
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for i, (u, v, _kind, _g) in enumerate(conv.spans):
+            cell = conv.bare.crop((round(u * step), round(v * step), round((u + 1) * step), round((v + 1) * step)))
+            buf = io.BytesIO()
+            cell.convert("RGBA").resize((128, 128), Image.LANCZOS).save(buf, "TGA")
+            stem = f"{art_name.lower()}-{i:04d}"
+            z.writestr(stem + ".tga", buf.getvalue())
+            z.writestr(stem + ".meta", json.dumps({"size": [128, 128], "crop": [0, 0, 128, 128]}))
+
+
+def write_bridge_tiles(pack):
+    """The fallen-bridge art of every map in the add-on, listed in the mod's tileset XMLs (the launcher reads the mod's
+    tileset lists, the add-on holds the art)."""
+    blocks = {}
+    for f in sorted(os.listdir(os.path.join(pack, "CCDATA"))):
+        if not re.fullmatch(r"TFTS\d+\.INI", f):
+            continue
+        ini = ts_map.parse_ini(open(os.path.join(pack, "CCDATA", f), encoding="latin-1").read())
+        name = ini.get("TFBridgeArt", {}).get("Name")
+        if not name:
+            continue
+        frames = len(ini.get("TFBridges", {}))
+        theatre = ini["Map"]["Theater"].upper()
+        blocks.setdefault(theatre, "")
+        blocks[theatre] += "".join(
+            f"\t\t\t<Tile>\n\t\t\t\t<Key>\n\t\t\t\t\t<Name>{name}</Name>\n\t\t\t\t\t<Shape>{s}</Shape>\n"
+            f"\t\t\t\t</Key>\n\t\t\t\t<Value>\n\t\t\t\t\t<Frames>\n\t\t\t\t\t\t<Frame>{name.lower()}\\"
+            f"{name.lower()}-{s:04d}.tga</Frame>\n\t\t\t\t\t</Frames>\n\t\t\t\t</Value>\n\t\t\t</Tile>\n"
+            for s in range(frames))
+    for theatre in ("TEMPERATE", "SNOW"):
+        xml = os.path.join(MOD, f"Data/XML/TILESETS/RA_TERRAIN_{theatre}.XML")
+        with open(xml, encoding="utf-8", newline="") as f:
+            text = f.read()
+        marker = "\t\t\t<!-- TF_TS_BRIDGES BEGIN -->\n", "\t\t\t<!-- TF_TS_BRIDGES END -->\n"
+        text = td_official_splice(text, blocks.get(theatre, ""), marker[0], marker[1], "</Tiles>")
+        with open(xml, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
 
 
 def entry(number, name, info):
@@ -305,6 +364,7 @@ def main():
         listed = pack_maps(args.pack)
         write_lists(listed)
         write_strings(listed)
+        write_bridge_tiles(args.pack)
         return
     tiberium_art(install)
     header = read_member(os.path.join(GAME, "TEXTURES_SRGB.MEG"), THUMB)[:128]
@@ -330,6 +390,7 @@ def main():
     listed = pack_maps(args.pack)
     write_lists(listed)
     write_strings(listed)
+    write_bridge_tiles(args.pack)
     print(f"{len(listed)} maps listed")
 
 
