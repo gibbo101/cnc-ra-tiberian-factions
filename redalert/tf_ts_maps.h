@@ -8,6 +8,7 @@ class Pipe;
 class Straw;
 class FootClass;
 class TechnoClass;
+class ObjectClass;
 
 // The frame the launcher draws for a cell of TS Tiberium: its growth stage in one of the art's layouts, picked by
 // the cell so a field doesn't repeat cell by cell (docs/ts-theatres.md).
@@ -63,6 +64,12 @@ bool TF_Ts_Wall_Hidden(CELL cell);
 // False for any other building.
 bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int& x, int& y, int& width, int& height, int& frame,
                           char const*& art);
+
+// True for a converted RA2 map's civilian or tech building (STRUCT_RA2CIV, STRUCT_RA2TECH).
+bool TF_Is_Ra2_Building(ObjectClass const* object);
+
+// True for a converted RA2 map's tech building, which one engineer captures outright.
+bool TF_Is_Ra2_Tech(ObjectClass const* object);
 
 // The type name a converted RA2 map's building at its plot goes to the launcher as, which names it in the tooltip
 // (TEXT_STRUCTURE_<name>); NULL for any other.

@@ -2,6 +2,7 @@
 #include "tf_grid.h"
 #include "tf_ts_maps.h"
 
+#include <algorithm>
 #include <vector>
 
 // Layouts in the TIBTS and TIBTSBLUE art, 12 growth stages each (scripts/ts_official_maps.py).
@@ -121,6 +122,7 @@ struct Ra2CivilianType
     char Name[16];
 };
 static std::vector<Ra2CivilianType> Ra2Civilians;
+static std::vector<std::pair<TARGET, HousesType>> Ra2TechOwners; // each tech building's owner when last seen
 static char Ra2CivilianArt[16];
 static char TsSpanArt[16];
 static char TsCliffArt[16];
@@ -226,6 +228,7 @@ void TF_Ts_Maps_Clear(void)
     TsWallPieceAt.clear();
     Ra2Civilians.clear();
     Ra2CivilianArt[0] = '\0';
+    Ra2TechOwners.clear();
     TsZonesDirty = false;
     TsSpanArt[0] = TsCliffArt[0] = TsIceArt[0] = TsWallArt[0] = '\0';
 }
@@ -646,6 +649,95 @@ bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int& x, int& y, int& width, i
     return false;
 }
 
+bool TF_Is_Ra2_Building(ObjectClass const* object)
+{
+    if (object == NULL || object->What_Am_I() != RTTI_BUILDING) {
+        return false;
+    }
+    StructType type = ((BuildingTypeClass const&)object->Class_Of()).Type;
+    return type == STRUCT_RA2CIV || type == STRUCT_RA2TECH;
+}
+
+bool TF_Is_Ra2_Tech(ObjectClass const* object)
+{
+    return object != NULL && object->What_Am_I() == RTTI_BUILDING
+           && ((BuildingTypeClass const&)object->Class_Of()).Type == STRUCT_RA2TECH;
+}
+
+// RA2's tech bonuses ([CAOILD] ProduceCash*, [General] SelfHeal*): a derrick's startup cash on capture, then its
+// trickle; a hospital or machine shop heals its owner's infantry or vehicles by RA2's share of their strength.
+static const int RA2_CASH_STARTUP = 1000;
+static const int RA2_CASH_AMOUNT = 20;
+static const int RA2_CASH_DELAY = 100;
+static const int RA2_HEAL_INFANTRY_FRAMES = 50;
+static const int RA2_HEAL_UNIT_FRAMES = 75;
+
+// Heals every infantry (or vehicle) of house by share (numerator, denominator) of its strength.
+static void Ra2_Heal(HouseClass* house, bool infantry, int numerator, int denominator)
+{
+    if (infantry) {
+        for (int i = 0; i < Infantry.Count(); i++) {
+            InfantryClass* inf = Infantry.Ptr(i);
+            int max = inf->Class->MaxStrength;
+            if (inf->House == house && !inf->IsInLimbo && inf->Strength < max) {
+                inf->Strength = (short)MIN(max, inf->Strength + MAX(1, max * numerator / denominator));
+            }
+        }
+        return;
+    }
+    for (int i = 0; i < Units.Count(); i++) {
+        UnitClass* unit = Units.Ptr(i);
+        int max = unit->Class->MaxStrength;
+        if (unit->House == house && !unit->IsInLimbo && unit->Strength < max) {
+            unit->Strength = (short)MIN(max, unit->Strength + MAX(1, max * numerator / denominator));
+        }
+    }
+}
+
+// Once a tick: each captured RA2 tech building gives its owner RA2's bonus.
+static void Ra2_Tech_AI(void)
+{
+    if (Ra2Civilians.empty()) {
+        return;
+    }
+    for (int i = 0; i < Buildings.Count(); i++) {
+        BuildingClass* building = Buildings.Ptr(i);
+        if (!TF_Is_Ra2_Tech(building) || building->IsInLimbo) {
+            continue;
+        }
+        HouseClass* owner = building->House;
+        TARGET target = building->As_Target();
+        auto seen = std::find_if(Ra2TechOwners.begin(), Ra2TechOwners.end(),
+                                 [target](std::pair<TARGET, HousesType> const& o) { return o.first == target; });
+        HousesType before = (seen == Ra2TechOwners.end()) ? owner->Class->House : seen->second;
+        if (seen == Ra2TechOwners.end()) {
+            Ra2TechOwners.push_back(std::make_pair(target, owner->Class->House));
+        } else {
+            seen->second = owner->Class->House;
+        }
+        if (owner->Class->House == HOUSE_NEUTRAL) {
+            continue;
+        }
+        char const* name = TF_Ra2_Civilian_Name(Coord_Cell(building->Coord));
+        if (name == NULL) {
+            continue;
+        }
+        if (strcmp(name, "RA2CAOILD") == 0) {
+            if (before != owner->Class->House) {
+                owner->Refund_Money(RA2_CASH_STARTUP);
+            }
+            if (Frame % RA2_CASH_DELAY == 0) {
+                owner->Refund_Money(RA2_CASH_AMOUNT);
+            }
+        } else if ((strcmp(name, "RA2CAHOSP") == 0 || strcmp(name, "RA2CATHOSP") == 0)
+                   && Frame % RA2_HEAL_INFANTRY_FRAMES == 0) {
+            Ra2_Heal(owner, true, 20, 125);
+        } else if (strcmp(name, "RA2CAMACH") == 0 && Frame % RA2_HEAL_UNIT_FRAMES == 0) {
+            Ra2_Heal(owner, false, 5, 400);
+        }
+    }
+}
+
 char const* TF_Ra2_Civilian_Name(CELL plot)
 {
     for (Ra2CivilianType const& civilian : Ra2Civilians) {
@@ -953,6 +1045,7 @@ static void Move_Travellers(void)
 
 void TF_Ts_Maps_AI(void)
 {
+    Ra2_Tech_AI();
     if (TsTubes.empty() && TsSpans.empty() && TsCliffs.empty() && TsIce.empty()) {
         return;
     }

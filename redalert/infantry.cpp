@@ -671,11 +671,12 @@ void InfantryClass::Draw_It(int x, int y, WindowNumberType window) const
 extern bool MPSuperWeaponDisable;
 
 
-// Whether this engineer captures in one use at any health: a GDI or Nod house's engineers and the TS Engineer.
-// Allied and Soviet engineers keep RA's capture below the health threshold.
-static bool TF_Captures_Outright(InfantryClass const* inf)
+// Whether this engineer captures target in one use at any health: a GDI or Nod house's engineers, the TS Engineer,
+// and any engineer at an RA2 tech building. Allied and Soviet engineers keep RA's capture below the threshold.
+static bool TF_Captures_Outright(InfantryClass const* inf, ObjectClass const* target)
 {
-    return (inf->House->ActLike == HOUSE_GOOD || inf->House->ActLike == HOUSE_BAD || *inf == INFANTRY_TSENGINEER);
+    return (inf->House->ActLike == HOUSE_GOOD || inf->House->ActLike == HOUSE_BAD || *inf == INFANTRY_TSENGINEER
+            || TF_Is_Ra2_Tech(target));
 }
 
 /***********************************************************************************************
@@ -748,7 +749,7 @@ void InfantryClass::Per_Cell_Process(PCPType why)
                             iscapturable = tech->Can_Capture();
                         }
                         // TF: some engineers capture outright, whatever the health (TF_Captures_Outright).
-                        bool td_single = TF_Captures_Outright(this);
+                        bool td_single = TF_Captures_Outright(this, tech);
 #ifdef FIXIT_ENGINEER //	checked - ajw 9/28/98
                         if ((td_single || tech->Health_Ratio() <= EngineerCaptureLevel) && iscapturable) {
 #else
@@ -3268,7 +3269,7 @@ ActionType InfantryClass::What_Action(ObjectClass const* object) const
 
                 if (bldg->Can_Capture()) {
                     // TF: an engineer that captures outright always shows the capture cursor.
-                    bool td_single = TF_Captures_Outright(this);
+                    bool td_single = TF_Captures_Outright(this, bldg);
 #ifdef FIXIT_ENGINEER //	checked - ajw 9/28/98
                     if (td_single || bldg->Health_Ratio() <= EngineerCaptureLevel) {
 #else
