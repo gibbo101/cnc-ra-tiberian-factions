@@ -311,6 +311,11 @@ static OverlayTypeClass const TsSpanRock(OVERLAY_TSSPANR, "TSSPANR", TXT_BRICK_W
                                          false, false, false, false, false, false, false);
 static OverlayTypeClass const TsSpanClear(OVERLAY_TSSPANC, "TSSPANC", TXT_BRICK_WALL, LAND_CLEAR, 0, 0, false, false,
                                           false, false, false, false, false, false, false);
+// TS ice cracked (OVERLAY_TSICEC, still ground) and broken (OVERLAY_TSICEB, water), drawn by the map's art like spans.
+static OverlayTypeClass const TsIceCracked(OVERLAY_TSICEC, "TSICEC", TXT_BRICK_WALL, LAND_CLEAR, 0, 0, false, false,
+                                           false, false, false, false, false, false, false);
+static OverlayTypeClass const TsIceBroken(OVERLAY_TSICEB, "TSICEB", TXT_BRICK_WALL, LAND_WATER, 0, 0, false, false,
+                                          false, false, false, false, false, false, false);
 
 // TS GDI concrete wall (OVERLAY_TSWALL), TS [GAWALL] Strength=150: built like Brick, 3 damage levels of 50 points,
 // cross-theatre art. It reuses TXT_BRICK_WALL, as overlays are never selected.
@@ -676,6 +681,8 @@ void OverlayTypeClass::Init_Heap(void)
     new OverlayTypeClass(TsSpanWater); // OVERLAY_TSSPANW
     new OverlayTypeClass(TsSpanRock);  // OVERLAY_TSSPANR
     new OverlayTypeClass(TsSpanClear); // OVERLAY_TSSPANC
+    new OverlayTypeClass(TsIceCracked); // OVERLAY_TSICEC
+    new OverlayTypeClass(TsIceBroken);  // OVERLAY_TSICEB
 }
 
 /***********************************************************************************************
@@ -953,7 +960,8 @@ void OverlayTypeClass::Init(TheaterType theater)
                 overlay.ImageData = As_Reference(OVERLAY_TIB01).Get_Image_Data();
             }
             if ((index == OVERLAY_TSWALL || index == OVERLAY_TSNWALL || index == OVERLAY_TSSPANW
-                 || index == OVERLAY_TSSPANR || index == OVERLAY_TSSPANC)
+                 || index == OVERLAY_TSSPANR || index == OVERLAY_TSSPANC || index == OVERLAY_TSICEC
+                 || index == OVERLAY_TSICEB)
                 && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_BRICK_WALL).Get_Image_Data();
             }
