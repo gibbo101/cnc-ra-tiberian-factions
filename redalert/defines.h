@@ -1628,6 +1628,7 @@ typedef enum StructType : short
     STRUCT_TDNGATEH, // TD Nod Laser Gate, east-west "TDNGATEH" (3x1): a gate like TSGATEH, its own art and door timing.
     STRUCT_TDNGATEV, // TD Nod Laser Gate, north-south "TDNGATEV" (1x3).
     STRUCT_TSTICK,   // TS Tick Tank dug in "TSTICK" ([GATICK], 1x1): UNIT_TSTTNK deployed, a turret building; the deploy order packs it back. Art: ts_pack_hd_buildings.py.
+    STRUCT_RA2CIV,   // A converted RA2 map's civilian or tech building "RA2CIV" (1x1 plot), drawn by its map's art (tf_ts_maps.cpp).
     STRUCT_COUNT,
     STRUCT_FIRST = 0,
 
