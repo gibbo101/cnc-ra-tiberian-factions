@@ -32,6 +32,11 @@ EDGE_CELLS = 2             # cells past the map's right and bottom edges the til
 FACE_CLIFF, FACE_RAMP_SIDE = 1, 2  # a picture pixel's face kind: a ramp's wall side blocks by share, not at a centre
 ANIM_PHASES = 32           # most phases of a live building's animations baked into its art
 ANIM_RATE = 900            # an animation's art.ini Rate that advances one frame every game tick
+GARRISONED_FRAME = 2       # an RA2 building's garrisoned picture (sandbags, boarded windows), before its rubble
+# The lobby's player colours by house RemapColor: CNCRATEAMCOLORS.XML's MULTI1 to MULTI8 RadarMapColor.
+HOUSE_COLOURS = ((247, 255, 0), (0, 176, 240), (193, 0, 4), (7, 140, 3), (235, 83, 0), (14, 49, 255), (78, 14, 255),
+                 (254, 60, 214))
+TEAM_HUE = (100, 137)      # hues the game repaints in house colour: CNCRATEAMCOLORS.XML's 104 to 133, padded
 FACE_SMOOTH = 7            # a ramp's art is a wall's side where over half this square is the map's cliff colours
 
 # A light source's reach is this share of its LightVisibility; its colour channel gains up to LIGHT_GAIN and the
@@ -103,6 +108,13 @@ class Art:
         pal = self.unit.copy()
         for i in range(16):
             pal[16 + i] = (self.unit[16 + i][0],) * 3
+        return pal
+
+    def house_palette(self, colour):
+        """The unit palette with its remap range in `colour`, shaded by the range's own brightness."""
+        pal = self.unit.copy()
+        for i in range(16):
+            pal[16 + i] = [round(c * int(self.unit[16 + i][0]) / 255) for c in colour]
         return pal
 
     def tiberium_palette(self, colour):
@@ -247,6 +259,19 @@ def _building_anims(art, type_name):
             rate = int((art.art.get(section[key]) or {}).get("Rate", ANIM_RATE) or ANIM_RATE)
             anims.append((loops[0], loops[1], max(1, round(ANIM_RATE / max(1, rate)))))
     return anims
+
+
+def _off_team_hue(pal):
+    """`pal` with every colour in the hue band the game repaints in house colour moved just outside it, so a baked
+    colour draws as baked."""
+    out = pal.copy()
+    for i in range(256):
+        r, g, b = (int(c) for c in pal[i])
+        h, sat, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        if sat > 0 and TEAM_HUE[0] <= h * 360 <= TEAM_HUE[1]:
+            hue = TEAM_HUE[0] - 1 if h * 360 < 118 else TEAM_HUE[1] + 1
+            out[i] = [round(c * 255) for c in colorsys.hsv_to_rgb(hue / 360, sat, v)]
+    return out
 
 
 def _stack(layers):
@@ -584,6 +609,11 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                                 if frame[2] and frame[3]:
                                     layers.append(_rgba(frame, anim[:2], shade, cx, cy))
                             body.append(_stack(layers))
+                    occupiable = (art.rules.get(name) or {}).get("CanBeOccupied", "").lower() in ("yes", "true")
+                    if occupiable and half >= GARRISONED_FRAME + 2:
+                        for colour in HOUSE_COLOURS:
+                            held = _off_team_hue(lit(art.house_palette(colour), x, y, False))
+                            body.append(_rgba(frames[GARRISONED_FRAME], canvas, held, cx, cy))
                     for bx, by, img in body[:1]:
                         building[by:by + img.shape[0], bx:bx + img.shape[1]] |= img[..., 3] > 0
                     fw, fh = art.foundation(name)
@@ -1043,7 +1073,8 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
         rule = art_rules.get(name) or {}
         out.civilian_tech.append(rule.get("Capturable", "").lower() in ("yes", "true"))
         occupied = rule.get("CanBeOccupied", "").lower() in ("yes", "true")
-        out.civilian_garrison.append(int(rule.get("MaxNumberOccupants", 0) or 0) if occupied else 0)
+        capacity = int(rule.get("MaxNumberOccupants", 0) or 0) if occupied else 0
+        out.civilian_garrison.append((capacity, len(body) - 2 * phases))
         for fx, fy, frame in body:
             sheet = Image.new("RGBA", (bw, bh))
             sheet.paste(Image.fromarray(frame, "RGBA"), (fx - bx, fy - by))

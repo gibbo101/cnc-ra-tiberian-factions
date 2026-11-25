@@ -95,6 +95,7 @@ extern char const* Speech[VOX_COUNT];
 extern char const* SpeechTD[VOX_COUNT];
 extern void Init_SpeechTD(void);
 #include "tf_ts_maps.h"
+#include "tf_garrison.h"
 #include "tf_eva_mailbox.h"
 #include "tf_asset_pack.h"
 #include "tf_launcher.h"
@@ -6332,7 +6333,16 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
 
     // TF: a converted RA2 map's civilian building draws its map's art over the rectangle the map gives.
     if (TF_Is_Ra2_Building(object)) {
-        TF_Ra2_Civilian_Draw(Coord_Cell(object->Coord), shape_number > 0, x, y, width, height, shape_number,
+        BuildingClass const* building = (BuildingClass const*)object;
+        int held = TF_Garrison_Held(building) ? std::max(0, (int)building->House->RemapColor) : -1;
+        TF_Ra2_Civilian_Draw(Coord_Cell(object->Coord),
+                             shape_number > 0,
+                             held,
+                             x,
+                             y,
+                             width,
+                             height,
+                             shape_number,
                              shape_file_name);
     }
 

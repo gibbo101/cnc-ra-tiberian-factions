@@ -115,7 +115,8 @@ def map_ini(conv, title, art_name=""):
         sec("TFCivilianArt", [("Name", art_name.replace("TFSPAN", "TFCIV"))])
         sec("TFCivilians", [(str(i), ",".join(str(n) for n in c)) for i, c in enumerate(civilians)])
         sec("TFCivilianNames", [(str(i), civilian_type(n)) for i, n in enumerate(conv.civilian_names)])
-        sec("TFGarrisons", [(str(i), str(n)) for i, n in enumerate(getattr(conv, "civilian_garrison", [])) if n])
+        garrisons = getattr(conv, "civilian_garrison", [])
+        sec("TFGarrisons", [(str(i), f"{n},{held}") for i, (n, held) in enumerate(garrisons) if n])
         sec("TFCivilianCells", [(str(i), ",".join(f"{du},{dv}" for du, dv in cells))
                                 for i, cells in enumerate(conv.civilian_cells)])
     for house in td_map_to_ra.HOUSES:
@@ -271,11 +272,14 @@ def wall_frames(ini):
 
 
 def civilian_frames(ini):
-    """The number of building art frames a map's [TFCivilians] use: each one's first frame plus its phases twice."""
+    """The number of building art frames a map's [TFCivilians] use: each one's first frame, its phases twice, then the
+    garrisoned pictures [TFGarrisons] gives it, one per house colour."""
     frames = 0
-    for value in ini.get("TFCivilians", {}).values():
+    garrisons = ini.get("TFGarrisons", {})
+    for key, value in ini.get("TFCivilians", {}).items():
         nums = [int(n) for n in value.split(",")]
-        frames = max(frames, nums[1] + 2 * (nums[6] if len(nums) == 8 else 1))
+        held = garrisons.get(key, "0,0").split(",")
+        frames = max(frames, nums[1] + 2 * (nums[6] if len(nums) == 8 else 1) + int(held[1] if len(held) > 1 else 0))
     return frames
 
 
