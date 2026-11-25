@@ -77,17 +77,21 @@ measured 3,442 MB at the main menu on the desktop.
 RA2's garrisonable and capturable buildings (`CanBeOccupied` or `Capturable` in its rules) are buildings of the DLL's,
 drawn by their own sprites; the rest of the scenery stays painted.
 
-- **The converter** draws each one's shadow into the picture and cuts its body out, whole and damaged frames on one
-  canvas, lit as the map lights it. It sits on the RA cell under its foundation's centre, as `RA2CIV` or, when RA2
-  can capture it, `RA2TECH`, owned by Neutral in `[STRUCTURES]`. Its cells stay blocked by the picture's land. It
-  occupies the cells whose centre shows its RA2 foundation, then the rock cells its art covers, at most 31 and none
-  shared with another building, so a click, a shell or an engineer anywhere on it reaches it.
+- **The converter** draws each one's shadow into the picture and cuts its body out, lit as the map lights it. Its
+  `ActiveAnim` loops (an oil derrick's pump and flag) are drawn over it as up to 32 phases, whole then damaged, the
+  longest loop setting the phases and their pace (`Rate`, 900 a frame a tick); their shadows, half-transparent, are left
+  out, as the launcher drops pixels under half alpha. It sits on the RA cell under its foundation's centre, as `RA2CIV`
+  or, when RA2 can capture it, `RA2TECH`, owned by Neutral in `[STRUCTURES]`. Its cells stay blocked by the picture's
+  land. It occupies the cells whose centre shows its RA2 foundation, then the rock cells its art covers, at most 31 and
+  none shared with another building, so a click, a shell or an engineer anywhere on it reaches it.
 - **The map** gives each its art and rectangle: `[TFCivilianArt]` (`TFCIV<n>.ZIP`, frames at the picture's own
-  resolution), `[TFCivilians]` (plot, first frame, the rectangle in classic pixels from the plot's top-left),
-  `[TFCivilianNames]` (`RA2<type>`) and `[TFCivilianCells]` (the cells it occupies, as offsets from the plot). Its
-  selection box is centred on the plot and reaches the farther edge of its art each way, so the health bar clears it.
+  resolution), `[TFCivilians]` (plot, first frame, the rectangle in classic pixels from the plot's top-left, phases,
+  game ticks a phase), `[TFCivilianNames]` (`RA2<type>`) and `[TFCivilianCells]` (the cells it occupies, as offsets from
+  the plot). Its selection box is centred on the plot and reaches the farther edge of its art each way, so the health
+  bar clears it.
 - **The launcher** draws it from the DLL's export (`TF_Ra2_Civilian_Draw`): it centres an `RA2CIV`'s art half a cell
-  right of and below the position it is handed, so the rectangle is moved from there. It goes out under its `RA2<type>` name, which
+  right of and below the position it is handed, so the rectangle is moved from there. Its frame is the phase the game's
+  frame count reaches, from the damaged phases once it's damaged. It goes out under its `RA2<type>` name, which
   `RABUILDABLES.XML` and `ModText.csv` name as RA2 does (McBurger Kong, Tech Oil Derrick), for the tooltip.
 - **Tech buildings:** one engineer of any faction captures one outright, as in RA2. A captured Oil Derrick pays 1000
   once and 20 every 100 frames; a Civilian Hospital heals its owner's infantry by a sixth of their strength every 50
