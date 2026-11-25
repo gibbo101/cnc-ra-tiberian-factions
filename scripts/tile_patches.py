@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cameo_dds  # noqa: E402
 
 PATCH = 8
+ORIGIN = 1  # the launcher places patch position 0 one cell up and left of the map bounds' top-left
 
 
 def dxt1_dds(img):
@@ -51,7 +52,7 @@ def files(key, picture, cell_px):
                    "   <FPS>5</FPS>\n   <Tiles>\n" + "\n".join(tiles) +
                    "\n   </Tiles>\n  </TileOverridePatchClass>\n</XML>\n")
             out[f"DATA\\XML\\TILEPATCHES\\PATCHES\\{name}_PATCH.XML"] = xml.replace("\n", "\r\n").encode("utf-8")
-            entries.append(f"   <Entry>\n    <X>{px}</X>\n    <Y>{py}</Y>\n    <PatchName>{name}</PatchName>\n   </Entry>")
+            entries.append(f"   <Entry>\n    <X>{px + ORIGIN}</X>\n    <Y>{py + ORIGIN}</Y>\n    <PatchName>{name}</PatchName>\n   </Entry>")
     xml = ('<?xml version="1.0" encoding="utf-8"?>\n<XML>\n <MapPatchingDataClass>\n  <PatchPositions>\n'
            + "\n".join(entries) + "\n  </PatchPositions>\n </MapPatchingDataClass>\n</XML>\n")
     out[f"DATA\\XML\\TILEPATCHES\\MAPS\\RA\\{key.upper()}_MAPPATCHES.XML"] = xml.replace("\n", "\r\n").encode("utf-8")
