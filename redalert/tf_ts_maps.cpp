@@ -1,6 +1,7 @@
 #include "function.h"
 #include "tf_grid.h"
 #include "tf_ts_maps.h"
+#include "tf_garrison.h"
 
 #include <algorithm>
 #include <vector>
@@ -126,6 +127,7 @@ struct Ra2CivilianType
     int Frame;
     int X, Y, Width, Height;
     int Phases, Ticks; // its animation's phases, each this many game ticks
+    int Garrison;      // the soldiers it holds, 0 for none
     char Name[16];
     short Occupy[RA2_BUILDING_CELLS + 1];
 };
@@ -340,8 +342,8 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
         if ((row.size() == 6 || row.size() == 8) && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL) {
             int phases = row.size() == 8 ? std::max(1, row[6]) : 1;
             int ticks = row.size() == 8 ? std::max(1, row[7]) : 1;
-            Ra2CivilianType civilian = {TF_File_Cell(row[0]), row[1], row[2], row[3], row[4], row[5], phases, ticks, "",
-                                        {0, REFRESH_EOL}};
+            Ra2CivilianType civilian = {TF_File_Cell(row[0]), row[1], row[2], row[3], row[4], row[5], phases, ticks, 0,
+                                        "", {0, REFRESH_EOL}};
             Ra2Civilians.push_back(civilian);
         }
     }
@@ -350,6 +352,7 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
         char entry[16];
         snprintf(entry, sizeof(entry), "%d", (int)i);
         ini.Get_String("TFCivilianNames", entry, "", Ra2Civilians[i].Name, sizeof(Ra2Civilians[i].Name));
+        Ra2Civilians[i].Garrison = ini.Get_Int("TFGarrisons", entry, 0);
         Ra2CivilianType& civilian = Ra2Civilians[i];
         int count = 0;
         for (size_t k = 0; i < occupied.size() && k + 1 < occupied[i].size() && count < RA2_BUILDING_CELLS; k += 2) {
@@ -684,6 +687,16 @@ bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int& x, int& y, int& width, i
         }
     }
     return false;
+}
+
+int TF_Ra2_Garrison_Capacity(CELL plot)
+{
+    for (Ra2CivilianType const& civilian : Ra2Civilians) {
+        if (civilian.Plot == plot) {
+            return civilian.Garrison;
+        }
+    }
+    return 0;
 }
 
 short const* TF_Ra2_Occupy_List(CELL plot)
@@ -1107,6 +1120,7 @@ static void Move_Travellers(void)
 void TF_Ts_Maps_AI(void)
 {
     Ra2_Tech_AI();
+    TF_Garrison_AI();
     if (TsTubes.empty() && TsSpans.empty() && TsCliffs.empty() && TsIce.empty()) {
         return;
     }

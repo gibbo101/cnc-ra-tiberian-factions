@@ -1,0 +1,25 @@
+#ifndef TF_GARRISON_H
+#define TF_GARRISON_H
+
+class InfantryClass;
+class BuildingClass;
+class ObjectClass;
+
+// Whether infantry can garrison object: a converted RA2 map's building with room, held by nobody or its own side,
+// and a basic rifleman (RA2's Occupier): RA's, TD's or TS's.
+bool TF_Can_Garrison(InfantryClass const* infantry, ObjectClass const* object);
+
+// Puts infantry inside building as one of its garrison; the building turns to infantry's side. False when it can't.
+bool TF_Garrison_Enter(InfantryClass* infantry, BuildingClass* building);
+
+// Sends building's garrison out onto the cells around it; the empty building goes back to Neutral.
+void TF_Garrison_Leave(BuildingClass* building);
+
+// True for a converted RA2 map's building with soldiers inside.
+bool TF_Garrison_Held(BuildingClass const* building);
+
+// Once a tick: each garrisoned building's soldiers fire their own weapons from it at enemies in range, with RA2's
+// garrison bonuses (docs/ra2-theatres.md).
+void TF_Garrison_AI(void);
+
+#endif

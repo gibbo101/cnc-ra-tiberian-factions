@@ -211,6 +211,7 @@ if(BUILD_REMASTERRA)
         tf_ai_classic.cpp
         tf_megamap.cpp
         tf_grid.cpp
+        tf_garrison.cpp
         tf_ts_maps.cpp
         tf_hpath.cpp
         puff.c

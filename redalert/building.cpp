@@ -107,6 +107,7 @@
 #include "function.h"
 #include "tf_settings.h"
 #include "tf_grid.h"
+#include "tf_garrison.h"
 #include "tf_ts_maps.h"
 #include "utracker.h"
 #include "event.h"
@@ -2408,6 +2409,11 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
                 Base.Nodes.Add(BaseNodeClass(Class->Type, Coord_Cell(Coord)));
             }
 
+            // TF: a garrison survives its building and steps out, as in RA2.
+            if (TF_Garrison_Held(this)) {
+                TF_Garrison_Leave(this);
+            }
+
             /*
             **	Destroy all attached objects.
             */
@@ -3031,8 +3037,9 @@ void BuildingClass::Active_Click_With(ActionType action, ObjectClass* object)
         OutList.Add(EventClass(EventClass::PRIMARY, TargetClass(this)));
     }
 
-    // TF: a deployed TS building packs up on a deploy order: a click on itself or the deploy key.
-    if (action == ACTION_SELF && TF_Packs_Into(this) != UNIT_NONE) {
+    // TF: a deployed TS building packs up on a deploy order: a click on itself or the deploy key. A garrisoned
+    // RA2 building sends its soldiers out on the same order.
+    if (action == ACTION_SELF && (TF_Packs_Into(this) != UNIT_NONE || TF_Garrison_Held(this))) {
         Player_Assign_Mission(MISSION_UNLOAD);
     }
 
@@ -4560,7 +4567,10 @@ ActionType BuildingClass::What_Action(ObjectClass const* object) const
             }
 
         } else if (TF_Packs_Into(this) == UNIT_NONE) {
-            action = ACTION_NONE;
+            // TF: a garrisoned RA2 building keeps its self-action: the deploy order sends its soldiers out.
+            if (!TF_Garrison_Held(this)) {
+                action = ACTION_NONE;
+            }
         }
     }
 
@@ -7504,6 +7514,13 @@ int BuildingClass::Mission_Unload(void)
 {
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
+
+    // TF: a garrisoned RA2 building's soldiers step out.
+    if (TF_Garrison_Held(this)) {
+        TF_Garrison_Leave(this);
+        Assign_Mission(MISSION_GUARD);
+        return (1);
+    }
 
     // TF: a deployed TS building's deploy order runs its build-up backwards, then packs it up. A war factory
     // also unloads the vehicles it builds; those are in radio contact with it, a pack-up order never is.

@@ -83,6 +83,7 @@
 
 #include "function.h"
 #include "tf_grid.h"
+#include "tf_garrison.h"
 #include "tf_ts_maps.h"
 #include "tsghost_muzzle.h"
 #include <math.h>
@@ -718,6 +719,12 @@ void InfantryClass::Per_Cell_Process(PCPType why)
         **	capture, then capture it.
         */
         if (Mission == MISSION_CAPTURE) {
+            // TF: a soldier reaching the converted RA2 map's building it was sent into garrisons it.
+            BuildingClass* held = cellptr->Cell_Building();
+            if (held != NULL && held->As_Target() == NavCom && TF_Garrison_Enter(this, held)) {
+                BEnd(BENCH_PCP);
+                return;
+            }
             TechnoClass* tech = cellptr->Cell_Building();
             if (tech != NULL) {
                 if ((tech->As_Target() == NavCom || tech->As_Target() == TarCom) && !tech->Can_Capture()) {
@@ -3252,6 +3259,11 @@ ActionType InfantryClass::What_Action(ObjectClass const* object) const
     assert(object != NULL);
 
     ActionType action = FootClass::What_Action(object);
+
+    // TF: a basic soldier over a converted RA2 map's building it can garrison is sent in (tf_garrison.cpp).
+    if (House->IsPlayerControl && TF_Can_Garrison(this, object)) {
+        return (ACTION_CAPTURE);
+    }
 
     /*
     ** If this is an engineer/renovator, we have to make some adjustments.

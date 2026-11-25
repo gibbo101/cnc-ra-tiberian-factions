@@ -71,6 +71,9 @@ bool TF_Ts_Wall_Hidden(CELL cell);
 bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int& x, int& y, int& width, int& height, int& frame,
                           char const*& art);
 
+// The soldiers a converted RA2 map's building at its plot holds as a garrison (RA2's MaxNumberOccupants); 0 for none.
+int TF_Ra2_Garrison_Capacity(CELL plot);
+
 // The cells a converted RA2 map's building at its plot occupies, as offsets from the plot ended by REFRESH_EOL: the
 // cells under its RA2 foundation and its art. NULL for any other cell.
 short const* TF_Ra2_Occupy_List(CELL plot);
