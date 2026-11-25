@@ -103,7 +103,9 @@ drawn by their own sprites; the rest of the scenery stays painted.
   in, and the building turns to that side. Each soldier inside fires its own primary weapon from the building at the
   nearest enemy infantry, vehicle or vessel within 5 cells, at RA2's 1.2 times the damage and rate of fire. The deploy
   key on the building sends them out onto the cells around it, as does its destruction; the empty building goes back to
-  Neutral. The AI doesn't garrison.
+  Neutral. Every 60 ticks a computer house sends one idle rifleman into the nearest building it can garrison within 12
+  cells of its base, keeping at most half its riflemen inside so its teams still form; its garrisons stay until the
+  building falls.
 
 ## The add-on
 
