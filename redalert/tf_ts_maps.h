@@ -76,8 +76,8 @@ bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int& x, int& y, int& width, i
 // cells under its RA2 foundation and its art. NULL for any other cell.
 short const* TF_Ra2_Occupy_List(CELL plot);
 
-// The selection box of a converted RA2 map's building at its plot, in classic pixels: its RA2 foundation's cells,
-// centred on the plot. False for any other cell.
+// The selection box of a converted RA2 map's building at its plot, in classic pixels: centred on the plot, out to the
+// farther edge of its art each way, so the health bar clears it. False for any other cell.
 bool TF_Ra2_Dimensions(CELL plot, int& width, int& height);
 
 // True for a converted RA2 map's civilian or tech building (STRUCT_RA2CIV, STRUCT_RA2TECH).

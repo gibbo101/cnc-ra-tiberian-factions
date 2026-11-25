@@ -84,8 +84,8 @@ drawn by their own sprites; the rest of the scenery stays painted.
   shared with another building, so a click, a shell or an engineer anywhere on it reaches it.
 - **The map** gives each its art and rectangle: `[TFCivilianArt]` (`TFCIV<n>.ZIP`, frames at the picture's own
   resolution), `[TFCivilians]` (plot, first frame, the rectangle in classic pixels from the plot's top-left),
-  `[TFCivilianNames]` (`RA2<type>`), `[TFCivilianCells]` (the cells it occupies, as offsets from the plot) and
-  `[TFCivilianBox]` (its selection box: the foundation's cells, centred on the plot).
+  `[TFCivilianNames]` (`RA2<type>`) and `[TFCivilianCells]` (the cells it occupies, as offsets from the plot). Its
+  selection box is centred on the plot and reaches the farther edge of its art each way, so the health bar clears it.
 - **The launcher** draws it from the DLL's export (`TF_Ra2_Civilian_Draw`): it centres an `RA2CIV`'s art 36 classic
   pixels right of and below the position it is handed, measured in game against the converter's picture, so the
   rectangle is moved from there. It goes out under its `RA2<type>` name, which

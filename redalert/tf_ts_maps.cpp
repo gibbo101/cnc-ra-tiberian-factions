@@ -128,7 +128,6 @@ struct Ra2CivilianType
     int X, Y, Width, Height;
     char Name[16];
     short Occupy[RA2_BUILDING_CELLS + 1];
-    int Box_Width, Box_Height; // its selection box in classic pixels, centred on the plot
 };
 static std::vector<Ra2CivilianType> Ra2Civilians;
 static std::vector<std::pair<TARGET, HousesType>> Ra2TechOwners; // each tech building's owner when last seen
@@ -340,12 +339,11 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
     for (std::vector<int> const& row : Read_Rows(ini, "TFCivilians")) {
         if (row.size() == 6 && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL) {
             Ra2CivilianType civilian = {TF_File_Cell(row[0]), row[1], row[2], row[3], row[4], row[5], "",
-                                        {0, REFRESH_EOL}, CELL_PIXEL_W, CELL_PIXEL_H};
+                                        {0, REFRESH_EOL}};
             Ra2Civilians.push_back(civilian);
         }
     }
     std::vector<std::vector<int>> occupied = Read_Rows(ini, "TFCivilianCells");
-    std::vector<std::vector<int>> boxes = Read_Rows(ini, "TFCivilianBox");
     for (size_t i = 0; i < Ra2Civilians.size(); i++) {
         char entry[16];
         snprintf(entry, sizeof(entry), "%d", (int)i);
@@ -360,10 +358,6 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
             civilian.Occupy[count++] = 0;
         }
         civilian.Occupy[count] = REFRESH_EOL;
-        if (i < boxes.size() && boxes[i].size() == 2) {
-            civilian.Box_Width = boxes[i][0];
-            civilian.Box_Height = boxes[i][1];
-        }
     }
 
     ini.Get_String("TFIceArt", "Name", "", TsIceArt, sizeof(TsIceArt));
@@ -704,8 +698,10 @@ bool TF_Ra2_Dimensions(CELL plot, int& width, int& height)
 {
     for (Ra2CivilianType const& civilian : Ra2Civilians) {
         if (civilian.Plot == plot) {
-            width = civilian.Box_Width;
-            height = civilian.Box_Height;
+            int across = std::max(CELL_PIXEL_W / 2 - civilian.X, civilian.X + civilian.Width - CELL_PIXEL_W / 2);
+            int down = std::max(CELL_PIXEL_H / 2 - civilian.Y, civilian.Y + civilian.Height - CELL_PIXEL_H / 2);
+            width = 2 * across;
+            height = 2 * down;
             return true;
         }
     }

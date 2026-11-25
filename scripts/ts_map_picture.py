@@ -918,7 +918,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
     # Live buildings: each sits on the RA cell under its foundation's centre, its art a rectangle from that plot's
     # top-left in classic pixels (24 a cell), whole frame then damaged on one canvas (redalert/tf_ts_maps.cpp). It
     # occupies the cells whose centre shows its foundation, then the rock cells its art covers, none shared with
-    # another building; its selection box spans the foundation's cells, centred on the plot.
+    # another building.
     out.civilians, out.civilian_art, out.civilian_names, out.civilian_tech = [], [], [], []
     out.civilian_cells = []
     classic = 24 / ra_px
@@ -932,7 +932,6 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
         if 0 <= u < w and 0 <= v < h and (u, v) not in [p[0] for p in plots]:
             plots.append(((u, v), (x, y, fw, fh, body, name)))
     claimed = {p[0] for p in plots}
-    out.civilian_box = []
     for (u, v), (x, y, fw, fh, body, name) in plots:
         foundation = {(x + a, y + b) for a in range(fw) for b in range(fh)}
         art_x, art_y, art = body[0]
@@ -952,9 +951,6 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
             key=lambda c: (not under(*c), abs(c[0] - u) + abs(c[1] - v)))[:RA2_BUILDING_CELLS - 1]
         claimed.update(cells)
         out.civilian_cells.append([(cu - u, cv - v) for cu, cv in cells])
-        base = [(cu, cv) for cu, cv in cells if (cu, cv) == (u, v) or under(cu, cv)]
-        out.civilian_box.append(((2 * max(abs(cu - u) for cu, _ in base) + 1) * 24,
-                                 (2 * max(abs(cv - v) for _, cv in base) + 1) * 24))
         bx, by = min(b[0] for b in body), min(b[1] for b in body)
         bw = max(b[0] + b[2].shape[1] for b in body) - bx
         bh = max(b[1] + b[2].shape[0] for b in body) - by
