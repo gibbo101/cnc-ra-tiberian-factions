@@ -6665,7 +6665,7 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
             default:
                 break;
             }
-            // TF: a converted RA2 map's building boxes its RA2 foundation's cells.
+            // TF: a converted RA2 map's building boxes its art.
             if (TF_Is_Ra2_Building(object)) {
                 TF_Ra2_Dimensions(Coord_Cell(object->Coord), dimx, dimy);
             }
