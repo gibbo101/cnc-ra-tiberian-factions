@@ -97,6 +97,13 @@ drawn by their own sprites; the rest of the scenery stays painted.
   once and 20 every 100 frames; a Civilian Hospital heals its owner's infantry by a sixth of their strength every 50
   frames, a Machine Shop their vehicles by 5/400 every 75: RA2's `SelfHeal` amounts taken as a share of RA2's
   infantry (125) and tank strength.
+- **Garrisons** (`redalert/tf_garrison.cpp`): a building RA2 lets soldiers occupy (`CanBeOccupied`) holds its
+  `MaxNumberOccupants`, listed in the map's `[TFGarrisons]`. As in RA2, only each side's basic soldier goes in: RA's
+  Rifle Infantry, TD's Minigunner and TS's Light Infantry. One sent to a building held by nobody or its own side walks
+  in, and the building turns to that side. Each soldier inside fires its own primary weapon from the building at the
+  nearest enemy infantry, vehicle or vessel within 5 cells, at RA2's 1.2 times the damage and rate of fire. The deploy
+  key on the building sends them out onto the cells around it, as does its destruction; the empty building goes back to
+  Neutral. The AI doesn't garrison.
 
 ## The add-on
 
