@@ -29,6 +29,8 @@ BLOCKING_SHARE = 0.4       # a cell is rock when its centre, or this share of it
 WATER_NEAR = 50            # a shore pixel within this RGB distance (summed) of the map's water colour is water
 RA2_BUILDING_CELLS = 31    # cells an RA2 building occupies at most: MapClass::Place_Down copies 31
 EDGE_CELLS = 2             # cells past the map's right and bottom edges the tile patches draw
+FACE_CLIFF, FACE_RAMP_SIDE = 1, 2  # a picture pixel's face kind: a ramp's wall side blocks by share, not at a centre
+FACE_SMOOTH = 7            # a ramp's art is a wall's side where over half this square is the map's cliff colours
 
 # A light source's reach is this share of its LightVisibility; its colour channel gains up to LIGHT_GAIN and the
 # others dip by LIGHT_DIP at its centre, fading linearly to its reach (measured against TS's own screen).
@@ -224,6 +226,30 @@ def _rgba(frame, canvas, pal, cx, cy):
     return int(cx - cw // 2 + x), int(cy - ch // 2 + y), img
 
 
+def _face_colours(tileset, cells):
+    """The palette indices the map's cliff faces use more than its open ground does, as a boolean table."""
+    face, ground = np.zeros(256), np.zeros(256)
+    for tile, sub, _lvl in set(cells.values()):
+        rec = tileset.record(tile, sub)
+        if rec["extra"] and rec["ramp"] == 0:
+            face += np.bincount(np.frombuffer(rec["extra"][4], np.uint8), minlength=256)
+        if rec["land"] in ("clear", "road", "rough"):
+            ground += np.bincount(np.frombuffer(rec["pixels"], np.uint8), minlength=256)
+    face[0] = ground[0] = 0
+    if not face.sum() or not ground.sum():
+        return np.zeros(256, bool)
+    return face / face.sum() > ground / ground.sum()
+
+
+def _ramp_face(idx, colours):
+    """The pixels of a ramp's extra art that show a wall's side: over half the square around them is cliff colours,
+    so a thin strip of ground with dark cracks stays ground."""
+    opaque = idx > 0
+    n, k = FACE_SMOOTH, FACE_SMOOTH // 2
+    c = np.pad(np.cumsum(np.cumsum(np.pad((colours[idx] & opaque).astype(np.int32), k), 0), 1), ((1, 0), (1, 0)))
+    return opaque & ((c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]) * 2 > n * n)
+
+
 def _blit(pic, frame, canvas, pal, cx, cy, shadow=False, owner=None, owner_id=-1):
     """Draws an SHP frame whose canvas is centred on (cx, cy)."""
     cw, ch = canvas
@@ -261,7 +287,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
     width, height = max(xs) + ox + 4 * half_w, max(ys) + oy + 8 * half_h
     pic = np.zeros((height, width, 3), np.uint8)
     owner = np.full((height, width), -1, np.int32)
-    face = np.zeros((height, width), bool)
+    face = np.zeros((height, width), np.uint8)  # FACE_CLIFF, or FACE_RAMP_SIDE for a ramp's wall side
     depth = np.full((height, width), 1 << 30, np.int32)
 
     def centre(x, y):
@@ -305,6 +331,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
     # Ground, back to front, depth-tested as TS does: a pixel draws where it is no farther than what is there.
     # `swap` maps a cell to a tile index past fixup() to draw instead (ice cracked or broken), or None.
     cache = {}
+    cliff_colours = _face_colours(tileset, cells)
 
     def ground(pic, depth, owner, face, swap=None):
         for (x, y) in sorted(cells, key=lambda c: (c[0] + c[1], c[0])):
@@ -330,7 +357,10 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                     ez = np.zeros((eh, ew), np.int32)
                     if rec["extra_z"]:
                         ez[:] = np.frombuffer(rec["extra_z"], np.uint8).reshape(eh, ew)
-                    extra = (ex - rec["x"], ey - rec["y"], img, rec["ramp"] == 0, ez)
+                    idx = np.frombuffer(data, np.uint8).reshape(eh, ew)
+                    is_face = (_ramp_face(idx, cliff_colours) * FACE_RAMP_SIDE if rec["ramp"]
+                               else np.full((eh, ew), FACE_CLIFF, np.uint8))
+                    extra = (ex - rec["x"], ey - rec["y"], img, is_face, ez)
                 cache[key] = (dia, tileset.diamond_z(rec), extra)
             dia, dz, extra = cache[key]
             px, py = (x - y) * half_w + ox - half_w, (x + y) * half_h - lvl * level_px + oy
@@ -350,7 +380,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                 m = (img[..., 3] > 0) & (depth[y0:y0 + eh, x0:x0 + ew] >= pz)
                 pic[y0:y0 + eh, x0:x0 + ew][m] = img[..., :3][m]
                 owner[y0:y0 + eh, x0:x0 + ew][m] = index[x, y]
-                face[y0:y0 + eh, x0:x0 + ew][m] = is_face
+                face[y0:y0 + eh, x0:x0 + ew][m] = is_face[m]
                 depth[y0:y0 + eh, x0:x0 + ew][m] = pz[m]
 
     ground(pic, depth, owner, face)
@@ -619,7 +649,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                 elif b:
                     kinds.append("building")
                 elif f and order[i] not in open_cells:
-                    kinds.append("face")
+                    kinds.append("face" if f == FACE_CLIFF else "side")
                 elif info(i)[0] == "beach" and shows_water(u, v, fx, fy):
                     kinds.append("water")
                 else:
@@ -628,7 +658,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
             share = len(kinds) - 1
             if kinds[1:].count("water") * 2 >= share:
                 land[v][u] = "water"
-            elif kinds[0] in blocking or sum(k in blocking for k in kinds[1:]) >= BLOCKING_SHARE * share:
+            elif kinds[0] in blocking or sum(k in blocking or k == "side" for k in kinds[1:]) >= BLOCKING_SHARE * share:
                 land[v][u] = "rock"
             else:
                 land[v][u] = "clear"
