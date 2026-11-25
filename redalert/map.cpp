@@ -62,6 +62,7 @@
 #include "function.h"
 #include "tf_grid.h"
 #include "tf_hpath.h"
+#include "tf_ts_maps.h"
 #include "lcwpipe.h"
 #include "lcwstraw.h"
 #include "common/endianness.h"
@@ -1798,6 +1799,10 @@ ObjectClass* MapClass::Close_Object(COORDINATE coord) const
     */
     if (object && distance > 0xC0) {
         object = 0;
+    }
+    // TF: a converted RA2 map's building answers a click anywhere on its drawn art, which reaches past its cells.
+    if (object == NULL) {
+        object = TF_Ra2_Building_At(coord);
     }
     return (object);
 }

@@ -58,6 +58,18 @@ static TARGET& Garrison_Target_Of(BuildingClass const* building)
     return GarrisonTargets[id];
 }
 
+// Each soldier's garrison order, by heap index: the building it walks beside to garrison, and the cell it walks to.
+static std::vector<std::pair<TARGET, CELL>> GarrisonOrders;
+
+static std::pair<TARGET, CELL>& Garrison_Order_Of(InfantryClass const* infantry)
+{
+    size_t id = (size_t)Infantry.ID(infantry);
+    if (id >= GarrisonOrders.size()) {
+        GarrisonOrders.resize(id + 1, std::make_pair(TARGET_NONE, (CELL)0));
+    }
+    return GarrisonOrders[id];
+}
+
 // Hands building to house, out of the old owner's tallies and into the new one's, without counting a capture.
 static void Garrison_Owner(BuildingClass* building, HouseClass* house)
 {
@@ -95,7 +107,7 @@ bool TF_Can_Garrison(InfantryClass const* infantry, ObjectClass const* object)
     if (building->Owner() != HOUSE_NEUTRAL && building->House != infantry->House) {
         return false;
     }
-    return building->How_Many() < TF_Ra2_Garrison_Capacity(Coord_Cell(building->Coord));
+    return building->How_Many() < TF_Garrison_Capacity(building);
 }
 
 bool TF_Garrison_Enter(InfantryClass* infantry, BuildingClass* building)
@@ -132,6 +144,14 @@ void TF_Garrison_Leave(BuildingClass* building)
     }
     Garrison_Target_Of(building) = TARGET_NONE;
     Garrison_Owner(building, HouseClass::As_Pointer(HOUSE_NEUTRAL));
+}
+
+int TF_Garrison_Capacity(ObjectClass const* object)
+{
+    if (object == NULL || object->What_Am_I() != RTTI_BUILDING || !TF_Is_Ra2_Building(object)) {
+        return 0;
+    }
+    return TF_Ra2_Garrison_Capacity(Coord_Cell(object->Coord));
 }
 
 bool TF_Garrison_Held(BuildingClass const* building)
@@ -213,6 +233,93 @@ static void Garrison_Fire(BuildingClass* building)
     }
 }
 
+// The building infantry is on its way to garrison, or NULL.
+static BuildingClass* Garrison_Pending(InfantryClass const* infantry)
+{
+    return As_Building(Garrison_Order_Of(infantry).first);
+}
+
+// True when infantry stands in or next to one of building's cells.
+static bool Garrison_Beside(InfantryClass const* infantry, BuildingClass const* building)
+{
+    CELL plot = Coord_Cell(building->Coord);
+    CELL here = Coord_Cell(infantry->Center_Coord());
+    for (short const* offset = TF_Ra2_Occupy_List(plot); offset != NULL && *offset != REFRESH_EOL; offset++) {
+        CELL cell = plot + *offset;
+        if (abs(Cell_X(cell) - Cell_X(here)) <= 1 && abs(Cell_Y(cell) - Cell_Y(here)) <= 1) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The open cell beside building's cells that infantry can walk to, nearest to it; 0 when there is none.
+static CELL Garrison_Door(InfantryClass const* infantry, BuildingClass const* building)
+{
+    CELL plot = Coord_Cell(building->Coord);
+    MZoneType mzone = infantry->Class->MZone;
+    int zone = Map[Coord_Cell(infantry->Center_Coord())].Zones[mzone];
+    CELL best = 0;
+    int best_distance = 0;
+    for (short const* offset = TF_Ra2_Occupy_List(plot); offset != NULL && *offset != REFRESH_EOL; offset++) {
+        for (FacingType facing = FACING_FIRST; facing < FACING_COUNT; facing++) {
+            CELL cell = Adjacent_Cell((CELL)(plot + *offset), facing);
+            if (!Map.In_Radar(cell) || Map[cell].Cell_Building() != NULL || Map[cell].Zones[mzone] != zone
+                || Ground[Map[cell].Land_Type()].Cost[SPEED_FOOT] == 0) {
+                continue;
+            }
+            int distance = Distance(Cell_Coord(cell), infantry->Center_Coord());
+            if (best == 0 || distance < best_distance) {
+                best = cell;
+                best_distance = distance;
+            }
+        }
+    }
+    return best;
+}
+
+bool TF_Garrison_Redirect(InfantryClass* infantry, TARGET target)
+{
+    BuildingClass* building = As_Building(target);
+    if (building == NULL || !TF_Can_Garrison(infantry, building)) {
+        return false;
+    }
+    CELL here = Coord_Cell(infantry->Center_Coord());
+    CELL door = Garrison_Beside(infantry, building) ? here : Garrison_Door(infantry, building);
+    if (door == 0) {
+        return false;
+    }
+    Garrison_Order_Of(infantry) = std::make_pair(target, door);
+    infantry->FootClass::Assign_Destination(door == here ? TARGET_NONE : ::As_Target(door));
+#if TF_DEV_BUILD
+    Garrison_Log("frame=%d redirect inf=%d bld=%d door=%d", (int)Frame, infantry->ID, building->ID, (int)door);
+#endif
+    return true;
+}
+
+// A soldier on its way garrisons the building once beside it; another order drops the order.
+static void Garrison_Orders(void)
+{
+    for (int i = 0; i < Infantry.Count(); i++) {
+        InfantryClass* infantry = Infantry.Ptr(i);
+        std::pair<TARGET, CELL>& order = Garrison_Order_Of(infantry);
+        if (order.first == TARGET_NONE || !infantry->IsActive || infantry->IsInLimbo) {
+            continue;
+        }
+        BuildingClass* building = As_Building(order.first);
+        bool going = infantry->Mission == MISSION_CAPTURE || infantry->MissionQueue == MISSION_CAPTURE;
+        bool arrived =
+            !Target_Legal(infantry->NavCom) && Coord_Cell(infantry->Center_Coord()) == order.second;
+        if (building != NULL && (going || arrived) && TF_Can_Garrison(infantry, building)
+            && Garrison_Beside(infantry, building)) {
+            order = std::make_pair(TARGET_NONE, (CELL)0);
+            TF_Garrison_Enter(infantry, building);
+        } else if (!going) {
+            order = std::make_pair(TARGET_NONE, (CELL)0);
+        }
+    }
+}
+
 // A computer house sends one idle rifleman into the nearest building it can garrison near its base, keeping at
 // most half its riflemen inside so its teams still form.
 static void Garrison_House_AI(HouseClass* house)
@@ -230,7 +337,7 @@ static void Garrison_House_AI(HouseClass* house)
         InfantryClass const* infantry = Infantry.Ptr(i);
         if (infantry->Owner() == owner && infantry->IsActive && !infantry->IsInLimbo && Is_Garrison_Soldier(infantry)) {
             soldiers++;
-            if (infantry->Mission == MISSION_CAPTURE && Is_Target_Building(infantry->NavCom)) {
+            if (Garrison_Pending(infantry) != NULL) {
                 inside++;
             }
         }
@@ -250,7 +357,7 @@ static void Garrison_House_AI(HouseClass* house)
         }
         int room = TF_Ra2_Garrison_Capacity(Coord_Cell(building->Coord)) - building->How_Many();
         for (int i = 0; i < Infantry.Count() && room > 0; i++) {
-            if (Infantry.Ptr(i)->Mission == MISSION_CAPTURE && Infantry.Ptr(i)->NavCom == building->As_Target()) {
+            if (Garrison_Pending(Infantry.Ptr(i)) == building) {
                 room--;
             }
         }
@@ -285,6 +392,7 @@ static void Garrison_House_AI(HouseClass* house)
 
 void TF_Garrison_AI(void)
 {
+    Garrison_Orders();
     if (Session.Type != GAME_NORMAL && !TF_Dev_AI_Off() && Frame % AI_GARRISON_PERIOD == 0) {
         for (HousesType h = HOUSE_FIRST; h < HOUSE_COUNT; h++) {
             HouseClass* house = HouseClass::As_Pointer(h);

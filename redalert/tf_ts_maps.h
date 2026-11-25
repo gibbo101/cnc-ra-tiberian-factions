@@ -82,6 +82,9 @@ short const* TF_Ra2_Occupy_List(CELL plot);
 // farther edge of its art each way, so the health bar clears it. False for any other cell.
 bool TF_Ra2_Dimensions(CELL plot, int& width, int& height);
 
+// The converted RA2 map's building whose drawn art covers coord, for a click no cell's object answers; NULL for none.
+ObjectClass* TF_Ra2_Building_At(COORDINATE coord);
+
 // True for a converted RA2 map's civilian or tech building (STRUCT_RA2CIV, STRUCT_RA2TECH).
 bool TF_Is_Ra2_Building(ObjectClass const* object);
 

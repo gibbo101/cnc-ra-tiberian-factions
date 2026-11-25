@@ -689,6 +689,25 @@ bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int& x, int& y, int& width, i
     return false;
 }
 
+ObjectClass* TF_Ra2_Building_At(COORDINATE coord)
+{
+    int x = Coord_X(coord);
+    int y = Coord_Y(coord);
+    for (Ra2CivilianType const& civilian : Ra2Civilians) {
+        int left = Cell_X(civilian.Plot) * CELL_LEPTON_W + civilian.X * CELL_LEPTON_W / CELL_PIXEL_W;
+        int top = Cell_Y(civilian.Plot) * CELL_LEPTON_H + civilian.Y * CELL_LEPTON_H / CELL_PIXEL_H;
+        if (x < left || y < top || x >= left + civilian.Width * CELL_LEPTON_W / CELL_PIXEL_W
+            || y >= top + civilian.Height * CELL_LEPTON_H / CELL_PIXEL_H) {
+            continue;
+        }
+        BuildingClass* building = Map[civilian.Plot].Cell_Building();
+        if (building != NULL && TF_Is_Ra2_Building(building)) {
+            return building;
+        }
+    }
+    return NULL;
+}
+
 int TF_Ra2_Garrison_Capacity(CELL plot)
 {
     for (Ra2CivilianType const& civilian : Ra2Civilians) {

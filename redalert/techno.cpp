@@ -131,6 +131,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_garrison.h"
 #include <math.h>
 #include "tstitn_muzzle.h"
 #include "ts4tnk_muzzle.h"
@@ -6884,6 +6885,21 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
     void TechnoClass::Draw_Pips(int x, int y, WindowNumberType window) const
     {
         assert(IsActive);
+
+        // TF: a converted RA2 map's building shows a pip for each place in its garrison, filled by each soldier inside.
+        int garrison = TF_Garrison_Capacity(this);
+        if (garrison > 0) {
+            ObjectClass const* object = Attached_Object();
+            for (int index = 0; index < garrison; index++) {
+                PipEnum pip = PIP_EMPTY;
+                if (object != NULL) {
+                    pip = ((InfantryClass*)object)->Class->Pip;
+                    object = object->Next;
+                }
+                CC_Draw_Pip(this, Class_Of().PipShapes, pip, x + index * 3, y, window, SHAPE_CENTER | SHAPE_WIN_REL);
+            }
+            return;
+        }
 
         /*
         **	Transporter type objects have a different graphic representation for the pips. The

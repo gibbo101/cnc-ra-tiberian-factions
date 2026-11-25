@@ -719,12 +719,6 @@ void InfantryClass::Per_Cell_Process(PCPType why)
         **	capture, then capture it.
         */
         if (Mission == MISSION_CAPTURE) {
-            // TF: a soldier reaching the converted RA2 map's building it was sent into garrisons it.
-            BuildingClass* held = cellptr->Cell_Building();
-            if (held != NULL && held->As_Target() == NavCom && TF_Garrison_Enter(this, held)) {
-                BEnd(BENCH_PCP);
-                return;
-            }
             TechnoClass* tech = cellptr->Cell_Building();
             if (tech != NULL) {
                 if ((tech->As_Target() == NavCom || tech->As_Target() == TarCom) && !tech->Can_Capture()) {
@@ -1251,6 +1245,11 @@ void InfantryClass::Assign_Destination(TARGET target)
     */
     if (House->IsHuman && Target_Legal(target) && NavCom == target && IsProne && !Class->IsFraidyCat && !Class->IsDog) {
         Do_Action(DO_GET_UP);
+    }
+
+    // TF: a rifleman sent into a converted RA2 map's building it can garrison walks to the open cell beside it.
+    if ((Mission == MISSION_CAPTURE || MissionQueue == MISSION_CAPTURE) && TF_Garrison_Redirect(this, target)) {
+        return;
     }
 
     /*
