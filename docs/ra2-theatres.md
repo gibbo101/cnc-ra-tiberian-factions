@@ -99,13 +99,14 @@ drawn by their own sprites; the rest of the scenery stays painted.
   infantry (125) and tank strength.
 - **Garrisons** (`redalert/tf_garrison.cpp`): a building RA2 lets soldiers occupy (`CanBeOccupied`) holds its
   `MaxNumberOccupants`, listed in the map's `[TFGarrisons]`. As in RA2, only each side's basic soldier goes in: RA's
-  Rifle Infantry, TD's Minigunner and TS's Light Infantry. One sent to a building held by nobody or its own side walks
-  in, and the building turns to that side. Each soldier inside fires its own primary weapon from the building at the
-  nearest enemy infantry, vehicle or vessel within 5 cells, at RA2's 1.2 times the damage and rate of fire. The deploy
-  key on the building sends them out onto the cells around it, as does its destruction; the empty building goes back to
-  Neutral. Every 60 ticks a computer house sends one idle rifleman into the nearest building it can garrison within 12
-  cells of its base, keeping at most half its riflemen inside so its teams still form; its garrisons stay until the
-  building falls.
+  Rifle Infantry, TD's Minigunner and TS's Light Infantry. One sent to a building held by nobody or its own side, by a
+  click anywhere on its drawn art, walks to the nearest open cell beside it, since its cells are rock the path can't
+  cross, and goes in from there; the building turns to that side. The building shows a pip for each place, filled for
+  each soldier inside. Each soldier inside fires its own primary weapon from the building at the nearest enemy infantry,
+  vehicle or vessel within 5 cells, at RA2's 1.2 times the damage and rate of fire. The deploy key on the building sends
+  them out onto the cells around it, as does its destruction; the empty building goes back to Neutral. Every 60 ticks a
+  computer house sends one idle rifleman into the nearest building it can garrison within 12 cells of its base, keeping
+  at most half its riflemen inside so its teams still form; its garrisons stay until the building falls.
 
 ## The add-on
 
