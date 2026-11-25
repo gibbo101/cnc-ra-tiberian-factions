@@ -115,9 +115,8 @@ static char TsWallArt[16];
 // Cells a converted RA2 map's building occupies at most: MapClass::Place_Down copies 31 of an occupy list.
 static const int RA2_BUILDING_CELLS = 31;
 
-// Classic pixels right of and below the x, y it is handed where the launcher centres an RA2CIV's art (measured in
-// game: docs/ra2-theatres.md).
-static const int RA2_ART_CENTRE = 36;
+// Classic pixels right of and below the x, y it is handed where the launcher centres an RA2CIV's art: half a cell.
+static const int RA2_ART_CENTRE = CELL_PIXEL_W / 2;
 
 // A converted RA2 map's civilian building: its plot, first art frame and draw rectangle from the plot's top-left in
 // classic pixels, and the cells it occupies as offsets from the plot, ended by REFRESH_EOL.
