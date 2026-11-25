@@ -101,8 +101,11 @@ drawn by their own sprites; the rest of the scenery stays painted.
   `MaxNumberOccupants`, listed in the map's `[TFGarrisons]`. As in RA2, only each side's basic soldier goes in: RA's
   Rifle Infantry, TD's Minigunner and TS's Light Infantry. One sent to a building held by nobody or its own side, by a
   click anywhere on its drawn art, walks to the nearest open cell beside it, since its cells are rock the path can't
-  cross, and goes in from there; the building turns to that side. The building shows a pip for each place, filled for
-  each soldier inside. Each soldier inside fires its own primary weapon from the building at the nearest enemy infantry,
+  cross, and goes in from there; the building turns to that side. Held, it draws RA2's garrisoned picture (sandbags,
+  wire, boarded windows) with its house areas in the owner's lobby colour: the game paints house green on map art one
+  fixed red whoever owns it, so the converter bakes that picture once per lobby colour (`[TFGarrisons]`'s second
+  number) and the DLL picks the owner's `RemapColor`. On a dense city map that adds up to about 160 MB of art. Selected,
+  it shows every player a pip for each place, filled for each soldier inside. Each soldier inside fires its own primary weapon from the building at the nearest enemy infantry,
   vehicle or vessel within 5 cells, at RA2's 1.2 times the damage and rate of fire. The deploy key on the building sends
   them out onto the cells around it, as does its destruction; the empty building goes back to Neutral. Every 60 ticks a
   computer house sends one idle rifleman into the nearest building it can garrison within 12 cells of its base, keeping
