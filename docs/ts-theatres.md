@@ -59,7 +59,9 @@ under the picture: `CLEAR1`, `W1` (water) or `B1` (rock). The converter reads th
   map's own water colour, so a pond or coast is water as far as it is drawn.
 - **Rock** where the centre, or 40% of the points, show a cliff face, rock, a tunnel, a building or nothing. A tree,
   building, rock overlay or vein hole makes its cells rock, and a building's painting counts wherever it shows, so units
-  never walk behind it and draw over its roof.
+  never walk behind it and draw over its roof. A ramp's extra image can show a wall's side as well as its slope: its
+  pixels count as wall where over half the 7 by 7 square around them is in colours the map's cliff faces use more than
+  its open ground. Those count toward the 40% but not at the centre, so a kerb along a sloping road stays open.
 - **Height steps:** TS refuses a step between two cells unless they are level, or one level apart with the lower cell a
   ramp (`FootClass::Can_Reach`). Where two neighbouring RA cells' centre TS cells can't reach each other within three
   such steps, the lower cell is rock. That closes a plateau's back edge, where the picture shows the plateau's top
