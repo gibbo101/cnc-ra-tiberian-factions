@@ -679,6 +679,12 @@ static bool TF_Captures_Outright(InfantryClass const* inf, ObjectClass const* ta
             || TF_Is_Ra2_Tech(target));
 }
 
+// True for an RA2 tech building Neutral still owns: every house is Neutral's ally, yet any engineer captures it.
+static bool TF_Is_Unclaimed_Ra2_Tech(ObjectClass const* target)
+{
+    return TF_Is_Ra2_Tech(target) && target->Owner() == HOUSE_NEUTRAL;
+}
+
 /***********************************************************************************************
  * InfantryClass::Per_Cell_Process -- Handles special operations that occur once per cell.     *
  *                                                                                             *
@@ -731,10 +737,11 @@ void InfantryClass::Per_Cell_Process(PCPType why)
                     **	it damages or captures depends on how badly damaged the
                     **	enemy building is.
                     */
+                    // TF: an unclaimed RA2 tech building is captured, not restored, though Neutral is everyone's ally.
 #ifdef FIXIT_ENGINEER_CAPTURE
-                    if (House->Is_Ally(tech)) {
+                    if (House->Is_Ally(tech) && !TF_Is_Unclaimed_Ra2_Tech(tech)) {
 #else
-                    if (tech->House->Is_Ally(House)) {
+                    if (tech->House->Is_Ally(House) && !TF_Is_Unclaimed_Ra2_Tech(tech)) {
 #endif
                         // TF: the TD engineer only captures; RA's and the TS engineer also restore a friendly building.
                         if (*this == INFANTRY_RENOVATOR || *this == INFANTRY_TSENGINEER) {
@@ -3257,7 +3264,8 @@ ActionType InfantryClass::What_Action(ObjectClass const* object) const
         && object->What_Am_I() == RTTI_BUILDING && House->IsPlayerControl) {
         BuildingClass const* bldg = (BuildingClass*)object;
         if (bldg->Class->IsRepairable) {
-            if (House->Is_Ally(bldg)) {
+            // TF: an unclaimed RA2 tech building shows the capture cursor, though Neutral is everyone's ally.
+            if (House->Is_Ally(bldg) && !TF_Is_Unclaimed_Ra2_Tech(bldg)) {
                 // TF: the TD engineer only captures, so over a friendly building it keeps the default action.
                 if (*this == INFANTRY_RENOVATOR || *this == INFANTRY_TSENGINEER) {
                     if (bldg->Health_Ratio() == 1) {
