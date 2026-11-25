@@ -38,6 +38,8 @@ enum
 {
     GARRISON_RANGE = 5 * CELL_LEPTON_W + CELL_LEPTON_W / 2, // RA2 OccupyWeaponRange=5, from the centre cell
     GARRISON_RETARGET = 15,                                 // ticks between a garrison's looks for a new target
+    AI_GARRISON_PERIOD = 60,                                // ticks between a computer house's garrison orders
+    AI_GARRISON_BASE = 12 * CELL_LEPTON_W,                  // how far from its base a computer house garrisons
 };
 
 // RA2 [CombatDamage] OccupyDamageMultiplier=1.2 and OccupyROFMultiplier=1.2, as fractions.
@@ -74,13 +76,19 @@ static void Garrison_Owner(BuildingClass* building, HouseClass* house)
     building->Mark(MARK_CHANGE);
 }
 
+// RA2's Occupier: each side's basic rifleman.
+static bool Is_Garrison_Soldier(InfantryClass const* infantry)
+{
+    return *infantry == INFANTRY_E1 || *infantry == INFANTRY_TDE1 || *infantry == INFANTRY_TSE1;
+}
+
 bool TF_Can_Garrison(InfantryClass const* infantry, ObjectClass const* object)
 {
     if (object == NULL || object->What_Am_I() != RTTI_BUILDING || !TF_Is_Ra2_Building(object) || object->IsInLimbo
         || object->Strength <= 0) {
         return false;
     }
-    if (*infantry != INFANTRY_E1 && *infantry != INFANTRY_TDE1 && *infantry != INFANTRY_TSE1) {
+    if (!Is_Garrison_Soldier(infantry)) {
         return false;
     }
     BuildingClass const* building = (BuildingClass const*)object;
@@ -205,8 +213,86 @@ static void Garrison_Fire(BuildingClass* building)
     }
 }
 
+// A computer house sends one idle rifleman into the nearest building it can garrison near its base, keeping at
+// most half its riflemen inside so its teams still form.
+static void Garrison_House_AI(HouseClass* house)
+{
+    HousesType owner = house->Class->House;
+    int soldiers = 0;
+    int inside = 0;
+    for (int i = 0; i < Buildings.Count(); i++) {
+        BuildingClass const* building = Buildings.Ptr(i);
+        if (building->Owner() == owner && TF_Is_Ra2_Building(building)) {
+            inside += building->How_Many();
+        }
+    }
+    for (int i = 0; i < Infantry.Count(); i++) {
+        InfantryClass const* infantry = Infantry.Ptr(i);
+        if (infantry->Owner() == owner && infantry->IsActive && !infantry->IsInLimbo && Is_Garrison_Soldier(infantry)) {
+            soldiers++;
+            if (infantry->Mission == MISSION_CAPTURE && Is_Target_Building(infantry->NavCom)) {
+                inside++;
+            }
+        }
+    }
+    if ((inside + 1) * 2 > soldiers + inside) {
+        return;
+    }
+
+    InfantryClass* best_soldier = NULL;
+    BuildingClass* best_building = NULL;
+    int best_distance = 0;
+    for (int b = 0; b < Buildings.Count(); b++) {
+        BuildingClass* building = Buildings.Ptr(b);
+        if (!TF_Is_Ra2_Building(building) || building->IsInLimbo
+            || Distance(building->Center_Coord(), house->Center) > AI_GARRISON_BASE) {
+            continue;
+        }
+        int room = TF_Ra2_Garrison_Capacity(Coord_Cell(building->Coord)) - building->How_Many();
+        for (int i = 0; i < Infantry.Count() && room > 0; i++) {
+            if (Infantry.Ptr(i)->Mission == MISSION_CAPTURE && Infantry.Ptr(i)->NavCom == building->As_Target()) {
+                room--;
+            }
+        }
+        if (room <= 0) {
+            continue;
+        }
+        for (int i = 0; i < Infantry.Count(); i++) {
+            InfantryClass* infantry = Infantry.Ptr(i);
+            if (infantry->Owner() != owner || !infantry->IsActive || infantry->IsInLimbo || infantry->Team.Is_Valid()
+                || (infantry->Mission != MISSION_GUARD && infantry->Mission != MISSION_GUARD_AREA)
+                || !TF_Can_Garrison(infantry, building)) {
+                continue;
+            }
+            int distance = Distance(infantry->Center_Coord(), building->Center_Coord());
+            if (best_soldier == NULL || distance < best_distance) {
+                best_soldier = infantry;
+                best_building = building;
+                best_distance = distance;
+            }
+        }
+    }
+    if (best_soldier != NULL) {
+        best_soldier->Assign_Target(TARGET_NONE);
+        best_soldier->Assign_Mission(MISSION_CAPTURE);
+        best_soldier->Assign_Destination(best_building->As_Target());
+#if TF_DEV_BUILD
+        Garrison_Log("frame=%d ai house=%d sends soldier %d into bld=%d dist=%d", (int)Frame, (int)house->Class->House,
+                     best_soldier->ID, best_building->ID, best_distance);
+#endif
+    }
+}
+
 void TF_Garrison_AI(void)
 {
+    if (Session.Type != GAME_NORMAL && !TF_Dev_AI_Off() && Frame % AI_GARRISON_PERIOD == 0) {
+        for (HousesType h = HOUSE_FIRST; h < HOUSE_COUNT; h++) {
+            HouseClass* house = HouseClass::As_Pointer(h);
+            if (house != NULL && !house->IsHuman && !house->IsDefeated && h != HOUSE_NEUTRAL) {
+                Garrison_House_AI(house);
+            }
+        }
+    }
     for (int i = 0; i < Buildings.Count(); i++) {
         BuildingClass* building = Buildings.Ptr(i);
         if (building->IsActive && !building->IsInLimbo && TF_Garrison_Held(building)) {
