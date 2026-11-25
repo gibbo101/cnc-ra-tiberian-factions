@@ -10707,12 +10707,9 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             overlay_entry.PositionY = ypixel + (CELL_PIXEL_H >> 1);
             overlay_entry.Width = Get_Build_Frame_Width(overlay_type.Get_Image_Data());
             overlay_entry.Height = Get_Build_Frame_Height(overlay_type.Get_Image_Data());
-            // TF: TS Tiberium's and RA2 ore's art spills over its cell; the launcher places the canvas by TIB01's
-            // 24-pixel frame, so the position moves back by the difference to centre it on the cell.
+            // TF: the launcher scales an overlay's art to this size; TS Tiberium's and RA2 ore's spill over its cell.
             if (TF_Is_Laid_Tiberium(cell_ptr->Overlay)) {
                 overlay_entry.Width = overlay_entry.Height = TF_TS_TIBERIUM_CANVAS;
-                overlay_entry.PositionX -= (TF_TS_TIBERIUM_CANVAS - ICON_PIXEL_W) / 2;
-                overlay_entry.PositionY -= (TF_TS_TIBERIUM_CANVAS - ICON_PIXEL_H) / 2;
             }
             // TF: a fallen TS bridge's or collapsed cliff's cell, cracked or broken TS ice, or a cell a fallen RA2 wall
             // covered, draws its map's art as a one-cell overlay.
