@@ -1000,6 +1000,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
     # occupies the cells whose centre shows its foundation, then the rock cells its art covers, none shared with
     # another building.
     out.civilians, out.civilian_art, out.civilian_names, out.civilian_tech = [], [], [], []
+    out.civilian_garrison = []
     out.civilian_cells = []
     classic = 24 / ra_px
     plots = []
@@ -1039,7 +1040,10 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                               round((by - plot_y) * classic), max(1, round(bw * classic)), max(1, round(bh * classic)),
                               phases, ticks))
         out.civilian_names.append(name)
-        out.civilian_tech.append((art_rules.get(name) or {}).get("Capturable", "").lower() in ("yes", "true"))
+        rule = art_rules.get(name) or {}
+        out.civilian_tech.append(rule.get("Capturable", "").lower() in ("yes", "true"))
+        occupied = rule.get("CanBeOccupied", "").lower() in ("yes", "true")
+        out.civilian_garrison.append(int(rule.get("MaxNumberOccupants", 0) or 0) if occupied else 0)
         for fx, fy, frame in body:
             sheet = Image.new("RGBA", (bw, bh))
             sheet.paste(Image.fromarray(frame, "RGBA"), (fx - bx, fy - by))

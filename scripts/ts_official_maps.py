@@ -115,6 +115,7 @@ def map_ini(conv, title, art_name=""):
         sec("TFCivilianArt", [("Name", art_name.replace("TFSPAN", "TFCIV"))])
         sec("TFCivilians", [(str(i), ",".join(str(n) for n in c)) for i, c in enumerate(civilians)])
         sec("TFCivilianNames", [(str(i), civilian_type(n)) for i, n in enumerate(conv.civilian_names)])
+        sec("TFGarrisons", [(str(i), str(n)) for i, n in enumerate(getattr(conv, "civilian_garrison", [])) if n])
         sec("TFCivilianCells", [(str(i), ",".join(f"{du},{dv}" for du, dv in cells))
                                 for i, cells in enumerate(conv.civilian_cells)])
     for house in td_map_to_ra.HOUSES:
