@@ -30,6 +30,8 @@ WATER_NEAR = 50            # a shore pixel within this RGB distance (summed) of 
 RA2_BUILDING_CELLS = 31    # cells an RA2 building occupies at most: MapClass::Place_Down copies 31
 EDGE_CELLS = 2             # cells past the map's right and bottom edges the tile patches draw
 FACE_CLIFF, FACE_RAMP_SIDE = 1, 2  # a picture pixel's face kind: a ramp's wall side blocks by share, not at a centre
+ANIM_PHASES = 32           # most phases of a live building's animations baked into its art
+ANIM_RATE = 900            # an animation's art.ini Rate that advances one frame every game tick
 FACE_SMOOTH = 7            # a ramp's art is a wall's side where over half this square is the map's cliff colours
 
 # A light source's reach is this share of its LightVisibility; its colour channel gains up to LIGHT_GAIN and the
@@ -224,6 +226,38 @@ def _rgba(frame, canvas, pal, cx, cy):
         img[m, :3] = pal[idx[m]]
         img[m, 3] = 255
     return int(cx - cw // 2 + x), int(cy - ch // 2 + y), img
+
+
+def _building_anims(art, type_name):
+    """Each looping animation on a building (ActiveAnim to ActiveAnimFour, from art.ini): ((SHP, frames) whole,
+    (SHP, frames) damaged, game ticks a frame)."""
+    section = art.art.get(art.image(type_name)) or {}
+    anims = []
+    for key in ("ActiveAnim", "ActiveAnimTwo", "ActiveAnimThree", "ActiveAnimFour"):
+        loops = []
+        for name in (section.get(key), section.get(key + "Damaged") or section.get(key)):
+            anim = art.art.get(name) or {} if name else None
+            shp = art.shp(anim.get("Image", name)) if anim is not None else None
+            if not shp or not shp[2]:
+                break
+            start = int(anim.get("LoopStart", anim.get("Start", 0)))
+            end = min(int(anim.get("LoopEnd", len(shp[2]))), len(shp[2]))
+            loops.append((shp, list(range(start, max(start + 1, end)))))
+        if len(loops) == 2:
+            rate = int((art.art.get(section[key]) or {}).get("Rate", ANIM_RATE) or ANIM_RATE)
+            anims.append((loops[0], loops[1], max(1, round(ANIM_RATE / max(1, rate)))))
+    return anims
+
+
+def _stack(layers):
+    """(left, top, RGBA array) of (left, top, RGBA array) layers drawn in order on one canvas."""
+    left, top = min(l[0] for l in layers), min(l[1] for l in layers)
+    right = max(l[0] + l[2].shape[1] for l in layers)
+    bottom = max(l[1] + l[2].shape[0] for l in layers)
+    canvas = Image.new("RGBA", (right - left, bottom - top))
+    for x, y, img in layers:
+        canvas.alpha_composite(Image.fromarray(img, "RGBA"), (x - left, y - top))
+    return left, top, np.asarray(canvas)
 
 
 def _face_colours(tileset, cells):
@@ -484,7 +518,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
     # A building's pixels are marked: units walking behind it would draw over the painting. Breakable walls label
     # their pixels, and the picture is drawn again without them for the art of a wall that falls.
     building = np.zeros(pic.shape[:2], bool)
-    live = []  # (x, y, foundation w, h, [(left, top, RGBA)] whole then damaged) of buildings drawn by their own art
+    live = []  # (x, y, foundation w, h, [(left, top, RGBA)] phases whole then damaged, name, phases, ticks a phase)
     wall_label = np.full(pic.shape[:2], -1, np.int32) if painted_walls else None
     before_standing = pic.copy() if painted_walls else None
     objects = [(x + y, x, "overlay", name, data) for x, y, name, data in standing]
@@ -533,11 +567,27 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
             pal = art.palette_for(name) if what == "terrain" else art.structure_palette(name)
             if what == "structure" and art.is_live(name):
                 if with_walls:
-                    body = [_rgba(f, canvas, lit(pal, x, y, False), cx, cy) for f in frames[:max(1, half)][:2]]
+                    shade = lit(pal, x, y, False)
+                    states = [_rgba(f, canvas, shade, cx, cy) for f in frames[:max(1, half)][:2]]
+                    states = (states + states)[:2]
+                    anims = _building_anims(art, name)
+                    lead = max(anims, key=lambda a: len(a[0][1]), default=None)
+                    phases = min(ANIM_PHASES, len(lead[0][1])) if lead else 1
+                    ticks = lead[2] if lead else 1
+                    body = []
+                    for damaged, state in enumerate(states):
+                        for k in range(phases):
+                            layers = [state]
+                            for whole, broken, rate in anims:
+                                anim, loop = broken if damaged else whole
+                                frame = anim[2][loop[k * ticks // rate % len(loop)]]
+                                if frame[2] and frame[3]:
+                                    layers.append(_rgba(frame, anim[:2], shade, cx, cy))
+                            body.append(_stack(layers))
                     for bx, by, img in body[:1]:
                         building[by:by + img.shape[0], bx:bx + img.shape[1]] |= img[..., 3] > 0
                     fw, fh = art.foundation(name)
-                    live.append((x, y, fw, fh, body, name))
+                    live.append((x, y, fw, fh, body, name, phases, ticks))
                 continue
             _blit(target, frames[0], canvas, lit(pal, x, y, False), cx, cy,
                   owner=building if what == "structure" and with_walls else None, owner_id=True)
@@ -946,23 +996,23 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                     frame[gone] = bare_walls[rows, cols][gone]
                     out.wall_art.append(Image.fromarray(frame))
     # Live buildings: each sits on the RA cell under its foundation's centre, its art a rectangle from that plot's
-    # top-left in classic pixels (24 a cell), whole frame then damaged on one canvas (redalert/tf_ts_maps.cpp). It
+    # top-left in classic pixels (24 a cell), its animation's phases whole then damaged (redalert/tf_ts_maps.cpp). It
     # occupies the cells whose centre shows its foundation, then the rock cells its art covers, none shared with
     # another building.
     out.civilians, out.civilian_art, out.civilian_names, out.civilian_tech = [], [], [], []
     out.civilian_cells = []
     classic = 24 / ra_px
     plots = []
-    for x, y, fw, fh, body, name in live:
+    for x, y, fw, fh, body, name, phases, ticks in live:
         lvl = tsmap.cells.get((x, y), (0, 0, 0))[2]
         gx, gy = x + fw / 2, y + fh / 2
         px = (gx - gy) * half_w + origin[0]
         py = (gx + gy) * half_h - lvl * level_px + origin[1]
         u, v = int((px - left) // ra_px), int((py - top) // ra_px)
         if 0 <= u < w and 0 <= v < h and (u, v) not in [p[0] for p in plots]:
-            plots.append(((u, v), (x, y, fw, fh, body, name)))
+            plots.append(((u, v), (x, y, fw, fh, body, name, phases, ticks)))
     claimed = {p[0] for p in plots}
-    for (u, v), (x, y, fw, fh, body, name) in plots:
+    for (u, v), (x, y, fw, fh, body, name, phases, ticks) in plots:
         foundation = {(x + a, y + b) for a in range(fw) for b in range(fh)}
         art_x, art_y, art = body[0]
 
@@ -986,10 +1036,11 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
         bh = max(b[1] + b[2].shape[0] for b in body) - by
         plot_x, plot_y = left + u * ra_px, top + v * ra_px
         out.civilians.append((cell_number(u, v), len(out.civilian_art), round((bx - plot_x) * classic),
-                              round((by - plot_y) * classic), max(1, round(bw * classic)), max(1, round(bh * classic))))
+                              round((by - plot_y) * classic), max(1, round(bw * classic)), max(1, round(bh * classic)),
+                              phases, ticks))
         out.civilian_names.append(name)
         out.civilian_tech.append((art_rules.get(name) or {}).get("Capturable", "").lower() in ("yes", "true"))
-        for fx, fy, frame in (body + body)[:2]:
+        for fx, fy, frame in body:
             sheet = Image.new("RGBA", (bw, bh))
             sheet.paste(Image.fromarray(frame, "RGBA"), (fx - bx, fy - by))
             out.civilian_art.append(sheet)

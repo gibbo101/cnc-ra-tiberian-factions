@@ -269,6 +269,15 @@ def wall_frames(ini):
     return frames
 
 
+def civilian_frames(ini):
+    """The number of building art frames a map's [TFCivilians] use: each one's first frame plus its phases twice."""
+    frames = 0
+    for value in ini.get("TFCivilians", {}).values():
+        nums = [int(n) for n in value.split(",")]
+        frames = max(frames, nums[1] + 2 * (nums[6] if len(nums) == 8 else 1))
+    return frames
+
+
 def write_bridge_tiles(addon, pack):
     """The fallen-bridge, collapsed-cliff, ice and fallen-wall art of every map in the add-on, listed in the mod's tileset
     XMLs (the launcher reads the mod's tileset lists, the add-on holds the art)."""
@@ -283,7 +292,7 @@ def write_bridge_tiles(addon, pack):
                             (ini.get("TFCliffArt", {}).get("Name"), len(ini.get("TFCliffs", {}))),
                             (ini.get("TFIceArt", {}).get("Name"), 16 if "TFIce" in ini else 0),
                             (ini.get("TFWallArt", {}).get("Name"), wall_frames(ini)),
-                            (ini.get("TFCivilianArt", {}).get("Name"), 2 * len(ini.get("TFCivilians", {})))):
+                            (ini.get("TFCivilianArt", {}).get("Name"), civilian_frames(ini))):
             if art and frames:
                 for name, _first, count in art_banks(art, frames):
                     blocks[theatre] += tile_entries(name, count)
