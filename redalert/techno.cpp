@@ -1469,8 +1469,11 @@ void TechnoClass::Draw_It(int x, int y, WindowNumberType window) const
     bool selected = Is_Selected_By_Player() || Rule.ResourceBarDisplayMode == RulesClass::RB_ALWAYS;
     // if ((window == WINDOW_VIRTUAL) || (Is_Selected_By_Player() && (House->Is_Ally(PlayerPtr) || (Spied_By() & (1 <<
     // (PlayerPtr->Class->House))))))
+    // TF: every player sees a garrison's pips.
     if ((window == WINDOW_VIRTUAL)
-        || (selected && (House->Is_Ally(PlayerPtr) || (Spied_By() & (1 << (PlayerPtr->Class->House)))))) {
+        || (selected
+            && (House->Is_Ally(PlayerPtr) || (Spied_By() & (1 << (PlayerPtr->Class->House)))
+                || TF_Garrison_Capacity(this) > 0))) {
         Draw_Pips((x - lx) + 5, y + ly - 3, window);
     }
 }
