@@ -83,9 +83,7 @@ Every start point of all 39 maps reaches every other, Hot Springs' through its t
   grid, each one of its type's 12 images (Riparius `TIB01`-`12`, Cruentus `TIB2_01`-`12`) with its shadow, in TS's
   `NeonGreen` or `NeonBlue` ramp. Eight layouts of the 12 growth stages make frame = stage + 12 x layout; the DLL
   (`TF_Ts_Tiberium_Frame`) picks the layout from the cell. The canvas is 320 pixels, so clumps overlap their
-  neighbours, and the DLL reports that size to the launcher, which fits an overlay's art to the size it is given. The
-  launcher places that canvas by the classic shape's 24-pixel frame, which would draw it 18 classic pixels right of
-  and below its cell, so the DLL moves the position back by that much (measured in game).
+  neighbours, and the DLL reports that size to the launcher, which fits an overlay's art to the size it is given.
 - **Walls:** TS's `GAWALL` and `NAWALL` become the mod's TS walls.
 
 ## The add-on and the Official list
@@ -116,7 +114,8 @@ Every start point of all 39 maps reaches every other, Hot Springs' through its t
 The picture goes in as the map's tile patches, the launcher's per-map override of the ground art: see the field
 manual's [Per-map art with tile patches](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/maps-and-lobby/per-map-art-with-tile-patches.md).
 The launcher keys them by the running map's file name, so a carrier map finds `TFTS<n>`; a map from the Custom list gets
-an empty name and no patches. A map's tiles load during its loading screen.
+an empty name and no patches. A map's tiles load during its loading screen. Patch positions count from the cell one
+up and left of the map bounds' top-left, so a patch's position is one more, each way, than its first cell's.
 
 ## Tunnels, bridges, ice and cliffs
 

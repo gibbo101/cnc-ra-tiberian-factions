@@ -86,9 +86,8 @@ drawn by their own sprites; the rest of the scenery stays painted.
   resolution), `[TFCivilians]` (plot, first frame, the rectangle in classic pixels from the plot's top-left),
   `[TFCivilianNames]` (`RA2<type>`) and `[TFCivilianCells]` (the cells it occupies, as offsets from the plot). Its
   selection box is centred on the plot and reaches the farther edge of its art each way, so the health bar clears it.
-- **The launcher** draws it from the DLL's export (`TF_Ra2_Civilian_Draw`): it centres an `RA2CIV`'s art 36 classic
-  pixels right of and below the position it is handed, measured in game against the converter's picture, so the
-  rectangle is moved from there. It goes out under its `RA2<type>` name, which
+- **The launcher** draws it from the DLL's export (`TF_Ra2_Civilian_Draw`): it centres an `RA2CIV`'s art half a cell
+  right of and below the position it is handed, so the rectangle is moved from there. It goes out under its `RA2<type>` name, which
   `RABUILDABLES.XML` and `ModText.csv` name as RA2 does (McBurger Kong, Tech Oil Derrick), for the tooltip.
 - **Tech buildings:** one engineer of any faction captures one outright, as in RA2. A captured Oil Derrick pays 1000
   once and 20 every 100 frames; a Civilian Hospital heals its owner's infantry by a sixth of their strength every 50
