@@ -1976,7 +1976,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         && (House->IsHuman || (House->IsPlayerControl && Session.Type == GAME_NORMAL)) && otype == RTTI_BUILDING
         && tclass->PrimaryWeapon == NULL
         // TF: on attack-move's passive pass a weaponless building is a valid target.
-        && !(AttackMove && _AttackMoveIncludePassiveBuildings)) {
+        && !(AttackMove && _AttackMoveIncludePassiveBuildings)
+        // TF: a garrisoned building fires through its soldiers, so it counts as armed.
+        && !TF_Garrison_Armed(object)) {
 #ifdef OBSOLETE
         if ((!Is_Foot() || ((FootClass*)this)->Team.Is_Valid()) && House->IsHuman && otype == RTTI_BUILDING
             && tclass->PrimaryWeapon == NULL) {
@@ -2100,7 +2102,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         **	don't consider an unarmed building to be a threat.
         */
         if ((method & THREAT_BASE_DEFENSE) /*&& otype == RTTI_BUILDING*/) {
-            if (tclass->PrimaryWeapon == NULL) {
+            // TF: a garrisoned building counts as armed.
+            if (tclass->PrimaryWeapon == NULL && !TF_Garrison_Armed(object)) {
                 value = 0;
             }
         }
@@ -5972,7 +5975,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         **	In early missions, contents of transports are not figured
         **	into the total value.
         */
-        if (Rule.Diff[House->Difficulty].IsContentScan || House->IQ >= Rule.IQContentScan) {
+        // TF: a garrison is worth its soldiers on every difficulty.
+        if (Rule.Diff[House->Difficulty].IsContentScan || House->IQ >= Rule.IQContentScan || TF_Garrison_Armed(this)) {
             if (Is_Something_Attached()) {
                 FootClass* object = Attached_Object();
 

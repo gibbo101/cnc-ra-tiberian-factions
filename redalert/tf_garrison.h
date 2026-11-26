@@ -22,6 +22,9 @@ void TF_Garrison_Leave(BuildingClass* building);
 // The soldiers object holds as a converted RA2 map's garrison; 0 for anything else.
 int TF_Garrison_Capacity(ObjectClass const* object);
 
+// True for an object that is a garrisoned building: it fires through its soldiers, so targeting treats it as armed.
+bool TF_Garrison_Armed(ObjectClass const* object);
+
 // True for a converted RA2 map's building with soldiers inside.
 bool TF_Garrison_Held(BuildingClass const* building);
 

@@ -159,6 +159,11 @@ bool TF_Garrison_Held(BuildingClass const* building)
     return TF_Is_Ra2_Building(building) && building->Is_Something_Attached();
 }
 
+bool TF_Garrison_Armed(ObjectClass const* object)
+{
+    return object != NULL && object->What_Am_I() == RTTI_BUILDING && TF_Garrison_Held((BuildingClass const*)object);
+}
+
 // The nearest enemy infantry, vehicle or vessel in a garrison's range of building, or NULL.
 static TechnoClass* Garrison_Target(BuildingClass const* building)
 {
