@@ -106,7 +106,8 @@ drawn by their own sprites; the rest of the scenery stays painted.
   fixed red whoever owns it, so the converter bakes that picture once per lobby colour (`[TFGarrisons]`'s second
   number) and the DLL picks the owner's `RemapColor`. On a dense city map that adds up to about 160 MB of art. Selected,
   it shows every player a pip for each place, filled for each soldier inside. Each soldier inside fires its own primary weapon from the building at the nearest enemy infantry,
-  vehicle or vessel within 5 cells, at RA2's 1.2 times the damage and rate of fire. The deploy key on the building sends
+  vehicle or vessel within 5 cells, at RA2's 1.2 times the damage and rate of fire. Held, the building counts as armed
+  when units of either side choose targets, and is worth its soldiers on every difficulty. The deploy key on the building sends
   them out onto the cells around it, as does its destruction; the empty building goes back to Neutral. Every 60 ticks a
   computer house sends one idle rifleman into the nearest building it can garrison within 12 cells of its base, keeping
   at most half its riflemen inside so its teams still form; its garrisons stay until the building falls.
