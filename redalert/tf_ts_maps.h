@@ -79,6 +79,10 @@ int TF_Ra2_Garrison_Capacity(CELL plot);
 // cells under its RA2 foundation and its art. NULL for any other cell.
 short const* TF_Ra2_Occupy_List(CELL plot);
 
+// Where range to object is measured from `from`: for a converted RA2 map's building the centre of its cell nearest
+// `from`, so a unit beside any part of it is in range; coord for anything else.
+COORDINATE TF_Ra2_Range_Coord(ObjectClass const* object, COORDINATE from, COORDINATE coord);
+
 // The selection box of a converted RA2 map's building at its plot, in classic pixels: centred on the plot, out to the
 // farther edge of its art each way, so the health bar clears it. False for any other cell.
 bool TF_Ra2_Dimensions(CELL plot, int& width, int& height);

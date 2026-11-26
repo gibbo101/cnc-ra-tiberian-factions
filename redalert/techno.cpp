@@ -1538,7 +1538,9 @@ bool TechnoClass::In_Range(TARGET target, int which, bool reciprocal_check) cons
             range += ((building->Class->Width() + building->Class->Height()) * (ICON_LEPTON_W / 4));
         }
         FireDataType data = Fire_Data(which);
-        if (MAX(0, ::Distance(data.Center, As_Coord(target)) - data.Distance) <= range) {
+        // TF: an RA2 map's building is measured to its nearest cell, not its plot.
+        if (MAX(0, ::Distance(data.Center, TF_Ra2_Range_Coord(building, data.Center, As_Coord(target))) - data.Distance)
+            <= range) {
             return (true);
         }
 
@@ -1595,7 +1597,10 @@ bool TechnoClass::In_Range(ObjectClass const* target, int which, bool reciprocal
             range += ((building->Class->Width() + building->Class->Height()) * (ICON_LEPTON_W / 4));
         }
         FireDataType data = Fire_Data(which);
-        if (MAX(0, ::Distance(data.Center, target->Center_Coord()) - data.Distance) <= range) {
+        // TF: an RA2 map's building is measured to its nearest cell, not its plot.
+        if (MAX(0,
+                ::Distance(data.Center, TF_Ra2_Range_Coord(target, data.Center, target->Center_Coord())) - data.Distance)
+            <= range) {
             return (true);
         }
 

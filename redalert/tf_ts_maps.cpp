@@ -739,6 +739,24 @@ short const* TF_Ra2_Occupy_List(CELL plot)
     return NULL;
 }
 
+COORDINATE TF_Ra2_Range_Coord(ObjectClass const* object, COORDINATE from, COORDINATE coord)
+{
+    if (!TF_Is_Ra2_Building(object)) {
+        return coord;
+    }
+    CELL plot = Coord_Cell(object->Coord);
+    int best_distance = -1;
+    for (short const* offset = TF_Ra2_Occupy_List(plot); offset != NULL && *offset != REFRESH_EOL; offset++) {
+        COORDINATE centre = Cell_Coord((CELL)(plot + *offset));
+        int distance = ::Distance(from, centre);
+        if (best_distance < 0 || distance < best_distance) {
+            coord = centre;
+            best_distance = distance;
+        }
+    }
+    return coord;
+}
+
 bool TF_Ra2_Dimensions(CELL plot, int& width, int& height)
 {
     for (Ra2CivilianType const& civilian : Ra2Civilians) {
