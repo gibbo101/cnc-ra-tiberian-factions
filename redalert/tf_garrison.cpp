@@ -10,12 +10,12 @@
 
 #if TF_DEV_BUILD
 #include <stdarg.h>
-// Dev log of garrison targeting and fire, tf_garrison.log, at most 400 lines a session.
+// Dev log of garrison targeting and fire, tf_garrison.log, at most 3000 lines a session.
 static void Garrison_Log(const char* fmt, ...)
 {
     static int lines = 0;
     const char* home = getenv("USERPROFILE");
-    if (home == NULL || lines >= 400) {
+    if (home == NULL || lines >= 3000) {
         return;
     }
     char path[512];
@@ -203,9 +203,10 @@ static void Garrison_Fire(BuildingClass* building)
         if (Frame % GARRISON_RETARGET == building->ID % GARRISON_RETARGET) {
             target = Garrison_Target(building);
 #if TF_DEV_BUILD
-            Garrison_Log("frame=%d bld=%d held=%d target=%s dist=%d", (int)Frame, building->ID, building->How_Many(),
-                         target ? target->Techno_Type_Class()->IniName : "none",
-                         target ? Distance(from, target->Center_Coord()) : -1);
+            if (target != NULL) {
+                Garrison_Log("frame=%d bld=%d held=%d target=%s dist=%d", (int)Frame, building->ID, building->How_Many(),
+                             target->Techno_Type_Class()->IniName, Distance(from, target->Center_Coord()));
+            }
 #endif
             if (target != NULL) {
                 held = target->As_Target();
@@ -218,9 +219,6 @@ static void Garrison_Fire(BuildingClass* building)
     for (FootClass* foot = building->Attached_Object(); foot != NULL; foot = (FootClass*)(ObjectClass*)foot->Next) {
         WeaponTypeClass const* weapon = foot->Techno_Type_Class()->PrimaryWeapon;
         if (weapon == NULL || weapon->Bullet == NULL || foot->Arm != 0) {
-#if TF_DEV_BUILD
-            Garrison_Log("frame=%d skip weapon=%p arm=%d", (int)Frame, (void*)weapon, (int)foot->Arm);
-#endif
             continue;
         }
         int damage = weapon->Attack * GARRISON_DAMAGE[0] / GARRISON_DAMAGE[1];
