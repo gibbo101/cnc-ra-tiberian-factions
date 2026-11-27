@@ -11,6 +11,8 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 
 Order: TS Nod, compressed sprites on Windows (`sprite-memory.md`), maps past 128x128, TS theatres, AI pass, campaigns.
 
+- **TS and RA2 Theatres need a manual play test before final sign-off:** captured tech colours, garrison orders,
+  garrisons firing at garrisons, the red-health exit, the paradrop, ore under fallen walls, force keys, VRAM, LAN.
 - **Pack updates in ADD-ONS:** keep the hard minimum per pack (`PACK_NEEDS_*`, 1.0) and add the current
   version (TS-HD 1.2). An older installed pack shows its version and UPDATE AVAILABLE, and ADD-ONS asks Steam to
   download it at high priority; if it is still old once that finishes, unsubscribe and resubscribe it. Steam can
@@ -71,8 +73,6 @@ Order: TS Nod, compressed sprites on Windows (`sprite-memory.md`), maps past 128
 
 ## Loose ends on shipped features
 
-- **RA2 maps, if needed:** index `TF_Ra2_*` lookups by cell should a city map profile slow; give
-  `ts_official_maps.py`'s workers one shared RA2 install (each loads 660 MB); share `TF_Dev_Log_Reset`'s path helper.
 - **Craters from cannon fire.** TD's tank guns explode as `VEH-HIT3`, which forms no crater, so
   only rockets, missiles and artillery leave them (MLRS craters on a TD slot, `td-base-art.md`).
   Decide whether TD cannons crater, and check every TS weapon's impact animation the same way.

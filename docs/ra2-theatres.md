@@ -3,7 +3,8 @@
 **Status:** Design, built on branch `ra2-maps`. Yuri's Revenge's 107 distinct multiplayer maps convert and play from
 the Official list through the RA2 Theatres add-on, with RA2's ore and gems and walls that break. Not released.
 **Open:** the Secret Lab, Outpost and Tech Power Plant's bonuses; each building's own strength; the add-on's Workshop
-item and its ADD-ONS row.
+item and its ADD-ONS row; a manual play test before sign-off (`todo.md`). If a city map profiles slow, index the
+`TF_Ra2_*` lookups by cell; the maps build could share one RA2 install across its workers (each loads 660 MB).
 
 RA2's maps played in Red Alert, drawn as RA2 draws them. RA2 is TS's engine: the same tile files, `IsoMapPack5` and
 map INI, so its maps go through TS's converter and builder (`ts-theatres.md`), each step reading the game's own profile.
