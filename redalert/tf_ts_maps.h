@@ -10,6 +10,7 @@ class FootClass;
 class TechnoClass;
 class ObjectClass;
 class HouseClass;
+class BuildingClass;
 
 // The frame the launcher draws for a cell of TS Tiberium: its growth stage in one of the art's layouts, picked by
 // the cell so a field doesn't repeat cell by cell (docs/ts-theatres.md).
@@ -21,6 +22,9 @@ OverlayType TF_Tiberium_To_Plant(CELL cell);
 
 // The classic-pixel size of TS Tiberium's art canvas: 320 HD pixels, 2.5 cells, so clumps overlap their neighbours.
 #define TF_TS_TIBERIUM_CANVAS 60
+
+// An RA2 cell's length on the RA map, in leptons: it has half an RA cell's area.
+#define TF_RA2_CELL (CELL_LEPTON_W * 707 / 1000)
 
 // Frames an art name holds, as scripts/ts_official_maps.py ART_BANK splits a map's art.
 #define TF_ART_BANK 256
@@ -106,6 +110,10 @@ bool TF_Is_Ra2_Building(ObjectClass const* object);
 // True when house holds a converted RA2 map's Tech Airport, which grants RA2's paratrooper drop ([CAAIRP]
 // SuperWeapon=ParaDropSpecial).
 bool TF_Ra2_Owns_Tech_Airport(HouseClass const* house);
+
+// The power a converted RA2 map's Tech Power Plant gives its owner: RA2's Power=200 is its Allied plant's, so one
+// RA power plant's. Zero for any other building.
+int TF_Ra2_Tech_Power(BuildingClass const* building);
 
 // True for a converted RA2 map's tech building, which one engineer captures outright.
 bool TF_Is_Ra2_Tech(ObjectClass const* object);

@@ -11,7 +11,6 @@
 enum
 {
     GARRISON_RANGE = 5,         // RA2 [CombatDamage] OccupyWeaponRange=5, in RA2 cells from the building's centre
-    RA2_CELL = CELL_LEPTON_W * 707 / 1000, // an RA2 cell's length on the map: it has half an RA cell's area
     GARRISON_RETARGET = 15,     // ticks between a garrison's looks for a new target
     AI_GARRISON_PERIOD = 60,    // ticks between a computer house's garrison orders
     AI_GARRISON_BASE = 12 * CELL_LEPTON_W, // how far from its base a computer house garrisons
@@ -172,7 +171,7 @@ int TF_Garrison_Risk(TechnoClass const* techno)
 static bool Garrison_In_Range(BuildingClass const* building, TechnoClass const* target)
 {
     COORDINATE from = building->Center_Coord();
-    int range = (GARRISON_RANGE + TF_Ra2_Garrison_Range_Bonus(Coord_Cell(building->Coord))) * RA2_CELL;
+    int range = (GARRISON_RANGE + TF_Ra2_Garrison_Range_Bonus(Coord_Cell(building->Coord))) * TF_RA2_CELL;
     if (target->What_Am_I() == RTTI_BUILDING && !TF_Is_Ra2_Building(target)) {
         BuildingClass const* other = (BuildingClass const*)target;
         range += (other->Class->Width() + other->Class->Height()) * (CELL_LEPTON_W / 4);

@@ -7903,7 +7903,8 @@ int BuildingClass::Power_Output(void) const
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
 
-    int power = Class->Power + Upgrade_Power();
+    // TF: an RA2 Tech Power Plant adds one RA power plant's power to its owner.
+    int power = Class->Power + Upgrade_Power() + TF_Ra2_Tech_Power(this);
     if (power) {
         return (power * fixed(LastStrength, Class->MaxStrength));
     }

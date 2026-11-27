@@ -141,6 +141,16 @@ struct Ra2CivilianType
 };
 static std::vector<Ra2CivilianType> Ra2Civilians;
 static std::vector<std::pair<TARGET, HousesType>> Ra2TechOwners; // each tech building's owner when last seen
+
+// A Tech Outpost's fire: its target, the missiles left in its burst and the ticks until the next one.
+struct Ra2OutpostFireType
+{
+    TARGET Outpost;
+    TARGET Target;
+    int Shots;
+    int Arm;
+};
+static std::vector<Ra2OutpostFireType> Ra2OutpostFires;
 static char Ra2CivilianArt[16];
 static char TsSpanArt[16];
 static char TsCliffArt[16];
@@ -254,6 +264,7 @@ void TF_Ts_Maps_Clear(void)
     Ra2Civilians.clear();
     Ra2CivilianArt[0] = '\0';
     Ra2TechOwners.clear();
+    Ra2OutpostFires.clear();
     TsZonesDirty = false;
     TsSpanArt[0] = TsCliffArt[0] = TsIceArt[0] = TsWallArt[0] = '\0';
 }
@@ -876,6 +887,132 @@ static void Ra2_Heal(HouseClass* house, bool infantry, int numerator, int denomi
     }
 }
 
+// RA2's [CAOUTP] Primary=HoverMissile: Damage=25 ROF=50 Range=6 MinimumRange=1 Burst=2, HE, on AAHeatSeeker2
+// (Image=DRAGON, AA and AG), which RA's Dragon fires as its HeatSeeker. Ticks between a burst's missiles.
+static const int RA2_OUTPOST_DAMAGE = 25;
+static const int RA2_OUTPOST_ROF = 50;
+static const int RA2_OUTPOST_RANGE = 6;
+static const int RA2_OUTPOST_MIN_RANGE = 1;
+static const int RA2_OUTPOST_BURST = 2;
+static const int RA2_OUTPOST_BURST_GAP = 4;
+static const int RA2_OUTPOST_RETARGET = 15;
+
+// RA2's [CAOUTP] UnitRepair=yes at [General] URepairRate=.016 minutes, RepairStep=8 and RepairPercent=15%, for the
+// owner's vehicles stopped within this many leptons of its nearest cell.
+static const int RA2_REPAIR_FRAMES = TICKS_PER_MINUTE * 16 / 1000;
+static const int RA2_REPAIR_STEP = 8;
+static const int RA2_REPAIR_PERCENT = 15;
+static const int RA2_REPAIR_REACH = CELL_LEPTON_W * 3 / 2;
+
+// True when outpost may fire on object: an enemy unit, soldier, ship or aircraft from one RA2 cell out to six.
+static bool Ra2_Outpost_Can_Target(BuildingClass const* outpost, ObjectClass const* object)
+{
+    if (object == NULL || !object->Is_Techno() || !object->IsActive || object->IsInLimbo || object->Strength <= 0) {
+        return false;
+    }
+    TechnoClass const* techno = (TechnoClass const*)object;
+    RTTIType rtti = techno->What_Am_I();
+    if (rtti != RTTI_INFANTRY && rtti != RTTI_UNIT && rtti != RTTI_VESSEL && rtti != RTTI_AIRCRAFT) {
+        return false;
+    }
+    if (outpost->House->Is_Ally(techno) || techno->Owner() == HOUSE_NEUTRAL || techno->Cloak == CLOAKED) {
+        return false;
+    }
+    int distance = Distance(outpost->Center_Coord(), techno->Center_Coord());
+    return distance >= RA2_OUTPOST_MIN_RANGE * TF_RA2_CELL && distance <= RA2_OUTPOST_RANGE * TF_RA2_CELL;
+}
+
+// The nearest target outpost may fire on, or NULL.
+static TechnoClass* Ra2_Outpost_Target(BuildingClass const* outpost)
+{
+    TechnoClass* best = NULL;
+    int best_distance = 0;
+    for (int i = 0; i < Logic.Count(); i++) {
+        ObjectClass* object = Logic[i];
+        if (!Ra2_Outpost_Can_Target(outpost, object)) {
+            continue;
+        }
+        int distance = Distance(outpost->Center_Coord(), object->Center_Coord());
+        if (best == NULL || distance < best_distance) {
+            best = (TechnoClass*)object;
+            best_distance = distance;
+        }
+    }
+    return best;
+}
+
+// A Tech Outpost's missile fire at its owner's enemies, a burst of two from its muzzle points in turn.
+static void Ra2_Outpost_Fire(BuildingClass* outpost)
+{
+    TARGET self = outpost->As_Target();
+    auto it = std::find_if(Ra2OutpostFires.begin(), Ra2OutpostFires.end(),
+                           [self](Ra2OutpostFireType const& f) { return f.Outpost == self; });
+    if (it == Ra2OutpostFires.end()) {
+        Ra2OutpostFires.push_back({self, TARGET_NONE, RA2_OUTPOST_BURST, 0});
+        it = Ra2OutpostFires.end() - 1;
+    }
+    Ra2OutpostFireType& fire = *it;
+    if (fire.Arm > 0) {
+        fire.Arm--;
+    }
+    TechnoClass* target = As_Techno(fire.Target);
+    if (!Ra2_Outpost_Can_Target(outpost, target)) {
+        fire.Target = TARGET_NONE;
+        target = NULL;
+        if (Frame % RA2_OUTPOST_RETARGET == outpost->ID % RA2_OUTPOST_RETARGET) {
+            target = Ra2_Outpost_Target(outpost);
+            if (target != NULL) {
+                fire.Target = target->As_Target();
+            }
+        }
+    }
+    if (target == NULL || fire.Arm > 0) {
+        return;
+    }
+    WeaponTypeClass const* dragon = WeaponTypeClass::As_Pointer(WEAPON_DRAGON);
+    if (dragon == NULL || dragon->Bullet == NULL) {
+        return;
+    }
+    COORDINATE from = TF_Ra2_Muzzle_Coord(Coord_Cell(outpost->Coord), RA2_OUTPOST_BURST - fire.Shots);
+    BulletClass* bullet = new BulletClass(dragon->Bullet->Type, target->As_Target(), outpost, RA2_OUTPOST_DAMAGE,
+                                          WARHEAD_HE, dragon->MaxSpeed);
+    if (bullet != NULL && !bullet->Unlimbo(from, Direction(from, target->Center_Coord()))) {
+        delete bullet;
+    }
+    Sound_Effect(dragon->Sound, from);
+    if (--fire.Shots > 0) {
+        fire.Arm = RA2_OUTPOST_BURST_GAP;
+    } else {
+        fire.Shots = RA2_OUTPOST_BURST;
+        fire.Arm = RA2_OUTPOST_ROF;
+    }
+}
+
+// A Tech Outpost's repair: each of its owner's stopped, damaged vehicles beside it gains RA2's step of strength for
+// RA2's share of its cost, while the owner can pay.
+static void Ra2_Outpost_Repair(BuildingClass* outpost)
+{
+    HouseClass* owner = outpost->House;
+    for (int i = 0; i < Units.Count(); i++) {
+        UnitClass* unit = Units.Ptr(i);
+        int max = unit->Class->MaxStrength;
+        if (!(unit->House == owner) || unit->IsInLimbo || unit->IsDriving || unit->Strength >= max) {
+            continue;
+        }
+        COORDINATE at = unit->Center_Coord();
+        if (Distance(at, TF_Ra2_Range_Coord(outpost, at, outpost->Center_Coord())) > RA2_REPAIR_REACH) {
+            continue;
+        }
+        int step = MIN(RA2_REPAIR_STEP, max - unit->Strength);
+        int cost = MAX(1, unit->Class->Raw_Cost() * RA2_REPAIR_PERCENT * step / (100 * max));
+        if (owner->Available_Money() < cost) {
+            return;
+        }
+        owner->Spend_Money(cost);
+        unit->Strength = (short)(unit->Strength + step);
+    }
+}
+
 // Once a tick: each captured RA2 tech building gives its owner RA2's bonus.
 static void Ra2_Tech_AI(void)
 {
@@ -916,6 +1053,11 @@ static void Ra2_Tech_AI(void)
             Ra2_Heal(owner, true, RA2_HEAL_INFANTRY_SHARE[0], RA2_HEAL_INFANTRY_SHARE[1]);
         } else if (strcmp(name, "RA2CAMACH") == 0 && Frame % RA2_HEAL_UNIT_FRAMES == 0) {
             Ra2_Heal(owner, false, RA2_HEAL_UNIT_SHARE[0], RA2_HEAL_UNIT_SHARE[1]);
+        } else if (strcmp(name, "RA2CAOUTP") == 0) {
+            Ra2_Outpost_Fire(building);
+            if (Frame % RA2_REPAIR_FRAMES == 0) {
+                Ra2_Outpost_Repair(building);
+            }
         }
     }
 }
@@ -935,6 +1077,15 @@ bool TF_Ra2_Owns_Tech_Airport(HouseClass const* house)
         }
     }
     return false;
+}
+
+int TF_Ra2_Tech_Power(BuildingClass const* building)
+{
+    if (Ra2Civilians.empty() || !TF_Is_Ra2_Tech(building)) {
+        return 0;
+    }
+    char const* name = TF_Ra2_Civilian_Name(Coord_Cell(building->Coord));
+    return (name != NULL && strcmp(name, "RA2CAPOWR") == 0) ? BuildingTypeClass::As_Reference(STRUCT_POWER).Power : 0;
 }
 
 char const* TF_Ra2_Civilian_Name(CELL plot)
