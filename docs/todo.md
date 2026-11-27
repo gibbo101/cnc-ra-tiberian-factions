@@ -71,6 +71,8 @@ Order: TS Nod, compressed sprites on Windows (`sprite-memory.md`), maps past 128
 
 ## Loose ends on shipped features
 
+- **RA2 maps, if needed:** index `TF_Ra2_*` lookups by cell should a city map profile slow; give
+  `ts_official_maps.py`'s workers one shared RA2 install (each loads 660 MB); share `TF_Dev_Log_Reset`'s path helper.
 - **Craters from cannon fire.** TD's tank guns explode as `VEH-HIT3`, which forms no crater, so
   only rockets, missiles and artillery leave them (MLRS craters on a TD slot, `td-base-art.md`).
   Decide whether TD cannons crater, and check every TS weapon's impact animation the same way.
