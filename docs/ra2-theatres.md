@@ -95,11 +95,13 @@ drawn by their own sprites; the rest of the scenery stays painted.
   right of and below the position it is handed, so the rectangle is moved from there. Its frame is the phase the game's
   frame count reaches, from the damaged phases once it's damaged. It goes out under its `RA2<type>` name, which
   `RABUILDABLES.XML` and `ModText.csv` name as RA2 does (McBurger Kong, Tech Oil Derrick), for the tooltip.
-- **Tech buildings:** one engineer of any faction captures one outright, as in RA2. Neutral, one draws grey; captured,
-  in its owner's lobby colour: the converter bakes it again once per colour (`[TFOwnerColours]`: the colours, then the
-  phases in each), since the game paints house green on map art one fixed red. Each colour holds 4 of its animation's
-  phases at the same pace: all of them would put up to 780 MB of building art on a dense map; with 4 the worst holds
-  261 MB and the median 60 MB. A captured Oil Derrick pays 1000 once and 20 every 100 frames; a Civilian
+- **Tech buildings:** one engineer of any faction captures one outright, as in RA2. A tech building draws from
+  object art, not its map's, since the game paints house green on map art one fixed red: `scripts/r2_pack_tech_buildings.py`
+  bakes each type once per RA2 theatre a map uses it in (all its phases, house areas pure green, no map lighting), into
+  the RA2 graphics pack as `R2<type><theatre letter>`, and the map names it in `[TFObjectArt]`. The launcher paints a
+  captured one in its owner's colour. It leaves a neutral object's house green unpainted, so a neutral tech building
+  goes out as the Special house, which the mod's `CNCRATEAMCOLORS.XML` paints grey with TD's Nod-unit shift. 34 sets,
+  19 after identical ones are merged, take 28 MB of video memory as BC7 in every game. A captured Oil Derrick pays 1000 once and 20 every 100 frames; a Civilian
   Hospital heals its owner's infantry by a sixth of their strength every 50 frames, a Machine Shop their vehicles by
   5/400 every 75: RA2's `SelfHeal` amounts taken as a share of RA2's infantry (125) and tank strength. A Tech Airport
   grants RA's paratrooper drop, as RA2's grants `ParaDropSpecial`.
