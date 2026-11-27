@@ -3217,9 +3217,11 @@ void HouseClass::Super_Weapon_Handler(void)
     }
 
     // TF: paratroops are per era: the Soviet airfield grants the RA drop, the Nod airstrip and Hand of Nod the TD
-    // drop. Both test the real buildings, since the TD airfields shadow STRUCTF_AIRSTRIP in the scan.
+    // drop. Both test the real buildings, since the TD airfields shadow STRUCTF_AIRSTRIP in the scan. An RA2 map's
+    // captured Tech Airport grants the RA drop too.
+    bool airfield = Has_Building_Active(STRUCT_AIRSTRIP) || TF_Ra2_Owns_Tech_Airport(this);
     if (SuperWeapon[SPC_PARA_INFANTRY].Is_Present()) {
-        if (!Has_Building_Active(STRUCT_AIRSTRIP)) {
+        if (!airfield) {
             if (SuperWeapon[SPC_PARA_INFANTRY].Remove()) {
                 if (this == PlayerPtr)
                     Map.Column[1].Flag_To_Redraw();
@@ -3231,7 +3233,7 @@ void HouseClass::Super_Weapon_Handler(void)
             }
         }
     } else {
-        if (Has_Building_Active(STRUCT_AIRSTRIP) && Control.TechLevel >= Rule.ParaInfantryTechLevel) {
+        if (airfield && Control.TechLevel >= Rule.ParaInfantryTechLevel) {
             SuperWeapon[SPC_PARA_INFANTRY].Enable(false, this == PlayerPtr, false);
             // Add to Glyphx multiplayer sidebar. ST - 8/7/2019 10:13AM
             if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
