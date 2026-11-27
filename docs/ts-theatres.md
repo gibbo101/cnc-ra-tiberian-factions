@@ -2,7 +2,7 @@
 
 **Status:** Design, built on branch `ts-maps`. All 39 of TS and Firestorm's multiplayer maps convert, and play from the
 Official list through the TS Theatres add-on. Not released.
-**Open:** the add-on's Workshop item and its ADD-ONS row; LAN joiners.
+**Open:** the add-on's Workshop item; LAN joiners.
 
 TS's multiplayer maps played in Red Alert, looking as TS draws them: TS renders each map in its isometric camera, with
 heights, cliffs and its own lighting. The converter draws the map the same way and cuts the picture into one tile per Red

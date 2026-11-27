@@ -2,8 +2,8 @@
 
 **Status:** Design, built on branch `ra2-maps`. Yuri's Revenge's 107 distinct multiplayer maps convert and play from
 the Official list through the RA2 Theatres add-on, with RA2's ore and gems and walls that break. Not released.
-**Open:** the Secret Lab, Outpost and Tech Power Plant's bonuses; each building's own strength; the add-on's Workshop
-item and its ADD-ONS row; a manual play test before sign-off (`todo.md`). If a city map profiles slow, index the
+**Open:** the Secret Lab's bonus; each building's own strength; the add-on's Workshop item; a manual play test before
+sign-off (`todo.md`). If a city map profiles slow, index the
 `TF_Ra2_*` lookups by cell; the maps build could share one RA2 install across its workers (each loads 660 MB).
 
 RA2's maps played in Red Alert, drawn as RA2 draws them. RA2 is TS's engine: the same tile files, `IsoMapPack5` and
@@ -104,7 +104,12 @@ drawn by their own sprites; the rest of the scenery stays painted.
   Special house, which the mod's `CNCRATEAMCOLORS.XML` paints grey with TD's Nod-unit shift. A captured Oil Derrick pays 1000 once and 20 every 100 frames; a Civilian
   Hospital heals its owner's infantry by a sixth of their strength every 50 frames, a Machine Shop their vehicles by
   5/400 every 75: RA2's `SelfHeal` amounts taken as a share of RA2's infantry (125) and tank strength. A Tech Airport
-  grants RA's paratrooper drop, as RA2's grants `ParaDropSpecial`.
+  grants RA's paratrooper drop, as RA2's grants `ParaDropSpecial`. A Tech Power Plant gives its owner one RA power
+  plant's power, as RA2's `Power=200` is its Allied plant's. A Tech Outpost fires RA2's `HoverMissile` (25 HE, a
+  burst of two every 50 frames, 1 to 6 RA2 cells out) as RA's Dragon missile, which flies RA2's projectile art at
+  ground and air alike, at its owner's enemies' units, soldiers, ships and aircraft. As RA2's `UnitRepair`, it mends
+  its owner's stopped vehicles within a cell and a half of it by 8 strength every 14 frames (`RepairStep`,
+  `URepairRate`), a full repair costing 15% of the vehicle (`RepairPercent`).
 - **Garrisons** (`redalert/tf_garrison.cpp`): a building RA2 lets soldiers occupy (`CanBeOccupied`) holds its
   `MaxNumberOccupants`, listed in the map's `[TFGarrisons]`. As in RA2, only each side's basic soldier goes in: RA's
   Rifle Infantry, TD's Minigunner and TS's Light Infantry, and none once the building is at red health. One sent to a
@@ -140,4 +145,5 @@ drawn by their own sprites; the rest of the scenery stays painted.
 - **Theatres:** RA2's snow maps play in RA's snow theatre, the rest in temperate. The lobby names the climate as RA2
   does ("RA2 Urban", "RA2 Lunar") from the map's `[TFClimate]`.
 - **The launcher** (`tf_launcher.cpp`) treats both add-ons from one table: each is listed, mounted and turned away
-  without its add-on by its own range, marker, archives and message.
+  without its add-on by its own range, marker, archives and message. The ADD-ONS screen lists both on its THEATRES
+  tab (`pack-panel.md`).

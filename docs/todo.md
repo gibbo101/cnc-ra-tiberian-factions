@@ -13,7 +13,8 @@ Order: the TS and RA2 Theatres play test, TS Nod, compressed sprites on Windows 
 campaigns.
 
 - **TS and RA2 Theatres need a manual play test before final sign-off:** captured tech colours, garrison orders,
-  garrisons firing at garrisons, the red-health exit, the paradrop, ore under fallen walls, force keys, VRAM, LAN.
+  garrisons firing at garrisons, the red-health exit, the paradrop, the Tech Power Plant's power, the Tech
+  Outpost's missiles and repair, ore under fallen walls, force keys, the ADD-ONS THEATRES rows, VRAM, LAN.
 - **Pack updates in ADD-ONS:** keep the hard minimum per pack (`PACK_NEEDS_*`, 1.0) and add the current
   version (TS-HD 1.2). An older installed pack shows its version and UPDATE AVAILABLE, and ADD-ONS asks Steam to
   download it at high priority; if it is still old once that finishes, unsubscribe and resubscribe it. Steam can
