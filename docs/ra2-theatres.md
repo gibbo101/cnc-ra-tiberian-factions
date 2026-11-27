@@ -2,8 +2,8 @@
 
 **Status:** Design, built on branch `ra2-maps`. Yuri's Revenge's 107 distinct multiplayer maps convert and play from
 the Official list through the RA2 Theatres add-on, with RA2's ore and gems and walls that break. Not released.
-**Open:** the Secret Lab's bonus; each building's own strength; the add-on's Workshop item; a manual play test before
-sign-off (`todo.md`). If a city map profiles slow, index the
+**Open:** the Secret Lab's bonus, which waits for RA2's units to join the mod; each building's own strength; the
+add-on's Workshop item; a manual play test before sign-off (`todo.md`). If a city map profiles slow, index the
 `TF_Ra2_*` lookups by cell; the maps build could share one RA2 install across its workers (each loads 660 MB).
 
 RA2's maps played in Red Alert, drawn as RA2 draws them. RA2 is TS's engine: the same tile files, `IsoMapPack5` and
@@ -109,7 +109,8 @@ drawn by their own sprites; the rest of the scenery stays painted.
   burst of two every 50 frames, 1 to 6 RA2 cells out) as RA's Dragon missile, which flies RA2's projectile art at
   ground and air alike, at its owner's enemies' units, soldiers, ships and aircraft. As RA2's `UnitRepair`, it mends
   its owner's stopped vehicles within a cell and a half of it by 8 strength every 14 frames (`RepairStep`,
-  `URepairRate`), a full repair costing 15% of the vehicle (`RepairPercent`).
+  `URepairRate`), a full repair costing 15% of the vehicle (`RepairPercent`). A Secret Lab captures but gives
+  nothing: RA2's grants one of its own secret units, none of which is in the mod.
 - **Garrisons** (`redalert/tf_garrison.cpp`): a building RA2 lets soldiers occupy (`CanBeOccupied`) holds its
   `MaxNumberOccupants`, listed in the map's `[TFGarrisons]`. As in RA2, only each side's basic soldier goes in: RA's
   Rifle Infantry, TD's Minigunner and TS's Light Infantry, and none once the building is at red health. One sent to a
