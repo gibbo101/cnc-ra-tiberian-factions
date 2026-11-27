@@ -2,8 +2,8 @@
 
 **Status:** Design, built on branch `ra2-maps`. Yuri's Revenge's 107 distinct multiplayer maps convert and play from
 the Official list through the RA2 Theatres add-on, with RA2's ore and gems and walls that break. Not released.
-**Open:** garrisons; the Airport, Secret Lab, Outpost and Tech Power Plant's bonuses; each building's own strength;
-the add-on's Workshop item and its ADD-ONS row.
+**Open:** the Secret Lab, Outpost and Tech Power Plant's bonuses; each building's own strength; the add-on's Workshop
+item and its ADD-ONS row.
 
 RA2's maps played in Red Alert, drawn as RA2 draws them. RA2 is TS's engine: the same tile files, `IsoMapPack5` and
 map INI, so its maps go through TS's converter and builder (`ts-theatres.md`), each step reading the game's own profile.
@@ -32,12 +32,14 @@ map's.
   RA2 cells to an RA cell, as with TS. 64 of the 107 maps fit RA's 128 grid; the other 43 play on the 256 grid.
 - **Ore and gems:** RA2's Riparius, Vinifera and Aboreus overlays (`TIB01`-`20`, `TIB2_`, `TIB3_`) are ore and its
   Cruentus (`GEM01`-`12`) gems. Each RA cell takes the kind most of its RA2 cells carry, as the DLL's `OVERLAY_RA2ORE` or
-  `OVERLAY_RA2GEMS`.
+  `OVERLAY_RA2GEMS`. An ore mine (`SpawnsTiberium`, the `TIBTRE` terrain) is painted, so the cells its art covers are
+  rock, as under a building's art: ore there would draw over the mine.
 - **Walls** (every `Wall=yes` overlay: the Allied, Soviet and Yuri walls, the Kremlin wall, the civilian fences) are
   painted into the picture, and each RA cell one stands on becomes one of the DLL's wall cells (below). Where two wall
   cells touch only at a corner, the cell beside them joins the first, so nothing slips between.
 - **Palettes:** walls draw in the unit palette with the remap range grey, as both games draw a wall in the viewing
-  player's colours; civilian and tech buildings are remapped grey unless their art says `Remapable=no`.
+  player's colours. A painted building is remapped grey unless its art says `Remapable=no`; a live building (below) is
+  always remapped, as RA2 remaps every building in its owner's colour and ignores `Remapable` there.
 - **Light:** the map's `[Lighting]` `Ground` is taken off, as the engine does. The engine adds a lamp's tint linearly,
   so an RA2 lamp's glow scales with its tint against the TS lamp the glow was measured on (`ts-theatres.md`): RA2's
   faint night lamps (tints near 0.25) glow a sixth as much as TS's green lamps (1.5). This is not yet checked against
@@ -93,24 +95,37 @@ drawn by their own sprites; the rest of the scenery stays painted.
   right of and below the position it is handed, so the rectangle is moved from there. Its frame is the phase the game's
   frame count reaches, from the damaged phases once it's damaged. It goes out under its `RA2<type>` name, which
   `RABUILDABLES.XML` and `ModText.csv` name as RA2 does (McBurger Kong, Tech Oil Derrick), for the tooltip.
-- **Tech buildings:** one engineer of any faction captures one outright, as in RA2. A captured Oil Derrick pays 1000
-  once and 20 every 100 frames; a Civilian Hospital heals its owner's infantry by a sixth of their strength every 50
-  frames, a Machine Shop their vehicles by 5/400 every 75: RA2's `SelfHeal` amounts taken as a share of RA2's
-  infantry (125) and tank strength.
+- **Tech buildings:** one engineer of any faction captures one outright, as in RA2. Neutral, one draws grey; captured,
+  in its owner's lobby colour: the converter bakes its phases again once per colour (`[TFOwnerColours]`), since the game
+  paints house green on map art one fixed red. A captured Oil Derrick pays 1000 once and 20 every 100 frames; a Civilian
+  Hospital heals its owner's infantry by a sixth of their strength every 50 frames, a Machine Shop their vehicles by
+  5/400 every 75: RA2's `SelfHeal` amounts taken as a share of RA2's infantry (125) and tank strength. A Tech Airport
+  grants RA's paratrooper drop, as RA2's grants `ParaDropSpecial`.
 - **Garrisons** (`redalert/tf_garrison.cpp`): a building RA2 lets soldiers occupy (`CanBeOccupied`) holds its
   `MaxNumberOccupants`, listed in the map's `[TFGarrisons]`. As in RA2, only each side's basic soldier goes in: RA's
-  Rifle Infantry, TD's Minigunner and TS's Light Infantry. One sent to a building held by nobody or its own side, by a
-  click anywhere on its drawn art, walks to the nearest open cell beside it, since its cells are rock the path can't
-  cross, and goes in from there; the building turns to that side. Held, it draws RA2's garrisoned picture (sandbags,
-  wire, boarded windows) with its house areas in the owner's lobby colour: the game paints house green on map art one
-  fixed red whoever owns it, so the converter bakes that picture once per lobby colour (`[TFGarrisons]`'s second
-  number) and the DLL picks the owner's `RemapColor`. On a dense city map that adds up to about 160 MB of art. Selected,
-  it shows every player a pip for each place, filled for each soldier inside. Each soldier inside fires its own primary weapon from the building at the nearest enemy infantry,
-  vehicle or vessel within 5 cells, at RA2's 1.2 times the damage and rate of fire. Held, the building counts as armed
-  when units of either side choose targets, and is worth its soldiers on every difficulty. The deploy key on the building sends
-  them out onto the cells around it, as does its destruction; the empty building goes back to Neutral. Every 60 ticks a
-  computer house sends one idle rifleman into the nearest building it can garrison within 12 cells of its base, keeping
-  at most half its riflemen inside so its teams still form; its garrisons stay until the building falls.
+  Rifle Infantry, TD's Minigunner and TS's Light Infantry, and none once the building is at red health. One sent to a
+  building held by nobody or its own side, by a click anywhere on its drawn art, walks to the nearest open cell beside
+  it, since its cells are rock the path can't cross, and goes in from there; the building turns to that side.
+- **Held**, it draws RA2's garrisoned picture (sandbags, wire, boarded windows) with its house areas in the owner's
+  lobby colour, baked once per colour (`[TFGarrisons]`'s second number); on a dense city map that adds up to about
+  160 MB of art. Selected, it shows every player a pip for each place, filled for each soldier inside.
+- **Fire, as RA2's:** one soldier shoots at a time, in turn round the garrison, his own weapon made RA2's
+  `OccupyWeapon` (an Allied or GDI side's at twice its damage and 3/4 its delay, as the GI's UCPara beside his M60; a
+  Soviet or Nod side's at 4/3 and 4/5, as the Conscript's UCM1Carbine), then at 1.2 times its damage,
+  from his window (art.ini `MuzzleFlash<n>`, RA2's pixels on the ground from the base cell, projected into the map's
+  `[TFMuzzles]`), with RA2's window flash (`UCFLASH` for an Allied or GDI side, `UCCONS` for a Soviet or Nod one) and
+  shot sound (`AlliedOccupiedAttack`, one of three takes; `scripts/r2_pack_garrison_fx.py`). The building rearms for the
+  next soldier's weapon, its rate of fire divided by the soldiers inside and by 1.2. It reaches RA2's
+  `OccupyWeaponRange`, 5 RA2 cells plus half its shorter side (`[TFGarrisons]`'s third number), from its centre; an RA2
+  cell is 0.71 of an RA cell across. It picks the nearest enemy infantry, vehicle, vessel or building in reach; a
+  player's garrison picks a building only when it fights back (a weapon or a garrison), as in RA2, and an AI's any.
+- **Orders:** selected, it takes an attack order on any enemy in reach, and its soldiers fire on that until it dies or
+  leaves reach. The deploy key sends them out onto the cells around it, as do red health and its destruction, unharmed;
+  the empty building goes back to Neutral.
+- **The AI** counts a garrison as armed when choosing targets, worth its soldiers' `Risk` on every difficulty, and
+  answers one shooting its harvester or base as it answers infantry and vehicles. Every 60 ticks a computer house sends
+  one idle rifleman into the nearest building it can garrison within 12 cells of its base, keeping at most half its
+  riflemen inside so its teams still form.
 
 ## The add-on
 

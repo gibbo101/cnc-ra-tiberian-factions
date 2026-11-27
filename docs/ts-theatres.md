@@ -91,7 +91,8 @@ Every start point of all 39 maps reaches every other, Hot Springs' through its t
 `scripts/ts_official_maps.py` builds the TS Theatres add-on (`build/TS-Theatres`) and writes the mod's side:
 
 - **Entries from 1001**, in map-name order, played by the carrier (`td-base-art.md`) from `CCDATA/TFTS<n>.INI`, with
-  thumbnails of their own (`MOBIUS_RED_ALERT_MULTIPLAYER_<n>_MAP.DDS`, the bounds stretched to 512 by 512). The lobby
+  thumbnails of their own (`MOBIUS_RED_ALERT_MULTIPLAYER_<n>_MAP.DDS`): the bounds centred on a black 512 by 512 square
+  their longer side fills, which is where the lobby puts the start markers. The lobby
   names the climate "TS Temperate" or "TS Snow" and shows the map's size; the strings are in the mod's `ModText.csv`.
 - **The list files** are the mod's: with two mods on, the launcher read the mod's `INSTANCES.XML` and ignored the
   add-on's. So the TS entries are in the mod's `INSTANCES.XML` and `CNCMAPPREVIEWDATA.XML` (`td_official_maps.py`
