@@ -6334,10 +6334,12 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
     // TF: a converted RA2 map's civilian building draws its map's art over the rectangle the map gives.
     if (TF_Is_Ra2_Building(object)) {
         BuildingClass const* building = (BuildingClass const*)object;
-        int held = TF_Garrison_Held(building) ? std::max(0, (int)building->House->RemapColor) : -1;
+        int owner = building->Owner() != HOUSE_NEUTRAL ? std::max(0, (int)building->House->RemapColor) : -1;
+        int held = TF_Garrison_Held(building) ? owner : -1;
         TF_Ra2_Civilian_Draw(Coord_Cell(object->Coord),
                              shape_number > 0,
                              held,
+                             owner,
                              x,
                              y,
                              width,
@@ -8549,8 +8551,9 @@ void DLLExportClass::Convert_Action_Type(ActionType type,
         dll_type = DAT_SELF;
         break;
     case ACTION_ATTACK:
+        // TF: a garrison's attack action is only offered in its soldiers' reach.
         if (Target_Legal(target) && (object != NULL) && object->Is_Techno()
-            && ((TechnoClass*)object)->In_Range(target, 0)) {
+            && (((TechnoClass*)object)->In_Range(target, 0) || TF_Garrison_Armed(object))) {
             dll_type = DAT_ATTACK;
         } else {
             dll_type = DAT_ATTACK_OUT_OF_RANGE;
