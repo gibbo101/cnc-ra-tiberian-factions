@@ -83,6 +83,18 @@ PACK_DIRS=()
 while read -r mod; do
     PACK_DIRS+=("build/remaster/$mod")
 done < <(python3 scripts/asset_packs.py required)
+# It also covers RA2 Theatres' object art, so the add-on must be built, and built from today's scripts.
+ADDON_MARKER="build/RA2-Theatres/CCDATA/RA2THEATRES.INI"
+if [[ -z "$(scripts/addon_object_art.sh)" || ! -f "$ADDON_MARKER" ]]; then
+    echo "ERROR: RA2 Theatres isn't built; run scripts/ts_official_maps.py --game ra2 first." >&2
+    exit 1
+fi
+for src in scripts/ts_official_maps.py scripts/ts_map_picture.py scripts/r2_pack_garrison_fx.py; do
+    if [[ "$src" -nt "$ADDON_MARKER" ]]; then
+        echo "ERROR: $src is newer than the RA2 Theatres build; rebuild it (scripts/ts_official_maps.py --game ra2)." >&2
+        exit 1
+    fi
+done
 python3 scripts/bc7_pack.py "$BUILD_DIR/Data/TFBC7.PAK" "$BUILD_DIR" "${PACK_DIRS[@]}" $(scripts/addon_object_art.sh)
 
 mkdir -p "$STAGE_DIR/$SUBFOLDER_NAME"

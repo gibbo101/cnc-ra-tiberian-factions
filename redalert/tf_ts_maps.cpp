@@ -196,18 +196,24 @@ OverlayType TF_Tiberium_To_Plant(CELL cell)
 }
 
 // Reads "n=a,b,..." entries of a section as rows of integers.
+// The comma-separated numbers of one entry of a section; empty when it has none.
+static std::vector<int> Read_Row(CCINIClass& ini, char const* section, char const* key)
+{
+    char buffer[256];
+    ini.Get_String(section, key, "", buffer, sizeof(buffer));
+    std::vector<int> row;
+    for (char* token = strtok(buffer, ","); token != NULL; token = strtok(NULL, ",")) {
+        row.push_back(atoi(token));
+    }
+    return row;
+}
+
 static std::vector<std::vector<int>> Read_Rows(CCINIClass& ini, char const* section)
 {
     std::vector<std::vector<int>> rows;
     int count = ini.Entry_Count(section);
     for (int i = 0; i < count; i++) {
-        char buffer[256];
-        ini.Get_String(section, ini.Get_Entry(section, i), "", buffer, sizeof(buffer));
-        std::vector<int> row;
-        for (char* token = strtok(buffer, ","); token != NULL; token = strtok(NULL, ",")) {
-            row.push_back(atoi(token));
-        }
-        rows.push_back(row);
+        rows.push_back(Read_Row(ini, section, ini.Get_Entry(section, i)));
     }
     return rows;
 }
@@ -226,6 +232,7 @@ static void Read_Pieces(CCINIClass& ini, char const* section, OverlayType const*
 
 void TF_Ts_Maps_Clear(void)
 {
+    TF_Garrison_Clear();
     TsTubes.clear();
     TsTravellers.clear();
     TsSpans.clear();
@@ -346,44 +353,42 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
     }
 
     ini.Get_String("TFCivilianArt", "Name", "", Ra2CivilianArt, sizeof(Ra2CivilianArt));
-    for (std::vector<int> const& row : Read_Rows(ini, "TFCivilians")) {
-        if ((row.size() == 6 || row.size() == 8) && (unsigned)TF_File_Cell(row[0]) < MAP_CELL_TOTAL) {
-            int phases = row.size() == 8 ? std::max(1, row[6]) : 1;
-            int ticks = row.size() == 8 ? std::max(1, row[7]) : 1;
-            Ra2CivilianType civilian = {TF_File_Cell(row[0]), row[1], row[2], row[3], row[4], row[5], phases, ticks, 0,
-                                        0, "", 0, 0, {{0}}, "", {0, REFRESH_EOL}};
-            Ra2Civilians.push_back(civilian);
+    // Each building's entries in the other sections share its [TFCivilians] key.
+    for (int e = 0; e < ini.Entry_Count("TFCivilians"); e++) {
+        char const* entry = ini.Get_Entry("TFCivilians", e);
+        std::vector<int> row = Read_Row(ini, "TFCivilians", entry);
+        if ((row.size() != 6 && row.size() != 8) || (unsigned)TF_File_Cell(row[0]) >= MAP_CELL_TOTAL) {
+            continue;
         }
-    }
-    std::vector<std::vector<int>> occupied = Read_Rows(ini, "TFCivilianCells");
-    std::vector<std::vector<int>> muzzles = Read_Rows(ini, "TFMuzzles");
-    for (size_t i = 0; i < Ra2Civilians.size(); i++) {
-        char entry[16];
-        snprintf(entry, sizeof(entry), "%d", (int)i);
-        ini.Get_String("TFCivilianNames", entry, "", Ra2Civilians[i].Name, sizeof(Ra2Civilians[i].Name));
+        int phases = row.size() == 8 ? std::max(1, row[6]) : 1;
+        int ticks = row.size() == 8 ? std::max(1, row[7]) : 1;
+        Ra2CivilianType civilian = {TF_File_Cell(row[0]), row[1], row[2], row[3], row[4], row[5], phases, ticks, 0,
+                                    0, "", 0, 0, {{0}}, "", {0, REFRESH_EOL}};
+        ini.Get_String("TFCivilianNames", entry, "", civilian.Name, sizeof(civilian.Name));
         char garrison[32];
         int capacity = 0, held = 0, bonus = 0;
         ini.Get_String("TFGarrisons", entry, "0,0,0", garrison, sizeof(garrison));
         sscanf(garrison, "%d,%d,%d", &capacity, &held, &bonus);
-        Ra2Civilians[i].Garrison = capacity;
-        Ra2Civilians[i].HeldFrames = std::max(0, held);
-        Ra2Civilians[i].RangeBonus = std::max(0, bonus);
-        ini.Get_String("TFObjectArt", entry, "", Ra2Civilians[i].ObjectArt, sizeof(Ra2Civilians[i].ObjectArt));
-        Ra2CivilianType& civilian = Ra2Civilians[i];
+        civilian.Garrison = capacity;
+        civilian.HeldFrames = std::max(0, held);
+        civilian.RangeBonus = std::max(0, bonus);
+        ini.Get_String("TFObjectArt", entry, "", civilian.ObjectArt, sizeof(civilian.ObjectArt));
+        std::vector<int> occupied = Read_Row(ini, "TFCivilianCells", entry);
         int count = 0;
-        for (size_t k = 0; i < occupied.size() && k + 1 < occupied[i].size() && count < RA2_BUILDING_CELLS; k += 2) {
-            int du = occupied[i][k], dv = occupied[i][k + 1];
-            civilian.Occupy[count++] = (short)(dv * MAP_CELL_W + du);
+        for (size_t k = 0; k + 1 < occupied.size() && count < RA2_BUILDING_CELLS; k += 2) {
+            civilian.Occupy[count++] = (short)(occupied[k + 1] * MAP_CELL_W + occupied[k]);
         }
         if (count == 0) {
             civilian.Occupy[count++] = 0;
         }
         civilian.Occupy[count] = REFRESH_EOL;
-        for (size_t k = 0; i < muzzles.size() && k + 1 < muzzles[i].size() && civilian.Muzzles < RA2_MUZZLES; k += 2) {
-            civilian.Muzzle[civilian.Muzzles][0] = (short)muzzles[i][k];
-            civilian.Muzzle[civilian.Muzzles][1] = (short)muzzles[i][k + 1];
+        std::vector<int> muzzles = Read_Row(ini, "TFMuzzles", entry);
+        for (size_t k = 0; k + 1 < muzzles.size() && civilian.Muzzles < RA2_MUZZLES; k += 2) {
+            civilian.Muzzle[civilian.Muzzles][0] = (short)muzzles[k];
+            civilian.Muzzle[civilian.Muzzles][1] = (short)muzzles[k + 1];
             civilian.Muzzles++;
         }
+        Ra2Civilians.push_back(civilian);
     }
 
     ini.Get_String("TFIceArt", "Name", "", TsIceArt, sizeof(TsIceArt));
@@ -649,6 +654,17 @@ void TF_Ts_Wall_Fallen(CELL cell)
         }
     }
     TsZonesDirty = true;
+}
+
+void TF_Ts_Wall_Uncovered(CELL cell)
+{
+    char const* art;
+    int frame;
+    CellClass& shown = Map[cell];
+    if (shown.Overlay == OVERLAY_NONE && TF_Ts_Wall_Art(cell, art, frame)) {
+        shown.Overlay = OVERLAY_TSSPANC;
+        shown.OverlayData = 0;
+    }
 }
 
 bool TF_Ts_Wall_Art(CELL cell, char const*& art, int& frame)

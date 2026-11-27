@@ -3303,9 +3303,10 @@ int Maps_Addon(int number)
 */
 bool Maps_Addon_Loaded(int addon)
 {
-    static int loaded[MAPS_ADDON_COUNT] = {-1, -1};
-    if (loaded[addon] >= 0) {
-        return loaded[addon] != 0;
+    static bool checked[MAPS_ADDON_COUNT] = {};
+    static bool loaded[MAPS_ADDON_COUNT] = {};
+    if (checked[addon]) {
+        return loaded[addon];
     }
     const MsvcString* roots = NULL;
     int count = TF_Mod_Roots(&roots);
@@ -3314,7 +3315,8 @@ bool Maps_Addon_Loaded(int addon)
         found = Has_Pack_Marker(TF_String_Chars(root), MapsAddons[addon].Marker);
     }
     if (count > 0) {
-        loaded[addon] = found ? 1 : 0;
+        checked[addon] = true;
+        loaded[addon] = found;
     }
     return found;
 }

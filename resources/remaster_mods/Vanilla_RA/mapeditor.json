@@ -1165,6 +1165,26 @@
       ]
     },
     {
+      "id": 164,
+      "name": "ra2tech",
+      "display_name": "RA2 Tech Building (converted maps)",
+      "power_production": 0,
+      "power_usage": 0,
+      "storage": 0,
+      "capturable": true,
+      "width": 1,
+      "height": 1,
+      "occupy_mask": null,
+      "owner": "Neutral",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Unplaceable"
+      ]
+    },
+    {
       "id": 146,
       "name": "tsdweap",
       "display_name": "Mobile War Factory",

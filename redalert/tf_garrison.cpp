@@ -305,6 +305,12 @@ static void Garrison_Fire(BuildingClass* building)
                                / count);
 }
 
+void TF_Garrison_Clear(void)
+{
+    GarrisonFires.clear();
+    GarrisonOrders.clear();
+}
+
 bool TF_Garrison_Order(BuildingClass* building)
 {
     if (!TF_Garrison_Held(building)) {
@@ -423,9 +429,10 @@ static void Garrison_House_AI(HouseClass* house)
     for (int i = 0; i < Infantry.Count(); i++) {
         InfantryClass const* infantry = Infantry.Ptr(i);
         if (infantry->Owner() == owner && infantry->IsActive && !infantry->IsInLimbo && Is_Garrison_Soldier(infantry)) {
-            soldiers++;
             if (Garrison_Pending(infantry) != NULL) {
                 inside++;
+            } else {
+                soldiers++;
             }
         }
     }

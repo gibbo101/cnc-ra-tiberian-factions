@@ -64,6 +64,9 @@ bool TF_Ts_Wall_Art(CELL cell, char const*& art, int& frame);
 // into banks of TF_ART_BANK frames, the first under art and the rest under art plus B, C and on.
 char const* TF_Art_Bank(char const* art, int& frame);
 
+// Marks a cell a fallen RA2 wall covered, once its own overlay is gone, so the wall's fallen art draws there.
+void TF_Ts_Wall_Uncovered(CELL cell);
+
 // True for a standing RA2 wall cell the map's picture still draws whole, which the launcher draws nothing for.
 bool TF_Ts_Wall_Hidden(CELL cell);
 

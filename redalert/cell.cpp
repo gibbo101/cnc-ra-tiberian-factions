@@ -1825,6 +1825,7 @@ int CellClass::Reduce_Tiberium(int levels)
             Overlay = OVERLAY_NONE;
             reducer = OverlayData;
             OverlayData = 0;
+            TF_Ts_Wall_Uncovered(Cell_Number()); // TF: harvested ore uncovers a fallen RA2 wall's art
             Recalc_Attributes();
         }
     }

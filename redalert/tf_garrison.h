@@ -17,6 +17,9 @@ bool TF_Garrison_Enter(InfantryClass* infantry, BuildingClass* building);
 // building; false for any other destination.
 bool TF_Garrison_Redirect(InfantryClass* infantry, TARGET target);
 
+// Forgets every garrison's target and every soldier's walk to a garrison, for a new scenario.
+void TF_Garrison_Clear(void);
+
 // Hands an attack order given to a garrisoned building to its soldiers and puts the building back on guard; false
 // for a building with no garrison.
 bool TF_Garrison_Order(BuildingClass* building);

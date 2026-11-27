@@ -3259,8 +3259,11 @@ ActionType InfantryClass::What_Action(ObjectClass const* object) const
 
     ActionType action = FootClass::What_Action(object);
 
-    // TF: a basic soldier over a converted RA2 map's building it can garrison is sent in (tf_garrison.cpp).
-    if (House->IsPlayerControl && TF_Can_Garrison(this, object)) {
+    // TF: a basic soldier over a converted RA2 map's building it can garrison is sent in (tf_garrison.cpp), unless
+    // a force key is down.
+    bool forced = Keyboard->Down(Options.KeyForceAttack1) || Keyboard->Down(Options.KeyForceAttack2)
+                  || Keyboard->Down(Options.KeyForceMove1) || Keyboard->Down(Options.KeyForceMove2);
+    if (House->IsPlayerControl && !forced && TF_Can_Garrison(this, object)) {
         return (ACTION_CAPTURE);
     }
 
