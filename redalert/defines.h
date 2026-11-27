@@ -4313,7 +4313,7 @@ typedef enum VocType : short
     VOC_TS_GATEUP1,  // TS gate rising (GATEUP1, [General] GateUp=). Bundled TSGATEUP1.WAV.
     VOC_TSLACHG2R,   // The Tesla Coil charge-up (TSLACHG2) reversed: the Tesla gate's arcs winding down. TSLACHG2R.WAV.
     VOC_TS_RKETINF1, // TS Rocket Infantry's bazooka (RKETINF1, [Bazooka] Report=). Bundled TSRKETINF1.WAV.
-    VOC_R2_BAOCATT,  // RA2 garrison fire (AlliedOccupiedAttack / SovietOccupiedAttack, random take). R2BAOCATT*.WAV.
+    VOC_R2_BAOCATT,  // RA2 garrison fire (AlliedOccupiedAttack / SovietOccupiedAttack, random take). TFBAOCATT*.WAV.
 
     VOC_COUNT,
     VOC_FIRST = 0
