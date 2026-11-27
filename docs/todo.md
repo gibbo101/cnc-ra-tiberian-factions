@@ -9,7 +9,8 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 
 ## Next version: first jobs
 
-Order: TS Nod, compressed sprites on Windows (`sprite-memory.md`), maps past 128x128, TS theatres, AI pass, campaigns.
+Order: the TS and RA2 Theatres play test, TS Nod, compressed sprites on Windows (`sprite-memory.md`), AI pass,
+campaigns.
 
 - **TS and RA2 Theatres need a manual play test before final sign-off:** captured tech colours, garrison orders,
   garrisons firing at garrisons, the red-health exit, the paradrop, ore under fallen walls, force keys, VRAM, LAN.
@@ -29,7 +30,7 @@ Order: TS Nod, compressed sprites on Windows (`sprite-memory.md`), maps past 128
   tracked script and art source is named by a build step, script or doc. The asset-pack instance
   owns `asset-packs/`, so it checks that folder.
 - **Shrink the package.** Players with 4 to 6 GB cards lag (`known-issues.md`: about 4.7 GB of video memory at the menu
-  in TF against 2.3 GB in vanilla); compressed sprites (`sprite-memory.md`) take about 2 GB off. Other leads: `TSWEAP2.ZIP` (2.5 MB), the war factory overlay
+  in TF against 2.3 GB in vanilla); compressed sprites (`sprite-memory.md`, shipped) took about 2 GB off. Other leads: `TSWEAP2.ZIP` (2.5 MB), the war factory overlay
   the game never draws, once the map editor's factory overlay (`editor_manifest.py`) reads the current layers.
   Movies (67 MB), lobby thumbnails (51 MB) and CONFIG.MEG (43 MB) are EA's sizes. Restage clean
   (`stage_asset_packs.py --full`) before measuring.
@@ -46,8 +47,6 @@ Order: TS Nod, compressed sprites on Windows (`sprite-memory.md`), maps past 128
   `mastertext.edits.txt` names and `picker_emblems_paint.py` plates move with it.
 - **Nod's cargo plane circles the airstrip** (`known-issues.md`): find why the TDC17 sometimes
   misses its landing on `TDAFLD` and fix it, with a play test of several deliveries.
-- **C3PRED turret seats:** the README's tables now run clockwise. If a modder still finds the Predator off,
-  compare its draw with ours in play and refine `_c3pred_seat_px` (`c3tanks.h`).
 - **Save compatibility, before campaigns ship.** Autosave at every campaign mission start, so a layout-changing
   update costs at most the mission in progress (Load Game already greys out a save that needs the TS-HD-Assets pack
   while it is off, `pack-panel.md`). A reorder of equal length still passes the save version. Campaigns wait for a
@@ -161,13 +160,6 @@ Order: TS Nod, compressed sprites on Windows (`sprite-memory.md`), maps past 128
   build space and blocks subterranean units. Costs: placement logic like the wall divert (the
   building becomes ground) and square-grid ground art, since TS's is isometric (as the HD Firestorm
   sections are, `scripts/ts_pack_hd_buildings.py`).
-- **TS theatres and TS maps (parked):** branch `ts-theatres`, worktree `../worktrees/tf-ts-theatres`, design
-  doc on that branch. First job: its tileset video-memory test, which picks TS's own tiles or an autotile set.
-  TS maps then want TS's civilian buildings and terrain objects: art-chat hand-offs on the Desktop, rebuilt then.
-- **Big units show through a TS war factory's shut door (fix in test):** the HD harvester, Mobile War Factory,
-  Titan and Juggernaut reached past the door from the shared bay seats, so they now wait deeper (`building.cpp`,
-  the bay seat). The depths come from `scripts/probes/wf_bay_sim.py`, which composites a unit behind the near
-  face and door; the Juggernaut, taller than the bay, shows its antenna tip over the roof.
 - **The deployed Mobile War Factory loses units:** of three APCs ordered one after another, only the third
   rolled out; Titans have teleported or never arrived, and a finished unit can wait seconds for the doors.
   The exit runs on the per-unit rail (`drive.cpp`) and the doorstep table in `building.cpp`; log each
@@ -285,8 +277,7 @@ Order: TS Nod, compressed sprites on Windows (`sprite-memory.md`), maps past 128
   gets `Assign_Handicap(Scen.Difficulty)`, Normal, and `CNC_Set_Difficulty` acts only in `GAME_NORMAL`.
 - **Co-op missions** (`coop-missions-design.md`).
 - **Maps past 128x128,** up to 253x253: built on branch `ts-maps` with the TS maps, its doc megamaps.md. Left: a
-  253x253 AI match to measure its sector routing, LAN with a joiner, format 4 in `cnc-map-editor`, the lobby's start
-  markers.
+  253x253 AI match to measure its sector routing, LAN with a joiner, and format 4 in `cnc-map-editor`.
 
 ## Decided: not doing
 
