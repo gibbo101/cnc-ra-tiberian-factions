@@ -2957,6 +2957,8 @@ typedef enum AnimType : short
     ANIM_C3_RAILGLOWO,  // The Ghost Stalker's orange C&C3 railgun shot: a glow dot on the core line.
     ANIM_C3_RAILMZO,    // The Ghost Stalker's orange railgun muzzle flash.
     ANIM_C3_RAILHITO,   // The Ghost Stalker's orange railgun impact bloom and sparks.
+    ANIM_R2_UCFLASH,    // RA2 UCFLASH: an Allied garrison's shot flashing in a window (the GI's OccupantAnim).
+    ANIM_R2_UCCONS,     // RA2 UCCONS: a Soviet garrison's shot flashing in a window (the Conscript's OccupantAnim).
 
     ANIM_COUNT,
     ANIM_FIRST = 0
@@ -4311,6 +4313,7 @@ typedef enum VocType : short
     VOC_TS_GATEUP1,  // TS gate rising (GATEUP1, [General] GateUp=). Bundled TSGATEUP1.WAV.
     VOC_TSLACHG2R,   // The Tesla Coil charge-up (TSLACHG2) reversed: the Tesla gate's arcs winding down. TSLACHG2R.WAV.
     VOC_TS_RKETINF1, // TS Rocket Infantry's bazooka (RKETINF1, [Bazooka] Report=). Bundled TSRKETINF1.WAV.
+    VOC_R2_BAOCATT,  // RA2 garrison fire (AlliedOccupiedAttack / SovietOccupiedAttack, random take). R2BAOCATT*.WAV.
 
     VOC_COUNT,
     VOC_FIRST = 0
