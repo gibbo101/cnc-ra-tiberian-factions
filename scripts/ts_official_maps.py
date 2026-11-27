@@ -327,9 +327,8 @@ def write_bridge_tiles(addon, pack):
 
 
 def ra2_extras(install, pack):
-    """RA2 Theatres' art and sound beyond its maps', in the add-on: the object art each capturable building the maps
-    name in [TFObjectArt] draws from, baked once per RA2 theatre (ts_map_picture.bake_building, house areas pure green,
-    no map lighting), and the garrison window flashes and shot sound (r2_pack_garrison_fx)."""
+    """RA2 Theatres' art and sound beyond its maps', in the add-on: the tech buildings' object art the maps name in
+    [TFObjectArt], once per RA2 theatre, and the garrison flashes and shot sound (docs/ra2-theatres.md)."""
     srgb = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT")
     wanted = {}
     for f in sorted(os.listdir(os.path.join(pack, "CCDATA"))):
@@ -357,9 +356,8 @@ def ra2_extras(install, pack):
 
 
 def write_ra2_extras_lists(pack):
-    """The add-on's object art and flashes, listed in the mod's RA_STRUCTURES.XML and RA_VFX.XML (a set identical to an
-    earlier one draws from that one's ZIP, so the launcher loads it once), and its sound event in the mod's
-    SFXEVENTSNONLOCALIZED.XML."""
+    """The add-on's object art and flashes in the mod's RA_STRUCTURES.XML and RA_VFX.XML, identical sets drawn from one
+    ZIP, and its sound event in the mod's SFXEVENTSNONLOCALIZED.XML."""
     srgb = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT")
     for kind in ("STRUCTURES", "VFX"):
         folder = os.path.join(srgb, kind)
@@ -508,9 +506,8 @@ TIB_POINTS = ((32, 32), (96, 96))   # TS's density, two clumps a cell, on a latt
 
 
 def tiberium_frame(art, pal, images, stage, seed, scale, cell=128, canvas=320):
-    """One RA cell of a game's Tiberium, ore or gems at a growth stage: a clump (one of its type's 12 images, with its
-    shadow) centred by its grown art on each of the cell's TIB_POINTS, scaled from the game's screen, nudged so
-    neighbours don't line up."""
+    """One RA cell of a game's Tiberium, ore or gems at a growth stage: a clump of its type's images on each of the
+    cell's TIB_POINTS, scaled from the game's screen and nudged so neighbours don't line up."""
     rng = np.random.default_rng(seed)
     full = Image.new("RGBA", (canvas, canvas))
     margin = (canvas - cell) // 2
@@ -547,9 +544,8 @@ def _put(z, name, data):
 
 
 def tiberium_art(addon, install):
-    """The game's Tiberium, ore and gems as the mod's overlay art (TS's Riparius TIB01-12 and Cruentus TIB2_01-12 as
-    TIBTS and TIBTSBLUE; RA2's ore TIB01-12 and gems GEM01-12 as RA2ORE and RA2GEMS): 12 growth stages for each of
-    TIB_VARIANTS layouts, frame = stage + 12 * variant."""
+    """The game's Tiberium, ore and gems as the mod's overlay art (TIBTS, TIBTSBLUE, RA2ORE, RA2GEMS): 12 growth
+    stages for each of TIB_VARIANTS layouts, frame = stage + 12 * variant."""
     canvas = 320
     shapes = 12 * TIB_VARIANTS
     scale = 128 / addon.game.ra_cell_px

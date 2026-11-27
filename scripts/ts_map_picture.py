@@ -910,9 +910,8 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
             land[v][u] = "clear"
         tubes.setdefault((cell_number(*ends[1]), cell_number(*ends[2])), (len(steps), cell_number(*ends[3])))
 
-    # Breakable walls: each RA cell an RA2 wall stands on is one of the DLL's wall cells, whose group is that cell;
-    # where two touch only at a corner, the cell beside them joins the first's group, so nothing passes between.
-    # A wall cell keeps its land, so a wall on a cliff's edge falls to rock.
+    # Breakable walls: each RA cell an RA2 wall stands on is one of the DLL's wall cells, keeping its land; corner-only
+    # neighbours are joined by the cell beside them, so nothing passes between (docs/ra2-theatres.md).
     wall_cells = {}
     if breakable:
         painted, wall_label, no_walls = breakable
@@ -1098,10 +1097,8 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
                     gone = np.isin(block, fallen)
                     frame[gone] = bare_walls[rows, cols][gone]
                     out.wall_art.append(Image.fromarray(frame))
-    # Live buildings: each sits on the RA cell under its foundation's centre, its art a rectangle from that plot's
-    # top-left in classic pixels (24 a cell), its animation's phases whole then damaged (redalert/tf_ts_maps.cpp). It
-    # occupies the cells whose centre shows its foundation, then the rock cells its art covers, none shared with
-    # another building.
+    # Live buildings: each sits on the RA cell under its foundation's centre and occupies its foundation's cells, then
+    # the rock cells its art covers, none shared (docs/ra2-theatres.md).
     out.civilians, out.civilian_art, out.civilian_names, out.civilian_tech = [], [], [], []
     out.civilian_garrison = []
     out.civilian_cells = []

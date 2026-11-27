@@ -2422,9 +2422,8 @@ static AnimTypeClass const C3RailGlowO(ANIM_C3_RAILGLOWO, "C3RAILGLOWO", 12, 0, 
 static AnimTypeClass const C3RailMzO(ANIM_C3_RAILMZO, "C3RAILMZO", 36, 0, false, false, false, false, false, false, false, false, false, 0, 1, 0, 0, 0, 5, 0, VOC_NONE, ANIM_NONE, 5, 0x100);
 static AnimTypeClass const C3RailHitO(ANIM_C3_RAILHITO, "C3RAILHITO", 48, 0, false, false, false, false, false, false, false, false, false, 0, 1, 0, 0, 0, 12, 0, VOC_NONE, ANIM_NONE, 12, 0x100);
 
-// RA2's garrison window flashes (ANIM_R2_UCFLASH, ANIM_R2_UCCONS), art.ini Translucent=yes: RA2's UCFLASH and
-// UCCONS scaled x4 (scripts/r2_pack_garrison_fx.py, in RA2 Theatres), drawn over the building at the firing
-// soldier's MuzzleFlash.
+// RA2's garrison window flashes, art.ini Translucent=yes: UCFLASH and UCCONS scaled x4, shipped by RA2 Theatres
+// (scripts/r2_pack_garrison_fx.py), drawn over the building at the firing soldier's MuzzleFlash.
 static AnimTypeClass const R2UcFlash(ANIM_R2_UCFLASH, "TFUCFLASH", 16, 3, false, false, false, false, false, false, false, true, false, 0, 1, 0, 0, 0, 7, 0, VOC_NONE, ANIM_NONE, 7, 0x100);
 static AnimTypeClass const R2UcCons(ANIM_R2_UCCONS, "TFUCCONS", 17, 0, false, false, false, false, false, false, false, true, false, 0, 1, 0, 0, 0, 4, 0, VOC_NONE, ANIM_NONE, 4, 0x100);
 

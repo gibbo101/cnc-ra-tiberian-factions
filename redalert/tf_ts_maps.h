@@ -70,9 +70,8 @@ void TF_Ts_Wall_Uncovered(CELL cell);
 // True for a standing RA2 wall cell the map's picture still draws whole, which the launcher draws nothing for.
 bool TF_Ts_Wall_Hidden(CELL cell);
 
-// A converted RA2 map's building at its plot draws its art: the name, its frame now (its garrisoned picture in house
-// colour `held` when held, -1 for none, else its animation, damaged phases after the whole) and its rectangle, moved
-// from where the launcher centres it. object_art says a tech building draws from object art, coloured by owner.
+// A converted RA2 map's building's art name, frame now (its garrisoned picture in colour `held`, else its animation)
+// and rectangle; object_art is set for a tech building drawn from object art (docs/ra2-theatres.md).
 bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int held, int& x, int& y, int& width, int& height, int& frame,
                           char const*& art, bool& object_art);
 

@@ -45,11 +45,8 @@ class Theatre:
 
 
 class Game:
-    """What a map's game draws differently: a cell's diamond and a height level in screen pixels, the screen pixels
-    one RA cell covers, its theatres, rules files and how its overlays and buildings read: walls become the
-    overlays numbered in `walls` (redalert/defines.h), any other wall is painted, and with `destroyable_walls` a wall
-    the DLL can break. With `light_scale` a lamp's glow scales with its tint, as the engine adds it. The rules keys in
-    `live_buildings` mark the neutral buildings that become the DLL's buildings, drawn by their own art."""
+    """What a map's game draws differently: its cell and height in screen pixels, its theatres and rules, and how its
+    walls, lamps and live buildings read (docs/ts-theatres.md, docs/ra2-theatres.md)."""
 
     def __init__(self, name, half_w, half_h, level_px, ra_cell_px, theatres, rules, art, tiberium, tiberium_kinds,
                  walls, remap_default, generic_letter=None, destroyable_walls=False, light_scale=False,
