@@ -835,6 +835,8 @@ static const int RA2_CASH_AMOUNT = 20;
 static const int RA2_CASH_DELAY = 100;
 static const int RA2_HEAL_INFANTRY_FRAMES = 50;
 static const int RA2_HEAL_UNIT_FRAMES = 75;
+static const int RA2_HEAL_INFANTRY_SHARE[2] = {20, 125}; // [General] SelfHealInfantryAmount over RA2's infantry strength
+static const int RA2_HEAL_UNIT_SHARE[2] = {5, 400};      // [General] SelfHealUnitAmount over RA2's tank strength
 
 // Heals every infantry (or vehicle) of house by share (numerator, denominator) of its strength.
 static void Ra2_Heal(HouseClass* house, bool infantry, int numerator, int denominator)
@@ -895,9 +897,9 @@ static void Ra2_Tech_AI(void)
             }
         } else if ((strcmp(name, "RA2CAHOSP") == 0 || strcmp(name, "RA2CATHOSP") == 0)
                    && Frame % RA2_HEAL_INFANTRY_FRAMES == 0) {
-            Ra2_Heal(owner, true, 20, 125);
+            Ra2_Heal(owner, true, RA2_HEAL_INFANTRY_SHARE[0], RA2_HEAL_INFANTRY_SHARE[1]);
         } else if (strcmp(name, "RA2CAMACH") == 0 && Frame % RA2_HEAL_UNIT_FRAMES == 0) {
-            Ra2_Heal(owner, false, 5, 400);
+            Ra2_Heal(owner, false, RA2_HEAL_UNIT_SHARE[0], RA2_HEAL_UNIT_SHARE[1]);
         }
     }
 }

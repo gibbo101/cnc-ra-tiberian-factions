@@ -148,9 +148,9 @@ def main():
     build_encoder()
     jobs = []
     for mod in mods:
-        mod, _, folder = mod.partition("=")
+        mod, _, only = mod.partition("=")
         root = os.path.join(mod, SRGB)
-        for dirpath, _, files in os.walk(os.path.join(root, folder)):
+        for dirpath, _, files in os.walk(os.path.join(root, only)):
             for f in sorted(files):
                 if f.upper().endswith(".ZIP"):
                     folder = os.path.relpath(os.path.join(dirpath, f[:-4]), root).replace("/", "\\").upper()

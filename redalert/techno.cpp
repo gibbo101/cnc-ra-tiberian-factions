@@ -6911,7 +6911,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             for (int index = 0; index < garrison; index++) {
                 PipEnum pip = PIP_EMPTY;
                 if (object != NULL) {
-                    pip = ((InfantryClass*)object)->Class->Pip;
+                    pip = ((InfantryClass const*)object)->Class->Pip;
                     object = object->Next;
                 }
                 CC_Draw_Pip(this, Class_Of().PipShapes, pip, x + index * 3, y, window, SHAPE_CENTER | SHAPE_WIN_REL);
