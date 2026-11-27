@@ -96,12 +96,11 @@ drawn by their own sprites; the rest of the scenery stays painted.
   frame count reaches, from the damaged phases once it's damaged. It goes out under its `RA2<type>` name, which
   `RABUILDABLES.XML` and `ModText.csv` name as RA2 does (McBurger Kong, Tech Oil Derrick), for the tooltip.
 - **Tech buildings:** one engineer of any faction captures one outright, as in RA2. A tech building draws from
-  object art, not its map's, since the game paints house green on map art one fixed red: `scripts/r2_pack_tech_buildings.py`
-  bakes each type once per RA2 theatre a map uses it in (all its phases, house areas pure green, no map lighting), into
-  the RA2 graphics pack as `R2<type><theatre letter>`, and the map names it in `[TFObjectArt]`. The launcher paints a
-  captured one in its owner's colour. It leaves a neutral object's house green unpainted, so a neutral tech building
-  goes out as the Special house, which the mod's `CNCRATEAMCOLORS.XML` paints grey with TD's Nod-unit shift. 34 sets,
-  19 after identical ones are merged, take 28 MB of video memory as BC7 in every game. A captured Oil Derrick pays 1000 once and 20 every 100 frames; a Civilian
+  object art, not its map's, since the game paints house green on map art one fixed red: the add-on's build bakes each
+  type once per RA2 theatre a map uses it in (all its phases, house areas pure green, no map lighting) as
+  `TFT<type><theatre letter>`, and the map names it in `[TFObjectArt]`. The launcher paints a captured one in its
+  owner's colour. It leaves a neutral object's house green unpainted, so a neutral tech building goes out as the
+  Special house, which the mod's `CNCRATEAMCOLORS.XML` paints grey with TD's Nod-unit shift. A captured Oil Derrick pays 1000 once and 20 every 100 frames; a Civilian
   Hospital heals its owner's infantry by a sixth of their strength every 50 frames, a Machine Shop their vehicles by
   5/400 every 75: RA2's `SelfHeal` amounts taken as a share of RA2's infantry (125) and tank strength. A Tech Airport
   grants RA's paratrooper drop, as RA2's grants `ParaDropSpecial`.
@@ -118,7 +117,7 @@ drawn by their own sprites; the rest of the scenery stays painted.
   Soviet or Nod side's at 4/3 and 4/5, as the Conscript's UCM1Carbine), then at 1.2 times its damage,
   from his window (art.ini `MuzzleFlash<n>`, RA2's pixels on the ground from the base cell, projected into the map's
   `[TFMuzzles]`), with RA2's window flash (`UCFLASH` for an Allied or GDI side, `UCCONS` for a Soviet or Nod one) and
-  shot sound (`AlliedOccupiedAttack`, one of three takes; `scripts/r2_pack_garrison_fx.py`). The building rearms for the
+  shot sound (`AlliedOccupiedAttack`, one of three takes), which the add-on ships (`scripts/r2_pack_garrison_fx.py`). The building rearms for the
   next soldier's weapon, its rate of fire divided by the soldiers inside and by 1.2. It reaches RA2's
   `OccupyWeaponRange`, 5 RA2 cells plus half its shorter side (`[TFGarrisons]`'s third number), from its centre; an RA2
   cell is 0.71 of an RA cell across. It picks the nearest enemy infantry, vehicle, vessel or building in reach; a
