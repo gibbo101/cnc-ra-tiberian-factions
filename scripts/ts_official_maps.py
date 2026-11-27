@@ -31,6 +31,8 @@ import meg_build  # noqa: E402
 import ra2_map  # noqa: E402
 import ts_map  # noqa: E402
 import ts_map_picture as picture_mod  # noqa: E402
+import r2_pack_garrison_fx as garrison_fx  # noqa: E402
+from ts_pack_pods import write_zip  # noqa: E402
 from meg_extract import read_member  # noqa: E402
 import steam_library  # noqa: E402
 
@@ -324,6 +326,71 @@ def write_bridge_tiles(addon, pack):
             f.write(text)
 
 
+def ra2_extras(install, pack):
+    """RA2 Theatres' art and sound beyond its maps', in the add-on: the object art each capturable building the maps
+    name in [TFObjectArt] draws from, baked once per RA2 theatre (ts_map_picture.bake_building, house areas pure green,
+    no map lighting), and the garrison window flashes and shot sound (r2_pack_garrison_fx)."""
+    srgb = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT")
+    wanted = {}
+    for f in sorted(os.listdir(os.path.join(pack, "CCDATA"))):
+        if f.endswith(".INI") and f.startswith("TFR2"):
+            ini = ts_map.parse_ini(open(os.path.join(pack, "CCDATA", f), encoding="latin-1").read())
+            theatre = ini.get("TFClimate", {}).get("Name", "")
+            for key, name in ini.get("TFObjectArt", {}).items():
+                wanted[name] = (ini["TFCivilianNames"][key][3:], theatre)
+    folder = os.path.join(srgb, "STRUCTURES")
+    os.makedirs(folder, exist_ok=True)
+    for f in os.listdir(folder):
+        if f.upper()[:-4] not in wanted:
+            os.remove(os.path.join(folder, f))
+    arts = {}
+    for name, (type_name, theatre) in sorted(wanted.items()):
+        art = arts.setdefault(theatre, picture_mod.Art(install, theatre))
+        body = picture_mod.bake_building(art, type_name, picture_mod.owner_palette(art), 0, 0)
+        write_zip(os.path.join(folder, name + ".ZIP"), name.lower(), picture_mod.sheets(body)[1])
+    os.makedirs(os.path.join(srgb, "VFX"), exist_ok=True)
+    pal = install.palette("ANIM.PAL")
+    for shp, name in garrison_fx.FLASHES:
+        write_zip(os.path.join(srgb, "VFX", name + ".ZIP"), name.lower(), garrison_fx.flash_frames(install, shp, pal))
+    for sample in garrison_fx.SOUNDS:
+        garrison_fx.write_sound(install, sample, os.path.join(pack, "Data/AUDIO", f"TF{sample.upper()}.WAV"))
+
+
+def write_ra2_extras_lists(pack):
+    """The add-on's object art and flashes, listed in the mod's RA_STRUCTURES.XML and RA_VFX.XML (a set identical to an
+    earlier one draws from that one's ZIP, so the launcher loads it once), and its sound event in the mod's
+    SFXEVENTSNONLOCALIZED.XML."""
+    srgb = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT")
+    for kind in ("STRUCTURES", "VFX"):
+        folder = os.path.join(srgb, kind)
+        seen, block = {}, ""
+        for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            with zipfile.ZipFile(os.path.join(folder, f)) as z:
+                members = sorted(n for n in z.namelist() if n.endswith(".tga"))
+                content = tuple(z.read(n) for n in members)
+            name = f[:-4]
+            source = seen.setdefault(content, name)
+            block += "".join(
+                f"\t\t\t<Tile>\n\t\t\t\t<Key>\n\t\t\t\t\t<Name>{name}</Name>\n\t\t\t\t\t<Shape>{s}</Shape>\n"
+                f"\t\t\t\t</Key>\n\t\t\t\t<Value>\n\t\t\t\t\t<Frames>\n\t\t\t\t\t\t<Frame>{source.lower()}\\"
+                f"{source.lower()}-{s:04d}.tga</Frame>\n\t\t\t\t\t</Frames>\n\t\t\t\t</Value>\n\t\t\t</Tile>\n"
+                for s in range(len(members)))
+        xml = os.path.join(MOD, f"Data/XML/TILESETS/RA_{kind}.XML")
+        with open(xml, encoding="utf-8", newline="") as f:
+            text = f.read()
+        text = td_official_splice(text, block, "\t\t\t<!-- TF_RA2_ADDON BEGIN -->\n", "\t\t\t<!-- TF_RA2_ADDON END -->\n",
+                                  "</Tiles>")
+        with open(xml, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+    xml = os.path.join(MOD, "Data/XML/AUDIO/SFXEVENTSNONLOCALIZED.XML")
+    with open(xml, encoding="utf-8", newline="") as f:
+        text = f.read()
+    text = td_official_splice(text, garrison_fx.sound_events(), "  <!-- TF_RA2_ADDON BEGIN -->\n",
+                              "  <!-- TF_RA2_ADDON END -->\n", "</SFXEvents>")
+    with open(xml, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+
+
 def entry(addon, number, info):
     _, _, ambient = addon.climates[info["climate"]]
     climate = addon.climate_id(info["climate"])
@@ -582,6 +649,10 @@ def main():
     write_strings(addon, listed)
     write_buildables(addon)
     write_bridge_tiles(addon, pack)
+    if addon.game is ts_map.RA2:
+        if not args.lists_only:
+            ra2_extras(install, pack)
+        write_ra2_extras_lists(pack)
     print(f"{len(listed)} maps listed")
 
 

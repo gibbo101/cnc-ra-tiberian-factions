@@ -334,7 +334,7 @@ def sound_pack(sample):
         return "TS-Voices-eng"
     if s.startswith("TS"):
         return "TS-SFX-Pack"
-    if s.startswith("R2"):
+    if s.startswith("R2V"):
         return "RA2-Voices-eng" if re.match(r"R2V(APO|PRI)(SE|MO|AT)[A-F]$", s) else "RA2-SFX-Pack"
     if s.startswith("C3"):
         return "CNC3-Voices-eng" if re.match(r"C3[A-Z]{1,2}(SE|MO|AT|AM|PK|DO|AE)[A-L]$", s) else "CNC3-SFX-Pack"

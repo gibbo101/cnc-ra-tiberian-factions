@@ -326,10 +326,11 @@ def bake_building(art, type_name, shade, cx, cy):
 
 
 def sheets(body):
-    """A building's frames on one canvas each, the box all of them cover: ((left, top, width, height), images)."""
+    """A building's frames on one canvas each, the box all of them cover, widened right and down to whole 4 pixel
+    blocks so the compressed sprite pack can hold them: ((left, top, width, height), images)."""
     bx, by = min(b[0] for b in body), min(b[1] for b in body)
-    bw = max(b[0] + b[2].shape[1] for b in body) - bx
-    bh = max(b[1] + b[2].shape[0] for b in body) - by
+    bw = -(-(max(b[0] + b[2].shape[1] for b in body) - bx) // 4) * 4
+    bh = -(-(max(b[1] + b[2].shape[0] for b in body) - by) // 4) * 4
     out = []
     for fx, fy, frame in body:
         sheet = Image.new("RGBA", (bw, bh))
@@ -347,9 +348,9 @@ def owner_palette(art):
 
 
 def object_art_name(type_name, theatre):
-    """The object-tileset art of a capturable RA2 building in an RA2 theatre: R2, its type and the theatre's first
-    letter (scripts/r2_pack_tech_buildings.py)."""
-    return f"R2{type_name}{theatre[0]}"[:15]
+    """The object-tileset art of a capturable RA2 building in an RA2 theatre: TFT, its type and the theatre's first
+    letter (ts_official_maps.ra2_extras)."""
+    return f"TFT{type_name}{theatre[0]}"[:15]
 
 
 def _stack(layers):

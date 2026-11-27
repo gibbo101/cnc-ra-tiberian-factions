@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Builds Data/TFBC7.PAK, the compressed sprite pack (docs/sprite-memory.md), from the art ZIPs of the staged mod
-and its asset packs. Usage: bc7_pack.py OUT_PAK MOD_DIR [MOD_DIR ...]; encoded frames are cached in build/bc7_cache.
+and its asset packs. Usage: bc7_pack.py OUT_PAK MOD_DIR [MOD_DIR ...]; MOD_DIR=FOLDER takes only the art under
+FOLDER (relative to SRGB, such as RED_ALERT/STRUCTURES). Encoded frames are cached in build/bc7_cache.
 """
 import hashlib
 import json
@@ -147,8 +148,9 @@ def main():
     build_encoder()
     jobs = []
     for mod in mods:
+        mod, _, folder = mod.partition("=")
         root = os.path.join(mod, SRGB)
-        for dirpath, _, files in os.walk(root):
+        for dirpath, _, files in os.walk(os.path.join(root, folder)):
             for f in sorted(files):
                 if f.upper().endswith(".ZIP"):
                     folder = os.path.relpath(os.path.join(dirpath, f[:-4]), root).replace("/", "\\").upper()

@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
-"""Package Red Alert 2's garrison fire: the window flashes and the shot sound (docs/ra2-theatres.md).
+"""Red Alert 2's garrison fire as the RA2 Theatres add-on ships it: the window flashes and the shot sound, read from
+the installed RA2 (docs/ra2-theatres.md). ts_official_maps.py --game ra2 calls these.
 
 RA2's occupied buildings fire their occupants' OccupyWeapon: the GI's [UCPara] (OccupantAnim=UCFLASH) and the
 Conscript's [UCM1Carbine] (OccupantAnim=UCCONS), both Report=AlliedOccupiedAttack / SovietOccupiedAttack, which
 soundmd.ini plays as one of baocatta, baocattb or baocattc. The flashes decode against ANIM.PAL and are hq4x-upscaled
 onto a canvas of RA2's x 4, rounded up to whole 8 px classic cells, so the classic stub in build_tfassets.sh is
-canvas / 8; art.ini Translucent=yes is the AnimTypeClass flag, not baked in. The summary this prints is what the
-stubs and the AnimTypeClass entries follow.
+canvas / 8; art.ini Translucent=yes is the AnimTypeClass flag, not baked in. The sounds come out of audio.bag /
+audio.idx (IMA-ADPCM or PCM, by the index's flags) and are re-encoded MS-ADPCM 22050 Hz mono.
 
-The sounds come out of audio.bag / audio.idx (IMA-ADPCM or PCM, by the index's flags) and are re-encoded MS-ADPCM
-22050 Hz mono under R2-prefixed names. Art, tile runs and sounds go where asset_packs.py routes each name (the RA2
-packs); their sound events are hand-written in the RA2 SFX pack's SFXEVENTSNONLOCALIZED_RA2.XML.
-
-Reads the installed RA2 through ra2_map.Ra2Install. License: GPL v3.
+License: GPL v3.
 """
 import os
 import struct
@@ -25,14 +22,12 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import asset_packs  # noqa: E402
-import ra2_map  # noqa: E402
 import ts_shp  # noqa: E402
-from ts_pack_pods import write_zip, patch_tileset  # noqa: E402
 from ts_pack_towerfx import hq4x, canvas_dims  # noqa: E402
 
-FLASHES = (("UCFLASH.SHP", "R2UCFLASH"), ("UCCONS.SHP", "R2UCCONS"))
+FLASHES = (("UCFLASH.SHP", "TFUCFLASH"), ("UCCONS.SHP", "TFUCCONS"))
 SOUNDS = ("baocatta", "baocattb", "baocattc")
+SOUND_EVENT = "TFBAOCATT"
 
 IMA_STEPS = [
     7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107,
@@ -82,7 +77,8 @@ def bag_sample(install, name):
     raise KeyError(name)
 
 
-def pack_flash(install, shp, name, pal):
+def flash_frames(install, shp, pal):
+    """A flash SHP's frames, each hq4x-upscaled and centred on the canvas all of them share."""
     with tempfile.NamedTemporaryFile(suffix=".shp") as f:
         f.write(install.file(shp))
         f.flush()
@@ -94,15 +90,13 @@ def pack_flash(install, shp, name, pal):
         canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
         canvas.alpha_composite(big, ((cw - big.width) // 2, (ch - big.height) // 2))
         frames.append(canvas)
-    write_zip(asset_packs.art_zip(name, "VFX"), name.lower(), frames)
-    patch_tileset(asset_packs.tileset_xml(name, "VFX"), name, len(frames))
-    biggest = max(range(len(frames)), key=lambda i: sum(1 for a in frames[i].getdata(3) if a >= 128))
-    print(f"SUMMARY {name} frames={len(frames)} canvas={cw}x{ch} stub={cw // 8}x{ch // 8} biggest={biggest}")
+    return frames
 
 
-def pack_sound(install, sample):
+def write_sound(install, sample, out_wav):
+    """A sample of RA2's audio.bag as an MS-ADPCM 22050 Hz mono WAV at out_wav."""
     pcm, rate, channels = bag_sample(install, sample)
-    out_wav = asset_packs.sound_wav(f"R2{sample.upper()}")
+    os.makedirs(os.path.dirname(out_wav), exist_ok=True)
     with tempfile.NamedTemporaryFile(suffix=".wav") as f:
         with wave.open(f.name, "wb") as w:
             w.setnchannels(channels)
@@ -111,17 +105,15 @@ def pack_sound(install, sample):
             w.writeframes(pcm)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f.name, "-c:a", "adpcm_ms", "-ar", "22050",
                         "-ac", "1", out_wav], check=True)
-    print(f"wrote {out_wav}")
 
 
-def main():
-    install = ra2_map.Ra2Install()
-    pal = install.palette("ANIM.PAL")
-    for shp, name in FLASHES:
-        pack_flash(install, shp, name, pal)
-    for sample in SOUNDS:
-        pack_sound(install, sample)
-
-
-if __name__ == "__main__":
-    main()
+def sound_events():
+    """The garrison shot's sound events, classic and remastered, playing one of the three samples at random."""
+    out = ""
+    for prefix in ("RAC", "RAR"):
+        out += (f'  <SFXEvent Name="{prefix}_SFX_{SOUND_EVENT}" Preset="_PRESET_MD_MOBIUS_2D">\n'
+                "    <IsPreset> False </IsPreset>\n    <MinPitch>95</MinPitch>\n    <MaxPitch>105</MaxPitch>\n"
+                "    <SampleNamesList>\n"
+                + "".join(f"      <entry> TF{s.upper()}.WAV </entry>\n" for s in SOUNDS)
+                + "    </SampleNamesList>\n  </SFXEvent>\n")
+    return out

@@ -83,7 +83,7 @@ PACK_DIRS=()
 while read -r mod; do
     PACK_DIRS+=("build/remaster/$mod")
 done < <(python3 scripts/asset_packs.py required)
-python3 scripts/bc7_pack.py "$BUILD_DIR/Data/TFBC7.PAK" "$BUILD_DIR" "${PACK_DIRS[@]}"
+python3 scripts/bc7_pack.py "$BUILD_DIR/Data/TFBC7.PAK" "$BUILD_DIR" "${PACK_DIRS[@]}" $(scripts/addon_object_art.sh)
 
 mkdir -p "$STAGE_DIR/$SUBFOLDER_NAME"
 # Remove any existing symlink at the destination (legacy from earlier script versions)
