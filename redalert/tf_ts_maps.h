@@ -9,6 +9,7 @@ class Straw;
 class FootClass;
 class TechnoClass;
 class ObjectClass;
+class HouseClass;
 
 // The frame the launcher draws for a cell of TS Tiberium: its growth stage in one of the art's layouts, picked by
 // the cell so a field doesn't repeat cell by cell (docs/ts-theatres.md).
@@ -67,13 +68,20 @@ char const* TF_Art_Bank(char const* art, int& frame);
 bool TF_Ts_Wall_Hidden(CELL cell);
 
 // A converted RA2 map's building at its plot draws its map's art: the art name, its frame now (its garrisoned picture
-// in house colour `held` when held and it has one, else its animation, damaged phases after the whole) and its
-// rectangle, moved from where the launcher centres it. False for any other building.
-bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int held, int& x, int& y, int& width, int& height, int& frame,
-                          char const*& art);
+// in house colour `held` when held and it has one, else its animation in house colour `owner` when it has those, or
+// grey, damaged phases after the whole) and its rectangle, moved from where the launcher centres it. -1 is no colour.
+bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int held, int owner, int& x, int& y, int& width, int& height,
+                          int& frame, char const*& art);
 
 // The soldiers a converted RA2 map's building at its plot holds as a garrison (RA2's MaxNumberOccupants); 0 for none.
 int TF_Ra2_Garrison_Capacity(CELL plot);
+
+// The cells a converted RA2 map's garrison at its plot reaches past RA2's OccupyWeaponRange: half its shorter side.
+int TF_Ra2_Garrison_Range_Bonus(CELL plot);
+
+// Where soldier `index` in a converted RA2 map's garrison at its plot fires from: RA2's MuzzleFlash point for it,
+// cycled through the building's points, or the plot's centre when it has none.
+COORDINATE TF_Ra2_Muzzle_Coord(CELL plot, int index);
 
 // The cells a converted RA2 map's building at its plot occupies, as offsets from the plot ended by REFRESH_EOL: the
 // cells under its RA2 foundation and its art. NULL for any other cell.
@@ -92,6 +100,10 @@ ObjectClass* TF_Ra2_Building_At(COORDINATE coord);
 
 // True for a converted RA2 map's civilian or tech building (STRUCT_RA2CIV, STRUCT_RA2TECH).
 bool TF_Is_Ra2_Building(ObjectClass const* object);
+
+// True when house holds a converted RA2 map's Tech Airport, which grants RA2's paratrooper drop ([CAAIRP]
+// SuperWeapon=ParaDropSpecial).
+bool TF_Ra2_Owns_Tech_Airport(HouseClass const* house);
 
 // True for a converted RA2 map's tech building, which one engineer captures outright.
 bool TF_Is_Ra2_Tech(ObjectClass const* object);

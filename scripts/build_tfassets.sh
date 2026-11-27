@@ -591,6 +591,11 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/c3railmzo_stub.shp" 36 36 5
 PACK_ARGS+=("$TMPDIR/c3railmzo_stub.shp:C3RAILMZO.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/c3railhito_stub.shp" 48 48 12
 PACK_ARGS+=("$TMPDIR/c3railhito_stub.shp:C3RAILHITO.SHP")
+# RA2 garrison window flashes (scripts/r2_pack_garrison_fx.py): canvases 128x120 and 136x112, / 8.
+python3 scripts/gen_stub_shp.py "$TMPDIR/r2ucflash_stub.shp" 16 15 7
+PACK_ARGS+=("$TMPDIR/r2ucflash_stub.shp:R2UCFLASH.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/r2uccons_stub.shp" 17 14 4
+PACK_ARGS+=("$TMPDIR/r2uccons_stub.shp:R2UCCONS.SHP")
 # E.M. Pulse set (scripts/ts_pack_emp.py): pulse ball 64x64, the two impacts 1216x704, the stun
 # sparks 160x144, / 8.
 python3 scripts/gen_stub_shp.py "$TMPDIR/tspulsbl_stub.shp" 8 8 23

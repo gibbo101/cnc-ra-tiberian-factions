@@ -2992,9 +2992,10 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         **	Perform a maintenance check to see that if somehow this object is trying to fire
         **	upon an object it can never hit (because it can't reach it), then abort the tarcom
         */
-        // TF: a jumpjet flies across zones like an aircraft, so it keeps its target, as in TS.
+        // TF: a jumpjet flies across zones like an aircraft, so it keeps its target, as in TS. A garrison keeps an
+        // ordered target until its soldiers take it.
         if (What_Am_I() != RTTI_AIRCRAFT && !(What_Am_I() == RTTI_INFANTRY && ((InfantryClass*)this)->Is_Jumpjet())
-            && Target_Legal(TarCom) && (!Is_Foot() || !((FootClass*)this)->Team.Is_Valid())
+            && !TF_Garrison_Armed(this) && Target_Legal(TarCom) && (!Is_Foot() || !((FootClass*)this)->Team.Is_Valid())
             && (!Is_Foot() || !Is_In_Same_Zone(As_Cell(TarCom)))) {
             int primary = What_Weapon_Should_I_Use(TarCom);
             if (!In_Range(TarCom, primary)) {
@@ -6144,7 +6145,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         ** If the enemy is not an infantry or a unit there is not much we can
         ** do about it.
         */
-        if (enemy->What_Am_I() != RTTI_INFANTRY && enemy->What_Am_I() != RTTI_UNIT) {
+        // TF: a garrisoned building is fought like the soldiers inside it.
+        if (enemy->What_Am_I() != RTTI_INFANTRY && enemy->What_Am_I() != RTTI_UNIT && !TF_Garrison_Armed(enemy)) {
             return;
         }
 
@@ -6567,6 +6569,10 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
     {
         assert(IsActive);
 
+        int garrison = TF_Garrison_Risk(this); // TF: a garrison is as dangerous as its soldiers.
+        if (garrison >= 0) {
+            return (garrison);
+        }
         return (Techno_Type_Class()->Risk);
     }
 

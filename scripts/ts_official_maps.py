@@ -116,7 +116,10 @@ def map_ini(conv, title, art_name=""):
         sec("TFCivilians", [(str(i), ",".join(str(n) for n in c)) for i, c in enumerate(civilians)])
         sec("TFCivilianNames", [(str(i), civilian_type(n)) for i, n in enumerate(conv.civilian_names)])
         garrisons = getattr(conv, "civilian_garrison", [])
-        sec("TFGarrisons", [(str(i), f"{n},{held}") for i, (n, held) in enumerate(garrisons) if n])
+        sec("TFGarrisons", [(str(i), f"{n},{held},{bonus}") for i, (n, held, bonus) in enumerate(garrisons) if n])
+        sec("TFOwnerColours", [(str(i), str(n)) for i, n in enumerate(getattr(conv, "civilian_colours", [])) if n])
+        sec("TFMuzzles", [(str(i), ",".join(str(p) for p in points))
+                          for i, points in enumerate(getattr(conv, "civilian_muzzles", [])) if points])
         sec("TFCivilianCells", [(str(i), ",".join(f"{du},{dv}" for du, dv in cells))
                                 for i, cells in enumerate(conv.civilian_cells)])
     for house in td_map_to_ra.HOUSES:
@@ -159,8 +162,12 @@ def civilian_type(name):
 
 
 def thumbnail(conv, header):
-    """The lobby thumbnail: the map's playable bounds stretched over 512 by 512, DXT5 like the base game's."""
-    img = conv.crop.convert("RGB").resize((512, 512), Image.LANCZOS)
+    """The lobby thumbnail, DXT5 like the base game's: the map's playable bounds centred on a black 512 by 512 square
+    its longer side fills, the square the lobby places start markers in."""
+    side = max(conv.width, conv.height)
+    w, h = round(512 * conv.width / side), round(512 * conv.height / side)
+    img = Image.new("RGB", (512, 512))
+    img.paste(conv.crop.convert("RGB").resize((w, h), Image.LANCZOS), ((512 - w) // 2, (512 - h) // 2))
     return header + dds_dxt5.encode_with_mips(img, 10)
 
 
@@ -272,14 +279,18 @@ def wall_frames(ini):
 
 
 def civilian_frames(ini):
-    """The number of building art frames a map's [TFCivilians] use: each one's first frame, its phases twice, then the
-    garrisoned pictures [TFGarrisons] gives it, one per house colour."""
+    """The number of building art frames a map's [TFCivilians] use: each one's first frame, its phases twice, the
+    garrisoned pictures [TFGarrisons] gives it, then the phases twice again for each owner colour [TFOwnerColours]
+    gives it."""
     frames = 0
     garrisons = ini.get("TFGarrisons", {})
+    colours = ini.get("TFOwnerColours", {})
     for key, value in ini.get("TFCivilians", {}).items():
         nums = [int(n) for n in value.split(",")]
+        phases = nums[6] if len(nums) == 8 else 1
         held = garrisons.get(key, "0,0").split(",")
-        frames = max(frames, nums[1] + 2 * (nums[6] if len(nums) == 8 else 1) + int(held[1] if len(held) > 1 else 0))
+        sets = int(colours.get(key, "0"))
+        frames = max(frames, nums[1] + 2 * phases * (1 + sets) + int(held[1] if len(held) > 1 else 0))
     return frames
 
 

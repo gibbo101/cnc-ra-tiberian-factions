@@ -4587,6 +4587,11 @@ ActionType BuildingClass::What_Action(ObjectClass const* object) const
         action = ACTION_NONE;
     }
 
+    // TF: a player's garrison takes an attack order on any enemy its soldiers can reach.
+    if (House->IsPlayerControl && TF_Garrison_Can_Attack(this, object)) {
+        action = ACTION_ATTACK;
+    }
+
     if (action == ACTION_MOVE) {
         action = ACTION_NONE;
     }
@@ -6155,6 +6160,12 @@ int BuildingClass::Mission_Attack(void)
 {
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
+
+    // TF: a garrison's attack order goes to the soldiers inside.
+    if (TF_Garrison_Order(this)) {
+        Commence();
+        return (1);
+    }
 
     if (*this == STRUCT_SAM) {
         switch (Status) {

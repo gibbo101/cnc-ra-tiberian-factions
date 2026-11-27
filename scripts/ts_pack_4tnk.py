@@ -6,8 +6,8 @@ voxel density 6.4/12 (the size the fire points below are projected at).
 
 Writes redalert/ts4tnk_muzzle.h, the per-frame fire points Fire_Coord reads: TS's
 FLHs projected through the same camera, so the shells and tusk missiles leave the barrel
-tips and pods the art shows. `ts_pack_4tnk.py muzzle` writes only the header; TS_ART_DIR must
-still be set for the shared packer import.
+tips and pods the art shows. `ts_pack_4tnk.py muzzle` writes only the header and needs no
+TS_ART_DIR.
 
 Inputs (set TS_ART_DIR): $TS_ART_DIR/.raw/{120MMX9,MISL1}.AUD.
 
@@ -18,7 +18,7 @@ import math, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import asset_packs
-from ts_pack_pods import RAW
+from ts_pack_pods import RAW, require_art
 
 # The TS voxel density 6.4/12 draws the Mk. I at the RA Mammoth Tank's size (34.6 x 24.4
 # classic px, measured off EA's 4TNK).
@@ -74,6 +74,7 @@ def write_muzzle_header():
 
 
 def main():
+    require_art()
     for aud in ("120MMX9", "MISL1"):
         pcm = f"{RAW}/{aud}.pcm.wav"
         out_wav = asset_packs.sound_wav(f"TS{aud}")

@@ -31,14 +31,18 @@ import io, json, os, re, subprocess, sys, zipfile
 from PIL import Image
 
 ART = os.environ.get("TS_ART_DIR")
-if not ART:
-    raise SystemExit("set TS_ART_DIR (holding .raw/ from ts_rebuild_art.sh)")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ts_shp
 import asset_packs
 
 RAW = f"{ART}/.raw"
+
+
+def require_art():
+    """Stops a TS packer whose inputs aren't set: TS_ART_DIR names the folder ts_rebuild_art.sh extracted into."""
+    if not ART:
+        raise SystemExit("set TS_ART_DIR (holding .raw/ from ts_rebuild_art.sh)")
 SCALE = 4.0
 
 
@@ -95,6 +99,7 @@ def pack_anim(shp, name, canvas_w, canvas_h, pal, frames=None):
 
 
 def main():
+    require_art()
     anim_pal = ts_shp.load_pal(f"{RAW}/ANIM.PAL")
 
     # Husk marks (the pod after it lands) + touchdown puff + entry ring + trail.

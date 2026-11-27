@@ -36,26 +36,39 @@ static void Garrison_Log(const char* fmt, ...)
 
 enum
 {
-    GARRISON_RANGE = 5 * CELL_LEPTON_W + CELL_LEPTON_W / 2, // RA2 OccupyWeaponRange=5, from the centre cell
-    GARRISON_RETARGET = 15,                                 // ticks between a garrison's looks for a new target
-    AI_GARRISON_PERIOD = 60,                                // ticks between a computer house's garrison orders
-    AI_GARRISON_BASE = 12 * CELL_LEPTON_W,                  // how far from its base a computer house garrisons
+    GARRISON_RANGE = 5,         // RA2 [CombatDamage] OccupyWeaponRange=5, in RA2 cells from the building's centre
+    RA2_CELL = CELL_LEPTON_W * 707 / 1000, // an RA2 cell's length on the map: it has half an RA cell's area
+    GARRISON_RETARGET = 15,     // ticks between a garrison's looks for a new target
+    AI_GARRISON_PERIOD = 60,    // ticks between a computer house's garrison orders
+    AI_GARRISON_BASE = 12 * CELL_LEPTON_W, // how far from its base a computer house garrisons
 };
 
 // RA2 [CombatDamage] OccupyDamageMultiplier=1.2 and OccupyROFMultiplier=1.2, as fractions.
 static int const GARRISON_DAMAGE[2] = {6, 5};
 static int const GARRISON_ROF[2] = {5, 6};
 
-// Each building's garrison target, by heap index: the building's own TarCom is cleared by its AI every tick.
-static std::vector<TARGET> GarrisonTargets;
+// RA2's OccupyWeapon beside the soldier's own gun, Allied then Soviet: the GI's UCPara has twice his M60's damage at
+// ROF 15 for 20; the Conscript's UCM1Carbine 4/3 his M1Carbine's at 20 for 25.
+static int const OCCUPY_DAMAGE[2][2] = {{2, 1}, {4, 3}};
+static int const OCCUPY_ROF[2][2] = {{3, 4}, {4, 5}};
 
-static TARGET& Garrison_Target_Of(BuildingClass const* building)
+// A garrison's fire, by building heap index: its target, the soldier who fires next, and the ticks until he does.
+// The building's own TarCom can't hold the target: its AI clears a target out of its own weapon's range.
+struct GarrisonFireType
+{
+    TARGET Target;
+    int Next;
+    int Arm;
+};
+static std::vector<GarrisonFireType> GarrisonFires;
+
+static GarrisonFireType& Garrison_Fire_Of(BuildingClass const* building)
 {
     size_t id = (size_t)Buildings.ID(building);
-    if (id >= GarrisonTargets.size()) {
-        GarrisonTargets.resize(id + 1, TARGET_NONE);
+    if (id >= GarrisonFires.size()) {
+        GarrisonFires.resize(id + 1, GarrisonFireType{TARGET_NONE, 0, 0});
     }
-    return GarrisonTargets[id];
+    return GarrisonFires[id];
 }
 
 // Each soldier's garrison order, by heap index: the building it walks beside to garrison, and the cell it walks to.
@@ -107,6 +120,9 @@ bool TF_Can_Garrison(InfantryClass const* infantry, ObjectClass const* object)
     if (building->Owner() != HOUSE_NEUTRAL && building->House != infantry->House) {
         return false;
     }
+    if (building->Health_Ratio() <= Rule.ConditionRed) {
+        return false;
+    }
     return building->How_Many() < TF_Garrison_Capacity(building);
 }
 
@@ -142,7 +158,7 @@ void TF_Garrison_Leave(BuildingClass* building)
         }
         foot->Assign_Mission(MISSION_GUARD);
     }
-    Garrison_Target_Of(building) = TARGET_NONE;
+    Garrison_Fire_Of(building) = GarrisonFireType{TARGET_NONE, 0, 0};
     Garrison_Owner(building, HouseClass::As_Pointer(HOUSE_NEUTRAL));
 }
 
@@ -164,25 +180,72 @@ bool TF_Garrison_Armed(ObjectClass const* object)
     return object != NULL && object->What_Am_I() == RTTI_BUILDING && TF_Garrison_Held((BuildingClass const*)object);
 }
 
-// The nearest enemy infantry, vehicle or vessel in a garrison's range of building, or NULL.
+int TF_Garrison_Risk(TechnoClass const* techno)
+{
+    if (!TF_Garrison_Armed(techno)) {
+        return -1;
+    }
+    int risk = 0;
+    for (FootClass const* foot = techno->Attached_Object(); foot != NULL;
+         foot = (FootClass const*)(ObjectClass const*)foot->Next) {
+        risk += foot->Risk();
+    }
+    return risk;
+}
+
+// True when target is within reach of building's garrison: RA2's range from the building's centre to the target's,
+// to the nearest cell of an RA2 map building, and past an RA building's centre by a quarter of its sides.
+static bool Garrison_In_Range(BuildingClass const* building, TechnoClass const* target)
+{
+    COORDINATE from = building->Center_Coord();
+    int range = (GARRISON_RANGE + TF_Ra2_Garrison_Range_Bonus(Coord_Cell(building->Coord))) * RA2_CELL;
+    if (target->What_Am_I() == RTTI_BUILDING && !TF_Is_Ra2_Building(target)) {
+        BuildingClass const* other = (BuildingClass const*)target;
+        range += (other->Class->Width() + other->Class->Height()) * (CELL_LEPTON_W / 4);
+    }
+    return Distance(from, TF_Ra2_Range_Coord(target, from, target->Center_Coord())) <= range;
+}
+
+// True when building's garrison may shoot object: an enemy on the ground in reach. As in RA2, a player's garrison
+// picks a building for itself only when the building fights back; an order may name any enemy building.
+static bool Garrison_Can_Target(BuildingClass const* building, ObjectClass const* object, bool ordered)
+{
+    if (object == NULL || !object->Is_Techno() || !object->IsActive || object->IsInLimbo || object->Strength <= 0) {
+        return false;
+    }
+    TechnoClass const* techno = (TechnoClass const*)object;
+    if (building->House->Is_Ally(techno) || techno->Owner() == HOUSE_NEUTRAL || techno->Cloak == CLOAKED) {
+        return false;
+    }
+    RTTIType rtti = techno->What_Am_I();
+    if (rtti == RTTI_BUILDING) {
+        BuildingClass const* other = (BuildingClass const*)techno;
+        if (other->Class->IsInsignificant) {
+            return false;
+        }
+        if (!ordered && building->House->IsHuman && !other->Is_Weapon_Equipped() && !TF_Garrison_Armed(other)) {
+            return false;
+        }
+    } else if (rtti != RTTI_INFANTRY && rtti != RTTI_UNIT && rtti != RTTI_VESSEL) {
+        return false;
+    }
+    return Garrison_In_Range(building, techno);
+}
+
+// The nearest target building's garrison may pick for itself, or NULL.
 static TechnoClass* Garrison_Target(BuildingClass const* building)
 {
     COORDINATE from = building->Center_Coord();
     TechnoClass* best = NULL;
-    int best_distance = GARRISON_RANGE + 1;
+    int best_distance = 0;
     for (int i = 0; i < Logic.Count(); i++) {
         ObjectClass* object = Logic[i];
-        RTTIType rtti = object->What_Am_I();
-        if ((rtti != RTTI_INFANTRY && rtti != RTTI_UNIT && rtti != RTTI_VESSEL) || !object->IsActive
-            || object->IsInLimbo || object->Strength <= 0) {
+        if (!Garrison_Can_Target(building, object, false)) {
             continue;
         }
         TechnoClass* techno = (TechnoClass*)object;
-        if (building->House->Is_Ally(techno) || techno->Cloak == CLOAKED) {
-            continue;
-        }
-        int distance = Distance(from, techno->Center_Coord());
-        if (distance < best_distance) {
+        int distance = Distance(from, TF_Ra2_Range_Coord(techno, from, techno->Center_Coord()));
+        if (best == NULL || distance < best_distance) {
             best = techno;
             best_distance = distance;
         }
@@ -190,50 +253,104 @@ static TechnoClass* Garrison_Target(BuildingClass const* building)
     return best;
 }
 
-// Each soldier in building whose weapon is ready fires it from the building at its target.
+// The soldier at index in building's garrison, counting round from the first; NULL when it is empty.
+static FootClass* Garrison_Soldier(BuildingClass const* building, int index)
+{
+    int count = building->How_Many();
+    if (count <= 0) {
+        return NULL;
+    }
+    FootClass* foot = building->Attached_Object();
+    for (int i = index % count; i > 0 && foot != NULL; i--) {
+        foot = (FootClass*)(ObjectClass*)foot->Next;
+    }
+    return foot;
+}
+
+// True for a garrison held by a Soviet or Nod house, which fires RA2's Soviet occupants' flash and sound.
+static bool Garrison_Soviet(BuildingClass const* building)
+{
+    return ((1L << building->House->ActLike) & (HOUSEF_SOVIET | HOUSEF_NOD)) != 0;
+}
+
+// RA2's garrison shot as the player sees it: the firing soldier's window flash, and the occupants' shot sound.
+static void Garrison_Fire_Effects(COORDINATE at, bool soviet)
+{
+    new AnimClass(soviet ? ANIM_R2_UCCONS : ANIM_R2_UCFLASH, at);
+    Sound_Effect(VOC_R2_BAOCATT, at);
+}
+
+// RA2's garrison fire: one soldier at a time shoots his weapon from his muzzle-flash point, in turn round the
+// garrison, the building rearming for the next one's weapon divided among them all.
 static void Garrison_Fire(BuildingClass* building)
 {
-    COORDINATE from = building->Center_Coord();
-    TARGET& held = Garrison_Target_Of(building);
-    TechnoClass* target = As_Techno(held);
-    if (target == NULL || target->IsInLimbo || target->Strength <= 0 || building->House->Is_Ally(target)
-        || Distance(from, target->Center_Coord()) > GARRISON_RANGE) {
-        held = TARGET_NONE;
+    GarrisonFireType& fire = Garrison_Fire_Of(building);
+    if (fire.Arm > 0) {
+        fire.Arm--;
+    }
+    TechnoClass* target = As_Techno(fire.Target);
+    if (!Garrison_Can_Target(building, target, true)) {
+        fire.Target = TARGET_NONE;
         target = NULL;
         if (Frame % GARRISON_RETARGET == building->ID % GARRISON_RETARGET) {
             target = Garrison_Target(building);
-#if TF_DEV_BUILD
             if (target != NULL) {
-                Garrison_Log("frame=%d bld=%d held=%d target=%s dist=%d", (int)Frame, building->ID, building->How_Many(),
-                             target->Techno_Type_Class()->IniName, Distance(from, target->Center_Coord()));
-            }
-#endif
-            if (target != NULL) {
-                held = target->As_Target();
+                fire.Target = target->As_Target();
             }
         }
     }
-    if (target == NULL) {
+    if (target == NULL || fire.Arm > 0) {
         return;
     }
-    for (FootClass* foot = building->Attached_Object(); foot != NULL; foot = (FootClass*)(ObjectClass*)foot->Next) {
-        WeaponTypeClass const* weapon = foot->Techno_Type_Class()->PrimaryWeapon;
-        if (weapon == NULL || weapon->Bullet == NULL || foot->Arm != 0) {
-            continue;
-        }
-        int damage = weapon->Attack * GARRISON_DAMAGE[0] / GARRISON_DAMAGE[1];
-        BulletClass* bullet = new BulletClass(weapon->Bullet->Type, target->As_Target(), building, damage,
-                                              WarheadType(weapon->WarheadPtr->ID), weapon->MaxSpeed);
-        bool flew = bullet != NULL && bullet->Unlimbo(from, Direction(from, target->Center_Coord()));
-#if TF_DEV_BUILD
-        Garrison_Log("frame=%d fire %s dmg=%d flew=%d", (int)Frame, weapon->Name(), damage, (int)flew);
-#endif
-        if (bullet != NULL && !flew) {
-            delete bullet;
-        }
-        Sound_Effect(weapon->Sound, from);
-        foot->Arm = std::max(1, weapon->ROF * GARRISON_ROF[0] / GARRISON_ROF[1]);
+    int count = building->How_Many();
+    int index = fire.Next % count;
+    FootClass* soldier = Garrison_Soldier(building, index);
+    WeaponTypeClass const* weapon = soldier != NULL ? soldier->Techno_Type_Class()->PrimaryWeapon : NULL;
+    fire.Next = (index + 1) % count;
+    if (weapon == NULL || weapon->Bullet == NULL) {
+        return;
     }
+    COORDINATE from = TF_Ra2_Muzzle_Coord(Coord_Cell(building->Coord), index);
+    COORDINATE at = target->Center_Coord();
+    int side = Garrison_Soviet(building) ? 1 : 0;
+    int damage = weapon->Attack * OCCUPY_DAMAGE[side][0] / OCCUPY_DAMAGE[side][1] * GARRISON_DAMAGE[0]
+                 / GARRISON_DAMAGE[1];
+    BulletClass* bullet = new BulletClass(weapon->Bullet->Type, target->As_Target(), building, damage,
+                                          WarheadType(weapon->WarheadPtr->ID), weapon->MaxSpeed);
+    bool flew = bullet != NULL && bullet->Unlimbo(from, Direction(from, at));
+#if TF_DEV_BUILD
+    Garrison_Log("frame=%d bld=%d fire soldier %d/%d %s at %s dmg=%d flew=%d", (int)Frame, building->ID, index, count,
+                 weapon->Name(), target->Techno_Type_Class()->IniName, damage, (int)flew);
+#endif
+    if (bullet != NULL && !flew) {
+        delete bullet;
+    }
+    Garrison_Fire_Effects(from, side == 1);
+    FootClass* next = Garrison_Soldier(building, fire.Next);
+    WeaponTypeClass const* rearm = next != NULL ? next->Techno_Type_Class()->PrimaryWeapon : weapon;
+    if (rearm == NULL) {
+        rearm = weapon;
+    }
+    fire.Arm = std::max(1, rearm->ROF * OCCUPY_ROF[side][0] / OCCUPY_ROF[side][1] * GARRISON_ROF[0] / GARRISON_ROF[1]
+                               / count);
+}
+
+bool TF_Garrison_Order(BuildingClass* building)
+{
+    if (!TF_Garrison_Held(building)) {
+        return false;
+    }
+    if (Target_Legal(building->TarCom) && Garrison_Can_Target(building, As_Techno(building->TarCom), true)) {
+        Garrison_Fire_Of(building).Target = building->TarCom;
+    }
+    building->Assign_Target(TARGET_NONE);
+    building->Assign_Mission(MISSION_GUARD);
+    return true;
+}
+
+bool TF_Garrison_Can_Attack(BuildingClass const* building, ObjectClass const* object)
+{
+    return TF_Garrison_Held(building) && Garrison_Can_Target(building, object, true);
 }
 
 // The building infantry is on its way to garrison, or NULL.
@@ -406,8 +523,16 @@ void TF_Garrison_AI(void)
     }
     for (int i = 0; i < Buildings.Count(); i++) {
         BuildingClass* building = Buildings.Ptr(i);
-        if (building->IsActive && !building->IsInLimbo && TF_Garrison_Held(building)) {
-            Garrison_Fire(building);
+        if (!building->IsActive || building->IsInLimbo || !TF_Garrison_Held(building)) {
+            continue;
         }
+        if (building->Health_Ratio() <= Rule.ConditionRed) {
+            TF_Garrison_Leave(building);
+            continue;
+        }
+        if (Target_Legal(building->TarCom)) {
+            TF_Garrison_Order(building);
+        }
+        Garrison_Fire(building);
     }
 }

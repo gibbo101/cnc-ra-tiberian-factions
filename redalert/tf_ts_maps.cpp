@@ -116,6 +116,9 @@ static char TsWallArt[16];
 // Cells a converted RA2 map's building occupies at most: MapClass::Place_Down copies 31 of an occupy list.
 static const int RA2_BUILDING_CELLS = 31;
 
+// Muzzle-flash points an RA2 garrison has at most: one per occupant, RA2 reads ten.
+static const int RA2_MUZZLES = 10;
+
 // Classic pixels right of and below the x, y it is handed where the launcher centres an RA2CIV's art: half a cell.
 static const int RA2_ART_CENTRE = CELL_PIXEL_W / 2;
 
@@ -129,6 +132,10 @@ struct Ra2CivilianType
     int Phases, Ticks; // its animation's phases, each this many game ticks
     int Garrison;      // the soldiers it holds, 0 for none
     int HeldFrames;    // its garrisoned pictures after its damaged phases, one per house colour; 0 for none
+    int ColourSets;    // its phases again after those, whole then damaged, once per house colour; 0 for none
+    int RangeBonus;    // cells its garrison reaches past RA2's OccupyWeaponRange: half its shorter side
+    int Muzzles;       // its muzzle-flash points, classic pixels from the plot's top-left
+    short Muzzle[RA2_MUZZLES][2];
     char Name[16];
     short Occupy[RA2_BUILDING_CELLS + 1];
 };
@@ -344,21 +351,24 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
             int phases = row.size() == 8 ? std::max(1, row[6]) : 1;
             int ticks = row.size() == 8 ? std::max(1, row[7]) : 1;
             Ra2CivilianType civilian = {TF_File_Cell(row[0]), row[1], row[2], row[3], row[4], row[5], phases, ticks, 0,
-                                        0, "", {0, REFRESH_EOL}};
+                                        0, 0, 0, 0, {{0}}, "", {0, REFRESH_EOL}};
             Ra2Civilians.push_back(civilian);
         }
     }
     std::vector<std::vector<int>> occupied = Read_Rows(ini, "TFCivilianCells");
+    std::vector<std::vector<int>> muzzles = Read_Rows(ini, "TFMuzzles");
     for (size_t i = 0; i < Ra2Civilians.size(); i++) {
         char entry[16];
         snprintf(entry, sizeof(entry), "%d", (int)i);
         ini.Get_String("TFCivilianNames", entry, "", Ra2Civilians[i].Name, sizeof(Ra2Civilians[i].Name));
         char garrison[32];
-        int capacity = 0, held = 0;
-        ini.Get_String("TFGarrisons", entry, "0,0", garrison, sizeof(garrison));
-        sscanf(garrison, "%d,%d", &capacity, &held);
+        int capacity = 0, held = 0, bonus = 0;
+        ini.Get_String("TFGarrisons", entry, "0,0,0", garrison, sizeof(garrison));
+        sscanf(garrison, "%d,%d,%d", &capacity, &held, &bonus);
         Ra2Civilians[i].Garrison = capacity;
         Ra2Civilians[i].HeldFrames = std::max(0, held);
+        Ra2Civilians[i].RangeBonus = std::max(0, bonus);
+        Ra2Civilians[i].ColourSets = std::max(0, ini.Get_Int("TFOwnerColours", entry, 0));
         Ra2CivilianType& civilian = Ra2Civilians[i];
         int count = 0;
         for (size_t k = 0; i < occupied.size() && k + 1 < occupied[i].size() && count < RA2_BUILDING_CELLS; k += 2) {
@@ -369,6 +379,11 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
             civilian.Occupy[count++] = 0;
         }
         civilian.Occupy[count] = REFRESH_EOL;
+        for (size_t k = 0; i < muzzles.size() && k + 1 < muzzles[i].size() && civilian.Muzzles < RA2_MUZZLES; k += 2) {
+            civilian.Muzzle[civilian.Muzzles][0] = (short)muzzles[i][k];
+            civilian.Muzzle[civilian.Muzzles][1] = (short)muzzles[i][k + 1];
+            civilian.Muzzles++;
+        }
     }
 
     ini.Get_String("TFIceArt", "Name", "", TsIceArt, sizeof(TsIceArt));
@@ -678,8 +693,8 @@ bool TF_Ts_Wall_Hidden(CELL cell)
     return Map[cell].Overlay == OVERLAY_RA2WALL && !TF_Ts_Wall_Art(cell, art, frame);
 }
 
-bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int held, int& x, int& y, int& width, int& height, int& frame,
-                          char const*& art)
+bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int held, int owner, int& x, int& y, int& width, int& height,
+                          int& frame, char const*& art)
 {
     for (Ra2CivilianType const& civilian : Ra2Civilians) {
         if (civilian.Plot == plot) {
@@ -690,8 +705,11 @@ bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int held, int& x, int& y, int
             if (held >= 0 && civilian.HeldFrames > 0) {
                 frame = civilian.Frame + 2 * civilian.Phases + std::min(held, civilian.HeldFrames - 1);
             } else {
-                frame = civilian.Frame + (damaged ? civilian.Phases : 0)
-                        + (int)(Frame / civilian.Ticks) % civilian.Phases;
+                frame = civilian.Frame;
+                if (owner >= 0 && civilian.ColourSets > 0) {
+                    frame += 2 * civilian.Phases * (1 + std::min(owner, civilian.ColourSets - 1)) + civilian.HeldFrames;
+                }
+                frame += (damaged ? civilian.Phases : 0) + (int)(Frame / civilian.Ticks) % civilian.Phases;
             }
             art = TF_Art_Bank(Ra2CivilianArt, frame);
             return true;
@@ -727,6 +745,28 @@ int TF_Ra2_Garrison_Capacity(CELL plot)
         }
     }
     return 0;
+}
+
+int TF_Ra2_Garrison_Range_Bonus(CELL plot)
+{
+    for (Ra2CivilianType const& civilian : Ra2Civilians) {
+        if (civilian.Plot == plot) {
+            return civilian.RangeBonus;
+        }
+    }
+    return 0;
+}
+
+COORDINATE TF_Ra2_Muzzle_Coord(CELL plot, int index)
+{
+    for (Ra2CivilianType const& civilian : Ra2Civilians) {
+        if (civilian.Plot == plot && civilian.Muzzles > 0) {
+            short const* at = civilian.Muzzle[index % civilian.Muzzles];
+            return XY_Coord(Cell_X(plot) * CELL_LEPTON_W + Pixel_To_Lepton(at[0]),
+                            Cell_Y(plot) * CELL_LEPTON_H + Pixel_To_Lepton(at[1]));
+        }
+    }
+    return Cell_Coord(plot);
 }
 
 short const* TF_Ra2_Occupy_List(CELL plot)
@@ -858,6 +898,23 @@ static void Ra2_Tech_AI(void)
             Ra2_Heal(owner, false, 5, 400);
         }
     }
+}
+
+bool TF_Ra2_Owns_Tech_Airport(HouseClass const* house)
+{
+    if (Ra2Civilians.empty()) {
+        return false;
+    }
+    for (int i = 0; i < Buildings.Count(); i++) {
+        BuildingClass const* building = Buildings.Ptr(i);
+        if (building->House == house && TF_Is_Ra2_Tech(building) && !building->IsInLimbo) {
+            char const* name = TF_Ra2_Civilian_Name(Coord_Cell(building->Coord));
+            if (name != NULL && strcmp(name, "RA2CAAIRP") == 0) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 char const* TF_Ra2_Civilian_Name(CELL plot)

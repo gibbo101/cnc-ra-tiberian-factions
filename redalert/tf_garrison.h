@@ -4,6 +4,7 @@
 class InfantryClass;
 class BuildingClass;
 class ObjectClass;
+class TechnoClass;
 
 // Whether infantry can garrison object: a converted RA2 map's building with room, held by nobody or its own side,
 // and a basic rifleman (RA2's Occupier): RA's, TD's or TS's.
@@ -16,6 +17,13 @@ bool TF_Garrison_Enter(InfantryClass* infantry, BuildingClass* building);
 // building; false for any other destination.
 bool TF_Garrison_Redirect(InfantryClass* infantry, TARGET target);
 
+// Hands an attack order given to a garrisoned building to its soldiers and puts the building back on guard; false
+// for a building with no garrison.
+bool TF_Garrison_Order(BuildingClass* building);
+
+// True when building's garrison can take an order to attack object: an enemy on the ground in its soldiers' reach.
+bool TF_Garrison_Can_Attack(BuildingClass const* building, ObjectClass const* object);
+
 // Sends building's garrison out onto the cells around it; the empty building goes back to Neutral.
 void TF_Garrison_Leave(BuildingClass* building);
 
@@ -24,6 +32,9 @@ int TF_Garrison_Capacity(ObjectClass const* object);
 
 // True for an object that is a garrisoned building: it fires through its soldiers, so targeting treats it as armed.
 bool TF_Garrison_Armed(ObjectClass const* object);
+
+// The threat a garrisoned building poses: its soldiers' combined Risk; -1 for anything else.
+int TF_Garrison_Risk(TechnoClass const* techno);
 
 // True for a converted RA2 map's building with soldiers inside.
 bool TF_Garrison_Held(BuildingClass const* building);
