@@ -8,32 +8,6 @@
 #include <algorithm>
 #include <vector>
 
-#if TF_DEV_BUILD
-#include <stdarg.h>
-// Dev log of garrison targeting and fire, tf_garrison.log, at most 3000 lines a session.
-static void Garrison_Log(const char* fmt, ...)
-{
-    static int lines = 0;
-    const char* home = getenv("USERPROFILE");
-    if (home == NULL || lines >= 3000) {
-        return;
-    }
-    char path[512];
-    snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_garrison.log", home);
-    FILE* f = fopen(path, "a");
-    if (f == NULL) {
-        return;
-    }
-    lines++;
-    va_list args;
-    va_start(args, fmt);
-    vfprintf(f, fmt, args);
-    va_end(args);
-    fputc('\n', f);
-    fclose(f);
-}
-#endif
-
 enum
 {
     GARRISON_RANGE = 5,         // RA2 [CombatDamage] OccupyWeaponRange=5, in RA2 cells from the building's centre
@@ -318,10 +292,6 @@ static void Garrison_Fire(BuildingClass* building)
     BulletClass* bullet = new BulletClass(weapon->Bullet->Type, target->As_Target(), building, damage,
                                           WarheadType(weapon->WarheadPtr->ID), weapon->MaxSpeed);
     bool flew = bullet != NULL && bullet->Unlimbo(from, Direction(from, at));
-#if TF_DEV_BUILD
-    Garrison_Log("frame=%d bld=%d fire soldier %d/%d %s at %s dmg=%d flew=%d", (int)Frame, building->ID, index, count,
-                 weapon->Name(), target->Techno_Type_Class()->IniName, damage, (int)flew);
-#endif
     if (bullet != NULL && !flew) {
         delete bullet;
     }
@@ -411,9 +381,6 @@ bool TF_Garrison_Redirect(InfantryClass* infantry, TARGET target)
     }
     Garrison_Order_Of(infantry) = std::make_pair(target, door);
     infantry->FootClass::Assign_Destination(door == here ? TARGET_NONE : ::As_Target(door));
-#if TF_DEV_BUILD
-    Garrison_Log("frame=%d redirect inf=%d bld=%d door=%d", (int)Frame, infantry->ID, building->ID, (int)door);
-#endif
     return true;
 }
 
@@ -503,10 +470,6 @@ static void Garrison_House_AI(HouseClass* house)
         best_soldier->Assign_Target(TARGET_NONE);
         best_soldier->Assign_Mission(MISSION_CAPTURE);
         best_soldier->Assign_Destination(best_building->As_Target());
-#if TF_DEV_BUILD
-        Garrison_Log("frame=%d ai house=%d sends soldier %d into bld=%d dist=%d", (int)Frame, (int)house->Class->House,
-                     best_soldier->ID, best_building->ID, best_distance);
-#endif
     }
 }
 
