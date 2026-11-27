@@ -6331,21 +6331,22 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
         }
     }
 
-    // TF: a converted RA2 map's civilian building draws its map's art over the rectangle the map gives.
+    // TF: a converted RA2 map's civilian building draws its map's art over the rectangle the map gives, a tech
+    // building its object art.
+    bool ra2_object_art = false;
     if (TF_Is_Ra2_Building(object)) {
         BuildingClass const* building = (BuildingClass const*)object;
-        int owner = building->Owner() != HOUSE_NEUTRAL ? std::max(0, (int)building->House->RemapColor) : -1;
-        int held = TF_Garrison_Held(building) ? owner : -1;
+        int held = TF_Garrison_Held(building) ? std::max(0, (int)building->House->RemapColor) : -1;
         TF_Ra2_Civilian_Draw(Coord_Cell(object->Coord),
                              shape_number > 0,
                              held,
-                             owner,
                              x,
                              y,
                              width,
                              height,
                              shape_number,
-                             shape_file_name);
+                             shape_file_name,
+                             ra2_object_art);
     }
 
     CNCObjectStruct& new_object = ObjectList->Objects[TotalObjectCount + CurrentDrawCount];
@@ -6520,6 +6521,11 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
 
     new_object.Owner = (base_object != NULL) ? ((override_owner != HOUSE_NONE) ? override_owner : base_object->Owner)
                                              : (char)object->Owner();
+    // TF: the launcher leaves a neutral object's house green unpainted; an RA2 tech building goes out as the Special
+    // house, which the mod's CNCRATEAMCOLORS.XML paints grey.
+    if (ra2_object_art && new_object.Owner == HOUSE_NEUTRAL) {
+        new_object.Owner = HOUSE_JP;
+    }
     // TF: the dropship is a bullet, which has no house; it takes the bay's, so its trim takes the house colour.
     if (base_object == NULL && object->What_Am_I() == RTTI_BULLET && *(BulletClass const*)object == BULLET_TSDROPPOD
         && ((BulletClass const*)object)->TFPodHouse != HOUSE_NONE) {
@@ -6584,7 +6590,7 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
         new_object.DrawFlags = flags;
         new_object.SubObject = 0;
         new_object.ShapeIndex = (unsigned short)shape_number;
-        new_object.IsTheaterSpecific = IsTheaterShape;
+        new_object.IsTheaterSpecific = IsTheaterShape && !ra2_object_art; // TF: a tech building's art is an object's.
         new_object.Rotation = (unsigned char)rotation;
         new_object.Scale = scale;
         new_object.FlashingFlags = 0;
