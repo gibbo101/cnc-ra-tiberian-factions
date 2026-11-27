@@ -132,7 +132,8 @@ struct Ra2CivilianType
     int Phases, Ticks; // its animation's phases, each this many game ticks
     int Garrison;      // the soldiers it holds, 0 for none
     int HeldFrames;    // its garrisoned pictures after its damaged phases, one per house colour; 0 for none
-    int ColourSets;    // its phases again after those, whole then damaged, once per house colour; 0 for none
+    int ColourSets;    // its colour phases after those, whole then damaged, once per house colour; 0 for none
+    int ColourPhases;  // the phases in each colour set, spread evenly over its animation
     int RangeBonus;    // cells its garrison reaches past RA2's OccupyWeaponRange: half its shorter side
     int Muzzles;       // its muzzle-flash points, classic pixels from the plot's top-left
     short Muzzle[RA2_MUZZLES][2];
@@ -351,7 +352,7 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
             int phases = row.size() == 8 ? std::max(1, row[6]) : 1;
             int ticks = row.size() == 8 ? std::max(1, row[7]) : 1;
             Ra2CivilianType civilian = {TF_File_Cell(row[0]), row[1], row[2], row[3], row[4], row[5], phases, ticks, 0,
-                                        0, 0, 0, 0, {{0}}, "", {0, REFRESH_EOL}};
+                                        0, 0, 0, 0, 0, {{0}}, "", {0, REFRESH_EOL}};
             Ra2Civilians.push_back(civilian);
         }
     }
@@ -368,7 +369,12 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
         Ra2Civilians[i].Garrison = capacity;
         Ra2Civilians[i].HeldFrames = std::max(0, held);
         Ra2Civilians[i].RangeBonus = std::max(0, bonus);
-        Ra2Civilians[i].ColourSets = std::max(0, ini.Get_Int("TFOwnerColours", entry, 0));
+        char colours[32];
+        int sets = 0, colour_phases = 0;
+        ini.Get_String("TFOwnerColours", entry, "0,0", colours, sizeof(colours));
+        sscanf(colours, "%d,%d", &sets, &colour_phases);
+        Ra2Civilians[i].ColourSets = colour_phases > 0 ? std::max(0, sets) : 0;
+        Ra2Civilians[i].ColourPhases = std::max(1, colour_phases);
         Ra2CivilianType& civilian = Ra2Civilians[i];
         int count = 0;
         for (size_t k = 0; i < occupied.size() && k + 1 < occupied[i].size() && count < RA2_BUILDING_CELLS; k += 2) {
@@ -705,11 +711,15 @@ bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int held, int owner, int& x, 
             if (held >= 0 && civilian.HeldFrames > 0) {
                 frame = civilian.Frame + 2 * civilian.Phases + std::min(held, civilian.HeldFrames - 1);
             } else {
-                frame = civilian.Frame;
+                int phase = (int)(Frame / civilian.Ticks) % civilian.Phases;
                 if (owner >= 0 && civilian.ColourSets > 0) {
-                    frame += 2 * civilian.Phases * (1 + std::min(owner, civilian.ColourSets - 1)) + civilian.HeldFrames;
+                    int count = civilian.ColourPhases;
+                    frame = civilian.Frame + 2 * civilian.Phases + civilian.HeldFrames
+                            + 2 * count * std::min(owner, civilian.ColourSets - 1) + (damaged ? count : 0)
+                            + phase * count / civilian.Phases;
+                } else {
+                    frame = civilian.Frame + (damaged ? civilian.Phases : 0) + phase;
                 }
-                frame += (damaged ? civilian.Phases : 0) + (int)(Frame / civilian.Ticks) % civilian.Phases;
             }
             art = TF_Art_Bank(Ra2CivilianArt, frame);
             return true;

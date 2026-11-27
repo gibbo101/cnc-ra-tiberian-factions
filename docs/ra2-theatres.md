@@ -96,8 +96,10 @@ drawn by their own sprites; the rest of the scenery stays painted.
   frame count reaches, from the damaged phases once it's damaged. It goes out under its `RA2<type>` name, which
   `RABUILDABLES.XML` and `ModText.csv` name as RA2 does (McBurger Kong, Tech Oil Derrick), for the tooltip.
 - **Tech buildings:** one engineer of any faction captures one outright, as in RA2. Neutral, one draws grey; captured,
-  in its owner's lobby colour: the converter bakes its phases again once per colour (`[TFOwnerColours]`), since the game
-  paints house green on map art one fixed red. A captured Oil Derrick pays 1000 once and 20 every 100 frames; a Civilian
+  in its owner's lobby colour: the converter bakes it again once per colour (`[TFOwnerColours]`: the colours, then the
+  phases in each), since the game paints house green on map art one fixed red. Each colour holds 4 of its animation's
+  phases at the same pace: all of them would put up to 780 MB of building art on a dense map; with 4 the worst holds
+  261 MB and the median 60 MB. A captured Oil Derrick pays 1000 once and 20 every 100 frames; a Civilian
   Hospital heals its owner's infantry by a sixth of their strength every 50 frames, a Machine Shop their vehicles by
   5/400 every 75: RA2's `SelfHeal` amounts taken as a share of RA2's infantry (125) and tank strength. A Tech Airport
   grants RA's paratrooper drop, as RA2's grants `ParaDropSpecial`.

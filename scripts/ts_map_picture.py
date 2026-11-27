@@ -33,6 +33,7 @@ LEPTON_PX = 30             # RA2's Pixel_To_Lepton: art.ini MuzzleFlash pixels t
 EDGE_CELLS = 2             # cells past the map's right and bottom edges the tile patches draw
 FACE_CLIFF, FACE_RAMP_SIDE = 1, 2  # a picture pixel's face kind: a ramp's wall side blocks by share, not at a centre
 ANIM_PHASES = 32           # most phases of a live building's animations baked into its art
+COLOUR_PHASES = 4          # most phases baked again per owner colour: each colour copies every phase's art
 ANIM_RATE = 900            # an animation's art.ini Rate that advances one frame every game tick
 GARRISONED_FRAME = 2       # an RA2 building's garrisoned picture (sandbags, boarded windows), before its rubble
 # The lobby's player colours by house RemapColor: CNCRATEAMCOLORS.XML's MULTI1 to MULTI8 RadarMapColor.
@@ -617,13 +618,15 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                     phases = min(ANIM_PHASES, len(lead[0][1])) if lead else 1
                     ticks = lead[2] if lead else 1
 
-                    def bake(shade):
-                        """The building's phases in shade: its whole picture's, then its damaged picture's."""
+                    def bake(shade, count):
+                        """`count` of the building's phases, spread evenly, in shade: the whole picture's, then the
+                        damaged picture's."""
                         states = [_rgba(f, canvas, shade, cx, cy) for f in frames[:max(1, half)][:2]]
                         states = (states + states)[:2]
                         out = []
                         for damaged, state in enumerate(states):
-                            for k in range(phases):
+                            for c in range(count):
+                                k = c * phases // count
                                 layers = [state]
                                 for whole, broken, rate in anims:
                                     anim, loop = broken if damaged else whole
@@ -636,7 +639,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                     def owned(colour):
                         return _off_team_hue(lit(art.house_palette(colour), x, y, False))
 
-                    body = bake(_off_team_hue(lit(pal, x, y, False)))
+                    body = bake(_off_team_hue(lit(pal, x, y, False)), phases)
                     rule = art.rules.get(name) or {}
                     occupiable = rule.get("CanBeOccupied", "").lower() in ("yes", "true")
                     held = 0
@@ -647,7 +650,7 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                     sets = 0
                     if rule.get("Capturable", "").lower() in ("yes", "true"):
                         for colour in HOUSE_COLOURS:
-                            body += bake(owned(colour))
+                            body += bake(owned(colour), min(phases, COLOUR_PHASES))
                             sets += 1
                     for bx, by, img in body[:1]:
                         building[by:by + img.shape[0], bx:bx + img.shape[1]] |= img[..., 3] > 0
@@ -1113,7 +1116,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
         occupied = rule.get("CanBeOccupied", "").lower() in ("yes", "true")
         capacity = int(rule.get("MaxNumberOccupants", 0) or 0) if occupied else 0
         out.civilian_garrison.append((capacity, held, min(fw, fh) // 2))
-        out.civilian_colours.append(sets)
+        out.civilian_colours.append((sets, min(phases, COLOUR_PHASES)))
         flashes = []
         for mx, my in muzzles[:capacity]:
             gx, gy = x + 0.5 + mx / LEPTON_PX, y + 0.5 + my / LEPTON_PX

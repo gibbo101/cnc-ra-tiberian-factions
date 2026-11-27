@@ -117,7 +117,8 @@ def map_ini(conv, title, art_name=""):
         sec("TFCivilianNames", [(str(i), civilian_type(n)) for i, n in enumerate(conv.civilian_names)])
         garrisons = getattr(conv, "civilian_garrison", [])
         sec("TFGarrisons", [(str(i), f"{n},{held},{bonus}") for i, (n, held, bonus) in enumerate(garrisons) if n])
-        sec("TFOwnerColours", [(str(i), str(n)) for i, n in enumerate(getattr(conv, "civilian_colours", [])) if n])
+        sec("TFOwnerColours", [(str(i), f"{n},{count}") for i, (n, count) in enumerate(getattr(conv, "civilian_colours", []))
+                                if n])
         sec("TFMuzzles", [(str(i), ",".join(str(p) for p in points))
                           for i, points in enumerate(getattr(conv, "civilian_muzzles", [])) if points])
         sec("TFCivilianCells", [(str(i), ",".join(f"{du},{dv}" for du, dv in cells))
@@ -209,9 +210,12 @@ def build_one(job):
 
 def art_banks(art_name, frames):
     """(name, first frame, count) of each bank a map's art set of `frames` frames splits into: ART_BANK frames a name,
-    the first under art_name and the rest under art_name plus B, C and on."""
+    the first under art_name and the rest under art_name plus B to Z."""
+    banks = math.ceil(frames / ART_BANK)
+    if banks > 26:
+        raise SystemExit(f"{art_name}: {frames} frames need {banks} banks; letters run out at Z (26)")
     return [(art_name if b == 0 else art_name + chr(ord("A") + b), b * ART_BANK, min(ART_BANK, frames - b * ART_BANK))
-            for b in range(math.ceil(frames / ART_BANK))]
+            for b in range(banks)]
 
 
 def write_art(conv, pack, art_name, images):
@@ -220,7 +224,7 @@ def write_art(conv, pack, art_name, images):
     folder = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT/TERRAIN", conv.ra_theatre)
     if os.path.isdir(folder):
         for f in os.listdir(folder):
-            if re.fullmatch(re.escape(art_name) + r"[B-Z]?\.ZIP", f):
+            if re.fullmatch(re.escape(art_name) + r"[^0-9]?\.ZIP", f):
                 os.remove(os.path.join(folder, f))
     if not images:
         return
@@ -280,8 +284,8 @@ def wall_frames(ini):
 
 def civilian_frames(ini):
     """The number of building art frames a map's [TFCivilians] use: each one's first frame, its phases twice, the
-    garrisoned pictures [TFGarrisons] gives it, then the phases twice again for each owner colour [TFOwnerColours]
-    gives it."""
+    garrisoned pictures [TFGarrisons] gives it, then for each owner colour [TFOwnerColours] gives it, its colour phases
+    twice."""
     frames = 0
     garrisons = ini.get("TFGarrisons", {})
     colours = ini.get("TFOwnerColours", {})
@@ -289,8 +293,8 @@ def civilian_frames(ini):
         nums = [int(n) for n in value.split(",")]
         phases = nums[6] if len(nums) == 8 else 1
         held = garrisons.get(key, "0,0").split(",")
-        sets = int(colours.get(key, "0"))
-        frames = max(frames, nums[1] + 2 * phases * (1 + sets) + int(held[1] if len(held) > 1 else 0))
+        sets, count = (int(n) for n in (colours.get(key, "0,0").split(",") + ["0"])[:2])
+        frames = max(frames, nums[1] + 2 * phases + int(held[1] if len(held) > 1 else 0) + 2 * count * sets)
     return frames
 
 
