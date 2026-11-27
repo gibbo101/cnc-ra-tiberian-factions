@@ -10737,7 +10737,8 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             bool span = ((cell_ptr->Overlay == OVERLAY_TSSPANW || cell_ptr->Overlay == OVERLAY_TSSPANR
                           || cell_ptr->Overlay == OVERLAY_TSSPANC || cell_ptr->Overlay == OVERLAY_TSCLIFF)
                          && TF_Ts_Span_Art(cell, span_art, span_frame))
-                        || TF_Ts_Ice_Art(cell, span_art, span_frame) || TF_Ts_Wall_Art(cell, span_art, span_frame);
+                        || TF_Ts_Ice_Art(cell, span_art, span_frame)
+                        || (cell_ptr->Overlay == OVERLAY_TSSPANC && TF_Ts_Wall_Art(cell, span_art, span_frame));
             if (span) {
                 span_art = TF_Art_Bank(span_art, span_frame);
                 strncpy(overlay_entry.AssetName, span_art, CNC_OBJECT_ASSET_NAME_LENGTH);
