@@ -426,7 +426,7 @@ struct PackInfo
 {
     const char* Marker;              // the file every copy of the pack carries, from its folder
     const char* Id;                  // its logo's id (scripts/pack_panel_art.py PACK_LOGOS)
-    const char* WorkshopId;          // its Red Alert Workshop item
+    const char* WorkshopId;          // its Red Alert Workshop item; empty until it is published
     const wchar_t* NeededFor;        // the faction that needs it; NULL when none does
     const wchar_t* Name;             // as the ADD-ONS screen lists it; the font reads & as a shortcut, && as one &
     const wchar_t* Description[2];   // the ADD-ONS screen's two lines on it, & written as &&
@@ -444,6 +444,22 @@ const PackInfo PACKS[] = {
      L"TIBERIAN SUN HD ASSETS",
      {L"Units, buildings, effects, voices and EVA", L"from Tiberian Sun, rebuilt in HD."},
      KIND_ASSETS,
+     {NULL, NULL}},
+    {"CCDATA\\TSTHEATRES.INI",
+     "TSMAPS",
+     "",
+     NULL,
+     L"TIBERIAN SUN THEATRES",
+     {L"Tiberian Sun and Firestorm's maps in skirmish,", L"with their tunnels, bridges, ice and cliffs."},
+     KIND_THEATRES,
+     {NULL, NULL}},
+    {"CCDATA\\RA2THEATRES.INI",
+     "RA2MAPS",
+     "",
+     NULL,
+     L"RED ALERT 2 THEATRES",
+     {L"Red Alert 2's maps in skirmish, with their", L"garrisons and tech buildings."},
+     KIND_THEATRES,
      {NULL, NULL}},
 };
 const int PACK_COUNT = sizeof(PACKS) / sizeof(PACKS[0]);
@@ -676,6 +692,22 @@ PackState Pack_State(int pack)
 bool Pack_Loaded(PackState state)
 {
     return state == PACK_ENABLED || state == PACK_OUTDATED || state == PACK_OFF_NEXT_START;
+}
+
+/*
+**	True when the pack has a Workshop item to download it from.
+*/
+bool Pack_Published(int pack)
+{
+    return PACKS[pack].WorkshopId[0] != '\0';
+}
+
+/*
+**	True when the player can't get the pack yet: it isn't installed and has no Workshop item.
+*/
+bool Pack_Unobtainable(int pack, PackState state)
+{
+    return state == PACK_MISSING && !Pack_Published(pack);
 }
 
 /*
@@ -1144,7 +1176,8 @@ void Refresh_Panel(void* menu)
 {
     PanelPack = -1;
     for (int pack = 0; pack < PACK_COUNT && PanelPack < 0; pack++) {
-        PanelPack = Pack_On(Pack_State(pack)) ? -1 : pack;
+        PackState state = Pack_State(pack);
+        PanelPack = Pack_On(state) || Pack_Unobtainable(pack, state) ? -1 : pack;
     }
     const struct
     {
@@ -1481,6 +1514,7 @@ void AddOns_State_Text(int pack, const PackState* states, wchar_t* line, size_t 
              : state == PACK_INSTALLED_OFF     ? L"INSTALLED BUT SWITCHED OFF"
              : state == PACK_DOWNLOADED        ? L"DOWNLOADED, NOT SWITCHED ON"
              : state == PACK_DOWNLOADING       ? (percent > 0 ? L"DOWNLOADING %d%%" : L"DOWNLOADING...")
+             : !Pack_Published(pack)           ? L"NOT ON THE WORKSHOP YET"
                                                : L"NOT INSTALLED",
              percent);
 }
@@ -1761,7 +1795,7 @@ void __fastcall AddOns_Row_Click(char* screen_plus_row, void*, void*)
 void __fastcall AddOns_Check_Click(char* screen_plus_row, void*, void*)
 {
     int pack = Clicked_Pack(screen_plus_row);
-    if (pack >= 0 && AddOnsWanted == 0) {
+    if (pack >= 0 && AddOnsWanted == 0 && (AddOnsTicked[pack] || !Pack_Unobtainable(pack, Pack_State(pack)))) {
         Tick_Pack(pack, !AddOnsTicked[pack], false);
         AddOnsSelected = pack;
     }
@@ -1859,7 +1893,7 @@ void Bind_Click(void* screen, void* button, void* handler, int data)
 
 /*
 **	Opens the ADD-ONS screen over the main menu with `pack` selected on its tab; -1 selects the first add-on that is
-**	off. Only the add-ons that are on start ticked: the player ticks the rest.
+**	off and can be got. Only the add-ons that are on start ticked: the player ticks the rest.
 */
 void Open_AddOns(int pack)
 {
@@ -1885,10 +1919,11 @@ void Open_AddOns(int pack)
         AddOnsWanted = 0;
         AddOnsSelected = 0;
         for (int other = PACK_COUNT - 1; other >= 0; other--) {
-            bool on = Pack_On(Pack_State(other));
+            PackState state = Pack_State(other);
+            bool on = Pack_On(state);
             AddOnsTicked[other] = on;
             AddOnsKnockOn[other] = false;
-            AddOnsSelected = on ? AddOnsSelected : other;
+            AddOnsSelected = on || Pack_Unobtainable(other, state) ? AddOnsSelected : other;
         }
         AddOnsTab = PACKS[AddOnsSelected].Kind;
     }

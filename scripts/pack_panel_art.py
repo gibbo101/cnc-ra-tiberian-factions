@@ -42,10 +42,13 @@ SCALE = 2                              # logo texture pixels per core pixel, for
 # The frame stays at the menu box's own scale: shrunk much further (a 2x texture on a 1280x800 screen) its fine
 # horizontal grain bands, as the launcher draws menu images without mipmaps.
 FRAME_SCALE = 1
-# Pack id -> (logo source, tag under it), in the order of PACKS in redalert/tf_launcher.cpp
+# Pack id -> (logo source, tag under it), in the order of PACKS in redalert/tf_launcher.cpp. A source that is text is
+# painted as a gold wordmark: RA2's files hold no logo without its jets.
 PACK_LOGOS = {
     'TSHD': (SCRIPT_DIR / 'title_work/key-art/tiberiansun-logo_2x.png', 'HD ASSETS'),
     'TSMUSIC': (SCRIPT_DIR / 'title_work/key-art/tiberiansun-logo_2x.png', 'MUSIC'),
+    'TSMAPS': (SCRIPT_DIR / 'title_work/key-art/tiberiansun-logo_2x.png', 'THEATRES'),
+    'RA2MAPS': ('RED ALERT 2', 'THEATRES'),
 }
 BAR_GREEN = (54, 191, 0, 255)
 GOLD_TOP, GOLD_BOTTOM = (255, 232, 150), (196, 132, 34)
@@ -88,15 +91,15 @@ def gold_text(text, height):
 
 
 def logo(source, tag, rect='logo', tag_share=5, gap=0):
-    """A logo above its tag, filling the LAYOUT rect at SCALE; the tag is 1/tag_share of the height, `gap`
-    pixels below the logo."""
+    """A logo (an image, or text as a gold wordmark) above its tag, filling the LAYOUT rect at SCALE; the tag is
+    1/tag_share of the height, `gap` pixels below the logo."""
     W, H = LAYOUT[rect][2] * SCALE, LAYOUT[rect][3] * SCALE
-    art = Image.open(source).convert('RGBA')
+    art = gold_text(source, H) if isinstance(source, str) else Image.open(source).convert('RGBA')
     art = art.crop(art.getbbox())
     label = gold_text(tag, H // tag_share)
     art.thumbnail((W, H - label.height - gap), Image.LANCZOS)
     out = Image.new('RGBA', (W, H))
-    out.alpha_composite(art, ((W - art.width) // 2, 0))
+    out.alpha_composite(art, ((W - art.width) // 2, (H - label.height - gap - art.height) // 2))
     out.alpha_composite(label, ((W - label.width) // 2, H - label.height))
     return out
 
