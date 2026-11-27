@@ -67,11 +67,11 @@ char const* TF_Art_Bank(char const* art, int& frame);
 // True for a standing RA2 wall cell the map's picture still draws whole, which the launcher draws nothing for.
 bool TF_Ts_Wall_Hidden(CELL cell);
 
-// A converted RA2 map's building at its plot draws its map's art: the art name, its frame now (its garrisoned picture
-// in house colour `held` when held and it has one, else its animation in house colour `owner` when it has those, or
-// grey, damaged phases after the whole) and its rectangle, moved from where the launcher centres it. -1 is no colour.
-bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int held, int owner, int& x, int& y, int& width, int& height,
-                          int& frame, char const*& art);
+// A converted RA2 map's building at its plot draws its art: the name, its frame now (its garrisoned picture in house
+// colour `held` when held, -1 for none, else its animation, damaged phases after the whole) and its rectangle, moved
+// from where the launcher centres it. object_art says a tech building draws from object art, coloured by owner.
+bool TF_Ra2_Civilian_Draw(CELL plot, bool damaged, int held, int& x, int& y, int& width, int& height, int& frame,
+                          char const*& art, bool& object_art);
 
 // The soldiers a converted RA2 map's building at its plot holds as a garrison (RA2's MaxNumberOccupants); 0 for none.
 int TF_Ra2_Garrison_Capacity(CELL plot);

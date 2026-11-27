@@ -117,8 +117,7 @@ def map_ini(conv, title, art_name=""):
         sec("TFCivilianNames", [(str(i), civilian_type(n)) for i, n in enumerate(conv.civilian_names)])
         garrisons = getattr(conv, "civilian_garrison", [])
         sec("TFGarrisons", [(str(i), f"{n},{held},{bonus}") for i, (n, held, bonus) in enumerate(garrisons) if n])
-        sec("TFOwnerColours", [(str(i), f"{n},{count}") for i, (n, count) in enumerate(getattr(conv, "civilian_colours", []))
-                                if n])
+        sec("TFObjectArt", [(str(i), name) for i, name in enumerate(getattr(conv, "civilian_object_art", [])) if name])
         sec("TFMuzzles", [(str(i), ",".join(str(p) for p in points))
                           for i, points in enumerate(getattr(conv, "civilian_muzzles", [])) if points])
         sec("TFCivilianCells", [(str(i), ",".join(f"{du},{dv}" for du, dv in cells))
@@ -283,18 +282,17 @@ def wall_frames(ini):
 
 
 def civilian_frames(ini):
-    """The number of building art frames a map's [TFCivilians] use: each one's first frame, its phases twice, the
-    garrisoned pictures [TFGarrisons] gives it, then for each owner colour [TFOwnerColours] gives it, its colour phases
-    twice."""
+    """The number of building art frames a map's [TFCivilians] use: each one's first frame, its phases twice, then the
+    garrisoned pictures [TFGarrisons] gives it. A building drawn from object art ([TFObjectArt]) uses none."""
     frames = 0
     garrisons = ini.get("TFGarrisons", {})
-    colours = ini.get("TFOwnerColours", {})
     for key, value in ini.get("TFCivilians", {}).items():
+        if key in ini.get("TFObjectArt", {}):
+            continue
         nums = [int(n) for n in value.split(",")]
         phases = nums[6] if len(nums) == 8 else 1
         held = garrisons.get(key, "0,0").split(",")
-        sets, count = (int(n) for n in (colours.get(key, "0,0").split(",") + ["0"])[:2])
-        frames = max(frames, nums[1] + 2 * phases + int(held[1] if len(held) > 1 else 0) + 2 * count * sets)
+        frames = max(frames, nums[1] + 2 * phases + int(held[1] if len(held) > 1 else 0))
     return frames
 
 

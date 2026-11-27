@@ -33,7 +33,6 @@ LEPTON_PX = 30             # RA2's Pixel_To_Lepton: art.ini MuzzleFlash pixels t
 EDGE_CELLS = 2             # cells past the map's right and bottom edges the tile patches draw
 FACE_CLIFF, FACE_RAMP_SIDE = 1, 2  # a picture pixel's face kind: a ramp's wall side blocks by share, not at a centre
 ANIM_PHASES = 32           # most phases of a live building's animations baked into its art
-COLOUR_PHASES = 4          # most phases baked again per owner colour: each colour copies every phase's art
 ANIM_RATE = 900            # an animation's art.ini Rate that advances one frame every game tick
 GARRISONED_FRAME = 2       # an RA2 building's garrisoned picture (sandbags, boarded windows), before its rubble
 # The lobby's player colours by house RemapColor: CNCRATEAMCOLORS.XML's MULTI1 to MULTI8 RadarMapColor.
@@ -293,6 +292,64 @@ def _off_team_hue(pal):
             hue = TEAM_HUE[0] - 1 if h * 360 < 118 else TEAM_HUE[1] + 1
             out[i] = [round(c * 255) for c in colorsys.hsv_to_rgb(hue / 360, sat, v)]
     return out
+
+
+def building_timing(art, type_name):
+    """(phases, game ticks a phase) a live building's art is baked in: its longest ActiveAnim loop's, at most
+    ANIM_PHASES."""
+    anims = _building_anims(art, type_name)
+    lead = max(anims, key=lambda a: len(a[0][1]), default=None)
+    return (min(ANIM_PHASES, len(lead[0][1])) if lead else 1), (lead[2] if lead else 1)
+
+
+def bake_building(art, type_name, shade, cx, cy):
+    """A live building's phases in palette shade, its canvas centred on (cx, cy): the whole picture's, then the
+    damaged picture's, each (left, top, RGBA array)."""
+    shp = art.shp(type_name)
+    canvas, frames = shp[:2], shp[2]
+    half = len(frames) // 2
+    anims = _building_anims(art, type_name)
+    phases, ticks = building_timing(art, type_name)
+    states = [_rgba(f, canvas, shade, cx, cy) for f in frames[:max(1, half)][:2]]
+    states = (states + states)[:2]
+    out = []
+    for damaged, state in enumerate(states):
+        for k in range(phases):
+            layers = [state]
+            for whole, broken, rate in anims:
+                anim, loop = broken if damaged else whole
+                frame = anim[2][loop[k * ticks // rate % len(loop)]]
+                if frame[2] and frame[3]:
+                    layers.append(_rgba(frame, anim[:2], shade, cx, cy))
+            out.append(_stack(layers))
+    return out
+
+
+def sheets(body):
+    """A building's frames on one canvas each, the box all of them cover: ((left, top, width, height), images)."""
+    bx, by = min(b[0] for b in body), min(b[1] for b in body)
+    bw = max(b[0] + b[2].shape[1] for b in body) - bx
+    bh = max(b[1] + b[2].shape[0] for b in body) - by
+    out = []
+    for fx, fy, frame in body:
+        sheet = Image.new("RGBA", (bw, bh))
+        sheet.paste(Image.fromarray(frame, "RGBA"), (fx - bx, fy - by))
+        out.append(sheet)
+    return (bx, by, bw, bh), out
+
+
+def owner_palette(art):
+    """The unit palette for art the launcher recolours by owner: the remap range in pure green at each shade's
+    brightness, every other colour moved off the green the launcher repaints."""
+    pal = _off_team_hue(art.unit)
+    pal[16:32] = art.house_palette((0, 255, 0))[16:32]
+    return pal
+
+
+def object_art_name(type_name, theatre):
+    """The object-tileset art of a capturable RA2 building in an RA2 theatre: R2, its type and the theatre's first
+    letter (scripts/r2_pack_tech_buildings.py)."""
+    return f"R2{type_name}{theatre[0]}"[:15]
 
 
 def _stack(layers):
@@ -613,33 +670,12 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
             pal = art.palette_for(name) if what == "terrain" else art.structure_palette(name)
             if what == "structure" and art.is_live(name):
                 if with_walls:
-                    anims = _building_anims(art, name)
-                    lead = max(anims, key=lambda a: len(a[0][1]), default=None)
-                    phases = min(ANIM_PHASES, len(lead[0][1])) if lead else 1
-                    ticks = lead[2] if lead else 1
-
-                    def bake(shade, count):
-                        """`count` of the building's phases, spread evenly, in shade: the whole picture's, then the
-                        damaged picture's."""
-                        states = [_rgba(f, canvas, shade, cx, cy) for f in frames[:max(1, half)][:2]]
-                        states = (states + states)[:2]
-                        out = []
-                        for damaged, state in enumerate(states):
-                            for c in range(count):
-                                k = c * phases // count
-                                layers = [state]
-                                for whole, broken, rate in anims:
-                                    anim, loop = broken if damaged else whole
-                                    frame = anim[2][loop[k * ticks // rate % len(loop)]]
-                                    if frame[2] and frame[3]:
-                                        layers.append(_rgba(frame, anim[:2], shade, cx, cy))
-                                out.append(_stack(layers))
-                        return out
+                    phases, ticks = building_timing(art, name)
 
                     def owned(colour):
                         return _off_team_hue(lit(art.house_palette(colour), x, y, False))
 
-                    body = bake(_off_team_hue(lit(pal, x, y, False)), phases)
+                    body = bake_building(art, name, _off_team_hue(lit(pal, x, y, False)), cx, cy)
                     rule = art.rules.get(name) or {}
                     occupiable = rule.get("CanBeOccupied", "").lower() in ("yes", "true")
                     held = 0
@@ -647,15 +683,12 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
                         for colour in HOUSE_COLOURS:
                             body.append(_rgba(frames[GARRISONED_FRAME], canvas, owned(colour), cx, cy))
                             held += 1
-                    sets = 0
-                    if rule.get("Capturable", "").lower() in ("yes", "true"):
-                        for colour in HOUSE_COLOURS:
-                            body += bake(owned(colour), min(phases, COLOUR_PHASES))
-                            sets += 1
+                    capturable = rule.get("Capturable", "").lower() in ("yes", "true")
+                    object_art = object_art_name(name, tsmap.theatre) if capturable else None
                     for bx, by, img in body[:1]:
                         building[by:by + img.shape[0], bx:bx + img.shape[1]] |= img[..., 3] > 0
                     fw, fh = art.foundation(name)
-                    live.append((x, y, fw, fh, body, name, phases, ticks, art.muzzles(name), held, sets))
+                    live.append((x, y, fw, fh, body, name, phases, ticks, art.muzzles(name), held, object_art))
                 continue
             covers = what == "structure" or art.spawns_ore(name)
             _blit(target, frames[0], canvas, lit(pal, x, y, False), cx, cy,
@@ -1072,19 +1105,19 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
     out.civilian_garrison = []
     out.civilian_cells = []
     out.civilian_muzzles = []
-    out.civilian_colours = []
+    out.civilian_object_art = []
     classic = 24 / ra_px
     plots = []
-    for x, y, fw, fh, body, name, phases, ticks, muzzles, held, sets in live:
+    for x, y, fw, fh, body, name, phases, ticks, muzzles, held, object_art in live:
         lvl = tsmap.cells.get((x, y), (0, 0, 0))[2]
         gx, gy = x + fw / 2, y + fh / 2
         px = (gx - gy) * half_w + origin[0]
         py = (gx + gy) * half_h - lvl * level_px + origin[1]
         u, v = int((px - left) // ra_px), int((py - top) // ra_px)
         if 0 <= u < w and 0 <= v < h and (u, v) not in [p[0] for p in plots]:
-            plots.append(((u, v), (x, y, fw, fh, body, name, phases, ticks, muzzles, held, sets)))
+            plots.append(((u, v), (x, y, fw, fh, body, name, phases, ticks, muzzles, held, object_art)))
     claimed = {p[0] for p in plots}
-    for (u, v), (x, y, fw, fh, body, name, phases, ticks, muzzles, held, sets) in plots:
+    for (u, v), (x, y, fw, fh, body, name, phases, ticks, muzzles, held, object_art) in plots:
         foundation = {(x + a, y + b) for a in range(fw) for b in range(fh)}
         art_x, art_y, art = body[0]
 
@@ -1103,9 +1136,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
             key=lambda c: (not under(*c), abs(c[0] - u) + abs(c[1] - v)))[:RA2_BUILDING_CELLS - 1]
         claimed.update(cells)
         out.civilian_cells.append([(cu - u, cv - v) for cu, cv in cells])
-        bx, by = min(b[0] for b in body), min(b[1] for b in body)
-        bw = max(b[0] + b[2].shape[1] for b in body) - bx
-        bh = max(b[1] + b[2].shape[0] for b in body) - by
+        (bx, by, bw, bh), frames = sheets(body)
         plot_x, plot_y = left + u * ra_px, top + v * ra_px
         out.civilians.append((cell_number(u, v), len(out.civilian_art), round((bx - plot_x) * classic),
                               round((by - plot_y) * classic), max(1, round(bw * classic)), max(1, round(bh * classic)),
@@ -1116,7 +1147,7 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
         occupied = rule.get("CanBeOccupied", "").lower() in ("yes", "true")
         capacity = int(rule.get("MaxNumberOccupants", 0) or 0) if occupied else 0
         out.civilian_garrison.append((capacity, held, min(fw, fh) // 2))
-        out.civilian_colours.append((sets, min(phases, COLOUR_PHASES)))
+        out.civilian_object_art.append(object_art)
         flashes = []
         for mx, my in muzzles[:capacity]:
             gx, gy = x + 0.5 + mx / LEPTON_PX, y + 0.5 + my / LEPTON_PX
@@ -1124,10 +1155,8 @@ def _grid(tsmap, tileset, pic, bare, bridge_pixels, bridge_of, ice_cells, ice_pi
             fy = (gx + gy) * half_h - lvl * level_px + origin[1]
             flashes += [round((fx - plot_x) * classic), round((fy - plot_y) * classic)]
         out.civilian_muzzles.append(flashes)
-        for fx, fy, frame in body:
-            sheet = Image.new("RGBA", (bw, bh))
-            sheet.paste(Image.fromarray(frame, "RGBA"), (fx - bx, fy - by))
-            out.civilian_art.append(sheet)
+        if object_art is None:
+            out.civilian_art += frames
     out.huts = [cell_number(*nearest_clear(*ra_cell(x, y))) for x, y in huts
                 if 0 <= ra_cell(x, y)[0] < w and 0 <= ra_cell(x, y)[1] < h]
     out.counts = counts
