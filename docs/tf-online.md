@@ -1,7 +1,8 @@
 # Tiberian Factions Online
 
-**Status:** Design. Nothing built; the Steam probe below comes first.
-**Open:** the Steam probe; the main menu's room for an eleventh button; the online browser and the relay.
+**Status:** Design. A probe has run the Steam half from inside the launcher; nothing else is built.
+**Open:** whether a vanilla client's online browser stays clear of TF lobbies; the main menu's room for an
+eleventh button; the online browser and the relay.
 
 With a mod enabled the base game turns its online play off, so today a TF match is LAN only
 (`lan-over-internet.md` carries LAN to friends over a private network). TF Online is the mod's own online
@@ -37,11 +38,20 @@ its buttons and its handlers are never used.
 The launcher already links Steam's lobby and networking interfaces (`SteamMatchMaking009`,
 `SteamNetworkingMessages002`), and `steam_api.dll` in the game folder exports their flat API.
 
-## The Steam probe
+## What the Steam probe showed
 
-Before anything is built, a test DLL on two machines with different Steam accounts answers:
+A test DLL on two machines with different Steam accounts, one hosting and one joining:
 
-- Is `steam_api` reachable from our DLL inside the launcher, with the user logged in?
-- Can it create a public lobby carrying the TF tag and data?
-- Does the other account find it by asking for the tag, and can one message cross Steam's relay between them?
-- Does a vanilla client's online browser stay clear of the TF lobby?
+- **Steam is reachable.** `steam_api.dll` is loaded in the launcher, and a thread of ours gets the flat API's
+  interfaces (`SteamAPI_SteamMatchmaking_v009`, `SteamUser_v023`, `SteamUtils_v010`,
+  `SteamNetworkingMessages_SteamAPI_v002`, `SteamNetworkingUtils_SteamAPI_v004`) with the player logged in.
+- **Call results can be polled.** `IsAPICallCompleted` and `GetAPICallResult` return each call's result to
+  our thread, though the launcher runs Steam's callbacks itself.
+- **Lobbies work under the game's app.** A public lobby was created and tagged with `SetLobbyData`; the other
+  account found it at once with a string filter and the worldwide distance filter, read its data, joined it
+  and read its owner.
+- **Messages cross both ways.** `SendMessageToUser` on a channel of our own (77) reached the other player in
+  each direction, and the launcher left that channel alone. Each side sends before it expects to receive,
+  which opens the session without handling Steam's session-request callback.
+- **Layout trap:** in this SDK's `SteamNetworkingMessage_t` the sender's identity starts at byte 12, not 16.
+- **Not yet checked:** whether a vanilla client's online browser lists a TF lobby.
