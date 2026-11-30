@@ -207,6 +207,7 @@ if(BUILD_REMASTERRA)
         tf_music.cpp
         tf_settings.cpp
         tf_compressed_art.cpp
+        tf_lan_bridge.cpp
         tf_bc7.cpp
         tf_ai_classic.cpp
         tf_megamap.cpp
