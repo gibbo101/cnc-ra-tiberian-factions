@@ -62,6 +62,7 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 |---|---|---|---|---|
 | Sidebar | Sorting: Cost / Vanilla | vanilla: a new cameo joins the end of its strip | `TF_Sidebar_Order`, `dllinterface.cpp` | built |
 | Sidebar | Faction badges | plain cameos | `TF_Apply_Cameo_Badge` and `TF_Apply_Special_Badge`, `dllinterface.cpp` | built |
+| LAN | Friends elsewhere (per machine) | the launcher's LAN lobby as stock: no copies to `tf_lan_peers.txt`, no hellos (`lan-over-internet.md`) | `tf_lan_bridge.cpp` | built |
 | Sidebar | Faction crest and tab icons (per machine) | RA's crest and icons | `TF_Patch_ClientG_Crest`, `TF_Patch_ClientG_Tab_Prefix` | small |
 | Controls | Select-all skips harvesters and MCVs | vanilla select-all | `dllinterface.cpp` | small |
 | Controls | Band-select skips MCVs | harvesters only, as vanilla | `display.cpp` | one branch |
