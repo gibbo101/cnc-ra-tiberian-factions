@@ -106,6 +106,7 @@ sections, and `package-for-workshop.sh` runs it.
 - `lobby-difficulty-ram-spike.md` — reading lobby difficulty from ClientG.
 - `lobby-ambiguity-findings.md` — telling a stale lobby copy from the live one.
 - `lan-over-internet.md` — the LAN lobby protocol, and carrying it to players on other networks.
+- `tf-online.md` — the mod's own online play: a public Steam lobby per game, carried by Steam's relay.
 - `megamaps.md` — maps up to 255x255 on a 256x256 grid: the launcher contract, file formats and limits.
 - `mix-file-format.md` — the MIX and MEG formats and tools.
 
