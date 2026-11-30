@@ -86,3 +86,8 @@ Proven with a home-network host and a joiner on a phone's mobile hotspot, no oth
 joiner listed the host's LAN game, joined, readied, connected to the match server (which accepted it from
 `127.0.0.2`), and its MCV deployed on the host's simulation, with about 2,600 match packets each way in the
 first minute and none dropped.
+
+A player has played a match from the joining side this way (host on the phone hotspot, joiner on a home
+network) and reported it felt no different from LAN. Steam's ping over two minutes: 48 to 77 ms, average
+62 ms, direct for most of it and through Valve's London relay for the rest; about 4,500 match packets each
+way and none dropped.
