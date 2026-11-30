@@ -7,6 +7,7 @@
 #include <windows.h>
 
 #include "tf_lan_bridge.h"
+#include "tf_online.h"
 #include "tf_settings.h"
 
 #include <cstdio>
@@ -321,10 +322,13 @@ void Tick(DWORD now)
 */
 int WSAAPI Bridged_Sendto(SOCKET s, const char* buf, int len, int flags, const sockaddr* to, int tolen)
 {
-    int sent = RealSendto(s, buf, len, flags, to, tolen);
     if (to == NULL || tolen < (int)sizeof(sockaddr_in) || to->sa_family != AF_INET) {
-        return sent;
+        return RealSendto(s, buf, len, flags, to, tolen);
     }
+    if (TF_Online_Sendto(s, buf, len, (const sockaddr_in*)to)) {
+        return len;
+    }
+    int sent = RealSendto(s, buf, len, flags, to, tolen);
     const sockaddr_in* dest = (const sockaddr_in*)to;
     if (dest->sin_port != LOBBY_PORT_NET || dest->sin_addr.s_addr != INADDR_BROADCAST) {
         return sent;
@@ -349,10 +353,9 @@ int WSAAPI Bridged_Sendto(SOCKET s, const char* buf, int len, int flags, const s
     return sent;
 }
 
-/*
-**	The launcher's import slot for WS2_32 sendto, which it imports by ordinal; NULL when absent.
-*/
-void** Sendto_Slot(void)
+} // namespace
+
+void** TF_Launcher_Import_Slot(const char* dll, unsigned short ordinal)
 {
     BYTE* base = (BYTE*)GetModuleHandleA(NULL);
     IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*)(base + ((IMAGE_DOS_HEADER*)base)->e_lfanew);
@@ -361,21 +364,19 @@ void** Sendto_Slot(void)
         return NULL;
     }
     for (IMAGE_IMPORT_DESCRIPTOR* d = (IMAGE_IMPORT_DESCRIPTOR*)(base + dir.VirtualAddress); d->Name != 0; ++d) {
-        if (_stricmp((const char*)(base + d->Name), "WS2_32.dll") != 0 || d->OriginalFirstThunk == 0) {
+        if (_stricmp((const char*)(base + d->Name), dll) != 0 || d->OriginalFirstThunk == 0) {
             continue;
         }
         IMAGE_THUNK_DATA* names = (IMAGE_THUNK_DATA*)(base + d->OriginalFirstThunk);
         IMAGE_THUNK_DATA* slots = (IMAGE_THUNK_DATA*)(base + d->FirstThunk);
         for (; names->u1.AddressOfData != 0; ++names, ++slots) {
-            if (IMAGE_SNAP_BY_ORDINAL(names->u1.Ordinal) && IMAGE_ORDINAL(names->u1.Ordinal) == SENDTO_ORDINAL) {
+            if (IMAGE_SNAP_BY_ORDINAL(names->u1.Ordinal) && IMAGE_ORDINAL(names->u1.Ordinal) == ordinal) {
                 return (void**)&slots->u1.Function;
             }
         }
     }
     return NULL;
 }
-
-} // namespace
 
 const char* TF_Lan_Bridge_Install(void)
 {
@@ -391,7 +392,7 @@ const char* TF_Lan_Bridge_Install(void)
     SetOption = (SetsockoptFn)GetProcAddress(ws2, "setsockopt");
     CloseSocket = (ClosesocketFn)GetProcAddress(ws2, "closesocket");
     SendtoFn stock = (SendtoFn)GetProcAddress(ws2, "sendto");
-    void** slot = Sendto_Slot();
+    void** slot = TF_Launcher_Import_Slot("WS2_32.dll", SENDTO_ORDINAL);
     if (ResolveName == NULL || FreeResolved == NULL || Receive == NULL || OpenSocket == NULL || Bind == NULL
         || SetOption == NULL || CloseSocket == NULL || stock == NULL || slot == NULL || *slot != (void*)stock) {
         return "lan bridge: unknown launcher imports, left alone";

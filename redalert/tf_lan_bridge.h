@@ -7,4 +7,9 @@
 */
 const char* TF_Lan_Bridge_Install(void);
 
+/*
+**	The launcher's import slot for a function a DLL exports by ordinal; NULL when the launcher doesn't import it.
+*/
+void** TF_Launcher_Import_Slot(const char* dll, unsigned short ordinal);
+
 #endif

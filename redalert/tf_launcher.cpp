@@ -11,6 +11,7 @@
 #include "tf_settings.h"
 #include "tf_compressed_art.h"
 #include "tf_lan_bridge.h"
+#include "tf_online.h"
 
 extern "C" {
 #include "puff.h"
@@ -3839,17 +3840,19 @@ const char* TF_Launcher_Install(void)
     const char* preload = Keep_Splash_Preload();
     const char* art = TF_Compressed_Art_Install();
     const char* lan = TF_Lan_Bridge_Install();
+    const char* online = TF_Online_Install();
     static char result[384];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
              Carrier_Install(),
              preload,
              art,
-             lan);
+             lan,
+             online);
     return result;
 }
 
