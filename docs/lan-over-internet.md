@@ -1,9 +1,8 @@
 # LAN games over the internet
 
 **Status:** Design. A launcher hook carries LAN lobby broadcasts to listed players on other networks; a
-two-player match has run with every packet over Tailscale. Not in a release.
-**Open:** a match between two real networks (NAT, latency); the Settings switch; a guard against listing a
-player who shares your network.
+two-player match has run between a home network and a phone hotspot over Tailscale. Not in a release.
+**Open:** the Settings switch; a guard against listing a player who shares your network.
 
 With a mod enabled the base game turns its online multiplayer off, so a modded match is a LAN match. This
 design keeps it a LAN match and carries the LAN traffic to friends elsewhere, over a private network such
@@ -64,9 +63,9 @@ to the listed peers from port 24298. It needs the overlay's address to pin its s
 
 ## How it was verified
 
-A desktop host and a Steam Deck joiner on one Wi-Fi network, both with the hook and each listing the other's
-Tailscale address. A test flag replaced each launcher's real broadcast with a copy to its own LAN address, so
-neither machine heard the other except over Tailscale. The Deck found the lobby, joined, readied, and
-connected to the instance server at the host's Tailscale address; the host accepted it from the Deck's
-Tailscale address; the match ran on Tailscale traffic alone (about 2 KB/s each way) and the Deck's orders
-reached the host's simulation. Both machines' `LogFile_0.txt` and `InstanceLog_16000.txt` show each address.
+A desktop host on a home network and a Steam Deck joiner on a phone's mobile hotspot, each with the hook and
+listing the other's Tailscale address; Tailscale found a direct path through both routers (about 80 ms). The
+Deck found the lobby, joined and readied; every lobby message from it reached the host from its Tailscale
+address. It connected to the instance server at the host's Tailscale address, the host accepted it, and the
+match ran on about 2 KB/s each way with no drops; the Deck's MCV deployed on the host's simulation. Both
+machines' `LogFile_0.txt` and `InstanceLog_16000.txt` show each address.
