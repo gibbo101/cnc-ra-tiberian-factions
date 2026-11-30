@@ -1,8 +1,10 @@
 # Tiberian Factions Online
 
-**Status:** Design. A probe has run the Steam half from inside the launcher; nothing else is built.
+**Status:** Design. The relay is built and has carried a two-network match over Steam; the online screen
+and menu changes are not built.
 **Open:** whether a vanilla client's online browser stays clear of TF lobbies; direct or relay-only
-connections; the main menu's room for an eleventh button; the online browser and the relay.
+connections; the main menu's room for an eleventh button; the online browser; three or more players; a host
+leaving the lobby.
 
 With a mod enabled the base game turns its online play off, so today a TF match is LAN only
 (`lan-over-internet.md` carries LAN to friends over a private network). TF Online is the mod's own online
@@ -62,3 +64,25 @@ A test DLL on two machines with different Steam accounts, one hosting and one jo
   address), then moving the session to its relay (`P2P SDR`, flag 16, POP `lhr`) without a dropped message.
 - **Layout trap:** in this SDK's `SteamNetworkingMessage_t` the sender's identity starts at byte 12, not 16.
 - **Not yet checked:** whether a vanilla client's online browser lists a TF lobby.
+
+## The relay as built
+
+`tf_online.cpp` runs in the launcher, switched on by a test flag until the online screen exists
+(`tf_online_host.flag` opens a lobby, `tf_online_join.flag` joins the first TF lobby Steam lists).
+
+- **Each lobby member gets a loopback address** of its own, `127.0.0.2` upward, and a socket bound there on
+  24298 that hands the member's lobby messages (Steam channel 78) to the launcher at `127.0.0.1:24298`. The
+  launcher logs them as `From: 127.0.0.2:24298` and runs its LAN flow unchanged.
+- **The `sendto` hook** sends the launcher's lobby broadcast to every member as well, and takes any datagram
+  the lobby socket (the one that broadcasts) sends to a member's address, sending it over Steam instead.
+- **The match connection.** The `connect` hook (WS2_32 ordinal 4) and the `sendto` hook bind a stand-in socket
+  at the member's address and port (`127.0.0.2:16000`) before the launcher's first datagram reaches it. What
+  the stand-in hears travels on channel 79 with a 6-byte header (direction, server port, client port); on the
+  host, a socket at the joiner's address carries it to the local match server, and the server's replies go
+  back the same way.
+- Steam sends are unreliable and unbuffered: the launcher's own protocol does the rest.
+
+Proven with a home-network host and a joiner on a phone's mobile hotspot, no other path between them: the
+joiner listed the host's LAN game, joined, readied, connected to the match server (which accepted it from
+`127.0.0.2`), and its MCV deployed on the host's simulation, with about 2,600 match packets each way in the
+first minute and none dropped.
