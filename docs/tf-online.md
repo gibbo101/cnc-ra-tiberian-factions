@@ -1,8 +1,8 @@
 # Tiberian Factions Online
 
 **Status:** Design. A probe has run the Steam half from inside the launcher; nothing else is built.
-**Open:** whether a vanilla client's online browser stays clear of TF lobbies; the main menu's room for an
-eleventh button; the online browser and the relay.
+**Open:** whether a vanilla client's online browser stays clear of TF lobbies; direct or relay-only
+connections; the main menu's room for an eleventh button; the online browser and the relay.
 
 With a mod enabled the base game turns its online play off, so today a TF match is LAN only
 (`lan-over-internet.md` carries LAN to friends over a private network). TF Online is the mod's own online
@@ -31,9 +31,12 @@ its buttons and its handlers are never used.
 - **Steam's relay carries the game.** The launcher's lobby messages (UDP 24298) and the match connection
   (UDP 16000) go through Steam's networking to each player. Each remote player appears to the launcher as
   its own loopback address (`127.0.0.N`), so the launcher runs its LAN flow unchanged: it answers that
-  address, and the DLL forwards both ways. No VPN, no port forwarding, and no player sees another's IP.
+  address, and the DLL forwards both ways. No VPN and no port forwarding. Steam connects players directly
+  when it can, which shows each their public IP; relay-only keeps them hidden, a choice still open.
 - **Same mods only.** The browser lists matching lobbies only, and the launcher's own MODS REQUIRED check
   still runs on Join.
+- **Steam version only.** Without `steam_api.dll` loaded and a logged-in user in the launcher (the EA app or
+  Epic copies), the TIBERIAN FACTIONS ONLINE button is hidden.
 
 The launcher already links Steam's lobby and networking interfaces (`SteamMatchMaking009`,
 `SteamNetworkingMessages002`), and `steam_api.dll` in the game folder exports their flat API.
@@ -53,5 +56,9 @@ A test DLL on two machines with different Steam accounts, one hosting and one jo
 - **Messages cross both ways.** `SendMessageToUser` on a channel of our own (77) reached the other player in
   each direction, and the launcher left that channel alone. Each side sends before it expects to receive,
   which opens the session without handling Steam's session-request callback.
+- **Across two networks too.** With the joiner on a phone's mobile hotspot and the host on a home network,
+  the joiner found and joined the lobby within a second, and messages crossed both ways after about 7 s.
+  `GetSessionConnectionInfo` showed Steam connecting the two directly first (`P2P ICE`, the joiner's public
+  address), then moving the session to its relay (`P2P SDR`, flag 16, POP `lhr`) without a dropped message.
 - **Layout trap:** in this SDK's `SteamNetworkingMessage_t` the sender's identity starts at byte 12, not 16.
 - **Not yet checked:** whether a vanilla client's online browser lists a TF lobby.
