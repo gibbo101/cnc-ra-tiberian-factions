@@ -46,6 +46,7 @@ typedef int(__cdecl* ReceiveFn)(void* msgs, int channel, void** out, int max);
 typedef bool(__cdecl* AcceptFn)(void* msgs, const void* identity);
 typedef void(__cdecl* ReleaseFn)(void* message);
 typedef void(__cdecl* InitRelayFn)(void* utils);
+typedef int(__cdecl* SessionInfoFn)(void* msgs, const void* identity, void* info, void* status);
 
 const WORD CONNECT_ORDINAL = 4;
 const unsigned short LOBBY_PORT = 24298;
@@ -142,6 +143,7 @@ AcceptFn Accept;
 ReleaseFn Release;
 MemberCountFn MemberCount;
 MemberByIndexFn MemberByIndex;
+SessionInfoFn SessionInfo;
 
 volatile bool Active = false;
 bool Hosting = false;
@@ -502,6 +504,32 @@ bool Enter_Lobby(HMODULE api)
 }
 
 /*
+**	Logs Steam's ping to each remote and whether its session goes direct or through Valve's relay.
+*/
+void Note_Routes(void)
+{
+    static char info[2048];
+    static char status[2048];
+    for (int i = 0; i < RemoteCount; ++i) {
+        memset(info, 0, sizeof(info));
+        memset(status, 0, sizeof(status));
+        Identity who = User(Remotes[i].Id);
+        int state = SessionInfo(Msgs, &who, info, status);
+        int ping;
+        int flags;
+        memcpy(&ping, status + 4, sizeof(ping));
+        memcpy(&flags, info + 440, sizeof(flags));
+        char pop[5] = {0};
+        for (int c = 0; c < 4; ++c) {
+            char ch = info[172 + 3 - c];
+            pop[c] = (ch >= 32 && ch < 127) ? ch : '.';
+        }
+        Note("route to %llu: state %d, ping %d ms, %s %s", Remotes[i].Id, state, ping,
+             (flags & 16) ? "relayed via" : "direct", (flags & 16) ? pop : "");
+    }
+}
+
+/*
 **	Keeps a remote for every other lobby member and its Steam session open.
 */
 void Refresh_Members(void)
@@ -542,9 +570,10 @@ DWORD WINAPI Relay(void*)
     Release = (ReleaseFn)GetProcAddress(api, "SteamAPI_SteamNetworkingMessage_t_Release");
     MemberCount = (MemberCountFn)GetProcAddress(api, "SteamAPI_ISteamMatchmaking_GetNumLobbyMembers");
     MemberByIndex = (MemberByIndexFn)GetProcAddress(api, "SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex");
+    SessionInfo = (SessionInfoFn)GetProcAddress(api, "SteamAPI_ISteamNetworkingMessages_GetSessionConnectionInfo");
     if (Mm == NULL || user == NULL || Utils == NULL || Msgs == NULL || net_utils == NULL || CallDone == NULL
         || CallResult == NULL || SendToUser == NULL || ReceiveMessages == NULL || Accept == NULL || Release == NULL
-        || MemberCount == NULL || MemberByIndex == NULL) {
+        || MemberCount == NULL || MemberByIndex == NULL || SessionInfo == NULL) {
         Note("steam interfaces missing: online off");
         return 0;
     }
@@ -567,6 +596,7 @@ DWORD WINAPI Relay(void*)
             last_stats = now;
             Note("lobby out %ld in %ld; match out %ld in %ld; injected %ld dropped %ld", Counts[0], Counts[1],
                  Counts[2], Counts[3], Counts[5], Counts[4]);
+            Note_Routes();
         }
         Take_Messages();
         Pump_Sockets();
