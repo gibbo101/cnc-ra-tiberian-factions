@@ -2988,7 +2988,33 @@ const char* const RULE_CHECKS[] = {"UI_ShroudRegrows_Checkbox_Button", "UI_Moder
 const char* const RULE_SLIDERS[] = {"GameSpeed_Slider", "StartingUnits_Slider", "TechLevel_Slider", "Credits_Slider",
                                     "OreRegrows_Slider", "UI_GameMode_ComboBox", "GameMode_Title_Text"};
 const int MAP_FIELDS = 5;
+const int MAP_KEY_FIELD = MAP_FIELDS + 5 + 1; // after the rule values and the checkbox string
 const DWORD BUTTON_TOGGLED = 0x1B4;
+const SIZE_T SESSION_MANAGER = 0x5F7200; // the launcher's LAN session; its current map key below
+const SIZE_T SESSION_MAP_KEY = 0x7BFF10;
+const SIZE_T MAP_LIST = 0x20E8300; // the maps this player has, looked up by key
+const SIZE_T MAP_LIST_FIND = 0x14FE6C0;
+const SIZE_T MINIMAP_SET_MAP = 0x6D09D0; // shows a map's preview and details in the stock minimap
+const SIZE_T MINIMAP_VTABLE = 0x1C19C64;
+const DWORD SCENE_OBJECT = 0x330;
+
+typedef void*(__cdecl* SessionManagerFn)(void);
+typedef const MsvcString*(__thiscall* SessionMapKeyFn)(void* session);
+typedef void*(__thiscall* MapListFindFn)(void* list, const MsvcString* key);
+typedef void(__thiscall* MinimapSetMapFn)(void* minimap, const MsvcString* key);
+
+/*
+**	True when the map calls above still start as this launcher build's do.
+*/
+bool Map_Calls_Match(void)
+{
+    static const unsigned char session[5] = {0xA1, 0x14, 0x50, 0xFA, 0x01};
+    static const unsigned char key[6] = {0x83, 0x79, 0x08, 0x00, 0x75, 0x0C};
+    static const unsigned char find[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C};
+    static const unsigned char set[9] = {0x55, 0x8B, 0xEC, 0x81, 0xEC, 0xD0, 0x00, 0x00, 0x00};
+    return memcmp((const void*)SESSION_MANAGER, session, 5) == 0 && memcmp((const void*)SESSION_MAP_KEY, key, 6) == 0
+           && memcmp((const void*)MAP_LIST_FIND, find, 6) == 0 && memcmp((const void*)MINIMAP_SET_MAP, set, 9) == 0;
+}
 const UINT ONLINE_POLL_MS = 250;
 const DWORD ONLINE_HANDOFF_MS = 30000;
 const SIZE_T LAN_MODE_CLICK = 0x6B2E60;
@@ -3475,8 +3501,22 @@ void Online_Map_Details(void* screen, const TF_Online_Game* game)
     if (scene == NULL) {
         return;
     }
+    char key[96] = "";
+    if (game != NULL) {
+        Field_Of(game->Map, MAP_KEY_FIELD, key, sizeof(key));
+    }
+    MsvcString lent = Lent_String(key);
+    void* minimap = *(void**)((char*)scene + SCENE_OBJECT);
+    bool shown = key[0] != 0 && Map_Calls_Match() && minimap != NULL && *(SIZE_T*)minimap == MINIMAP_VTABLE
+                 && ((MapListFindFn)MAP_LIST_FIND)((void*)MAP_LIST, &lent) != NULL;
+    static char drawn[96] = "";
+    if (shown && strcmp(drawn, key) != 0) {
+        ((MinimapSetMapFn)MINIMAP_SET_MAP)(minimap, &lent);
+    }
+    snprintf(drawn, sizeof(drawn), "%s", shown ? key : "");
     Set_Hidden(Row_Widget(scene, "MapAuthorGroup", AS_GROUP), true);
-    Set_Hidden(Row_Widget(scene, "MapSpawnLocs_Group", AS_GROUP), true);
+    Set_Hidden(Row_Widget(scene, "MapSpawnLocs_Group", AS_GROUP), !shown);
+    Set_Hidden(Row_Raw_Widget(scene, "MapImage_Group"), !shown);
     for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
         char value[64] = "";
         if (game != NULL) {
@@ -3619,7 +3659,7 @@ void Publish_Lobby_Map(void* lobby)
     if (scene == NULL) {
         return;
     }
-    char info[256] = "";
+    char info[384] = "";
     for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
         char value[64];
         Widget_Text_Utf8(Row_Widget(scene, fields[i], AS_TEXT), value, sizeof(value));
@@ -3642,6 +3682,10 @@ void Publish_Lobby_Map(void* lobby)
             snprintf(info + used, sizeof(info) - used, "%c", box != NULL && *(int*)(box + BUTTON_TOGGLED) == 1 ? '1' : '0');
         }
     }
+    const MsvcString* key = Map_Calls_Match() ? ((SessionMapKeyFn)SESSION_MAP_KEY)(((SessionManagerFn)SESSION_MANAGER)())
+                                              : NULL;
+    size_t used = strlen(info);
+    snprintf(info + used, sizeof(info) - used, "\t%s", key != NULL ? TF_String_Chars(key) : "");
     TF_Online_Set_Map(info);
 }
 
