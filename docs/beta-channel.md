@@ -26,11 +26,12 @@ the public item. It is a lasting test bed: what it carries changes, the item sta
 
 - it stages to `dist/beta-content/` and checks `tools/workshop-uploader/tf-beta.json` against EA's guidelines;
 - the staged `ccmod.json` gets the beta's name and description;
-- it builds with `TF_BETA_BUILD=1` (`redalert/defines.h`) as well as `TF_DEV_BUILD=0`, and writes no ModDB zips.
+- it builds with `TF_BETA_BUILD=1` (`redalert/tf_build.h`) as well as `TF_DEV_BUILD=0`, and writes no ModDB zips.
 
-`TF_BETA_BUILD` keeps the logs of the features in test and nothing else: no dev cheats. Each log is rate-limited
-and capped, and goes when its feature reaches the public item. Today that is the online log,
+`TF_BETA_BUILD` keeps the logs of the features in test and nothing else: no dev cheats. Each log is rate-limited,
+rolls over at launch, and goes when its feature reaches the public item. Today that is the online log,
 `Documents/CnCRemastered/tf_online.log`, which moves to `tf_online.old.log` at launch once it passes 1 MB.
+The beta's online version reads "5.8.0 beta", so beta players only see each other's games as joinable.
 
 ## Publishing
 

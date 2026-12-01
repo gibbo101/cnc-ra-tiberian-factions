@@ -40,7 +40,7 @@ socket to each address in `Documents/CnCRemastered/tf_lan_peers.txt` (one addres
 sender's private-network address and answers there; the instance connection follows, because it uses the
 launch message's source.
 
-No file, or an empty one, leaves the launcher stock. The Settings page's GENERAL > LAN switch, FRIENDS
+No file, or an empty one, sends no copies, though the hellos below still go out. The Settings page's GENERAL > LAN switch, FRIENDS
 ELSEWHERE (key `[Lan] Internet` in `tf_settings.ini`, on by default), turns the bridge off: the launcher is
 then exactly stock, hellos included. It is each player's own, read every 5 s, so it applies without a restart.
 
@@ -68,7 +68,7 @@ messages: list only players on other networks.
 
 ## Trying it without the DLL
 
-`scripts/probes/lan_relay.py` does the host's half from outside the game: it listens on the broadcast
+`scripts/lan_relay.py` does the host's half from outside the game: it listens on the broadcast
 address beside the launcher (so it never takes a peer's unicast) and resends this machine's own broadcasts
 to the listed peers from port 24298. It needs the overlay's address to pin its source (`--via`, Tailscale's
 `100.100.100.100` by default).

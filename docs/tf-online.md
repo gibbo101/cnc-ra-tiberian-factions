@@ -24,7 +24,7 @@ its buttons and its handlers are never used.
   - a status line, and two lines saying how it works;
   - **GAMES**: the CAMPAIGNS page's own scrolling list (wheel and scrollbar), one row per game
     (`TF_ON_ROW.BUI`): the host's game, then its players, or in amber why this player can't join it
-    ("Needs Tiberian Factions 5.8.0", "Needs RA2-Graphics-Pack 1.0", "Host doesn't have …"). The list is
+    ("Needs Tiberian Factions 5.8.0", "Needs RA2-Graphics-Pack 1.0", "Host doesn't have …", "Game is full"). The list is
     refilled only when the games change, so it keeps its scroll while the page redraws;
   - **ONLINE NOW**: up to ten players with the page open or in an online game, and what each is doing
     (Browsing, Hosting a game, In a game lobby, In a match);
@@ -41,8 +41,9 @@ its buttons and its handlers are never used.
   `2`), the host's name, TF version, add-ons and player names, and whether a match is on. The page asks Steam
   for lobbies with this protocol only. Lobbies are listed per Steam app, so TF's sit beside the game's own;
   the game's browser filters on its own keys.
-- **Version matching.** A player's version is TF's `ccmod.json` version; their add-ons are every other mod
-  loaded this session, `Name high.low`, sorted and joined by `;`. A game is joinable when both match exactly.
+- **Version matching.** A player's version is TF's `ccmod.json` version, with " beta" on the beta item's build
+  (`beta-channel.md`); their add-ons are every other mod loaded this session, `Name high.low`, sorted and joined by
+  `;`. A game is joinable when both match exactly and it has fewer than eight players.
   The launcher's MODS REQUIRED check still runs on Join.
 - **Who's online** is a second public lobby, `tf_online_hub`: the page joins the one with the lowest id (or
   opens it), every player sets `tf_doing` member data, and a player in two hubs moves to the lower one within
@@ -81,7 +82,9 @@ then runs the page's commands (host, join, leave, refresh), the two lobbies and 
   at the member's address and port (`127.0.0.2:16000`) before the launcher's first datagram reaches it. What
   the stand-in hears travels on channel 79 with a 6-byte header (direction, server port, client port); on the
   host, a socket at the joiner's address carries it to the local match server, and the server's replies go
-  back the same way.
+  back the same way. The host forwards only to the instance servers' ports, 16000 to 16031.
+- **It needs the LAN bridge's `sendto` hook.** On a launcher build whose imports the bridge doesn't recognise,
+  TF Online stays off too.
 - Steam sends are unreliable and unbuffered: the launcher's own protocol does the rest.
 - **The page's hand-off** calls the main menu's LAN MODE handler (`0x6B2E60`, `__stdcall`, argument ignored),
   then, once the LAN screen is open (holder `0x1FA8040`, screen `+4`, behaviour object `+0x330`), its Host tab
