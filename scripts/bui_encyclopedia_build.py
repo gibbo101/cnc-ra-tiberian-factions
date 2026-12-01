@@ -17,7 +17,7 @@ import os
 import struct
 import sys
 
-from bui_addons_build import (BIG_TEXT, BRIGHT, CENTRE, GREEN, GREY, LEFT, SMALL_TEXT, fit, quad, text)
+from bui_addons_build import (BIG_TEXT, BRIGHT, CENTRE, GREEN, LEFT, SMALL_TEXT, fit, quad, text)
 from bui_mainmenu_pack_notice import element_in, set_header, set_label
 from bui_tree import chain_to, last_id, load, micro, renumber, replace_texture_set, string_body, string_value, \
     write_loose

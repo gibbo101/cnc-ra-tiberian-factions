@@ -29,7 +29,6 @@ HIDE = (b'UI_CampaignSelect_Group', b'MissionList_Box', b'MissionList_Box_SOVIET
         b'BackButtonDisabled_Quad', b'StartButtonDisabled_Quad')
 BIG_TEXT, SMALL_TEXT = b'UI_MissionName_Text', b'UI_MissionNumber_Text'
 WHITE, GREEN, BRIGHT, AMBER = (0.81, 0.81, 0.81, 1), (0.21, 0.75, 0, 1), (0.59, 1, 0.43, 1), (0.94, 0.69, 0.16, 1)
-GREY = (0.42, 0.47, 0.42, 1)
 LEFT, CENTRE = 0, 1
 ROW_TOP, ROW_STEP, ROW_HEIGHT = 353, 70, 64
 ROW_SLOTS = 4                                    # rows per tab: ADDON_ROWS in redalert/tf_launcher.cpp
@@ -90,7 +89,7 @@ def widgets(roots, bonus, menu):
         button = copy.deepcopy(element_in(roots, b'Back_Button'))
         set_header(button, b'Back_Button', b'TF_AO_Tab%d' % tab, fit(x, TAB_TOP, TAB_WIDTH, TAB_HEIGHT), hidden=False)
         out.append(button)
-        out.append(text(roots, SMALL_TEXT, b'TF_AO_TabText%d' % tab, (x, TAB_TOP + 7, TAB_WIDTH, 22), label, GREY,
+        out.append(text(roots, SMALL_TEXT, b'TF_AO_TabText%d' % tab, (x, TAB_TOP + 7, TAB_WIDTH, 22), label, GREEN,
                         CENTRE, hidden=False))
         out.append(text(roots, SMALL_TEXT, b'TF_AO_TabOn%d' % tab, (x, TAB_TOP + 7, TAB_WIDTH, 22), label, BRIGHT,
                         CENTRE))

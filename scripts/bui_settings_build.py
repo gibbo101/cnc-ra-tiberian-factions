@@ -7,7 +7,7 @@ usage: bui_settings_build.py <loose RA_MISSIONSELECT.BUI> <UI_BONUSCONTENT base 
 import copy
 import sys
 
-from bui_addons_build import (AMBER, BIG_TEXT, BRIGHT, CENTRE, GET_RECT, GREEN, GREY, LEFT, SMALL_TEXT, fit, quad,
+from bui_addons_build import (AMBER, BIG_TEXT, BRIGHT, CENTRE, GET_RECT, GREEN, LEFT, SMALL_TEXT, fit, quad,
                               text)
 from bui_encyclopedia_build import set_hidden
 from bui_mainmenu_pack_notice import element_in, set_header, set_label
@@ -41,7 +41,7 @@ def choice_buttons(roots, menu, row, top):
         set_header(button, b'Back_Button', b'TF_ST_Opt%d' % index, fit(x, top, CHOICE_WIDTH, CHOICE_HEIGHT),
                    hidden=True)
         out.append(button)
-        out.append(text(roots, SMALL_TEXT, b'TF_ST_OptText%d' % index, (x, top + 5, CHOICE_WIDTH, 22), b'OFF', GREY,
+        out.append(text(roots, SMALL_TEXT, b'TF_ST_OptText%d' % index, (x, top + 5, CHOICE_WIDTH, 22), b'OFF', GREEN,
                         CENTRE))
         out.append(text(roots, SMALL_TEXT, b'TF_ST_OptOn%d' % index, (x, top + 5, CHOICE_WIDTH, 22), b'ON', BRIGHT,
                         CENTRE))
@@ -59,7 +59,7 @@ def widgets(roots, bonus, menu):
         set_header(button, b'Back_Button', b'TF_ST_Page%d' % page, fit(x, PAGE_TOP, PAGE_WIDTH, PAGE_HEIGHT),
                    hidden=False)
         out.append(button)
-        out.append(text(roots, SMALL_TEXT, b'TF_ST_PageText%d' % page, (x, PAGE_TOP + 5, PAGE_WIDTH, 22), label, GREY,
+        out.append(text(roots, SMALL_TEXT, b'TF_ST_PageText%d' % page, (x, PAGE_TOP + 5, PAGE_WIDTH, 22), label, GREEN,
                         CENTRE, hidden=False))
         out.append(text(roots, SMALL_TEXT, b'TF_ST_PageOn%d' % page, (x, PAGE_TOP + 5, PAGE_WIDTH, 22), label, BRIGHT,
                         CENTRE))
