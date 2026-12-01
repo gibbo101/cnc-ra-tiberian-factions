@@ -3,18 +3,25 @@
 lobby build left it, so it looks like the game's own JOIN MATCH screen; the layout is in docs/tf-online.md.
 License: GPL v3.
 
+Also writes TF_ON_MINIMAP.BUI, the page's copy of the map preview with every start position a plain white ring:
+nobody is placed yet, so the stock slot colours would mean nothing.
+
 usage: bui_online_build.py <edited UI_LAN_MULTIPLAYERMENU.BUI> <loose RA_MISSIONSELECT.BUI> <RA_MAIN_MENU BUI>
-                          <out TF_ONLINE.BUI>
+                          <UI_MENU_MINIMAP base BUI> <out GUI/RA dir>
 """
 import copy
+import os
 import sys
 
 from bui_addons_build import AMBER, BRIGHT, CENTRE, GREEN, LEFT, SMALL_TEXT, align, quad_at, tint
 from bui_encyclopedia_build import set_hidden
 from bui_mainmenu_pack_notice import element_in, set_header, set_label
-from bui_tree import chain_to, last_id, load, renumber, string_body, write_loose
+from bui_tree import chain_to, last_id, load, renumber, string_body, string_value, write_loose
 
 SETUP_GROUP = b'UI_Multiplayer_SetupGroup'
+MINIMAP_BUI, PAGE_MINIMAP_BUI = b'Art\\GUI\\UI_Menu_MiniMap.bui', b'Art\\GUI\\RA\\TF_On_MiniMap.bui'
+START_RINGS = 8
+WHITE_RING = (1.0, 1.0, 1.0, 1.0)
 RULES_TAB_RECT = (0.331, 0.0, 0.337, 0.984)       # the middle tab's slot, beside ADD-ONS
 PANEL_LINES = 8                                   # ONLINE_LINES in redalert/tf_launcher.cpp
 ADDON_LINES = PANEL_LINES - 1                     # the last line holds the match note and GO TO ADD-ONS
@@ -75,6 +82,19 @@ def main(join_src, mission_src, menu_src, out):
     set_label(element_in(roots, b'Details_Button'), b'RULES')
     for name in (b'Details_Button', b'DetailsButton_Text'):
         set_header(element_in(roots, name), name, name, RULES_TAB_RECT, hidden=False)
+    paths = []
+
+    def find_minimap(node):
+        if isinstance(node[1], list):
+            for child in node[1]:
+                find_minimap(child)
+        elif string_value(node[1]) == MINIMAP_BUI:
+            paths.append(node)
+
+    for root in roots:
+        find_minimap(root)
+    assert len(paths) == 1, 'the Join screen no longer names the map preview once'
+    paths[0][1][:] = string_body(PAGE_MINIMAP_BUI)
     group = chain_to(next(r for r in roots if chain_to(r, SETUP_GROUP)), SETUP_GROUP)[-2]
     assert isinstance(group[1], list), 'the setup group has no children'
     fresh = last_id(roots)
@@ -85,8 +105,19 @@ def main(join_src, mission_src, menu_src, out):
     print('wrote', out)
 
 
+def minimap(src, out):
+    """The page's map preview: the stock one with every start ring tinted white."""
+    base, roots = load(src)
+    for ring in range(START_RINGS):
+        name = b'LocButton_%02d' % ring
+        tint(element_in(roots, name), name, WHITE_RING)
+    write_loose(base, roots, out)
+    print('wrote', out)
+
+
 if __name__ == '__main__':
-    if len(sys.argv) != 5:
+    if len(sys.argv) != 6:
         print(__doc__)
         sys.exit(1)
-    main(*sys.argv[1:])
+    main(sys.argv[1], sys.argv[2], sys.argv[3], os.path.join(sys.argv[5], 'TF_ONLINE.BUI'))
+    minimap(sys.argv[4], os.path.join(sys.argv[5], 'TF_ON_MINIMAP.BUI'))
