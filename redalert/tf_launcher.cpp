@@ -3106,7 +3106,7 @@ void Refresh_Online(void)
             continue;
         }
         wchar_t host[96];
-        swprintf(host, 96, L"%hs'S GAME", game->Host);
+        swprintf(host, 96, L"%hs's game", game->Host);
         Show_Text(screen, name, host);
         wchar_t about[220];
         if (game->Joinable) {
