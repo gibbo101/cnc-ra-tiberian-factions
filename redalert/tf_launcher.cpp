@@ -1498,15 +1498,14 @@ int Knock_On_Cause(int pack, const PackState* states)
 
 /*
 **	A pack's row text on the ADD-ONS screen: the change its checkbox asks for, else its state; `warn` when it
-**	keeps a faction from playing.
+**	isn't loaded and no change is pending.
 */
 void AddOns_State_Text(int pack, const PackState* states, wchar_t* line, size_t size, bool* warn)
 {
     PackState state = states[pack];
     int percent = state == PACK_DOWNLOADING ? Pack_Download_Percent(pack) : 0;
     bool change = AddOnsWanted == 0 && AddOnsTicked[pack] != Pack_On(state) && state != PACK_DOWNLOADING;
-    *warn = PACKS[pack].NeededFor != NULL && !change && (!Pack_On(state) || state == PACK_OUTDATED)
-            && state != PACK_DOWNLOADING;
+    *warn = !change && (!Pack_On(state) || state == PACK_OUTDATED) && state != PACK_DOWNLOADING;
     int cause = change && AddOnsKnockOn[pack] ? Knock_On_Cause(pack, states) : -1;
     if (cause >= 0) {
         swprintf(line,
