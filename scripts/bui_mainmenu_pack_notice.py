@@ -48,7 +48,8 @@ ADDONS_ROW_Y = 0.3978              # LAN MODE's row + one row, in the button col
 ROW_STEP = 0.0995
 # Shrunk to nothing in place, the badge's pieces too, or the launcher stretches the badge back into view.
 HIDDEN = (b'Button_Bonus_Content', b'BonusNotification_Group', b'BonusButtonGlow_Quad',
-          b'BonusNotificationNumberBG_Quad', b'BonusNotificationNumber_Text', b'Button_Help')
+          b'BonusNotificationNumberBG_Quad', b'BonusNotificationNumber_Text', b'Button_Help',
+          b'Multiplayer_Offline_Mods_Text')  # with mods on the launcher shows this; TF has its own online play
 LOWER_ROWS = (b'Button_Replays', b'Button_Video_Options', b'Button_Help', b'Button_Exit')
 COLUMN = b'MainKeyOptions_Group'
 # The column's buttons top to bottom once TIBERIAN FACTIONS ONLINE joins under LAN MODE.
