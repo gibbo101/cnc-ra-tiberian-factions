@@ -96,6 +96,11 @@ void TF_Online_Status(char* out, int size);
 bool TF_Online_In_Game(void);
 
 /*
+**	True while match traffic is flowing for this player's online game.
+*/
+bool TF_Online_In_Match(void);
+
+/*
 **	Counts finished Host and Join requests; `ok` says whether the last one worked.
 */
 long TF_Online_Completed(bool* ok);

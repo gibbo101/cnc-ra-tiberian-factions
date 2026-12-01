@@ -1357,6 +1357,11 @@ bool TF_Online_In_Game(void)
     return InGame;
 }
 
+bool TF_Online_In_Match(void)
+{
+    return InGame && Elapsed(GetTickCount(), LastMatch) < (LONG)PLAYING_MS;
+}
+
 long TF_Online_Completed(bool* ok)
 {
     if (ok != NULL) {

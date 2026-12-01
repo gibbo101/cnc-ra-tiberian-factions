@@ -2927,19 +2927,42 @@ const UINT ONLINE_POLL_MS = 250;
 const DWORD ONLINE_HANDOFF_MS = 30000;
 const SIZE_T LAN_MODE_CLICK = 0x6B2E60;
 const SIZE_T LAN_HOST_CLICK = 0x691D30;
+const SIZE_T LAN_BACK_CLICK = 0x6916A0;
+const SIZE_T LAN_JOIN_CLICK = 0x693410;
+const SIZE_T LAN_SELECT_GAME = 0x695E00;
+const SIZE_T LAN_ENTRY_FILL_CALL = 0x6947A4;
+const SIZE_T LAN_ENTRY_FILL = 0x6BBBB0;
 const SIZE_T MULTIPLAYER_HOLDER = 0x1FA8040;
+const SIZE_T LAN_LOBBY_HOLDER = 0x1FA57B0;
+const int LAN_ENTRIES = 16;
+const int LAN_BOUNCE_TICKS = 6;
+const DWORD LAUNCH_GRACE_MS = 30000;
 const DWORD MULTIPLAYER_SCREEN = 4;
 const DWORD MULTIPLAYER_OBJECT = 0x330;
 
 typedef void(__stdcall* MenuClickFn)(void* unused);
 typedef void(__thiscall* LanHostFn)(void* menu, int unused);
+typedef void(__thiscall* LanSelectFn)(void* menu, void* entry);
+typedef void(__thiscall* LanEntryFillFn)(void* entry, void* name, void* a2, void* a3, void* a4, void* a5, void* a6,
+                                         void* a7, void* a8, void* a9, void* a10, void* a11);
 
 enum OnlineHandoff
 {
     HANDOFF_NONE,
     HANDOFF_HOST,
     HANDOFF_JOIN,
-    HANDOFF_PRESS_HOST
+    HANDOFF_PRESS_HOST,
+    HANDOFF_PICK_GAME
+};
+
+/*
+**	A game the LAN screen's Join list has shown, and its host's name, so JOIN GAME can pick the Steam host's.
+*/
+struct LanEntry
+{
+    void* Entry;
+    wchar_t Host[64];
+    DWORD Shown;
 };
 
 void* OnlineScene = NULL;
@@ -2951,6 +2974,12 @@ DWORD OnlineAsked = 0;
 long OnlineAskedAt = 0;
 TF_Online_Game OnlineGames[TF_ONLINE_MAX_GAMES];
 int OnlineGameCount = 0;
+wchar_t OnlineJoinHost[64];
+LanEntry LanEntries[LAN_ENTRIES];
+int LanEntryNext = 0;
+int OnlineQuietTicks = 0;
+bool OnlineLobbySeen = false;
+DWORD LastLaunch = 0;
 TF_Online_Game OnlineListed[TF_ONLINE_MAX_GAMES]; // the list's rows, in order
 int OnlineListedCount = -1;
 void* OnlineButtons[TF_ONLINE_MAX_GAMES];         // each row's background button, toggled on for the selected game
@@ -2962,7 +2991,12 @@ bool Lan_Calls_Match(void)
 {
     static const unsigned char mode[6] = {0xE8, 0xFB, 0xAC, 0xFF, 0xFF, 0x8B};
     static const unsigned char host[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x34};
-    return memcmp((const void*)LAN_MODE_CLICK, mode, 6) == 0 && memcmp((const void*)LAN_HOST_CLICK, host, 6) == 0;
+    static const unsigned char back[6] = {0x6A, 0x00, 0xE8, 0x59, 0x5B, 0xF6};
+    static const unsigned char join[9] = {0x55, 0x8B, 0xEC, 0x81, 0xEC, 0xD0, 0x00, 0x00, 0x00};
+    static const unsigned char select[7] = {0x55, 0x8B, 0xEC, 0x56, 0x8B, 0x75, 0x08};
+    return memcmp((const void*)LAN_MODE_CLICK, mode, 6) == 0 && memcmp((const void*)LAN_HOST_CLICK, host, 6) == 0
+           && memcmp((const void*)LAN_BACK_CLICK, back, 6) == 0 && memcmp((const void*)LAN_JOIN_CLICK, join, 9) == 0
+           && memcmp((const void*)LAN_SELECT_GAME, select, 7) == 0;
 }
 
 /*
@@ -2976,6 +3010,64 @@ void* Lan_Screen(void)
         return NULL;
     }
     return *(void**)(screen + MULTIPLAYER_OBJECT);
+}
+
+/*
+**	The LAN game lobby while it is open; NULL otherwise.
+*/
+void* Lan_Lobby(void)
+{
+    char* holder = *(char**)LAN_LOBBY_HOLDER;
+    unsigned char* screen = holder != NULL ? *(unsigned char**)(holder + LOBBY_SCREEN) : NULL;
+    if (screen == NULL || (screen[LOBBY_CLOSED_FLAGS] & 8)) {
+        return NULL;
+    }
+    return *(void**)(screen + LOBBY_OBJECT);
+}
+
+/*
+**	The LAN screen filling a Join list entry: the stock fill, then the entry is remembered with its host's name.
+*/
+void __fastcall Lan_Entry_Filled(void* entry, void*, void* name, void* a2, void* a3, void* a4, void* a5, void* a6,
+                                 void* a7, void* a8, void* a9, void* a10, void* a11)
+{
+    ((LanEntryFillFn)LAN_ENTRY_FILL)(entry, name, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11);
+    LanEntry& kept = LanEntries[LanEntryNext];
+    LanEntryNext = (LanEntryNext + 1) % LAN_ENTRIES;
+    const MsvcWString* host = (const MsvcWString*)name;
+    const wchar_t* chars = host->Capacity >= 8 ? host->Pointer : host->Buffer;
+    kept.Entry = entry;
+    wcsncpy(kept.Host, chars, 63);
+    kept.Host[63] = 0;
+    kept.Shown = GetTickCount();
+}
+
+/*
+**	Hooks the Join list's entry fill once, when the launcher build is the one these addresses are from.
+*/
+void Lan_Entry_Hook(void)
+{
+    static bool tried = false;
+    if (!tried) {
+        tried = true;
+        if (Lan_Calls_Match() && TF_Call_Ready(LAN_ENTRY_FILL_CALL, LAN_ENTRY_FILL)) {
+            TF_Redirect_Call(LAN_ENTRY_FILL_CALL, (SIZE_T)&Lan_Entry_Filled);
+        }
+    }
+}
+
+/*
+**	The newest Join list entry since `since` whose host is `host`; NULL for none.
+*/
+void* Lan_Entry_Of(const wchar_t* host, DWORD since)
+{
+    for (int back = 1; back <= LAN_ENTRIES; back++) {
+        const LanEntry& kept = LanEntries[(LanEntryNext - back + LAN_ENTRIES) % LAN_ENTRIES];
+        if (kept.Entry != NULL && (LONG)(kept.Shown - since) >= 0 && wcscmp(kept.Host, host) == 0) {
+            return kept.Entry;
+        }
+    }
+    return NULL;
 }
 
 /*
@@ -3238,15 +3330,52 @@ void Close_Online(void)
     Scene_Close(&OnlineScene);
 }
 
+void Open_Online(void);
+
 /*
-**	Four times a second: redraws when the lists change, and once the relay has hosted or joined, closes the page
-**	and opens the LAN screen, pressing its Host tab for a host.
+**	While the player is in an online game: the lobby reads TIBERIAN FACTIONS ONLINE without the LAN tabs or User
+**	Maps, and once it has closed outside a match, after Back or a match's end, the online page comes back.
+*/
+void Online_Game_Screens(void)
+{
+    void* lobby = Lan_Lobby();
+    if (lobby != NULL) {
+        OnlineLobbySeen = true;
+        Show_Text(lobby, "Title_Text", L"TIBERIAN FACTIONS ONLINE");
+        Set_Hidden(Find_Widget(lobby, "TopTabButtons_Group", AS_GROUP), true);
+        Set_Hidden(Find_Widget(lobby, "Group_Workshop", AS_GROUP), true);
+    }
+    bool alone = OnlineLobbySeen && lobby == NULL && OnlineWaiting == HANDOFF_NONE && OnlineScene == NULL
+                 && !TF_Online_In_Match() && GetTickCount() - LastLaunch > LAUNCH_GRACE_MS;
+    OnlineQuietTicks = alone ? OnlineQuietTicks + 1 : 0;
+    if (OnlineQuietTicks >= LAN_BOUNCE_TICKS && Lan_Calls_Match()) {
+        OnlineQuietTicks = 0;
+        if (Lan_Screen() != NULL) {
+            ((MenuClickFn)LAN_BACK_CLICK)(NULL);
+        }
+        Open_Online();
+    }
+}
+
+/*
+**	Four times a second: redraws when the lists change; once the relay has hosted or joined, closes the page and
+**	opens the LAN screen, pressing its Host tab for a host and joining the Steam host's game for a joiner.
 */
 void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
 {
     bool worked = false;
     bool finished = TF_Online_Completed(&worked) != OnlineAskedAt;
-    if (OnlineWaiting == HANDOFF_PRESS_HOST) {
+    if (OnlineWaiting == HANDOFF_PICK_GAME) {
+        void* lan = Lan_Screen();
+        void* entry = lan != NULL ? Lan_Entry_Of(OnlineJoinHost, OnlineAsked) : NULL;
+        if (entry != NULL) {
+            OnlineWaiting = HANDOFF_NONE;
+            ((LanSelectFn)LAN_SELECT_GAME)(lan, entry);
+            ((LanHostFn)LAN_JOIN_CLICK)(lan, 0);
+        } else if (GetTickCount() - OnlineAsked > ONLINE_HANDOFF_MS) {
+            OnlineWaiting = HANDOFF_NONE;
+        }
+    } else if (OnlineWaiting == HANDOFF_PRESS_HOST) {
         void* lan = Lan_Screen();
         if (lan != NULL) {
             ((LanHostFn)LAN_HOST_CLICK)(lan, 0);
@@ -3261,9 +3390,9 @@ void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
         bool host = OnlineWaiting == HANDOFF_HOST;
         Close_Online();
         if (Lan_Calls_Match()) {
-            ((MenuClickFn)LAN_MODE_CLICK)(NULL);
-            OnlineWaiting = host ? HANDOFF_PRESS_HOST : HANDOFF_NONE;
             OnlineAsked = GetTickCount();
+            ((MenuClickFn)LAN_MODE_CLICK)(NULL);
+            OnlineWaiting = host ? HANDOFF_PRESS_HOST : HANDOFF_PICK_GAME;
         } else {
             OnlineWaiting = HANDOFF_NONE;
             Show_Message(host ? L"Your game is open on Steam: open LAN MODE and press HOST."
@@ -3275,7 +3404,10 @@ void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
     } else if (OnlineScene != NULL && TF_Online_Generation() != OnlineDrawn) {
         Refresh_Online();
     }
-    if (OnlineScene == NULL && OnlineWaiting == HANDOFF_NONE && OnlineTimer != 0) {
+    if (TF_Online_In_Game()) {
+        Online_Game_Screens();
+    }
+    if (OnlineScene == NULL && OnlineWaiting == HANDOFF_NONE && !TF_Online_In_Game() && OnlineTimer != 0) {
         KillTimer(NULL, OnlineTimer);
         OnlineTimer = 0;
     }
@@ -3308,6 +3440,7 @@ void __stdcall Online_Join_Click(void*)
     if (game == NULL || !game->Joinable) {
         return;
     }
+    Wide_From_Utf8(game->Host, OnlineJoinHost, 64);
     OnlineAskedAt = TF_Online_Completed(NULL);
     TF_Online_Join(game->Lobby);
     OnlineWaiting = HANDOFF_JOIN;
@@ -3337,6 +3470,8 @@ void Open_Online(void)
     Bind_Click(screen, Find_Button(screen, "TF_ON_HostGame"), (void*)&Online_Host_Click, 0);
     Bind_Click(screen, Find_Button(screen, "TF_ON_Refresh"), (void*)&Online_Refresh_Click, 0);
     Set_Hidden(Find_Widget(screen, "MissionList_SampleEntry", AS_EXAMPLE), true);
+    Lan_Entry_Hook();
+    OnlineLobbySeen = false;
     OnlineSelected = 0;
     OnlineListedCount = -1;
     OnlineWaiting = HANDOFF_NONE;
@@ -4109,6 +4244,7 @@ void __stdcall Stage_Check_Hit(const DWORD* regs)
 */
 char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* settings, int mode, int a, int b)
 {
+    LastLaunch = GetTickCount();
 #if TF_DEV_BUILD
     CarrierSession = false;
 #endif
