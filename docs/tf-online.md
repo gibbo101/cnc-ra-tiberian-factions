@@ -30,8 +30,12 @@ its buttons and its handlers are never used.
     (Browsing, Hosting a game, In a game lobby, In a match);
   - **BACK**, **REFRESH**, **HOST GAME**, and **JOIN GAME** once a joinable game is selected.
 - **HOST GAME** opens the game on Steam, closes the page, opens LAN MODE and presses its Host tab, so the player
-  lands in a hosted LAN lobby. **JOIN GAME** joins the game on Steam and opens LAN MODE, where the game is in
-  the Join list. The launcher's own lobby does the rest: slots, factions, map, ready and Start.
+  lands in a hosted lobby. **JOIN GAME** joins the game on Steam, opens LAN MODE and joins the host's game from
+  its Join list, so the player lands in the host's lobby. The launcher's own lobby does the rest: slots,
+  factions, map, ready and Start.
+- **The online lobby** is the launcher's LAN lobby titled TIBERIAN FACTIONS ONLINE, without its Join and Host
+  tabs or User Maps. Once it closes outside a match, by Back or at a match's end, the online page opens again
+  and the player leaves the game.
 - **Without Steam** (the EA app or Epic copies, or Steam offline) the button opens a message saying TF Online
   needs the Steam version, signed in to Steam.
 
@@ -88,8 +92,16 @@ then runs the page's commands (host, join, leave, refresh), the two lobbies and 
 - Steam sends are unreliable and unbuffered: the launcher's own protocol does the rest.
 - **The page's hand-off** calls the main menu's LAN MODE handler (`0x6B2E60`, `__stdcall`, argument ignored),
   then, once the LAN screen is open (holder `0x1FA8040`, screen `+4`, behaviour object `+0x330`), its Host tab
-  handler (`0x691D30`, `__thiscall`). Both are checked against their first bytes first; on another launcher
-  build the page says to open LAN MODE by hand instead.
+  handler (`0x691D30`, `__thiscall`). A joiner's goes through the Join list instead: the call at `0x6947A4` that
+  fills each entry (`0x6BBBB0`, `__thiscall`, eleven arguments, the first the host's name as a wide string) is
+  redirected so the page remembers each entry, and the host's is selected (`0x695E00`, `__thiscall`, the
+  entry) and joined (`0x693410`, the Join button's handler).
+- **The online lobby** is held at `0x1FA57B0` (same screen and object offsets); the page restyles it four times
+  a second through its widgets (`Title_Text`, `TopTabButtons_Group`, `Group_Workshop`). Leaving it outside a
+  match closes the LAN screen if it is open (its Back handler, `0x6916A0`, `__stdcall`) and opens the page. The
+  launcher's match launch counts as a match for 30 s, so loading never looks like leaving.
+- Every handler is checked against its first bytes first; on another launcher build the page says to open LAN
+  MODE by hand instead.
 - The dev and beta builds (`beta-channel.md`) log to `Documents/CnCRemastered/tf_online.log`: the lobbies, status
   changes, each player's ping and route every 10 s, and the relay's counts. Past 1 MB it moves to
   `tf_online.old.log` at the next launch.
@@ -129,5 +141,9 @@ A test DLL on two machines with different Steam accounts, one hosting and one jo
   joiner's page listed the game and ONLINE NOW showed both players; JOIN GAME opened LAN MODE with the game in
   the Join list; every lobby message the joiner heard came from `127.0.0.2`, none over the LAN; the match ran
   over Steam's direct path (6 to 10 ms) and the joiner's MCV deployed.
+- **Straight into the lobby and back.** A PC joined a Deck's game from the page and landed in its lobby, titled
+  TIBERIAN FACTIONS ONLINE without the tabs or User Maps; Back from it returned to the page, out of the game. A
+  match started from it and quit by the host returned both players to the page. Two players returning at the
+  same moment each open a who's-online lobby, and they merge 30 s later.
 - **More games than the list shows.** With seven games in the list, the wheel scrolled it, a click selected one row
   at a time, and JOIN GAME showed only for a joinable game; the scroll held through the page's redraws.
