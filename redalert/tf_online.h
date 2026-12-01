@@ -36,10 +36,10 @@ struct TF_Online_Person
 };
 
 /*
-**	Hooks the launcher's connect and starts the Steam thread; runs once when the launcher loads the DLL. With log,
-**	writes tf_online.log.
+**	Hooks the launcher's connect and starts the Steam thread; runs once when the launcher loads the DLL. Dev and
+**	beta builds write tf_online.log.
 */
-const char* TF_Online_Install(bool log);
+const char* TF_Online_Install(void);
 
 /*
 **	Called for every datagram the launcher sends: forwards what belongs to a Steam player. True when it took the

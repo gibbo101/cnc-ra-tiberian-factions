@@ -6,6 +6,7 @@
 #include <ws2tcpip.h>
 #include <windows.h>
 
+#include "tf_build.h"
 #include "tf_online.h"
 #include "tf_lan_bridge.h"
 #include "tf_settings.h"
@@ -93,15 +94,18 @@ const DWORD PLAYING_MS = 5000;
 const DWORD IDLE_MS = 45000;
 const DWORD HUB_RETRY_MS = 10000;
 const DWORD JOIN_GRACE_MS = 60000;
+const DWORD BIND_RETRY_MS = 2000;
 const DWORD LOG_LIMIT = 1024 * 1024;
+const unsigned short SERVER_PORT_FIRST = 16000; // the launcher's instance servers, InstanceLog_<port>.txt
+const unsigned short SERVER_PORT_LAST = 16031;
 
 enum
 {
-    COMMAND_NONE,
-    COMMAND_HOST,
-    COMMAND_JOIN,
-    COMMAND_LEAVE,
-    COMMAND_REFRESH
+    COMMAND_NONE = 0,
+    COMMAND_HOST = 1,
+    COMMAND_JOIN = 2,
+    COMMAND_LEAVE = 4,
+    COMMAND_REFRESH = 8
 };
 
 #pragma pack(push, 8)
@@ -158,6 +162,7 @@ struct Remote
     SOCKET Lobby;
     Listener Listeners[MAX_LISTENERS];
     int ListenerCount;
+    DWORD BindFailedAt;
     Flow Flows[MAX_FLOWS];
     int FlowCount;
 };
@@ -239,25 +244,37 @@ SOCKET LobbySocket = INVALID_SOCKET;
 CRITICAL_SECTION Lock;
 Remote Remotes[MAX_REMOTES];
 int RemoteCount = 0;
+
+#if TF_DEV_BUILD || TF_BETA_BUILD
 long Counts[6]; // lobby out/in, match out/in, dropped, injected
 FILE* Log = NULL;
 
 /*
-**	A timestamped line in tf_online.log, when the dev build opened it.
+**	Counts a relayed or dropped datagram for the log's stats line.
+*/
+void Count(int what)
+{
+    InterlockedIncrement(&Counts[what]);
+}
+
+/*
+**	A timestamped line in tf_online.log, written whole so lines from two threads never mix.
 */
 void Note(const char* format, ...)
 {
     if (Log == NULL) {
         return;
     }
+    char line[512];
     SYSTEMTIME t;
     GetLocalTime(&t);
-    fprintf(Log, "%02d:%02d:%02d.%03d ", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
+    int used = snprintf(line, sizeof(line), "%02d:%02d:%02d.%03d ", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
     va_list args;
     va_start(args, format);
-    vfprintf(Log, format, args);
+    vsnprintf(line + used, sizeof(line) - used - 1, format, args);
     va_end(args);
-    fputc('\n', Log);
+    strcat(line, "\n");
+    fputs(line, Log);
     fflush(Log);
 }
 
@@ -275,6 +292,24 @@ void Start_Log(const char* path)
         }
     }
     Log = fopen(path, "a");
+}
+#else
+void Count(int)
+{
+}
+
+void Note(const char*, ...)
+{
+}
+#endif
+
+/*
+**	Milliseconds from `then` to `now`; a `then` stamped a moment later on another thread counts as no time.
+*/
+LONG Elapsed(DWORD now, DWORD then)
+{
+    LONG gap = (LONG)(now - then);
+    return gap > 0 ? gap : 0;
 }
 
 /*
@@ -412,7 +447,8 @@ Listener* Listener_For(Remote* r, unsigned short port, bool create)
             return &r->Listeners[i];
         }
     }
-    if (!create || r->ListenerCount == MAX_LISTENERS) {
+    if (!create || r->ListenerCount == MAX_LISTENERS
+        || (r->BindFailedAt != 0 && Elapsed(GetTickCount(), r->BindFailedAt) < (LONG)BIND_RETRY_MS)) {
         return NULL;
     }
     Listener* l = &r->Listeners[r->ListenerCount];
@@ -421,6 +457,7 @@ Listener* Listener_For(Remote* r, unsigned short port, bool create)
     l->Sock = Bound_Socket(r->Address, port);
     Note("listener for %llu port %u: %s", r->Id, port, l->Sock != INVALID_SOCKET ? "bound" : "BIND FAILED");
     if (l->Sock == INVALID_SOCKET) {
+        r->BindFailedAt = GetTickCount() | 1;
         return NULL;
     }
     ++r->ListenerCount;
@@ -468,7 +505,7 @@ void Send_Match(u64 to, int kind, unsigned short server_port, unsigned short cli
 {
     static char packet[2048];
     if (size > (int)sizeof(packet) - MATCH_HEADER) {
-        ++Counts[4];
+        Count(4);
         return;
     }
     packet[0] = (char)kind;
@@ -477,7 +514,7 @@ void Send_Match(u64 to, int kind, unsigned short server_port, unsigned short cli
     memcpy(packet + 4, &client_port, 2);
     memcpy(packet + MATCH_HEADER, data, size);
     Send(to, CHANNEL_MATCH, packet, MATCH_HEADER + size);
-    ++Counts[2];
+    Count(2);
     LastMatch = LastActivity = GetTickCount();
 }
 
@@ -500,22 +537,24 @@ void Take_Messages(void)
             if (r != NULL && channels[c] == CHANNEL_LOBBY) {
                 sockaddr_in launcher = Address_Of(Loopback(1), LOBBY_PORT);
                 RealSendto(r->Lobby, data, size, 0, (const sockaddr*)&launcher, sizeof(launcher));
-                ++Counts[1];
+                Count(1);
             } else if (r != NULL && channels[c] == CHANNEL_MATCH && size >= MATCH_HEADER) {
                 unsigned short server_port;
                 unsigned short client_port;
                 memcpy(&server_port, data + 2, 2);
                 memcpy(&client_port, data + 4, 2);
-                ++Counts[3];
+                Count(3);
                 LastMatch = LastActivity = GetTickCount();
-                if (data[0] == 0) {
+                if (data[0] == 0 && (server_port < SERVER_PORT_FIRST || server_port > SERVER_PORT_LAST)) {
+                    Count(4);
+                } else if (data[0] == 0) {
                     Flow* f = Flow_For(r, server_port, client_port);
                     if (f != NULL) {
                         f->Used = GetTickCount();
                         sockaddr_in server = Address_Of(Loopback(1), server_port);
                         RealSendto(f->Sock, data + MATCH_HEADER, size - MATCH_HEADER, 0, (const sockaddr*)&server,
                                    sizeof(server));
-                        ++Counts[5];
+                        Count(5);
                     }
                 } else {
                     Listener* l = Listener_For(r, server_port, false);
@@ -524,9 +563,9 @@ void Take_Messages(void)
                         client.sin_port = Swap(client_port);
                         RealSendto(l->Sock, data + MATCH_HEADER, size - MATCH_HEADER, 0, (const sockaddr*)&client,
                                    sizeof(client));
-                        ++Counts[5];
+                        Count(5);
                     } else {
-                        ++Counts[4];
+                        Count(4);
                     }
                 }
             }
@@ -592,15 +631,6 @@ void Pump_Sockets(void)
         }
     }
     LeaveCriticalSection(&Lock);
-}
-
-/*
-**	Milliseconds from `then` to `now`; a `then` stamped a moment later on another thread counts as no time.
-*/
-LONG Elapsed(DWORD now, DWORD then)
-{
-    LONG gap = (LONG)(now - then);
-    return gap > 0 ? gap : 0;
 }
 
 /*
@@ -852,6 +882,8 @@ void List_Games(void)
             snprintf(g->Why, sizeof(g->Why), "Your game");
         } else if (playing) {
             snprintf(g->Why, sizeof(g->Why), "Match in progress");
+        } else if (g->PlayerCount >= GAME_MAX_MEMBERS) {
+            snprintf(g->Why, sizeof(g->Why), "Game is full");
         } else if (strcmp(g->Version, Version) != 0) {
             snprintf(g->Why, sizeof(g->Why), "Needs Tiberian Factions %s", g->Version);
         } else if (!Addons_Differ(LobbyData(Mm, id, KEY_ADDONS), g->Why, sizeof(g->Why))) {
@@ -1044,6 +1076,7 @@ void Game_Step(DWORD now)
     }
 }
 
+#if TF_DEV_BUILD || TF_BETA_BUILD
 /*
 **	Logs the relay's counts and each player's ping and route.
 */
@@ -1065,6 +1098,11 @@ void Note_Stats(void)
         Note("route to %llu: ping %d ms, %s", Remotes[i].Id, ping, (flags & 16) ? "relayed" : "direct");
     }
 }
+#else
+void Note_Stats(void)
+{
+}
+#endif
 
 /*
 **	Resolves the Steam calls the relay uses; false when this steam_api lacks one.
@@ -1137,6 +1175,10 @@ DWORD WINAPI Relay(void*)
         Sleep(2000);
     }
     Self = GetSteamId(User_);
+    DWORD start = GetTickCount();
+    LastMatch = start - PLAYING_MS;
+    HubChecked = start - HUB_RETRY_MS;
+    MembersRead = start - MEMBERS_MS;
     Ready = true;
     Note("steam ready, user %llu", Self);
     DWORD last_logon = 0;
@@ -1149,13 +1191,14 @@ DWORD WINAPI Relay(void*)
             OnSteam = LoggedOn(User_);
         }
         LONG command = InterlockedExchange(&Command, COMMAND_NONE);
-        if (command == COMMAND_HOST) {
-            Host_Game();
-        } else if (command == COMMAND_JOIN) {
-            Join_Game(CommandLobby);
-        } else if (command == COMMAND_LEAVE) {
+        if (command & COMMAND_LEAVE) {
             Leave_Game("Left the online game.");
-        } else if (command == COMMAND_REFRESH || (PageOpen && now - last_list >= LIST_MS)) {
+        }
+        if (command & COMMAND_HOST) {
+            Host_Game();
+        } else if (command & COMMAND_JOIN) {
+            Join_Game(CommandLobby);
+        } else if ((command & COMMAND_REFRESH) || (PageOpen && now - last_list >= LIST_MS)) {
             last_list = now;
             List_Games();
         }
@@ -1193,11 +1236,11 @@ int WSAAPI Online_Connect(SOCKET s, const sockaddr* name, int len)
 }
 
 /*
-**	Hands a command from the page to the Steam thread.
+**	Hands a command from the page to the Steam thread; commands posted before it wakes all run.
 */
 void Post(LONG command)
 {
-    InterlockedExchange(&Command, command);
+    InterlockedOr(&Command, command);
 }
 
 } // namespace
@@ -1213,7 +1256,7 @@ bool TF_Online_Sendto(SOCKET s, const char* buf, int len, const sockaddr_in* to)
         EnterCriticalSection(&Lock);
         for (int i = 0; i < RemoteCount; ++i) {
             Send(Remotes[i].Id, CHANNEL_LOBBY, buf, len);
-            ++Counts[0];
+            Count(0);
         }
         LeaveCriticalSection(&Lock);
         return true;
@@ -1223,7 +1266,7 @@ bool TF_Online_Sendto(SOCKET s, const char* buf, int len, const sockaddr_in* to)
     bool taken = false;
     if (r != NULL && s == LobbySocket) {
         Send(r->Id, CHANNEL_LOBBY, buf, len);
-        ++Counts[0];
+        Count(0);
         LastActivity = GetTickCount();
         taken = true;
     } else if (r != NULL) {
@@ -1327,7 +1370,7 @@ long TF_Online_Generation(void)
     return Generation;
 }
 
-const char* TF_Online_Install(bool log)
+const char* TF_Online_Install(void)
 {
     HMODULE ws2 = GetModuleHandleA("ws2_32.dll");
     if (ws2 == NULL) {
@@ -1348,10 +1391,12 @@ const char* TF_Online_Install(bool log)
         || *slot != (void*)stock) {
         return "online: unknown launcher imports, off";
     }
+#if TF_DEV_BUILD || TF_BETA_BUILD
     char path[MAX_PATH];
-    if (log && TF_Documents_Path("tf_online.log", path, sizeof(path))) {
+    if (TF_Documents_Path("tf_online.log", path, sizeof(path))) {
         Start_Log(path);
     }
+#endif
     InitializeCriticalSection(&Lock);
     snprintf(Status, sizeof(Status), "Looking for games...");
     RealConnect = stock;

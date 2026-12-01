@@ -56,8 +56,10 @@ int PeerCount = 0;
 FILETIME PeersWritten = {0, 0};
 
 volatile LONG Ticking = 0;
+volatile LONG Resolving = 0;
 bool Checked = false;
 bool Enabled = false;
+bool Hooked = false;
 DWORD LastCheck = 0;
 
 /*
@@ -75,28 +77,18 @@ Neighbour Neighbours[MAX_NEIGHBOURS];
 int NeighbourCount = 0;
 
 /*
-**	Rereads the peers file when it has changed: one address or host name per line, '#' starts a
-**	comment. A missing file means no peers, so the launcher behaves as stock.
+**	Reads the peers file on a thread of its own, since a host name can take seconds to resolve: one address or host
+**	name per line, '#' starts a comment. A name that doesn't resolve is tried again at the next reload.
 */
-void Reload_Peers(void)
+DWORD WINAPI Resolve_Peers(void* written_at)
 {
+    FILETIME written = *(FILETIME*)written_at;
+    delete (FILETIME*)written_at;
     char path[MAX_PATH];
-    if (!TF_Documents_Path(PEERS_FILE, path, sizeof(path))) {
-        return;
-    }
-    WIN32_FILE_ATTRIBUTE_DATA info;
-    FILETIME written = {0, 0};
-    if (GetFileAttributesExA(path, GetFileExInfoStandard, &info)) {
-        written = info.ftLastWriteTime;
-    }
-    if (CompareFileTime(&written, &PeersWritten) == 0) {
-        return;
-    }
-    PeersWritten = written;
-
+    bool failed = !TF_Documents_Path(PEERS_FILE, path, sizeof(path));
     sockaddr_in found[MAX_PEERS];
     int count = 0;
-    FILE* f = fopen(path, "r");
+    FILE* f = failed ? NULL : fopen(path, "r");
     if (f != NULL) {
         char line[256];
         while (count < MAX_PEERS && fgets(line, sizeof(line), f) != NULL) {
@@ -116,6 +108,8 @@ void Reload_Peers(void)
                 found[count].sin_port = LOBBY_PORT_NET;
                 ++count;
                 FreeResolved(result);
+            } else {
+                failed = true;
             }
         }
         fclose(f);
@@ -123,7 +117,39 @@ void Reload_Peers(void)
     EnterCriticalSection(&Lock);
     memcpy(Peers, found, sizeof(found[0]) * count);
     PeerCount = count;
+    PeersWritten = failed ? FILETIME{0, 0} : written;
     LeaveCriticalSection(&Lock);
+    InterlockedExchange(&Resolving, 0);
+    return 0;
+}
+
+/*
+**	Starts a reread of the peers file when it has changed or a name failed last time. A missing file means no
+**	peers, so the launcher behaves as stock.
+*/
+void Reload_Peers(void)
+{
+    char path[MAX_PATH];
+    if (!TF_Documents_Path(PEERS_FILE, path, sizeof(path))) {
+        return;
+    }
+    WIN32_FILE_ATTRIBUTE_DATA info;
+    FILETIME written = {0, 0};
+    if (GetFileAttributesExA(path, GetFileExInfoStandard, &info)) {
+        written = info.ftLastWriteTime;
+    }
+    EnterCriticalSection(&Lock);
+    bool same = CompareFileTime(&written, &PeersWritten) == 0;
+    LeaveCriticalSection(&Lock);
+    if (same || InterlockedCompareExchange(&Resolving, 1, 0) != 0) {
+        return;
+    }
+    HANDLE thread = CreateThread(NULL, 0, &Resolve_Peers, new FILETIME(written), 0, NULL);
+    if (thread != NULL) {
+        CloseHandle(thread);
+    } else {
+        InterlockedExchange(&Resolving, 0);
+    }
 }
 
 /*
@@ -405,5 +431,11 @@ const char* TF_Lan_Bridge_Install(void)
     }
     *slot = (void*)&Bridged_Sendto;
     VirtualProtect(slot, sizeof(*slot), old, &old);
+    Hooked = true;
     return "lan bridge: on";
+}
+
+bool TF_Lan_Bridge_Hooked(void)
+{
+    return Hooked;
 }

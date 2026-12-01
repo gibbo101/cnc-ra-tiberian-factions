@@ -3016,6 +3016,9 @@ void Online_Identity(void)
     const wchar_t* digits = wcsrchr(wide, L' ');
     char version[32];
     WideCharToMultiByte(CP_UTF8, 0, digits != NULL ? digits + 1 : wide, -1, version, sizeof(version), NULL, NULL);
+#if TF_BETA_BUILD
+    strncat(version, " beta", sizeof(version) - strlen(version) - 1);
+#endif
     char own[MAX_PATH];
     Own_Mod_Folder(own, sizeof(own));
     const MsvcString* roots = NULL;
@@ -4291,7 +4294,7 @@ const char* TF_Launcher_Install(void)
     const char* preload = Keep_Splash_Preload();
     const char* art = TF_Compressed_Art_Install();
     const char* lan = TF_Lan_Bridge_Install();
-    const char* online = TF_Online_Install(TF_DEV_BUILD != 0 || TF_BETA_BUILD != 0);
+    const char* online = TF_Lan_Bridge_Hooked() ? TF_Online_Install() : "online: needs the LAN bridge's hook, off";
     static char result[384];
     snprintf(result,
              sizeof(result),

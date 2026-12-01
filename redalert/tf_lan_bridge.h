@@ -8,6 +8,11 @@
 const char* TF_Lan_Bridge_Install(void);
 
 /*
+**	True once the bridge's sendto hook is in place, which TF Online relies on to reach Steam players.
+*/
+bool TF_Lan_Bridge_Hooked(void);
+
+/*
 **	The launcher's import slot for a function a DLL exports by ordinal; NULL when the launcher doesn't import it.
 */
 void** TF_Launcher_Import_Slot(const char* dll, unsigned short ordinal);
