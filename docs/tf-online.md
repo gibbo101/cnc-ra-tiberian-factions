@@ -3,7 +3,8 @@
 **Status:** Design. Built on a branch, not in a release: the online page, the main menu's TIBERIAN FACTIONS
 ONLINE button, SKIRMISH without its online tabs, and the Steam relay. Played between two networks, and hosted
 and joined from the page on one.
-**Open:** direct or relay-only connections; three or more players; chat in the who's-online panel.
+**Open:** the page rebuilt as the Join screen, with private codes and map downloads (below); direct or
+relay-only connections; three or more players.
 
 With a mod enabled the base game turns its online play off, so a TF match was LAN only
 (`lan-over-internet.md` carries LAN to friends over a private network). TF Online is the mod's own online
@@ -37,6 +38,29 @@ its buttons and its handlers are never used.
   and the player leaves the game.
 - **Without Steam** (the EA app or Epic copies, or Steam offline) the button opens a message saying TF Online
   needs the Steam version, signed in to Steam.
+
+## The page rebuilt (planned)
+
+The page is to become a copy of the launcher's LAN Join screen (`UI_LAN_MULTIPLAYERMENU`), so it looks like the
+base game's own JOIN MATCH screen, without its Skirmish and Quickmatch tabs:
+
+- **Top:** the title, **Join** and **Host** tabs (Host hosts a game), and a status line.
+- **Left:** the games list in the stock rows: host, map, players. A game the player can't join shows the
+  padlock in amber; private games aren't listed.
+- **Right top:** the map preview (a "?" for a map the player doesn't have), Map, Mode, Players, Climate and
+  Size, a one-line add-ons summary in green or amber, and **Download** for a Workshop map the player lacks,
+  which subscribes to it through Steam. A custom map off the Workshop needs nothing: the LAN lobby sends it.
+- **Right bottom:** tabs **Add-ons | Online now | Rules**: each of the host's add-ons and whether the player
+  has it (and any the player has that the host doesn't); who is online; the host's rules. The panel opens on
+  Online now, and on Add-ons once a game is selected.
+- **Bottom:** Back, **Join with code** (the stock password popup, as "Enter lobby code"), Join.
+- **Private games:** the online lobby carries the stock PRIVATE LOBBY box and its CODE. Ticking it opens
+  "Setting lobby to private" with a random four-digit code the host can keep or type over; Confirm makes the
+  game private. A private game's Steam lobby carries the code, lists leave it out, and a code finds it.
+- The host's relay reads map, mode, size, rules and the map's Workshop ID from its own
+  `BC_UPDATE_MATCH_DATA_MESSAGE_ID` and publishes them in its Steam lobby.
+- Later: Invite (a Steam invite into a TF game needs its own handling; the launcher's is for its own lobbies)
+  and the map preview picture.
 
 ## How it works
 
