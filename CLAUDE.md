@@ -63,7 +63,8 @@ packs against the rest before building them.
   `scripts/`, data or docs.
 
 ## Diagnostics
-- A diagnostic (log, probe, counter) compiles only under `#if TF_DEV_BUILD`, so the
+- A diagnostic (log, probe, counter) compiles only under `#if TF_DEV_BUILD`, or
+  `TF_BETA_BUILD` while its feature is in the beta (`docs/beta-channel.md`), so the public
   Workshop build has none.
 - `#if TF_DEV_BUILD` above `#include "function.h"` is always false: `defines.h` sets it. Put
   dev-only includes after it.
