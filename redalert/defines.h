@@ -41,6 +41,12 @@
 #define TF_DEV_BUILD 1
 #endif
 
+// TF_BETA_BUILD 1 is the beta Workshop item's build (package-for-workshop.sh --beta): a release build that keeps the
+// logs of the features in test, today the online log (docs/beta-channel.md).
+#ifndef TF_BETA_BUILD
+#define TF_BETA_BUILD 0
+#endif
+
 /**********************************************************************
 **	Language control: define the desired language for this build.
 */
