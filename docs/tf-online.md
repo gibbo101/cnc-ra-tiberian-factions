@@ -38,6 +38,9 @@ its buttons and its handlers are never used.
   and the player leaves the game.
 - **Without Steam** (the EA app or Epic copies, or Steam offline) the button opens a message saying TF Online
   needs the Steam version, signed in to Steam.
+- **With other mods loaded** the button opens a message naming them: online play is Tiberian Factions and its
+  add-ons only (TS-HD Assets, the Theatres add-ons, and the Red Alert 2 and C&C3 asset packs), so the player
+  switches the rest off and restarts.
 
 ## The page rebuilt (planned)
 
@@ -57,8 +60,11 @@ base game's own JOIN MATCH screen, without its Skirmish and Quickmatch tabs:
 - **Private games:** the online lobby carries the stock PRIVATE LOBBY box and its CODE. Ticking it opens
   "Setting lobby to private" with a random four-digit code the host can keep or type over; Confirm makes the
   game private. A private game's Steam lobby carries the code, lists leave it out, and a code finds it.
-- The host's relay reads map, mode, size, rules and the map's Workshop ID from its own
-  `BC_UPDATE_MATCH_DATA_MESSAGE_ID` and publishes them in its Steam lobby.
+- The host publishes its lobby's map, mode, players, climate and size in its Steam lobby (`tf_map`, built): the
+  page reads them from the lobby's own labels in its `Map_Preview_Scene` sub-screen (`Map_Name_Text`,
+  `MapGameMode_Value_Text`, `MapPlayers_Value_Text`, `MapClimate_Value_Text`, `MapSize_Value_Text`; a text
+  widget's string is at `+0x1B4`). The rules and the map's Workshop ID are in the host's
+  `BC_UPDATE_MATCH_DATA_MESSAGE_ID` broadcast, a bitstream whose JSON starts at bit 3 and runs over two packets.
 - Later: Invite (a Steam invite into a TF game needs its own handling; the launcher's is for its own lobbies)
   and the map preview picture.
 
@@ -69,8 +75,8 @@ base game's own JOIN MATCH screen, without its Skirmish and Quickmatch tabs:
   for lobbies with this protocol only. Lobbies are listed per Steam app, so TF's sit beside the game's own;
   the game's browser filters on its own keys.
 - **Version matching.** A player's version is TF's `ccmod.json` version, with " beta" on the beta item's build
-  (`beta-channel.md`); their add-ons are every other mod loaded this session, `Name high.low`, sorted and joined by
-  `;`. A game is joinable when both match exactly and it has fewer than eight players.
+  (`beta-channel.md`); their add-ons are TF's add-ons and packs loaded this session, `Name high.low`, sorted and
+  joined by `;`. A game is joinable when both match exactly and it has fewer than eight players.
   The launcher's MODS REQUIRED check still runs on Join.
 - **Who's online** is a second public lobby, `tf_online_hub`: the page joins the one with the lowest id (or
   opens it), every player sets `tf_doing` member data, and a player in two hubs moves to the lower one within
