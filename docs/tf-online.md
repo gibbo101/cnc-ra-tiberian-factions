@@ -25,8 +25,8 @@ its buttons and its handlers are never used.
     happening or has gone wrong ("Joining...", "Steam didn't answer...");
   - the Join list in its stock rows: host, map, players (`1/6`), the padlock on a game this player can't join.
     The list is refilled only when the games change, so it keeps its scroll while the page redraws;
-  - the selected game's map preview, with its start positions, and its map, mode, players, climate and size in
-    the stock map details;
+  - the selected game's map preview, its start positions as plain white rings (the page's own copy of the
+    preview, `TF_ON_MINIMAP.BUI`), and its map, mode, players, climate and size in the stock map details;
   - **ADD-ONS | RULES**: each of the host's add-ons with a green tick when this player has the same one, a red
     cross when not (missing, another version, or one the host doesn't have), and on any cross the amber note
     "All add-ons must match." with **GO TO ADD-ONS**, which opens the ADD-ONS screen. Every add-on must match:
