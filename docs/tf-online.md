@@ -3,8 +3,7 @@
 **Status:** Design. Built on a branch, not in a release: the online page, the main menu's TIBERIAN FACTIONS
 ONLINE button, SKIRMISH without its online tabs, and the Steam relay. Played between two networks, and hosted
 and joined from the page on one.
-**Open:** whether a vanilla client's online browser stays clear of TF lobbies; direct or relay-only
-connections; three or more players; chat in the who's-online panel.
+**Open:** direct or relay-only connections; three or more players; chat in the who's-online panel.
 
 With a mod enabled the base game turns its online play off, so a TF match was LAN only
 (`lan-over-internet.md` carries LAN to friends over a private network). TF Online is the mod's own online
@@ -145,5 +144,7 @@ A test DLL on two machines with different Steam accounts, one hosting and one jo
   TIBERIAN FACTIONS ONLINE without the tabs or User Maps; Back from it returned to the page, out of the game. A
   match started from it and quit by the host returned both players to the page. Two players returning at the
   same moment each open a who's-online lobby, and they merge 30 s later.
+- **The base game's browser stays clear.** With a Deck hosting a TF game, an unmodded copy's Join list showed
+  the base game's own online games and not the TF one.
 - **More games than the list shows.** With seven games in the list, the wheel scrolled it, a click selected one row
   at a time, and JOIN GAME showed only for a joinable game; the scroll held through the page's redraws.
