@@ -81,6 +81,7 @@ const char KEY_HUB[] = "tf_online_hub";
 const char KEY_HOST[] = "tf_host";
 const char KEY_PLAYERS[] = "tf_players";
 const char KEY_VERSION[] = "tf_version";
+const char KEY_MAP[] = "tf_map";
 const char KEY_ADDONS[] = "tf_addons";
 const char KEY_STATE[] = "tf_state";
 const char KEY_DOING[] = "tf_doing";
@@ -232,6 +233,8 @@ DWORD HubChecked = 0;
 DWORD PeopleRead = 0;
 DWORD MembersRead = 0;
 int PublishedCount = -1;
+char MapInfo[256] = "";
+char PublishedMap[256] = "";
 bool PublishedPlaying = false;
 char Version[32] = "?";
 char Addons[256] = "";
@@ -776,6 +779,7 @@ void Host_Game(void)
     SetLobbyData(Mm, Lobby, KEY_VERSION, Version);
     SetLobbyData(Mm, Lobby, KEY_ADDONS, Addons);
     SetLobbyData(Mm, Lobby, KEY_STATE, "lobby");
+    PublishedMap[0] = 0;
     LeaveCriticalSection(&Lock);
     Publish_Players();
     JoinedAt = GetTickCount();
@@ -874,6 +878,7 @@ void List_Games(void)
         snprintf(g->Host, sizeof(g->Host), "%s", LobbyData(Mm, id, KEY_HOST));
         snprintf(g->Players, sizeof(g->Players), "%s", LobbyData(Mm, id, KEY_PLAYERS));
         snprintf(g->Version, sizeof(g->Version), "%s", LobbyData(Mm, id, KEY_VERSION));
+        snprintf(g->Map, sizeof(g->Map), "%s", LobbyData(Mm, id, KEY_MAP));
         g->PlayerCount = MemberCount(Mm, id);
         g->Mine = Hosting && id == Lobby;
         bool playing = strcmp(LobbyData(Mm, id, KEY_STATE), "playing") == 0;
@@ -1060,6 +1065,15 @@ void Game_Step(DWORD now)
         Send(who, CHANNEL_HELLO, "hi", 2);
     }
     if (Hosting) {
+        char map[sizeof(MapInfo)];
+        EnterCriticalSection(&Lock);
+        memcpy(map, MapInfo, sizeof(map));
+        LeaveCriticalSection(&Lock);
+        if (strcmp(map, PublishedMap) != 0) {
+            memcpy(PublishedMap, map, sizeof(map));
+            SetLobbyData(Mm, Lobby, KEY_MAP, map);
+            Note("published map: %s", map);
+        }
         bool playing = Elapsed(now, LastMatch) < (LONG)PLAYING_MS;
         if (count != PublishedCount || playing != PublishedPlaying) {
             PublishedCount = count;
@@ -1360,6 +1374,18 @@ bool TF_Online_In_Game(void)
 bool TF_Online_In_Match(void)
 {
     return InGame && Elapsed(GetTickCount(), LastMatch) < (LONG)PLAYING_MS;
+}
+
+bool TF_Online_Hosting(void)
+{
+    return InGame && Hosting;
+}
+
+void TF_Online_Set_Map(const char* info)
+{
+    EnterCriticalSection(&Lock);
+    snprintf(MapInfo, sizeof(MapInfo), "%s", info);
+    LeaveCriticalSection(&Lock);
 }
 
 long TF_Online_Completed(bool* ok)

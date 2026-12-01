@@ -20,6 +20,7 @@ struct TF_Online_Game
     char Host[64];
     char Players[192];
     char Version[32];
+    char Map[192];
     int PlayerCount;
     bool Joinable;
     bool Mine;
@@ -99,6 +100,16 @@ bool TF_Online_In_Game(void);
 **	True while match traffic is flowing for this player's online game.
 */
 bool TF_Online_In_Match(void);
+
+/*
+**	True while this player hosts an online game.
+*/
+bool TF_Online_Hosting(void);
+
+/*
+**	The host's lobby map, mode, players, climate and size, tab-separated; published with its game.
+*/
+void TF_Online_Set_Map(const char* info);
 
 /*
 **	Counts finished Host and Join requests; `ok` says whether the last one worked.

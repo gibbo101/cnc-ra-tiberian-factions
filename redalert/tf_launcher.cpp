@@ -63,10 +63,10 @@ typedef void*(__thiscall* AsWidgetFn)(void* owner, int zero, void* widget);
 typedef void(__thiscall* SetHiddenFn)(void* widget, int hidden);
 
 /*
-**	A named widget of a screen or list row, through ClientG's own find and type cast; NULL
-**	when absent. A name over 15 characters is lent in place: the find only reads it.
+**	A named widget of a screen or list row as ClientG's find returns it, before any type cast; NULL when absent. A
+**	name over 15 characters is lent in place: the find only reads it.
 */
-void* Find_Widget(void* owner, const char* name, SIZE_T cast)
+void* Find_Raw_Widget(void* owner, const char* name)
 {
     MsvcString text = {};
     size_t length = strlen(name);
@@ -78,7 +78,15 @@ void* Find_Widget(void* owner, const char* name, SIZE_T cast)
         text.capacity = 15;
     }
     text.size = (unsigned)length;
-    void* widget = ((WidgetFindFn)WIDGET_FIND)(*(void**)((char*)owner + 4), &text);
+    return ((WidgetFindFn)WIDGET_FIND)(*(void**)((char*)owner + 4), &text);
+}
+
+/*
+**	A named widget of a screen or list row, through ClientG's own find and type cast; NULL when absent.
+*/
+void* Find_Widget(void* owner, const char* name, SIZE_T cast)
+{
+    void* widget = Find_Raw_Widget(owner, name);
     return widget == NULL ? NULL : ((AsWidgetFn)cast)(owner, 0, widget);
 }
 
@@ -3097,8 +3105,35 @@ int Compare_Items(const void* a, const void* b)
 }
 
 /*
-**	Tells the relay this player's TF version and the other mods loaded with it, "Name high.low" sorted and joined by
-**	';', which a game must match to be joined.
+**	TF's own Workshop packs that carry no add-on marker, by their mod list names (scripts/asset_packs.py WORKSHOP).
+*/
+const char* const LIBRARY_PACKS[] = {"Red Alert 2 HD Assets", "C&&C3 Tiberium Wars Assets"};
+
+/*
+**	True for a mod folder that is one of TF's add-ons or packs.
+*/
+bool Is_TF_Addon(const char* folder, const char* name)
+{
+    for (int pack = 0; pack < PACK_COUNT; pack++) {
+        if (Has_Pack_Marker(folder, PACKS[pack].Marker)) {
+            return true;
+        }
+    }
+    for (size_t i = 0; i < sizeof(LIBRARY_PACKS) / sizeof(LIBRARY_PACKS[0]); i++) {
+        if (strcmp(name, LIBRARY_PACKS[i]) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+wchar_t OnlineForeign[256]; // the loaded mods that aren't TF's, which keep the player off the online page
+
+void Wide_From_Utf8(const char* text, wchar_t* out, int size);
+
+/*
+**	Tells the relay this player's TF version and add-ons, "Name high.low" sorted and joined by ';', which a game must
+**	match to be joined; lists any other loaded mod in OnlineForeign.
 */
 void Online_Identity(void)
 {
@@ -3116,12 +3151,21 @@ void Online_Identity(void)
     int count = TF_Mod_Roots(&roots);
     static char items[16][96];
     int used = 0;
+    OnlineForeign[0] = 0;
     for (int i = 0; i < count && used < 16; i++) {
         const char* folder = TF_String_Chars(&roots[i]);
         char name[64];
         int high = 0, low = 0;
-        if (_stricmp(folder, own) != 0 && Mod_Name_Version(folder, name, sizeof(name), &high, &low)) {
+        if (_stricmp(folder, own) == 0 || !Mod_Name_Version(folder, name, sizeof(name), &high, &low)) {
+            continue;
+        }
+        if (Is_TF_Addon(folder, name)) {
             snprintf(items[used++], sizeof(items[0]), "%s %d.%d", name, high, low);
+        } else {
+            wchar_t wide_name[64];
+            Wide_From_Utf8(name, wide_name, 64);
+            size_t length = wcslen(OnlineForeign);
+            swprintf(OnlineForeign + length, 256 - length, L"%ls%ls", length == 0 ? L"" : L", ", wide_name);
         }
     }
     qsort(items, used, sizeof(items[0]), Compare_Items);
@@ -3332,6 +3376,53 @@ void Close_Online(void)
 void Open_Online(void);
 
 /*
+**	A text widget's text as UTF-8 into `out`; empty when the widget is missing.
+*/
+const SIZE_T TEXT_WIDGET_STRING = 0x1B4;
+const int WIDGET_TYPE = 0x28; // the widget's virtual giving its kind
+const int WIDGET_SCENE = 6;
+
+typedef int(__thiscall* WidgetTypeFn)(void* widget);
+
+void Widget_Text_Utf8(void* widget, char* out, int size)
+{
+    out[0] = 0;
+    if (widget != NULL) {
+        const MsvcWString* text = (const MsvcWString*)((char*)widget + TEXT_WIDGET_STRING);
+        const wchar_t* chars = text->Capacity >= 8 ? text->Pointer : text->Buffer;
+        int written = WideCharToMultiByte(CP_UTF8, 0, chars, (int)text->Size, out, size - 1, NULL, NULL);
+        out[written > 0 ? written : 0] = 0;
+        char* end = out + strlen(out);
+        while (end > out && (unsigned char)end[-1] <= ' ') {
+            *--end = 0;
+        }
+    }
+}
+
+/*
+**	The host's lobby map, mode, players, climate and size, tab-separated, for the relay to publish.
+*/
+void Publish_Lobby_Map(void* lobby)
+{
+    static const char* const fields[] = {"Map_Name_Text", "MapGameMode_Value_Text", "MapPlayers_Value_Text",
+                                         "MapClimate_Value_Text", "MapSize_Value_Text"};
+    char* preview = (char*)Find_Raw_Widget(lobby, "Map_Preview_Scene");
+    bool is_scene = preview != NULL && ((WidgetTypeFn)(*(SIZE_T**)preview)[WIDGET_TYPE / 4])(preview) == WIDGET_SCENE;
+    void* scene = is_scene ? *(void**)(preview + ROW_CELL_SCENE) : NULL;
+    if (scene == NULL) {
+        return;
+    }
+    char info[256] = "";
+    for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
+        char value[64];
+        Widget_Text_Utf8(Row_Widget(scene, fields[i], AS_TEXT), value, sizeof(value));
+        size_t used = strlen(info);
+        snprintf(info + used, sizeof(info) - used, "%s%s", i == 0 ? "" : "\t", value);
+    }
+    TF_Online_Set_Map(info);
+}
+
+/*
 **	While the player is in an online game: the lobby reads TIBERIAN FACTIONS ONLINE without the LAN tabs or User
 **	Maps, and once it has closed outside a match, after Back or a match's end, the online page comes back.
 */
@@ -3343,6 +3434,9 @@ void Online_Game_Screens(void)
         Show_Text(lobby, "Title_Text", L"TIBERIAN FACTIONS ONLINE");
         Set_Hidden(Find_Widget(lobby, "TopTabButtons_Group", AS_GROUP), true);
         Set_Hidden(Find_Widget(lobby, "Group_Workshop", AS_GROUP), true);
+        if (TF_Online_Hosting()) {
+            Publish_Lobby_Map(lobby);
+        }
     }
     bool alone = OnlineLobbySeen && lobby == NULL && OnlineWaiting == HANDOFF_NONE && OnlineScene == NULL
                  && !TF_Online_In_Match() && GetTickCount() - LastLaunch > LAUNCH_GRACE_MS;
@@ -3458,6 +3552,14 @@ void Open_Online(void)
         return;
     }
     if (OnlineScene != NULL) {
+        return;
+    }
+    Online_Identity();
+    if (OnlineForeign[0] != 0) {
+        wchar_t body[400];
+        swprintf(body, 400, L"TIBERIAN FACTIONS ONLINE plays with Tiberian Factions and its add-ons only. Switch these "
+                            L"off under Options, Mods, then restart the game: %ls", OnlineForeign);
+        Show_Message(body);
         return;
     }
     void* screen = Scene_Open(&OnlineScene, "RA/TF_Online");
