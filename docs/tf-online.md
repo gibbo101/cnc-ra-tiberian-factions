@@ -52,8 +52,13 @@ its buttons and its handlers are never used.
 - **An online game stays off the real LAN.** While the player is in a game lobby, the launcher's lobby
   broadcasts go only to the lobby's members over Steam, so two players on one network never hear a game twice
   (the two-path hazard in `lan-over-internet.md`); Steam connects them directly over that network.
-- **Leaving.** A game lobby is left when its LAN screen goes quiet: no lobby broadcast and no match traffic
-  for 30 s, after a minute's grace to reach the LAN screen. A joiner leaves when the host's lobby closes.
+- **Leaving.** A game lobby is left when its LAN screen goes quiet: nothing sent from the lobby socket and no
+  match traffic for 45 s, after a minute's grace to reach the LAN screen. Opening the online page leaves it at
+  once. A joiner leaves when the host does: Steam hands a lobby to another member rather than closing it, so
+  the joiner watches for the owner changing. A member who leaves loses their relay sockets, and their
+  loopback address goes to the next player.
+- **The relay never stalls.** While it waits on Steam (creating, listing or joining a lobby) it keeps relaying,
+  and it doesn't look up the who's-online lobby during a match.
 
 The launcher already links Steam's lobby and networking interfaces (`SteamMatchMaking009`,
 `SteamNetworkingMessages002`), and `steam_api.dll` in the game folder exports their flat API.
