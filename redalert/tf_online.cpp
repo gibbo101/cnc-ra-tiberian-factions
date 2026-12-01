@@ -545,6 +545,15 @@ void Set_Status(const char* format, ...)
     Note("status: %s", Status);
 }
 
+/*
+**	Milliseconds from `then` to `now`; a `then` stamped a moment later on another thread counts as no time.
+*/
+LONG Elapsed(DWORD now, DWORD then)
+{
+    LONG gap = (LONG)(now - then);
+    return gap > 0 ? gap : 0;
+}
+
 const char* Name_Of(u64 id)
 {
     return id == Self ? PersonaName(Friends) : FriendName(Friends, id);
@@ -742,7 +751,7 @@ const char* Doing(void)
     if (!InGame) {
         return "Browsing";
     }
-    if (GetTickCount() - LastMatch < PLAYING_MS) {
+    if (Elapsed(GetTickCount(), LastMatch) < (LONG)PLAYING_MS) {
         return "In a match";
     }
     return Hosting ? "Hosting a game" : "In a game lobby";
@@ -840,7 +849,7 @@ void Hub_Step(DWORD now)
 */
 void Game_Step(DWORD now)
 {
-    if (!InGame || now - MembersRead < MEMBERS_MS) {
+    if (!InGame || Elapsed(now, MembersRead) < (LONG)MEMBERS_MS) {
         return;
     }
     MembersRead = now;
@@ -858,7 +867,7 @@ void Game_Step(DWORD now)
         Send(who, CHANNEL_HELLO, "hi", 2);
     }
     if (Hosting) {
-        bool playing = now - LastMatch < PLAYING_MS;
+        bool playing = Elapsed(now, LastMatch) < (LONG)PLAYING_MS;
         if (count != PublishedCount || playing != PublishedPlaying) {
             PublishedCount = count;
             PublishedPlaying = playing;
@@ -869,7 +878,7 @@ void Game_Step(DWORD now)
     }
     if (!Hosting && LobbyOwner(Mm, Lobby) == 0) {
         Leave_Game("The host closed the game.");
-    } else if (now - JoinedAt > JOIN_GRACE_MS && now - LastActivity > IDLE_MS) {
+    } else if (Elapsed(now, JoinedAt) > (LONG)JOIN_GRACE_MS && Elapsed(now, LastActivity) > (LONG)IDLE_MS) {
         Leave_Game("Left the online game: the LAN screen was closed.");
     }
 }
@@ -983,6 +992,7 @@ DWORD WINAPI Relay(void*)
             last_list = now;
             List_Games();
         }
+        now = GetTickCount();
         Hub_Step(now);
         Game_Step(now);
         if (InGame && now - last_stats >= 10000) {
