@@ -2919,10 +2919,9 @@ void __stdcall Settings_Menu_Click(void*)
 }
 
 /*
-**	The TIBERIAN FACTIONS ONLINE page (scripts/bui_online_build.py, docs/tf-online.md): games from Steam on the left,
-**	who's online on the right; HOST GAME and JOIN GAME hand the player to the launcher's LAN screen.
+**	The TIBERIAN FACTIONS ONLINE page (scripts/bui_online_build.py, docs/tf-online.md): games from Steam in the
+**	scrolling list on the left, who's online on the right; HOST GAME and JOIN GAME hand over to the LAN screen.
 */
-const int ONLINE_ROWS = 4;    // GAME_ROWS in scripts/bui_online_build.py
 const int ONLINE_PEOPLE = 10; // PEOPLE_ROWS in scripts/bui_online_build.py
 const UINT ONLINE_POLL_MS = 250;
 const DWORD ONLINE_HANDOFF_MS = 30000;
@@ -2947,12 +2946,14 @@ void* OnlineScene = NULL;
 UINT_PTR OnlineTimer = 0;
 long OnlineDrawn = -1;
 unsigned long long OnlineSelected = 0;
-int OnlineFirst = 0;
 OnlineHandoff OnlineWaiting = HANDOFF_NONE;
 DWORD OnlineAsked = 0;
 long OnlineAskedAt = 0;
 TF_Online_Game OnlineGames[TF_ONLINE_MAX_GAMES];
 int OnlineGameCount = 0;
+TF_Online_Game OnlineListed[TF_ONLINE_MAX_GAMES]; // the list's rows, in order
+int OnlineListedCount = -1;
+void* OnlineButtons[TF_ONLINE_MAX_GAMES];         // each row's background button, toggled on for the selected game
 
 /*
 **	True when the LAN screen's launcher calls still start as this launcher build's do.
@@ -3083,6 +3084,100 @@ void Wide_From_Utf8(const char* text, wchar_t* out, int size)
 }
 
 /*
+**	Toggles on the selected game's row.
+*/
+void Online_Show_Selection(void)
+{
+    for (int i = 0; i < OnlineListedCount; i++) {
+        if (OnlineButtons[i] != NULL) {
+            ((SetToggledFn)SET_TOGGLED)(OnlineButtons[i], OnlineListed[i].Lobby == OnlineSelected, 0, 1);
+        }
+    }
+}
+
+void Refresh_Online(void);
+
+/*
+**	A game row; the event's data is the row, so ClientG calls with the screen object plus the row.
+*/
+void __fastcall Online_Row_Click(char* screen_plus_row, void*, void*)
+{
+    void* screen = Online_Screen();
+    int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
+    if (row >= 0 && row < OnlineListedCount) {
+        OnlineSelected = OnlineListed[row].Lobby;
+        Refresh_Online();
+    }
+}
+
+/*
+**	Fills the scrolling list with the games, one row each: the host's game, then its players, or in amber why this
+**	player can't join it. Left as it is while the games are unchanged, so it keeps its scroll.
+*/
+void Online_Fill_List(void* screen)
+{
+    void* list = Find_Widget(screen, "MissionList_Box", AS_LISTBOX);
+    void* example = Find_Widget(screen, "MissionList_SampleEntry", AS_EXAMPLE);
+    if (list == NULL || example == NULL) {
+        return;
+    }
+    if (OnlineGameCount == OnlineListedCount
+        && memcmp(OnlineGames, OnlineListed, sizeof(OnlineGames[0]) * OnlineGameCount) == 0) {
+        Online_Show_Selection();
+        return;
+    }
+    ((ListClearFn)LIST_CLEAR)(list);
+    memcpy(OnlineListed, OnlineGames, sizeof(OnlineGames[0]) * OnlineGameCount);
+    OnlineListedCount = 0;
+    memset(OnlineButtons, 0, sizeof(OnlineButtons));
+    MsvcString column = Lent_String(LIST_COLUMN);
+    int selected = -1;
+    for (int i = 0; i < OnlineGameCount; i++) {
+        char* row = (char*)((ListAddRowFn)LIST_ADD_ROW)(list);
+        if (row == NULL) {
+            break;
+        }
+        row[ROW_FLAG] = 0;
+        void* cell = ((RowSetItemFn)ROW_SET_ITEM)(row, &column, example, true);
+        if (cell == NULL) {
+            break;
+        }
+        OnlineListedCount = i + 1;
+        Set_Hidden(cell, false);
+        ((SetFlagFn)(*(SIZE_T**)cell)[CELL_LAYOUT / 4])(cell, true);
+        void* row_scene = *(void**)((char*)cell + ROW_CELL_SCENE);
+        void* button = Row_Widget(row_scene, "MissionElementButton_GDI", AS_ICON_BUTTON);
+        if (button != NULL) {
+            ((SetFlagFn)SET_NO_INPUT)(button, false);
+        }
+        OnlineButtons[i] = button;
+        ((BindEventFn)BIND_EVENT)(screen, ROW_EVENT_CLICKED, cell, (void*)&Online_Row_Click, i);
+        const TF_Online_Game& game = OnlineListed[i];
+        wchar_t wide[192];
+        Wide_From_Utf8(game.Host, wide, 192);
+        wchar_t host[96];
+        swprintf(host, 96, L"%ls's game", wide);
+        Set_Text(Row_Widget(row_scene, "MissionTitle_Text", AS_TEXT), host);
+        wchar_t about[220];
+        if (game.Joinable) {
+            Wide_From_Utf8(game.Players, wide, 192);
+            swprintf(about, 220, L"%d PLAYER%ls: %ls", game.PlayerCount, game.PlayerCount == 1 ? L"" : L"S", wide);
+        } else {
+            Wide_From_Utf8(game.Why, about, 220);
+        }
+        bool warn = !game.Joinable && !game.Mine;
+        void* line = Row_Widget(row_scene, warn ? "TF_On_Warn" : "TF_On_Line", AS_TEXT);
+        Set_Text(line, about);
+        Set_Hidden(line, false);
+        selected = game.Lobby == OnlineSelected ? i : selected;
+    }
+    if (selected >= 0) {
+        ((ListSelectIndexFn)LIST_SELECT_INDEX)(list, selected, false);
+    }
+    Online_Show_Selection();
+}
+
+/*
 **	Redraws the page from the relay's lists.
 */
 void Refresh_Online(void)
@@ -3106,43 +3201,8 @@ void Refresh_Online(void)
     Show_Text(screen,
               "TF_ON_Status3",
               L"You can join games on your TF version with the same add-ons; others show what they need.");
-    if (OnlineFirst > OnlineGameCount - ONLINE_ROWS) {
-        OnlineFirst = OnlineGameCount > ONLINE_ROWS ? OnlineGameCount - ONLINE_ROWS : 0;
-    }
-    for (int row = 0; row < ONLINE_ROWS; row++) {
-        int index = OnlineFirst + row;
-        const TF_Online_Game* game = index < OnlineGameCount ? &OnlineGames[index] : NULL;
-        char name[16];
-        snprintf(name, sizeof(name), "TF_ON_Host%d", row);
-        char green[16];
-        char amber[16];
-        snprintf(green, sizeof(green), "TF_ON_Line%d", row);
-        snprintf(amber, sizeof(amber), "TF_ON_Warn%d", row);
-        Set_Hidden(Indexed_Button(screen, "TF_ON_Row", row), game == NULL);
-        Set_Hidden(Indexed_Widget(screen, "TF_ON_Glow", row, AS_QUAD), game == NULL || game->Lobby != OnlineSelected);
-        if (game == NULL) {
-            Show_Text(screen, name, NULL);
-            Set_Twin_Text(screen, green, amber, NULL, false);
-            continue;
-        }
-        wchar_t wide[192];
-        Wide_From_Utf8(game->Host, wide, 192);
-        wchar_t host[96];
-        swprintf(host, 96, L"%ls's game", wide);
-        Show_Text(screen, name, host);
-        wchar_t about[220];
-        if (game->Joinable) {
-            Wide_From_Utf8(game->Players, wide, 192);
-            swprintf(about, 220, L"%d PLAYER%ls: %ls", game->PlayerCount, game->PlayerCount == 1 ? L"" : L"S", wide);
-        } else {
-            Wide_From_Utf8(game->Why, about, 220);
-        }
-        Set_Twin_Text(screen, green, amber, about, !game->Joinable && !game->Mine);
-    }
+    Online_Fill_List(screen);
     Show_Text(screen, "TF_ON_Empty", OnlineGameCount == 0 ? L"NO GAMES YET" : NULL);
-    wchar_t more[48];
-    swprintf(more, 48, L"AND %d MORE", OnlineGameCount - OnlineFirst - ONLINE_ROWS);
-    Show_Text(screen, "TF_ON_More", OnlineGameCount - OnlineFirst > ONLINE_ROWS ? more : NULL);
     for (int row = 0; row < ONLINE_PEOPLE; row++) {
         wchar_t who[64];
         wchar_t doing[32];
@@ -3253,20 +3313,6 @@ void __stdcall Online_Join_Click(void*)
 }
 
 /*
-**	A game row; the event's data is the row, so ClientG calls with the screen object plus the row.
-*/
-void __fastcall Online_Row_Click(char* screen_plus_row, void*, void*)
-{
-    void* screen = Online_Screen();
-    int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
-    int index = OnlineFirst + row;
-    if (row >= 0 && row < ONLINE_ROWS && index < OnlineGameCount) {
-        OnlineSelected = OnlineGames[index].Lobby;
-        Refresh_Online();
-    }
-}
-
-/*
 **	Opens the page over the main menu, leaving any game the player left the LAN screen of; without Steam signed in,
 **	says the page needs the Steam version instead.
 */
@@ -3287,11 +3333,9 @@ void Open_Online(void)
     Bind_Click(screen, Find_Button(screen, "Start_Button"), (void*)&Online_Join_Click, 0);
     Bind_Click(screen, Find_Button(screen, "TF_ON_HostGame"), (void*)&Online_Host_Click, 0);
     Bind_Click(screen, Find_Button(screen, "TF_ON_Refresh"), (void*)&Online_Refresh_Click, 0);
-    for (int row = 0; row < ONLINE_ROWS; row++) {
-        Bind_Click(screen, Indexed_Button(screen, "TF_ON_Row", row), (void*)&Online_Row_Click, row);
-    }
+    Set_Hidden(Find_Widget(screen, "MissionList_SampleEntry", AS_EXAMPLE), true);
     OnlineSelected = 0;
-    OnlineFirst = 0;
+    OnlineListedCount = -1;
     OnlineWaiting = HANDOFF_NONE;
     if (TF_Online_In_Game()) {
         TF_Online_Leave();
