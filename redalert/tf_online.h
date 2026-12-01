@@ -96,6 +96,11 @@ void TF_Online_Status(char* out, int size);
 bool TF_Online_In_Game(void);
 
 /*
+**	Counts finished Host and Join requests; `ok` says whether the last one worked.
+*/
+long TF_Online_Completed(bool* ok);
+
+/*
 **	Bumped whenever the game or people list changes, so the page knows to redraw.
 */
 long TF_Online_Generation(void);

@@ -2950,6 +2950,7 @@ unsigned long long OnlineSelected = 0;
 int OnlineFirst = 0;
 OnlineHandoff OnlineWaiting = HANDOFF_NONE;
 DWORD OnlineAsked = 0;
+long OnlineAskedAt = 0;
 TF_Online_Game OnlineGames[TF_ONLINE_MAX_GAMES];
 int OnlineGameCount = 0;
 
@@ -3072,6 +3073,16 @@ void Show_Nav(void* screen, const char* button, const char* label, bool shown)
 }
 
 /*
+**	Steam's UTF-8 text as the widgets' wide text.
+*/
+void Wide_From_Utf8(const char* text, wchar_t* out, int size)
+{
+    if (MultiByteToWideChar(CP_UTF8, 0, text, -1, out, size) == 0) {
+        out[0] = 0;
+    }
+}
+
+/*
 **	Redraws the page from the relay's lists.
 */
 void Refresh_Online(void)
@@ -3087,7 +3098,7 @@ void Refresh_Online(void)
     char status[160];
     TF_Online_Status(status, sizeof(status));
     wchar_t line[200];
-    swprintf(line, 200, L"%hs", status);
+    Wide_From_Utf8(status, line, 200);
     Show_Text(screen, "TF_ON_Status1", line);
     Show_Text(screen,
               "TF_ON_Status2",
@@ -3114,15 +3125,17 @@ void Refresh_Online(void)
             Set_Twin_Text(screen, green, amber, NULL, false);
             continue;
         }
+        wchar_t wide[192];
+        Wide_From_Utf8(game->Host, wide, 192);
         wchar_t host[96];
-        swprintf(host, 96, L"%hs's game", game->Host);
+        swprintf(host, 96, L"%ls's game", wide);
         Show_Text(screen, name, host);
         wchar_t about[220];
         if (game->Joinable) {
-            swprintf(about, 220, L"%d PLAYER%ls: %hs", game->PlayerCount, game->PlayerCount == 1 ? L"" : L"S",
-                     game->Players);
+            Wide_From_Utf8(game->Players, wide, 192);
+            swprintf(about, 220, L"%d PLAYER%ls: %ls", game->PlayerCount, game->PlayerCount == 1 ? L"" : L"S", wide);
         } else {
-            swprintf(about, 220, L"%hs", game->Why);
+            Wide_From_Utf8(game->Why, about, 220);
         }
         Set_Twin_Text(screen, green, amber, about, !game->Joinable && !game->Mine);
     }
@@ -3135,8 +3148,8 @@ void Refresh_Online(void)
         wchar_t doing[32];
         bool shown = row < people_count;
         if (shown) {
-            swprintf(who, 64, L"%hs", people[row].Name);
-            swprintf(doing, 32, L"%hs", people[row].Doing);
+            Wide_From_Utf8(people[row].Name, who, 64);
+            Wide_From_Utf8(people[row].Doing, doing, 32);
         }
         char name[16];
         snprintf(name, sizeof(name), "TF_ON_Name%d", row);
@@ -3163,11 +3176,13 @@ void Close_Online(void)
 }
 
 /*
-**	Four times a second: redraws when the lists change, and once Steam has the player in a game, closes the page
+**	Four times a second: redraws when the lists change, and once the relay has hosted or joined, closes the page
 **	and opens the LAN screen, pressing its Host tab for a host.
 */
 void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
 {
+    bool worked = false;
+    bool finished = TF_Online_Completed(&worked) != OnlineAskedAt;
     if (OnlineWaiting == HANDOFF_PRESS_HOST) {
         void* lan = Lan_Screen();
         if (lan != NULL) {
@@ -3176,7 +3191,10 @@ void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
         } else if (GetTickCount() - OnlineAsked > ONLINE_HANDOFF_MS) {
             OnlineWaiting = HANDOFF_NONE;
         }
-    } else if (OnlineWaiting != HANDOFF_NONE && TF_Online_In_Game()) {
+    } else if (OnlineWaiting != HANDOFF_NONE && finished && !worked) {
+        OnlineWaiting = HANDOFF_NONE;
+        Refresh_Online();
+    } else if (OnlineWaiting != HANDOFF_NONE && finished) {
         bool host = OnlineWaiting == HANDOFF_HOST;
         Close_Online();
         if (Lan_Calls_Match()) {
@@ -3214,6 +3232,7 @@ void __stdcall Online_Refresh_Click(void*)
 void __stdcall Online_Host_Click(void*)
 {
     Online_Identity();
+    OnlineAskedAt = TF_Online_Completed(NULL);
     TF_Online_Host();
     OnlineWaiting = HANDOFF_HOST;
     OnlineAsked = GetTickCount();
@@ -3226,6 +3245,7 @@ void __stdcall Online_Join_Click(void*)
     if (game == NULL || !game->Joinable) {
         return;
     }
+    OnlineAskedAt = TF_Online_Completed(NULL);
     TF_Online_Join(game->Lobby);
     OnlineWaiting = HANDOFF_JOIN;
     OnlineAsked = GetTickCount();
@@ -3247,7 +3267,8 @@ void __fastcall Online_Row_Click(char* screen_plus_row, void*, void*)
 }
 
 /*
-**	Opens the page over the main menu; without Steam signed in, says the page needs the Steam version instead.
+**	Opens the page over the main menu, leaving any game the player left the LAN screen of; without Steam signed in,
+**	says the page needs the Steam version instead.
 */
 void Open_Online(void)
 {
@@ -3272,6 +3293,9 @@ void Open_Online(void)
     OnlineSelected = 0;
     OnlineFirst = 0;
     OnlineWaiting = HANDOFF_NONE;
+    if (TF_Online_In_Game()) {
+        TF_Online_Leave();
+    }
     Online_Identity();
     TF_Online_Page_Open();
     Refresh_Online();

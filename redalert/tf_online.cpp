@@ -90,7 +90,8 @@ const DWORD HUB_CHECK_MS = 30000;
 const DWORD PEOPLE_MS = 3000;
 const DWORD MEMBERS_MS = 2000;
 const DWORD PLAYING_MS = 5000;
-const DWORD IDLE_MS = 30000;
+const DWORD IDLE_MS = 45000;
+const DWORD HUB_RETRY_MS = 10000;
 const DWORD JOIN_GRACE_MS = 60000;
 
 enum
@@ -146,6 +147,7 @@ struct Flow
     unsigned short ServerPort;
     unsigned short ClientPort;
     SOCKET Sock;
+    DWORD Used;
 };
 
 struct Remote
@@ -209,6 +211,10 @@ volatile bool PageOpen = false;
 volatile LONG Command = COMMAND_NONE;
 volatile u64 CommandLobby = 0;
 volatile LONG Generation = 0;
+volatile LONG Completed = 0;
+volatile bool CompletedOk = false;
+u64 HostId = 0;
+char Published[32] = "";
 volatile DWORD LastActivity = 0;
 volatile DWORD LastMatch = 0;
 bool Hosting = false;
@@ -325,7 +331,33 @@ SOCKET Bound_Socket(ULONG address, unsigned short port)
 }
 
 /*
-**	The remote for a Steam player, given the next loopback address the first time; caller holds Lock.
+**	The remote standing at a loopback address; NULL for none. Caller holds Lock.
+*/
+Remote* Remote_At(ULONG address)
+{
+    for (int i = 0; i < RemoteCount; ++i) {
+        if (Remotes[i].Address == address) {
+            return &Remotes[i];
+        }
+    }
+    return NULL;
+}
+
+/*
+**	The remote for a Steam player already mapped; NULL for none. Caller holds Lock.
+*/
+Remote* Remote_Of(u64 id)
+{
+    for (int i = 0; i < RemoteCount; ++i) {
+        if (Remotes[i].Id == id) {
+            return &Remotes[i];
+        }
+    }
+    return NULL;
+}
+
+/*
+**	The remote for a Steam player, given the lowest free loopback address the first time; caller holds Lock.
 */
 Remote* Remote_For(u64 id)
 {
@@ -340,28 +372,17 @@ Remote* Remote_For(u64 id)
     Remote* r = &Remotes[RemoteCount];
     memset(r, 0, sizeof(*r));
     r->Id = id;
-    r->Address = Loopback(2 + RemoteCount);
+    for (int n = 2; r->Address == 0; ++n) {
+        r->Address = Remote_At(Loopback(n)) == NULL ? Loopback(n) : 0;
+    }
     r->Lobby = Bound_Socket(r->Address, LOBBY_PORT);
     bool lobby_port = r->Lobby != INVALID_SOCKET;
     if (!lobby_port) {
         r->Lobby = Bound_Socket(r->Address, 0);
     }
     ++RemoteCount;
-    Note("remote %llu = 127.0.0.%d, lobby socket %s", id, 1 + RemoteCount, lobby_port ? "on 24298" : "on a spare port");
+    Note("remote %llu = 127.0.0.%lu, lobby socket %s", id, r->Address >> 24, lobby_port ? "on 24298" : "on a spare port");
     return r;
-}
-
-/*
-**	The remote standing at a loopback address; NULL for none. Caller holds Lock.
-*/
-Remote* Remote_At(ULONG address)
-{
-    for (int i = 0; i < RemoteCount; ++i) {
-        if (Remotes[i].Address == address) {
-            return &Remotes[i];
-        }
-    }
-    return NULL;
 }
 
 /*
@@ -399,13 +420,21 @@ Flow* Flow_For(Remote* r, unsigned short server_port, unsigned short client_port
             return &r->Flows[i];
         }
     }
-    if (r->FlowCount == MAX_FLOWS) {
-        return NULL;
-    }
     Flow* f = &r->Flows[r->FlowCount];
+    if (r->FlowCount == MAX_FLOWS) {
+        f = &r->Flows[0];
+        for (int i = 1; i < r->FlowCount; ++i) {
+            f = (LONG)(r->Flows[i].Used - f->Used) < 0 ? &r->Flows[i] : f;
+        }
+        CloseSocket(f->Sock);
+        --r->FlowCount;
+        *f = r->Flows[r->FlowCount];
+        f = &r->Flows[r->FlowCount];
+    }
     f->ServerPort = server_port;
     f->ClientPort = client_port;
     f->Sock = Bound_Socket(r->Address, 0);
+    f->Used = GetTickCount();
     Note("flow for %llu: client port %u to local %u: %s", r->Id, client_port, server_port,
          f->Sock != INVALID_SOCKET ? "open" : "FAILED");
     if (f->Sock == INVALID_SOCKET) {
@@ -450,7 +479,7 @@ void Take_Messages(void)
             u64 from;
             memcpy(&from, (char*)messages[i] + MESSAGE_SENDER, sizeof(from));
             EnterCriticalSection(&Lock);
-            Remote* r = InGame ? Remote_For(from) : NULL;
+            Remote* r = InGame ? Remote_Of(from) : NULL;
             if (r != NULL && channels[c] == CHANNEL_LOBBY) {
                 sockaddr_in launcher = Address_Of(Loopback(1), LOBBY_PORT);
                 RealSendto(r->Lobby, data, size, 0, (const sockaddr*)&launcher, sizeof(launcher));
@@ -465,6 +494,7 @@ void Take_Messages(void)
                 if (data[0] == 0) {
                     Flow* f = Flow_For(r, server_port, client_port);
                     if (f != NULL) {
+                        f->Used = GetTickCount();
                         sockaddr_in server = Address_Of(Loopback(1), server_port);
                         RealSendto(f->Sock, data + MATCH_HEADER, size - MATCH_HEADER, 0, (const sockaddr*)&server,
                                    sizeof(server));
@@ -538,6 +568,7 @@ void Pump_Sockets(void)
                 int size = sizeof(from);
                 int got = Receive(fl->Sock, buf, sizeof(buf), 0, (sockaddr*)&from, &size);
                 if (got > 0) {
+                    fl->Used = GetTickCount();
                     Send_Match(r->Id, 1, fl->ServerPort, fl->ClientPort, buf, got);
                 }
             }
@@ -547,16 +578,27 @@ void Pump_Sockets(void)
 }
 
 /*
-**	Waits up to 30 s for a Steam call's result; false on failure or timeout.
+**	Milliseconds from `then` to `now`; a `then` stamped a moment later on another thread counts as no time.
+*/
+LONG Elapsed(DWORD now, DWORD then)
+{
+    LONG gap = (LONG)(now - then);
+    return gap > 0 ? gap : 0;
+}
+
+/*
+**	Waits up to 30 s for a Steam call's result, relaying the game meanwhile; false on failure or timeout.
 */
 bool Wait_For(u64 call, void* out, int size, int expected)
 {
-    for (int i = 0; i < 300; ++i) {
+    DWORD start = GetTickCount();
+    while (Elapsed(GetTickCount(), start) < 30000) {
         bool failed = false;
         if (CallDone(Utils, call, &failed)) {
             return CallResult(Utils, call, out, size, expected, &failed) && !failed;
         }
-        Sleep(100);
+        Take_Messages();
+        Pump_Sockets();
     }
     return false;
 }
@@ -572,16 +614,8 @@ void Set_Status(const char* format, ...)
     vsnprintf(Status, sizeof(Status), format, args);
     va_end(args);
     LeaveCriticalSection(&Lock);
+    InterlockedIncrement(&Generation);
     Note("status: %s", Status);
-}
-
-/*
-**	Milliseconds from `then` to `now`; a `then` stamped a moment later on another thread counts as no time.
-*/
-LONG Elapsed(DWORD now, DWORD then)
-{
-    LONG gap = (LONG)(now - then);
-    return gap > 0 ? gap : 0;
 }
 
 /*
@@ -593,19 +627,26 @@ const char* Name_Of(u64 id)
 }
 
 /*
+**	Closes a remote's sockets.
+*/
+void Close_Remote(Remote* r)
+{
+    CloseSocket(r->Lobby);
+    for (int l = 0; l < r->ListenerCount; ++l) {
+        CloseSocket(r->Listeners[l].Sock);
+    }
+    for (int f = 0; f < r->FlowCount; ++f) {
+        CloseSocket(r->Flows[f].Sock);
+    }
+}
+
+/*
 **	Closes every remote's sockets; the next game starts from 127.0.0.2 again. Caller holds Lock.
 */
 void Clear_Remotes(void)
 {
     for (int i = 0; i < RemoteCount; ++i) {
-        Remote* r = &Remotes[i];
-        CloseSocket(r->Lobby);
-        for (int l = 0; l < r->ListenerCount; ++l) {
-            CloseSocket(r->Listeners[l].Sock);
-        }
-        for (int f = 0; f < r->FlowCount; ++f) {
-            CloseSocket(r->Flows[f].Sock);
-        }
+        Close_Remote(&Remotes[i]);
     }
     RemoteCount = 0;
 }
@@ -623,8 +664,10 @@ void Leave_Game(const char* why)
     InGame = false;
     EnterCriticalSection(&Lock);
     Clear_Remotes();
+    LobbySocket = INVALID_SOCKET;
     LeaveCriticalSection(&Lock);
     Lobby = 0;
+    HostId = 0;
     Hosting = false;
     InterlockedIncrement(&Generation);
     Set_Status("%s", why);
@@ -650,6 +693,15 @@ void Publish_Players(void)
 }
 
 /*
+**	Marks the page's last Host or Join done, and whether it worked.
+*/
+void Complete(bool ok)
+{
+    CompletedOk = ok;
+    InterlockedIncrement(&Completed);
+}
+
+/*
 **	Opens a public game lobby described by this player's name, TF version and add-ons.
 */
 void Host_Game(void)
@@ -661,6 +713,7 @@ void Host_Game(void)
     if (!Wait_For(CreateLobby(Mm, LOBBY_PUBLIC, GAME_MAX_MEMBERS), &created, sizeof(created), CB_LOBBY_CREATED)
         || created.Result != 1) {
         Set_Status("Steam couldn't open a game lobby. Try again.");
+        Complete(false);
         return;
     }
     Lobby = created.Lobby;
@@ -679,6 +732,7 @@ void Host_Game(void)
     InterlockedIncrement(&Generation);
     Note("hosting game lobby %llu", Lobby);
     Set_Status("Your game is open on Steam. Host it on the LAN screen.");
+    Complete(true);
 }
 
 /*
@@ -691,17 +745,21 @@ void Join_Game(u64 id)
     LobbyEnter entered;
     memset(&entered, 0, sizeof(entered));
     if (!Wait_For(JoinLobby(Mm, id), &entered, sizeof(entered), CB_LOBBY_ENTER) || entered.Response != 1) {
+        LeaveLobby(Mm, id);
         Set_Status("Couldn't join that game: it may have just closed.");
+        Complete(false);
         return;
     }
     Lobby = id;
+    HostId = LobbyOwner(Mm, id);
     Hosting = false;
     JoinedAt = GetTickCount();
     LastActivity = JoinedAt;
     InGame = true;
     InterlockedIncrement(&Generation);
     Note("joined game lobby %llu, host %s", Lobby, Name_Of(LobbyOwner(Mm, Lobby)));
-    Set_Status("Joined %s's game. Find it on the LAN screen's Join tab.", Name_Of(LobbyOwner(Mm, Lobby)));
+    Set_Status("Joined %s's game. Find it on the LAN screen's Join tab.", Name_Of(HostId));
+    Complete(true);
 }
 
 /*
@@ -831,8 +889,11 @@ void Find_Hub(void)
     if (best != 0) {
         LobbyEnter entered;
         memset(&entered, 0, sizeof(entered));
+        Published[0] = 0;
         if (Wait_For(JoinLobby(Mm, best), &entered, sizeof(entered), CB_LOBBY_ENTER) && entered.Response == 1) {
             Hub = best;
+        } else {
+            LeaveLobby(Mm, best);
         }
     } else {
         LobbyCreated created;
@@ -840,6 +901,7 @@ void Find_Hub(void)
         if (Wait_For(CreateLobby(Mm, LOBBY_PUBLIC, HUB_MAX_MEMBERS), &created, sizeof(created), CB_LOBBY_CREATED)
             && created.Result == 1) {
             Hub = created.Lobby;
+            Published[0] = 0;
             SetLobbyData(Mm, Hub, KEY_HUB, PROTOCOL);
         }
     }
@@ -851,8 +913,12 @@ void Find_Hub(void)
 */
 void Read_People(void)
 {
-    SetMemberData(Mm, Hub, KEY_DOING, Doing());
+    if (strcmp(Published, Doing()) != 0) {
+        snprintf(Published, sizeof(Published), "%s", Doing());
+        SetMemberData(Mm, Hub, KEY_DOING, Published);
+    }
     TF_Online_Person people[TF_ONLINE_MAX_PEOPLE];
+    memset(people, 0, sizeof(people));
     int count = MemberCount(Mm, Hub);
     count = count < TF_ONLINE_MAX_PEOPLE ? count : TF_ONLINE_MAX_PEOPLE;
     for (int i = 0; i < count; ++i) {
@@ -887,7 +953,8 @@ void Hub_Step(DWORD now)
         }
         return;
     }
-    if (Hub == 0 || now - HubChecked >= HUB_CHECK_MS) {
+    bool playing = Elapsed(now, LastMatch) < (LONG)PLAYING_MS;
+    if (!playing && Elapsed(now, HubChecked) >= (LONG)(Hub == 0 ? HUB_RETRY_MS : HUB_CHECK_MS)) {
         HubChecked = now;
         Find_Hub();
     }
@@ -908,8 +975,26 @@ void Game_Step(DWORD now)
     }
     MembersRead = now;
     int count = MemberCount(Mm, Lobby);
-    for (int i = 0; i < count; ++i) {
-        u64 who = MemberByIndex(Mm, Lobby, i);
+    u64 members[GAME_MAX_MEMBERS];
+    int known = 0;
+    for (int i = 0; i < count && known < GAME_MAX_MEMBERS; ++i) {
+        members[known++] = MemberByIndex(Mm, Lobby, i);
+    }
+    EnterCriticalSection(&Lock);
+    for (int i = RemoteCount - 1; i >= 0; --i) {
+        bool member = false;
+        for (int m = 0; m < known; ++m) {
+            member = member || members[m] == Remotes[i].Id;
+        }
+        if (!member) {
+            Note("remote %llu left the game", Remotes[i].Id);
+            Close_Remote(&Remotes[i]);
+            Remotes[i] = Remotes[--RemoteCount];
+        }
+    }
+    LeaveCriticalSection(&Lock);
+    for (int i = 0; i < known; ++i) {
+        u64 who = members[i];
         if (who == Self || who == 0) {
             continue;
         }
@@ -930,7 +1015,7 @@ void Game_Step(DWORD now)
             SetJoinable(Mm, Lobby, !playing);
         }
     }
-    if (!Hosting && LobbyOwner(Mm, Lobby) == 0) {
+    if (!Hosting && LobbyOwner(Mm, Lobby) != HostId) {
         Leave_Game("The host closed the game.");
     } else if (Elapsed(now, JoinedAt) > (LONG)JOIN_GRACE_MS && Elapsed(now, LastActivity) > (LONG)IDLE_MS) {
         Leave_Game("Left the online game: the LAN screen was closed.");
@@ -1059,6 +1144,10 @@ DWORD WINAPI Relay(void*)
             last_stats = now;
             Note_Stats();
         }
+        if (!PageOpen && !InGame) {
+            Sleep(100);
+            continue;
+        }
         Take_Messages();
         Pump_Sockets();
     }
@@ -1113,6 +1202,7 @@ bool TF_Online_Sendto(SOCKET s, const char* buf, int len, const sockaddr_in* to)
     if (r != NULL && s == LobbySocket) {
         Send(r->Id, CHANNEL_LOBBY, buf, len);
         ++Counts[0];
+        LastActivity = GetTickCount();
         taken = true;
     } else if (r != NULL) {
         Listener_For(r, Swap(to->sin_port), true);
@@ -1200,6 +1290,14 @@ void TF_Online_Status(char* out, int size)
 bool TF_Online_In_Game(void)
 {
     return InGame;
+}
+
+long TF_Online_Completed(bool* ok)
+{
+    if (ok != NULL) {
+        *ok = CompletedOk;
+    }
+    return Completed;
 }
 
 long TF_Online_Generation(void)
