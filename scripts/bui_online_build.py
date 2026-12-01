@@ -3,12 +3,13 @@
 lobby build left it, so it looks like the game's own JOIN MATCH screen; the layout is in docs/tf-online.md.
 License: GPL v3.
 
-usage: bui_online_build.py <edited UI_LAN_MULTIPLAYERMENU.BUI> <loose RA_MISSIONSELECT.BUI> <out TF_ONLINE.BUI>
+usage: bui_online_build.py <edited UI_LAN_MULTIPLAYERMENU.BUI> <loose RA_MISSIONSELECT.BUI> <RA_MAIN_MENU BUI>
+                          <out TF_ONLINE.BUI>
 """
 import copy
 import sys
 
-from bui_addons_build import AMBER, BRIGHT, CENTRE, GREEN, LEFT, SMALL_TEXT, align, tint
+from bui_addons_build import AMBER, BRIGHT, CENTRE, GREEN, LEFT, SMALL_TEXT, align, quad_at, tint
 from bui_encyclopedia_build import set_hidden
 from bui_mainmenu_pack_notice import element_in, set_header, set_label
 from bui_tree import chain_to, last_id, load, renumber, string_body, write_loose
@@ -16,7 +17,10 @@ from bui_tree import chain_to, last_id, load, renumber, string_body, write_loose
 SETUP_GROUP = b'UI_Multiplayer_SetupGroup'
 RULES_TAB_RECT = (0.331, 0.0, 0.337, 0.984)       # the middle tab's slot, beside ADD-ONS
 PANEL_LINES = 8                                   # ONLINE_LINES in redalert/tf_launcher.cpp
+ADDON_LINES = PANEL_LINES - 1                     # the last line holds the match note and GO TO ADD-ONS
 LINE_TOP, LINE_STEP, LINE_HEIGHT = 0.548, 0.0385, 0.03
+MARK_X, MARK_WIDTH = 0.765, 0.035                 # a square mark beside each add-on line
+ADDONS_RECT = (0.765, LINE_TOP + ADDON_LINES * LINE_STEP - 0.005, 0.18, 0.04)
 HEADINGS = ((b'TF_ON_HeadHost', b'HOST', 0.104), (b'TF_ON_HeadMap', b'MAP', 0.253),
             (b'TF_ON_HeadPlayers', b'PLAYERS', 0.402))
 HIDE = (b'FilterButtons_Group', b'Game_AlphaSort_Button', b'LoadingLobbiesGroup', b'MatchDetails_Scene',
@@ -36,7 +40,7 @@ def small(mission, name, rect, label, colour, alignment, hidden=True):
     return element
 
 
-def widgets(mission):
+def widgets(roots, mission, menu):
     """The page's added widgets, in draw order; ids not yet renumbered."""
     out = [small(mission, b'TF_ON_Status', (0.03, 0.117, 0.94, 0.026), b'STATUS', BRIGHT, CENTRE)]
     for name, label, x in HEADINGS:
@@ -45,14 +49,21 @@ def widgets(mission):
         y = LINE_TOP + line * LINE_STEP
         out.append(small(mission, b'TF_ON_L%d' % line, (0.49, y, 0.27, LINE_HEIGHT), b'LINE', GREEN, LEFT))
         out.append(small(mission, b'TF_ON_LW%d' % line, (0.49, y, 0.27, LINE_HEIGHT), b'LINE', AMBER, LEFT))
-        out.append(small(mission, b'TF_ON_R%d' % line, (0.76, y, 0.18, LINE_HEIGHT), b'LINE', GREEN, LEFT))
-        out.append(small(mission, b'TF_ON_RW%d' % line, (0.76, y, 0.18, LINE_HEIGHT), b'LINE', AMBER, LEFT))
+        if line < ADDON_LINES:
+            for mark in (b'TICK', b'CROSS'):
+                out.append(quad_at(menu, b'Button_BG', b'TF_ON_%s%d' % (mark.title(), line),
+                                   (MARK_X, y, MARK_WIDTH, LINE_HEIGHT), b'tf_ui_mark_' + mark.lower()))
+    button = copy.deepcopy(element_in(roots, b'Join_Button'))
+    set_header(button, b'Join_Button', b'TF_ON_AddOns', ADDONS_RECT, hidden=True)
+    set_label(button, b'GO TO ADD-ONS')
+    out.append(button)
     return out
 
 
-def main(join_src, mission_src, out):
+def main(join_src, mission_src, menu_src, out):
     base, roots = load(join_src)
     _, mission = load(mission_src)
+    _, menu = load(menu_src)
     impl = next(c for c in roots[-1][1] if c[0] == 3)
     assert impl[1] == string_body(b'LANJoinDialog'), 'the LAN Join screen no longer names LANJoinDialog'
     impl[1][:] = string_body(b'SplashScreen')
@@ -67,7 +78,7 @@ def main(join_src, mission_src, out):
     group = chain_to(next(r for r in roots if chain_to(r, SETUP_GROUP)), SETUP_GROUP)[-2]
     assert isinstance(group[1], list), 'the setup group has no children'
     fresh = last_id(roots)
-    for widget in widgets(mission):
+    for widget in widgets(roots, mission, menu):
         fresh = renumber(widget, fresh)
         group[1].append(widget)
     write_loose(base, roots, out)
@@ -75,7 +86,7 @@ def main(join_src, mission_src, out):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 4:
+    if len(sys.argv) != 5:
         print(__doc__)
         sys.exit(1)
     main(*sys.argv[1:])

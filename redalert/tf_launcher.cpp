@@ -2965,7 +2965,8 @@ void __stdcall Settings_Menu_Click(void*)
 **	The TIBERIAN FACTIONS ONLINE page (scripts/bui_online_build.py, docs/tf-online.md): games from Steam in the
 **	scrolling list on the left, who's online on the right; HOST GAME and JOIN GAME hand over to the LAN screen.
 */
-const int ONLINE_LINES = 8; // PANEL_LINES in scripts/bui_online_build.py
+const int ONLINE_LINES = 8;                    // PANEL_LINES in scripts/bui_online_build.py
+const int ONLINE_ADDON_LINES = ONLINE_LINES - 1; // the last line holds the match note beside GO TO ADD-ONS
 const char* const ONLINE_COLUMN = "Column0"; // the LAN Join list's only column
 
 enum OnlineTab
@@ -3378,18 +3379,27 @@ void Online_Fill_List(void* screen)
     Online_Show_Selection();
 }
 
+enum OnlineMark
+{
+    MARK_NONE,
+    MARK_TICK,
+    MARK_CROSS
+};
+
 /*
-**	Sets one line of the bottom panel: left and right text, each in green or, when `warn`, amber; NULL hides it.
+**	Sets one line of the bottom panel, in green or, when `warn`, amber, with a tick or cross beside it on the add-on
+**	lines; NULL hides it.
 */
-void Online_Line(void* screen, int line, const wchar_t* left, const wchar_t* right, bool warn)
+void Online_Line(void* screen, int line, const wchar_t* text, bool warn, OnlineMark mark)
 {
     char green[16], amber[16];
     snprintf(green, sizeof(green), "TF_ON_L%d", line);
     snprintf(amber, sizeof(amber), "TF_ON_LW%d", line);
-    Set_Twin_Text(screen, green, amber, left, warn);
-    snprintf(green, sizeof(green), "TF_ON_R%d", line);
-    snprintf(amber, sizeof(amber), "TF_ON_RW%d", line);
-    Set_Twin_Text(screen, green, amber, right, warn);
+    Set_Twin_Text(screen, green, amber, text, warn);
+    if (line < ONLINE_ADDON_LINES) {
+        Set_Hidden(Indexed_Widget(screen, "TF_ON_Tick", line, AS_QUAD), mark != MARK_TICK);
+        Set_Hidden(Indexed_Widget(screen, "TF_ON_Cross", line, AS_QUAD), mark != MARK_CROSS);
+    }
 }
 
 /*
@@ -3415,42 +3425,43 @@ bool Addon_Listed(const char* list, const char* item, bool* same_name)
 }
 
 /*
-**	The ADD-ONS tab: each of the selected host's add-ons and whether this player has it, then any this player has
-**	that the host doesn't.
+**	The ADD-ONS tab: each of the selected host's add-ons with a tick when this player has the same, a cross when not,
+**	then a cross for each the player has that the host doesn't; any cross shows the match note and GO TO ADD-ONS.
 */
 void Online_Addon_Lines(void* screen, const TF_Online_Game* game)
 {
     int line = 0;
+    bool crossed = false;
     if (game == NULL) {
-        Online_Line(screen, line++, L"Select a game to see its add-ons.", NULL, false);
+        Online_Line(screen, line++, L"Select a game to see its add-ons.", false, MARK_NONE);
     } else {
         const char* lists[2] = {game->Addons, OnlineOwnAddons};
         for (int side = 0; side < 2; side++) {
             const char* other = side == 0 ? OnlineOwnAddons : game->Addons;
-            for (const char* at = lists[side]; at != NULL && *at != 0 && line < ONLINE_LINES;) {
+            for (const char* at = lists[side]; at != NULL && *at != 0 && line < ONLINE_ADDON_LINES;) {
                 size_t length = strcspn(at, ";");
                 char item[96];
                 snprintf(item, sizeof(item), "%.*s", (int)length, at);
                 bool same_name = false;
                 bool has = Addon_Listed(other, item, &same_name);
-                wchar_t left[96];
-                Wide_From_Utf8(item, left, 96);
-                if (side == 0) {
-                    Online_Line(screen, line++, left, has ? L"YOU HAVE IT" : same_name ? L"OTHER VERSION" : L"YOU DON'T",
-                                !has);
-                } else if (!has) {
-                    Online_Line(screen, line++, left, L"HOST DOESN'T", true);
+                if (side == 0 || !has) {
+                    wchar_t name[96];
+                    Wide_From_Utf8(item, name, 96);
+                    Online_Line(screen, line++, name, !has, has ? MARK_TICK : MARK_CROSS);
+                    crossed = crossed || !has;
                 }
                 at = at[length] == ';' ? at + length + 1 : NULL;
             }
         }
         if (line == 0) {
-            Online_Line(screen, line++, L"No add-ons: Tiberian Factions alone.", NULL, false);
+            Online_Line(screen, line++, L"No add-ons: Tiberian Factions alone.", false, MARK_NONE);
         }
     }
-    while (line < ONLINE_LINES) {
-        Online_Line(screen, line++, NULL, NULL, false);
+    while (line < ONLINE_LINES - 1) {
+        Online_Line(screen, line++, NULL, false, MARK_NONE);
     }
+    Online_Line(screen, ONLINE_LINES - 1, crossed ? L"All add-ons must match." : NULL, true, MARK_NONE);
+    Set_Hidden(Find_Button(screen, "TF_ON_AddOns"), !crossed);
 }
 
 /*
@@ -3522,8 +3533,8 @@ void Online_Rules(void* screen, const TF_Online_Game* game)
     for (size_t i = 0; i < sizeof(RULE_CHECKS) / sizeof(RULE_CHECKS[0]); i++) {
         void* box = Row_Button(scene, RULE_CHECKS[i]);
         if (box != NULL) {
-            ((SetFlagFn)SET_NO_INPUT)(box, true);
             ((SetToggledFn)SET_TOGGLED)(box, i < strlen(flags) && flags[i] == '1', 0, 1);
+            Set_Enabled(box, false);
         }
     }
 }
@@ -3552,8 +3563,9 @@ void Refresh_Online(void)
         Online_Addon_Lines(screen, selected);
     } else {
         for (int line = 0; line < ONLINE_LINES; line++) {
-            Online_Line(screen, line, NULL, NULL, false);
+            Online_Line(screen, line, NULL, false, MARK_NONE);
         }
+        Set_Hidden(Find_Button(screen, "TF_ON_AddOns"), true);
     }
     Online_Rules(screen, selected);
     ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Official_Button"), OnlinePanel == ONLINE_TAB_ADDONS, 0, 1);
@@ -3724,6 +3736,23 @@ void __stdcall Online_Back_Click(void*)
 }
 
 /*
+**	GO TO ADD-ONS: on the next UI tick, outside the page's own click, the page closes and the ADD-ONS screen opens on
+**	the first add-on that is off.
+*/
+void CALLBACK Online_AddOns_Tick(HWND, UINT, UINT_PTR timer, DWORD)
+{
+    KillTimer(NULL, timer);
+    Open_AddOns(-1);
+}
+
+void __stdcall Online_AddOns_Click(void*)
+{
+    OnlineWaiting = HANDOFF_NONE;
+    Close_Online();
+    SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Online_AddOns_Tick);
+}
+
+/*
 **	The bottom panel's tabs; ClientG calls with the screen object plus the tab.
 */
 void __fastcall Online_Tab_Click(char* screen_plus_tab, void*, void*)
@@ -3789,10 +3818,12 @@ void Open_Online(void)
     Bind_Click(screen, Find_Button(screen, "Host_Button"), (void*)&Online_Host_Click, 0);
     Bind_Click(screen, Find_Button(screen, "Official_Button"), (void*)&Online_Tab_Click, ONLINE_TAB_ADDONS);
     Bind_Click(screen, Find_Button(screen, "Details_Button"), (void*)&Online_Tab_Click, ONLINE_TAB_RULES);
+    Bind_Click(screen, Find_Button(screen, "TF_ON_AddOns"), (void*)&Online_AddOns_Click, 0);
     ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Multiplayer_Button"), true, 0, 1);
     Set_Enabled(Find_Button(screen, "Official_Button"), true);
     Set_Enabled(Find_Button(screen, "Details_Button"), true);
     Set_Enabled(Find_Button(screen, "Join_Button"), true);
+    Set_Enabled(Find_Button(screen, "TF_ON_AddOns"), true);
     Set_Hidden(Find_Widget(screen, "Instance_List_Example_Item", AS_EXAMPLE), true);
     OnlinePanel = ONLINE_TAB_ADDONS;
     Lan_Entry_Hook();

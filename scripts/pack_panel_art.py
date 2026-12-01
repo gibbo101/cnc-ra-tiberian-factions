@@ -9,7 +9,8 @@ mod's Data/ART/TEXTURES/SRGB/:
   * TF_UI_PACK_LOGO_<ID>.DDS for each pack in PACK_LOGOS: the game's box-art logo with the pack's tag under it in
     the title's font (Archivo Black, title_work/), in gold;
   * TF_UI_PACK_LOGO_ADDONS.DDS, the notice's own: the mod's title (UI_RA_MAINLOGO.DDS) over ADD-ONS;
-  * TF_UI_ADDONS_BAR.DDS: the ADD-ONS screen's progress segment (scripts/bui_addons_build.py), plain TD green.
+  * TF_UI_ADDONS_BAR.DDS: the ADD-ONS screen's progress segment (scripts/bui_addons_build.py), plain TD green;
+  * TF_UI_MARK_TICK.DDS and TF_UI_MARK_CROSS.DDS: the online page's add-on marks (scripts/bui_online_build.py).
 PANEL and the LAYOUT rects are 1080p core pixels; the layout script converts them.
 
 usage: pack_panel_art.py <mod Data/ART/TEXTURES/SRGB dir>
@@ -51,6 +52,12 @@ PACK_LOGOS = {
     'RA2MAPS': (SCRIPT_DIR / 'title_work/key-art/redalert2-logo.png', 'THEATRES'),
 }
 BAR_GREEN = (54, 191, 0, 255)
+MARK_RED = (224, 36, 24, 255)
+MARK_SIZE, MARK_SUPERSAMPLE = 64, 4
+MARKS = {                              # texture -> colour and stroke, in the 0..1 square
+    'TICK': (BAR_GREEN, ((0.16, 0.54), (0.40, 0.78), (0.86, 0.22))),
+    'CROSS': (MARK_RED, ((0.2, 0.2), (0.8, 0.8)), ((0.8, 0.2), (0.2, 0.8))),
+}
 GOLD_TOP, GOLD_BOTTOM = (255, 232, 150), (196, 132, 34)
 
 
@@ -104,6 +111,27 @@ def logo(source, tag, rect='logo', tag_share=5, gap=0):
     return out
 
 
+def mark(colour, *strokes):
+    """A square mark: each stroke a polyline in `colour` over a dark outline, drawn large and scaled down."""
+    side = MARK_SIZE * MARK_SUPERSAMPLE
+    img = Image.new('RGBA', (side, side))
+    draw = ImageDraw.Draw(img)
+    for width, fill in ((int(side * 0.2), (0, 0, 0, 200)), (int(side * 0.12), colour)):
+        for stroke in strokes:
+            points = [(x * side, y * side) for x, y in stroke]
+            draw.line(points, fill=fill, width=width, joint='curve')
+            for x, y in points:
+                draw.ellipse((x - width / 2, y - width / 2, x + width / 2, y + width / 2), fill=fill)
+    return img.resize((MARK_SIZE, MARK_SIZE), Image.LANCZOS)
+
+
+def write_marks(srgb):
+    """The online page's tick and cross, as DDS in `srgb`."""
+    for name, (colour, *strokes) in MARKS.items():
+        art = title_logo_build.bleed(mark(colour, *strokes))
+        (srgb / f'TF_UI_MARK_{name}.DDS').write_bytes(title_logo_build.dds_bytes(art))
+
+
 def main(srgb_dir):
     srgb = Path(srgb_dir)
     atlas = Image.open(srgb / title_logo_build.ATLAS).convert('RGBA')
@@ -114,7 +142,8 @@ def main(srgb_dir):
     notice = title_logo_build.bleed(logo(srgb / NOTICE_SOURCE, NOTICE_TAG, 'notice_logo', 4, 8))
     (srgb / 'TF_UI_PACK_LOGO_ADDONS.DDS').write_bytes(title_logo_build.dds_bytes(notice))
     (srgb / 'TF_UI_ADDONS_BAR.DDS').write_bytes(title_logo_build.dds_bytes(Image.new('RGBA', (16, 16), BAR_GREEN)))
-    print('wrote the notice, the ADD-ONS bar and', len(PACK_LOGOS) + 1, 'logo(s) in', srgb)
+    write_marks(srgb)
+    print('wrote the notice, the ADD-ONS bar, the online marks and', len(PACK_LOGOS) + 1, 'logo(s) in', srgb)
 
 
 if __name__ == '__main__':

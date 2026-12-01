@@ -71,8 +71,14 @@ def text(roots, source, name, rect, label, colour, alignment, hidden=True):
 
 
 def quad(roots, source, name, rect, texture, hidden=True):
+    """A copy of a picture widget at `rect` in screenshot pixels, showing `texture`."""
+    return quad_at(roots, source, name, fit(*rect), texture, hidden)
+
+
+def quad_at(roots, source, name, rect, texture, hidden=True):
+    """A copy of a picture widget at `rect` in its new parent's units, showing `texture`."""
     element = copy.deepcopy(element_in(roots, source))
-    set_header(element, source, name, fit(*rect), hidden)
+    set_header(element, source, name, rect, hidden)
     if texture is not None:
         set_texture(element, texture)
     return element
