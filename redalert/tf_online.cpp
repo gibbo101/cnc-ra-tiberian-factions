@@ -93,6 +93,7 @@ const DWORD PLAYING_MS = 5000;
 const DWORD IDLE_MS = 45000;
 const DWORD HUB_RETRY_MS = 10000;
 const DWORD JOIN_GRACE_MS = 60000;
+const DWORD LOG_LIMIT = 1024 * 1024;
 
 enum
 {
@@ -258,6 +259,22 @@ void Note(const char* format, ...)
     va_end(args);
     fputc('\n', Log);
     fflush(Log);
+}
+
+/*
+**	Opens the log for appending, first moving one over 1 MB to tf_online.old.log, so old sessions never pile up.
+*/
+void Start_Log(const char* path)
+{
+    WIN32_FILE_ATTRIBUTE_DATA data;
+    if (GetFileAttributesExA(path, GetFileExInfoStandard, &data)
+        && (data.nFileSizeHigh != 0 || data.nFileSizeLow > LOG_LIMIT)) {
+        char old[MAX_PATH];
+        if (TF_Documents_Path("tf_online.old.log", old, sizeof(old))) {
+            MoveFileExA(path, old, MOVEFILE_REPLACE_EXISTING);
+        }
+    }
+    Log = fopen(path, "a");
 }
 
 /*
@@ -604,18 +621,23 @@ bool Wait_For(u64 call, void* out, int size, int expected)
 }
 
 /*
-**	Sets the page's status line and logs it.
+**	Sets the page's status line, logging it when it changes.
 */
 void Set_Status(const char* format, ...)
 {
     EnterCriticalSection(&Lock);
     va_list args;
     va_start(args, format);
+    char was[sizeof(Status)];
+    memcpy(was, Status, sizeof(was));
     vsnprintf(Status, sizeof(Status), format, args);
     va_end(args);
+    bool changed = strcmp(was, Status) != 0;
     LeaveCriticalSection(&Lock);
     InterlockedIncrement(&Generation);
-    Note("status: %s", Status);
+    if (changed) {
+        Note("status: %s", Status);
+    }
 }
 
 /*
@@ -1328,7 +1350,7 @@ const char* TF_Online_Install(bool log)
     }
     char path[MAX_PATH];
     if (log && TF_Documents_Path("tf_online.log", path, sizeof(path))) {
-        Log = fopen(path, "a");
+        Start_Log(path);
     }
     InitializeCriticalSection(&Lock);
     snprintf(Status, sizeof(Status), "Looking for games...");
