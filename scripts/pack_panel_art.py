@@ -48,7 +48,7 @@ PACK_LOGOS = {
     'TSHD': (SCRIPT_DIR / 'title_work/key-art/tiberiansun-logo_2x.png', 'HD ASSETS'),
     'TSMUSIC': (SCRIPT_DIR / 'title_work/key-art/tiberiansun-logo_2x.png', 'MUSIC'),
     'TSMAPS': (SCRIPT_DIR / 'title_work/key-art/tiberiansun-logo_2x.png', 'THEATRES'),
-    'RA2MAPS': ('RED ALERT 2', 'THEATRES'),
+    'RA2MAPS': (SCRIPT_DIR / 'title_work/key-art/redalert2-logo.png', 'THEATRES'),
 }
 BAR_GREEN = (54, 191, 0, 255)
 GOLD_TOP, GOLD_BOTTOM = (255, 232, 150), (196, 132, 34)
