@@ -21,7 +21,7 @@ cd "$(dirname "$0")"
 # --beta stages the friends-only beta item instead (docs/beta-channel.md): its own folder, manifest and mod name,
 # and a release build that keeps the logs of the features in test.
 BETA=0
-if [[ "${1:-}" == "--beta" ]]; then
+if [[ $# -eq 1 && "$1" == "--beta" ]]; then
     BETA=1
 elif [[ $# -gt 0 ]]; then
     echo "usage: $0 [--beta]" >&2
@@ -124,10 +124,12 @@ if [[ $BETA == 1 ]]; then
     python3 - "$STAGE_DIR/$SUBFOLDER_NAME/ccmod.json" <<'PY'
 import json, sys
 path = sys.argv[1]
-mod = json.load(open(path))
+with open(path) as f:
+    mod = json.load(f)
 mod["name"] = "Tiberian Factions BETA"
 mod["description"] = "The test build of Tiberian Factions. Untick Tiberian Factions for Red Alert while it's on."
-json.dump(mod, open(path, "w"), indent=4)
+with open(path, "w") as f:
+    json.dump(mod, f, indent=4)
 PY
     echo "✓ Staged as Tiberian Factions BETA"
 fi
