@@ -109,6 +109,7 @@ python3 scripts/bui_loadingscreen_build.py "$BASE_LOAD" "$EDIT_LOAD"
 
 echo "==> Rebuilding edited UI_SKIRMISH_GAMELOBBY.BUI from base (TD lobby, RA backdrop)"
 python3 scripts/bui_lobby_build.py "$BASE_LOBBY" "$EDIT_LOBBY"
+python3 scripts/bui_skirmish_tabs.py "$EDIT_LOBBY" "$DATA_DIR/ART/GUI/UI_SKIRMISH_GAMELOBBY.BUI"
 python3 scripts/bui_lobby_build.py "$BASE_FCOMBO" "$EDIT_FCOMBO"
 for n in $TD_SCREENS UI_CUSTOM_MAP_FILE_ENTRY; do
     python3 scripts/bui_lobby_build.py "scripts/bui_work/$n.base.BUI" "scripts/bui_work/$n.edited.BUI"
