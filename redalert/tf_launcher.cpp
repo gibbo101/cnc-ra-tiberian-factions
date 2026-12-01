@@ -961,35 +961,47 @@ struct DwordVector
 };
 
 /*
-**	The launcher's ID for a mod folder: zlib's CRC-32 of its ccmod.json name followed by "high.low"; 0 if unreadable.
+**	A mod folder's ccmod.json name and version_high / version_low; false when unreadable.
 */
-DWORD Mod_Id(const char* folder)
+bool Mod_Name_Version(const char* folder, char* name, size_t size, int* high, int* low)
 {
     char path[MAX_PATH];
     snprintf(path, sizeof(path), "%s\\ccmod.json", folder);
     FILE* f = fopen(path, "r");
     if (f == NULL) {
-        return 0;
+        return false;
     }
     char text[2048];
     size_t length = fread(text, 1, sizeof(text) - 1, f);
     fclose(f);
     text[length] = 0;
-    const char* name = strstr(text, "\"name\"");
-    const char* high = strstr(text, "\"version_high\"");
-    const char* low = strstr(text, "\"version_low\"");
-    const char* colon = name != NULL ? strchr(name + 6, ':') : NULL;
-    name = colon != NULL ? strchr(colon, '"') : NULL;
-    const char* name_end = name != NULL ? strchr(name + 1, '"') : NULL;
-    high = high != NULL ? strchr(high, ':') : NULL;
-    low = low != NULL ? strchr(low, ':') : NULL;
+    const char* key = strstr(text, "\"name\"");
+    const char* h = strstr(text, "\"version_high\"");
+    const char* l = strstr(text, "\"version_low\"");
+    const char* colon = key != NULL ? strchr(key + 6, ':') : NULL;
+    const char* start = colon != NULL ? strchr(colon, '"') : NULL;
+    const char* end = start != NULL ? strchr(start + 1, '"') : NULL;
+    h = h != NULL ? strchr(h, ':') : NULL;
+    l = l != NULL ? strchr(l, ':') : NULL;
+    if (end == NULL || h == NULL || l == NULL || sscanf(h + 1, "%d", high) != 1 || sscanf(l + 1, "%d", low) != 1) {
+        return false;
+    }
+    snprintf(name, size, "%.*s", (int)(end - start - 1), start + 1);
+    return true;
+}
+
+/*
+**	The launcher's ID for a mod folder: zlib's CRC-32 of its ccmod.json name followed by "high.low"; 0 if unreadable.
+*/
+DWORD Mod_Id(const char* folder)
+{
+    char name[200];
     int h = -1, l = -1;
-    if (name_end == NULL || high == NULL || low == NULL || sscanf(high + 1, "%d", &h) != 1
-        || sscanf(low + 1, "%d", &l) != 1) {
+    if (!Mod_Name_Version(folder, name, sizeof(name), &h, &l)) {
         return 0;
     }
     char key[256];
-    int size = snprintf(key, sizeof(key), "%.*s%d.%d", (int)(name_end - name - 1), name + 1, h, l);
+    int size = snprintf(key, sizeof(key), "%s%d.%d", name, h, l);
     if (size <= 0 || size >= (int)sizeof(key)) {
         return 0;
     }
@@ -2907,7 +2919,365 @@ void __stdcall Settings_Menu_Click(void*)
 }
 
 /*
-**	The main menu built: binds ADD-ONS, ENCYCLOPEDIA, SETTINGS and the panel's button, shows the mod's version,
+**	The TIBERIAN FACTIONS ONLINE page (scripts/bui_online_build.py, docs/tf-online.md): games from Steam on the left,
+**	who's online on the right; HOST GAME and JOIN GAME hand the player to the launcher's LAN screen.
+*/
+const int ONLINE_ROWS = 4;    // GAME_ROWS in scripts/bui_online_build.py
+const int ONLINE_PEOPLE = 10; // PEOPLE_ROWS in scripts/bui_online_build.py
+const UINT ONLINE_POLL_MS = 250;
+const DWORD ONLINE_HANDOFF_MS = 30000;
+const SIZE_T LAN_MODE_CLICK = 0x6B2E60;
+const SIZE_T LAN_HOST_CLICK = 0x691D30;
+const SIZE_T MULTIPLAYER_HOLDER = 0x1FA8040;
+const DWORD MULTIPLAYER_SCREEN = 4;
+const DWORD MULTIPLAYER_OBJECT = 0x330;
+
+typedef void(__stdcall* MenuClickFn)(void* unused);
+typedef void(__thiscall* LanHostFn)(void* menu, int unused);
+
+enum OnlineHandoff
+{
+    HANDOFF_NONE,
+    HANDOFF_HOST,
+    HANDOFF_JOIN,
+    HANDOFF_PRESS_HOST
+};
+
+void* OnlineScene = NULL;
+UINT_PTR OnlineTimer = 0;
+long OnlineDrawn = -1;
+unsigned long long OnlineSelected = 0;
+int OnlineFirst = 0;
+OnlineHandoff OnlineWaiting = HANDOFF_NONE;
+DWORD OnlineAsked = 0;
+TF_Online_Game OnlineGames[TF_ONLINE_MAX_GAMES];
+int OnlineGameCount = 0;
+
+/*
+**	True when the LAN screen's launcher calls still start as this launcher build's do.
+*/
+bool Lan_Calls_Match(void)
+{
+    static const unsigned char mode[6] = {0xE8, 0xFB, 0xAC, 0xFF, 0xFF, 0x8B};
+    static const unsigned char host[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x34};
+    return memcmp((const void*)LAN_MODE_CLICK, mode, 6) == 0 && memcmp((const void*)LAN_HOST_CLICK, host, 6) == 0;
+}
+
+/*
+**	The LAN screen's behaviour object while it is open; NULL otherwise.
+*/
+void* Lan_Screen(void)
+{
+    char* holder = *(char**)MULTIPLAYER_HOLDER;
+    unsigned char* screen = holder != NULL ? *(unsigned char**)(holder + MULTIPLAYER_SCREEN) : NULL;
+    if (screen == NULL || (screen[LOBBY_CLOSED_FLAGS] & 8)) {
+        return NULL;
+    }
+    return *(void**)(screen + MULTIPLAYER_OBJECT);
+}
+
+/*
+**	This mod's own folder, from the DLL's path (…\<mod>\Data\RedAlert.dll).
+*/
+void Own_Mod_Folder(char* out, size_t size)
+{
+    HMODULE self = NULL;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCSTR)&Own_Mod_Folder,
+                       &self);
+    DWORD length = GetModuleFileNameA(self, out, (DWORD)size);
+    out[length < size ? length : 0] = 0;
+    for (int up = 0; up < 2; up++) {
+        char* slash = strrchr(out, '\\');
+        if (slash != NULL) {
+            *slash = 0;
+        }
+    }
+}
+
+int Compare_Items(const void* a, const void* b)
+{
+    return strcmp((const char*)a, (const char*)b);
+}
+
+/*
+**	Tells the relay this player's TF version and the other mods loaded with it, "Name high.low" sorted and joined by
+**	';', which a game must match to be joined.
+*/
+void Online_Identity(void)
+{
+    wchar_t wide[64];
+    Mod_Version(wide, 64);
+    const wchar_t* digits = wcsrchr(wide, L' ');
+    char version[32];
+    WideCharToMultiByte(CP_UTF8, 0, digits != NULL ? digits + 1 : wide, -1, version, sizeof(version), NULL, NULL);
+    char own[MAX_PATH];
+    Own_Mod_Folder(own, sizeof(own));
+    const MsvcString* roots = NULL;
+    int count = TF_Mod_Roots(&roots);
+    static char items[16][96];
+    int used = 0;
+    for (int i = 0; i < count && used < 16; i++) {
+        const char* folder = TF_String_Chars(&roots[i]);
+        char name[64];
+        int high = 0, low = 0;
+        if (_stricmp(folder, own) != 0 && Mod_Name_Version(folder, name, sizeof(name), &high, &low)) {
+            snprintf(items[used++], sizeof(items[0]), "%s %d.%d", name, high, low);
+        }
+    }
+    qsort(items, used, sizeof(items[0]), Compare_Items);
+    char addons[256] = "";
+    for (int i = 0; i < used; i++) {
+        if (strlen(addons) + strlen(items[i]) + 2 < sizeof(addons)) {
+            if (addons[0] != 0) {
+                strcat(addons, ";");
+            }
+            strcat(addons, items[i]);
+        }
+    }
+    TF_Online_Set_Identity(version, addons);
+}
+
+void* Online_Screen(void)
+{
+    return Scene_Impl(OnlineScene);
+}
+
+/*
+**	The selected game, or NULL when none is selected or it has gone from the list.
+*/
+const TF_Online_Game* Online_Selected(void)
+{
+    for (int i = 0; i < OnlineGameCount; i++) {
+        if (OnlineGames[i].Lobby == OnlineSelected) {
+            return &OnlineGames[i];
+        }
+    }
+    return NULL;
+}
+
+void Show_Nav(void* screen, const char* button, const char* label, bool shown)
+{
+    Set_Hidden(Find_Button(screen, button), !shown);
+    Set_Hidden(Find_Widget(screen, label, AS_TEXT), !shown);
+}
+
+/*
+**	Redraws the page from the relay's lists.
+*/
+void Refresh_Online(void)
+{
+    void* screen = Online_Screen();
+    if (screen == NULL) {
+        return;
+    }
+    OnlineDrawn = TF_Online_Generation();
+    OnlineGameCount = TF_Online_Games(OnlineGames, TF_ONLINE_MAX_GAMES);
+    static TF_Online_Person people[TF_ONLINE_MAX_PEOPLE];
+    int people_count = TF_Online_People(people, TF_ONLINE_MAX_PEOPLE);
+    char status[160];
+    TF_Online_Status(status, sizeof(status));
+    wchar_t line[200];
+    swprintf(line, 200, L"%hs", status);
+    Show_Text(screen, "TF_ON_Status1", line);
+    Show_Text(screen,
+              "TF_ON_Status2",
+              L"Games listed here are on Steam: pick one and JOIN GAME, or HOST GAME to open your own.");
+    Show_Text(screen,
+              "TF_ON_Status3",
+              L"You can join games on your TF version with the same add-ons; others show what they need.");
+    if (OnlineFirst > OnlineGameCount - ONLINE_ROWS) {
+        OnlineFirst = OnlineGameCount > ONLINE_ROWS ? OnlineGameCount - ONLINE_ROWS : 0;
+    }
+    for (int row = 0; row < ONLINE_ROWS; row++) {
+        int index = OnlineFirst + row;
+        const TF_Online_Game* game = index < OnlineGameCount ? &OnlineGames[index] : NULL;
+        char name[16];
+        snprintf(name, sizeof(name), "TF_ON_Host%d", row);
+        char green[16];
+        char amber[16];
+        snprintf(green, sizeof(green), "TF_ON_Line%d", row);
+        snprintf(amber, sizeof(amber), "TF_ON_Warn%d", row);
+        Set_Hidden(Indexed_Button(screen, "TF_ON_Row", row), game == NULL);
+        Set_Hidden(Indexed_Widget(screen, "TF_ON_Glow", row, AS_QUAD), game == NULL || game->Lobby != OnlineSelected);
+        if (game == NULL) {
+            Show_Text(screen, name, NULL);
+            Set_Twin_Text(screen, green, amber, NULL, false);
+            continue;
+        }
+        wchar_t host[96];
+        swprintf(host, 96, L"%hs'S GAME", game->Host);
+        Show_Text(screen, name, host);
+        wchar_t about[220];
+        if (game->Joinable) {
+            swprintf(about, 220, L"%d PLAYER%ls: %hs", game->PlayerCount, game->PlayerCount == 1 ? L"" : L"S",
+                     game->Players);
+        } else {
+            swprintf(about, 220, L"%hs", game->Why);
+        }
+        Set_Twin_Text(screen, green, amber, about, !game->Joinable && !game->Mine);
+    }
+    Show_Text(screen, "TF_ON_Empty", OnlineGameCount == 0 ? L"NO GAMES YET" : NULL);
+    wchar_t more[48];
+    swprintf(more, 48, L"AND %d MORE", OnlineGameCount - OnlineFirst - ONLINE_ROWS);
+    Show_Text(screen, "TF_ON_More", OnlineGameCount - OnlineFirst > ONLINE_ROWS ? more : NULL);
+    for (int row = 0; row < ONLINE_PEOPLE; row++) {
+        wchar_t who[64];
+        wchar_t doing[32];
+        bool shown = row < people_count;
+        if (shown) {
+            swprintf(who, 64, L"%hs", people[row].Name);
+            swprintf(doing, 32, L"%hs", people[row].Doing);
+        }
+        char name[16];
+        snprintf(name, sizeof(name), "TF_ON_Name%d", row);
+        Show_Text(screen, name, shown ? who : NULL);
+        snprintf(name, sizeof(name), "TF_ON_Doing%d", row);
+        Show_Text(screen, name, shown ? doing : NULL);
+    }
+    const TF_Online_Game* selected = Online_Selected();
+    bool busy = OnlineWaiting != HANDOFF_NONE;
+    Show_Nav(screen, "Start_Button", "StartButton_Text", !busy && selected != NULL && selected->Joinable);
+    Show_Nav(screen, "TF_ON_HostGame", "TF_ON_HostGameText", !busy);
+    Show_Nav(screen, "TF_ON_Refresh", "TF_ON_RefreshText", !busy);
+}
+
+/*
+**	Closes and releases the page; the main menu under it carries on.
+*/
+void Close_Online(void)
+{
+    if (OnlineScene != NULL) {
+        TF_Online_Page_Close();
+    }
+    Scene_Close(&OnlineScene);
+}
+
+/*
+**	Four times a second: redraws when the lists change, and once Steam has the player in a game, closes the page
+**	and opens the LAN screen, pressing its Host tab for a host.
+*/
+void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
+{
+    if (OnlineWaiting == HANDOFF_PRESS_HOST) {
+        void* lan = Lan_Screen();
+        if (lan != NULL) {
+            ((LanHostFn)LAN_HOST_CLICK)(lan, 0);
+            OnlineWaiting = HANDOFF_NONE;
+        } else if (GetTickCount() - OnlineAsked > ONLINE_HANDOFF_MS) {
+            OnlineWaiting = HANDOFF_NONE;
+        }
+    } else if (OnlineWaiting != HANDOFF_NONE && TF_Online_In_Game()) {
+        bool host = OnlineWaiting == HANDOFF_HOST;
+        Close_Online();
+        if (Lan_Calls_Match()) {
+            ((MenuClickFn)LAN_MODE_CLICK)(NULL);
+            OnlineWaiting = host ? HANDOFF_PRESS_HOST : HANDOFF_NONE;
+            OnlineAsked = GetTickCount();
+        } else {
+            OnlineWaiting = HANDOFF_NONE;
+            Show_Message(host ? L"Your game is open on Steam: open LAN MODE and press HOST."
+                              : L"You've joined the game on Steam: open LAN MODE and join it from the list.");
+        }
+    } else if (OnlineWaiting != HANDOFF_NONE && GetTickCount() - OnlineAsked > ONLINE_HANDOFF_MS) {
+        OnlineWaiting = HANDOFF_NONE;
+        Refresh_Online();
+    } else if (OnlineScene != NULL && TF_Online_Generation() != OnlineDrawn) {
+        Refresh_Online();
+    }
+    if (OnlineScene == NULL && OnlineWaiting == HANDOFF_NONE && OnlineTimer != 0) {
+        KillTimer(NULL, OnlineTimer);
+        OnlineTimer = 0;
+    }
+}
+
+void __stdcall Online_Back_Click(void*)
+{
+    OnlineWaiting = HANDOFF_NONE;
+    Close_Online();
+}
+
+void __stdcall Online_Refresh_Click(void*)
+{
+    TF_Online_Refresh();
+}
+
+void __stdcall Online_Host_Click(void*)
+{
+    Online_Identity();
+    TF_Online_Host();
+    OnlineWaiting = HANDOFF_HOST;
+    OnlineAsked = GetTickCount();
+    Refresh_Online();
+}
+
+void __stdcall Online_Join_Click(void*)
+{
+    const TF_Online_Game* game = Online_Selected();
+    if (game == NULL || !game->Joinable) {
+        return;
+    }
+    TF_Online_Join(game->Lobby);
+    OnlineWaiting = HANDOFF_JOIN;
+    OnlineAsked = GetTickCount();
+    Refresh_Online();
+}
+
+/*
+**	A game row; the event's data is the row, so ClientG calls with the screen object plus the row.
+*/
+void __fastcall Online_Row_Click(char* screen_plus_row, void*, void*)
+{
+    void* screen = Online_Screen();
+    int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
+    int index = OnlineFirst + row;
+    if (row >= 0 && row < ONLINE_ROWS && index < OnlineGameCount) {
+        OnlineSelected = OnlineGames[index].Lobby;
+        Refresh_Online();
+    }
+}
+
+/*
+**	Opens the page over the main menu; without Steam signed in, says the page needs the Steam version instead.
+*/
+void Open_Online(void)
+{
+    if (!TF_Online_Available()) {
+        Show_Message(L"TIBERIAN FACTIONS ONLINE needs the Steam version of C&C Remastered, signed in to Steam.");
+        return;
+    }
+    if (OnlineScene != NULL) {
+        return;
+    }
+    void* screen = Scene_Open(&OnlineScene, "RA/TF_Online");
+    if (screen == NULL) {
+        return;
+    }
+    Bind_Click(screen, Find_Button(screen, "Back_Button"), (void*)&Online_Back_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "Start_Button"), (void*)&Online_Join_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "TF_ON_HostGame"), (void*)&Online_Host_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "TF_ON_Refresh"), (void*)&Online_Refresh_Click, 0);
+    for (int row = 0; row < ONLINE_ROWS; row++) {
+        Bind_Click(screen, Indexed_Button(screen, "TF_ON_Row", row), (void*)&Online_Row_Click, row);
+    }
+    OnlineSelected = 0;
+    OnlineFirst = 0;
+    OnlineWaiting = HANDOFF_NONE;
+    Online_Identity();
+    TF_Online_Page_Open();
+    Refresh_Online();
+    if (OnlineTimer == 0) {
+        OnlineTimer = SetTimer(NULL, 0, ONLINE_POLL_MS, Online_Poll);
+    }
+}
+
+void __stdcall Online_Menu_Click(void*)
+{
+    Open_Online();
+}
+
+/*
+**	The main menu built: binds ADD-ONS, ENCYCLOPEDIA, SETTINGS, ONLINE and the panel's button, shows the mod's version,
 **	fills the panel and starts its poll.
 */
 void __stdcall Menu_Bound(const DWORD* regs)
@@ -2917,6 +3287,10 @@ void __stdcall Menu_Bound(const DWORD* regs)
     void* open = Find_Widget(menu, "TF_Pack_Open", AS_TEXT_BUTTON);
     void* encyclopedia = Find_Widget(menu, "TF_Encyclopedia", AS_TEXT_BUTTON);
     void* settings = Find_Widget(menu, "TF_Settings", AS_TEXT_BUTTON);
+    void* online = Find_Widget(menu, "TF_Online", AS_TEXT_BUTTON);
+    if (online != NULL) {
+        ((BindEventFn)BIND_EVENT)(menu, CLICK_EVENT, online, (void*)&Online_Menu_Click, 0);
+    }
     if (encyclopedia != NULL) {
         ((BindEventFn)BIND_EVENT)(menu, CLICK_EVENT, encyclopedia, (void*)&Encyclopedia_Menu_Click, 0);
     }

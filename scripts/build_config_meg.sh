@@ -98,6 +98,8 @@ python3 scripts/bui_addons_build.py "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" 
     "$EDIT_BUI" "$DATA_DIR/ART/GUI/RA/TF_ADDONS.BUI"
 python3 scripts/bui_settings_build.py "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" scripts/bui_work/UI_BONUSCONTENT.base.BUI \
     "$EDIT_BUI" "$DATA_DIR/ART/GUI/RA/TF_SETTINGS.BUI"
+python3 scripts/bui_online_build.py "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" "$EDIT_BUI" \
+    "$DATA_DIR/ART/GUI/RA/TF_ONLINE.BUI"
 
 echo "==> Rebuilding edited RA_DIALOGBOX_SOVIET.BUI from base (the menu's confirmation box)"
 python3 scripts/bui_dialogbox_build.py "$BASE_DLG" "$EDIT_DLG"
