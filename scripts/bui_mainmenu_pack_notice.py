@@ -10,7 +10,8 @@ GALLERY's row; the gallery's button and its new-content badge, every piece of it
 launcher shows them again. TIBERIAN FACTIONS SETTINGS (TF_Settings) goes under REPLAY / OBSERVER,
 opening the Settings page (scripts/bui_settings_build.py), OPTIONS taking HELP's row; HELP shrinks to nothing.
 TIBERIAN FACTIONS ONLINE (TF_Online) goes under LAN MODE, opening the online page (scripts/bui_online_build.py):
-the column and the menu box grow by one row downwards, so every button keeps its size.
+the column and the menu box grow by one row downwards, so every button keeps its size. SKIRMISH & ONLINE reads
+SKIRMISH: with a mod loaded only its skirmish tab works.
 Adds the add-ons notice top right (the Westwood plate's mirror), every piece hidden and placed straight in
 ScreenFitter_Group: the frame (TF_Pack_Frame) and the title-over-ADD-ONS logo (TF_Pack_Logo), images cloned from
 the menu box's Button_BG; the menu box's moving scanline sheen over the frame (TF_Pack_Sheen); two centred lines
@@ -158,6 +159,7 @@ def addons_row(roots):
     button = copy.deepcopy(exit_button)
     set_header(button, b'Button_Exit', b'TF_AddOns', (x, ADDONS_ROW_Y, w, h), hidden=False)
     set_label(button, b'TIBERIAN FACTIONS ADD-ONS')
+    set_label(element_in(roots, b'Button_Online'), b'SKIRMISH')
     encyclopedia = copy.deepcopy(exit_button)
     set_header(encyclopedia, b'Button_Exit', b'TF_Encyclopedia', (x, ADDONS_ROW_Y + ROW_STEP, w, h), hidden=False)
     set_label(encyclopedia, b'FACTION ENCYCLOPEDIA')
