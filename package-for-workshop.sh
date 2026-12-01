@@ -18,9 +18,26 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# --beta stages the friends-only beta item instead (docs/beta-channel.md): its own folder, manifest and mod name,
+# and a release build that keeps the logs of the features in test.
+BETA=0
+if [[ "${1:-}" == "--beta" ]]; then
+    BETA=1
+elif [[ $# -gt 0 ]]; then
+    echo "usage: $0 [--beta]" >&2
+    exit 1
+fi
+
 BUILD_DIR="build/remaster/Vanilla_RA"
 STAGE_DIR="dist/workshop-content"
 SUBFOLDER_NAME="Vanilla_RA"
+MANIFEST="tools/workshop-uploader/workshop.json"
+BUILD_FLAGS="-w;-fpermissive;-DTF_DEV_BUILD=0"
+if [[ $BETA == 1 ]]; then
+    STAGE_DIR="dist/beta-content"
+    MANIFEST="tools/workshop-uploader/tf-beta.json"
+    BUILD_FLAGS="$BUILD_FLAGS;-DTF_BETA_BUILD=1"
+fi
 
 # --- Release build: dev cheats compiled OUT ----------------------------------
 # package-for-workshop ALWAYS rebuilds with -DTF_DEV_BUILD=0, so the shipped DLL
@@ -62,9 +79,9 @@ if ! python3 scripts/dedupe_tileset_frames.py --check >&2; then
     exit 1
 fi
 
-echo "==> Release build (TF_DEV_BUILD=0 — dev cheats compiled out)"
+echo "==> Release build ($BUILD_FLAGS — dev cheats compiled out)"
 CMAKE_TOOLCHAIN_FILE=cmake/i686-mingw-w64-toolchain.cmake \
-  VC_CXX_FLAGS="-w;-fpermissive;-DTF_DEV_BUILD=0" \
+  VC_CXX_FLAGS="$BUILD_FLAGS" \
   cmake --workflow --preset remaster
 
 # The build's copy step never deletes, so build/ can hold files the source no longer has. The
@@ -101,6 +118,19 @@ mkdir -p "$STAGE_DIR/$SUBFOLDER_NAME"
 # Remove any existing symlink at the destination (legacy from earlier script versions)
 [[ -L "$STAGE_DIR/$SUBFOLDER_NAME" ]] && rm "$STAGE_DIR/$SUBFOLDER_NAME" && mkdir -p "$STAGE_DIR/$SUBFOLDER_NAME"
 rsync -a --delete "$BUILD_DIR/" "$STAGE_DIR/$SUBFOLDER_NAME/"
+
+# The beta's Mods list name never changes: the launcher knows a mod by its name and version.
+if [[ $BETA == 1 ]]; then
+    python3 - "$STAGE_DIR/$SUBFOLDER_NAME/ccmod.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+mod = json.load(open(path))
+mod["name"] = "Tiberian Factions BETA"
+mod["description"] = "The test build of Tiberian Factions. Untick Tiberian Factions for Red Alert while it's on."
+json.dump(mod, open(path, "w"), indent=4)
+PY
+    echo "✓ Staged as Tiberian Factions BETA"
+fi
 
 # --- Startup intro: gitignored, so make sure the locked cut is what ships -------
 STAGED_INTRO="$STAGE_DIR/$SUBFOLDER_NAME/Data/ART/MOVIES/RA/REDINTRO.BK2"
@@ -145,7 +175,7 @@ elif [[ -z "$STRIP_BIN" ]]; then
 fi
 
 # --- EA's C&C modding guidelines (docs/ea-modding-guidelines.md) --------------
-if ! python3 scripts/ea_guidelines_check.py --manifest tools/workshop-uploader/workshop.json --readme README.md \
+if ! python3 scripts/ea_guidelines_check.py --manifest "$MANIFEST" --readme README.md \
     --content "$STAGE_DIR/$SUBFOLDER_NAME"; then
     echo "ERROR: the release breaks EA's C&C modding guidelines (docs/ea-modding-guidelines.md)" >&2
     exit 1
@@ -153,18 +183,20 @@ fi
 echo "✓ EA's modding guidelines: disclaimer at the top, no music files"
 
 # --- ModDB zips: the mod with its required asset packs beside it, and each pack alone ---------------
-REQUIRED_DIRS=()
-while read -r mod; do
-    REQUIRED_DIRS+=("build/remaster/$mod")
-done < <(python3 scripts/asset_packs.py required)
-python3 scripts/moddb_zips.py dist/moddb "$STAGE_DIR/$SUBFOLDER_NAME" "${REQUIRED_DIRS[@]}"
+if [[ $BETA == 0 ]]; then
+    REQUIRED_DIRS=()
+    while read -r mod; do
+        REQUIRED_DIRS+=("build/remaster/$mod")
+    done < <(python3 scripts/asset_packs.py required)
+    python3 scripts/moddb_zips.py dist/moddb "$STAGE_DIR/$SUBFOLDER_NAME" "${REQUIRED_DIRS[@]}"
+fi
 
 echo "✓ Workshop staging ready ($(du -sh "$STAGE_DIR/$SUBFOLDER_NAME" | cut -f1)):"
 ls -la "$STAGE_DIR/"
 echo
-echo "Point tools/workshop-uploader/workshop.json contentfolder at:"
+echo "Point $MANIFEST contentfolder at:"
 echo "  ../../$STAGE_DIR"
 echo
 echo "Then publish with:"
 echo "  cd tools/workshop-uploader"
-echo "  dotnet run --no-build -- workshop.json \"vX.Y.Z — change note\""
+echo "  dotnet run --no-build -- $(basename "$MANIFEST") \"vX.Y.Z — change note\""
