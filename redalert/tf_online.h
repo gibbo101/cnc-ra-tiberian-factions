@@ -21,6 +21,7 @@ struct TF_Online_Game
     char Players[192];
     char Version[32];
     char Map[192];
+    char Addons[256];
     int PlayerCount;
     bool Joinable;
     bool Mine;

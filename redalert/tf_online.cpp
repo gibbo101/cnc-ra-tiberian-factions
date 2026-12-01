@@ -879,6 +879,7 @@ void List_Games(void)
         snprintf(g->Players, sizeof(g->Players), "%s", LobbyData(Mm, id, KEY_PLAYERS));
         snprintf(g->Version, sizeof(g->Version), "%s", LobbyData(Mm, id, KEY_VERSION));
         snprintf(g->Map, sizeof(g->Map), "%s", LobbyData(Mm, id, KEY_MAP));
+        snprintf(g->Addons, sizeof(g->Addons), "%s", LobbyData(Mm, id, KEY_ADDONS));
         g->PlayerCount = MemberCount(Mm, id);
         g->Mine = Hosting && id == Lobby;
         bool playing = strcmp(LobbyData(Mm, id, KEY_STATE), "playing") == 0;
@@ -903,8 +904,7 @@ void List_Games(void)
     LeaveCriticalSection(&Lock);
     InterlockedIncrement(&Generation);
     if (!InGame) {
-        Set_Status(count == 0 ? "No games yet. Host one, or wait for a friend." : "%d game%s online.", count,
-                   count == 1 ? "" : "s");
+        Set_Status("");
     }
 }
 

@@ -91,6 +91,18 @@ void* Find_Widget(void* owner, const char* name, SIZE_T cast)
 }
 
 /*
+**	Enables or disables a widget for input through its own virtual call; NULL is ignored.
+*/
+const int WIDGET_SET_ENABLED = 0x6C;
+
+void Set_Enabled(void* widget, bool enabled)
+{
+    if (widget != NULL) {
+        ((SetHiddenFn)(*(SIZE_T**)widget)[WIDGET_SET_ENABLED / 4])(widget, enabled ? 1 : 0);
+    }
+}
+
+/*
 **	Hides or shows a widget through its own virtual call; NULL is ignored.
 */
 void Set_Hidden(void* widget, bool hidden)
@@ -2194,6 +2206,30 @@ void* Row_Widget(void* row_scene, const char* name, SIZE_T cast)
 }
 
 /*
+**	A named widget of a list row or sub-scene, before any type cast; NULL when absent.
+*/
+void* Row_Raw_Widget(void* row_scene, const char* name)
+{
+    void* owner[2] = {NULL, row_scene};
+    return Find_Raw_Widget(owner, name);
+}
+
+const int WIDGET_TYPE = 0x28; // the widget's virtual giving its kind
+const int WIDGET_SCENE = 6;
+
+typedef int(__thiscall* WidgetTypeFn)(void* widget);
+
+/*
+**	The scene inside a screen's named sub-scene widget, for Row_Widget; NULL when it isn't one.
+*/
+void* Sub_Scene(void* owner, const char* name)
+{
+    char* widget = (char*)Find_Raw_Widget(owner, name);
+    bool is_scene = widget != NULL && ((WidgetTypeFn)(*(SIZE_T**)widget)[WIDGET_TYPE / 4])(widget) == WIDGET_SCENE;
+    return is_scene ? *(void**)(widget + ROW_CELL_SCENE) : NULL;
+}
+
+/*
 **	The open tab's faction logo picture (scripts/encyclopedia_logos.py).
 */
 const char* About_Picture(void)
@@ -2929,7 +2965,29 @@ void __stdcall Settings_Menu_Click(void*)
 **	The TIBERIAN FACTIONS ONLINE page (scripts/bui_online_build.py, docs/tf-online.md): games from Steam in the
 **	scrolling list on the left, who's online on the right; HOST GAME and JOIN GAME hand over to the LAN screen.
 */
-const int ONLINE_PEOPLE = 10; // PEOPLE_ROWS in scripts/bui_online_build.py
+const int ONLINE_LINES = 8; // PANEL_LINES in scripts/bui_online_build.py
+const char* const ONLINE_COLUMN = "Column0"; // the LAN Join list's only column
+
+enum OnlineTab
+{
+    ONLINE_TAB_ADDONS,
+    ONLINE_TAB_RULES
+};
+
+/*
+**	The stock rules panel's value labels and checkboxes, as the host's lobby shows them and the page repeats them;
+**	published after the map's five fields, the checkboxes as one string of 0s and 1s.
+*/
+const char* const RULE_VALUES[] = {"GameSpeed_Value_Text", "StartingUnits_Value_Text", "TechLevel_Value_Text",
+                                   "Credits_Value_Text", "OreRegrows_Value_Text"};
+const char* const RULE_CHECKS[] = {"UI_ShroudRegrows_Checkbox_Button", "UI_ModernBalance_Checkbox_Button",
+                                   "UI_SidebarQueue_Checkbox_Button", "UI_Crates_Checkbox_Button",
+                                   "UI_RedeployableMCV_Checkbox_Button", "UI_SuperWeapons_Checkbox_Button",
+                                   "UI_Visceroid_Checkbox_Button"};
+const char* const RULE_SLIDERS[] = {"GameSpeed_Slider", "StartingUnits_Slider", "TechLevel_Slider", "Credits_Slider",
+                                    "OreRegrows_Slider", "UI_GameMode_ComboBox", "GameMode_Title_Text"};
+const int MAP_FIELDS = 5;
+const DWORD BUTTON_TOGGLED = 0x1B4;
 const UINT ONLINE_POLL_MS = 250;
 const DWORD ONLINE_HANDOFF_MS = 30000;
 const SIZE_T LAN_MODE_CLICK = 0x6B2E60;
@@ -2989,7 +3047,9 @@ bool OnlineLobbySeen = false;
 DWORD LastLaunch = 0;
 TF_Online_Game OnlineListed[TF_ONLINE_MAX_GAMES]; // the list's rows, in order
 int OnlineListedCount = -1;
-void* OnlineButtons[TF_ONLINE_MAX_GAMES];         // each row's background button, toggled on for the selected game
+void* OnlineHighlights[TF_ONLINE_MAX_GAMES];      // each row's selected quad, shown for the selected game
+OnlineTab OnlinePanel = ONLINE_TAB_ADDONS;
+char OnlineOwnAddons[256] = "";
 
 /*
 **	True when the LAN screen's launcher calls still start as this launcher build's do.
@@ -3179,6 +3239,7 @@ void Online_Identity(void)
         }
     }
     TF_Online_Set_Identity(version, addons);
+    memcpy(OnlineOwnAddons, addons, sizeof(OnlineOwnAddons));
 }
 
 /*
@@ -3222,21 +3283,20 @@ void Wide_From_Utf8(const char* text, wchar_t* out, int size)
 }
 
 /*
-**	Toggles on the selected game's row.
+**	Shows the selected quad on the selected game's row.
 */
 void Online_Show_Selection(void)
 {
     for (int i = 0; i < OnlineListedCount; i++) {
-        if (OnlineButtons[i] != NULL) {
-            ((SetToggledFn)SET_TOGGLED)(OnlineButtons[i], OnlineListed[i].Lobby == OnlineSelected, 0, 1);
-        }
+        Set_Hidden(OnlineHighlights[i], OnlineListed[i].Lobby != OnlineSelected);
     }
 }
 
 void Refresh_Online(void);
 
 /*
-**	A game row; the event's data is the row, so ClientG calls with the screen object plus the row.
+**	A game row; the event's data is the row, so ClientG calls with the screen object plus the row. Selecting a game
+**	opens the ADD-ONS tab.
 */
 void __fastcall Online_Row_Click(char* screen_plus_row, void*, void*)
 {
@@ -3244,18 +3304,34 @@ void __fastcall Online_Row_Click(char* screen_plus_row, void*, void*)
     int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
     if (row >= 0 && row < OnlineListedCount) {
         OnlineSelected = OnlineListed[row].Lobby;
+        OnlinePanel = ONLINE_TAB_ADDONS;
         Refresh_Online();
     }
 }
 
 /*
-**	Fills the scrolling list with the games, one row each: the host's game, then its players, or in amber why this
-**	player can't join it. Left as it is while the games are unchanged, so it keeps its scroll.
+**	The `index`th tab-separated field of `text` into `out`; empty when there are fewer fields.
+*/
+void Field_Of(const char* text, int index, char* out, size_t size)
+{
+    for (int i = 0; i < index && text != NULL; i++) {
+        text = strchr(text, '\t');
+        text = text != NULL ? text + 1 : NULL;
+    }
+    size_t length = text != NULL ? strcspn(text, "\t") : 0;
+    length = length < size - 1 ? length : size - 1;
+    memcpy(out, text != NULL ? text : "", length);
+    out[length] = 0;
+}
+
+/*
+**	Fills the Join list with the games, one stock row each: host, map and players, the padlock on a game this player
+**	can't join. Left as it is while the games are unchanged, so it keeps its scroll.
 */
 void Online_Fill_List(void* screen)
 {
-    void* list = Find_Widget(screen, "MissionList_Box", AS_LISTBOX);
-    void* example = Find_Widget(screen, "MissionList_SampleEntry", AS_EXAMPLE);
+    void* list = Find_Widget(screen, "List_Instances", AS_LISTBOX);
+    void* example = Find_Widget(screen, "Instance_List_Example_Item", AS_EXAMPLE);
     if (list == NULL || example == NULL) {
         return;
     }
@@ -3267,9 +3343,8 @@ void Online_Fill_List(void* screen)
     ((ListClearFn)LIST_CLEAR)(list);
     memcpy(OnlineListed, OnlineGames, sizeof(OnlineGames[0]) * OnlineGameCount);
     OnlineListedCount = 0;
-    memset(OnlineButtons, 0, sizeof(OnlineButtons));
-    MsvcString column = Lent_String(LIST_COLUMN);
-    int selected = -1;
+    memset(OnlineHighlights, 0, sizeof(OnlineHighlights));
+    MsvcString column = Lent_String(ONLINE_COLUMN);
     for (int i = 0; i < OnlineGameCount; i++) {
         char* row = (char*)((ListAddRowFn)LIST_ADD_ROW)(list);
         if (row == NULL) {
@@ -3284,35 +3359,173 @@ void Online_Fill_List(void* screen)
         Set_Hidden(cell, false);
         ((SetFlagFn)(*(SIZE_T**)cell)[CELL_LAYOUT / 4])(cell, true);
         void* row_scene = *(void**)((char*)cell + ROW_CELL_SCENE);
-        void* button = Row_Widget(row_scene, "MissionElementButton_GDI", AS_ICON_BUTTON);
-        if (button != NULL) {
-            ((SetFlagFn)SET_NO_INPUT)(button, false);
-        }
-        OnlineButtons[i] = button;
         ((BindEventFn)BIND_EVENT)(screen, ROW_EVENT_CLICKED, cell, (void*)&Online_Row_Click, i);
         const TF_Online_Game& game = OnlineListed[i];
         wchar_t wide[192];
         Wide_From_Utf8(game.Host, wide, 192);
-        wchar_t host[96];
-        swprintf(host, 96, L"%ls's game", wide);
-        Set_Text(Row_Widget(row_scene, "MissionTitle_Text", AS_TEXT), host);
-        wchar_t about[220];
-        if (game.Joinable) {
-            Wide_From_Utf8(game.Players, wide, 192);
-            swprintf(about, 220, L"%d PLAYER%ls: %ls", game.PlayerCount, game.PlayerCount == 1 ? L"" : L"S", wide);
-        } else {
-            Wide_From_Utf8(game.Why, about, 220);
-        }
-        bool warn = !game.Joinable && !game.Mine;
-        void* line = Row_Widget(row_scene, warn ? "TF_On_Warn" : "TF_On_Line", AS_TEXT);
-        Set_Text(line, about);
-        Set_Hidden(line, false);
-        selected = game.Lobby == OnlineSelected ? i : selected;
-    }
-    if (selected >= 0) {
-        ((ListSelectIndexFn)LIST_SELECT_INDEX)(list, selected, false);
+        Set_Text(Row_Widget(row_scene, "Game_Name_Text", AS_TEXT), wide);
+        char field[64];
+        Field_Of(game.Map, 0, field, sizeof(field));
+        Wide_From_Utf8(field[0] != 0 ? field : "--", wide, 192);
+        Set_Text(Row_Widget(row_scene, "Map_Name_Text", AS_TEXT), wide);
+        Field_Of(game.Map, 2, field, sizeof(field));
+        wchar_t players[16];
+        swprintf(players, 16, field[0] != 0 ? L"%d/%hs" : L"%d", game.PlayerCount, field);
+        Set_Text(Row_Widget(row_scene, "Players_Text", AS_TEXT), players);
+        Set_Hidden(Row_Widget(row_scene, "LockQuad", AS_QUAD), game.Joinable || game.Mine);
+        OnlineHighlights[i] = Row_Widget(row_scene, "Selected_Quad", AS_QUAD);
     }
     Online_Show_Selection();
+}
+
+/*
+**	Sets one line of the bottom panel: left and right text, each in green or, when `warn`, amber; NULL hides it.
+*/
+void Online_Line(void* screen, int line, const wchar_t* left, const wchar_t* right, bool warn)
+{
+    char green[16], amber[16];
+    snprintf(green, sizeof(green), "TF_ON_L%d", line);
+    snprintf(amber, sizeof(amber), "TF_ON_LW%d", line);
+    Set_Twin_Text(screen, green, amber, left, warn);
+    snprintf(green, sizeof(green), "TF_ON_R%d", line);
+    snprintf(amber, sizeof(amber), "TF_ON_RW%d", line);
+    Set_Twin_Text(screen, green, amber, right, warn);
+}
+
+/*
+**	True when `item` ("Name high.low") is in the ';'-joined `list`; `same_name` says whether a version of it is.
+*/
+bool Addon_Listed(const char* list, const char* item, bool* same_name)
+{
+    const char* space = strrchr(item, ' ');
+    size_t name_length = space != NULL ? (size_t)(space - item) : strlen(item);
+    *same_name = false;
+    for (const char* at = list; at != NULL && *at != 0;) {
+        size_t length = strcspn(at, ";");
+        if (length == strlen(item) && strncmp(at, item, length) == 0) {
+            *same_name = true;
+            return true;
+        }
+        if (length > name_length && at[name_length] == ' ' && strncmp(at, item, name_length) == 0) {
+            *same_name = true;
+        }
+        at = at[length] == ';' ? at + length + 1 : NULL;
+    }
+    return false;
+}
+
+/*
+**	The ADD-ONS tab: each of the selected host's add-ons and whether this player has it, then any this player has
+**	that the host doesn't.
+*/
+void Online_Addon_Lines(void* screen, const TF_Online_Game* game)
+{
+    int line = 0;
+    if (game == NULL) {
+        Online_Line(screen, line++, L"Select a game to see its add-ons.", NULL, false);
+    } else {
+        const char* lists[2] = {game->Addons, OnlineOwnAddons};
+        for (int side = 0; side < 2; side++) {
+            const char* other = side == 0 ? OnlineOwnAddons : game->Addons;
+            for (const char* at = lists[side]; at != NULL && *at != 0 && line < ONLINE_LINES;) {
+                size_t length = strcspn(at, ";");
+                char item[96];
+                snprintf(item, sizeof(item), "%.*s", (int)length, at);
+                bool same_name = false;
+                bool has = Addon_Listed(other, item, &same_name);
+                wchar_t left[96];
+                Wide_From_Utf8(item, left, 96);
+                if (side == 0) {
+                    Online_Line(screen, line++, left, has ? L"YOU HAVE IT" : same_name ? L"OTHER VERSION" : L"YOU DON'T",
+                                !has);
+                } else if (!has) {
+                    Online_Line(screen, line++, left, L"HOST DOESN'T", true);
+                }
+                at = at[length] == ';' ? at + length + 1 : NULL;
+            }
+        }
+        if (line == 0) {
+            Online_Line(screen, line++, L"No add-ons: Tiberian Factions alone.", NULL, false);
+        }
+    }
+    while (line < ONLINE_LINES) {
+        Online_Line(screen, line++, NULL, NULL, false);
+    }
+}
+
+/*
+**	The selected game's map details in the preview's own labels; dashes when none is selected.
+*/
+void Online_Map_Details(void* screen, const TF_Online_Game* game)
+{
+    static const char* const fields[] = {"Map_Name_Text", "MapGameMode_Value_Text", "MapPlayers_Value_Text",
+                                         "MapClimate_Value_Text", "MapSize_Value_Text"};
+    void* scene = Sub_Scene(screen, "Map_Preview_Scene");
+    if (scene == NULL) {
+        return;
+    }
+    Set_Hidden(Row_Widget(scene, "MapAuthorGroup", AS_GROUP), true);
+    Set_Hidden(Row_Widget(scene, "MapSpawnLocs_Group", AS_GROUP), true);
+    for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
+        char value[64] = "";
+        if (game != NULL) {
+            Field_Of(game->Map, (int)i, value, sizeof(value));
+        }
+        wchar_t wide[64];
+        Wide_From_Utf8(value[0] != 0 ? value : "--", wide, 64);
+        Set_Text(Row_Widget(scene, fields[i], AS_TEXT), wide);
+    }
+}
+
+/*
+**	A button inside a sub-scene, whichever button class it is; NULL when absent.
+*/
+void* Row_Button(void* scene, const char* name)
+{
+    static const SIZE_T casts[] = {AS_BUTTON, AS_ICON_BUTTON, AS_TEXT_BUTTON};
+    for (size_t i = 0; i < sizeof(casts) / sizeof(casts[0]); i++) {
+        void* button = Row_Widget(scene, name, casts[i]);
+        if (button != NULL) {
+            return button;
+        }
+    }
+    return NULL;
+}
+
+/*
+**	The RULES tab: the stock rules panel, read-only, with the selected game's rules; shown only on that tab.
+*/
+void Online_Rules(void* screen, const TF_Online_Game* game)
+{
+    void* panel = Find_Raw_Widget(screen, "MatchDetails_Scene");
+    Set_Hidden(panel, OnlinePanel != ONLINE_TAB_RULES);
+    void* scene = Sub_Scene(screen, "MatchDetails_Scene");
+    if (scene == NULL || OnlinePanel != ONLINE_TAB_RULES) {
+        return;
+    }
+    for (size_t i = 0; i < sizeof(RULE_SLIDERS) / sizeof(RULE_SLIDERS[0]); i++) {
+        Set_Hidden(Row_Raw_Widget(scene, RULE_SLIDERS[i]), true);
+    }
+    for (size_t i = 0; i < sizeof(RULE_VALUES) / sizeof(RULE_VALUES[0]); i++) {
+        char value[64] = "";
+        if (game != NULL) {
+            Field_Of(game->Map, MAP_FIELDS + (int)i, value, sizeof(value));
+        }
+        wchar_t wide[64];
+        Wide_From_Utf8(value[0] != 0 ? value : "--", wide, 64);
+        Set_Text(Row_Widget(scene, RULE_VALUES[i], AS_TEXT), wide);
+    }
+    char flags[16] = "";
+    if (game != NULL) {
+        Field_Of(game->Map, MAP_FIELDS + (int)(sizeof(RULE_VALUES) / sizeof(RULE_VALUES[0])), flags, sizeof(flags));
+    }
+    for (size_t i = 0; i < sizeof(RULE_CHECKS) / sizeof(RULE_CHECKS[0]); i++) {
+        void* box = Row_Button(scene, RULE_CHECKS[i]);
+        if (box != NULL) {
+            ((SetFlagFn)SET_NO_INPUT)(box, true);
+            ((SetToggledFn)SET_TOGGLED)(box, i < strlen(flags) && flags[i] == '1', 0, 1);
+        }
+    }
 }
 
 /*
@@ -3326,40 +3539,27 @@ void Refresh_Online(void)
     }
     OnlineDrawn = TF_Online_Generation();
     OnlineGameCount = TF_Online_Games(OnlineGames, TF_ONLINE_MAX_GAMES);
-    static TF_Online_Person people[TF_ONLINE_MAX_PEOPLE];
-    int people_count = TF_Online_People(people, TF_ONLINE_MAX_PEOPLE);
     char status[160];
     TF_Online_Status(status, sizeof(status));
     wchar_t line[200];
     Wide_From_Utf8(status, line, 200);
-    Show_Text(screen, "TF_ON_Status1", line);
-    Show_Text(screen,
-              "TF_ON_Status2",
-              L"Games listed here are on Steam: pick one and JOIN GAME, or HOST GAME to open your own.");
-    Show_Text(screen,
-              "TF_ON_Status3",
-              L"You can join games on your TF version with the same add-ons; others show what they need.");
+    Show_Text(screen, "TF_ON_Status", line[0] != 0 ? line : NULL);
     Online_Fill_List(screen);
-    Show_Text(screen, "TF_ON_Empty", OnlineGameCount == 0 ? L"NO GAMES YET" : NULL);
-    for (int row = 0; row < ONLINE_PEOPLE; row++) {
-        wchar_t who[64];
-        wchar_t doing[32];
-        bool shown = row < people_count;
-        if (shown) {
-            Wide_From_Utf8(people[row].Name, who, 64);
-            Wide_From_Utf8(people[row].Doing, doing, 32);
-        }
-        char name[16];
-        snprintf(name, sizeof(name), "TF_ON_Name%d", row);
-        Show_Text(screen, name, shown ? who : NULL);
-        snprintf(name, sizeof(name), "TF_ON_Doing%d", row);
-        Show_Text(screen, name, shown ? doing : NULL);
-    }
+    Set_Hidden(Find_Widget(screen, "No_Matches_Text", AS_TEXT), OnlineGameCount != 0);
     const TF_Online_Game* selected = Online_Selected();
+    Online_Map_Details(screen, selected);
+    if (OnlinePanel == ONLINE_TAB_ADDONS) {
+        Online_Addon_Lines(screen, selected);
+    } else {
+        for (int line = 0; line < ONLINE_LINES; line++) {
+            Online_Line(screen, line, NULL, NULL, false);
+        }
+    }
+    Online_Rules(screen, selected);
+    ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Official_Button"), OnlinePanel == ONLINE_TAB_ADDONS, 0, 1);
+    ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Details_Button"), OnlinePanel == ONLINE_TAB_RULES, 0, 1);
     bool busy = OnlineWaiting != HANDOFF_NONE;
-    Show_Nav(screen, "Start_Button", "StartButton_Text", !busy && selected != NULL && selected->Joinable);
-    Show_Nav(screen, "TF_ON_HostGame", "TF_ON_HostGameText", !busy);
-    Show_Nav(screen, "TF_ON_Refresh", "TF_ON_RefreshText", !busy);
+    Show_Nav(screen, "Join_Button", "JoinButton_Text", !busy && selected != NULL && selected->Joinable);
 }
 
 /*
@@ -3379,10 +3579,6 @@ void Open_Online(void);
 **	A text widget's text as UTF-8 into `out`; empty when the widget is missing.
 */
 const SIZE_T TEXT_WIDGET_STRING = 0x1B4;
-const int WIDGET_TYPE = 0x28; // the widget's virtual giving its kind
-const int WIDGET_SCENE = 6;
-
-typedef int(__thiscall* WidgetTypeFn)(void* widget);
 
 void Widget_Text_Utf8(void* widget, char* out, int size)
 {
@@ -3400,15 +3596,14 @@ void Widget_Text_Utf8(void* widget, char* out, int size)
 }
 
 /*
-**	The host's lobby map, mode, players, climate and size, tab-separated, for the relay to publish.
+**	The host's lobby map, mode, players, climate and size, then its rules (RULE_VALUES, then RULE_CHECKS as 0s and
+**	1s), tab-separated, for the relay to publish.
 */
 void Publish_Lobby_Map(void* lobby)
 {
     static const char* const fields[] = {"Map_Name_Text", "MapGameMode_Value_Text", "MapPlayers_Value_Text",
                                          "MapClimate_Value_Text", "MapSize_Value_Text"};
-    char* preview = (char*)Find_Raw_Widget(lobby, "Map_Preview_Scene");
-    bool is_scene = preview != NULL && ((WidgetTypeFn)(*(SIZE_T**)preview)[WIDGET_TYPE / 4])(preview) == WIDGET_SCENE;
-    void* scene = is_scene ? *(void**)(preview + ROW_CELL_SCENE) : NULL;
+    void* scene = Sub_Scene(lobby, "Map_Preview_Scene");
     if (scene == NULL) {
         return;
     }
@@ -3418,6 +3613,22 @@ void Publish_Lobby_Map(void* lobby)
         Widget_Text_Utf8(Row_Widget(scene, fields[i], AS_TEXT), value, sizeof(value));
         size_t used = strlen(info);
         snprintf(info + used, sizeof(info) - used, "%s%s", i == 0 ? "" : "\t", value);
+    }
+    void* rules = Sub_Scene(lobby, "MatchDetails_Scene");
+    if (rules != NULL) {
+        for (size_t i = 0; i < sizeof(RULE_VALUES) / sizeof(RULE_VALUES[0]); i++) {
+            char value[64];
+            Widget_Text_Utf8(Row_Widget(rules, RULE_VALUES[i], AS_TEXT), value, sizeof(value));
+            size_t used = strlen(info);
+            snprintf(info + used, sizeof(info) - used, "\t%s", value);
+        }
+        size_t used = strlen(info);
+        snprintf(info + used, sizeof(info) - used, "\t");
+        for (size_t i = 0; i < sizeof(RULE_CHECKS) / sizeof(RULE_CHECKS[0]); i++) {
+            char* box = (char*)Row_Button(rules, RULE_CHECKS[i]);
+            used = strlen(info);
+            snprintf(info + used, sizeof(info) - used, "%c", box != NULL && *(int*)(box + BUTTON_TOGGLED) == 1 ? '1' : '0');
+        }
     }
     TF_Online_Set_Map(info);
 }
@@ -3512,9 +3723,16 @@ void __stdcall Online_Back_Click(void*)
     Close_Online();
 }
 
-void __stdcall Online_Refresh_Click(void*)
+/*
+**	The bottom panel's tabs; ClientG calls with the screen object plus the tab.
+*/
+void __fastcall Online_Tab_Click(char* screen_plus_tab, void*, void*)
 {
-    TF_Online_Refresh();
+    void* screen = Online_Screen();
+    if (screen != NULL) {
+        OnlinePanel = (OnlineTab)(screen_plus_tab - (char*)screen);
+        Refresh_Online();
+    }
 }
 
 void __stdcall Online_Host_Click(void*)
@@ -3548,7 +3766,7 @@ void __stdcall Online_Join_Click(void*)
 void Open_Online(void)
 {
     if (!TF_Online_Available()) {
-        Show_Message(L"TIBERIAN FACTIONS ONLINE needs the Steam version of C&C Remastered, signed in to Steam.");
+        Show_Message(L"TIBERIAN FACTIONS ONLINE needs the Steam version of C&&C Remastered, signed in to Steam.");
         return;
     }
     if (OnlineScene != NULL) {
@@ -3567,10 +3785,16 @@ void Open_Online(void)
         return;
     }
     Bind_Click(screen, Find_Button(screen, "Back_Button"), (void*)&Online_Back_Click, 0);
-    Bind_Click(screen, Find_Button(screen, "Start_Button"), (void*)&Online_Join_Click, 0);
-    Bind_Click(screen, Find_Button(screen, "TF_ON_HostGame"), (void*)&Online_Host_Click, 0);
-    Bind_Click(screen, Find_Button(screen, "TF_ON_Refresh"), (void*)&Online_Refresh_Click, 0);
-    Set_Hidden(Find_Widget(screen, "MissionList_SampleEntry", AS_EXAMPLE), true);
+    Bind_Click(screen, Find_Button(screen, "Join_Button"), (void*)&Online_Join_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "Host_Button"), (void*)&Online_Host_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "Official_Button"), (void*)&Online_Tab_Click, ONLINE_TAB_ADDONS);
+    Bind_Click(screen, Find_Button(screen, "Details_Button"), (void*)&Online_Tab_Click, ONLINE_TAB_RULES);
+    ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Multiplayer_Button"), true, 0, 1);
+    Set_Enabled(Find_Button(screen, "Official_Button"), true);
+    Set_Enabled(Find_Button(screen, "Details_Button"), true);
+    Set_Enabled(Find_Button(screen, "Join_Button"), true);
+    Set_Hidden(Find_Widget(screen, "Instance_List_Example_Item", AS_EXAMPLE), true);
+    OnlinePanel = ONLINE_TAB_ADDONS;
     Lan_Entry_Hook();
     OnlineLobbySeen = false;
     OnlineSelected = 0;
