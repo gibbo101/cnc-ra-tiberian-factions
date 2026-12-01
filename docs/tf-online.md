@@ -4,7 +4,7 @@
 ONLINE button, SKIRMISH without its online tabs, and the Steam relay. Played between two networks, and hosted
 and joined from the page on one.
 **Open:** whether a vanilla client's online browser stays clear of TF lobbies; direct or relay-only
-connections; three or more players; chat in the who's-online panel; more than four games on the page.
+connections; three or more players; chat in the who's-online panel.
 
 With a mod enabled the base game turns its online play off, so a TF match was LAN only
 (`lan-over-internet.md` carries LAN to friends over a private network). TF Online is the mod's own online
@@ -22,8 +22,10 @@ its buttons and its handlers are never used.
 - **The online page** (`TF_ONLINE.BUI`, `scripts/bui_online_build.py`) is built as the ADD-ONS and Settings
   screens are (`bui-front-end-modding.md`):
   - a status line, and two lines saying how it works;
-  - **GAMES**: four rows, each the host's game and its players, or in amber why this player can't join it
-    ("Needs Tiberian Factions 5.8.0", "Needs RA2-Graphics-Pack 1.0", "Host doesn't have …");
+  - **GAMES**: the CAMPAIGNS page's own scrolling list (wheel and scrollbar), one row per game
+    (`TF_ON_ROW.BUI`): the host's game, then its players, or in amber why this player can't join it
+    ("Needs Tiberian Factions 5.8.0", "Needs RA2-Graphics-Pack 1.0", "Host doesn't have …"). The list is
+    refilled only when the games change, so it keeps its scroll while the page redraws;
   - **ONLINE NOW**: up to ten players with the page open or in an online game, and what each is doing
     (Browsing, Hosting a game, In a game lobby, In a match);
   - **BACK**, **REFRESH**, **HOST GAME**, and **JOIN GAME** once a joinable game is selected.
@@ -123,3 +125,5 @@ A test DLL on two machines with different Steam accounts, one hosting and one jo
   joiner's page listed the game and ONLINE NOW showed both players; JOIN GAME opened LAN MODE with the game in
   the Join list; every lobby message the joiner heard came from `127.0.0.2`, none over the LAN; the match ran
   over Steam's direct path (6 to 10 ms) and the joiner's MCV deployed.
+- **More games than the list shows.** With seven games in the list, the wheel scrolled it, a click selected one row
+  at a time, and JOIN GAME showed only for a joinable game; the scroll held through the page's redraws.
