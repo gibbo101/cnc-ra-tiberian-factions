@@ -47,6 +47,16 @@ typedef bool(__cdecl* AcceptFn)(void* msgs, const void* identity);
 typedef void(__cdecl* ReleaseFn)(void* message);
 typedef void(__cdecl* InitRelayFn)(void* utils);
 typedef int(__cdecl* SessionInfoFn)(void* msgs, const void* identity, void* info, void* status);
+typedef bool(__cdecl* LoggedOnFn)(void* user);
+typedef const char*(__cdecl* PersonaNameFn)(void* friends);
+typedef const char*(__cdecl* FriendNameFn)(void* friends, u64 id);
+typedef const char*(__cdecl* GetLobbyDataFn)(void* mm, u64 lobby, const char* key);
+typedef void(__cdecl* LeaveLobbyFn)(void* mm, u64 lobby);
+typedef u64(__cdecl* LobbyOwnerFn)(void* mm, u64 lobby);
+typedef bool(__cdecl* SetJoinableFn)(void* mm, u64 lobby, bool joinable);
+typedef void(__cdecl* SetMemberDataFn)(void* mm, u64 lobby, const char* key, const char* value);
+typedef const char*(__cdecl* GetMemberDataFn)(void* mm, u64 lobby, u64 user, const char* key);
+typedef void(__cdecl* ResultCountFn)(void* mm, int max);
 
 const WORD CONNECT_ORDINAL = 4;
 const unsigned short LOBBY_PORT = 24298;
@@ -64,6 +74,33 @@ const int MAX_LISTENERS = 4;
 const int MAX_FLOWS = 8;
 const int MESSAGE_SENDER = 20; // the sender's SteamID64 in SteamNetworkingMessage_t
 const int MATCH_HEADER = 6;
+const char PROTOCOL[] = "2";
+const char KEY_PROTOCOL[] = "tf_online_proto";
+const char KEY_HUB[] = "tf_online_hub";
+const char KEY_HOST[] = "tf_host";
+const char KEY_PLAYERS[] = "tf_players";
+const char KEY_VERSION[] = "tf_version";
+const char KEY_ADDONS[] = "tf_addons";
+const char KEY_STATE[] = "tf_state";
+const char KEY_DOING[] = "tf_doing";
+const int GAME_MAX_MEMBERS = 8;
+const int HUB_MAX_MEMBERS = 250;
+const DWORD LIST_MS = 10000;
+const DWORD HUB_CHECK_MS = 30000;
+const DWORD PEOPLE_MS = 3000;
+const DWORD MEMBERS_MS = 2000;
+const DWORD PLAYING_MS = 5000;
+const DWORD IDLE_MS = 30000;
+const DWORD JOIN_GRACE_MS = 120000;
+
+enum
+{
+    COMMAND_NONE,
+    COMMAND_HOST,
+    COMMAND_JOIN,
+    COMMAND_LEAVE,
+    COMMAND_REFRESH
+};
 
 #pragma pack(push, 8)
 struct Identity
@@ -144,11 +181,53 @@ ReleaseFn Release;
 MemberCountFn MemberCount;
 MemberByIndexFn MemberByIndex;
 SessionInfoFn SessionInfo;
+CreateLobbyFn CreateLobby;
+SetLobbyDataFn SetLobbyData;
+GetLobbyDataFn LobbyData;
+StringFilterFn StringFilter;
+DistanceFilterFn DistanceFilter;
+ResultCountFn ResultCount;
+RequestLobbyListFn RequestLobbyList;
+LobbyByIndexFn LobbyByIndex;
+JoinLobbyFn JoinLobby;
+LeaveLobbyFn LeaveLobby;
+LobbyOwnerFn LobbyOwner;
+SetJoinableFn SetJoinable;
+SetMemberDataFn SetMemberData;
+GetMemberDataFn MemberData;
+GetSteamIdFn GetSteamId;
+LoggedOnFn LoggedOn;
+PersonaNameFn PersonaName;
+FriendNameFn FriendName;
+void* User_;
+void* Friends;
 
-volatile bool Active = false;
+volatile bool Ready = false;
+volatile bool OnSteam = false;
+volatile bool InGame = false;
+volatile bool PageOpen = false;
+volatile LONG Command = COMMAND_NONE;
+volatile u64 CommandLobby = 0;
+volatile LONG Generation = 0;
+volatile DWORD LastActivity = 0;
+volatile DWORD LastMatch = 0;
 bool Hosting = false;
 u64 Self = 0;
 u64 Lobby = 0;
+u64 Hub = 0;
+DWORD JoinedAt = 0;
+DWORD HubChecked = 0;
+DWORD PeopleRead = 0;
+DWORD MembersRead = 0;
+int PublishedCount = -1;
+bool PublishedPlaying = false;
+char Version[32] = "?";
+char Addons[256] = "";
+char Status[160] = "";
+TF_Online_Game Games[TF_ONLINE_MAX_GAMES];
+int GameCount = 0;
+TF_Online_Person People[TF_ONLINE_MAX_PEOPLE];
+int PeopleCount = 0;
 SOCKET LobbySocket = INVALID_SOCKET;
 CRITICAL_SECTION Lock;
 Remote Remotes[MAX_REMOTES];
@@ -190,12 +269,6 @@ sockaddr_in Address_Of(ULONG address, unsigned short port)
 ULONG Loopback(int n)
 {
     return 127u | ((ULONG)n << 24);
-}
-
-bool Has_Flag(const char* name)
-{
-    char path[MAX_PATH];
-    return TF_Documents_Path(name, path, sizeof(path)) && GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
 }
 
 Identity User(u64 id)
@@ -335,6 +408,7 @@ void Send_Match(u64 to, int kind, unsigned short server_port, unsigned short cli
     memcpy(packet + MATCH_HEADER, data, size);
     Send(to, CHANNEL_MATCH, packet, MATCH_HEADER + size);
     ++Counts[2];
+    LastMatch = LastActivity = GetTickCount();
 }
 
 /*
@@ -352,7 +426,7 @@ void Take_Messages(void)
             u64 from;
             memcpy(&from, (char*)messages[i] + MESSAGE_SENDER, sizeof(from));
             EnterCriticalSection(&Lock);
-            Remote* r = Remote_For(from);
+            Remote* r = InGame ? Remote_For(from) : NULL;
             if (r != NULL && channels[c] == CHANNEL_LOBBY) {
                 sockaddr_in launcher = Address_Of(Loopback(1), LOBBY_PORT);
                 RealSendto(r->Lobby, data, size, 0, (const sockaddr*)&launcher, sizeof(launcher));
@@ -363,6 +437,7 @@ void Take_Messages(void)
                 memcpy(&server_port, data + 2, 2);
                 memcpy(&client_port, data + 4, 2);
                 ++Counts[3];
+                LastMatch = LastActivity = GetTickCount();
                 if (data[0] == 0) {
                     Flow* f = Flow_For(r, server_port, client_port);
                     if (f != NULL) {
@@ -459,81 +534,316 @@ bool Wait_For(u64 call, void* out, int size, int expected)
     return false;
 }
 
-/*
-**	Opens a public TF lobby, or finds and joins one; false when neither worked.
-*/
-bool Enter_Lobby(HMODULE api)
+void Set_Status(const char* format, ...)
 {
-    if (Hosting) {
-        LobbyCreated created;
-        memset(&created, 0, sizeof(created));
-        u64 call = ((CreateLobbyFn)GetProcAddress(api, "SteamAPI_ISteamMatchmaking_CreateLobby"))(Mm, LOBBY_PUBLIC, 8);
-        if (!Wait_For(call, &created, sizeof(created), CB_LOBBY_CREATED) || created.Result != 1) {
-            Note("could not create a lobby");
-            return false;
+    EnterCriticalSection(&Lock);
+    va_list args;
+    va_start(args, format);
+    vsnprintf(Status, sizeof(Status), format, args);
+    va_end(args);
+    LeaveCriticalSection(&Lock);
+    Note("status: %s", Status);
+}
+
+const char* Name_Of(u64 id)
+{
+    return id == Self ? PersonaName(Friends) : FriendName(Friends, id);
+}
+
+/*
+**	Closes every remote's sockets; the next game starts from 127.0.0.2 again. Caller holds Lock.
+*/
+void Clear_Remotes(void)
+{
+    for (int i = 0; i < RemoteCount; ++i) {
+        Remote* r = &Remotes[i];
+        CloseSocket(r->Lobby);
+        for (int l = 0; l < r->ListenerCount; ++l) {
+            CloseSocket(r->Listeners[l].Sock);
         }
-        Lobby = created.Lobby;
-        ((SetLobbyDataFn)GetProcAddress(api, "SteamAPI_ISteamMatchmaking_SetLobbyData"))(Mm, Lobby, "tf_online", "1");
-        Note("hosting lobby %llu", Lobby);
-        return true;
+        for (int f = 0; f < r->FlowCount; ++f) {
+            CloseSocket(r->Flows[f].Sock);
+        }
     }
-    StringFilterFn filter = (StringFilterFn)GetProcAddress(api, "SteamAPI_ISteamMatchmaking_AddRequestLobbyListStringFilter");
-    DistanceFilterFn distance =
-        (DistanceFilterFn)GetProcAddress(api, "SteamAPI_ISteamMatchmaking_AddRequestLobbyListDistanceFilter");
-    RequestLobbyListFn request = (RequestLobbyListFn)GetProcAddress(api, "SteamAPI_ISteamMatchmaking_RequestLobbyList");
-    LobbyByIndexFn by_index = (LobbyByIndexFn)GetProcAddress(api, "SteamAPI_ISteamMatchmaking_GetLobbyByIndex");
-    JoinLobbyFn join = (JoinLobbyFn)GetProcAddress(api, "SteamAPI_ISteamMatchmaking_JoinLobby");
-    for (int attempt = 0; attempt < 120; ++attempt) {
-        filter(Mm, "tf_online", "1", 0);
-        distance(Mm, DISTANCE_WORLDWIDE);
-        unsigned found = 0;
-        if (Wait_For(request(Mm), &found, sizeof(found), CB_LOBBY_MATCH_LIST) && found > 0) {
-            u64 id = by_index(Mm, 0);
-            LobbyEnter entered;
-            memset(&entered, 0, sizeof(entered));
-            if (Wait_For(join(Mm, id), &entered, sizeof(entered), CB_LOBBY_ENTER) && entered.Response == 1) {
-                Lobby = id;
-                Note("joined lobby %llu", Lobby);
-                return true;
+    RemoteCount = 0;
+}
+
+void Leave_Game(const char* why)
+{
+    if (Lobby == 0) {
+        return;
+    }
+    LeaveLobby(Mm, Lobby);
+    Note("left game lobby %llu: %s", Lobby, why);
+    InGame = false;
+    EnterCriticalSection(&Lock);
+    Clear_Remotes();
+    LeaveCriticalSection(&Lock);
+    Lobby = 0;
+    Hosting = false;
+    InterlockedIncrement(&Generation);
+    Set_Status("%s", why);
+}
+
+/*
+**	The player names in the game lobby, as the host publishes them.
+*/
+void Publish_Players(void)
+{
+    char names[192] = "";
+    int count = MemberCount(Mm, Lobby);
+    for (int i = 0; i < count; ++i) {
+        const char* name = Name_Of(MemberByIndex(Mm, Lobby, i));
+        if (strlen(names) + strlen(name) + 3 < sizeof(names)) {
+            if (names[0] != 0) {
+                strcat(names, ", ");
             }
+            strcat(names, name);
         }
-        Sleep(5000);
     }
-    Note("no lobby to join");
+    SetLobbyData(Mm, Lobby, KEY_PLAYERS, names);
+}
+
+void Host_Game(void)
+{
+    Leave_Game("Left the last game.");
+    Set_Status("Opening your game on Steam...");
+    LobbyCreated created;
+    memset(&created, 0, sizeof(created));
+    if (!Wait_For(CreateLobby(Mm, LOBBY_PUBLIC, GAME_MAX_MEMBERS), &created, sizeof(created), CB_LOBBY_CREATED)
+        || created.Result != 1) {
+        Set_Status("Steam couldn't open a game lobby. Try again.");
+        return;
+    }
+    Lobby = created.Lobby;
+    Hosting = true;
+    EnterCriticalSection(&Lock);
+    SetLobbyData(Mm, Lobby, KEY_PROTOCOL, PROTOCOL);
+    SetLobbyData(Mm, Lobby, KEY_HOST, PersonaName(Friends));
+    SetLobbyData(Mm, Lobby, KEY_VERSION, Version);
+    SetLobbyData(Mm, Lobby, KEY_ADDONS, Addons);
+    SetLobbyData(Mm, Lobby, KEY_STATE, "lobby");
+    LeaveCriticalSection(&Lock);
+    Publish_Players();
+    JoinedAt = GetTickCount();
+    LastActivity = JoinedAt;
+    InGame = true;
+    InterlockedIncrement(&Generation);
+    Note("hosting game lobby %llu", Lobby);
+    Set_Status("Your game is open on Steam. Host it on the LAN screen.");
+}
+
+void Join_Game(u64 id)
+{
+    Leave_Game("Left the last game.");
+    Set_Status("Joining...");
+    LobbyEnter entered;
+    memset(&entered, 0, sizeof(entered));
+    if (!Wait_For(JoinLobby(Mm, id), &entered, sizeof(entered), CB_LOBBY_ENTER) || entered.Response != 1) {
+        Set_Status("Couldn't join that game: it may have just closed.");
+        return;
+    }
+    Lobby = id;
+    Hosting = false;
+    JoinedAt = GetTickCount();
+    LastActivity = JoinedAt;
+    InGame = true;
+    InterlockedIncrement(&Generation);
+    Note("joined game lobby %llu, host %s", Lobby, Name_Of(LobbyOwner(Mm, Lobby)));
+    Set_Status("Joined %s's game. Find it on the LAN screen's Join tab.", Name_Of(LobbyOwner(Mm, Lobby)));
+}
+
+/*
+**	True when the semicolon list holds the item.
+*/
+bool Has_Item(const char* list, const char* item, int length)
+{
+    for (const char* p = list; *p != 0;) {
+        const char* end = strchr(p, ';');
+        int n = end != NULL ? (int)(end - p) : (int)strlen(p);
+        if (n == length && strncmp(p, item, length) == 0) {
+            return true;
+        }
+        p += n + (end != NULL ? 1 : 0);
+    }
     return false;
 }
 
 /*
-**	Logs Steam's ping to each remote and whether its session goes direct or through Valve's relay.
+**	Why a game's add-ons stop this player joining: the first add-on one side has and the other lacks.
 */
-void Note_Routes(void)
+bool Addons_Differ(const char* theirs, char* why, int size)
 {
-    static char info[2048];
-    static char status[2048];
-    for (int i = 0; i < RemoteCount; ++i) {
-        memset(info, 0, sizeof(info));
-        memset(status, 0, sizeof(status));
-        Identity who = User(Remotes[i].Id);
-        int state = SessionInfo(Msgs, &who, info, status);
-        int ping;
-        int flags;
-        memcpy(&ping, status + 4, sizeof(ping));
-        memcpy(&flags, info + 440, sizeof(flags));
-        char pop[5] = {0};
-        for (int c = 0; c < 4; ++c) {
-            char ch = info[172 + 3 - c];
-            pop[c] = (ch >= 32 && ch < 127) ? ch : '.';
+    for (int pass = 0; pass < 2; ++pass) {
+        const char* from = pass == 0 ? theirs : Addons;
+        const char* other = pass == 0 ? Addons : theirs;
+        for (const char* p = from; *p != 0;) {
+            const char* end = strchr(p, ';');
+            int n = end != NULL ? (int)(end - p) : (int)strlen(p);
+            if (n > 0 && !Has_Item(other, p, n)) {
+                snprintf(why, size, pass == 0 ? "Needs %.*s" : "Host doesn't have %.*s", n, p);
+                return true;
+            }
+            p += n + (end != NULL ? 1 : 0);
         }
-        Note("route to %llu: state %d, ping %d ms, %s %s", Remotes[i].Id, state, ping,
-             (flags & 16) ? "relayed via" : "direct", (flags & 16) ? pop : "");
+    }
+    return false;
+}
+
+void List_Games(void)
+{
+    StringFilter(Mm, KEY_PROTOCOL, PROTOCOL, 0);
+    DistanceFilter(Mm, DISTANCE_WORLDWIDE);
+    ResultCount(Mm, TF_ONLINE_MAX_GAMES);
+    unsigned found = 0;
+    if (!Wait_For(RequestLobbyList(Mm), &found, sizeof(found), CB_LOBBY_MATCH_LIST)) {
+        Set_Status("Steam didn't answer. Refresh to try again.");
+        return;
+    }
+    TF_Online_Game games[TF_ONLINE_MAX_GAMES];
+    int count = 0;
+    for (unsigned i = 0; i < found && count < TF_ONLINE_MAX_GAMES; ++i) {
+        u64 id = LobbyByIndex(Mm, i);
+        TF_Online_Game* g = &games[count];
+        memset(g, 0, sizeof(*g));
+        g->Lobby = id;
+        snprintf(g->Host, sizeof(g->Host), "%s", LobbyData(Mm, id, KEY_HOST));
+        snprintf(g->Players, sizeof(g->Players), "%s", LobbyData(Mm, id, KEY_PLAYERS));
+        snprintf(g->Version, sizeof(g->Version), "%s", LobbyData(Mm, id, KEY_VERSION));
+        g->PlayerCount = MemberCount(Mm, id);
+        g->Mine = Hosting && id == Lobby;
+        bool playing = strcmp(LobbyData(Mm, id, KEY_STATE), "playing") == 0;
+        EnterCriticalSection(&Lock);
+        if (g->Mine) {
+            snprintf(g->Why, sizeof(g->Why), "Your game");
+        } else if (playing) {
+            snprintf(g->Why, sizeof(g->Why), "Match in progress");
+        } else if (strcmp(g->Version, Version) != 0) {
+            snprintf(g->Why, sizeof(g->Why), "Needs Tiberian Factions %s", g->Version);
+        } else if (!Addons_Differ(LobbyData(Mm, id, KEY_ADDONS), g->Why, sizeof(g->Why))) {
+            g->Joinable = true;
+        }
+        LeaveCriticalSection(&Lock);
+        ++count;
+    }
+    EnterCriticalSection(&Lock);
+    memcpy(Games, games, sizeof(games[0]) * count);
+    GameCount = count;
+    LeaveCriticalSection(&Lock);
+    InterlockedIncrement(&Generation);
+    if (!InGame) {
+        Set_Status(count == 0 ? "No games yet. Host one, or wait for a friend." : "%d game%s online.", count,
+                   count == 1 ? "" : "s");
+    }
+}
+
+const char* Doing(void)
+{
+    if (!InGame) {
+        return "Browsing";
+    }
+    if (GetTickCount() - LastMatch < PLAYING_MS) {
+        return "In a match";
+    }
+    return Hosting ? "Hosting a game" : "In a game lobby";
+}
+
+/*
+**	Joins the who's-online lobby with the lowest id, opening one when there is none.
+*/
+void Find_Hub(void)
+{
+    StringFilter(Mm, KEY_HUB, PROTOCOL, 0);
+    DistanceFilter(Mm, DISTANCE_WORLDWIDE);
+    ResultCount(Mm, 8);
+    unsigned found = 0;
+    u64 best = 0;
+    if (Wait_For(RequestLobbyList(Mm), &found, sizeof(found), CB_LOBBY_MATCH_LIST)) {
+        for (unsigned i = 0; i < found; ++i) {
+            u64 id = LobbyByIndex(Mm, i);
+            best = (best == 0 || id < best) ? id : best;
+        }
+    }
+    if (Hub != 0 && (best == 0 || best >= Hub)) {
+        return;
+    }
+    if (Hub != 0) {
+        LeaveLobby(Mm, Hub);
+        Hub = 0;
+    }
+    if (best != 0) {
+        LobbyEnter entered;
+        memset(&entered, 0, sizeof(entered));
+        if (Wait_For(JoinLobby(Mm, best), &entered, sizeof(entered), CB_LOBBY_ENTER) && entered.Response == 1) {
+            Hub = best;
+        }
+    } else {
+        LobbyCreated created;
+        memset(&created, 0, sizeof(created));
+        if (Wait_For(CreateLobby(Mm, LOBBY_PUBLIC, HUB_MAX_MEMBERS), &created, sizeof(created), CB_LOBBY_CREATED)
+            && created.Result == 1) {
+            Hub = created.Lobby;
+            SetLobbyData(Mm, Hub, KEY_HUB, PROTOCOL);
+        }
+    }
+    Note("who's-online lobby %llu", Hub);
+}
+
+void Read_People(void)
+{
+    SetMemberData(Mm, Hub, KEY_DOING, Doing());
+    TF_Online_Person people[TF_ONLINE_MAX_PEOPLE];
+    int count = MemberCount(Mm, Hub);
+    count = count < TF_ONLINE_MAX_PEOPLE ? count : TF_ONLINE_MAX_PEOPLE;
+    for (int i = 0; i < count; ++i) {
+        u64 id = MemberByIndex(Mm, Hub, i);
+        snprintf(people[i].Name, sizeof(people[i].Name), "%s", Name_Of(id));
+        const char* doing = id == Self ? Doing() : MemberData(Mm, Hub, id, KEY_DOING);
+        snprintf(people[i].Doing, sizeof(people[i].Doing), "%s", doing[0] != 0 ? doing : "Browsing");
+    }
+    EnterCriticalSection(&Lock);
+    bool changed = count != PeopleCount || memcmp(People, people, sizeof(people[0]) * count) != 0;
+    memcpy(People, people, sizeof(people[0]) * count);
+    PeopleCount = count;
+    LeaveCriticalSection(&Lock);
+    if (changed) {
+        InterlockedIncrement(&Generation);
+    }
+}
+
+void Hub_Step(DWORD now)
+{
+    bool wanted = PageOpen || InGame;
+    if (!wanted) {
+        if (Hub != 0) {
+            LeaveLobby(Mm, Hub);
+            Hub = 0;
+            EnterCriticalSection(&Lock);
+            PeopleCount = 0;
+            LeaveCriticalSection(&Lock);
+        }
+        return;
+    }
+    if (Hub == 0 || now - HubChecked >= HUB_CHECK_MS) {
+        HubChecked = now;
+        Find_Hub();
+    }
+    if (Hub != 0 && now - PeopleRead >= PEOPLE_MS) {
+        PeopleRead = now;
+        Read_People();
     }
 }
 
 /*
-**	Keeps a remote for every other lobby member and its Steam session open.
+**	Keeps a remote and an open Steam session for every other member of the game lobby; the host keeps the
+**	lobby's player names and state current, and an idle lobby is left.
 */
-void Refresh_Members(void)
+void Game_Step(DWORD now)
 {
+    if (!InGame || now - MembersRead < MEMBERS_MS) {
+        return;
+    }
+    MembersRead = now;
     int count = MemberCount(Mm, Lobby);
     for (int i = 0; i < count; ++i) {
         u64 who = MemberByIndex(Mm, Lobby, i);
@@ -547,56 +857,137 @@ void Refresh_Members(void)
         Accept(Msgs, &id);
         Send(who, CHANNEL_HELLO, "hi", 2);
     }
+    if (Hosting) {
+        bool playing = now - LastMatch < PLAYING_MS;
+        if (count != PublishedCount || playing != PublishedPlaying) {
+            PublishedCount = count;
+            PublishedPlaying = playing;
+            Publish_Players();
+            SetLobbyData(Mm, Lobby, KEY_STATE, playing ? "playing" : "lobby");
+            SetJoinable(Mm, Lobby, !playing);
+        }
+    }
+    if (!Hosting && LobbyOwner(Mm, Lobby) == 0) {
+        Leave_Game("The host closed the game.");
+    } else if (now - JoinedAt > JOIN_GRACE_MS && now - LastActivity > IDLE_MS) {
+        Leave_Game("Left the online game: the LAN screen was closed.");
+    }
+}
+
+void Note_Stats(void)
+{
+    Note("lobby out %ld in %ld; match out %ld in %ld; injected %ld dropped %ld", Counts[0], Counts[1], Counts[2],
+         Counts[3], Counts[5], Counts[4]);
+    static char info[2048];
+    static char status[2048];
+    for (int i = 0; i < RemoteCount; ++i) {
+        memset(info, 0, sizeof(info));
+        memset(status, 0, sizeof(status));
+        Identity who = User(Remotes[i].Id);
+        SessionInfo(Msgs, &who, info, status);
+        int ping;
+        int flags;
+        memcpy(&ping, status + 4, sizeof(ping));
+        memcpy(&flags, info + 440, sizeof(flags));
+        Note("route to %llu: ping %d ms, %s", Remotes[i].Id, ping, (flags & 16) ? "relayed" : "direct");
+    }
+}
+
+/*
+**	Resolves the Steam calls the relay uses; false when this steam_api lacks one.
+*/
+bool Find_Steam(HMODULE api)
+{
+#define STEAM_FN(var, name) (var = (decltype(var))GetProcAddress(api, name)) != NULL
+    bool ok = STEAM_FN(CallDone, "SteamAPI_ISteamUtils_IsAPICallCompleted")
+              && STEAM_FN(CallResult, "SteamAPI_ISteamUtils_GetAPICallResult")
+              && STEAM_FN(SendToUser, "SteamAPI_ISteamNetworkingMessages_SendMessageToUser")
+              && STEAM_FN(ReceiveMessages, "SteamAPI_ISteamNetworkingMessages_ReceiveMessagesOnChannel")
+              && STEAM_FN(Accept, "SteamAPI_ISteamNetworkingMessages_AcceptSessionWithUser")
+              && STEAM_FN(Release, "SteamAPI_SteamNetworkingMessage_t_Release")
+              && STEAM_FN(SessionInfo, "SteamAPI_ISteamNetworkingMessages_GetSessionConnectionInfo")
+              && STEAM_FN(MemberCount, "SteamAPI_ISteamMatchmaking_GetNumLobbyMembers")
+              && STEAM_FN(MemberByIndex, "SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex")
+              && STEAM_FN(CreateLobby, "SteamAPI_ISteamMatchmaking_CreateLobby")
+              && STEAM_FN(SetLobbyData, "SteamAPI_ISteamMatchmaking_SetLobbyData")
+              && STEAM_FN(LobbyData, "SteamAPI_ISteamMatchmaking_GetLobbyData")
+              && STEAM_FN(StringFilter, "SteamAPI_ISteamMatchmaking_AddRequestLobbyListStringFilter")
+              && STEAM_FN(DistanceFilter, "SteamAPI_ISteamMatchmaking_AddRequestLobbyListDistanceFilter")
+              && STEAM_FN(ResultCount, "SteamAPI_ISteamMatchmaking_AddRequestLobbyListResultCountFilter")
+              && STEAM_FN(RequestLobbyList, "SteamAPI_ISteamMatchmaking_RequestLobbyList")
+              && STEAM_FN(LobbyByIndex, "SteamAPI_ISteamMatchmaking_GetLobbyByIndex")
+              && STEAM_FN(JoinLobby, "SteamAPI_ISteamMatchmaking_JoinLobby")
+              && STEAM_FN(LeaveLobby, "SteamAPI_ISteamMatchmaking_LeaveLobby")
+              && STEAM_FN(LobbyOwner, "SteamAPI_ISteamMatchmaking_GetLobbyOwner")
+              && STEAM_FN(SetJoinable, "SteamAPI_ISteamMatchmaking_SetLobbyJoinable")
+              && STEAM_FN(SetMemberData, "SteamAPI_ISteamMatchmaking_SetLobbyMemberData")
+              && STEAM_FN(MemberData, "SteamAPI_ISteamMatchmaking_GetLobbyMemberData")
+              && STEAM_FN(GetSteamId, "SteamAPI_ISteamUser_GetSteamID")
+              && STEAM_FN(LoggedOn, "SteamAPI_ISteamUser_BLoggedOn")
+              && STEAM_FN(PersonaName, "SteamAPI_ISteamFriends_GetPersonaName")
+              && STEAM_FN(FriendName, "SteamAPI_ISteamFriends_GetFriendPersonaName");
+#undef STEAM_FN
+    if (!ok) {
+        return false;
+    }
+    AccessorFn matchmaking = (AccessorFn)GetProcAddress(api, "SteamAPI_SteamMatchmaking_v009");
+    AccessorFn user = (AccessorFn)GetProcAddress(api, "SteamAPI_SteamUser_v023");
+    AccessorFn utils = (AccessorFn)GetProcAddress(api, "SteamAPI_SteamUtils_v010");
+    AccessorFn messages = (AccessorFn)GetProcAddress(api, "SteamAPI_SteamNetworkingMessages_SteamAPI_v002");
+    AccessorFn friends = (AccessorFn)GetProcAddress(api, "SteamAPI_SteamFriends_v017");
+    AccessorFn net_utils = (AccessorFn)GetProcAddress(api, "SteamAPI_SteamNetworkingUtils_SteamAPI_v004");
+    InitRelayFn init_relay = (InitRelayFn)GetProcAddress(api, "SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess");
+    if (matchmaking == NULL || user == NULL || utils == NULL || messages == NULL || friends == NULL
+        || net_utils == NULL || init_relay == NULL) {
+        return false;
+    }
+    Mm = matchmaking();
+    User_ = user();
+    Utils = utils();
+    Msgs = messages();
+    Friends = friends();
+    void* nu = net_utils();
+    if (Mm == NULL || User_ == NULL || Utils == NULL || Msgs == NULL || Friends == NULL || nu == NULL) {
+        return false;
+    }
+    init_relay(nu);
+    return true;
 }
 
 DWORD WINAPI Relay(void*)
 {
-    Sleep(20000);
-    HMODULE api = GetModuleHandleA("steam_api.dll");
-    if (api == NULL) {
-        Note("no steam_api: online off");
-        return 0;
+    HMODULE api = NULL;
+    while ((api = GetModuleHandleA("steam_api.dll")) == NULL || !Find_Steam(api)) {
+        Sleep(2000);
     }
-    Mm = ((AccessorFn)GetProcAddress(api, "SteamAPI_SteamMatchmaking_v009"))();
-    void* user = ((AccessorFn)GetProcAddress(api, "SteamAPI_SteamUser_v023"))();
-    Utils = ((AccessorFn)GetProcAddress(api, "SteamAPI_SteamUtils_v010"))();
-    Msgs = ((AccessorFn)GetProcAddress(api, "SteamAPI_SteamNetworkingMessages_SteamAPI_v002"))();
-    void* net_utils = ((AccessorFn)GetProcAddress(api, "SteamAPI_SteamNetworkingUtils_SteamAPI_v004"))();
-    CallDone = (CallDoneFn)GetProcAddress(api, "SteamAPI_ISteamUtils_IsAPICallCompleted");
-    CallResult = (CallResultFn)GetProcAddress(api, "SteamAPI_ISteamUtils_GetAPICallResult");
-    SendToUser = (SendToUserFn)GetProcAddress(api, "SteamAPI_ISteamNetworkingMessages_SendMessageToUser");
-    ReceiveMessages = (ReceiveFn)GetProcAddress(api, "SteamAPI_ISteamNetworkingMessages_ReceiveMessagesOnChannel");
-    Accept = (AcceptFn)GetProcAddress(api, "SteamAPI_ISteamNetworkingMessages_AcceptSessionWithUser");
-    Release = (ReleaseFn)GetProcAddress(api, "SteamAPI_SteamNetworkingMessage_t_Release");
-    MemberCount = (MemberCountFn)GetProcAddress(api, "SteamAPI_ISteamMatchmaking_GetNumLobbyMembers");
-    MemberByIndex = (MemberByIndexFn)GetProcAddress(api, "SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex");
-    SessionInfo = (SessionInfoFn)GetProcAddress(api, "SteamAPI_ISteamNetworkingMessages_GetSessionConnectionInfo");
-    if (Mm == NULL || user == NULL || Utils == NULL || Msgs == NULL || net_utils == NULL || CallDone == NULL
-        || CallResult == NULL || SendToUser == NULL || ReceiveMessages == NULL || Accept == NULL || Release == NULL
-        || MemberCount == NULL || MemberByIndex == NULL || SessionInfo == NULL) {
-        Note("steam interfaces missing: online off");
-        return 0;
-    }
-    Self = ((GetSteamIdFn)GetProcAddress(api, "SteamAPI_ISteamUser_GetSteamID"))(user);
-    ((InitRelayFn)GetProcAddress(api, "SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess"))(net_utils);
-    Note("steam user %llu, %s", Self, Hosting ? "hosting" : "joining");
-    if (!Enter_Lobby(api)) {
-        return 0;
-    }
-    Active = true;
-    DWORD last_members = 0;
+    Self = GetSteamId(User_);
+    Ready = true;
+    Note("steam ready, user %llu", Self);
+    DWORD last_logon = 0;
+    DWORD last_list = 0;
     DWORD last_stats = GetTickCount();
     for (;;) {
         DWORD now = GetTickCount();
-        if (now - last_members >= 2000) {
-            last_members = now;
-            Refresh_Members();
+        if (now - last_logon >= 5000) {
+            last_logon = now;
+            OnSteam = LoggedOn(User_);
         }
-        if (now - last_stats >= 10000) {
+        LONG command = InterlockedExchange(&Command, COMMAND_NONE);
+        if (command == COMMAND_HOST) {
+            Host_Game();
+        } else if (command == COMMAND_JOIN) {
+            Join_Game(CommandLobby);
+        } else if (command == COMMAND_LEAVE) {
+            Leave_Game("Left the online game.");
+        } else if (command == COMMAND_REFRESH || (PageOpen && now - last_list >= LIST_MS)) {
+            last_list = now;
+            List_Games();
+        }
+        Hub_Step(now);
+        Game_Step(now);
+        if (InGame && now - last_stats >= 10000) {
             last_stats = now;
-            Note("lobby out %ld in %ld; match out %ld in %ld; injected %ld dropped %ld", Counts[0], Counts[1],
-                 Counts[2], Counts[3], Counts[5], Counts[4]);
-            Note_Routes();
+            Note_Stats();
         }
         Take_Messages();
         Pump_Sockets();
@@ -608,7 +999,7 @@ DWORD WINAPI Relay(void*)
 */
 int WSAAPI Online_Connect(SOCKET s, const sockaddr* name, int len)
 {
-    if (Active && name != NULL && len >= (int)sizeof(sockaddr_in) && name->sa_family == AF_INET) {
+    if (InGame && name != NULL && len >= (int)sizeof(sockaddr_in) && name->sa_family == AF_INET) {
         const sockaddr_in* to = (const sockaddr_in*)name;
         EnterCriticalSection(&Lock);
         Remote* r = Remote_At(to->sin_addr.s_addr);
@@ -620,22 +1011,28 @@ int WSAAPI Online_Connect(SOCKET s, const sockaddr* name, int len)
     return RealConnect(s, name, len);
 }
 
+void Post(LONG command)
+{
+    InterlockedExchange(&Command, command);
+}
+
 } // namespace
 
 bool TF_Online_Sendto(SOCKET s, const char* buf, int len, const sockaddr_in* to)
 {
-    if (!Active) {
+    if (!InGame) {
         return false;
     }
     if (to->sin_addr.s_addr == INADDR_BROADCAST && to->sin_port == Swap(LOBBY_PORT)) {
         LobbySocket = s;
+        LastActivity = GetTickCount();
         EnterCriticalSection(&Lock);
         for (int i = 0; i < RemoteCount; ++i) {
             Send(Remotes[i].Id, CHANNEL_LOBBY, buf, len);
             ++Counts[0];
         }
         LeaveCriticalSection(&Lock);
-        return false;
+        return true;
     }
     EnterCriticalSection(&Lock);
     Remote* r = Remote_At(to->sin_addr.s_addr);
@@ -651,14 +1048,98 @@ bool TF_Online_Sendto(SOCKET s, const char* buf, int len, const sockaddr_in* to)
     return taken;
 }
 
-const char* TF_Online_Install(void)
+bool TF_Online_Available(void)
 {
-    bool host = Has_Flag("tf_online_host.flag");
-    bool join = Has_Flag("tf_online_join.flag");
-    if (!host && !join) {
-        return "online: off";
+    return Ready && OnSteam;
+}
+
+void TF_Online_Set_Identity(const char* version, const char* addons)
+{
+    EnterCriticalSection(&Lock);
+    snprintf(Version, sizeof(Version), "%s", version);
+    snprintf(Addons, sizeof(Addons), "%s", addons);
+    LeaveCriticalSection(&Lock);
+}
+
+void TF_Online_Page_Open(void)
+{
+    PageOpen = true;
+    Post(COMMAND_REFRESH);
+}
+
+void TF_Online_Page_Close(void)
+{
+    PageOpen = false;
+}
+
+void TF_Online_Refresh(void)
+{
+    Post(COMMAND_REFRESH);
+}
+
+void TF_Online_Host(void)
+{
+    Post(COMMAND_HOST);
+}
+
+void TF_Online_Join(unsigned long long lobby)
+{
+    CommandLobby = lobby;
+    Post(COMMAND_JOIN);
+}
+
+void TF_Online_Leave(void)
+{
+    Post(COMMAND_LEAVE);
+}
+
+int TF_Online_Games(TF_Online_Game* out, int max)
+{
+    EnterCriticalSection(&Lock);
+    int count = GameCount < max ? GameCount : max;
+    memcpy(out, Games, sizeof(Games[0]) * count);
+    LeaveCriticalSection(&Lock);
+    return count;
+}
+
+int TF_Online_People(TF_Online_Person* out, int max)
+{
+    EnterCriticalSection(&Lock);
+    int count = PeopleCount < max ? PeopleCount : max;
+    memcpy(out, People, sizeof(People[0]) * count);
+    LeaveCriticalSection(&Lock);
+    return count;
+}
+
+void TF_Online_Status(char* out, int size)
+{
+    EnterCriticalSection(&Lock);
+    if (!Ready) {
+        snprintf(out, size, "Connecting to Steam...");
+    } else if (!OnSteam) {
+        snprintf(out, size, "Steam is offline: TF Online needs Steam online.");
+    } else {
+        snprintf(out, size, "%s", Status);
     }
+    LeaveCriticalSection(&Lock);
+}
+
+bool TF_Online_In_Game(void)
+{
+    return InGame;
+}
+
+long TF_Online_Generation(void)
+{
+    return Generation;
+}
+
+const char* TF_Online_Install(bool log)
+{
     HMODULE ws2 = GetModuleHandleA("ws2_32.dll");
+    if (ws2 == NULL) {
+        return "online: no ws2_32, off";
+    }
     OpenSocket = (SocketFn)GetProcAddress(ws2, "socket");
     Bind = (BindFn)GetProcAddress(ws2, "bind");
     SetOption = (SetsockoptFn)GetProcAddress(ws2, "setsockopt");
@@ -670,19 +1151,20 @@ const char* TF_Online_Install(void)
     ConnectFn stock = (ConnectFn)GetProcAddress(ws2, "connect");
     void** slot = TF_Launcher_Import_Slot("WS2_32.dll", CONNECT_ORDINAL);
     if (OpenSocket == NULL || Bind == NULL || SetOption == NULL || RealSendto == NULL || Receive == NULL
-        || Select == NULL || IsSet == NULL || CloseSocket == NULL || stock == NULL || slot == NULL || *slot != (void*)stock) {
-        return "online: unknown launcher imports, left alone";
+        || Select == NULL || IsSet == NULL || CloseSocket == NULL || stock == NULL || slot == NULL
+        || *slot != (void*)stock) {
+        return "online: unknown launcher imports, off";
     }
     char path[MAX_PATH];
-    if (TF_Documents_Path("tf_online.log", path, sizeof(path))) {
+    if (log && TF_Documents_Path("tf_online.log", path, sizeof(path))) {
         Log = fopen(path, "a");
     }
     InitializeCriticalSection(&Lock);
-    Hosting = host;
+    snprintf(Status, sizeof(Status), "Looking for games...");
     RealConnect = stock;
     DWORD old;
     if (!VirtualProtect(slot, sizeof(*slot), PAGE_READWRITE, &old)) {
-        return "online: could not patch";
+        return "online: could not patch, off";
     }
     *slot = (void*)&Online_Connect;
     VirtualProtect(slot, sizeof(*slot), old, &old);
@@ -690,5 +1172,5 @@ const char* TF_Online_Install(void)
     if (thread != NULL) {
         CloseHandle(thread);
     }
-    return host ? "online: hosting" : "online: joining";
+    return "online: waiting for Steam";
 }

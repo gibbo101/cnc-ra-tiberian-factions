@@ -3840,7 +3840,7 @@ const char* TF_Launcher_Install(void)
     const char* preload = Keep_Splash_Preload();
     const char* art = TF_Compressed_Art_Install();
     const char* lan = TF_Lan_Bridge_Install();
-    const char* online = TF_Online_Install();
+    const char* online = TF_Online_Install(TF_DEV_BUILD != 0);
     static char result[384];
     snprintf(result,
              sizeof(result),
