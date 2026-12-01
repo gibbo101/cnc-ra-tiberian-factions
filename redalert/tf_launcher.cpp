@@ -2995,6 +2995,9 @@ void Own_Mod_Folder(char* out, size_t size)
     }
 }
 
+/*
+**	qsort's order for the add-on list: plain string order.
+*/
 int Compare_Items(const void* a, const void* b)
 {
     return strcmp((const char*)a, (const char*)b);
@@ -3038,6 +3041,9 @@ void Online_Identity(void)
     TF_Online_Set_Identity(version, addons);
 }
 
+/*
+**	The online page's behaviour object while it is open; NULL otherwise.
+*/
 void* Online_Screen(void)
 {
     return Scene_Impl(OnlineScene);
@@ -3056,6 +3062,9 @@ const TF_Online_Game* Online_Selected(void)
     return NULL;
 }
 
+/*
+**	Shows or hides a bottom-bar button with its label.
+*/
 void Show_Nav(void* screen, const char* button, const char* label, bool shown)
 {
     Set_Hidden(Find_Button(screen, button), !shown);

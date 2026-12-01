@@ -235,6 +235,9 @@ int RemoteCount = 0;
 long Counts[6]; // lobby out/in, match out/in, dropped, injected
 FILE* Log = NULL;
 
+/*
+**	A timestamped line in tf_online.log, when the dev build opened it.
+*/
 void Note(const char* format, ...)
 {
     if (Log == NULL) {
@@ -251,11 +254,17 @@ void Note(const char* format, ...)
     fflush(Log);
 }
 
+/*
+**	A port between host and network byte order.
+*/
 unsigned short Swap(unsigned short v)
 {
     return (unsigned short)((v >> 8) | (v << 8));
 }
 
+/*
+**	An IPv4 address and host-order port as a sockaddr.
+*/
 sockaddr_in Address_Of(ULONG address, unsigned short port)
 {
     sockaddr_in a;
@@ -266,11 +275,17 @@ sockaddr_in Address_Of(ULONG address, unsigned short port)
     return a;
 }
 
+/*
+**	The loopback address 127.0.0.n.
+*/
 ULONG Loopback(int n)
 {
     return 127u | ((ULONG)n << 24);
 }
 
+/*
+**	A Steam networking identity for a SteamID.
+*/
 Identity User(u64 id)
 {
     Identity who;
@@ -281,6 +296,9 @@ Identity User(u64 id)
     return who;
 }
 
+/*
+**	Sends one unreliable Steam message to a player on a relay channel.
+*/
 void Send(u64 to, int channel, const void* data, int size)
 {
     Identity who = User(to);
@@ -333,6 +351,9 @@ Remote* Remote_For(u64 id)
     return r;
 }
 
+/*
+**	The remote standing at a loopback address; NULL for none. Caller holds Lock.
+*/
 Remote* Remote_At(ULONG address)
 {
     for (int i = 0; i < RemoteCount; ++i) {
@@ -394,6 +415,9 @@ Flow* Flow_For(Remote* r, unsigned short server_port, unsigned short client_port
     return f;
 }
 
+/*
+**	Sends a match datagram over Steam with its direction and the two ports it belongs to.
+*/
 void Send_Match(u64 to, int kind, unsigned short server_port, unsigned short client_port, const char* data, int size)
 {
     static char packet[2048];
@@ -522,6 +546,9 @@ void Pump_Sockets(void)
     LeaveCriticalSection(&Lock);
 }
 
+/*
+**	Waits up to 30 s for a Steam call's result; false on failure or timeout.
+*/
 bool Wait_For(u64 call, void* out, int size, int expected)
 {
     for (int i = 0; i < 300; ++i) {
@@ -534,6 +561,9 @@ bool Wait_For(u64 call, void* out, int size, int expected)
     return false;
 }
 
+/*
+**	Sets the page's status line and logs it.
+*/
 void Set_Status(const char* format, ...)
 {
     EnterCriticalSection(&Lock);
@@ -554,6 +584,9 @@ LONG Elapsed(DWORD now, DWORD then)
     return gap > 0 ? gap : 0;
 }
 
+/*
+**	A Steam user's display name: this player's own, or one Steam knows from a shared lobby.
+*/
 const char* Name_Of(u64 id)
 {
     return id == Self ? PersonaName(Friends) : FriendName(Friends, id);
@@ -577,6 +610,9 @@ void Clear_Remotes(void)
     RemoteCount = 0;
 }
 
+/*
+**	Leaves the game lobby and closes its relay sockets; `why` becomes the status line.
+*/
 void Leave_Game(const char* why)
 {
     if (Lobby == 0) {
@@ -613,6 +649,9 @@ void Publish_Players(void)
     SetLobbyData(Mm, Lobby, KEY_PLAYERS, names);
 }
 
+/*
+**	Opens a public game lobby described by this player's name, TF version and add-ons.
+*/
 void Host_Game(void)
 {
     Leave_Game("Left the last game.");
@@ -642,6 +681,9 @@ void Host_Game(void)
     Set_Status("Your game is open on Steam. Host it on the LAN screen.");
 }
 
+/*
+**	Joins a listed game lobby; the relay then carries the launcher's LAN game to its members.
+*/
 void Join_Game(u64 id)
 {
     Leave_Game("Left the last game.");
@@ -699,6 +741,9 @@ bool Addons_Differ(const char* theirs, char* why, int size)
     return false;
 }
 
+/*
+**	Fetches the TF game lobbies and marks each joinable or not, with the reason.
+*/
 void List_Games(void)
 {
     StringFilter(Mm, KEY_PROTOCOL, PROTOCOL, 0);
@@ -746,6 +791,9 @@ void List_Games(void)
     }
 }
 
+/*
+**	What this player is doing, as the who's-online list shows it.
+*/
 const char* Doing(void)
 {
     if (!InGame) {
@@ -798,6 +846,9 @@ void Find_Hub(void)
     Note("who's-online lobby %llu", Hub);
 }
 
+/*
+**	Publishes what this player is doing and reads everyone in the who's-online lobby.
+*/
 void Read_People(void)
 {
     SetMemberData(Mm, Hub, KEY_DOING, Doing());
@@ -820,6 +871,9 @@ void Read_People(void)
     }
 }
 
+/*
+**	Keeps this player in the who's-online lobby while the page is open or a game is on, and out of it otherwise.
+*/
 void Hub_Step(DWORD now)
 {
     bool wanted = PageOpen || InGame;
@@ -883,6 +937,9 @@ void Game_Step(DWORD now)
     }
 }
 
+/*
+**	Logs the relay's counts and each player's ping and route.
+*/
 void Note_Stats(void)
 {
     Note("lobby out %ld in %ld; match out %ld in %ld; injected %ld dropped %ld", Counts[0], Counts[1], Counts[2],
@@ -963,6 +1020,9 @@ bool Find_Steam(HMODULE api)
     return true;
 }
 
+/*
+**	The Steam thread: waits for Steam, then runs the page's commands, the lobbies and the relay.
+*/
 DWORD WINAPI Relay(void*)
 {
     HMODULE api = NULL;
@@ -1021,6 +1081,9 @@ int WSAAPI Online_Connect(SOCKET s, const sockaddr* name, int len)
     return RealConnect(s, name, len);
 }
 
+/*
+**	Hands a command from the page to the Steam thread.
+*/
 void Post(LONG command)
 {
     InterlockedExchange(&Command, command);
