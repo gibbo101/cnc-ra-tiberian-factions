@@ -3,8 +3,8 @@
 **Status:** Design. Built on a branch, not in a release: the online page, the main menu's TIBERIAN FACTIONS
 ONLINE button, SKIRMISH without its online tabs, and the Steam relay. Played between two networks, and hosted
 and joined from the page on one.
-**Open:** the page rebuilt as the Join screen, with private codes and map downloads (below); direct or
-relay-only connections; three or more players.
+**Open:** the page's GO TO ADD-ONS, map downloads and private codes (below); direct or relay-only
+connections; three or more players.
 
 With a mod enabled the base game turns its online play off, so a TF match was LAN only
 (`lan-over-internet.md` carries LAN to friends over a private network). TF Online is the mod's own online
@@ -19,16 +19,16 @@ its buttons and its handlers are never used.
 - **The skirmish lobby** has no tab bar: with a mod loaded Quickmatch, Join and Host were greyed out. A loose
   copy of the lobby hides `TopTabButtons_Group` (`scripts/bui_skirmish_tabs.py`), so the game without TF is
   untouched.
-- **The online page** (`TF_ONLINE.BUI`, `scripts/bui_online_build.py`) is built as the ADD-ONS and Settings
-  screens are (`bui-front-end-modding.md`):
-  - a status line, and two lines saying how it works;
-  - **GAMES**: the CAMPAIGNS page's own scrolling list (wheel and scrollbar), one row per game
-    (`TF_ON_ROW.BUI`): the host's game, then its players, or in amber why this player can't join it
-    ("Needs Tiberian Factions 5.8.0", "Needs RA2-Graphics-Pack 1.0", "Host doesn't have …", "Game is full"). The list is
-    refilled only when the games change, so it keeps its scroll while the page redraws;
-  - **ONLINE NOW**: up to ten players with the page open or in an online game, and what each is doing
-    (Browsing, Hosting a game, In a game lobby, In a match);
-  - **BACK**, **REFRESH**, **HOST GAME**, and **JOIN GAME** once a joinable game is selected.
+- **The online page** (`TF_ONLINE.BUI`, `scripts/bui_online_build.py`) is a copy of the launcher's LAN Join
+  screen run by the mod (`bui-front-end-modding.md`), so it looks like the game's own JOIN MATCH screen:
+  - the title, **Join** and **Host** tabs (Host hosts a game), and a status line shown only while something is
+    happening or has gone wrong ("Joining...", "Steam didn't answer...");
+  - the Join list in its stock rows: host, map, players (`1/6`), the padlock on a game this player can't join.
+    The list is refilled only when the games change, so it keeps its scroll while the page redraws;
+  - the selected game's map, mode, players, climate and size in the stock map details;
+  - **ADD-ONS | RULES**: each of the host's add-ons against this player's ("YOU HAVE IT", "YOU DON'T",
+    "OTHER VERSION", "HOST DOESN'T"), or the stock rules panel, read-only, with the host's rules;
+  - **BACK**, and **JOIN** once a joinable game is selected.
 - **HOST GAME** opens the game on Steam, closes the page, opens LAN MODE and presses its Host tab, so the player
   lands in a hosted lobby. **JOIN GAME** joins the game on Steam, opens LAN MODE and joins the host's game from
   its Join list, so the player lands in the host's lobby. The launcher's own lobby does the rest: slots,
@@ -42,29 +42,16 @@ its buttons and its handlers are never used.
   add-ons only (TS-HD Assets, the Theatres add-ons, and the Red Alert 2 and C&C3 asset packs), so the player
   switches the rest off and restarts.
 
-## The page rebuilt (planned)
+## Still to build on the page
 
-The page is to become a copy of the launcher's LAN Join screen (`UI_LAN_MULTIPLAYERMENU`), so it looks like the
-base game's own JOIN MATCH screen, without its Skirmish and Quickmatch tabs:
-
-- **Top:** the title, **Join** and **Host** tabs (Host hosts a game), and a status line.
-- **Left:** the games list in the stock rows: host, map, players. A game the player can't join shows the
-  padlock in amber; private games aren't listed.
-- **Right top:** the map preview (a "?" for a map the player doesn't have), Map, Mode, Players, Climate and
-  Size, a one-line add-ons summary in green or amber, and **Download** for a Workshop map the player lacks,
-  which subscribes to it through Steam. A custom map off the Workshop needs nothing: the LAN lobby sends it.
-- **Right bottom:** tabs **Add-ons | Online now | Rules**: each of the host's add-ons and whether the player
-  has it (and any the player has that the host doesn't); who is online; the host's rules. The panel opens on
-  Online now, and on Add-ons once a game is selected.
-- **Bottom:** Back, **Join with code** (the stock password popup, as "Enter lobby code"), Join.
-- **Private games:** the online lobby carries the stock PRIVATE LOBBY box and its CODE. Ticking it opens
-  "Setting lobby to private" with a random four-digit code the host can keep or type over; Confirm makes the
-  game private. A private game's Steam lobby carries the code, lists leave it out, and a code finds it.
-- The host publishes its lobby's map, mode, players, climate and size in its Steam lobby (`tf_map`, built): the
-  page reads them from the lobby's own labels in its `Map_Preview_Scene` sub-screen (`Map_Name_Text`,
-  `MapGameMode_Value_Text`, `MapPlayers_Value_Text`, `MapClimate_Value_Text`, `MapSize_Value_Text`; a text
-  widget's string is at `+0x1B4`). The rules and the map's Workshop ID are in the host's
-  `BC_UPDATE_MATCH_DATA_MESSAGE_ID` broadcast, a bitstream whose JSON starts at bit 3 and runs over two packets.
+- **GO TO ADD-ONS** beside the map details when the selected game needs an add-on the player lacks, opening the
+  ADD-ONS screen on it.
+- **Download** for a Workshop map the player lacks, subscribing through Steam, with the stock "?" preview. A
+  custom map off the Workshop needs nothing: the LAN lobby sends it.
+- **Join with code**: the stock password popup, as "Enter lobby code". **Private games**: the online lobby
+  carries the stock PRIVATE LOBBY box and its CODE; ticking it opens "Setting lobby to private" with a random
+  four-digit code the host can keep or type over. A private game's Steam lobby carries the code, lists leave it
+  out, and a code finds it.
 - Later: Invite (a Steam invite into a TF game needs its own handling; the launcher's is for its own lobbies)
   and the map preview picture.
 
@@ -119,6 +106,12 @@ then runs the page's commands (host, join, leave, refresh), the two lobbies and 
 - **It needs the LAN bridge's `sendto` hook.** On a launcher build whose imports the bridge doesn't recognise,
   TF Online stays off too.
 - Steam sends are unreliable and unbuffered: the launcher's own protocol does the rest.
+- **The game's details.** The host publishes its lobby's map, mode, players, climate and size, then its rules
+  (the five values and seven checkboxes of the stock rules panel), tab-separated in `tf_map`. It reads them from
+  its lobby's own sub-screens, `Map_Preview_Scene` and `MatchDetails_Scene`: a sub-scene widget (kind 6) holds
+  its scene at `+0x1F4`, a text widget its string at `+0x1B4`, a button its toggled state at `+0x1B4`. The page
+  fills the same stock widgets in its own copies. The host's `BC_UPDATE_MATCH_DATA_MESSAGE_ID` broadcast carries
+  the rules too, as JSON at bit 3 of a bitstream split over two packets, but the labels are simpler to read.
 - **The page's hand-off** calls the main menu's LAN MODE handler (`0x6B2E60`, `__stdcall`, argument ignored),
   then, once the LAN screen is open (holder `0x1FA8040`, screen `+4`, behaviour object `+0x330`), its Host tab
   handler (`0x691D30`, `__thiscall`). A joiner's goes through the Join list instead: the call at `0x6947A4` that
