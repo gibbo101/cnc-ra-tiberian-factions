@@ -134,4 +134,5 @@ sections, and `package-for-workshop.sh` runs it.
 
 ### Release
 - `workshop-publish-runbook.md` — publishing the Workshop item and the asset packs.
+- `beta-channel.md` — the friends-only beta item: how it's built, named and published.
 - `moddb-page-copy.md` — the ModDB page text.

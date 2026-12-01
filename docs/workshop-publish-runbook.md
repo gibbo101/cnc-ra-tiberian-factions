@@ -8,6 +8,9 @@ The canonical tool is TF's own Linux-native uploader at `tools/workshop-uploader
 It follows the SteamUGC sequence of EA's map editor (`SOURCECODE/CnCTDRAMapEditor/Utility/SteamworksUGC.cs` in the
 game install), the one official publisher for this app that works.
 
+The friends-only beta item is packaged with `./package-for-workshop.sh --beta` and published the same way with its
+own manifest (`beta-channel.md`).
+
 ---
 
 ## Step 0 — RESTART STEAM (don't skip)

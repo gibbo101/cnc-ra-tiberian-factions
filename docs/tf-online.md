@@ -87,8 +87,9 @@ then runs the page's commands (host, join, leave, refresh), the two lobbies and 
   then, once the LAN screen is open (holder `0x1FA8040`, screen `+4`, behaviour object `+0x330`), its Host tab
   handler (`0x691D30`, `__thiscall`). Both are checked against their first bytes first; on another launcher
   build the page says to open LAN MODE by hand instead.
-- The dev build logs to `Documents/CnCRemastered/tf_online.log`: the lobbies, each player's ping and route
-  every 10 s, and the relay's counts.
+- The dev and beta builds (`beta-channel.md`) log to `Documents/CnCRemastered/tf_online.log`: the lobbies, status
+  changes, each player's ping and route every 10 s, and the relay's counts. Past 1 MB it moves to
+  `tf_online.old.log` at the next launch.
 
 ## What the Steam probe showed
 
