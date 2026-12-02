@@ -114,7 +114,9 @@ for n in $TD_SCREENS UI_CUSTOM_MAP_FILE_ENTRY; do
 done
 echo "==> Writing the loose TIBERIAN FACTIONS ONLINE page from the LAN Join screen"
 python3 scripts/bui_online_build.py scripts/bui_work/UI_LAN_MULTIPLAYERMENU.edited.BUI \
-    "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" "$EDIT_BUI" scripts/bui_work/UI_MENU_MINIMAP.base.BUI "$DATA_DIR/ART/GUI/RA"
+    "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" "$EDIT_BUI" scripts/bui_work/UI_MENU_MINIMAP.base.BUI \
+    scripts/bui_work/UI_LAN_GAMELOBBY.edited.BUI scripts/bui_work/UI_GAMELOBBY.base.BUI \
+    scripts/bui_work/UI_PRIVATEGAME_DIALOG.base.BUI "$DATA_DIR/ART/GUI"
 
 echo "==> Rebuilding FONTLIBRARY.BFD from base (the mod's green text styles)"
 python3 scripts/fontlib_build.py "$BASE_FONT" "$EDIT_FONT"
