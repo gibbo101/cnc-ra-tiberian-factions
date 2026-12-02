@@ -143,7 +143,8 @@ then runs the page's commands (host, join, leave, refresh), the two lobbies and 
   mod's own handler (the push of `0x686CE0` at `0x689494`), which runs the stock one and reopens the page at
   once. During a match every front-end screen is closed, and at a match's end the launcher returns to the LAN
   screen: once the lobby is closed and the LAN screen is open, the page closes it (its Back handler,
-  `0x6916A0`, `__stdcall`) and opens. Relay traffic plays no part, so a stall or an AI-only match never looks
+  `0x6916A0`, `__stdcall`) and opens. A host who cancels before a match sends joiners to the main menu instead;
+  when the Steam game has ended with no match played, the page opens straight away. Relay traffic plays no part, so a stall or an AI-only match never looks
   like leaving.
 - **Busy.** While a Host or Join waits on Steam the page ignores the other buttons; Back or GO TO ADD-ONS
   abandons it and leaves any game it opens. A hand-off whose LAN screen never shows the game within 30 s
