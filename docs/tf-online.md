@@ -79,7 +79,8 @@ its buttons and its handlers are never used.
 - **Leaving.** A game lobby is left when its LAN screen goes quiet: nothing sent from the lobby socket and no
   match traffic for 45 s, after a minute's grace to reach the LAN screen. Opening the online page leaves it at
   once. A joiner leaves when the host does: Steam hands a lobby to another member rather than closing it, so
-  the joiner watches for the owner changing. A member who leaves loses their relay sockets, and their
+  the joiner watches for the owner changing. A player whose Steam client loses its connection to Steam leaves
+  the lobby, and the others stop relaying to them: they are out of the match, as in the game's own online play. A member who leaves loses their relay sockets, and their
   loopback address goes to the next player.
 - **The relay never stalls.** While it waits on Steam (creating, listing or joining a lobby) it keeps relaying.
 
