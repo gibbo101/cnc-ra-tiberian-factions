@@ -105,6 +105,11 @@ campaigns.
 
 ## Investigate before touching
 
+- **Zoomed-out art looks rough (after the next release).** Buildings shimmer when zoomed right out; close up is
+  fine. The compressed sprites have one mip level (`sprite-memory.md`). Decide with the same map, spot and zoom on
+  public 5.7.2 against a build with the compressed pack: rough on both is the game's own scaling, rough only with
+  the pack calls for mips in `TFBC7.PAK`.
+
 - **The Nod SAM's missile flies at all:** `[TDNike]` `Speed=100` reads as light speed
   (`_Scale_To_256`), and `Unlimbo_TD` makes a visible light-speed missile immobile, yet play
   shows it flying and hitting. Look before changing any TD-port bullet speed.
