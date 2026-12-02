@@ -2993,7 +2993,7 @@ void __stdcall Settings_Menu_Click(void*)
 
 /*
 **	The TIBERIAN FACTIONS ONLINE page (scripts/bui_online_build.py, docs/tf-online.md): games from Steam in the
-**	scrolling list on the left, who's online on the right; HOST GAME and JOIN GAME hand over to the LAN screen.
+**	list on the left, the selected game's map, add-ons and rules on the right; Host and Join hand over to LAN.
 */
 const int ONLINE_LINES = 8;                    // PANEL_LINES in scripts/bui_online_build.py
 const int ONLINE_ADDON_LINES = ONLINE_LINES - 1; // the last line holds the match note beside GO TO ADD-ONS

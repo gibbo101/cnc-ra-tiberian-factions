@@ -109,7 +109,8 @@ bool TF_Online_In_Game(void);
 bool TF_Online_Hosting(void);
 
 /*
-**	The host's lobby map, mode, players, climate and size, tab-separated; published with its game.
+**	The host's lobby map details, rules, map key, sliders and Workshop map hash, tab-separated; published with
+**	its game.
 */
 void TF_Online_Set_Map(const char* info);
 
