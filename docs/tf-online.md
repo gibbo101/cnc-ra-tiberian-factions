@@ -1,9 +1,9 @@
 # Tiberian Factions Online
 
 **Status:** Design. Built on a branch, not in a release: the online page, the main menu's TIBERIAN FACTIONS
-ONLINE button, SKIRMISH without its online tabs, and the Steam relay. Played between two networks, and hosted
-and joined from the page on one.
-**Open:** Invite; direct or relay-only connections; three or more players.
+ONLINE button, SKIRMISH without its online tabs, and the Steam relay. Played from the beta by three players on two
+networks, a 3v3 with AI included, and on the TS and RA2 Theatres' maps.
+**Open:** Invite; direct or relay-only connections.
 
 With a mod enabled the base game turns its online play off, so a TF match was LAN only
 (`lan-over-internet.md` carries LAN to friends over a private network). TF Online is the mod's own online
