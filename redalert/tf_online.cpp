@@ -69,6 +69,8 @@ const int CB_LOBBY_ENTER = 504;
 const int CB_LOBBY_MATCH_LIST = 510;
 const int CB_LOBBY_CREATED = 513;
 const int MAX_REMOTES = 16;
+const int FIRST_LOOPBACK = 2; // remotes take 127.0.0.2 upward; the launcher itself is 127.0.0.1
+const int LAST_LOOPBACK = 254;
 const int MAX_LISTENERS = 4;
 const int MAX_FLOWS = 8;
 const int MESSAGE_SENDER = 20; // the sender's SteamID64 in SteamNetworkingMessage_t
@@ -238,6 +240,7 @@ SOCKET LobbySocket = INVALID_SOCKET;
 CRITICAL_SECTION Lock;
 Remote Remotes[MAX_REMOTES];
 int RemoteCount = 0;
+int NextLoopback = FIRST_LOOPBACK;
 
 #if TF_DEV_BUILD || TF_BETA_BUILD
 long Counts[6]; // lobby out/in, match out/in, dropped, injected
@@ -403,7 +406,8 @@ Remote* Remote_Of(u64 id)
 }
 
 /*
-**	The remote for a Steam player, given the lowest free loopback address the first time; caller holds Lock.
+**	The remote for a Steam player, given the next unused loopback address the first time, so a departed player's
+**	address isn't reused within a game; caller holds Lock.
 */
 Remote* Remote_For(u64 id)
 {
@@ -418,8 +422,10 @@ Remote* Remote_For(u64 id)
     Remote* r = &Remotes[RemoteCount];
     memset(r, 0, sizeof(*r));
     r->Id = id;
-    for (int n = 2; r->Address == 0; ++n) {
-        r->Address = Remote_At(Loopback(n)) == NULL ? Loopback(n) : 0;
+    while (r->Address == 0) {
+        NextLoopback = NextLoopback > LAST_LOOPBACK ? FIRST_LOOPBACK : NextLoopback;
+        r->Address = Remote_At(Loopback(NextLoopback)) == NULL ? Loopback(NextLoopback) : 0;
+        ++NextLoopback;
     }
     r->Lobby = Bound_Socket(r->Address, LOBBY_PORT);
     bool lobby_port = r->Lobby != INVALID_SOCKET;
@@ -695,6 +701,7 @@ void Clear_Remotes(void)
         Close_Remote(&Remotes[i]);
     }
     RemoteCount = 0;
+    NextLoopback = FIRST_LOOPBACK;
 }
 
 /*
@@ -1323,11 +1330,6 @@ void TF_Online_Status(char* out, int size)
 bool TF_Online_In_Game(void)
 {
     return InGame;
-}
-
-bool TF_Online_In_Match(void)
-{
-    return InGame && Elapsed(GetTickCount(), LastMatch) < (LONG)PLAYING_MS;
 }
 
 bool TF_Online_Hosting(void)

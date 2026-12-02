@@ -166,13 +166,21 @@ int Own_Addresses(ULONG* out, int max)
             return 0;
         }
     }
-    static char buffer[32768];
-    ULONG size = sizeof(buffer);
-    IP_ADAPTER_ADDRESSES* adapters = (IP_ADAPTER_ADDRESSES*)buffer;
+    static char fixed[32768];
+    char* buffer = fixed;
+    ULONG size = sizeof(fixed);
     ULONG flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
-    if (list_adapters(AF_INET, flags, NULL, adapters, &size) != NO_ERROR) {
+    ULONG result = list_adapters(AF_INET, flags, NULL, (IP_ADAPTER_ADDRESSES*)buffer, &size);
+    if (result == ERROR_BUFFER_OVERFLOW && (buffer = (char*)malloc(size)) != NULL) {
+        result = list_adapters(AF_INET, flags, NULL, (IP_ADAPTER_ADDRESSES*)buffer, &size);
+    }
+    if (result != NO_ERROR) {
+        if (buffer != fixed) {
+            free(buffer);
+        }
         return 0;
     }
+    IP_ADAPTER_ADDRESSES* adapters = (IP_ADAPTER_ADDRESSES*)buffer;
     int count = 0;
     for (IP_ADAPTER_ADDRESSES* a = adapters; a != NULL; a = a->Next) {
         for (IP_ADAPTER_UNICAST_ADDRESS* u = a->FirstUnicastAddress; u != NULL && count < max; u = u->Next) {
@@ -181,6 +189,9 @@ int Own_Addresses(ULONG* out, int max)
                 out[count++] = in->sin_addr.s_addr;
             }
         }
+    }
+    if (buffer != fixed) {
+        free(buffer);
     }
     return count;
 }

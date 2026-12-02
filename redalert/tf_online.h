@@ -104,11 +104,6 @@ void TF_Online_Status(char* out, int size);
 bool TF_Online_In_Game(void);
 
 /*
-**	True while match traffic is flowing for this player's online game.
-*/
-bool TF_Online_In_Match(void);
-
-/*
 **	True while this player hosts an online game.
 */
 bool TF_Online_Hosting(void);

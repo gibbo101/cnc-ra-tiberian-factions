@@ -849,16 +849,22 @@ typedef void(__thiscall* LobbyBackFn)(void* lobby, int unused);
 typedef bool(__thiscall* WidgetUsableFn)(void* widget);
 
 /*
+**	The screen held at `holder_at` while it is open; NULL otherwise.
+*/
+unsigned char* Holder_Screen(SIZE_T holder_at)
+{
+    char* holder = *(char**)holder_at;
+    unsigned char* screen = holder != NULL ? *(unsigned char**)(holder + LOBBY_SCREEN) : NULL;
+    return screen != NULL && !(screen[LOBBY_CLOSED_FLAGS] & 8) ? screen : NULL;
+}
+
+/*
 **	The behaviour object of the screen held at `holder_at` while it is open; NULL otherwise.
 */
 void* Holder_Object(SIZE_T holder_at)
 {
-    char* holder = *(char**)holder_at;
-    unsigned char* screen = holder != NULL ? *(unsigned char**)(holder + LOBBY_SCREEN) : NULL;
-    if (screen == NULL || (screen[LOBBY_CLOSED_FLAGS] & 8)) {
-        return NULL;
-    }
-    return *(void**)(screen + LOBBY_OBJECT);
+    unsigned char* screen = Holder_Screen(holder_at);
+    return screen != NULL ? *(void**)(screen + LOBBY_OBJECT) : NULL;
 }
 
 /*
@@ -867,11 +873,12 @@ void* Holder_Object(SIZE_T holder_at)
 */
 bool Leave_Lobby(void)
 {
-    char* lobby = (char*)Holder_Object(LOBBY_HOLDER);
-    if (lobby == NULL) {
+    unsigned char* screen = Holder_Screen(LOBBY_HOLDER);
+    if (screen == NULL) {
         return true;
     }
-    void* back = *(void**)(lobby + LOBBY_BACK_BUTTON);
+    char* lobby = *(char**)(screen + LOBBY_OBJECT);
+    void* back = lobby != NULL ? *(void**)(lobby + LOBBY_BACK_BUTTON) : NULL;
     if (back == NULL || !((WidgetUsableFn)(*(SIZE_T**)back)[WIDGET_USABLE / 4])(back)) {
         return false;
     }
@@ -3073,7 +3080,7 @@ const SIZE_T MULTIPLAYER_HOLDER = 0x1FA8040;
 const SIZE_T LAN_LOBBY_HOLDER = 0x1FA57B0;
 const int LAN_ENTRIES = 16;
 const int LAN_BOUNCE_TICKS = 6;
-const DWORD LAUNCH_GRACE_MS = 30000;
+const DWORD RETURN_WINDOW_MS = 300000; // how long after its Steam game ends a player can still return to the page
 
 typedef void(__stdcall* MenuClickFn)(void* unused);
 typedef void(__thiscall* LanHostFn)(void* menu, int unused);
@@ -3114,7 +3121,6 @@ LanEntry LanEntries[LAN_ENTRIES];
 int LanEntryNext = 0;
 int OnlineQuietTicks = 0;
 bool OnlineLobbySeen = false;
-DWORD LastLaunch = 0;
 TF_Online_Game OnlineListed[TF_ONLINE_MAX_GAMES]; // the list's rows, in order
 int OnlineListedCount = -1;
 void* OnlineHighlights[TF_ONLINE_MAX_GAMES];      // each row's selected quad, shown for the selected game
@@ -3654,15 +3660,15 @@ void Online_Map_Details(void* screen, const TF_Online_Game* game)
     Set_Hidden(Row_Widget(scene, "MapAuthorGroup", AS_GROUP), true);
     Set_Hidden(Row_Widget(scene, "MapSpawnLocs_Group", AS_GROUP), !shown);
     Set_Hidden(Row_Raw_Widget(scene, "MapImage_Group"), drawn_key[0] == 0);
-    bool fetching = workshop && strcmp(OnlineDownloading, key) == 0;
-    OnlineMapMissing = ready && !shown;
-    if (OnlineDownloading[0] != 0 && GetTickCount() - OnlineDownloadAt > DOWNLOAD_GIVE_UP_MS) {
-        OnlineDownloading[0] = 0;
-    }
-    if (shown && strcmp(OnlineDownloading, key) == 0) {
+    MsvcString fetched = Lent_String(OnlineDownloading);
+    if (OnlineDownloading[0] != 0
+        && (GetTickCount() - OnlineDownloadAt > DOWNLOAD_GIVE_UP_MS
+            || ((MapListFindFn)MAP_LIST_FIND)((void*)MAP_LIST, &fetched) != NULL)) {
         OnlineDownloading[0] = 0;
         ((WorkshopCloseFn)WORKSHOP_CLOSE)(((WorkshopManagerFn)WORKSHOP_MANAGER)());
     }
+    bool fetching = workshop && strcmp(OnlineDownloading, key) == 0;
+    OnlineMapMissing = ready && !shown;
     Set_Hidden(Find_Button(screen, "Icon_Button_DownloadMap"), !workshop || fetching);
     Set_Hidden(Find_Widget(screen, "Icon_Button_DownloadMap_Disabled_Group", AS_GROUP), !fetching);
     for (int i = 0; i < MAP_FIELDS; i++) {
@@ -3915,8 +3921,8 @@ void Publish_Lobby_Map(void* lobby)
 void Lobby_Private_Box(void* lobby);
 
 /*
-**	While the player is in an online game: the lobby reads TIBERIAN FACTIONS ONLINE without the LAN tabs or User
-**	Maps, keeping the stock map download, and once it has closed outside a match the online page comes back.
+**	From an online game until the page is back: the lobby reads TIBERIAN FACTIONS ONLINE without the LAN tabs or
+**	User Maps, keeping the stock map download. Once the lobby has closed and the LAN screen is back, the page returns.
 */
 void Online_Game_Screens(void)
 {
@@ -3931,16 +3937,36 @@ void Online_Game_Screens(void)
         }
     }
     Lobby_Private_Box(lobby);
-    bool alone = OnlineLobbySeen && lobby == NULL && OnlineWaiting == HANDOFF_NONE && OnlineScene == NULL
-                 && !TF_Online_In_Match() && GetTickCount() - LastLaunch > LAUNCH_GRACE_MS;
+    static DWORD left_at = 0;
+    if (TF_Online_In_Game()) {
+        left_at = 0;
+    } else if (left_at == 0) {
+        left_at = GetTickCount() | 1;
+    } else if (GetTickCount() - left_at > RETURN_WINDOW_MS) {
+        OnlineLobbySeen = false;
+        left_at = 0;
+    }
+    bool alone = OnlineLobbySeen && lobby == NULL && Lan_Screen() != NULL && OnlineWaiting == HANDOFF_NONE
+                 && OnlineScene == NULL;
     OnlineQuietTicks = alone ? OnlineQuietTicks + 1 : 0;
     if (OnlineQuietTicks >= LAN_BOUNCE_TICKS && Lan_Calls_Match()) {
         OnlineQuietTicks = 0;
-        if (Lan_Screen() != NULL) {
-            ((MenuClickFn)LAN_BACK_CLICK)(NULL);
-        }
+        ((MenuClickFn)LAN_BACK_CLICK)(NULL);
         Open_Online();
     }
+}
+
+/*
+**	The LAN screen never showed the game in time: back to the page, out of the Steam game, saying so.
+*/
+void Online_Handoff_Failed(void)
+{
+    OnlineWaiting = HANDOFF_NONE;
+    if (Lan_Screen() != NULL) {
+        ((MenuClickFn)LAN_BACK_CLICK)(NULL);
+    }
+    Open_Online();
+    Show_Message(L"The game's lobby didn't open in time. Try again from TIBERIAN FACTIONS ONLINE.");
 }
 
 /*
@@ -3959,7 +3985,7 @@ void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
             ((LanSelectFn)LAN_SELECT_GAME)(lan, entry);
             ((LanHostFn)LAN_JOIN_CLICK)(lan, 0);
         } else if (GetTickCount() - OnlineAsked > ONLINE_HANDOFF_MS) {
-            OnlineWaiting = HANDOFF_NONE;
+            Online_Handoff_Failed();
         }
     } else if (OnlineWaiting == HANDOFF_PRESS_HOST) {
         void* lan = Lan_Screen();
@@ -3967,7 +3993,7 @@ void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
             ((LanHostFn)LAN_HOST_CLICK)(lan, 0);
             OnlineWaiting = HANDOFF_NONE;
         } else if (GetTickCount() - OnlineAsked > ONLINE_HANDOFF_MS) {
-            OnlineWaiting = HANDOFF_NONE;
+            Online_Handoff_Failed();
         }
     } else if (OnlineWaiting != HANDOFF_NONE && finished && !worked) {
         OnlineWaiting = HANDOFF_NONE;
@@ -3995,21 +4021,33 @@ void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
     } else if (OnlineScene != NULL && (TF_Online_Generation() != OnlineDrawn || OnlineDownloading[0] != 0)) {
         Refresh_Online();
     }
-    if (TF_Online_In_Game()) {
+    if (TF_Online_In_Game() || OnlineLobbySeen) {
         Online_Game_Screens();
     } else {
         Lobby_Private_Box(NULL);
     }
-    if (OnlineScene == NULL && OnlineWaiting == HANDOFF_NONE && !TF_Online_In_Game() && OnlineTimer != 0) {
+    if (OnlineScene == NULL && OnlineWaiting == HANDOFF_NONE && !TF_Online_In_Game() && !OnlineLobbySeen
+        && OnlineTimer != 0) {
         KillTimer(NULL, OnlineTimer);
         OnlineTimer = 0;
     }
 }
 
+/*
+**	Leaves the page; a Host or Join still waiting on Steam is abandoned, and any game it opens is left.
+*/
+void Online_Abandon(void)
+{
+    if (OnlineWaiting != HANDOFF_NONE) {
+        OnlineWaiting = HANDOFF_NONE;
+        TF_Online_Leave();
+    }
+    Close_Online();
+}
+
 void __stdcall Online_Back_Click(void*)
 {
-    OnlineWaiting = HANDOFF_NONE;
-    Close_Online();
+    Online_Abandon();
 }
 
 /*
@@ -4024,8 +4062,7 @@ void CALLBACK Online_AddOns_Tick(HWND, UINT, UINT_PTR timer, DWORD)
 
 void __stdcall Online_AddOns_Click(void*)
 {
-    OnlineWaiting = HANDOFF_NONE;
-    Close_Online();
+    Online_Abandon();
     SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Online_AddOns_Tick);
 }
 
@@ -4043,6 +4080,9 @@ void __fastcall Online_Tab_Click(char* screen_plus_tab, void*, void*)
 
 void __stdcall Online_Host_Click(void*)
 {
+    if (OnlineWaiting != HANDOFF_NONE) {
+        return;
+    }
     Online_Identity();
     OnlineAskedAt = TF_Online_Completed(NULL);
     TF_Online_Host();
@@ -4054,7 +4094,7 @@ void __stdcall Online_Host_Click(void*)
 void __stdcall Online_Join_Click(void*)
 {
     const TF_Online_Game* game = Online_Selected();
-    if (game == NULL || !game->Joinable) {
+    if (game == NULL || !game->Joinable || OnlineWaiting != HANDOFF_NONE) {
         return;
     }
     Wide_From_Utf8(game->Host, OnlineJoinHost, 64);
@@ -4274,7 +4314,9 @@ void Lobby_Private_Box(void* lobby)
 
 void __stdcall Online_Code_Click(void*)
 {
-    Open_Private(Online_Screen(), PRIVATE_JOIN);
+    if (OnlineWaiting == HANDOFF_NONE) {
+        Open_Private(Online_Screen(), PRIVATE_JOIN);
+    }
 }
 
 /*
@@ -5095,7 +5137,6 @@ void __stdcall Stage_Check_Hit(const DWORD* regs)
 */
 char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* settings, int mode, int a, int b)
 {
-    LastLaunch = GetTickCount();
 #if TF_DEV_BUILD
     CarrierSession = false;
 #endif
