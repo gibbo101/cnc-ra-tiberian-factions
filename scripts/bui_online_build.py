@@ -45,7 +45,7 @@ DIALOG_NAMES = ((b'Button_1', b'TF_PV_Confirm'), (b'Button_2', b'TF_PV_Cancel'),
 HEADINGS = ((b'TF_ON_HeadHost', b'HOST', 0.104), (b'TF_ON_HeadMap', b'MAP', 0.253),
             (b'TF_ON_HeadPlayers', b'PLAYERS', 0.402))
 HIDE = (b'FilterButtons_Group', b'Game_AlphaSort_Button', b'LoadingLobbiesGroup', b'MatchDetails_Scene',
-        b'ModsEnabled_Scene', b'Lobby_Chat_Scene', b'JoinButtonDisabled_Quad', b'Group_Workshop',
+        b'ModsEnabled_Scene', b'Lobby_Chat_Scene', b'JoinButtonDisabled_Quad', b'Icon_Button_BrowseWorkshop',
         b'MultiplayerButtonDisabled_Quad', b'MultiplayerDisabledText', b'HostButtonDisabled_Quad', b'HostDisabledText',
         b'OfficialButtonDisabled_Quad', b'CustomButtonDisabled_Quad', b'DetailsButtonDisabled_Quad',
         b'Custom_Button', b'CustomButton_Text')

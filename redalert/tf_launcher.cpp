@@ -3007,6 +3007,7 @@ bool Slider_Calls_Match(void)
 const int MAP_FIELDS = 5;
 const int MAP_KEY_FIELD = MAP_FIELDS + 5 + 1; // after the rule values and the checkbox string
 const int SLIDERS_FIELD = MAP_KEY_FIELD + 1;   // each rules slider's "position/maximum", comma-joined
+const int MAP_HASH_FIELD = SLIDERS_FIELD + 1; // a Workshop map's custom_map_hash, which its download checks
 const DWORD BUTTON_TOGGLED = 0x1B4;
 const SIZE_T SESSION_MANAGER = 0x5F7200; // the launcher's LAN session; its current map key below
 const SIZE_T SESSION_MAP_KEY = 0x7BFF10;
@@ -3549,7 +3550,77 @@ void Online_Addon_Lines(void* screen, const TF_Online_Game* game)
 }
 
 /*
-**	The selected game's map details in the preview's own labels; dashes when none is selected.
+**	A Workshop map's file id from its map key, UGC_<owner>_<file id>_MAPDATA in hex; 0 for any other key.
+*/
+unsigned long long Workshop_Map_Id(const char* key)
+{
+    const char* owner_end = strncmp(key, "UGC_", 4) == 0 ? strchr(key + 4, '_') : NULL;
+    if (owner_end == NULL) {
+        return 0;
+    }
+    char* end = NULL;
+    unsigned long long id = strtoull(owner_end + 1, &end, 16);
+    return end != NULL && strcmp(end, "_MAPDATA") == 0 ? id : 0;
+}
+
+/*
+**	The launcher's Workshop downloads: the manager, and the call that fetches a map by file id and checks its hash.
+*/
+const SIZE_T WORKSHOP_MANAGER = 0x5C5310;
+const SIZE_T WORKSHOP_DOWNLOAD = 0x7500F0;
+const SIZE_T WORKSHOP_CLOSE = 0x5C3EC0; // closes the manager's Syncing Map dialog
+const char* const MISSING_MAP = "Mobius_Red_Alert_Multiplayer_Placeholder_Missing_Map";
+
+typedef void*(__cdecl* WorkshopManagerFn)(void);
+typedef void(__thiscall* WorkshopCloseFn)(void* manager);
+typedef void(__thiscall* WorkshopDownloadFn)(void* manager, unsigned id_low, unsigned id_high, const MsvcString* hash,
+                                             int flags);
+
+const DWORD DOWNLOAD_GIVE_UP_MS = 120000;
+char OnlineDownloading[96] = ""; // the map key a Download is fetching
+DWORD OnlineDownloadAt = 0;
+bool OnlineMapMissing = false;    // the selected game's map isn't on this machine
+
+/*
+**	True when the Workshop calls above still start as this launcher build's do.
+*/
+bool Workshop_Calls_Match(void)
+{
+    static const unsigned char manager[7] = {0xA1, 0x08, 0x45, 0xFA, 0x01, 0x85, 0xC0};
+    static const unsigned char download[9] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x34, 0xA1, 0x68, 0x80};
+    static const unsigned char close[7] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C, 0xA1};
+    return memcmp((const void*)WORKSHOP_MANAGER, manager, 7) == 0 && memcmp((const void*)WORKSHOP_DOWNLOAD, download, 9) == 0
+           && memcmp((const void*)WORKSHOP_CLOSE, close, 7) == 0;
+}
+
+/*
+**	Download: fetches the selected game's Workshop map as the stock JOIN MATCH screen does.
+*/
+void __stdcall Online_Download_Click(void*)
+{
+    const TF_Online_Game* game = Online_Selected();
+    char key[96] = "";
+    static char hash[96];
+    if (game == NULL || !Workshop_Calls_Match()) {
+        return;
+    }
+    Field_Of(game->Map, MAP_KEY_FIELD, key, sizeof(key));
+    Field_Of(game->Map, MAP_HASH_FIELD, hash, sizeof(hash));
+    unsigned long long id = Workshop_Map_Id(key);
+    void* manager = ((WorkshopManagerFn)WORKSHOP_MANAGER)();
+    if (id == 0 || hash[0] == 0 || manager == NULL) {
+        return;
+    }
+    MsvcString checked = Lent_String(hash);
+    ((WorkshopDownloadFn)WORKSHOP_DOWNLOAD)(manager, (unsigned)id, (unsigned)(id >> 32), &checked, 0);
+    snprintf(OnlineDownloading, sizeof(OnlineDownloading), "%s", key);
+    OnlineDownloadAt = GetTickCount();
+    Refresh_Online();
+}
+
+/*
+**	The selected game's map details in the preview's own labels; dashes when none is selected. A Workshop map this
+**	player lacks shows the stock missing-map picture and Download, or Download greyed while it is fetched.
 */
 void Online_Map_Details(void* screen, const TF_Online_Game* game)
 {
@@ -3565,16 +3636,31 @@ void Online_Map_Details(void* screen, const TF_Online_Game* game)
     }
     MsvcString lent = Lent_String(key);
     void* minimap = *(void**)((char*)scene + SCENE_OBJECT);
-    bool shown = key[0] != 0 && Map_Calls_Match() && minimap != NULL && *(SIZE_T*)minimap == MINIMAP_VTABLE
-                 && ((MapListFindFn)MAP_LIST_FIND)((void*)MAP_LIST, &lent) != NULL;
+    bool ready = key[0] != 0 && Map_Calls_Match() && minimap != NULL && *(SIZE_T*)minimap == MINIMAP_VTABLE;
+    bool shown = ready && ((MapListFindFn)MAP_LIST_FIND)((void*)MAP_LIST, &lent) != NULL;
+    MsvcString missing = Lent_String(MISSING_MAP);
+    bool workshop = ready && !shown && Workshop_Map_Id(key) != 0 && Workshop_Calls_Match()
+                    && ((MapListFindFn)MAP_LIST_FIND)((void*)MAP_LIST, &missing) != NULL;
+    const char* drawn_key = shown ? key : (workshop ? MISSING_MAP : "");
     static char drawn[96] = "";
-    if (shown && strcmp(drawn, key) != 0) {
-        ((MinimapSetMapFn)MINIMAP_SET_MAP)(minimap, &lent);
+    if (drawn_key[0] != 0 && strcmp(drawn, drawn_key) != 0) {
+        ((MinimapSetMapFn)MINIMAP_SET_MAP)(minimap, shown ? &lent : &missing);
     }
-    snprintf(drawn, sizeof(drawn), "%s", shown ? key : "");
+    snprintf(drawn, sizeof(drawn), "%s", drawn_key);
     Set_Hidden(Row_Widget(scene, "MapAuthorGroup", AS_GROUP), true);
     Set_Hidden(Row_Widget(scene, "MapSpawnLocs_Group", AS_GROUP), !shown);
-    Set_Hidden(Row_Raw_Widget(scene, "MapImage_Group"), !shown);
+    Set_Hidden(Row_Raw_Widget(scene, "MapImage_Group"), drawn_key[0] == 0);
+    bool fetching = workshop && strcmp(OnlineDownloading, key) == 0;
+    OnlineMapMissing = ready && !shown;
+    if (OnlineDownloading[0] != 0 && GetTickCount() - OnlineDownloadAt > DOWNLOAD_GIVE_UP_MS) {
+        OnlineDownloading[0] = 0;
+    }
+    if (shown && strcmp(OnlineDownloading, key) == 0) {
+        OnlineDownloading[0] = 0;
+        ((WorkshopCloseFn)WORKSHOP_CLOSE)(((WorkshopManagerFn)WORKSHOP_MANAGER)());
+    }
+    Set_Hidden(Find_Button(screen, "Icon_Button_DownloadMap"), !workshop || fetching);
+    Set_Hidden(Find_Widget(screen, "Icon_Button_DownloadMap_Disabled_Group", AS_GROUP), !fetching);
     for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
         char value[64] = "";
         if (game != NULL) {
@@ -3687,7 +3773,7 @@ void Refresh_Online(void)
     ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Official_Button"), OnlinePanel == ONLINE_TAB_ADDONS, 0, 1);
     ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Details_Button"), OnlinePanel == ONLINE_TAB_RULES, 0, 1);
     bool busy = OnlineWaiting != HANDOFF_NONE;
-    Show_Nav(screen, "Join_Button", "JoinButton_Text", !busy && selected != NULL && selected->Joinable);
+    Show_Nav(screen, "Join_Button", "JoinButton_Text", !busy && selected != NULL && selected->Joinable && !OnlineMapMissing);
     Set_Hidden(Find_Button(screen, "TF_ON_Code"), busy);
 }
 
@@ -3723,8 +3809,45 @@ void Widget_Text_Utf8(void* widget, char* out, int size)
 }
 
 /*
+**	The LAN session's game settings, a table of named values such as the custom map's hash.
+*/
+const SIZE_T SESSION_SETTINGS = 0x7C00F0;
+const SIZE_T SETTINGS_STRING = 0x9A4790;
+const DWORD SETTINGS_VALUES = 0xB0;
+
+typedef char*(__thiscall* SessionSettingsFn)(void* session);
+typedef bool(__thiscall* SettingsStringFn)(void* values, const MsvcString* name, MsvcString* out);
+
+/*
+**	A text value of the host's game settings into `out`; empty when absent or the calls no longer match.
+*/
+void Session_Setting(const char* name, char* out, size_t size)
+{
+    static const unsigned char settings_start[9] = {0x55, 0x8B, 0xEC, 0x81, 0xEC, 0x40, 0x02, 0x00, 0x00};
+    static const unsigned char string_start[10] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x10, 0x53, 0x8D, 0x45, 0xF0};
+    out[0] = 0;
+    if (!Map_Calls_Match() || memcmp((const void*)SESSION_SETTINGS, settings_start, 9) != 0
+        || memcmp((const void*)SETTINGS_STRING, string_start, 10) != 0) {
+        return;
+    }
+    char* settings = ((SessionSettingsFn)SESSION_SETTINGS)(((SessionManagerFn)SESSION_MANAGER)());
+    if (settings == NULL) {
+        return;
+    }
+    MsvcString key = Lent_String(name);
+    MsvcString value = {};
+    value.capacity = 15;
+    if (((SettingsStringFn)SETTINGS_STRING)(settings + SETTINGS_VALUES, &key, &value)) {
+        snprintf(out, size, "%s", TF_String_Chars(&value));
+    }
+    if (value.capacity >= 16) {
+        ((ClientFreeFn)CLIENT_FREE)(*(char**)value.buf);
+    }
+}
+
+/*
 **	The host's lobby map, mode, players, climate and size, then its rules (RULE_VALUES, then RULE_CHECKS as 0s and
-**	1s), tab-separated, for the relay to publish.
+**	1s), the map key, the sliders and a Workshop map's hash, tab-separated, for the relay to publish.
 */
 void Publish_Lobby_Map(void* lobby)
 {
@@ -3767,6 +3890,18 @@ void Publish_Lobby_Map(void* lobby)
         snprintf(info + used, sizeof(info) - used, "%s%d/%d", i == 0 ? "" : ",",
                  slider != NULL ? *(int*)(slider + SLIDER_POSITION) : 0, slider != NULL ? *(int*)(slider + SLIDER_MAXIMUM) : 0);
     }
+    static char hashed[96] = "";
+    static char hash[96] = "";
+    const char* map = key != NULL ? TF_String_Chars(key) : "";
+    if (strcmp(hashed, map) != 0) {
+        snprintf(hashed, sizeof(hashed), "%s", map);
+        hash[0] = 0;
+        if (strncmp(map, "UGC_", 4) == 0) {
+            Session_Setting("custom_map_hash", hash, sizeof(hash));
+        }
+    }
+    used = strlen(info);
+    snprintf(info + used, sizeof(info) - used, "\t%s", hash);
     TF_Online_Set_Map(info);
 }
 
@@ -3774,7 +3909,7 @@ void Lobby_Private_Box(void* lobby);
 
 /*
 **	While the player is in an online game: the lobby reads TIBERIAN FACTIONS ONLINE without the LAN tabs or User
-**	Maps, and once it has closed outside a match, after Back or a match's end, the online page comes back.
+**	Maps, keeping the stock map download, and once it has closed outside a match the online page comes back.
 */
 void Online_Game_Screens(void)
 {
@@ -3783,7 +3918,7 @@ void Online_Game_Screens(void)
         OnlineLobbySeen = true;
         Show_Text(lobby, "Title_Text", L"TIBERIAN FACTIONS ONLINE");
         Set_Hidden(Find_Widget(lobby, "TopTabButtons_Group", AS_GROUP), true);
-        Set_Hidden(Find_Widget(lobby, "Group_Workshop", AS_GROUP), true);
+        Set_Hidden(Find_Button(lobby, "Icon_Button_BrowseWorkshop"), true);
         if (TF_Online_Hosting()) {
             Publish_Lobby_Map(lobby);
         }
@@ -3850,7 +3985,7 @@ void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
     } else if (OnlineWaiting != HANDOFF_NONE && GetTickCount() - OnlineAsked > ONLINE_HANDOFF_MS) {
         OnlineWaiting = HANDOFF_NONE;
         Refresh_Online();
-    } else if (OnlineScene != NULL && TF_Online_Generation() != OnlineDrawn) {
+    } else if (OnlineScene != NULL && (TF_Online_Generation() != OnlineDrawn || OnlineDownloading[0] != 0)) {
         Refresh_Online();
     }
     if (TF_Online_In_Game()) {
@@ -4165,6 +4300,8 @@ void Open_Online(void)
     Bind_Click(screen, Find_Button(screen, "Details_Button"), (void*)&Online_Tab_Click, ONLINE_TAB_RULES);
     Bind_Click(screen, Find_Button(screen, "TF_ON_AddOns"), (void*)&Online_AddOns_Click, 0);
     Bind_Click(screen, Find_Button(screen, "TF_ON_Code"), (void*)&Online_Code_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "Icon_Button_DownloadMap"), (void*)&Online_Download_Click, 0);
+    Set_Enabled(Find_Button(screen, "Icon_Button_DownloadMap"), true);
     Bind_Click(screen, Find_Button(screen, "TF_PV_Confirm"), (void*)&Private_Confirm_Click, 0);
     Bind_Click(screen, Find_Button(screen, "TF_PV_Cancel"), (void*)&Private_Cancel_Click, 0);
     ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Multiplayer_Button"), true, 0, 1);
