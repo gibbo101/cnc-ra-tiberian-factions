@@ -63,7 +63,7 @@ its buttons and its handlers are never used.
   the game's browser filters on its own keys.
 - **Version matching.** A player's version is TF's `ccmod.json` version, with " beta" on the beta item's build
   (`beta-channel.md`); their add-ons are TF's add-ons and packs loaded this session, `Name high.low`, sorted and
-  joined by `;`. A game is joinable when both match exactly and it has fewer than eight players.
+  joined by `;`. A game is joinable when both match exactly, it has fewer than eight players and no match is on.
   The launcher's MODS REQUIRED check still runs on Join.
 - **Steam's networking carries the game.** The launcher's lobby messages (UDP 24298) and the match connection
   (UDP 16000) go through Steam to each player. Each remote player appears to the launcher as its own loopback
@@ -108,8 +108,9 @@ then runs the page's commands (host, join, leave, refresh), the two lobbies and 
 - Steam sends are unreliable and unbuffered: the launcher's own protocol does the rest.
 - **The game's details.** The host publishes its lobby's map, mode, players, climate and size, then its rules
   (the five values and seven checkboxes of the stock rules panel), then its map key and each rules slider's
-`position/maximum`, and for a Workshop map its `custom_map_hash`, tab-separated in `tf_map`. A slider (cast `0x610140`) keeps its maximum at `+0x200` and its
-position at `+0x208`, and is set with `0xF8AC70` (position, notify), so the page's sliders match the host's.
+  `position/maximum`, and for a Workshop map its `custom_map_hash`, tab-separated in `tf_map`. A slider (cast
+  `0x610140`) keeps its maximum at `+0x200` and its position at `+0x208`, and is set with `0xF8AC70`
+  (position, notify), so the page's sliders match the host's; values outside sane bounds are ignored.
   The key is the LAN session's current map (`0x7BFF10` on the session from `0x5F7200`, a `std::string`); the
   page looks it up in the player's own maps (`0x14FE6C0` on `0x20E8300`) and hands it to its minimap
   (`0x6D09D0`, the sub-scene's object, vtable `0x1C19C64`), as the Join screen does. It reads them from
@@ -139,9 +140,13 @@ position at `+0x208`, and is set with `0xF8AC70` (position, notify), so the page
   a second through its widgets (`Title_Text`, `TopTabButtons_Group`, `Icon_Button_BrowseWorkshop`), and the
   host's PRIVATE LOBBY box. Its Back is bound to the
   mod's own handler (the push of `0x686CE0` at `0x689494`), which runs the stock one and reopens the page at
-  once. Any other way out of it outside a match, such as a match's end, closes the LAN screen if it is open (its
-  Back handler, `0x6916A0`, `__stdcall`) and opens the page; the launcher's match launch counts as a match for
-  30 s, so loading never looks like leaving.
+  once. During a match every front-end screen is closed, and at a match's end the launcher returns to the LAN
+  screen: once the lobby is closed and the LAN screen is open, the page closes it (its Back handler,
+  `0x6916A0`, `__stdcall`) and opens. Relay traffic plays no part, so a stall or an AI-only match never looks
+  like leaving.
+- **Busy.** While a Host or Join waits on Steam the page ignores the other buttons; Back or GO TO ADD-ONS
+  abandons it and leaves any game it opens. A hand-off whose LAN screen never shows the game within 30 s
+  returns to the page with a message.
 - Every handler is checked against its first bytes first; on another launcher build the page says to open LAN
   MODE by hand instead.
 - The dev and beta builds (`beta-channel.md`) log to `Documents/CnCRemastered/tf_online.log`: the lobbies, status

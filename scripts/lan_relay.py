@@ -12,6 +12,7 @@ PORT = 24298
 
 
 def reuse_socket():
+    """A UDP socket that can share the lobby port with the game."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
@@ -19,11 +20,13 @@ def reuse_socket():
 
 
 def local_addresses():
+    """This machine's IPv4 addresses, so its own resent broadcasts are recognised."""
     out = subprocess.run(["ip", "-4", "-o", "addr"], capture_output=True, text=True).stdout
     return {line.split()[3].split("/")[0] for line in out.splitlines()}
 
 
 def main():
+    """Listens for the game's lobby broadcasts and resends each to the peers given on the command line."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--via", default="100.100.100.100",
                     help="an address on the overlay network; pins the send socket's source to it")
