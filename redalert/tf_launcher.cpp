@@ -3041,6 +3041,8 @@ const SIZE_T LAN_BACK_CLICK = 0x6916A0;
 const SIZE_T LAN_JOIN_CLICK = 0x693410;
 const SIZE_T LAN_SELECT_GAME = 0x695E00;
 const SIZE_T LAN_ENTRY_FILL_CALL = 0x6947A4;
+const SIZE_T LOBBY_BACK_BIND = 0x689494; // push of the LAN lobby's Back handler as its click is bound
+const SIZE_T LOBBY_BACK_CLICK = 0x686CE0;
 const SIZE_T LAN_ENTRY_FILL = 0x6BBBB0;
 const SIZE_T MULTIPLAYER_HOLDER = 0x1FA8040;
 const SIZE_T LAN_LOBBY_HOLDER = 0x1FA57B0;
@@ -3166,6 +3168,44 @@ void Lan_Entry_Hook(void)
             TF_Redirect_Call(LAN_ENTRY_FILL_CALL, (SIZE_T)&Lan_Entry_Filled);
         }
     }
+}
+
+void Open_Online(void);
+
+/*
+**	The online page on the next UI tick, outside the click that asked for it.
+*/
+void CALLBACK Online_Reopen_Tick(HWND, UINT, UINT_PTR timer, DWORD)
+{
+    KillTimer(NULL, timer);
+    Open_Online();
+}
+
+/*
+**	The LAN lobby's Back: the stock handler, then straight back to the online page in an online game.
+*/
+void __stdcall Lan_Lobby_Back(void* unused)
+{
+    ((MenuClickFn)LOBBY_BACK_CLICK)(unused);
+    if (TF_Online_In_Game()) {
+        SetTimer(NULL, 0, 0, Online_Reopen_Tick);
+    }
+}
+
+/*
+**	Binds the LAN lobby's Back to Lan_Lobby_Back once, when the launcher build is the one these addresses are from.
+*/
+void Lan_Lobby_Back_Hook(void)
+{
+    static bool tried = false;
+    unsigned char stock[5] = {0x68, 0, 0, 0, 0};
+    *(SIZE_T*)(stock + 1) = LOBBY_BACK_CLICK;
+    if (!tried && memcmp((const void*)LOBBY_BACK_BIND, stock, sizeof(stock)) == 0) {
+        unsigned char hooked[5] = {0x68, 0, 0, 0, 0};
+        *(SIZE_T*)(hooked + 1) = (SIZE_T)&Lan_Lobby_Back;
+        TF_Write_Own_Code(LOBBY_BACK_BIND, hooked, sizeof(hooked));
+    }
+    tried = true;
 }
 
 /*
@@ -3661,8 +3701,6 @@ void Close_Online(void)
     Scene_Close(&OnlineScene);
 }
 
-void Open_Online(void);
-
 /*
 **	A text widget's text as UTF-8 into `out`; empty when the widget is missing.
 */
@@ -3913,6 +3951,7 @@ void Open_Online(void)
     Set_Hidden(Find_Widget(screen, "Instance_List_Example_Item", AS_EXAMPLE), true);
     OnlinePanel = ONLINE_TAB_ADDONS;
     Lan_Entry_Hook();
+    Lan_Lobby_Back_Hook();
     OnlineLobbySeen = false;
     OnlineSelected = 0;
     OnlineListedCount = -1;

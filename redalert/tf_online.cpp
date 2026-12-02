@@ -787,7 +787,7 @@ void Host_Game(void)
     InGame = true;
     InterlockedIncrement(&Generation);
     Note("hosting game lobby %llu", Lobby);
-    Set_Status("Your game is open on Steam. Host it on the LAN screen.");
+    Set_Status("");
     Complete(true);
 }
 
@@ -814,7 +814,7 @@ void Join_Game(u64 id)
     InGame = true;
     InterlockedIncrement(&Generation);
     Note("joined game lobby %llu, host %s", Lobby, Name_Of(LobbyOwner(Mm, Lobby)));
-    Set_Status("Joined %s's game. Find it on the LAN screen's Join tab.", Name_Of(HostId));
+    Set_Status("");
     Complete(true);
 }
 
@@ -1206,7 +1206,7 @@ DWORD WINAPI Relay(void*)
         }
         LONG command = InterlockedExchange(&Command, COMMAND_NONE);
         if (command & COMMAND_LEAVE) {
-            Leave_Game("Left the online game.");
+            Leave_Game("");
         }
         if (command & COMMAND_HOST) {
             Host_Game();
