@@ -3688,6 +3688,7 @@ void Refresh_Online(void)
     ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Details_Button"), OnlinePanel == ONLINE_TAB_RULES, 0, 1);
     bool busy = OnlineWaiting != HANDOFF_NONE;
     Show_Nav(screen, "Join_Button", "JoinButton_Text", !busy && selected != NULL && selected->Joinable);
+    Set_Hidden(Find_Button(screen, "TF_ON_Code"), busy);
 }
 
 /*
@@ -3769,6 +3770,8 @@ void Publish_Lobby_Map(void* lobby)
     TF_Online_Set_Map(info);
 }
 
+void Lobby_Private_Box(void* lobby);
+
 /*
 **	While the player is in an online game: the lobby reads TIBERIAN FACTIONS ONLINE without the LAN tabs or User
 **	Maps, and once it has closed outside a match, after Back or a match's end, the online page comes back.
@@ -3785,6 +3788,7 @@ void Online_Game_Screens(void)
             Publish_Lobby_Map(lobby);
         }
     }
+    Lobby_Private_Box(lobby);
     bool alone = OnlineLobbySeen && lobby == NULL && OnlineWaiting == HANDOFF_NONE && OnlineScene == NULL
                  && !TF_Online_In_Match() && GetTickCount() - LastLaunch > LAUNCH_GRACE_MS;
     OnlineQuietTicks = alone ? OnlineQuietTicks + 1 : 0;
@@ -3828,6 +3832,11 @@ void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
         Refresh_Online();
     } else if (OnlineWaiting != HANDOFF_NONE && finished) {
         bool host = OnlineWaiting == HANDOFF_HOST;
+        if (!host) {
+            char name[64];
+            TF_Online_Joined_Host(name, sizeof(name));
+            Wide_From_Utf8(name, OnlineJoinHost, 64);
+        }
         Close_Online();
         if (Lan_Calls_Match()) {
             OnlineAsked = GetTickCount();
@@ -3913,6 +3922,218 @@ void __stdcall Online_Join_Click(void*)
 }
 
 /*
+**	The private-game dialog (scripts/bui_online_build.py), hidden in the lobby and the page: the host sets the lobby
+**	code that makes the game private, or a player types a game's code to join it.
+*/
+const SIZE_T LOBBY_BIND_EVENT = 0x684340;
+const SIZE_T AS_EDIT_BOX = 0x5F45C0;
+const SIZE_T EDIT_BOX_SET_TEXT = 0xF63D80;
+const SIZE_T EDIT_BOX_GET_TEXT = 0xF626C0; // checked only: its body gives the text's layout read below
+const SIZE_T SCENE_SET_FOCUS = 0xF14A40;
+const DWORD EDIT_BOX_TEXT = 0x1F0;  // the box's wide string, shown from the character at EDIT_BOX_START
+const DWORD EDIT_BOX_START = 0x290;
+const int CODE_DIGITS = 4;
+
+typedef void(__thiscall* EditBoxSetTextFn)(void* box, const MsvcString* text, int notify);
+typedef void(__thiscall* SceneSetFocusFn)(void* scene, void* widget);
+
+enum PrivatePurpose
+{
+    PRIVATE_HOST,
+    PRIVATE_JOIN
+};
+
+void* PrivateOwner = NULL; // the lobby or page showing the dialog; NULL while it is hidden
+PrivatePurpose PrivateFor = PRIVATE_HOST;
+void* PrivateBoundLobby = NULL;
+
+/*
+**	True when the edit box and lobby calls above still start as this launcher build's do.
+*/
+bool Private_Calls_Match(void)
+{
+    static const unsigned char bind[9] = {0x55, 0x8B, 0xEC, 0x51, 0x53, 0x8B, 0x5D, 0x0C, 0x89};
+    static const unsigned char set[9] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x34, 0xA1, 0x68, 0x80};
+    static const unsigned char get[18] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C, 0xA1, 0x68, 0x80,
+                                          0xF8, 0x01, 0x33, 0xC5, 0x89, 0x45, 0xFC, 0x8B, 0x91};
+    static const unsigned char focus[10] = {0x55, 0x8B, 0xEC, 0x56, 0x8B, 0x75, 0x08, 0x57, 0x8B, 0xF9};
+    static const unsigned char cast[3] = {0x83, 0xFF, 0x0D};
+    return memcmp((const void*)LOBBY_BIND_EVENT, bind, 9) == 0 && memcmp((const void*)EDIT_BOX_SET_TEXT, set, 9) == 0
+           && memcmp((const void*)EDIT_BOX_GET_TEXT, get, 18) == 0
+           && *(const DWORD*)(EDIT_BOX_GET_TEXT + 18) == EDIT_BOX_START
+           && memcmp((const void*)SCENE_SET_FOCUS, focus, 10) == 0 && memcmp((const void*)(AS_EDIT_BOX + 0x26), cast, 3) == 0;
+}
+
+/*
+**	The dialog's owner while it is still open on screen; a closed lobby or page drops it.
+*/
+void* Private_Owner(void)
+{
+    if (PrivateOwner != NULL && PrivateOwner != Lan_Lobby() && PrivateOwner != Online_Screen()) {
+        PrivateOwner = NULL;
+    }
+    return PrivateOwner;
+}
+
+/*
+**	The dialog's code as four digits into `out`; false when the box holds anything else.
+*/
+bool Private_Code(char* out)
+{
+    void* owner = Private_Owner();
+    char* box = owner != NULL ? (char*)Find_Widget(owner, "TF_PV_Code", AS_EDIT_BOX) : NULL;
+    if (box == NULL) {
+        return false;
+    }
+    const MsvcWString* text = (const MsvcWString*)(box + EDIT_BOX_TEXT);
+    const wchar_t* chars = text->Capacity >= 8 ? text->Pointer : text->Buffer;
+    unsigned start = *(unsigned*)(box + EDIT_BOX_START);
+    int digits = 0;
+    for (unsigned i = start; i < text->Size; i++) {
+        if (chars[i] == L' ') {
+            continue;
+        }
+        if (chars[i] < L'0' || chars[i] > L'9' || digits == CODE_DIGITS) {
+            return false;
+        }
+        out[digits++] = (char)chars[i];
+    }
+    out[digits] = 0;
+    return digits == CODE_DIGITS;
+}
+
+void Close_Private(void)
+{
+    void* owner = Private_Owner();
+    if (owner != NULL) {
+        Set_Hidden(Find_Widget(owner, "TF_PV_Group", AS_GROUP), true);
+    }
+    PrivateOwner = NULL;
+}
+
+void __stdcall Private_Cancel_Click(void*)
+{
+    Close_Private();
+}
+
+/*
+**	CONFIRM: the host's code makes the game private; a joiner's code is looked up and joined like a listed game.
+*/
+void __stdcall Private_Confirm_Click(void*)
+{
+    char code[CODE_DIGITS + 1];
+    if (!Private_Code(code)) {
+        return;
+    }
+    PrivatePurpose purpose = PrivateFor;
+    Close_Private();
+    if (purpose == PRIVATE_HOST) {
+        TF_Online_Set_Code(code);
+        return;
+    }
+    Online_Identity();
+    OnlineJoinHost[0] = 0;
+    OnlineAskedAt = TF_Online_Completed(NULL);
+    TF_Online_Join_Code(code);
+    OnlineWaiting = HANDOFF_JOIN;
+    OnlineAsked = GetTickCount();
+    Refresh_Online();
+}
+
+/*
+**	Shows the dialog over `owner`: for the host with a random code filled in, for a joiner empty and worded as the
+**	stock dialog for entering a locked game.
+*/
+void Open_Private(void* owner, PrivatePurpose purpose)
+{
+    if (owner == NULL || Private_Owner() != NULL || !Private_Calls_Match()) {
+        return;
+    }
+    void* group = Find_Widget(owner, "TF_PV_Group", AS_GROUP);
+    void* box = Find_Widget(owner, "TF_PV_Code", AS_EDIT_BOX);
+    if (group == NULL || box == NULL) {
+        return;
+    }
+    PrivateOwner = owner;
+    PrivateFor = purpose;
+    char code[CODE_DIGITS + 1] = "";
+    if (purpose == PRIVATE_JOIN) {
+        wchar_t text[160];
+        if (Lookup_Text("TEXT_MULTIPLAYER_LOCKED_ROOM_ENTER_HEADER", text, 160)) {
+            Show_Text(owner, "TF_PV_Header", text);
+        }
+        if (Lookup_Text("TEXT_MULTIPLAYER_LOCKED_ROOM_ENTER_DESC", text, 160)) {
+            Show_Text(owner, "TF_PV_Desc", text);
+        }
+    } else {
+        unsigned seed = (GetTickCount() ^ GetCurrentProcessId()) * 2654435761u;
+        snprintf(code, sizeof(code), "%04u", (seed >> 7) % 10000);
+    }
+    Set_Hidden(group, false);
+    Set_Enabled(Find_Button(owner, "TF_PV_Confirm"), true);
+    Set_Enabled(Find_Button(owner, "TF_PV_Cancel"), true);
+    MsvcString text = Lent_String(code);
+    ((EditBoxSetTextFn)EDIT_BOX_SET_TEXT)(box, &text, 1);
+    ((SceneSetFocusFn)SCENE_SET_FOCUS)(*(void**)((char*)owner + 4), box);
+}
+
+/*
+**	The lobby's PRIVATE LOBBY box: ticking opens the dialog for a code, unticking makes the game public again.
+*/
+void __fastcall Lobby_Private_Click(char*, void*, void*)
+{
+    char code[16];
+    TF_Online_Code(code, sizeof(code));
+    if (code[0] != 0) {
+        TF_Online_Set_Code("");
+    } else {
+        Open_Private(Lan_Lobby(), PRIVATE_HOST);
+    }
+}
+
+/*
+**	The online host's PRIVATE LOBBY box, ticked and showing the code while the game is private, hidden for others;
+**	NULL, with no lobby open, forgets the lobby the box was bound in.
+*/
+void Lobby_Private_Box(void* lobby)
+{
+    if (lobby == NULL) {
+        PrivateBoundLobby = NULL;
+        return;
+    }
+    bool hosting = TF_Online_Hosting() && Private_Calls_Match();
+    Set_Hidden(Find_Widget(lobby, "PrivateGame_Group", AS_GROUP), !hosting);
+    char* check = (char*)Find_Button(lobby, "PrivateGameCheckbox");
+    if (!hosting || check == NULL) {
+        return;
+    }
+    if (PrivateBoundLobby != lobby) {
+        PrivateBoundLobby = lobby;
+        ((BindEventFn)LOBBY_BIND_EVENT)(lobby, CLICK_EVENT, check, (void*)&Lobby_Private_Click, 0);
+        void* confirm = Find_Button(lobby, "TF_PV_Confirm");
+        void* cancel = Find_Button(lobby, "TF_PV_Cancel");
+        if (confirm != NULL && cancel != NULL) {
+            ((BindEventFn)LOBBY_BIND_EVENT)(lobby, CLICK_EVENT, confirm, (void*)&Private_Confirm_Click, 0);
+            ((BindEventFn)LOBBY_BIND_EVENT)(lobby, CLICK_EVENT, cancel, (void*)&Private_Cancel_Click, 0);
+        }
+    }
+    char code[16];
+    TF_Online_Code(code, sizeof(code));
+    bool ticked = code[0] != 0 || Private_Owner() == lobby;
+    if ((*(int*)(check + BUTTON_TOGGLED) == 1) != ticked) {
+        ((SetToggledFn)SET_TOGGLED)(check, ticked, 0, 1);
+    }
+    wchar_t shown[16];
+    swprintf(shown, 16, L"%hs", code);
+    Show_Text(lobby, "PrivateLobbyCodeValue", shown);
+}
+
+void __stdcall Online_Code_Click(void*)
+{
+    Open_Private(Online_Screen(), PRIVATE_JOIN);
+}
+
+/*
 **	Opens the page over the main menu, leaving any game the player left the LAN screen of; without Steam signed in,
 **	says the page needs the Steam version instead.
 */
@@ -3943,11 +4164,15 @@ void Open_Online(void)
     Bind_Click(screen, Find_Button(screen, "Official_Button"), (void*)&Online_Tab_Click, ONLINE_TAB_ADDONS);
     Bind_Click(screen, Find_Button(screen, "Details_Button"), (void*)&Online_Tab_Click, ONLINE_TAB_RULES);
     Bind_Click(screen, Find_Button(screen, "TF_ON_AddOns"), (void*)&Online_AddOns_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "TF_ON_Code"), (void*)&Online_Code_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "TF_PV_Confirm"), (void*)&Private_Confirm_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "TF_PV_Cancel"), (void*)&Private_Cancel_Click, 0);
     ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Multiplayer_Button"), true, 0, 1);
     Set_Enabled(Find_Button(screen, "Official_Button"), true);
     Set_Enabled(Find_Button(screen, "Details_Button"), true);
     Set_Enabled(Find_Button(screen, "Join_Button"), true);
     Set_Enabled(Find_Button(screen, "TF_ON_AddOns"), true);
+    Set_Enabled(Find_Button(screen, "TF_ON_Code"), true);
     Set_Hidden(Find_Widget(screen, "Instance_List_Example_Item", AS_EXAMPLE), true);
     OnlinePanel = ONLINE_TAB_ADDONS;
     Lan_Entry_Hook();

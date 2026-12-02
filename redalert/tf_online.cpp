@@ -81,6 +81,8 @@ const char KEY_VERSION[] = "tf_version";
 const char KEY_MAP[] = "tf_map";
 const char KEY_ADDONS[] = "tf_addons";
 const char KEY_STATE[] = "tf_state";
+const char KEY_CODE[] = "tf_code"; // a private game's lobby code; empty for a public game
+const int CODE_SIZE = 8;
 const int GAME_MAX_MEMBERS = 8;
 const DWORD LIST_MS = 10000;
 const DWORD MEMBERS_MS = 2000;
@@ -98,7 +100,8 @@ enum
     COMMAND_HOST = 1,
     COMMAND_JOIN = 2,
     COMMAND_LEAVE = 4,
-    COMMAND_REFRESH = 8
+    COMMAND_REFRESH = 8,
+    COMMAND_JOIN_CODE = 16
 };
 
 #pragma pack(push, 8)
@@ -207,6 +210,10 @@ volatile bool InGame = false;
 volatile bool PageOpen = false;
 volatile LONG Command = COMMAND_NONE;
 volatile u64 CommandLobby = 0;
+char CommandCode[CODE_SIZE] = "";
+char Code[CODE_SIZE] = "";
+char PublishedCode[CODE_SIZE] = "";
+char JoinedHost[64] = "";
 volatile LONG Generation = 0;
 volatile LONG Completed = 0;
 volatile bool CompletedOk = false;
@@ -763,7 +770,10 @@ void Host_Game(void)
     SetLobbyData(Mm, Lobby, KEY_VERSION, Version);
     SetLobbyData(Mm, Lobby, KEY_ADDONS, Addons);
     SetLobbyData(Mm, Lobby, KEY_STATE, "lobby");
+    SetLobbyData(Mm, Lobby, KEY_CODE, "");
     PublishedMap[0] = 0;
+    Code[0] = 0;
+    PublishedCode[0] = 0;
     LeaveCriticalSection(&Lock);
     Publish_Players();
     JoinedAt = GetTickCount();
@@ -793,6 +803,9 @@ void Join_Game(u64 id)
     Lobby = id;
     HostId = LobbyOwner(Mm, id);
     Hosting = false;
+    EnterCriticalSection(&Lock);
+    snprintf(JoinedHost, sizeof(JoinedHost), "%s", LobbyData(Mm, id, KEY_HOST));
+    LeaveCriticalSection(&Lock);
     JoinedAt = GetTickCount();
     LastActivity = JoinedAt;
     InGame = true;
@@ -840,7 +853,37 @@ bool Addons_Differ(const char* theirs, char* why, int size)
 }
 
 /*
-**	Fetches the TF game lobbies and marks each joinable or not, with the reason.
+**	Fills a game from its lobby's data and marks it joinable or not, with the reason.
+*/
+void Describe_Game(u64 id, TF_Online_Game* g)
+{
+    memset(g, 0, sizeof(*g));
+    g->Lobby = id;
+    snprintf(g->Host, sizeof(g->Host), "%s", LobbyData(Mm, id, KEY_HOST));
+    snprintf(g->Players, sizeof(g->Players), "%s", LobbyData(Mm, id, KEY_PLAYERS));
+    snprintf(g->Version, sizeof(g->Version), "%s", LobbyData(Mm, id, KEY_VERSION));
+    snprintf(g->Map, sizeof(g->Map), "%s", LobbyData(Mm, id, KEY_MAP));
+    snprintf(g->Addons, sizeof(g->Addons), "%s", LobbyData(Mm, id, KEY_ADDONS));
+    g->PlayerCount = MemberCount(Mm, id);
+    g->Mine = Hosting && id == Lobby;
+    bool playing = strcmp(LobbyData(Mm, id, KEY_STATE), "playing") == 0;
+    EnterCriticalSection(&Lock);
+    if (g->Mine) {
+        snprintf(g->Why, sizeof(g->Why), "Your game");
+    } else if (playing) {
+        snprintf(g->Why, sizeof(g->Why), "Match in progress");
+    } else if (g->PlayerCount >= GAME_MAX_MEMBERS) {
+        snprintf(g->Why, sizeof(g->Why), "Game is full");
+    } else if (strcmp(g->Version, Version) != 0) {
+        snprintf(g->Why, sizeof(g->Why), "Needs Tiberian Factions %s", g->Version);
+    } else if (!Addons_Differ(g->Addons, g->Why, sizeof(g->Why))) {
+        g->Joinable = true;
+    }
+    LeaveCriticalSection(&Lock);
+}
+
+/*
+**	Fetches the public TF game lobbies, each marked joinable or not; private games stay off the list.
 */
 void List_Games(void)
 {
@@ -856,31 +899,9 @@ void List_Games(void)
     int count = 0;
     for (unsigned i = 0; i < found && count < TF_ONLINE_MAX_GAMES; ++i) {
         u64 id = LobbyByIndex(Mm, i);
-        TF_Online_Game* g = &games[count];
-        memset(g, 0, sizeof(*g));
-        g->Lobby = id;
-        snprintf(g->Host, sizeof(g->Host), "%s", LobbyData(Mm, id, KEY_HOST));
-        snprintf(g->Players, sizeof(g->Players), "%s", LobbyData(Mm, id, KEY_PLAYERS));
-        snprintf(g->Version, sizeof(g->Version), "%s", LobbyData(Mm, id, KEY_VERSION));
-        snprintf(g->Map, sizeof(g->Map), "%s", LobbyData(Mm, id, KEY_MAP));
-        snprintf(g->Addons, sizeof(g->Addons), "%s", LobbyData(Mm, id, KEY_ADDONS));
-        g->PlayerCount = MemberCount(Mm, id);
-        g->Mine = Hosting && id == Lobby;
-        bool playing = strcmp(LobbyData(Mm, id, KEY_STATE), "playing") == 0;
-        EnterCriticalSection(&Lock);
-        if (g->Mine) {
-            snprintf(g->Why, sizeof(g->Why), "Your game");
-        } else if (playing) {
-            snprintf(g->Why, sizeof(g->Why), "Match in progress");
-        } else if (g->PlayerCount >= GAME_MAX_MEMBERS) {
-            snprintf(g->Why, sizeof(g->Why), "Game is full");
-        } else if (strcmp(g->Version, Version) != 0) {
-            snprintf(g->Why, sizeof(g->Why), "Needs Tiberian Factions %s", g->Version);
-        } else if (!Addons_Differ(LobbyData(Mm, id, KEY_ADDONS), g->Why, sizeof(g->Why))) {
-            g->Joinable = true;
+        if (LobbyData(Mm, id, KEY_CODE)[0] == 0 || (Hosting && id == Lobby)) {
+            Describe_Game(id, &games[count++]);
         }
-        LeaveCriticalSection(&Lock);
-        ++count;
     }
     EnterCriticalSection(&Lock);
     memcpy(Games, games, sizeof(games[0]) * count);
@@ -890,6 +911,32 @@ void List_Games(void)
     if (!InGame) {
         Set_Status("");
     }
+}
+
+/*
+**	Finds the private game with this lobby code and joins it when this player can.
+*/
+void Join_Code(const char* code)
+{
+    Set_Status("Looking for that game...");
+    StringFilter(Mm, KEY_PROTOCOL, PROTOCOL, 0);
+    StringFilter(Mm, KEY_CODE, code, 0);
+    DistanceFilter(Mm, DISTANCE_WORLDWIDE);
+    ResultCount(Mm, 1);
+    unsigned found = 0;
+    if (!Wait_For(RequestLobbyList(Mm), &found, sizeof(found), CB_LOBBY_MATCH_LIST) || found == 0) {
+        Set_Status("No game has the code %s.", code);
+        Complete(false);
+        return;
+    }
+    TF_Online_Game game;
+    Describe_Game(LobbyByIndex(Mm, 0), &game);
+    if (!game.Joinable) {
+        Set_Status("Can't join %s's game: %s.", game.Host, game.Why);
+        Complete(false);
+        return;
+    }
+    Join_Game(game.Lobby);
 }
 
 /*
@@ -942,6 +989,15 @@ void Game_Step(DWORD now)
             memcpy(PublishedMap, map, sizeof(map));
             SetLobbyData(Mm, Lobby, KEY_MAP, map);
             Note("published map: %s", map);
+        }
+        char code[CODE_SIZE];
+        EnterCriticalSection(&Lock);
+        memcpy(code, Code, sizeof(code));
+        LeaveCriticalSection(&Lock);
+        if (strcmp(code, PublishedCode) != 0) {
+            memcpy(PublishedCode, code, sizeof(code));
+            SetLobbyData(Mm, Lobby, KEY_CODE, code);
+            Note("game is %s", code[0] != 0 ? "private" : "public");
         }
         bool playing = Elapsed(now, LastMatch) < (LONG)PLAYING_MS;
         if (count != PublishedCount || playing != PublishedPlaying) {
@@ -1078,6 +1134,12 @@ DWORD WINAPI Relay(void*)
             Host_Game();
         } else if (command & COMMAND_JOIN) {
             Join_Game(CommandLobby);
+        } else if (command & COMMAND_JOIN_CODE) {
+            char code[CODE_SIZE];
+            EnterCriticalSection(&Lock);
+            memcpy(code, CommandCode, sizeof(code));
+            LeaveCriticalSection(&Lock);
+            Join_Code(code);
         } else if ((command & COMMAND_REFRESH) || (PageOpen && now - last_list >= LIST_MS)) {
             last_list = now;
             List_Games();
@@ -1193,6 +1255,35 @@ void TF_Online_Join(unsigned long long lobby)
 {
     CommandLobby = lobby;
     Post(COMMAND_JOIN);
+}
+
+void TF_Online_Join_Code(const char* code)
+{
+    EnterCriticalSection(&Lock);
+    snprintf(CommandCode, sizeof(CommandCode), "%s", code);
+    LeaveCriticalSection(&Lock);
+    Post(COMMAND_JOIN_CODE);
+}
+
+void TF_Online_Set_Code(const char* code)
+{
+    EnterCriticalSection(&Lock);
+    snprintf(Code, sizeof(Code), "%s", code);
+    LeaveCriticalSection(&Lock);
+}
+
+void TF_Online_Code(char* out, int size)
+{
+    EnterCriticalSection(&Lock);
+    snprintf(out, size, "%s", Code);
+    LeaveCriticalSection(&Lock);
+}
+
+void TF_Online_Joined_Host(char* out, int size)
+{
+    EnterCriticalSection(&Lock);
+    snprintf(out, size, "%s", JoinedHost);
+    LeaveCriticalSection(&Lock);
 }
 
 void TF_Online_Leave(void)

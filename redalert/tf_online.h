@@ -67,6 +67,22 @@ void TF_Online_Host(void);
 void TF_Online_Join(unsigned long long lobby);
 
 /*
+**	Looks up the private game with a lobby code and joins it; Steam answers as for a Join.
+*/
+void TF_Online_Join_Code(const char* code);
+
+/*
+**	The host's lobby code: four digits make the game private and keep it off the list, empty makes it public.
+*/
+void TF_Online_Set_Code(const char* code);
+void TF_Online_Code(char* out, int size);
+
+/*
+**	The host's name of the game this player last joined.
+*/
+void TF_Online_Joined_Host(char* out, int size);
+
+/*
 **	Leaves the game lobby, if any.
 */
 void TF_Online_Leave(void);
