@@ -2986,9 +2986,27 @@ const char* const RULE_CHECKS[] = {"UI_ShroudRegrows_Checkbox_Button", "UI_Moder
                                    "UI_RedeployableMCV_Checkbox_Button", "UI_SuperWeapons_Checkbox_Button",
                                    "UI_Visceroid_Checkbox_Button"};
 const char* const RULE_SLIDERS[] = {"GameSpeed_Slider", "StartingUnits_Slider", "TechLevel_Slider", "Credits_Slider",
-                                    "OreRegrows_Slider", "UI_GameMode_ComboBox", "GameMode_Title_Text"};
+                                    "OreRegrows_Slider"};
+const char* const RULE_HIDDEN[] = {"UI_GameMode_ComboBox", "GameMode_Title_Text"};
+const SIZE_T AS_SLIDER = 0x610140;
+const SIZE_T SLIDER_SET_POSITION = 0xF8AC70;
+const DWORD SLIDER_MAXIMUM = 0x200;
+const DWORD SLIDER_POSITION = 0x208;
+
+typedef void(__thiscall* SliderSetFn)(void* slider, int position, bool notify);
+
+/*
+**	True when the slider calls above still start as this launcher build's do.
+*/
+bool Slider_Calls_Match(void)
+{
+    static const unsigned char cast[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x64};
+    static const unsigned char set[9] = {0x55, 0x8B, 0xEC, 0x57, 0x8B, 0xF9, 0x8B, 0x4D, 0x08};
+    return memcmp((const void*)AS_SLIDER, cast, 6) == 0 && memcmp((const void*)SLIDER_SET_POSITION, set, 9) == 0;
+}
 const int MAP_FIELDS = 5;
 const int MAP_KEY_FIELD = MAP_FIELDS + 5 + 1; // after the rule values and the checkbox string
+const int SLIDERS_FIELD = MAP_KEY_FIELD + 1;   // each rules slider's "position/maximum", comma-joined
 const DWORD BUTTON_TOGGLED = 0x1B4;
 const SIZE_T SESSION_MANAGER = 0x5F7200; // the launcher's LAN session; its current map key below
 const SIZE_T SESSION_MAP_KEY = 0x7BFF10;
@@ -3554,8 +3572,26 @@ void Online_Rules(void* screen, const TF_Online_Game* game)
     if (scene == NULL || OnlinePanel != ONLINE_TAB_RULES) {
         return;
     }
+    for (size_t i = 0; i < sizeof(RULE_HIDDEN) / sizeof(RULE_HIDDEN[0]); i++) {
+        Set_Hidden(Row_Raw_Widget(scene, RULE_HIDDEN[i]), true);
+    }
+    char sliders[96] = "";
+    if (game != NULL) {
+        Field_Of(game->Map, SLIDERS_FIELD, sliders, sizeof(sliders));
+    }
+    const char* at = Slider_Calls_Match() ? sliders : NULL;
     for (size_t i = 0; i < sizeof(RULE_SLIDERS) / sizeof(RULE_SLIDERS[0]); i++) {
-        Set_Hidden(Row_Raw_Widget(scene, RULE_SLIDERS[i]), true);
+        int position = 0, maximum = 0;
+        bool known = at != NULL && sscanf(at, "%d/%d", &position, &maximum) == 2;
+        at = at != NULL ? strchr(at, ',') : NULL;
+        at = at != NULL ? at + 1 : NULL;
+        char* slider = (char*)Row_Widget(scene, RULE_SLIDERS[i], AS_SLIDER);
+        Set_Hidden(slider, !known);
+        if (slider != NULL && known) {
+            *(int*)(slider + SLIDER_MAXIMUM) = maximum;
+            ((SliderSetFn)SLIDER_SET_POSITION)(slider, position, false);
+            Set_Enabled(slider, false);
+        }
     }
     for (size_t i = 0; i < sizeof(RULE_VALUES) / sizeof(RULE_VALUES[0]); i++) {
         char value[64] = "";
@@ -3685,7 +3721,13 @@ void Publish_Lobby_Map(void* lobby)
     const MsvcString* key = Map_Calls_Match() ? ((SessionMapKeyFn)SESSION_MAP_KEY)(((SessionManagerFn)SESSION_MANAGER)())
                                               : NULL;
     size_t used = strlen(info);
-    snprintf(info + used, sizeof(info) - used, "\t%s", key != NULL ? TF_String_Chars(key) : "");
+    snprintf(info + used, sizeof(info) - used, "\t%s\t", key != NULL ? TF_String_Chars(key) : "");
+    for (size_t i = 0; rules != NULL && Slider_Calls_Match() && i < sizeof(RULE_SLIDERS) / sizeof(RULE_SLIDERS[0]); i++) {
+        char* slider = (char*)Row_Widget(rules, RULE_SLIDERS[i], AS_SLIDER);
+        used = strlen(info);
+        snprintf(info + used, sizeof(info) - used, "%s%d/%d", i == 0 ? "" : ",",
+                 slider != NULL ? *(int*)(slider + SLIDER_POSITION) : 0, slider != NULL ? *(int*)(slider + SLIDER_MAXIMUM) : 0);
+    }
     TF_Online_Set_Map(info);
 }
 
