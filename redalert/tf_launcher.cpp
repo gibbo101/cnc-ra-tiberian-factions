@@ -58,6 +58,14 @@ struct MsvcWString
     unsigned Capacity;
 };
 
+/*
+**	The characters of an MSVC std::wstring, inline or on the heap.
+*/
+const wchar_t* Wide_Chars(const MsvcWString* s)
+{
+    return s->Capacity >= 8 ? s->Pointer : s->Buffer;
+}
+
 typedef void*(__thiscall* WidgetFindFn)(void* scene, const MsvcString* name);
 typedef void*(__thiscall* AsWidgetFn)(void* owner, int zero, void* widget);
 typedef void(__thiscall* SetHiddenFn)(void* widget, int hidden);
@@ -383,7 +391,7 @@ MsvcWString* __fastcall Mission_Label(const void* instance, void*, MsvcWString* 
     }
     ((TextLookupFn)TEXT_LOOKUP)((void*)TEXT_MANAGER, out, key);
     wchar_t text[64];
-    const wchar_t* name = out->Capacity >= 8 ? out->Pointer : out->Buffer;
+    const wchar_t* name = Wide_Chars(out);
     int length = _snwprintf(text, 63, L"%.40ls %lu", name, Instance_Field(instance, INSTANCE_MISSION));
     text[63] = 0;
     if (length < 0) {
@@ -826,8 +834,8 @@ const DWORD PACK_POPUP_HOLD_MS = 10000;
 void Open_AddOns(int pack);
 
 /*
-**	Leaves the skirmish lobby as its Back button does: cancels the game, closes the lobby and returns to the main
-**	menu, which stays alive underneath. True with no lobby open; false when one is but its Back button is unusable.
+**	The launcher's screen holders: each holds its screen at LOBBY_SCREEN, and an open screen its behaviour object
+**	at LOBBY_OBJECT. The skirmish lobby's holder is LOBBY_HOLDER.
 */
 const SIZE_T LOBBY_HOLDER = 0x1FA8050;
 const SIZE_T LOBBY_BACK = 0x71C790;
@@ -840,15 +848,30 @@ const DWORD WIDGET_USABLE = 0x70;
 typedef void(__thiscall* LobbyBackFn)(void* lobby, int unused);
 typedef bool(__thiscall* WidgetUsableFn)(void* widget);
 
-bool Leave_Lobby(void)
+/*
+**	The behaviour object of the screen held at `holder_at` while it is open; NULL otherwise.
+*/
+void* Holder_Object(SIZE_T holder_at)
 {
-    char* holder = *(char**)LOBBY_HOLDER;
+    char* holder = *(char**)holder_at;
     unsigned char* screen = holder != NULL ? *(unsigned char**)(holder + LOBBY_SCREEN) : NULL;
     if (screen == NULL || (screen[LOBBY_CLOSED_FLAGS] & 8)) {
+        return NULL;
+    }
+    return *(void**)(screen + LOBBY_OBJECT);
+}
+
+/*
+**	Leaves the skirmish lobby as its Back button does: cancels the game, closes the lobby and returns to the main
+**	menu, which stays alive underneath. True with no lobby open; false when one is but its Back button is unusable.
+*/
+bool Leave_Lobby(void)
+{
+    char* lobby = (char*)Holder_Object(LOBBY_HOLDER);
+    if (lobby == NULL) {
         return true;
     }
-    char* lobby = *(char**)(screen + LOBBY_OBJECT);
-    void* back = lobby != NULL ? *(void**)(lobby + LOBBY_BACK_BUTTON) : NULL;
+    void* back = *(void**)(lobby + LOBBY_BACK_BUTTON);
     if (back == NULL || !((WidgetUsableFn)(*(SIZE_T**)back)[WIDGET_USABLE / 4])(back)) {
         return false;
     }
@@ -2158,7 +2181,7 @@ bool Lookup_Text(const char* key, wchar_t* out, size_t size)
     MsvcWString text = {};
     text.Capacity = 7;
     ((TextLookupFn)TEXT_LOOKUP)((void*)TEXT_MANAGER, &text, key);
-    const wchar_t* chars = text.Capacity >= 8 ? text.Pointer : text.Buffer;
+    const wchar_t* chars = Wide_Chars(&text);
     swprintf(out, size, L"%ls", chars);
     Free_WString(&text);
     wchar_t wide_key[96];
@@ -3004,7 +3027,9 @@ bool Slider_Calls_Match(void)
     static const unsigned char set[9] = {0x55, 0x8B, 0xEC, 0x57, 0x8B, 0xF9, 0x8B, 0x4D, 0x08};
     return memcmp((const void*)AS_SLIDER, cast, 6) == 0 && memcmp((const void*)SLIDER_SET_POSITION, set, 9) == 0;
 }
-const int MAP_FIELDS = 5;
+const char* const MAP_DETAILS[] = {"Map_Name_Text", "MapGameMode_Value_Text", "MapPlayers_Value_Text",
+                                   "MapClimate_Value_Text", "MapSize_Value_Text"};
+const int MAP_FIELDS = sizeof(MAP_DETAILS) / sizeof(MAP_DETAILS[0]);
 const int MAP_KEY_FIELD = MAP_FIELDS + 5 + 1; // after the rule values and the checkbox string
 const int SLIDERS_FIELD = MAP_KEY_FIELD + 1;   // each rules slider's "position/maximum", comma-joined
 const int MAP_HASH_FIELD = SLIDERS_FIELD + 1; // a Workshop map's custom_map_hash, which its download checks
@@ -3015,7 +3040,6 @@ const SIZE_T MAP_LIST = 0x20E8300; // the maps this player has, looked up by key
 const SIZE_T MAP_LIST_FIND = 0x14FE6C0;
 const SIZE_T MINIMAP_SET_MAP = 0x6D09D0; // shows a map's preview and details in the stock minimap
 const SIZE_T MINIMAP_VTABLE = 0x1C19C64;
-const DWORD SCENE_OBJECT = 0x330;
 
 typedef void*(__cdecl* SessionManagerFn)(void);
 typedef const MsvcString*(__thiscall* SessionMapKeyFn)(void* session);
@@ -3050,8 +3074,6 @@ const SIZE_T LAN_LOBBY_HOLDER = 0x1FA57B0;
 const int LAN_ENTRIES = 16;
 const int LAN_BOUNCE_TICKS = 6;
 const DWORD LAUNCH_GRACE_MS = 30000;
-const DWORD MULTIPLAYER_SCREEN = 4;
-const DWORD MULTIPLAYER_OBJECT = 0x330;
 
 typedef void(__stdcall* MenuClickFn)(void* unused);
 typedef void(__thiscall* LanHostFn)(void* menu, int unused);
@@ -3119,12 +3141,7 @@ bool Lan_Calls_Match(void)
 */
 void* Lan_Screen(void)
 {
-    char* holder = *(char**)MULTIPLAYER_HOLDER;
-    unsigned char* screen = holder != NULL ? *(unsigned char**)(holder + MULTIPLAYER_SCREEN) : NULL;
-    if (screen == NULL || (screen[LOBBY_CLOSED_FLAGS] & 8)) {
-        return NULL;
-    }
-    return *(void**)(screen + MULTIPLAYER_OBJECT);
+    return Holder_Object(MULTIPLAYER_HOLDER);
 }
 
 /*
@@ -3132,12 +3149,7 @@ void* Lan_Screen(void)
 */
 void* Lan_Lobby(void)
 {
-    char* holder = *(char**)LAN_LOBBY_HOLDER;
-    unsigned char* screen = holder != NULL ? *(unsigned char**)(holder + LOBBY_SCREEN) : NULL;
-    if (screen == NULL || (screen[LOBBY_CLOSED_FLAGS] & 8)) {
-        return NULL;
-    }
-    return *(void**)(screen + LOBBY_OBJECT);
+    return Holder_Object(LAN_LOBBY_HOLDER);
 }
 
 /*
@@ -3150,7 +3162,7 @@ void __fastcall Lan_Entry_Filled(void* entry, void*, void* name, void* a2, void*
     LanEntry& kept = LanEntries[LanEntryNext];
     LanEntryNext = (LanEntryNext + 1) % LAN_ENTRIES;
     const MsvcWString* host = (const MsvcWString*)name;
-    const wchar_t* chars = host->Capacity >= 8 ? host->Pointer : host->Buffer;
+    const wchar_t* chars = Wide_Chars(host);
     kept.Entry = entry;
     wcsncpy(kept.Host, chars, 63);
     kept.Host[63] = 0;
@@ -3618,8 +3630,6 @@ void __stdcall Online_Download_Click(void*)
 */
 void Online_Map_Details(void* screen, const TF_Online_Game* game)
 {
-    static const char* const fields[] = {"Map_Name_Text", "MapGameMode_Value_Text", "MapPlayers_Value_Text",
-                                         "MapClimate_Value_Text", "MapSize_Value_Text"};
     void* scene = Sub_Scene(screen, "Map_Preview_Scene");
     if (scene == NULL) {
         return;
@@ -3629,7 +3639,7 @@ void Online_Map_Details(void* screen, const TF_Online_Game* game)
         Field_Of(game->Map, MAP_KEY_FIELD, key, sizeof(key));
     }
     MsvcString lent = Lent_String(key);
-    void* minimap = *(void**)((char*)scene + SCENE_OBJECT);
+    void* minimap = *(void**)((char*)scene + SCENE_IMPL);
     bool ready = key[0] != 0 && Map_Calls_Match() && minimap != NULL && *(SIZE_T*)minimap == MINIMAP_VTABLE;
     bool shown = ready && ((MapListFindFn)MAP_LIST_FIND)((void*)MAP_LIST, &lent) != NULL;
     MsvcString missing = Lent_String(MISSING_MAP);
@@ -3655,14 +3665,14 @@ void Online_Map_Details(void* screen, const TF_Online_Game* game)
     }
     Set_Hidden(Find_Button(screen, "Icon_Button_DownloadMap"), !workshop || fetching);
     Set_Hidden(Find_Widget(screen, "Icon_Button_DownloadMap_Disabled_Group", AS_GROUP), !fetching);
-    for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
+    for (int i = 0; i < MAP_FIELDS; i++) {
         char value[64] = "";
         if (game != NULL) {
             Field_Of(game->Map, (int)i, value, sizeof(value));
         }
         wchar_t wide[64];
         Wide_From_Utf8(value[0] != 0 ? value : "--", wide, 64);
-        Set_Text(Row_Widget(scene, fields[i], AS_TEXT), wide);
+        Set_Text(Row_Widget(scene, MAP_DETAILS[i], AS_TEXT), wide);
     }
 }
 
@@ -3793,7 +3803,7 @@ void Widget_Text_Utf8(void* widget, char* out, int size)
     out[0] = 0;
     if (widget != NULL) {
         const MsvcWString* text = (const MsvcWString*)((char*)widget + TEXT_WIDGET_STRING);
-        const wchar_t* chars = text->Capacity >= 8 ? text->Pointer : text->Buffer;
+        const wchar_t* chars = Wide_Chars(text);
         int written = WideCharToMultiByte(CP_UTF8, 0, chars, (int)text->Size, out, size - 1, NULL, NULL);
         out[written > 0 ? written : 0] = 0;
         char* end = out + strlen(out);
@@ -3847,16 +3857,14 @@ void Session_Setting(const char* name, char* out, size_t size)
 */
 void Publish_Lobby_Map(void* lobby)
 {
-    static const char* const fields[] = {"Map_Name_Text", "MapGameMode_Value_Text", "MapPlayers_Value_Text",
-                                         "MapClimate_Value_Text", "MapSize_Value_Text"};
     void* scene = Sub_Scene(lobby, "Map_Preview_Scene");
     if (scene == NULL) {
         return;
     }
     char info[TF_ONLINE_MAP_SIZE] = "";
-    for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
+    for (int i = 0; i < MAP_FIELDS; i++) {
         char value[64];
-        Widget_Text_Utf8(Row_Widget(scene, fields[i], AS_TEXT), value, sizeof(value));
+        Widget_Text_Utf8(Row_Widget(scene, MAP_DETAILS[i], AS_TEXT), value, sizeof(value));
         size_t used = strlen(info);
         snprintf(info + used, sizeof(info) - used, "%s%s", i == 0 ? "" : "\t", value);
     }
@@ -4122,7 +4130,7 @@ bool Private_Code(char* out)
         return false;
     }
     const MsvcWString* text = (const MsvcWString*)(box + EDIT_BOX_TEXT);
-    const wchar_t* chars = text->Capacity >= 8 ? text->Pointer : text->Buffer;
+    const wchar_t* chars = Wide_Chars(text);
     unsigned start = *(unsigned*)(box + EDIT_BOX_START);
     int digits = 0;
     for (unsigned i = start; i < text->Size; i++) {
