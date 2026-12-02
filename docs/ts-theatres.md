@@ -2,7 +2,7 @@
 
 **Status:** Design, built on branch `ts-maps`. All 39 of TS and Firestorm's multiplayer maps convert, and play from the
 Official list through the TS Theatres add-on. Not released.
-**Open:** the add-on's Workshop item; LAN joiners.
+**Open:** the add-on's Workshop item.
 
 TS's multiplayer maps played in Red Alert, looking as TS draws them: TS renders each map in its isometric camera, with
 heights, cliffs and its own lighting. The converter draws the map the same way and cuts the picture into one tile per Red
@@ -101,6 +101,8 @@ Every start point of all 39 maps reaches every other, Hot Springs' through its t
   while the add-on isn't loaded. A TS map still selected from an earlier session, or launched some other way without
   the add-on, shows a message pointing to Options, Mods. A launch from the map list is refused; a LAN or Steam
   lobby's launch, which can't be held back once sent, plays the carrier's own Hastings.
+- **LAN and online:** with the add-on on every machine, a joiner loads and plays a TS map in its own theatre, the
+  same as the host. TF's online games run through the LAN lobby, so they do too.
 - **Tiles in archives:** each map's tile patches go in one MEG, `Data/TS_TFTS<n>.MEG` (`scripts/meg_build.py`,
   `scripts/tile_patches.py`). The add-on's 485,000 loose tiles put three minutes on the game's start; in 39 archives it
   starts in 26 seconds, as without it. The launcher's archive list is its own install's, so the DLL mounts the

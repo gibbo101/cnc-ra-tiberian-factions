@@ -147,4 +147,4 @@ drawn by their own sprites; the rest of the scenery stays painted.
   does ("RA2 Urban", "RA2 Lunar") from the map's `[TFClimate]`.
 - **The launcher** (`tf_launcher.cpp`) treats both add-ons from one table: each is listed, mounted and turned away
   without its add-on by its own range, marker, archives and message. The ADD-ONS screen lists both on its THEATRES
-  tab (`pack-panel.md`).
+  tab (`pack-panel.md`). LAN and online joiners load and play RA2 maps as they do TS's (`ts-theatres.md`).
