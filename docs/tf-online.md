@@ -65,9 +65,6 @@ its buttons and its handlers are never used.
   (`beta-channel.md`); their add-ons are TF's add-ons and packs loaded this session, `Name high.low`, sorted and
   joined by `;`. A game is joinable when both match exactly and it has fewer than eight players.
   The launcher's MODS REQUIRED check still runs on Join.
-- **Who's online** is a second public lobby, `tf_online_hub`: the page joins the one with the lowest id (or
-  opens it), every player sets `tf_doing` member data, and a player in two hubs moves to the lower one within
-  30 s. The page leaves it on BACK unless the player is in a game.
 - **Steam's networking carries the game.** The launcher's lobby messages (UDP 24298) and the match connection
   (UDP 16000) go through Steam to each player. Each remote player appears to the launcher as its own loopback
   address (`127.0.0.N`), so the launcher runs its LAN flow unchanged. No VPN and no port forwarding. Steam
@@ -80,8 +77,7 @@ its buttons and its handlers are never used.
   once. A joiner leaves when the host does: Steam hands a lobby to another member rather than closing it, so
   the joiner watches for the owner changing. A member who leaves loses their relay sockets, and their
   loopback address goes to the next player.
-- **The relay never stalls.** While it waits on Steam (creating, listing or joining a lobby) it keeps relaying,
-  and it doesn't look up the who's-online lobby during a match.
+- **The relay never stalls.** While it waits on Steam (creating, listing or joining a lobby) it keeps relaying.
 
 The launcher already links Steam's lobby and networking interfaces (`SteamMatchMaking009`,
 `SteamNetworkingMessages002`), and `steam_api.dll` in the game folder exports their flat API.
@@ -124,9 +120,11 @@ position at `+0x208`, and is set with `0xF8AC70` (position, notify), so the page
   redirected so the page remembers each entry, and the host's is selected (`0x695E00`, `__thiscall`, the
   entry) and joined (`0x693410`, the Join button's handler).
 - **The online lobby** is held at `0x1FA57B0` (same screen and object offsets); the page restyles it four times
-  a second through its widgets (`Title_Text`, `TopTabButtons_Group`, `Group_Workshop`). Leaving it outside a
-  match closes the LAN screen if it is open (its Back handler, `0x6916A0`, `__stdcall`) and opens the page. The
-  launcher's match launch counts as a match for 30 s, so loading never looks like leaving.
+  a second through its widgets (`Title_Text`, `TopTabButtons_Group`, `Group_Workshop`). Its Back is bound to the
+  mod's own handler (the push of `0x686CE0` at `0x689494`), which runs the stock one and reopens the page at
+  once. Any other way out of it outside a match, such as a match's end, closes the LAN screen if it is open (its
+  Back handler, `0x6916A0`, `__stdcall`) and opens the page; the launcher's match launch counts as a match for
+  30 s, so loading never looks like leaving.
 - Every handler is checked against its first bytes first; on another launcher build the page says to open LAN
   MODE by hand instead.
 - The dev and beta builds (`beta-channel.md`) log to `Documents/CnCRemastered/tf_online.log`: the lobbies, status
@@ -165,13 +163,11 @@ A test DLL on two machines with different Steam accounts, one hosting and one jo
   direct for most of it and through Valve's London relay for the rest; about 4,500 match packets each way,
   none dropped.
 - **The page, end to end, on one network.** The host pressed HOST GAME and landed in a hosted LAN lobby; the
-  joiner's page listed the game and ONLINE NOW showed both players; JOIN GAME opened LAN MODE with the game in
-  the Join list; every lobby message the joiner heard came from `127.0.0.2`, none over the LAN; the match ran
+  joiner's page listed the game; JOIN GAME opened LAN MODE with the game in the Join list; every lobby message the joiner heard came from `127.0.0.2`, none over the LAN; the match ran
   over Steam's direct path (6 to 10 ms) and the joiner's MCV deployed.
 - **Straight into the lobby and back.** A PC joined a Deck's game from the page and landed in its lobby, titled
-  TIBERIAN FACTIONS ONLINE without the tabs or User Maps; Back from it returned to the page, out of the game. A
-  match started from it and quit by the host returned both players to the page. Two players returning at the
-  same moment each open a who's-online lobby, and they merge 30 s later.
+  TIBERIAN FACTIONS ONLINE without the tabs or User Maps; Back from it returned to the page at once, out of the
+  game. A match started from it and quit by the host returned both players to the page.
 - **The base game's browser stays clear.** With a Deck hosting a TF game, an unmodded copy's Join list showed
   the base game's own online games and not the TF one.
 - **More games than the list shows.** With seven games in the list, the wheel scrolled it, a click selected one row
