@@ -3,8 +3,7 @@
 **Status:** Design. Built on a branch, not in a release: the online page, the main menu's TIBERIAN FACTIONS
 ONLINE button, SKIRMISH without its online tabs, and the Steam relay. Played between two networks, and hosted
 and joined from the page on one.
-**Open:** the rules panel's sliders, map downloads and private codes (below); direct or relay-only connections;
-three or more players.
+**Open:** map downloads and private codes (below); direct or relay-only connections; three or more players.
 
 With a mod enabled the base game turns its online play off, so a TF match was LAN only
 (`lan-over-internet.md` carries LAN to friends over a private network). TF Online is the mod's own online
@@ -47,7 +46,6 @@ its buttons and its handlers are never used.
 
 ## Still to build on the page
 
-- **The rules panel's sliders**, set to the host's values as the stock panel shows them.
 - **Download** for a Workshop map the player lacks, subscribing through Steam, with the stock "?" preview. A
   custom map off the Workshop needs nothing: the LAN lobby sends it.
 - **Join with code**: the stock password popup, as "Enter lobby code". **Private games**: the online lobby
@@ -109,7 +107,9 @@ then runs the page's commands (host, join, leave, refresh), the two lobbies and 
   TF Online stays off too.
 - Steam sends are unreliable and unbuffered: the launcher's own protocol does the rest.
 - **The game's details.** The host publishes its lobby's map, mode, players, climate and size, then its rules
-  (the five values and seven checkboxes of the stock rules panel), then its map key, tab-separated in `tf_map`.
+  (the five values and seven checkboxes of the stock rules panel), then its map key and each rules slider's
+`position/maximum`, tab-separated in `tf_map`. A slider (cast `0x610140`) keeps its maximum at `+0x200` and its
+position at `+0x208`, and is set with `0xF8AC70` (position, notify), so the page's sliders match the host's.
   The key is the LAN session's current map (`0x7BFF10` on the session from `0x5F7200`, a `std::string`); the
   page looks it up in the player's own maps (`0x14FE6C0` on `0x20E8300`) and hands it to its minimap
   (`0x6D09D0`, the sub-scene's object, vtable `0x1C19C64`), as the Join screen does. It reads them from
