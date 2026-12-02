@@ -3311,7 +3311,9 @@ void Online_Identity(void)
             wchar_t wide_name[64];
             Wide_From_Utf8(name, wide_name, 64);
             size_t length = wcslen(OnlineForeign);
-            swprintf(OnlineForeign + length, 256 - length, L"%ls%ls", length == 0 ? L"" : L", ", wide_name);
+            if (length + wcslen(wide_name) + 3 < sizeof(OnlineForeign) / sizeof(OnlineForeign[0])) {
+                swprintf(OnlineForeign + length, 256 - length, L"%ls%ls", length == 0 ? L"" : L", ", wide_name);
+            }
         }
     }
     qsort(items, used, sizeof(items[0]), Compare_Items);
@@ -3456,7 +3458,7 @@ void Online_Fill_List(void* screen)
         Set_Text(Row_Widget(row_scene, "Map_Name_Text", AS_TEXT), wide);
         Field_Of(game.Map, 2, field, sizeof(field));
         wchar_t players[16];
-        swprintf(players, 16, field[0] != 0 ? L"%d/%hs" : L"%d", game.PlayerCount, field);
+        swprintf(players, 16, field[0] != 0 ? L"%d/%.8hs" : L"%d", game.PlayerCount, field);
         Set_Text(Row_Widget(row_scene, "Players_Text", AS_TEXT), players);
         Set_Hidden(Row_Widget(row_scene, "LockQuad", AS_QUAD), game.Joinable || game.Mine);
         OnlineHighlights[i] = Row_Widget(row_scene, "Selected_Quad", AS_QUAD);
@@ -3488,21 +3490,14 @@ void Online_Line(void* screen, int line, const wchar_t* text, bool warn, OnlineM
 }
 
 /*
-**	True when `item` ("Name high.low") is in the ';'-joined `list`; `same_name` says whether a version of it is.
+**	True when `item` ("Name high.low") is in the ';'-joined `list`.
 */
-bool Addon_Listed(const char* list, const char* item, bool* same_name)
+bool Addon_Listed(const char* list, const char* item)
 {
-    const char* space = strrchr(item, ' ');
-    size_t name_length = space != NULL ? (size_t)(space - item) : strlen(item);
-    *same_name = false;
     for (const char* at = list; at != NULL && *at != 0;) {
         size_t length = strcspn(at, ";");
         if (length == strlen(item) && strncmp(at, item, length) == 0) {
-            *same_name = true;
             return true;
-        }
-        if (length > name_length && at[name_length] == ' ' && strncmp(at, item, name_length) == 0) {
-            *same_name = true;
         }
         at = at[length] == ';' ? at + length + 1 : NULL;
     }
@@ -3523,17 +3518,16 @@ void Online_Addon_Lines(void* screen, const TF_Online_Game* game)
         const char* lists[2] = {game->Addons, OnlineOwnAddons};
         for (int side = 0; side < 2; side++) {
             const char* other = side == 0 ? OnlineOwnAddons : game->Addons;
-            for (const char* at = lists[side]; at != NULL && *at != 0 && line < ONLINE_ADDON_LINES;) {
+            for (const char* at = lists[side]; at != NULL && *at != 0;) {
                 size_t length = strcspn(at, ";");
                 char item[96];
                 snprintf(item, sizeof(item), "%.*s", (int)length, at);
-                bool same_name = false;
-                bool has = Addon_Listed(other, item, &same_name);
-                if (side == 0 || !has) {
+                bool has = Addon_Listed(other, item);
+                crossed = crossed || !has;
+                if ((side == 0 || !has) && line < ONLINE_ADDON_LINES) {
                     wchar_t name[96];
                     Wide_From_Utf8(item, name, 96);
                     Online_Line(screen, line++, name, !has, has ? MARK_TICK : MARK_CROSS);
-                    crossed = crossed || !has;
                 }
                 at = at[length] == ';' ? at + length + 1 : NULL;
             }
@@ -3708,7 +3702,8 @@ void Online_Rules(void* screen, const TF_Online_Game* game)
     const char* at = Slider_Calls_Match() ? sliders : NULL;
     for (size_t i = 0; i < sizeof(RULE_SLIDERS) / sizeof(RULE_SLIDERS[0]); i++) {
         int position = 0, maximum = 0;
-        bool known = at != NULL && sscanf(at, "%d/%d", &position, &maximum) == 2;
+        bool known = at != NULL && sscanf(at, "%d/%d", &position, &maximum) == 2 && maximum > 0 && maximum <= 100
+                     && position >= 0 && position <= maximum;
         at = at != NULL ? strchr(at, ',') : NULL;
         at = at != NULL ? at + 1 : NULL;
         char* slider = (char*)Row_Widget(scene, RULE_SLIDERS[i], AS_SLIDER);
@@ -3814,6 +3809,7 @@ void Widget_Text_Utf8(void* widget, char* out, int size)
 const SIZE_T SESSION_SETTINGS = 0x7C00F0;
 const SIZE_T SETTINGS_STRING = 0x9A4790;
 const DWORD SETTINGS_VALUES = 0xB0;
+const DWORD HASH_RETRY_MS = 2000;
 
 typedef char*(__thiscall* SessionSettingsFn)(void* session);
 typedef bool(__thiscall* SettingsStringFn)(void* values, const MsvcString* name, MsvcString* out);
@@ -3857,7 +3853,7 @@ void Publish_Lobby_Map(void* lobby)
     if (scene == NULL) {
         return;
     }
-    char info[384] = "";
+    char info[TF_ONLINE_MAP_SIZE] = "";
     for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
         char value[64];
         Widget_Text_Utf8(Row_Widget(scene, fields[i], AS_TEXT), value, sizeof(value));
@@ -3865,24 +3861,24 @@ void Publish_Lobby_Map(void* lobby)
         snprintf(info + used, sizeof(info) - used, "%s%s", i == 0 ? "" : "\t", value);
     }
     void* rules = Sub_Scene(lobby, "MatchDetails_Scene");
-    if (rules != NULL) {
-        for (size_t i = 0; i < sizeof(RULE_VALUES) / sizeof(RULE_VALUES[0]); i++) {
-            char value[64];
+    for (size_t i = 0; i < sizeof(RULE_VALUES) / sizeof(RULE_VALUES[0]); i++) {
+        char value[64] = "";
+        if (rules != NULL) {
             Widget_Text_Utf8(Row_Widget(rules, RULE_VALUES[i], AS_TEXT), value, sizeof(value));
-            size_t used = strlen(info);
-            snprintf(info + used, sizeof(info) - used, "\t%s", value);
         }
         size_t used = strlen(info);
-        snprintf(info + used, sizeof(info) - used, "\t");
-        for (size_t i = 0; i < sizeof(RULE_CHECKS) / sizeof(RULE_CHECKS[0]); i++) {
-            char* box = (char*)Row_Button(rules, RULE_CHECKS[i]);
-            used = strlen(info);
-            snprintf(info + used, sizeof(info) - used, "%c", box != NULL && *(int*)(box + BUTTON_TOGGLED) == 1 ? '1' : '0');
-        }
+        snprintf(info + used, sizeof(info) - used, "\t%s", value);
+    }
+    size_t used = strlen(info);
+    snprintf(info + used, sizeof(info) - used, "\t");
+    for (size_t i = 0; rules != NULL && i < sizeof(RULE_CHECKS) / sizeof(RULE_CHECKS[0]); i++) {
+        char* box = (char*)Row_Button(rules, RULE_CHECKS[i]);
+        used = strlen(info);
+        snprintf(info + used, sizeof(info) - used, "%c", box != NULL && *(int*)(box + BUTTON_TOGGLED) == 1 ? '1' : '0');
     }
     const MsvcString* key = Map_Calls_Match() ? ((SessionMapKeyFn)SESSION_MAP_KEY)(((SessionManagerFn)SESSION_MANAGER)())
                                               : NULL;
-    size_t used = strlen(info);
+    used = strlen(info);
     snprintf(info + used, sizeof(info) - used, "\t%s\t", key != NULL ? TF_String_Chars(key) : "");
     for (size_t i = 0; rules != NULL && Slider_Calls_Match() && i < sizeof(RULE_SLIDERS) / sizeof(RULE_SLIDERS[0]); i++) {
         char* slider = (char*)Row_Widget(rules, RULE_SLIDERS[i], AS_SLIDER);
@@ -3892,10 +3888,13 @@ void Publish_Lobby_Map(void* lobby)
     }
     static char hashed[96] = "";
     static char hash[96] = "";
+    static DWORD asked = 0;
     const char* map = key != NULL ? TF_String_Chars(key) : "";
-    if (strcmp(hashed, map) != 0) {
+    bool retry = hash[0] == 0 && strncmp(map, "UGC_", 4) == 0 && GetTickCount() - asked > HASH_RETRY_MS;
+    if (strcmp(hashed, map) != 0 || retry) {
         snprintf(hashed, sizeof(hashed), "%s", map);
         hash[0] = 0;
+        asked = GetTickCount();
         if (strncmp(map, "UGC_", 4) == 0) {
             Session_Setting("custom_map_hash", hash, sizeof(hash));
         }
@@ -3990,6 +3989,8 @@ void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
     }
     if (TF_Online_In_Game()) {
         Online_Game_Screens();
+    } else {
+        Lobby_Private_Box(NULL);
     }
     if (OnlineScene == NULL && OnlineWaiting == HANDOFF_NONE && !TF_Online_In_Game() && OnlineTimer != 0) {
         KillTimer(NULL, OnlineTimer);
@@ -4321,7 +4322,6 @@ void Open_Online(void)
     if (TF_Online_In_Game()) {
         TF_Online_Leave();
     }
-    Online_Identity();
     TF_Online_Page_Open();
     Refresh_Online();
     if (OnlineTimer == 0) {

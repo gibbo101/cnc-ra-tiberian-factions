@@ -9,6 +9,7 @@
 */
 
 const int TF_ONLINE_MAX_GAMES = 32;
+const int TF_ONLINE_MAP_SIZE = 1024; // a game's published map, rules, map key and hash
 
 /*
 **	A game another player is hosting, as its Steam lobby describes it.
@@ -19,7 +20,7 @@ struct TF_Online_Game
     char Host[64];
     char Players[192];
     char Version[32];
-    char Map[384];
+    char Map[TF_ONLINE_MAP_SIZE];
     char Addons[256];
     int PlayerCount;
     bool Joinable;

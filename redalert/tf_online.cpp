@@ -226,8 +226,8 @@ u64 Lobby = 0;
 DWORD JoinedAt = 0;
 DWORD MembersRead = 0;
 int PublishedCount = -1;
-char MapInfo[384] = "";
-char PublishedMap[384] = "";
+char MapInfo[TF_ONLINE_MAP_SIZE] = "";
+char PublishedMap[TF_ONLINE_MAP_SIZE] = "";
 bool PublishedPlaying = false;
 char Version[32] = "?";
 char Addons[256] = "";
@@ -772,6 +772,7 @@ void Host_Game(void)
     SetLobbyData(Mm, Lobby, KEY_STATE, "lobby");
     SetLobbyData(Mm, Lobby, KEY_CODE, "");
     PublishedMap[0] = 0;
+    MapInfo[0] = 0;
     Code[0] = 0;
     PublishedCode[0] = 0;
     LeaveCriticalSection(&Lock);
@@ -786,11 +787,17 @@ void Host_Game(void)
 }
 
 /*
-**	Joins a listed game lobby; the relay then carries the launcher's LAN game to its members.
+**	Joins a game lobby whose code is `code` (empty for a public game); the relay then carries the launcher's LAN game
+**	to its members.
 */
-void Join_Game(u64 id)
+void Join_Game(u64 id, const char* code)
 {
     Leave_Game("Left the last game.");
+    if (strcmp(LobbyData(Mm, id, KEY_CODE), code) != 0) {
+        Set_Status("That game has just been made private.");
+        Complete(false);
+        return;
+    }
     Set_Status("Joining...");
     LobbyEnter entered;
     memset(&entered, 0, sizeof(entered));
@@ -895,7 +902,7 @@ void List_Games(void)
         Set_Status("Steam didn't answer. Refresh to try again.");
         return;
     }
-    TF_Online_Game games[TF_ONLINE_MAX_GAMES];
+    static TF_Online_Game games[TF_ONLINE_MAX_GAMES];
     int count = 0;
     for (unsigned i = 0; i < found && count < TF_ONLINE_MAX_GAMES; ++i) {
         u64 id = LobbyByIndex(Mm, i);
@@ -936,7 +943,7 @@ void Join_Code(const char* code)
         Complete(false);
         return;
     }
-    Join_Game(game.Lobby);
+    Join_Game(game.Lobby, code);
 }
 
 /*
@@ -1133,7 +1140,7 @@ DWORD WINAPI Relay(void*)
         if (command & COMMAND_HOST) {
             Host_Game();
         } else if (command & COMMAND_JOIN) {
-            Join_Game(CommandLobby);
+            Join_Game(CommandLobby, "");
         } else if (command & COMMAND_JOIN_CODE) {
             char code[CODE_SIZE];
             EnterCriticalSection(&Lock);
