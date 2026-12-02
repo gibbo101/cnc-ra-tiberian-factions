@@ -9,7 +9,6 @@
 */
 
 const int TF_ONLINE_MAX_GAMES = 32;
-const int TF_ONLINE_MAX_PEOPLE = 64;
 
 /*
 **	A game another player is hosting, as its Steam lobby describes it.
@@ -26,15 +25,6 @@ struct TF_Online_Game
     bool Joinable;
     bool Mine;
     char Why[96];
-};
-
-/*
-**	A player with the online page open or in an online game.
-*/
-struct TF_Online_Person
-{
-    char Name[64];
-    char Doing[32];
 };
 
 /*
@@ -60,7 +50,7 @@ bool TF_Online_Available(void);
 void TF_Online_Set_Identity(const char* version, const char* addons);
 
 /*
-**	The page opens and closes: while open, the player is in the who's-online lobby and the game list refreshes.
+**	The page opens and closes: while open, the game list refreshes.
 */
 void TF_Online_Page_Open(void);
 void TF_Online_Page_Close(void);
@@ -82,10 +72,9 @@ void TF_Online_Join(unsigned long long lobby);
 void TF_Online_Leave(void);
 
 /*
-**	Copies the game list and the who's-online list; return how many were copied.
+**	Copies the game list; returns how many were copied.
 */
 int TF_Online_Games(TF_Online_Game* out, int max);
-int TF_Online_People(TF_Online_Person* out, int max);
 
 /*
 **	A one-line status for the page: what the relay is doing, or what went wrong.
@@ -118,7 +107,7 @@ void TF_Online_Set_Map(const char* info);
 long TF_Online_Completed(bool* ok);
 
 /*
-**	Bumped whenever the game or people list changes, so the page knows to redraw.
+**	Bumped whenever the game list or the status changes, so the page knows to redraw.
 */
 long TF_Online_Generation(void);
 

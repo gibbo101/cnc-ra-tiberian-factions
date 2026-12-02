@@ -55,8 +55,6 @@ typedef const char*(__cdecl* GetLobbyDataFn)(void* mm, u64 lobby, const char* ke
 typedef void(__cdecl* LeaveLobbyFn)(void* mm, u64 lobby);
 typedef u64(__cdecl* LobbyOwnerFn)(void* mm, u64 lobby);
 typedef bool(__cdecl* SetJoinableFn)(void* mm, u64 lobby, bool joinable);
-typedef void(__cdecl* SetMemberDataFn)(void* mm, u64 lobby, const char* key, const char* value);
-typedef const char*(__cdecl* GetMemberDataFn)(void* mm, u64 lobby, u64 user, const char* key);
 typedef void(__cdecl* ResultCountFn)(void* mm, int max);
 
 const WORD CONNECT_ORDINAL = 4;
@@ -77,23 +75,17 @@ const int MESSAGE_SENDER = 20; // the sender's SteamID64 in SteamNetworkingMessa
 const int MATCH_HEADER = 6;
 const char PROTOCOL[] = "2";
 const char KEY_PROTOCOL[] = "tf_online_proto";
-const char KEY_HUB[] = "tf_online_hub";
 const char KEY_HOST[] = "tf_host";
 const char KEY_PLAYERS[] = "tf_players";
 const char KEY_VERSION[] = "tf_version";
 const char KEY_MAP[] = "tf_map";
 const char KEY_ADDONS[] = "tf_addons";
 const char KEY_STATE[] = "tf_state";
-const char KEY_DOING[] = "tf_doing";
 const int GAME_MAX_MEMBERS = 8;
-const int HUB_MAX_MEMBERS = 250;
 const DWORD LIST_MS = 10000;
-const DWORD HUB_CHECK_MS = 30000;
-const DWORD PEOPLE_MS = 3000;
 const DWORD MEMBERS_MS = 2000;
 const DWORD PLAYING_MS = 5000;
 const DWORD IDLE_MS = 45000;
-const DWORD HUB_RETRY_MS = 10000;
 const DWORD JOIN_GRACE_MS = 60000;
 const DWORD BIND_RETRY_MS = 2000;
 const DWORD LOG_LIMIT = 1024 * 1024;
@@ -202,8 +194,6 @@ JoinLobbyFn JoinLobby;
 LeaveLobbyFn LeaveLobby;
 LobbyOwnerFn LobbyOwner;
 SetJoinableFn SetJoinable;
-SetMemberDataFn SetMemberData;
-GetMemberDataFn MemberData;
 GetSteamIdFn GetSteamId;
 LoggedOnFn LoggedOn;
 PersonaNameFn PersonaName;
@@ -221,16 +211,12 @@ volatile LONG Generation = 0;
 volatile LONG Completed = 0;
 volatile bool CompletedOk = false;
 u64 HostId = 0;
-char Published[32] = "";
 volatile DWORD LastActivity = 0;
 volatile DWORD LastMatch = 0;
 bool Hosting = false;
 u64 Self = 0;
 u64 Lobby = 0;
-u64 Hub = 0;
 DWORD JoinedAt = 0;
-DWORD HubChecked = 0;
-DWORD PeopleRead = 0;
 DWORD MembersRead = 0;
 int PublishedCount = -1;
 char MapInfo[384] = "";
@@ -241,8 +227,6 @@ char Addons[256] = "";
 char Status[160] = "";
 TF_Online_Game Games[TF_ONLINE_MAX_GAMES];
 int GameCount = 0;
-TF_Online_Person People[TF_ONLINE_MAX_PEOPLE];
-int PeopleCount = 0;
 SOCKET LobbySocket = INVALID_SOCKET;
 CRITICAL_SECTION Lock;
 Remote Remotes[MAX_REMOTES];
@@ -909,121 +893,6 @@ void List_Games(void)
 }
 
 /*
-**	What this player is doing, as the who's-online list shows it.
-*/
-const char* Doing(void)
-{
-    if (!InGame) {
-        return "Browsing";
-    }
-    if (Elapsed(GetTickCount(), LastMatch) < (LONG)PLAYING_MS) {
-        return "In a match";
-    }
-    return Hosting ? "Hosting a game" : "In a game lobby";
-}
-
-/*
-**	Joins the who's-online lobby with the lowest id, opening one when there is none.
-*/
-void Find_Hub(void)
-{
-    StringFilter(Mm, KEY_HUB, PROTOCOL, 0);
-    DistanceFilter(Mm, DISTANCE_WORLDWIDE);
-    ResultCount(Mm, 8);
-    unsigned found = 0;
-    u64 best = 0;
-    if (Wait_For(RequestLobbyList(Mm), &found, sizeof(found), CB_LOBBY_MATCH_LIST)) {
-        for (unsigned i = 0; i < found; ++i) {
-            u64 id = LobbyByIndex(Mm, i);
-            best = (best == 0 || id < best) ? id : best;
-        }
-    }
-    if (Hub != 0 && (best == 0 || best >= Hub)) {
-        return;
-    }
-    if (Hub != 0) {
-        LeaveLobby(Mm, Hub);
-        Hub = 0;
-    }
-    if (best != 0) {
-        LobbyEnter entered;
-        memset(&entered, 0, sizeof(entered));
-        Published[0] = 0;
-        if (Wait_For(JoinLobby(Mm, best), &entered, sizeof(entered), CB_LOBBY_ENTER) && entered.Response == 1) {
-            Hub = best;
-        } else {
-            LeaveLobby(Mm, best);
-        }
-    } else {
-        LobbyCreated created;
-        memset(&created, 0, sizeof(created));
-        if (Wait_For(CreateLobby(Mm, LOBBY_PUBLIC, HUB_MAX_MEMBERS), &created, sizeof(created), CB_LOBBY_CREATED)
-            && created.Result == 1) {
-            Hub = created.Lobby;
-            Published[0] = 0;
-            SetLobbyData(Mm, Hub, KEY_HUB, PROTOCOL);
-        }
-    }
-    Note("who's-online lobby %llu", Hub);
-}
-
-/*
-**	Publishes what this player is doing and reads everyone in the who's-online lobby.
-*/
-void Read_People(void)
-{
-    if (strcmp(Published, Doing()) != 0) {
-        snprintf(Published, sizeof(Published), "%s", Doing());
-        SetMemberData(Mm, Hub, KEY_DOING, Published);
-    }
-    TF_Online_Person people[TF_ONLINE_MAX_PEOPLE];
-    memset(people, 0, sizeof(people));
-    int count = MemberCount(Mm, Hub);
-    count = count < TF_ONLINE_MAX_PEOPLE ? count : TF_ONLINE_MAX_PEOPLE;
-    for (int i = 0; i < count; ++i) {
-        u64 id = MemberByIndex(Mm, Hub, i);
-        snprintf(people[i].Name, sizeof(people[i].Name), "%s", Name_Of(id));
-        const char* doing = id == Self ? Doing() : MemberData(Mm, Hub, id, KEY_DOING);
-        snprintf(people[i].Doing, sizeof(people[i].Doing), "%s", doing[0] != 0 ? doing : "Browsing");
-    }
-    EnterCriticalSection(&Lock);
-    bool changed = count != PeopleCount || memcmp(People, people, sizeof(people[0]) * count) != 0;
-    memcpy(People, people, sizeof(people[0]) * count);
-    PeopleCount = count;
-    LeaveCriticalSection(&Lock);
-    if (changed) {
-        InterlockedIncrement(&Generation);
-    }
-}
-
-/*
-**	Keeps this player in the who's-online lobby while the page is open or a game is on, and out of it otherwise.
-*/
-void Hub_Step(DWORD now)
-{
-    bool wanted = PageOpen || InGame;
-    if (!wanted) {
-        if (Hub != 0) {
-            LeaveLobby(Mm, Hub);
-            Hub = 0;
-            EnterCriticalSection(&Lock);
-            PeopleCount = 0;
-            LeaveCriticalSection(&Lock);
-        }
-        return;
-    }
-    bool playing = Elapsed(now, LastMatch) < (LONG)PLAYING_MS;
-    if (!playing && Elapsed(now, HubChecked) >= (LONG)(Hub == 0 ? HUB_RETRY_MS : HUB_CHECK_MS)) {
-        HubChecked = now;
-        Find_Hub();
-    }
-    if (Hub != 0 && now - PeopleRead >= PEOPLE_MS) {
-        PeopleRead = now;
-        Read_People();
-    }
-}
-
-/*
 **	Keeps a remote and an open Steam session for every other member of the game lobby; the host keeps the
 **	lobby's player names and state current, and an idle lobby is left.
 */
@@ -1145,8 +1014,6 @@ bool Find_Steam(HMODULE api)
               && STEAM_FN(LeaveLobby, "SteamAPI_ISteamMatchmaking_LeaveLobby")
               && STEAM_FN(LobbyOwner, "SteamAPI_ISteamMatchmaking_GetLobbyOwner")
               && STEAM_FN(SetJoinable, "SteamAPI_ISteamMatchmaking_SetLobbyJoinable")
-              && STEAM_FN(SetMemberData, "SteamAPI_ISteamMatchmaking_SetLobbyMemberData")
-              && STEAM_FN(MemberData, "SteamAPI_ISteamMatchmaking_GetLobbyMemberData")
               && STEAM_FN(GetSteamId, "SteamAPI_ISteamUser_GetSteamID")
               && STEAM_FN(LoggedOn, "SteamAPI_ISteamUser_BLoggedOn")
               && STEAM_FN(PersonaName, "SteamAPI_ISteamFriends_GetPersonaName")
@@ -1191,7 +1058,6 @@ DWORD WINAPI Relay(void*)
     Self = GetSteamId(User_);
     DWORD start = GetTickCount();
     LastMatch = start - PLAYING_MS;
-    HubChecked = start - HUB_RETRY_MS;
     MembersRead = start - MEMBERS_MS;
     Ready = true;
     Note("steam ready, user %llu", Self);
@@ -1217,7 +1083,6 @@ DWORD WINAPI Relay(void*)
             List_Games();
         }
         now = GetTickCount();
-        Hub_Step(now);
         Game_Step(now);
         if (InGame && now - last_stats >= 10000) {
             last_stats = now;
@@ -1340,15 +1205,6 @@ int TF_Online_Games(TF_Online_Game* out, int max)
     EnterCriticalSection(&Lock);
     int count = GameCount < max ? GameCount : max;
     memcpy(out, Games, sizeof(Games[0]) * count);
-    LeaveCriticalSection(&Lock);
-    return count;
-}
-
-int TF_Online_People(TF_Online_Person* out, int max)
-{
-    EnterCriticalSection(&Lock);
-    int count = PeopleCount < max ? PeopleCount : max;
-    memcpy(out, People, sizeof(People[0]) * count);
     LeaveCriticalSection(&Lock);
     return count;
 }
