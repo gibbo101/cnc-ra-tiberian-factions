@@ -3923,8 +3923,8 @@ void Publish_Lobby_Map(void* lobby)
 void Lobby_Private_Box(void* lobby);
 
 /*
-**	From an online game until the page is back: the lobby reads TIBERIAN FACTIONS ONLINE without the LAN tabs or
-**	User Maps, keeping the stock map download. Once the lobby has closed and the LAN screen is back, the page returns.
+**	From an online game until the page is back: the lobby reads TIBERIAN FACTIONS ONLINE without the LAN tabs or User
+**	Maps. The page returns once the lobby has closed and the LAN screen is back, or the game ended before a match.
 */
 void Online_Game_Screens(void)
 {
@@ -3948,12 +3948,15 @@ void Online_Game_Screens(void)
         OnlineLobbySeen = false;
         left_at = 0;
     }
-    bool alone = OnlineLobbySeen && lobby == NULL && Lan_Screen() != NULL && OnlineWaiting == HANDOFF_NONE
-                 && OnlineScene == NULL;
+    bool cancelled = !TF_Online_In_Game() && !TF_Online_Match_Played();
+    bool alone = OnlineLobbySeen && lobby == NULL && (Lan_Screen() != NULL || cancelled)
+                 && OnlineWaiting == HANDOFF_NONE && OnlineScene == NULL;
     OnlineQuietTicks = alone ? OnlineQuietTicks + 1 : 0;
     if (OnlineQuietTicks >= LAN_BOUNCE_TICKS && Lan_Calls_Match()) {
         OnlineQuietTicks = 0;
-        ((MenuClickFn)LAN_BACK_CLICK)(NULL);
+        if (Lan_Screen() != NULL) {
+            ((MenuClickFn)LAN_BACK_CLICK)(NULL);
+        }
         Open_Online();
     }
 }

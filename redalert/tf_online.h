@@ -104,6 +104,11 @@ void TF_Online_Status(char* out, int size);
 bool TF_Online_In_Game(void);
 
 /*
+**	True once match traffic has flowed in the game this player last hosted or joined, even after leaving it.
+*/
+bool TF_Online_Match_Played(void);
+
+/*
 **	True while this player hosts an online game.
 */
 bool TF_Online_Hosting(void);

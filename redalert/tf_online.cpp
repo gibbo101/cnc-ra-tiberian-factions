@@ -225,6 +225,7 @@ volatile bool CompletedOk = false;
 u64 HostId = 0;
 volatile DWORD LastActivity = 0;
 volatile DWORD LastMatch = 0;
+volatile bool MatchPlayed = false; // match traffic seen since this player last hosted or joined
 bool Hosting = false;
 u64 Self = 0;
 u64 Lobby = 0;
@@ -519,6 +520,7 @@ void Send_Match(u64 to, int kind, unsigned short server_port, unsigned short cli
     Send(to, CHANNEL_MATCH, packet, MATCH_HEADER + size);
     Count(2);
     LastMatch = LastActivity = GetTickCount();
+    MatchPlayed = true;
 }
 
 /*
@@ -548,6 +550,7 @@ void Take_Messages(void)
                 memcpy(&client_port, data + 4, 2);
                 Count(3);
                 LastMatch = LastActivity = GetTickCount();
+                MatchPlayed = true;
                 if (data[0] == 0 && (server_port < SERVER_PORT_FIRST || server_port > SERVER_PORT_LAST)) {
                     Count(4);
                 } else if (data[0] == 0) {
@@ -774,6 +777,7 @@ void Host_Game(void)
     }
     Lobby = created.Lobby;
     Hosting = true;
+    MatchPlayed = false;
     EnterCriticalSection(&Lock);
     SetLobbyData(Mm, Lobby, KEY_PROTOCOL, PROTOCOL);
     SetLobbyData(Mm, Lobby, KEY_HOST, PersonaName(Friends));
@@ -820,6 +824,7 @@ void Join_Game(u64 id, const char* code)
     Lobby = id;
     HostId = LobbyOwner(Mm, id);
     Hosting = false;
+    MatchPlayed = false;
     EnterCriticalSection(&Lock);
     snprintf(JoinedHost, sizeof(JoinedHost), "%s", LobbyData(Mm, id, KEY_HOST));
     LeaveCriticalSection(&Lock);
@@ -1389,6 +1394,11 @@ void TF_Online_Status(char* out, int size)
 bool TF_Online_In_Game(void)
 {
     return InGame;
+}
+
+bool TF_Online_Match_Played(void)
+{
+    return MatchPlayed;
 }
 
 bool TF_Online_Hosting(void)
