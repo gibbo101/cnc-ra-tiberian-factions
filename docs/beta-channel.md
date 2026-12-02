@@ -1,8 +1,8 @@
 # Beta channel
 
-**Status:** Design. The packager's beta mode, the beta build switch and the item's manifest are built on a branch;
-the Workshop item isn't published yet.
-**Open:** the item's first upload and a self-test from a second Steam account; promoting it to Friends Only.
+**Status:** Design. Built on a branch, and the item is published Private as 3849742907 with 5.7.3 beta (TF Online,
+private games, Workshop map downloads).
+**Open:** the owner's self-test of the published item; promoting it to Friends Only.
 
 A second Workshop item, **Tiberian Factions BETA**, carries features to friends for testing before they reach
 the public item. It is a lasting test bed: what it carries changes, the item stays.
@@ -31,7 +31,8 @@ the public item. It is a lasting test bed: what it carries changes, the item sta
 `TF_BETA_BUILD` keeps the logs of the features in test and nothing else: no dev cheats. Each log is rate-limited,
 rolls over at launch, and goes when its feature reaches the public item. Today that is the online log,
 `Documents/CnCRemastered/tf_online.log`, which moves to `tf_online.old.log` at launch once it passes 1 MB.
-The beta's online version reads "5.8.0 beta", so beta players only see each other's games as joinable.
+The beta's online version is its `ccmod.json` version with " beta" ("5.7.3 beta"), so beta players only see each
+other's games as joinable.
 
 ## Publishing
 
