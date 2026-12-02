@@ -3,7 +3,7 @@
 **Status:** Design. Built on a branch, not in a release: the online page, the main menu's TIBERIAN FACTIONS
 ONLINE button, SKIRMISH without its online tabs, and the Steam relay. Played between two networks, and hosted
 and joined from the page on one.
-**Open:** map downloads and private codes (below); direct or relay-only connections; three or more players.
+**Open:** Invite; direct or relay-only connections; three or more players.
 
 With a mod enabled the base game turns its online play off, so a TF match was LAN only
 (`lan-over-internet.md` carries LAN to friends over a private network). TF Online is the mod's own online
@@ -30,13 +30,20 @@ its buttons and its handlers are never used.
     cross when not (missing, another version, or one the host doesn't have), and on any cross the amber note
     "All add-ons must match." with **GO TO ADD-ONS**, which opens the ADD-ONS screen. Every add-on must match:
     add-ons change game mechanics. Or the stock rules panel, view-only, with the host's rules;
-  - **BACK**, and **JOIN** once a joinable game is selected.
+  - **BACK**, **JOIN WITH CODE**, and **JOIN** once a joinable game is selected whose map the player has;
+  - for a Workshop map the player lacks, the stock missing-map picture and **Download**, which fetches it through
+    the launcher's own Syncing Map dialog; the preview and JOIN follow once it is in.
+- **Private games.** The online lobby's host has the stock **PRIVATE LOBBY** box and its CODE in the bottom bar.
+  Ticking it opens the stock "Setting lobby to private" dialog with a random four-digit code to keep or type
+  over; CONFIRM makes the game private, unticking makes it public again. A private game stays off every list.
+  **JOIN WITH CODE** opens the stock "Chosen game is private" dialog: the right code joins the game like a
+  listed one, a wrong one says no game has it.
 - **HOST GAME** opens the game on Steam, closes the page, opens LAN MODE and presses its Host tab, so the player
   lands in a hosted lobby. **JOIN GAME** joins the game on Steam, opens LAN MODE and joins the host's game from
   its Join list, so the player lands in the host's lobby. The launcher's own lobby does the rest: slots,
   factions, map, ready and Start.
 - **The online lobby** is the launcher's LAN lobby titled TIBERIAN FACTIONS ONLINE, without its Join and Host
-  tabs or User Maps. Once it closes outside a match, by Back or at a match's end, the online page opens again
+  tabs or User Maps, keeping its stock map download. Once it closes outside a match, by Back or at a match's end, the online page opens again
   and the player leaves the game.
 - **Without Steam** (the EA app or Epic copies, or Steam offline) the button opens a message saying TF Online
   needs the Steam version, signed in to Steam.
@@ -46,14 +53,7 @@ its buttons and its handlers are never used.
 
 ## Still to build on the page
 
-- **Download** for a Workshop map the player lacks, subscribing through Steam, with the stock "?" preview. A
-  custom map off the Workshop needs nothing: the LAN lobby sends it.
-- **Join with code**: the stock password popup, as "Enter lobby code". **Private games**: the online lobby
-  carries the stock PRIVATE LOBBY box and its CODE; ticking it opens "Setting lobby to private" with a random
-  four-digit code the host can keep or type over. A private game's Steam lobby carries the code, lists leave it
-  out, and a code finds it.
-- Later: Invite (a Steam invite into a TF game needs its own handling; the launcher's is for its own lobbies)
-  and the map preview picture.
+- Invite: a Steam invite into a TF game needs its own handling; the launcher's is for its own lobbies.
 
 ## How it works
 
@@ -72,6 +72,10 @@ its buttons and its handlers are never used.
 - **An online game stays off the real LAN.** While the player is in a game lobby, the launcher's lobby
   broadcasts go only to the lobby's members over Steam, so two players on one network never hear a game twice
   (the two-path hazard in `lan-over-internet.md`); Steam connects them directly over that network.
+- **Private games.** The host's code sits in its lobby as `tf_code` (empty for a public game). Lists skip a
+  lobby with a code; JOIN WITH CODE asks Steam for the lobby with this protocol and that code, checks its version
+  and add-ons as for a listed game, and joins it. The code keeps a game off the list: anyone reading Steam's
+  lobby data for the app could still see it.
 - **Leaving.** A game lobby is left when its LAN screen goes quiet: nothing sent from the lobby socket and no
   match traffic for 45 s, after a minute's grace to reach the LAN screen. Opening the online page leaves it at
   once. A joiner leaves when the host does: Steam hands a lobby to another member rather than closing it, so
@@ -104,7 +108,7 @@ then runs the page's commands (host, join, leave, refresh), the two lobbies and 
 - Steam sends are unreliable and unbuffered: the launcher's own protocol does the rest.
 - **The game's details.** The host publishes its lobby's map, mode, players, climate and size, then its rules
   (the five values and seven checkboxes of the stock rules panel), then its map key and each rules slider's
-`position/maximum`, tab-separated in `tf_map`. A slider (cast `0x610140`) keeps its maximum at `+0x200` and its
+`position/maximum`, and for a Workshop map its `custom_map_hash`, tab-separated in `tf_map`. A slider (cast `0x610140`) keeps its maximum at `+0x200` and its
 position at `+0x208`, and is set with `0xF8AC70` (position, notify), so the page's sliders match the host's.
   The key is the LAN session's current map (`0x7BFF10` on the session from `0x5F7200`, a `std::string`); the
   page looks it up in the player's own maps (`0x14FE6C0` on `0x20E8300`) and hands it to its minimap
@@ -113,6 +117,18 @@ position at `+0x208`, and is set with `0xF8AC70` (position, notify), so the page
   its scene at `+0x1F4`, a text widget its string at `+0x1B4`, a button its toggled state at `+0x1B4`. The page
   fills the same stock widgets in its own copies. The host's `BC_UPDATE_MATCH_DATA_MESSAGE_ID` broadcast carries
   the rules too, as JSON at bit 3 of a bitstream split over two packets, but the labels are simpler to read.
+- **Workshop maps.** A Workshop map's key is `UGC_<owner>_<file id>_MAPDATA`, both in hex. The host reads the
+  map's `custom_map_hash` from its session's settings (`0x7C00F0` on the session, its value table at `+0xB0`,
+  read with `0x9A4790`). The page's Download calls the launcher's Workshop manager (`0x5C5310`) with the file
+  id and that hash (`0x7500F0`, `__thiscall`, id low, id high, hash, 0), as the LAN Join screen's Download does;
+  the manager subscribes the player to the map and checks it against the hash, and its dialog is closed with
+  `0x5C3EC0` once the map is in the player's list. Its "?" is the launcher's own map
+  `Mobius_Red_Alert_Multiplayer_Placeholder_Missing_Map`.
+- **The private-game dialog** is the stock one (`UI_PRIVATEGAME_DIALOG.BUI`) built hidden into both the online
+  lobby and the page and drawn last: opened as a scene of its own it sits under the LAN lobby. Its code box is
+  an edit box (cast `0x5F45C0`) whose text is a wide string at `+0x1F0`, shown from the character at `+0x290`,
+  and set with `0xF63D80`. The lobby's PRIVATE LOBBY box and the dialog's buttons are bound with the lobby's
+  own bind (`0x684340`), the page's with its screen's.
 - **The page's hand-off** calls the main menu's LAN MODE handler (`0x6B2E60`, `__stdcall`, argument ignored),
   then, once the LAN screen is open (holder `0x1FA8040`, screen `+4`, behaviour object `+0x330`), its Host tab
   handler (`0x691D30`, `__thiscall`). A joiner's goes through the Join list instead: the call at `0x6947A4` that
@@ -120,7 +136,8 @@ position at `+0x208`, and is set with `0xF8AC70` (position, notify), so the page
   redirected so the page remembers each entry, and the host's is selected (`0x695E00`, `__thiscall`, the
   entry) and joined (`0x693410`, the Join button's handler).
 - **The online lobby** is held at `0x1FA57B0` (same screen and object offsets); the page restyles it four times
-  a second through its widgets (`Title_Text`, `TopTabButtons_Group`, `Group_Workshop`). Its Back is bound to the
+  a second through its widgets (`Title_Text`, `TopTabButtons_Group`, `Icon_Button_BrowseWorkshop`), and the
+  host's PRIVATE LOBBY box. Its Back is bound to the
   mod's own handler (the push of `0x686CE0` at `0x689494`), which runs the stock one and reopens the page at
   once. Any other way out of it outside a match, such as a match's end, closes the LAN screen if it is open (its
   Back handler, `0x6916A0`, `__stdcall`) and opens the page; the launcher's match launch counts as a match for
@@ -168,6 +185,12 @@ A test DLL on two machines with different Steam accounts, one hosting and one jo
 - **Straight into the lobby and back.** A PC joined a Deck's game from the page and landed in its lobby, titled
   TIBERIAN FACTIONS ONLINE without the tabs or User Maps; Back from it returned to the page at once, out of the
   game. A match started from it and quit by the host returned both players to the page.
+- **Private games.** A Deck hosted, ticked PRIVATE LOBBY and confirmed the random code: the game left the PC's
+  list. The PC typed the code under JOIN WITH CODE and landed in the Deck's lobby; a wrong code said no game had
+  it, and unticking listed the game again.
+- **Workshop maps.** With the Deck hosting Workshop maps the PC lacked, the page showed the missing-map picture
+  and Download without JOIN; Download fetched each map, the dialog closed itself, and the preview and JOIN
+  appeared.
 - **The base game's browser stays clear.** With a Deck hosting a TF game, an unmodded copy's Join list showed
   the base game's own online games and not the TF one.
 - **More games than the list shows.** With seven games in the list, the wheel scrolled it, a click selected one row
