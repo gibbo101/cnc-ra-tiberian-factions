@@ -952,8 +952,125 @@ void __fastcall Faction_Picked(void* slot, void*, int event)
 void* Lan_Lobby(void);
 
 /*
-**	A lobby slot taking its faction from the lobby's settings as the lobby opens or updates: in skirmish, the pack
-**	popup when a slot turns to Tiberian Sun GDI; a LAN or online lobby leaves it to the player who picked.
+**	A slot's faction list as the launcher fills it for Red Alert (0x677C80): Spain, Greece, Russia, England, Ukraine,
+**	Germany, France and Turkey by value, then Random. TF's list keeps one row per faction (docs/faction-select-identity.md).
+*/
+const SIZE_T COMBO_CLEAR = 0x675920;
+const SIZE_T COMBO_COUNT = 0xF9FDA0;
+const SIZE_T COMBO_ADD_ITEM = 0xF9FB70;
+const SIZE_T COMBO_SET_TOOLTIP = 0xFA0720;
+const SIZE_T LIST_SET_VALUE = 0xF74A60;
+const SIZE_T LIST_ROW_VALUE = 0xF6E4C0;
+const SIZE_T FACTION_ICON_NAME = 0x1555F00;
+const SIZE_T TOOLTIP_TEXT = 0xF92BC0;
+const SIZE_T CLIENT_NEW = 0x9509A0;
+const SIZE_T STRING_ASSIGN = 0x565130;
+const SIZE_T STRING_FREE = 0x558C70;
+const DWORD SLOT_FACTION_COMBO = 0x68;
+const DWORD COMBO_LIST = 0x1C;
+const int STOCK_FACTION_ROWS = 9;
+const int STOCK_UKRAINE_ROW = 4;
+const int STOCK_UKRAINE_VALUE = 6;
+const int FACTION_RANDOM = 0x2A;
+const size_t TOOLTIP_SIZE = 0x18;
+const char* const RANDOM_ICON = "UI_Multiplayer_PlayerSlot_Faction_Random.tga";
+
+struct FactionRow
+{
+    int Value;
+    const char* Tooltip;
+};
+
+const FactionRow FACTION_ROWS[] = {{2, "TEXT_FACTION_BONUS_SPAIN"},
+                                   {3, "TEXT_FACTION_BONUS_GREECE"},
+                                   {5, "TEXT_FACTION_BONUS_ENGLAND"},
+                                   {4, "TEXT_FACTION_BONUS_RUSSIA"},
+                                   {7, "TEXT_FACTION_BONUS_GERMANY"}};
+
+typedef void(__thiscall* ComboFn)(void* combo);
+typedef unsigned(__thiscall* ComboCountFn)(void* combo);
+typedef void(__thiscall* ComboAddItemFn)(void* combo, const MsvcString* icon);
+typedef void(__thiscall* ComboSetTooltipFn)(void* combo, int row, void* tooltip);
+typedef void(__thiscall* ListSetValueFn)(void* list, int row, int value);
+typedef bool(__thiscall* ListRowValueFn)(void* list, int row, int* value);
+typedef MsvcString*(__cdecl* FactionIconNameFn)(MsvcString* out, int faction);
+typedef void*(__thiscall* TooltipTextFn)(void* tooltip, const MsvcString* key, int a, int b);
+typedef void*(__cdecl* ClientNewFn)(size_t size);
+typedef void*(__thiscall* StringAssignFn)(void* string, const char* text, size_t length);
+typedef void(__thiscall* StringFreeFn)(MsvcString* s);
+
+/*
+**	True when the faction list calls above still start as this launcher build's do.
+*/
+bool Faction_List_Calls_Match(void)
+{
+    static const unsigned char clear[9] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C, 0xA1, 0x68, 0x80};
+    static const unsigned char count[6] = {0x8B, 0x49, 0x1C, 0x85, 0xC9, 0x0F};
+    static const unsigned char icon[9] = {0x55, 0x8B, 0xEC, 0x56, 0x8B, 0x75, 0x08, 0xFF, 0x75};
+    static const unsigned char tooltip[8] = {0x55, 0x8B, 0xEC, 0x83, 0x7D, 0x10, 0x00, 0x56};
+    static const unsigned char row_value[9] = {0x55, 0x8B, 0xEC, 0x51, 0x56, 0x8B, 0xB1, 0xF0, 0x01};
+    return memcmp((const void*)COMBO_CLEAR, clear, 9) == 0 && memcmp((const void*)COMBO_COUNT, count, 6) == 0
+           && memcmp((const void*)FACTION_ICON_NAME, icon, 9) == 0 && memcmp((const void*)TOOLTIP_TEXT, tooltip, 8) == 0
+           && memcmp((const void*)LIST_ROW_VALUE, row_value, 9) == 0;
+}
+
+/*
+**	A launcher std::string holding `text`, made and later freed by the launcher's own string calls.
+*/
+void Client_String(MsvcString* s, const char* text)
+{
+    memset(s, 0, sizeof(*s));
+    s->capacity = 15;
+    ((StringAssignFn)STRING_ASSIGN)(s, text, strlen(text));
+}
+
+/*
+**	Refills a slot's stock Red Alert faction list with one row per faction: GDI, Nod, Allies, Soviet, Tiberian Sun
+**	GDI while its pack is loaded, then Random. Each row keeps the launcher's icon, tooltip and faction value.
+*/
+void Trim_Faction_List(void* slot)
+{
+    char* combo = *(char**)((char*)slot + SLOT_FACTION_COMBO);
+    if (combo == NULL || !Faction_List_Calls_Match() || ((ComboCountFn)COMBO_COUNT)(combo) != STOCK_FACTION_ROWS) {
+        return;
+    }
+    int value = 0;
+    if (!((ListRowValueFn)LIST_ROW_VALUE)(*(void**)(combo + COMBO_LIST), STOCK_UKRAINE_ROW, &value)
+        || value != STOCK_UKRAINE_VALUE) {
+        return;
+    }
+    ((ComboFn)COMBO_CLEAR)(combo);
+    void* list = *(void**)(combo + COMBO_LIST);
+    bool ts_gdi = Pack_Loaded(Pack_State(TS_HD_PACK));
+    int row = 0;
+    for (size_t i = 0; i < sizeof(FACTION_ROWS) / sizeof(FACTION_ROWS[0]); i++) {
+        if (FACTION_ROWS[i].Value == LOBBY_TS_GDI && !ts_gdi) {
+            continue;
+        }
+        MsvcString text;
+        ((FactionIconNameFn)FACTION_ICON_NAME)(&text, FACTION_ROWS[i].Value);
+        ((ComboAddItemFn)COMBO_ADD_ITEM)(combo, &text);
+        ((StringFreeFn)STRING_FREE)(&text);
+        void* tooltip = ((ClientNewFn)CLIENT_NEW)(TOOLTIP_SIZE);
+        if (tooltip != NULL) {
+            Client_String(&text, FACTION_ROWS[i].Tooltip);
+            tooltip = ((TooltipTextFn)TOOLTIP_TEXT)(tooltip, &text, 0, 1);
+            ((StringFreeFn)STRING_FREE)(&text);
+        }
+        ((ComboSetTooltipFn)COMBO_SET_TOOLTIP)(combo, row, tooltip);
+        ((ListSetValueFn)LIST_SET_VALUE)(list, row, FACTION_ROWS[i].Value);
+        row++;
+    }
+    MsvcString random;
+    Client_String(&random, RANDOM_ICON);
+    ((ComboAddItemFn)COMBO_ADD_ITEM)(combo, &random);
+    ((StringFreeFn)STRING_FREE)(&random);
+    ((ListSetValueFn)LIST_SET_VALUE)(list, row, FACTION_RANDOM);
+}
+
+/*
+**	A lobby slot taking its faction from the lobby's settings as the lobby opens or updates: the faction list trimmed
+**	first; in skirmish, the pack popup when a slot turns to TS GDI; a LAN or online lobby leaves that to the picker.
 */
 const SIZE_T SLOT_SET_FACTION = 0x677950;
 const SIZE_T SLOT_SET_FACTION_CAVE = 0x1BE9650;
@@ -962,6 +1079,7 @@ typedef void(__thiscall* SlotSetFactionFn)(void* slot, int faction);
 
 void __fastcall Slot_Set_Faction(void* slot, void*, int faction)
 {
+    Trim_Faction_List(slot);
     int before = *(const int*)((const char*)slot + SLOT_FACTION);
     ((SlotSetFactionFn)SLOT_SET_FACTION_CAVE)(slot, faction);
     int after = *(const int*)((const char*)slot + SLOT_FACTION);
@@ -1000,10 +1118,8 @@ const SIZE_T LAUNCHER_LINK = 0x1FAD3CC;
 const DWORD RESTART_WAIT_MS = 5000;
 
 const SIZE_T PROFILE_ENABLED_MODS = 0x20E0D88;
-const SIZE_T CLIENT_NEW = 0x9509A0;
 
 typedef void(__thiscall* SetModEnabledFn)(void* mm, DWORD id, int on);
-typedef void*(__cdecl* ClientNewFn)(size_t size);
 
 struct DwordVector
 {
@@ -4676,7 +4792,6 @@ const char HASTINGS_MAP[] = "SCMD6EA.INI";
 // The IPC send of a launch message built outside Host_Game: LAN, and Steam matchmaking lobbies.
 const SIZE_T LOBBY_LAUNCH_CALLS[] = {0x7943EA, 0x5DCE18};
 const SIZE_T IPC_SEND = 0x5860A0;
-const SIZE_T STRING_ASSIGN = 0x565130;
 const DWORD LAUNCH_MESSAGE_VTABLE = 0x1C055A4;
 const SIZE_T LAUNCH_MESSAGE_NAME = 0x30;
 
@@ -4694,7 +4809,6 @@ struct InstanceNameView
 
 typedef char(__thiscall* LaunchSendFn)(void* ipc, const void* name, void* settings, int mode, int a, int b);
 typedef void(__thiscall* IpcSendFn)(void* ipc, void* message);
-typedef void*(__thiscall* StringAssignFn)(void* string, const char* text, size_t length);
 
 /*
 **	An instance's key as ClientG computes it: the CRC32 of the upper-case name.
