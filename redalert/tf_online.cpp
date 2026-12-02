@@ -163,6 +163,9 @@ struct Remote
     DWORD BindFailedAt;
     Flow Flows[MAX_FLOWS];
     int FlowCount;
+    int Route;     // the route last logged: 0 none yet, 1 direct, 2 relayed
+    int SpikePeak; // the highest ping of the spike in progress; 0 outside one
+    DWORD SpikeFrom;
 };
 
 SocketFn OpenSocket;
@@ -1030,6 +1033,29 @@ void Game_Step(DWORD now)
 }
 
 #if TF_DEV_BUILD || TF_BETA_BUILD
+const int SESSION_PING = 4;            // the ping in ms within the session status
+const int SESSION_FLAGS = 440;         // the connection flags within the session info
+const int SESSION_RELAYED = 16;        // the flag set while Steam routes through its relay
+const int SPIKE_MS = 250;              // a ping at or over this starts a logged spike
+const DWORD ROUTE_CHECK_MS = 1000;
+
+/*
+**	A remote's current ping and whether Steam relays its traffic, from its session.
+*/
+void Route_Of(const Remote* r, int* ping, bool* relayed)
+{
+    static char info[2048];
+    static char status[2048];
+    memset(info, 0, sizeof(info));
+    memset(status, 0, sizeof(status));
+    Identity who = User(r->Id);
+    SessionInfo(Msgs, &who, info, status);
+    int flags;
+    memcpy(ping, status + SESSION_PING, sizeof(*ping));
+    memcpy(&flags, info + SESSION_FLAGS, sizeof(flags));
+    *relayed = (flags & SESSION_RELAYED) != 0;
+}
+
 /*
 **	Logs the relay's counts and each player's ping and route.
 */
@@ -1037,22 +1063,52 @@ void Note_Stats(void)
 {
     Note("lobby out %ld in %ld; match out %ld in %ld; injected %ld dropped %ld", Counts[0], Counts[1], Counts[2],
          Counts[3], Counts[5], Counts[4]);
-    static char info[2048];
-    static char status[2048];
     for (int i = 0; i < RemoteCount; ++i) {
-        memset(info, 0, sizeof(info));
-        memset(status, 0, sizeof(status));
-        Identity who = User(Remotes[i].Id);
-        SessionInfo(Msgs, &who, info, status);
         int ping;
-        int flags;
-        memcpy(&ping, status + 4, sizeof(ping));
-        memcpy(&flags, info + 440, sizeof(flags));
-        Note("route to %llu: ping %d ms, %s", Remotes[i].Id, ping, (flags & 16) ? "relayed" : "direct");
+        bool relayed;
+        Route_Of(&Remotes[i], &ping, &relayed);
+        Note("route to %llu: ping %d ms, %s", Remotes[i].Id, ping, relayed ? "relayed" : "direct");
+    }
+}
+
+/*
+**	Once a second: logs each player's route when it changes, and each ping spike with its peak and length.
+*/
+void Watch_Routes(DWORD now)
+{
+    static DWORD checked = 0;
+    if (now - checked < ROUTE_CHECK_MS) {
+        return;
+    }
+    checked = now;
+    for (int i = 0; i < RemoteCount; ++i) {
+        Remote* r = &Remotes[i];
+        int ping;
+        bool relayed;
+        Route_Of(r, &ping, &relayed);
+        int route = relayed ? 2 : 1;
+        if (ping >= 0 && route != r->Route) {
+            Note("route to %llu now %s, ping %d ms", r->Id, relayed ? "relayed" : "direct", ping);
+            r->Route = route;
+        }
+        if (ping >= SPIKE_MS && r->SpikePeak == 0) {
+            r->SpikeFrom = now;
+            Note("spike to %llu: ping %d ms", r->Id, ping);
+        }
+        if (ping >= SPIKE_MS && ping > r->SpikePeak) {
+            r->SpikePeak = ping;
+        } else if (ping >= 0 && ping < SPIKE_MS && r->SpikePeak != 0) {
+            Note("spike to %llu over after %lu ms, peak %d ms, now %d ms", r->Id, now - r->SpikeFrom, r->SpikePeak, ping);
+            r->SpikePeak = 0;
+        }
     }
 }
 #else
 void Note_Stats(void)
+{
+}
+
+void Watch_Routes(DWORD)
 {
 }
 #endif
@@ -1163,6 +1219,9 @@ DWORD WINAPI Relay(void*)
         if (InGame && now - last_stats >= 10000) {
             last_stats = now;
             Note_Stats();
+        }
+        if (InGame) {
+            Watch_Routes(now);
         }
         if (!PageOpen && !InGame) {
             Sleep(100);
