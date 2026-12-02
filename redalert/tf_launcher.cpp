@@ -949,9 +949,11 @@ void __fastcall Faction_Picked(void* slot, void*, int event)
     }
 }
 
+void* Lan_Lobby(void);
+
 /*
-**	A lobby slot taking its faction from the lobby's settings, the player's own or an AI's, as
-**	the lobby opens or updates: the pack popup when a slot turns to Tiberian Sun GDI.
+**	A lobby slot taking its faction from the lobby's settings as the lobby opens or updates: in skirmish, the pack
+**	popup when a slot turns to Tiberian Sun GDI; a LAN or online lobby leaves it to the player who picked.
 */
 const SIZE_T SLOT_SET_FACTION = 0x677950;
 const SIZE_T SLOT_SET_FACTION_CAVE = 0x1BE9650;
@@ -963,7 +965,7 @@ void __fastcall Slot_Set_Faction(void* slot, void*, int faction)
     int before = *(const int*)((const char*)slot + SLOT_FACTION);
     ((SlotSetFactionFn)SLOT_SET_FACTION_CAVE)(slot, faction);
     int after = *(const int*)((const char*)slot + SLOT_FACTION);
-    if (after != before && after == LOBBY_TS_GDI) {
+    if (after != before && after == LOBBY_TS_GDI && Lan_Lobby() == NULL) {
         Pack_Popup();
     }
 }
