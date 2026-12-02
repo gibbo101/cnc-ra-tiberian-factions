@@ -12,9 +12,6 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 Order: the TS and RA2 Theatres play test, TS Nod, compressed sprites on Windows (`sprite-memory.md`), AI pass,
 campaigns.
 
-- **TS GDI without the TS-HD pack, before the release (decision needed):** every player in a lobby gets the
-  pack box when any slot turns to TS GDI, and TS GDI stays pickable without the pack (online, all lack it). Options:
-  TS GDI off the picker while the pack isn't loaded, or a pick without it reverts and only the picker sees the box.
 - **TS and RA2 Theatres need a manual play test before final sign-off:** captured tech colours, garrison orders,
   garrisons firing at garrisons, the red-health exit, the paradrop, the Tech Power Plant's power, the Tech
   Outpost's missiles and repair, ore under fallen walls, force keys, the ADD-ONS THEATRES rows, VRAM, LAN.

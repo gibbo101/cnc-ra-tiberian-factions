@@ -79,8 +79,10 @@ Switching on, and why an update changes a pack's ID: see the field manual's
 
 ## Lobby popup
 
-Picking TS GDI for any slot, or a slot taking it from the lobby's settings, raises ClientG's message box when the
-pack isn't loaded. **GO TO ADD-ONS** leaves the lobby through its own Back handler (`0x71C790`, on the next UI
+Picking TS GDI for a slot raises ClientG's message box when the pack isn't loaded: the player's own slot, or an AI's
+by the host. In skirmish a slot taking TS GDI from the lobby's settings raises it too; in a LAN or online lobby another
+player's pick doesn't, so only the player who picked sees it. A match without the pack plays a TS GDI slot as another
+side. **GO TO ADD-ONS** leaves the lobby through its own Back handler (`0x71C790`, on the next UI
 tick) and opens the ADD-ONS screen with the pack selected. The box and its button numbers: the field manual's
 [New screens and buttons](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/new-screens-and-buttons.md#addresses-in-this-client), A message box of the
 launcher's own.
