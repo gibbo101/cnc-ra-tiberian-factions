@@ -1189,6 +1189,12 @@ inline HousesType operator++(HousesType& ht)
 #define TF_TS_GDI_FACTION 1
 #endif
 
+// TF_THEATRES 0 builds the DLL as if the TS and RA2 Theatres add-ons didn't exist: their maps aren't listed,
+// launched or mounted, and ADD-ONS doesn't offer them (docs/theatres-ra-style.md).
+#ifndef TF_THEATRES
+#define TF_THEATRES 0
+#endif
+
 
 #if TF_TS_GDI_FACTION
 #define HOUSEF_ALLIES (HOUSEF_ENGLAND | HOUSEF_SPAIN | HOUSEF_GREECE | HOUSEF_FRANCE | HOUSEF_TURKEY)
