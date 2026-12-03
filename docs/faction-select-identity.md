@@ -60,8 +60,10 @@ Nod, Allies, Soviet, TS GDI while the TS-HD pack is loaded, then Random. The lau
 in `0x677C80`, one row at a time: the row's icon from the faction (`0x1555F00`), the row added (`0xF9FB70`), its
 tooltip (`TEXT_FACTION_BONUS_<COUNTRY>`, `0xF92BC0` then `0xFA0720`) and its faction value on the combo's list at
 `+0x1C` (`0xF74A60`); the slot then selects the row holding its faction (`0x677950`). The refill clears the list
-(`0x675920`) and adds its rows the same way, so picks, AI slots and the lobby's settings keep working by value. The
-drop-down is sized for six rows (`LIST_ROWS`, `bui_lobby_build.py`).
+(`0x675920`) and adds its rows the same way, so picks, AI slots and the lobby's settings keep working by value. A
+saved faction the list doesn't hold shows as the side it plays (`Listed_Faction`): Ukraine as Soviet, France and
+Turkey as Allies, and in skirmish TS GDI as GDI while the pack isn't loaded. The drop-down is sized for six rows
+(`LIST_ROWS`, `bui_lobby_build.py`).
 
 The countries play as below (DLL remap in `CNC_Set_Multiplayer_Data`, names in
 `scripts/loc_work/mastertext.edits.txt`, plates painted by `scripts/picker_emblems_paint.py`); the duplicates stay
