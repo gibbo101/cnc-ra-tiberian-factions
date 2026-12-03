@@ -1,7 +1,8 @@
 # TS and RA2 maps, rebuilt RA style
 
 **Status:** Design, not started. The TS and RA2 Theatres add-ons are rebuilt as flat Red Alert maps on a real
-tileset, replacing the per-map isometric pictures of `ts-theatres.md` and `ra2-theatres.md`. Not in 5.8.0.
+tileset, replacing the per-map isometric pictures of `ts-theatres.md` and `ra2-theatres.md`. Until then the DLL builds
+with `TF_THEATRES` 0, as if the add-ons didn't exist; the step that publishes them turns it on.
 **Open:** every decision below; a one-map mockup before any tooling.
 
 ## Why

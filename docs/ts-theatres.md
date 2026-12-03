@@ -1,8 +1,8 @@
 # Tiberian Sun maps in Red Alert
 
-**Status:** Design, on main, not released. All 39 of TS and Firestorm's multiplayer maps convert, and play from the
-Official list through the TS Theatres add-on. Its per-map pictures are being replaced by flat RA-style maps
-(`theatres-ra-style.md`).
+**Status:** Design, on main, off: built with `TF_THEATRES` 1 (`redalert/defines.h`), all 39 of TS and Firestorm's
+multiplayer maps convert and play from the Official list through the TS Theatres add-on; releases build it 0, as if the
+add-on didn't exist. Its per-map pictures are being replaced by flat RA-style maps (`theatres-ra-style.md`).
 **Open:** the rebuild in `theatres-ra-style.md`.
 
 TS's multiplayer maps played in Red Alert, looking as TS draws them: TS renders each map in its isometric camera, with
