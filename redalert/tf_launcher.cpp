@@ -970,7 +970,13 @@ const DWORD SLOT_FACTION_COMBO = 0x68;
 const DWORD COMBO_LIST = 0x1C;
 const int STOCK_FACTION_ROWS = 9;
 const int STOCK_UKRAINE_ROW = 4;
-const int STOCK_UKRAINE_VALUE = 6;
+const int LOBBY_GDI = 2;
+const int LOBBY_NOD = 3;
+const int LOBBY_SOVIET = 4;
+const int LOBBY_ALLIES = 5;
+const int LOBBY_UKRAINE = 6;
+const int LOBBY_FRANCE = 8;
+const int LOBBY_TURKEY = 9;
 const int FACTION_RANDOM = 0x2A;
 const size_t TOOLTIP_SIZE = 0x18;
 const char* const RANDOM_ICON = "UI_Multiplayer_PlayerSlot_Faction_Random.tga";
@@ -981,11 +987,11 @@ struct FactionRow
     const char* Tooltip;
 };
 
-const FactionRow FACTION_ROWS[] = {{2, "TEXT_FACTION_BONUS_SPAIN"},
-                                   {3, "TEXT_FACTION_BONUS_GREECE"},
-                                   {5, "TEXT_FACTION_BONUS_ENGLAND"},
-                                   {4, "TEXT_FACTION_BONUS_RUSSIA"},
-                                   {7, "TEXT_FACTION_BONUS_GERMANY"}};
+const FactionRow FACTION_ROWS[] = {{LOBBY_GDI, "TEXT_FACTION_BONUS_SPAIN"},
+                                   {LOBBY_NOD, "TEXT_FACTION_BONUS_GREECE"},
+                                   {LOBBY_ALLIES, "TEXT_FACTION_BONUS_ENGLAND"},
+                                   {LOBBY_SOVIET, "TEXT_FACTION_BONUS_RUSSIA"},
+                                   {LOBBY_TS_GDI, "TEXT_FACTION_BONUS_GERMANY"}};
 
 typedef void(__thiscall* ComboFn)(void* combo);
 typedef unsigned(__thiscall* ComboCountFn)(void* combo);
@@ -1009,9 +1015,18 @@ bool Faction_List_Calls_Match(void)
     static const unsigned char icon[9] = {0x55, 0x8B, 0xEC, 0x56, 0x8B, 0x75, 0x08, 0xFF, 0x75};
     static const unsigned char tooltip[8] = {0x55, 0x8B, 0xEC, 0x83, 0x7D, 0x10, 0x00, 0x56};
     static const unsigned char row_value[9] = {0x55, 0x8B, 0xEC, 0x51, 0x56, 0x8B, 0xB1, 0xF0, 0x01};
+    static const unsigned char add_item[9] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x20, 0xA1, 0x68, 0x80};
+    static const unsigned char set_tooltip[9] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C, 0xA1, 0x68, 0x80};
+    static const unsigned char set_value[5] = {0x55, 0x8B, 0xEC, 0x5D, 0xE9};
+    static const unsigned char assign[8] = {0x55, 0x8B, 0xEC, 0x51, 0x53, 0x56, 0x8B, 0xF1};
+    static const unsigned char free_string[7] = {0x56, 0x8B, 0xF1, 0x83, 0x7E, 0x14, 0x10};
     return memcmp((const void*)COMBO_CLEAR, clear, 9) == 0 && memcmp((const void*)COMBO_COUNT, count, 6) == 0
            && memcmp((const void*)FACTION_ICON_NAME, icon, 9) == 0 && memcmp((const void*)TOOLTIP_TEXT, tooltip, 8) == 0
-           && memcmp((const void*)LIST_ROW_VALUE, row_value, 9) == 0;
+           && memcmp((const void*)LIST_ROW_VALUE, row_value, 9) == 0
+           && memcmp((const void*)COMBO_ADD_ITEM, add_item, 9) == 0
+           && memcmp((const void*)COMBO_SET_TOOLTIP, set_tooltip, 9) == 0
+           && memcmp((const void*)LIST_SET_VALUE, set_value, 5) == 0 && memcmp((const void*)STRING_ASSIGN, assign, 8) == 0
+           && memcmp((const void*)STRING_FREE, free_string, 7) == 0;
 }
 
 /*
@@ -1036,7 +1051,7 @@ void Trim_Faction_List(void* slot)
     }
     int value = 0;
     if (!((ListRowValueFn)LIST_ROW_VALUE)(*(void**)(combo + COMBO_LIST), STOCK_UKRAINE_ROW, &value)
-        || value != STOCK_UKRAINE_VALUE) {
+        || value != LOBBY_UKRAINE) {
         return;
     }
     ((ComboFn)COMBO_CLEAR)(combo);
@@ -1069,6 +1084,25 @@ void Trim_Faction_List(void* slot)
 }
 
 /*
+**	The faction a slot shows for `faction`: the stock country variants as the side they play, and in skirmish
+**	Tiberian Sun GDI as GDI while its pack isn't loaded, so every slot shows a row its list holds.
+*/
+int Listed_Faction(int faction)
+{
+    switch (faction) {
+    case LOBBY_UKRAINE:
+        return LOBBY_SOVIET;
+    case LOBBY_FRANCE:
+    case LOBBY_TURKEY:
+        return LOBBY_ALLIES;
+    case LOBBY_TS_GDI:
+        return Lan_Lobby() == NULL && !Pack_Loaded(Pack_State(TS_HD_PACK)) ? LOBBY_GDI : faction;
+    default:
+        return faction;
+    }
+}
+
+/*
 **	A lobby slot taking its faction from the lobby's settings as the lobby opens or updates: the faction list trimmed
 **	first; in skirmish, the pack popup when a slot turns to TS GDI; a LAN or online lobby leaves that to the picker.
 */
@@ -1080,6 +1114,9 @@ typedef void(__thiscall* SlotSetFactionFn)(void* slot, int faction);
 void __fastcall Slot_Set_Faction(void* slot, void*, int faction)
 {
     Trim_Faction_List(slot);
+    if (Faction_List_Calls_Match()) {
+        faction = Listed_Faction(faction);
+    }
     int before = *(const int*)((const char*)slot + SLOT_FACTION);
     ((SlotSetFactionFn)SLOT_SET_FACTION_CAVE)(slot, faction);
     int after = *(const int*)((const char*)slot + SLOT_FACTION);
@@ -3781,7 +3818,7 @@ void Online_Map_Details(void* screen, const TF_Online_Game* game)
     MsvcString fetched = Lent_String(OnlineDownloading);
     if (OnlineDownloading[0] != 0
         && (GetTickCount() - OnlineDownloadAt > DOWNLOAD_GIVE_UP_MS
-            || ((MapListFindFn)MAP_LIST_FIND)((void*)MAP_LIST, &fetched) != NULL)) {
+            || (ready && ((MapListFindFn)MAP_LIST_FIND)((void*)MAP_LIST, &fetched) != NULL))) {
         OnlineDownloading[0] = 0;
         ((WorkshopCloseFn)WORKSHOP_CLOSE)(((WorkshopManagerFn)WORKSHOP_MANAGER)());
     }
@@ -4070,6 +4107,7 @@ void Online_Game_Screens(void)
     OnlineQuietTicks = alone ? OnlineQuietTicks + 1 : 0;
     if (OnlineQuietTicks >= LAN_BOUNCE_TICKS && Lan_Calls_Match()) {
         OnlineQuietTicks = 0;
+        OnlineLobbySeen = false;
         if (Lan_Screen() != NULL) {
             ((MenuClickFn)LAN_BACK_CLICK)(NULL);
         }
@@ -4087,7 +4125,9 @@ void Online_Handoff_Failed(void)
         ((MenuClickFn)LAN_BACK_CLICK)(NULL);
     }
     Open_Online();
-    Show_Message(L"The game's lobby didn't open in time. Try again from TIBERIAN FACTIONS ONLINE.");
+    if (OnlineScene != NULL) {
+        Show_Message(L"The game's lobby didn't open in time. Try again from TIBERIAN FACTIONS ONLINE.");
+    }
 }
 
 /*

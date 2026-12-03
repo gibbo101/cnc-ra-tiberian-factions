@@ -163,9 +163,11 @@ struct Remote
     DWORD BindFailedAt;
     Flow Flows[MAX_FLOWS];
     int FlowCount;
+#if TF_DEV_BUILD || TF_BETA_BUILD
     int Route;     // the route last logged: 0 none yet, 1 direct, 2 relayed
     int SpikePeak; // the highest ping of the spike in progress; 0 outside one
     DWORD SpikeFrom;
+#endif
 };
 
 SocketFn OpenSocket;
@@ -1043,22 +1045,28 @@ const int SESSION_FLAGS = 440;         // the connection flags within the sessio
 const int SESSION_RELAYED = 16;        // the flag set while Steam routes through its relay
 const int SPIKE_MS = 250;              // a ping at or over this starts a logged spike
 const DWORD ROUTE_CHECK_MS = 1000;
+const int SESSION_CONNECTED = 3;
 
 /*
-**	A remote's current ping and whether Steam relays its traffic, from its session.
+**	A remote's current ping and whether Steam relays its traffic; false, with ping -1, until its session connects.
 */
-void Route_Of(const Remote* r, int* ping, bool* relayed)
+bool Route_Of(const Remote* r, int* ping, bool* relayed)
 {
     static char info[2048];
     static char status[2048];
     memset(info, 0, sizeof(info));
     memset(status, 0, sizeof(status));
     Identity who = User(r->Id);
-    SessionInfo(Msgs, &who, info, status);
+    *ping = -1;
+    *relayed = false;
+    if (SessionInfo(Msgs, &who, info, status) != SESSION_CONNECTED) {
+        return false;
+    }
     int flags;
     memcpy(ping, status + SESSION_PING, sizeof(*ping));
     memcpy(&flags, info + SESSION_FLAGS, sizeof(flags));
     *relayed = (flags & SESSION_RELAYED) != 0;
+    return true;
 }
 
 /*
@@ -1071,8 +1079,9 @@ void Note_Stats(void)
     for (int i = 0; i < RemoteCount; ++i) {
         int ping;
         bool relayed;
-        Route_Of(&Remotes[i], &ping, &relayed);
-        Note("route to %llu: ping %d ms, %s", Remotes[i].Id, ping, relayed ? "relayed" : "direct");
+        if (Route_Of(&Remotes[i], &ping, &relayed)) {
+            Note("route to %llu: ping %d ms, %s", Remotes[i].Id, ping, relayed ? "relayed" : "direct");
+        }
     }
 }
 
@@ -1090,7 +1099,9 @@ void Watch_Routes(DWORD now)
         Remote* r = &Remotes[i];
         int ping;
         bool relayed;
-        Route_Of(r, &ping, &relayed);
+        if (!Route_Of(r, &ping, &relayed)) {
+            continue;
+        }
         int route = relayed ? 2 : 1;
         if (ping >= 0 && route != r->Route) {
             Note("route to %llu now %s, ping %d ms", r->Id, relayed ? "relayed" : "direct", ping);
@@ -1366,6 +1377,7 @@ void TF_Online_Joined_Host(char* out, int size)
 
 void TF_Online_Leave(void)
 {
+    InterlockedAnd(&Command, ~(COMMAND_HOST | COMMAND_JOIN | COMMAND_JOIN_CODE));
     Post(COMMAND_LEAVE);
 }
 
