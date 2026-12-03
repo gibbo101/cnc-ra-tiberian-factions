@@ -231,7 +231,8 @@ python3 scripts/theatres_workshop.py     # uploads, manifests and previews (one 
 It refuses an add-on that isn't built or is older than its build scripts, stages it into
 `dist/theatres-uploads/<Item>/<Item>/`, and writes the manifest and preview as above, the preview from
 `resources/workshop-previews/<Item>.jpg`. Once an item is published, its `publishedfileid` also goes into
-`PACKS` in `redalert/tf_launcher.cpp`, so the ADD-ONS screen can download it.
+`PACKS` in `redalert/tf_launcher.cpp`, so the ADD-ONS screen can download it, and `TF_THEATRES` in
+`redalert/defines.h` turns to 1, so the mod sees the add-ons at all.
 
 ---
 

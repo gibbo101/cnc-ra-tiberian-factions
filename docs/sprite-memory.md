@@ -36,8 +36,9 @@ patches the test and the preload always runs.
 
 The launcher unzips every frame of every ZIP at start-up and uploads it as uncompressed RGBA (the field manual's
 [Sprite memory and DDS](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/sprite-memory-and-dds.md#what-a-zip-frame-costs)).
-TF ships its art, its required asset packs' art and the map add-ons' object art (`scripts/addon_object_art.sh`: the
-RA2 Theatres tech buildings and garrison flashes, which the add-on holds and the mod's lists name) a second time as
+TF ships its art, its required asset packs' art and, with `TF_THEATRES` on, the map add-ons' object art
+(`scripts/addon_object_art.sh`: the RA2 Theatres tech buildings and garrison flashes, which the add-on holds and the
+mod's lists name) a second time as
 BC7 in `Data/TFBC7.PAK`, and the DLL (`tf_compressed_art.cpp`) hands those frames to the graphics card compressed. The ZIPs ship unchanged, so map
 editors and other mods read them as before. Base-game art is never touched. The pack costs 383 MB on disk (TS-HD-Assets'
 art 266 MB, TF's own 117 MB), about 150 MB of download once Steam compresses it.
