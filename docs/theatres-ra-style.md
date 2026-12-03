@@ -24,7 +24,9 @@ reach (`launcher-vs-dll-ownership.md`). So the maps come to RA's grid instead of
 A TS or RA2 map becomes an ordinary flat RA map, built from a shared tileset per theatre, as RA's own maps are:
 
 - **Layout:** the map's diamond grid turned 45 degrees so its cells line up with RA's squares, at a scale still to be
-  chosen. One RA cell per TS cell fits most of TS's 39 maps on the 128 grid; the 256 grid (`megamaps.md`) fits the rest.
+  chosen. Today one RA cell covers two TS cells and only 9 of the 39 maps fit RA's 128 grid (`ts-theatres.md`); a
+  finer scale grows every map, and some would outgrow the 256 grid (`megamaps.md`), so the scale is measured per map
+  before it's picked.
 - **Height:** none. TS's levels become plateaus at one ground height, edged by cliffs units can't cross and joined by
   ramps they can, as RA's own cliffs and slopes are drawn. Passability comes from the tile placed, never from pixels.
 - **Art:** a top-down tileset in TS's and RA2's look: ground, roads, water and shores, cliffs, ramps. Flat ground
@@ -61,7 +63,8 @@ Each step ends with a sign-off before the next starts.
 4. **One map in game:** Pentagram built in the editor and played, AI included.
 5. **All TS maps:** the rest of the 39 built in the editor, each checked against its TS original.
 6. **RA2:** the same for RA2's maps and theatres, with its garrisons and tech buildings.
-7. **Add-ons:** rebuilt, staged (`scripts/theatres_workshop.py`), played, then published with their ADD-ONS rows.
+7. **Add-ons:** rebuilt, staged (`scripts/theatres_workshop.py`), played (VRAM on the largest maps, LAN and online
+   games, their ADD-ONS rows once installed), then published.
 
 ## What carries over
 
@@ -71,6 +74,4 @@ Each step ends with a sign-off before the next starts.
   buildings and their bonuses, and ore and gems (`ra2-theatres.md`).
 - **The 256 grid**, the add-on mounting and map-list filtering in `tf_launcher.cpp`, the ADD-ONS rows and the
   Workshop staging.
-- **Open bugs in RA2's buildings**, map-independent: a garrisoned building's attack order is cleared by the building's
-  own range check; a unit beside an RA2 building's art wins a click meant for the building; a held Machine Shop or
-  Hospital shows no spanner or heart on its owner's units.
+- **Open bugs in RA2's buildings**, which don't depend on the maps: listed in `todo.md`.

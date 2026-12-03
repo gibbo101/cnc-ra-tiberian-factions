@@ -4,8 +4,8 @@
 Official list through the RA2 Theatres add-on, with RA2's ore and gems and walls that break. Its per-map pictures are
 being replaced by flat RA-style maps (`theatres-ra-style.md`).
 **Open:** the rebuild in `theatres-ra-style.md`; the Secret Lab's bonus, which waits for RA2's units to join the mod;
-each building's own strength. If a city map profiles slow, index the
-`TF_Ra2_*` lookups by cell; the maps build could share one RA2 install across its workers (each loads 660 MB).
+each building's own strength. If a city map profiles slow, index the `TF_Ra2_*` lookups by cell; the maps build could
+share one RA2 install across its workers (each loads 660 MB).
 
 RA2's maps played in Red Alert, drawn as RA2 draws them. RA2 is TS's engine: the same tile files, `IsoMapPack5` and
 map INI, so its maps go through TS's converter and builder (`ts-theatres.md`), each step reading the game's own profile.
