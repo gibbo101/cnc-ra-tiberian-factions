@@ -1,9 +1,10 @@
 # Red Alert 2 maps in Red Alert
 
-**Status:** Design, built on branch `ra2-maps`. Yuri's Revenge's 107 distinct multiplayer maps convert and play from
-the Official list through the RA2 Theatres add-on, with RA2's ore and gems and walls that break. Not released.
-**Open:** the Secret Lab's bonus, which waits for RA2's units to join the mod; each building's own strength; the
-add-on's Workshop item; a manual play test before sign-off (`todo.md`). If a city map profiles slow, index the
+**Status:** Design, on main, not released. Yuri's Revenge's 107 distinct multiplayer maps convert and play from the
+Official list through the RA2 Theatres add-on, with RA2's ore and gems and walls that break. Its per-map pictures are
+being replaced by flat RA-style maps (`theatres-ra-style.md`).
+**Open:** the rebuild in `theatres-ra-style.md`; the Secret Lab's bonus, which waits for RA2's units to join the mod;
+each building's own strength. If a city map profiles slow, index the
 `TF_Ra2_*` lookups by cell; the maps build could share one RA2 install across its workers (each loads 660 MB).
 
 RA2's maps played in Red Alert, drawn as RA2 draws them. RA2 is TS's engine: the same tile files, `IsoMapPack5` and

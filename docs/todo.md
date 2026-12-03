@@ -9,12 +9,15 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 
 ## Next version: first jobs
 
-Order: the TS and RA2 Theatres play test, TS Nod, compressed sprites on Windows (`sprite-memory.md`), AI pass,
-campaigns.
+Order: 5.8.0 (TF Online, no Theatres or larger maps), the Theatres rebuild, TS Nod, compressed sprites on Windows
+(`sprite-memory.md`), AI pass, campaigns.
 
-- **TS and RA2 Theatres need a manual play test before final sign-off:** captured tech colours, garrison orders,
-  garrisons firing at garrisons, the red-health exit, the paradrop, the Tech Power Plant's power, the Tech
-  Outpost's missiles and repair, ore under fallen walls, force keys, the ADD-ONS THEATRES rows, VRAM, LAN.
+- **TS and RA2 Theatres: rebuild RA style** (`theatres-ra-style.md`), mockup first. Not in 5.8.0.
+- **RA2 buildings, each proved in game before it counts as fixed:** a garrison's attack order is cleared by
+  `BuildingClass::Assign_Target`'s range check; a unit within 0xC0 of a click on an RA2 building's art wins the click
+  (`MapClass::Close_Object`), so force-fire hits it; a held Machine Shop or Hospital shows no spanner or heart pip.
+  Never proved in play: captured tech colour, garrison against garrison, the red-health exit, the paradrop, the Tech
+  Power Plant and Outpost, ore under fallen walls, the AI's garrison count.
 - **Pack updates in ADD-ONS:** keep the hard minimum per pack (`PACK_NEEDS_*`, 1.0) and add the current
   version (TS-HD 1.2). An older installed pack shows its version and UPDATE AVAILABLE, and ADD-ONS asks Steam to
   download it at high priority; if it is still old once that finishes, unsubscribe and resubscribe it. Steam can
