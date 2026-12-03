@@ -475,6 +475,7 @@ const PackInfo PACKS[] = {
      {L"Units, buildings, effects, voices and EVA", L"from Tiberian Sun, rebuilt in HD."},
      KIND_ASSETS,
      {NULL, NULL}},
+#if TF_THEATRES
     {"CCDATA\\TSTHEATRES.INI",
      "TSMAPS",
      "",
@@ -491,6 +492,7 @@ const PackInfo PACKS[] = {
      {L"Red Alert 2's maps in skirmish, with their", L"garrisons and tech buildings."},
      KIND_THEATRES,
      {NULL, NULL}},
+#endif
 };
 const int PACK_COUNT = sizeof(PACKS) / sizeof(PACKS[0]);
 const int TS_HD_PACK = 0;
@@ -4923,6 +4925,9 @@ int Maps_Addon(int number)
 */
 bool Maps_Addon_Loaded(int addon)
 {
+#if !TF_THEATRES
+    return false;
+#endif
     static bool checked[MAPS_ADDON_COUNT] = {};
     static bool loaded[MAPS_ADDON_COUNT] = {};
     if (checked[addon]) {
