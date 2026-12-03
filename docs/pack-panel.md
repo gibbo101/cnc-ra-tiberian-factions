@@ -27,9 +27,9 @@ serving them all.
   20-segment download bar.
 - **The top panel** lists the changes waiting (WILL SWITCH ON / WILL SWITCH OFF, knock-on changes with their
   cause), or how to use the screen.
-- **Unpublished packs:** a pack with no Workshop item yet (`PackInfo.WorkshopId` empty) reads NOT ON THE WORKSHOP
-  YET while it isn't installed. Its checkbox won't tick, the screen doesn't open on it and the menu's notice leaves
-  it out; installed, it lists and switches like any other.
+- **Unpublished packs:** a pack with no Workshop item yet (`PackInfo.WorkshopId` empty) isn't listed while it isn't
+  installed, so an empty tab reads COMING SOON; the menu's notice leaves it out too. Installed, it lists and switches
+  like any other.
 - **Dependencies** (`PackInfo.Needs`): ticking a pack ticks what it needs, unticking one unticks what needs it.
 - **APPLY AND RESTART** switches unticked packs off (`0x7BB7A0` with 0), subscribes to ticked packs that are missing
   (`SteamAPI_ISteamUGC_SubscribeItem`, then `DownloadItem` at high priority, as Steam holds a plain subscription's

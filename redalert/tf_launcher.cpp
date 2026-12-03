@@ -1570,12 +1570,12 @@ bool Pack_Needs(int pack, int needed)
 }
 
 /*
-**	The pack on row `row` of the open tab; -1 for an empty row.
+**	The pack on row `row` of the open tab; -1 for an empty row. A pack the player can't get yet isn't listed.
 */
 int Tab_Pack(int row)
 {
     for (int pack = 0; pack < PACK_COUNT; pack++) {
-        if (PACKS[pack].Kind == AddOnsTab && row-- == 0) {
+        if (PACKS[pack].Kind == AddOnsTab && !Pack_Unobtainable(pack, Pack_State(pack)) && row-- == 0) {
             return pack;
         }
     }
@@ -1645,7 +1645,6 @@ void AddOns_State_Text(int pack, const PackState* states, wchar_t* line, size_t 
              : state == PACK_INSTALLED_OFF     ? L"INSTALLED BUT SWITCHED OFF"
              : state == PACK_DOWNLOADED        ? L"DOWNLOADED, NOT SWITCHED ON"
              : state == PACK_DOWNLOADING       ? (percent > 0 ? L"DOWNLOADING %d%%" : L"DOWNLOADING...")
-             : !Pack_Published(pack)           ? L"NOT ON THE WORKSHOP YET"
                                                : L"NOT INSTALLED",
              percent);
 }
@@ -1926,7 +1925,7 @@ void __fastcall AddOns_Row_Click(char* screen_plus_row, void*, void*)
 void __fastcall AddOns_Check_Click(char* screen_plus_row, void*, void*)
 {
     int pack = Clicked_Pack(screen_plus_row);
-    if (pack >= 0 && AddOnsWanted == 0 && (AddOnsTicked[pack] || !Pack_Unobtainable(pack, Pack_State(pack)))) {
+    if (pack >= 0 && AddOnsWanted == 0) {
         Tick_Pack(pack, !AddOnsTicked[pack], false);
         AddOnsSelected = pack;
     }
