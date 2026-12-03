@@ -31,8 +31,10 @@ A TS or RA2 map becomes an ordinary flat RA map, built from a shared tileset per
   converts from the games' own tiles; cliffs and ramps have no top-down original and need new art.
 - **Special terrain:** tunnels, bridges, repair huts, ice, destroyable cliffs, RA2's garrisons and tech buildings, ore
   and gems, as RA-style tiles, overlays and objects. The DLL code that runs them today stays where it still fits.
-- **Making the maps:** a converter places tiles from each map's own layout; the map editor (`cnc-map-editor`) fixes what
-  a converter can't. Remaking a map by hand stays the fallback.
+- **Making the maps:** each map is built in the map editor (`cnc-map-editor`) on the new tilesets, against the game's
+  original as its reference. The editor already loads and saves the 256 grid; it learns the new theatres, tiles and
+  their cliff and ramp pieces from the mod's `mapeditor.json` (`scripts/editor_manifest.py`). A script may lay a first
+  draft from the original's layout for the editor to finish.
 
 ## Decisions to make, in order
 
@@ -43,7 +45,8 @@ A TS or RA2 map becomes an ordinary flat RA map, built from a shared tileset per
 3. **Art:** the tile set for each theatre (TS temperate and snow, RA2's six), what converts and what's drawn new, who
    draws it, and in what resolution.
 4. **Special terrain:** which TS and RA2 features carry over, and as what.
-5. **Map making:** converter, editor or by hand, and how much touch-up each map gets.
+5. **Map making:** what the editor needs for the new tilesets (placing cliffs and ramps, previews, theatre
+   switching), and whether a script lays a first draft of each map.
 6. **Packaging:** one add-on per game as now, or per theatre; how the tilesets reach the launcher's theatre slots.
 
 ## Plan
@@ -53,10 +56,12 @@ Each step ends with a sign-off before the next starts.
 1. **Mockup:** Pentagram drawn RA style as a picture, no tooling: layout, cliffs, ramps, ground. Judged by eye.
 2. **Tileset proof:** a handful of real tiles for one theatre in the game, on a hand-placed test map: units on
    plateaus, at cliffs, up ramps, on roads.
-3. **One map in game:** Pentagram converted and played, AI included.
-4. **All TS maps:** the converter over all 39, each map checked against its TS original.
-5. **RA2:** the same for RA2's maps and theatres, with its garrisons and tech buildings.
-6. **Add-ons:** rebuilt, staged (`scripts/theatres_workshop.py`), played, then published with their ADD-ONS rows.
+3. **Map editor up to date:** the new theatre and its tiles in the editor through `mapeditor.json`, placeable and
+   drawn as the game draws them.
+4. **One map in game:** Pentagram built in the editor and played, AI included.
+5. **All TS maps:** the rest of the 39 built in the editor, each checked against its TS original.
+6. **RA2:** the same for RA2's maps and theatres, with its garrisons and tech buildings.
+7. **Add-ons:** rebuilt, staged (`scripts/theatres_workshop.py`), played, then published with their ADD-ONS rows.
 
 ## What carries over
 
