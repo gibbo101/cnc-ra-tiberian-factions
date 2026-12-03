@@ -1,8 +1,7 @@
 # Tiberian Factions Online
 
-**Status:** Design. Built on a branch, not in a release: the online page, the main menu's TIBERIAN FACTIONS
-ONLINE button, SKIRMISH without its online tabs, and the Steam relay. Played from the beta by three players on two
-networks, a 3v3 with AI included, and on the TS and RA2 Theatres' maps.
+**Status:** Design. Built, not yet in a release: the online page, the main menu's TIBERIAN FACTIONS ONLINE
+button, SKIRMISH without its online tabs, and the Steam relay.
 **Open:** Invite; direct or relay-only connections.
 
 With a mod enabled the base game turns its online play off, so a TF match was LAN only
@@ -42,9 +41,9 @@ its buttons and its handlers are never used.
   lands in a hosted lobby. **JOIN GAME** joins the game on Steam, opens LAN MODE and joins the host's game from
   its Join list, so the player lands in the host's lobby. The launcher's own lobby does the rest: slots,
   factions, map, ready and Start.
-- **The online lobby** is the launcher's LAN lobby titled TIBERIAN FACTIONS ONLINE, without its Join and Host
-  tabs or User Maps, keeping its stock map download. Once it closes outside a match, by Back or at a match's end, the online page opens again
-  and the player leaves the game.
+- **The online lobby** is the launcher's LAN lobby titled TIBERIAN FACTIONS ONLINE, without its Join and Host tabs
+  or User Maps, keeping its stock map download. Once it closes outside a match, by Back or at a match's end, the
+  online page opens again and the player leaves the game.
 - **Without Steam** (the EA app or Epic copies, or Steam offline) the button opens a message saying TF Online
   needs the Steam version, signed in to Steam.
 - **With other mods loaded** the button opens a message naming them: online play is Tiberian Factions and its
@@ -76,12 +75,13 @@ its buttons and its handlers are never used.
   lobby with a code; JOIN WITH CODE asks Steam for the lobby with this protocol and that code, checks its version
   and add-ons as for a listed game, and joins it. The code keeps a game off the list: anyone reading Steam's
   lobby data for the app could still see it.
-- **Leaving.** A game lobby is left when its LAN screen goes quiet: nothing sent from the lobby socket and no
-  match traffic for 45 s, after a minute's grace to reach the LAN screen. Opening the online page leaves it at
-  once. A joiner leaves when the host does: Steam hands a lobby to another member rather than closing it, so
-  the joiner watches for the owner changing. A player whose Steam client loses its connection to Steam leaves
-  the lobby, and the others stop relaying to them: they are out of the match, as in the game's own online play. A member who leaves loses their relay sockets, and their
-  loopback address goes to the next player.
+- **Leaving.** A game lobby is left when its LAN screen goes quiet: nothing sent from the lobby socket and no match
+  traffic for 45 s, after a minute's grace to reach the LAN screen. Opening the online page leaves it at once. A
+  joiner leaves when the host does: Steam hands a lobby to another member rather than closing it, so the joiner
+  watches for the owner changing. A player whose Steam client loses its connection to Steam leaves the lobby, and
+  the others stop relaying to them: they are out of the match, as in the game's own online play. A member who leaves
+  loses their relay sockets; a later member gets the next unused loopback address, so the launcher never takes them
+  for the one who left.
 - **The relay never stalls.** While it waits on Steam (creating, listing or joining a lobby) it keeps relaying.
 
 The launcher already links Steam's lobby and networking interfaces (`SteamMatchMaking009`,
@@ -137,15 +137,14 @@ then runs the page's commands (host, join, leave, refresh), the two lobbies and 
   fills each entry (`0x6BBBB0`, `__thiscall`, eleven arguments, the first the host's name as a wide string) is
   redirected so the page remembers each entry, and the host's is selected (`0x695E00`, `__thiscall`, the
   entry) and joined (`0x693410`, the Join button's handler).
-- **The online lobby** is held at `0x1FA57B0` (same screen and object offsets); the page restyles it four times
-  a second through its widgets (`Title_Text`, `TopTabButtons_Group`, `Icon_Button_BrowseWorkshop`), and the
-  host's PRIVATE LOBBY box. Its Back is bound to the
-  mod's own handler (the push of `0x686CE0` at `0x689494`), which runs the stock one and reopens the page at
-  once. During a match every front-end screen is closed, and at a match's end the launcher returns to the LAN
-  screen: once the lobby is closed and the LAN screen is open, the page closes it (its Back handler,
-  `0x6916A0`, `__stdcall`) and opens. A host who cancels before a match sends joiners to the main menu instead;
-  when the Steam game has ended with no match played, the page opens straight away. Relay traffic plays no part, so a stall or an AI-only match never looks
-  like leaving.
+- **The online lobby** is held at `0x1FA57B0` (same screen and object offsets); the page restyles it four times a
+  second through its widgets (`Title_Text`, `TopTabButtons_Group`, `Icon_Button_BrowseWorkshop`), and the host's
+  PRIVATE LOBBY box. Its Back is bound to the mod's own handler (the push of `0x686CE0` at `0x689494`), which runs
+  the stock one and reopens the page at once. During a match every front-end screen is closed, and at a match's end
+  the launcher returns to the LAN screen: once the lobby is closed and the LAN screen is open, the page closes it
+  (its Back handler, `0x6916A0`, `__stdcall`) and opens. A host who cancels before a match sends joiners to the main
+  menu instead; when the Steam game has ended with no match played, the page opens straight away. Relay traffic
+  plays no part, so a stall or an AI-only match never looks like leaving.
 - **Busy.** While a Host or Join waits on Steam the page ignores the other buttons; Back or GO TO ADD-ONS
   abandons it and leaves any game it opens. A hand-off whose LAN screen never shows the game within 30 s
   returns to the page with a message.
@@ -187,8 +186,9 @@ A test DLL on two machines with different Steam accounts, one hosting and one jo
   direct for most of it and through Valve's London relay for the rest; about 4,500 match packets each way,
   none dropped.
 - **The page, end to end, on one network.** The host pressed HOST GAME and landed in a hosted LAN lobby; the
-  joiner's page listed the game; JOIN GAME opened LAN MODE with the game in the Join list; every lobby message the joiner heard came from `127.0.0.2`, none over the LAN; the match ran
-  over Steam's direct path (6 to 10 ms) and the joiner's MCV deployed.
+  joiner's page listed the game; JOIN GAME opened LAN MODE with the game in the Join list; every lobby message the
+  joiner heard came from `127.0.0.2`, none over the LAN; the match ran over Steam's direct path (6 to 10 ms) and the
+  joiner's MCV deployed.
 - **Straight into the lobby and back.** A PC joined a Deck's game from the page and landed in its lobby, titled
   TIBERIAN FACTIONS ONLINE without the tabs or User Maps; Back from it returned to the page at once, out of the
   game. A match started from it and quit by the host returned both players to the page.
