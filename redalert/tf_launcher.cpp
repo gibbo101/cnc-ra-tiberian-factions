@@ -1570,12 +1570,23 @@ bool Pack_Needs(int pack, int needed)
 }
 
 /*
-**	The pack on row `row` of the open tab; -1 for an empty row. A pack the player can't get yet isn't listed.
+**	Fills `states` with every pack's state.
 */
-int Tab_Pack(int row)
+void Pack_States(PackState* states)
 {
     for (int pack = 0; pack < PACK_COUNT; pack++) {
-        if (PACKS[pack].Kind == AddOnsTab && !Pack_Unobtainable(pack, Pack_State(pack)) && row-- == 0) {
+        states[pack] = Pack_State(pack);
+    }
+}
+
+/*
+**	The pack on row `row` of the open tab, given every pack's state; -1 for an empty row. A pack the player can't get
+**	yet isn't listed.
+*/
+int Tab_Pack(int row, const PackState* states)
+{
+    for (int pack = 0; pack < PACK_COUNT; pack++) {
+        if (PACKS[pack].Kind == AddOnsTab && !Pack_Unobtainable(pack, states[pack]) && row-- == 0) {
             return pack;
         }
     }
@@ -1799,9 +1810,9 @@ void Refresh_AddOns(void)
         Set_Hidden(badge, tab_changes[tab] == 0);
     }
     Show_Text(screen, "TF_AO_ListHead", KIND_NAMES[AddOnsTab]);
-    Set_Hidden(Find_Widget(screen, "TF_AO_Soon", AS_TEXT), Tab_Pack(0) >= 0);
+    Set_Hidden(Find_Widget(screen, "TF_AO_Soon", AS_TEXT), Tab_Pack(0, states) >= 0);
     for (int row = 0; row < ADDON_ROWS; row++) {
-        int pack = Tab_Pack(row);
+        int pack = Tab_Pack(row, states);
         Set_Hidden(Indexed_Widget(screen, "TF_AO_Glow", row, AS_QUAD), pack < 0 || pack != AddOnsSelected);
         Set_Hidden(Indexed_Widget(screen, "TF_AO_Row", row, AS_ICON_BUTTON), pack < 0);
         void* check = Indexed_Widget(screen, "TF_AO_Check", row, AS_BUTTON);
@@ -1906,7 +1917,12 @@ int Clicked_Pack(char* screen_plus_row)
 {
     void* screen = AddOns_Screen();
     int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
-    return row >= 0 && row < ADDON_ROWS ? Tab_Pack(row) : -1;
+    if (row < 0 || row >= ADDON_ROWS) {
+        return -1;
+    }
+    PackState states[PACK_COUNT];
+    Pack_States(states);
+    return Tab_Pack(row, states);
 }
 
 /*
@@ -1941,7 +1957,10 @@ void __fastcall AddOns_Tab_Click(char* screen_plus_tab, void*, void*)
     int tab = screen != NULL ? (int)(screen_plus_tab - (char*)screen) : -1;
     if (tab >= 0 && tab < KIND_COUNT) {
         AddOnsTab = tab;
-        AddOnsSelected = Tab_Pack(0) >= 0 ? Tab_Pack(0) : AddOnsSelected;
+        PackState states[PACK_COUNT];
+        Pack_States(states);
+        int first = Tab_Pack(0, states);
+        AddOnsSelected = first >= 0 ? first : AddOnsSelected;
     }
     Refresh_AddOns();
 }
