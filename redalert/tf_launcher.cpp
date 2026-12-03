@@ -4921,13 +4921,12 @@ int Maps_Addon(int number)
 }
 
 /*
-**	True when this session has the maps add-on loaded, which carries its maps' files and pictures.
+**	True when the build has TF_THEATRES on and this session has the maps add-on loaded, which carries its maps' files
+**	and pictures.
 */
 bool Maps_Addon_Loaded(int addon)
 {
-#if !TF_THEATRES
-    return false;
-#endif
+#if TF_THEATRES
     static bool checked[MAPS_ADDON_COUNT] = {};
     static bool loaded[MAPS_ADDON_COUNT] = {};
     if (checked[addon]) {
@@ -4944,6 +4943,9 @@ bool Maps_Addon_Loaded(int addon)
         loaded[addon] = found;
     }
     return found;
+#else
+    return false;
+#endif
 }
 
 /*
@@ -4985,7 +4987,11 @@ void Maps_Addon_Popup(int addon)
         return;
     }
     shown = now;
+#if TF_THEATRES
     MapsPopupText = MapsAddons[addon].Missing;
+#else
+    MapsPopupText = L"This map isn't in this version of Tiberian Factions.";
+#endif
     SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Maps_Addon_Popup_Tick);
 }
 
