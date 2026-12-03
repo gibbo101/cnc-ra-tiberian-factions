@@ -1,12 +1,12 @@
-# Add-ons: the ADD-ONS screen, menu notice, lobby popup and save check
+# Add-ons: the ADD-ONS screen, menu notice and save check
 
 **Status:** Reference. What the launcher layer (`redalert/tf_launcher.cpp`) does for the asset packs, against
-ClientG 1.153.745903: the popup and save check ship since 5.5.0, the ADD-ONS screen and the menu notice since
+ClientG 1.153.745903: the save check ships since 5.5.0, the ADD-ONS screen and the menu notice since
 5.6.0.
 
 An add-on is found by a marker file in the launcher's own mod list: a required pack's CCDATA marker
 (`asset-packs.md`, Required packs), any file unique to it otherwise. The ADD-ONS screen gets, switches on and
-switches off add-ons; the main menu's notice and the lobby's popup send the player there; Load Game checks saves.
+switches off add-ons; the main menu's notice sends the player there; Load Game checks saves.
 Every launcher function they call is checked by its opening bytes at install (`Panel_Calls_Match`); on another
 launcher build none of it installs.
 
@@ -77,15 +77,10 @@ Switching on, and why an update changes a pack's ID: see the field manual's
 [New screens and buttons](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/new-screens-and-buttons.md#switching-mods-on-and-off-from-your-screen). TF restarts by posting the launcher's
 `CL_CLIENT_RESTART` message; after a pack update the pack is off once, so the notice shows.
 
-## Lobby popup
+## Lobby
 
-TS GDI is in the picker only while the pack is loaded (`faction-select-identity.md`). A slot that still holds it
-without the pack, from the lobby's saved settings, raises ClientG's message box: in skirmish for any slot, in a LAN or
-online lobby only for the player's own pick, never for another player's. A match without the pack plays a TS GDI slot
-as another side. **GO TO ADD-ONS** leaves the lobby through its own Back handler (`0x71C790`, on the next UI
-tick) and opens the ADD-ONS screen with the pack selected. The box and its button numbers: the field manual's
-[New screens and buttons](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/new-screens-and-buttons.md#addresses-in-this-client), A message box of the
-launcher's own.
+TS GDI is in the lobby's faction picker only while the pack is loaded, and a skirmish slot saved as TS GDI without
+it shows as GDI (`faction-select-identity.md`), so the lobby never offers a faction the player can't load.
 
 In multiplayer every player needs the same add-ons: see the field manual's
 [LAN games](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/engine/lan-games.md#every-player-needs-the-same-mods), Every player needs the same mods.

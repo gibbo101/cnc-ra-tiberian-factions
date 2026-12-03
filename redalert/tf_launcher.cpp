@@ -826,27 +826,17 @@ void Show_Message(const wchar_t* body, const wchar_t* action_text = NULL, void (
 }
 
 /*
-**	The message box for a lobby slot playing Tiberian Sun GDI without the pack enabled; one box at
-**	a time, so a lobby full of TS GDI slots, or the slot echoing the player's own pick, shows one.
+**	The shortest gap between two add-on message boxes, so a burst of triggers shows one.
 */
 const DWORD PACK_POPUP_HOLD_MS = 10000;
 
-void Open_AddOns(int pack);
-
 /*
 **	The launcher's screen holders: each holds its screen at LOBBY_SCREEN, and an open screen its behaviour object
-**	at LOBBY_OBJECT. The skirmish lobby's holder is LOBBY_HOLDER.
+**	at LOBBY_OBJECT.
 */
-const SIZE_T LOBBY_HOLDER = 0x1FA8050;
-const SIZE_T LOBBY_BACK = 0x71C790;
 const DWORD LOBBY_SCREEN = 0x4;
 const DWORD LOBBY_OBJECT = 0x330;
 const DWORD LOBBY_CLOSED_FLAGS = 0xBF;
-const DWORD LOBBY_BACK_BUTTON = 0x5C;
-const DWORD WIDGET_USABLE = 0x70;
-
-typedef void(__thiscall* LobbyBackFn)(void* lobby, int unused);
-typedef bool(__thiscall* WidgetUsableFn)(void* widget);
 
 /*
 **	The screen held at `holder_at` while it is open; NULL otherwise.
@@ -867,87 +857,15 @@ void* Holder_Object(SIZE_T holder_at)
     return screen != NULL ? *(void**)(screen + LOBBY_OBJECT) : NULL;
 }
 
-/*
-**	Leaves the skirmish lobby as its Back button does: cancels the game, closes the lobby and returns to the main
-**	menu, which stays alive underneath. True with no lobby open; false when one is but its Back button is unusable.
-*/
-bool Leave_Lobby(void)
-{
-    unsigned char* screen = Holder_Screen(LOBBY_HOLDER);
-    if (screen == NULL) {
-        return true;
-    }
-    char* lobby = *(char**)(screen + LOBBY_OBJECT);
-    void* back = lobby != NULL ? *(void**)(lobby + LOBBY_BACK_BUTTON) : NULL;
-    if (back == NULL || !((WidgetUsableFn)(*(SIZE_T**)back)[WIDGET_USABLE / 4])(back)) {
-        return false;
-    }
-    ((LobbyBackFn)LOBBY_BACK)(lobby, 0);
-    return true;
-}
 
 /*
-**	The lobby popup's GO TO ADD-ONS: on the next UI tick, outside the message box's own click, back to the main
-**	menu, then the ADD-ONS screen over it with the Tiberian Sun pack selected.
+**	The delay before acting on a message box's button, so the action runs outside the box's own click.
 */
 const UINT LOBBY_LEAVE_DELAY_MS = 50;
 
-void CALLBACK Lobby_AddOns_Tick(HWND, UINT, UINT_PTR timer, DWORD)
-{
-    KillTimer(NULL, timer);
-    if (Leave_Lobby()) {
-        Open_AddOns(TS_HD_PACK);
-    }
-}
 
-void Lobby_AddOns(void)
-{
-    SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Lobby_AddOns_Tick);
-}
-
-void Pack_Popup(void)
-{
-    static DWORD shown = 0;
-    PackState state = Pack_State(TS_HD_PACK);
-    DWORD now = GetTickCount();
-    if (Pack_Loaded(state) || (shown != 0 && now - shown < PACK_POPUP_HOLD_MS)) {
-        return;
-    }
-    shown = now;
-    const wchar_t* body =
-        state == PACK_OUTDATED ? L"Tiberian Sun GDI needs a newer Tiberian Sun HD Assets mod. Let Steam update it, "
-                                 L"then restart the game."
-        : state == PACK_DOWNLOADING ? L"Tiberian Sun GDI needs the Tiberian Sun HD Assets mod, which Steam is still "
-                                      L"downloading."
-        : state == PACK_MISSING ? L"Tiberian Sun GDI needs the Tiberian Sun HD Assets mod, free on the Steam Workshop."
-                                : L"Tiberian Sun GDI needs the Tiberian Sun HD Assets mod, which is installed but not "
-                                  L"loaded.";
-    Show_Message(body, L"GO TO ADD-ONS", &Lobby_AddOns);
-}
-
-/*
-**	The lobby's faction pick, the player's own or for an AI slot: the stock handler, then the pack popup when
-**	the pick turned a slot to Tiberian Sun GDI.
-*/
-const SIZE_T FACTION_PICKED = 0x676760;
-const SIZE_T FACTION_PICKED_CAVE = 0x1BE95C0;
-const SIZE_T LOBBY_FACTION = 0x20E0CF8;
-const DWORD SLOT_FACTION = 0x1DA8;
 const int LOBBY_TS_GDI = 7;
 
-typedef void(__thiscall* FactionPickedFn)(void* slot, int event);
-
-void __fastcall Faction_Picked(void* slot, void*, int event)
-{
-    int before = *(const int*)LOBBY_FACTION;
-    int slot_before = *(const int*)((const char*)slot + SLOT_FACTION);
-    ((FactionPickedFn)FACTION_PICKED_CAVE)(slot, event);
-    int after = *(const int*)LOBBY_FACTION;
-    int slot_after = *(const int*)((const char*)slot + SLOT_FACTION);
-    if ((after != before && after == LOBBY_TS_GDI) || (slot_after != slot_before && slot_after == LOBBY_TS_GDI)) {
-        Pack_Popup();
-    }
-}
 
 void* Lan_Lobby(void);
 
@@ -1103,8 +1021,8 @@ int Listed_Faction(int faction)
 }
 
 /*
-**	A lobby slot taking its faction from the lobby's settings as the lobby opens or updates: the faction list trimmed
-**	first; in skirmish, the pack popup when a slot turns to TS GDI; a LAN or online lobby leaves that to the picker.
+**	A lobby slot taking its faction from the lobby's settings as the lobby opens or updates: the faction list
+**	trimmed first, then the faction shown as a row the list holds.
 */
 const SIZE_T SLOT_SET_FACTION = 0x677950;
 const SIZE_T SLOT_SET_FACTION_CAVE = 0x1BE9650;
@@ -1117,12 +1035,7 @@ void __fastcall Slot_Set_Faction(void* slot, void*, int faction)
     if (Faction_List_Calls_Match()) {
         faction = Listed_Faction(faction);
     }
-    int before = *(const int*)((const char*)slot + SLOT_FACTION);
     ((SlotSetFactionFn)SLOT_SET_FACTION_CAVE)(slot, faction);
-    int after = *(const int*)((const char*)slot + SLOT_FACTION);
-    if (after != before && after == LOBBY_TS_GDI && Lan_Lobby() == NULL) {
-        Pack_Popup();
-    }
 }
 
 /*
@@ -4760,7 +4673,6 @@ bool Panel_Calls_Match(void)
         {SET_TEXT, {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C}},
         {AS_QUAD, {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x64}},
         {MOD_MANAGER_GET, {0xA1, 0x10, 0x45, 0xFA, 0x01, 0x85}},
-        {LOBBY_BACK, {0x56, 0x8B, 0xF1, 0xE8, 0xB8, 0xFB}},
         {SHOW_DIALOG, {0x55, 0x8B, 0xEC, 0xA1, 0xD8, 0x83}},
         {CLIENT_NEW, {0x55, 0x8B, 0xEC, 0x5D, 0xE9, 0xD7}},
         {CLIENT_FREE, {0xE9, 0x4B, 0x09, 0x00, 0x00, 0xCC}},
@@ -4790,21 +4702,18 @@ bool Panel_Calls_Match(void)
 }
 
 /*
-**	Installs the pack panel, the lobby popup, the save check and the menu's ADD-ONS and FACTION ENCYCLOPEDIA
-**	buttons; leaves them all out on another launcher build.
+**	Installs the pack panel, the lobby's faction list, the save check and the menu's ADD-ONS and FACTION
+**	ENCYCLOPEDIA buttons; leaves them all out on another launcher build.
 */
 const char* Pack_Notice_Install(void)
 {
-    static const unsigned char picked_stock[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x24};
     static const unsigned char slot_stock[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x44};
     static const unsigned char bind_stock[7] = {0x6A, 0x15, 0x68, 0xF0, 0x7E, 0xC1, 0x01};
-    if (!Panel_Calls_Match() || !Detour_Ready(FACTION_PICKED, picked_stock, sizeof(picked_stock), FACTION_PICKED_CAVE)
-        || !Detour_Ready(SLOT_SET_FACTION, slot_stock, sizeof(slot_stock), SLOT_SET_FACTION_CAVE)
+    if (!Panel_Calls_Match() || !Detour_Ready(SLOT_SET_FACTION, slot_stock, sizeof(slot_stock), SLOT_SET_FACTION_CAVE)
         || !Snapshot_Ready(MENU_BIND_HOOK, bind_stock, sizeof(bind_stock), MENU_BIND_CAVE)) {
         return "pack notice: unknown launcher build, left alone";
     }
-    if (!Detour(FACTION_PICKED, picked_stock, sizeof(picked_stock), FACTION_PICKED_CAVE, (SIZE_T)&Faction_Picked)
-        || !Detour(SLOT_SET_FACTION, slot_stock, sizeof(slot_stock), SLOT_SET_FACTION_CAVE, (SIZE_T)&Slot_Set_Faction)
+    if (!Detour(SLOT_SET_FACTION, slot_stock, sizeof(slot_stock), SLOT_SET_FACTION_CAVE, (SIZE_T)&Slot_Set_Faction)
         || !Snapshot_Hook(MENU_BIND_HOOK, bind_stock, sizeof(bind_stock), MENU_BIND_CAVE, (SIZE_T)&Menu_Bound)) {
         return "pack notice: write failed";
     }
