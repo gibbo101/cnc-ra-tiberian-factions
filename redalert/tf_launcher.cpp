@@ -5109,9 +5109,8 @@ const char* Mount_Maps_Addon(int addon)
             }
             char path[MAX_PATH];
             snprintf(path, sizeof(path), "%s\\Data\\%s", folder, data.cFileName);
-            MsvcString name = {};
-            name.capacity = 15;
-            ((StringAssignFn)STRING_ASSIGN)(&name, path, strlen(path));
+            MsvcString name;
+            Client_String(&name, path);
             if (((MegafileAddFn)MEGAFILE_ADD)(manager, &name, 0, 0, 0) != 0xFFFFFFFF) {
                 mounted++;
                 if (done_count[addon] < 256) {
