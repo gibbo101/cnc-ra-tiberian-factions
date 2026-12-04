@@ -6309,6 +6309,11 @@ void DLL_Draw_Line_Intercept(int x, int y, int x1, int y1, unsigned char color, 
     DLLExportClass::DLL_Draw_Line_Intercept(x, y, x1, y1, color, frame);
 }
 
+#if TF_DEV_BUILD
+static bool TFDrawingOccluders = false;
+static void TF_Live_Occluders(ObjectClass const* object, int room);
+#endif
+
 void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                                         int x,
                                         int y,
@@ -6323,7 +6328,8 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
 {
 #if TF_DEV_BUILD
     // TF: live TS terrain probe: ground units and buildings draw raised by the TS ground under them.
-    if (object != NULL && (object->What_Am_I() == RTTI_UNIT || object->What_Am_I() == RTTI_INFANTRY)) {
+    if (TFDrawingOccluders) {
+    } else if (object != NULL && (object->What_Am_I() == RTTI_UNIT || object->What_Am_I() == RTTI_INFANTRY)) {
         y -= TF_TS_Lift_Pixels(object->Coord);
     } else if (object != NULL && object->What_Am_I() == RTTI_BUILDING) {
         y -= TF_TS_Lift_Pixels(object->Center_Coord());
@@ -7212,6 +7218,13 @@ bool DLLExportClass::Get_Layer_State(uint64 player_id, unsigned char* buffer_in,
                         }
                     }
 
+#if TF_DEV_BUILD
+                    // TF: live TS terrain probe: raised TS ground in front of a ground unit draws over it.
+                    TF_Live_Occluders(object,
+                                      CurrentDrawCount == 0 ? 0 : std::min(100,
+                                               (int)((buffer_size - sizeof(CNCObjectListStruct)) / sizeof(CNCObjectStruct))
+                                                   - TotalObjectCount - CurrentDrawCount - 11));
+#endif
                     Add_Sensor_Ghosts(object, buffer_size);
 
                     TotalObjectCount += CurrentDrawCount;
@@ -10467,6 +10480,79 @@ bool TF_Live_Terrain_Active()
     TF_Live_Draws_Load();
     TF_TS_Height_Active();
     return !TFLiveDraws.empty();
+}
+
+// The live draws anchored at each cell, rebuilt when the draws reload.
+static std::vector<std::vector<int>> TFLiveByCell;
+static size_t TFLiveIndexed = (size_t)-1;
+
+static void TF_Live_Index()
+{
+    if (TFLiveIndexed == TFLiveDraws.size()) {
+        return;
+    }
+    TFLiveIndexed = TFLiveDraws.size();
+    TFLiveByCell.assign(MAP_CELL_TOTAL, std::vector<int>());
+    for (int i = 0; i < (int)TFLiveDraws.size(); i++) {
+        TFLiveByCell[XY_Cell(TFLiveDraws[i].CellX, TFLiveDraws[i].CellY)].push_back(i);
+    }
+}
+
+// Draws, as part of a ground unit, the TS tiles in front of it that stand above its ground and cover its sprite.
+static void TF_Live_Occluders(ObjectClass const* object, int room)
+{
+    RTTIType what = object->What_Am_I();
+    if ((what != RTTI_UNIT && what != RTTI_INFANTRY) || !TF_Live_Terrain_Active()) {
+        return;
+    }
+    float depth, height;
+    if (!TF_TS_Depth_Height(object->Coord, depth, height)) {
+        return;
+    }
+    TF_Live_Index();
+    int ux, uy;
+    Map.Coord_To_Pixel(object->Render_Coord(), ux, uy);
+    uy -= TF_TS_Lift_Pixels(object->Coord);
+    int half_w = (what == RTTI_INFANTRY) ? 6 : 12;
+    int top = uy - ((what == RTTI_INFANTRY) ? 14 : 18);
+    int bottom = uy + 8;
+    CELL cell = Coord_Cell(object->Coord);
+    unsigned int saved_theater = IsTheaterShape;
+    TFDrawingOccluders = true;
+    IsTheaterShape = true;
+    for (int dy = -1; dy <= 8; dy++) {
+        for (int dx = -3; dx <= 3; dx++) {
+            int cx = Cell_X(cell) + dx;
+            int cy = Cell_Y(cell) + dy;
+            if (cx < 0 || cy < 0 || cx >= MAP_CELL_W || cy >= MAP_CELL_H) {
+                continue;
+            }
+            std::vector<int> const& here = TFLiveByCell[XY_Cell(cx, cy)];
+            for (size_t k = 0; k < here.size(); k++) {
+                TFLiveDraw const& draw = TFLiveDraws[here[k]];
+                if (draw.TsX + draw.TsY + 1 <= depth + 0.5f || TF_TS_Level(draw.TsX, draw.TsY) < height + 1.0f) {
+                    continue;
+                }
+                int px, py;
+                if (!Map.Coord_To_Pixel(Cell_Coord(XY_Cell(cx, cy)) & 0xFF00FF00, px, py)) {
+                    continue;
+                }
+                px += draw.OffX;
+                py += draw.OffY;
+                if (px + draw.Width / 2 < ux - half_w || px - draw.Width / 2 > ux + half_w
+                    || py + draw.Height / 2 < top || py - draw.Height / 2 > bottom) {
+                    continue;
+                }
+                if (room-- <= 0) {
+                    break;
+                }
+                DLL_Draw_Intercept(draw.Shape, px, py, draw.Width, draw.Height, SHAPE_CENTER | SHAPE_WIN_REL,
+                                   object, DIR_N, 0x0100, draw.Name, HOUSE_NEUTRAL);
+            }
+        }
+    }
+    IsTheaterShape = saved_theater;
+    TFDrawingOccluders = false;
 }
 #endif
 
