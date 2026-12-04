@@ -86,6 +86,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_ts_height.h"
 #include "tf_grid.h"
 #include "vortex.h"
 #include "xpipe.h"
@@ -2928,6 +2929,12 @@ void DisplayClass::Select_These(COORDINATE coord1, COORDINATE coord2, bool addit
         }
         int x = Coord_X(ocoord);
         int y = Coord_Y(ocoord);
+#if TF_DEV_BUILD
+        // TF: live TS terrain probe: a raised unit is boxed where it is drawn.
+        if (obj->What_Am_I() == RTTI_UNIT || obj->What_Am_I() == RTTI_INFANTRY) {
+            y -= TF_TS_Lift_Leptons(obj->Coord);
+        }
+#endif
 
         /*
         **	Only try to select objects that are allowed to be selected, and are within the bounding box.

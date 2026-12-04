@@ -9,6 +9,7 @@
 #include "tf_launcher.h"
 #include "tf_mesh_gpu.h"
 #include "tf_mesh_raster.h"
+#include "tf_ts_height.h"
 
 #include <cmath>
 #include <cstdio>
@@ -18,8 +19,6 @@
 #include <set>
 #include <vector>
 
-// TS's ramp type (0 to 20, OpenTS numbering) of the TS cell under a point: the TS height model's.
-int TF_Height_Ramp_Type(COORDINATE coord);
 
 namespace {
 

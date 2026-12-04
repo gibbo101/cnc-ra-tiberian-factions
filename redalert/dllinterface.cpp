@@ -104,6 +104,7 @@ extern void Init_SpeechTD(void);
 #include "tf_megamap.h"
 #include "tf_grid.h"
 #include "tf_unit_render.h"
+#include "tf_ts_height.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). NULL slots fall back to SpeechTD[].
 extern char const* SpeechTS[VOX_COUNT];
 extern void Init_SpeechTS(void);
@@ -6321,6 +6322,14 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                                         const char* shape_file_name,
                                         char override_owner)
 {
+#if TF_DEV_BUILD
+    // TF: live TS terrain probe: ground units and buildings draw raised by the TS ground under them.
+    if (object != NULL && (object->What_Am_I() == RTTI_UNIT || object->What_Am_I() == RTTI_INFANTRY)) {
+        y -= TF_TS_Lift_Pixels(object->Coord);
+    } else if (object != NULL && object->What_Am_I() == RTTI_BUILDING) {
+        y -= TF_TS_Lift_Pixels(object->Center_Coord());
+    }
+#endif
     // TF: a unit drawn live from its model on a TS ramp takes the tilted shape its launcher draws it at.
     shape_number = TF_Tilt_Shape(object, shape_number, shape_file_name);
 
@@ -6627,6 +6636,14 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
         if (object->What_Am_I() == RTTI_INFANTRY && ((InfantryClass const*)object)->Is_Airborne_Jumpjet()) {
             new_object.CenterCoordY -= object->Height;
         }
+#if TF_DEV_BUILD
+        // TF: live TS terrain probe: the launcher's hover and tooltip follow the raised drawing.
+        if (object->What_Am_I() == RTTI_UNIT || object->What_Am_I() == RTTI_INFANTRY) {
+            new_object.CenterCoordY -= TF_TS_Lift_Leptons(object->Coord);
+        } else if (object->What_Am_I() == RTTI_BUILDING) {
+            new_object.CenterCoordY -= TF_TS_Lift_Leptons(object->Center_Coord());
+        }
+#endif
 
         if (object->What_Am_I() == RTTI_BUILDING) {
             switch (((BuildingTypeClass const&)object->Class_Of()).Type) {
@@ -7332,6 +7349,9 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
         if (!DLLExportClass::Legacy_Render_Enabled()) {
             break;
         }
+#if TF_DEV_BUILD
+        TF_TS_Unlift(x1, y1);
+#endif
 
         DLLForceMouseX = x1;
         DLLForceMouseY = y1;
@@ -7359,6 +7379,9 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
     */
     case INPUT_REQUEST_MOUSE_LEFT_CLICK: {
         DLLExportClass::Adjust_Internal_View();
+#if TF_DEV_BUILD
+        TF_TS_Unlift(x1, y1);
+#endif
 
         DLLForceMouseX = x1;
         DLLForceMouseY = y1;
@@ -7379,6 +7402,9 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
     */
     case INPUT_REQUEST_MOUSE_RIGHT_CLICK: {
         DLLExportClass::Adjust_Internal_View();
+#if TF_DEV_BUILD
+        TF_TS_Unlift(x1, y1);
+#endif
 
         DLLForceMouseX = x1;
         DLLForceMouseY = y1;
@@ -7399,6 +7425,9 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
     */
     case INPUT_REQUEST_MOUSE_RIGHT_DOWN: {
         DLLExportClass::Adjust_Internal_View();
+#if TF_DEV_BUILD
+        TF_TS_Unlift(x1, y1);
+#endif
 
         DLLForceMouseX = x1;
         DLLForceMouseY = y1;
@@ -8963,6 +8992,10 @@ bool DLLExportClass::Get_Placement_State(uint64 player_id, unsigned char* buffer
 
             CELL cell = (CELL)map_cell_x + x + ((map_cell_y + y) << _map_width_shift_bits);
 
+#if TF_DEV_BUILD
+            // TF: live TS terrain probe: each spot of the preview shows the legality of the raised ground drawn there.
+            cell = TF_TS_Cell_Drawn_At(cell);
+#endif
             bool pass = Passes_Proximity_Check(
                 cell, PlacementType[CurrentLocalPlayerIndex], PlacementDistance[CurrentLocalPlayerIndex]);
 
@@ -9649,6 +9682,10 @@ bool DLLExportClass::Place(uint64 player_id, int buildable_type, int buildable_i
             CELL cell = (CELL)(map_cell_x + cell_x) + ((map_cell_y + cell_y) << _map_width_shift_bits);
             // TF: the launcher sends the ghost's top-left; the plot origin sits any headroom rows above it.
             cell = (CELL)(cell - building_type->Placement_Ghost_Rows_Above() * MAP_CELL_W);
+#if TF_DEV_BUILD
+            // TF: live TS terrain probe: the building goes on the raised ground drawn under the ghost.
+            cell = TF_TS_Cell_Drawn_At(cell);
+#endif
 
 #if TF_DEV_BUILD
             // Placement-anchor diagnostic: the cell the launcher sends, the
@@ -10354,6 +10391,89 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
  *
  * History: 2/8/2019 10:45AM - ST
  **************************************************************************************************/
+#if TF_DEV_BUILD
+// TF: live TS terrain probe: one TS cell's tile, drawn as a map entry at the screen position TS gives it.
+struct TFLiveDraw
+{
+    unsigned char CellX;
+    unsigned char CellY;
+    short OffX;
+    short OffY;
+    unsigned short Width;
+    unsigned short Height;
+    char Name[12];
+    unsigned char Shape;
+    unsigned char TsX;
+    unsigned char TsY;
+};
+
+static std::vector<TFLiveDraw> TFLiveDraws;
+static int TFLiveEvery = 1; // probe: the dynamic map goes out on one frame in this many
+
+// TF: live TS terrain probe: Documents/CnCRemastered/tf_ts_live.bin, reloaded when the scenario changes.
+static void TF_Live_Draws_Load()
+{
+    static char loaded_for[_MAX_FNAME + _MAX_EXT] = "";
+    if (strcmp(loaded_for, Scen.ScenarioName) == 0) {
+        return;
+    }
+    strncpy(loaded_for, Scen.ScenarioName, sizeof(loaded_for) - 1);
+    TFLiveDraws.clear();
+    if (_strnicmp(Scen.ScenarioName, "TFTS", 4) != 0) {
+        return;
+    }
+    char path[MAX_PATH];
+    if (!TF_Documents_Path("tf_ts_live.bin", path, sizeof(path))) {
+        return;
+    }
+    FILE* file = fopen(path, "rb");
+    if (file == NULL) {
+        return;
+    }
+    char magic[4];
+    unsigned int count = 0;
+    if (fread(magic, 4, 1, file) == 1 && memcmp(magic, "TSL1", 4) == 0 && fread(&count, 4, 1, file) == 1) {
+        for (unsigned int i = 0; i < count; i++) {
+            unsigned char raw[25];
+            if (fread(raw, sizeof(raw), 1, file) != 1) {
+                break;
+            }
+            TFLiveDraw draw;
+            draw.CellX = raw[0];
+            draw.CellY = raw[1];
+            memcpy(&draw.OffX, raw + 2, 2);
+            memcpy(&draw.OffY, raw + 4, 2);
+            memcpy(&draw.Width, raw + 6, 2);
+            memcpy(&draw.Height, raw + 8, 2);
+            memcpy(draw.Name, raw + 10, 12);
+            draw.Name[11] = 0;
+            draw.Shape = raw[22];
+            draw.TsX = raw[23];
+            draw.TsY = raw[24];
+            TFLiveDraws.push_back(draw);
+        }
+    }
+    fclose(file);
+    TFLiveEvery = 1;
+    if (TF_Documents_Path("tf_ts_live_every.txt", path, sizeof(path))) {
+        FILE* every = fopen(path, "r");
+        if (every != NULL) {
+            if (fscanf(every, "%d", &TFLiveEvery) != 1 || TFLiveEvery < 1) {
+                TFLiveEvery = 1;
+            }
+            fclose(every);
+        }
+    }
+}
+
+bool TF_Live_Terrain_Active()
+{
+    TF_Live_Draws_Load();
+    TF_TS_Height_Active();
+    return !TFLiveDraws.empty();
+}
+#endif
+
 bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buffer_in, unsigned int buffer_size)
 {
     /*
@@ -10409,6 +10529,71 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
     // Need to ignore view constraints for dynamic map updates, so the radar map
     // has the latest tiberium state for cells outside the tactical view
     DLLExportClass::Adjust_Internal_View(true);
+#if TF_DEV_BUILD
+    // TF: live TS terrain probe: every TS tile goes out first, in TS's draw order, under the map's own entries.
+    TF_Live_Draws_Load();
+    int live_count = (int)TFLiveDraws.size();
+    if (live_count > 0 && TFLiveEvery > 1 && Frame % TFLiveEvery != 0) {
+        return false;
+    }
+    if (live_count > 0) {
+        memory_needed += sizeof(CNCDynamicMapEntryStruct) * live_count;
+        static int logged = -1;
+        if (logged != live_count) {
+            logged = live_count;
+            char path[MAX_PATH];
+            if (TF_Documents_Path("tf_ts_live.log", path, sizeof(path))) {
+                FILE* log = fopen(path, "a");
+                if (log != NULL) {
+                    fprintf(log, "%s: %d draws, %u bytes needed of %u\n", Scen.ScenarioName, live_count,
+                            memory_needed, buffer_size);
+                    fclose(log);
+                }
+            }
+        }
+        if (memory_needed >= buffer_size) {
+            return false;
+        }
+        // TF: live TS terrain probe: each entry takes its own cell slot outside the map's bounds, where no
+        // smudge or overlay entry of the map's own sits.
+        int slot = 0;
+        int grid = (Map.MapCellX + Map.MapCellWidth <= 128 && Map.MapCellY + Map.MapCellHeight <= 128) ? 128 : 256;
+        for (int i = 0; i < live_count; i++) {
+            TFLiveDraw const& draw = TFLiveDraws[i];
+            int sx = 0;
+            int sy = 0;
+            while (slot < grid * grid) {
+                sx = slot % grid;
+                sy = slot / grid;
+                slot++;
+                if (sx < Map.MapCellX || sx >= Map.MapCellX + Map.MapCellWidth || sy < Map.MapCellY
+                    || sy >= Map.MapCellY + Map.MapCellHeight) {
+                    break;
+                }
+            }
+            int xpixel;
+            int ypixel;
+            if (!Map.Coord_To_Pixel(Cell_Coord(XY_Cell(draw.CellX, draw.CellY)) & 0xFF00FF00, xpixel, ypixel)) {
+                continue;
+            }
+            CNCDynamicMapEntryStruct& entry = dynamic_map->Entries[entry_index++];
+            memset(&entry, 0, sizeof(entry));
+            strncpy(entry.AssetName, draw.Name, CNC_OBJECT_ASSET_NAME_LENGTH - 1);
+            entry.Type = (short)OVERLAY_V12;
+            entry.Owner = (char)HOUSE_NONE;
+            entry.DrawFlags = SHAPE_CENTER | SHAPE_WIN_REL;
+            entry.PositionX = xpixel + draw.OffX;
+            entry.PositionY = ypixel + draw.OffY;
+            entry.Width = draw.Width;
+            entry.Height = draw.Height;
+            entry.CellX = (unsigned char)sx;
+            entry.CellY = (unsigned char)sy;
+            entry.ShapeIndex = draw.Shape;
+            entry.IsOverlay = true;
+            entry.IsTheaterShape = true;
+        }
+    }
+#endif
 
     for (int y = 0; y < map_cell_height; y++) {
         for (int x = 0; x < map_cell_width; x++) {
@@ -10565,6 +10750,10 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
     */
 
     CELL cell = cell_ptr->Cell_Number();
+#if TF_DEV_BUILD
+    // TF: live TS terrain probe: a cell's smudges and overlays draw on its raised ground.
+    ypixel -= TF_TS_Lift_Pixels(Cell_Coord(cell));
+#endif
 
     // TF: TS aprons are drawn from their standing building, not map state, ahead of the smudge and overlay
     // entries so bibs and ore draw over them; a hidden building hides its apron (docs/ts-gdi-tree-plan.md).

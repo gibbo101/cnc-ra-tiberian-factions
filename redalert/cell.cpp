@@ -981,9 +981,29 @@ static int _ocompare(const void* left, const void* right)
  * HISTORY:                                                                                    *
  *   1/10/2019 5:57PM ST : Created.                                                            *
  *=============================================================================================*/
+#if TF_DEV_BUILD
+bool TF_Live_Terrain_Active();
+#endif
+
 bool CellClass::Get_Template_Info(char* template_name, int& icon, void*& image_data)
 {
     TemplateTypeClass const* ttype = NULL;
+
+#if TF_DEV_BUILD
+    // TF: live TS terrain probe: under the TS tiles the launcher gets a stand-in for the cell's land, so the radar
+    // shows water and rock; the sim keeps its template.
+    if (TF_Live_Terrain_Active()) {
+        LandType land = Land_Type();
+        TemplateType stand_in = land == LAND_WATER ? TEMPLATE_WATER
+                                : land == LAND_ROCK ? TEMPLATE_BOULDER1
+                                                    : TEMPLATE_CLEAR1;
+        ttype = &TemplateTypeClass::As_Reference(stand_in);
+        icon = stand_in == TEMPLATE_CLEAR1 ? Clear_Icon() : 0;
+        strcpy(template_name, ttype->IniName);
+        image_data = (void*)ttype->ImageData;
+        return true;
+    }
+#endif
 
     // TF: on a TD theatre a TD template loaded for it goes out under TD's own name, which TD's terrain tileset
     // draws; anything else goes out as clear ground, as the launcher crashes on a name its tileset lacks.

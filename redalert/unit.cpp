@@ -98,6 +98,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_ts_height.h"
 #include "tf_settings.h"
 #include "tf_grid.h"
 #include "tf_ts_maps.h"
@@ -4793,8 +4794,14 @@ short const* UnitClass::Overlap_List(bool redraw) const
  *   04/16/1994 JLB : Converted to member function.                                            *
  *   07/04/1995 JLB : Allowed to drive on building trying to enter it.                         *
  *=============================================================================================*/
-MoveType UnitClass::Can_Enter_Cell(CELL cell, FacingType) const
+MoveType UnitClass::Can_Enter_Cell(CELL cell, FacingType face) const
 {
+#if TF_DEV_BUILD
+    // TF: live TS terrain probe: TS's step rule between neighbouring cells (cliffs block, ramps climb).
+    if (!TF_TS_Can_Step(cell, face)) {
+        return MOVE_NO;
+    }
+#endif
     assert(Units.ID(this) == ID);
     assert(IsActive);
 
