@@ -207,6 +207,9 @@ if(BUILD_REMASTERRA)
         tf_music.cpp
         tf_settings.cpp
         tf_compressed_art.cpp
+        tf_unit_render.cpp
+        tf_mesh_raster.cpp
+        tf_mesh_gpu.cpp
         tf_lan_bridge.cpp
         tf_online.cpp
         tf_bc7.cpp
@@ -227,6 +230,10 @@ if(BUILD_REMASTERRA)
     target_include_directories(RedAlert PUBLIC ${CMAKE_SOURCE_DIR} .)
     target_link_libraries(RedAlert commonr ${REMASTER_LIBS} ${STATIC_LIBS})
     set_target_properties(RedAlert PROPERTIES PREFIX "")
+    if(NOT MSVC)
+        # The live-render rasteriser's float maths runs on SSE2, not x87.
+        set_source_files_properties(tf_mesh_raster.cpp PROPERTIES COMPILE_OPTIONS "-msse2;-mfpmath=sse")
+    endif()
 
     add_custom_command(TARGET RedAlert POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/resources/remaster_mods/Vanilla_RA ${CMAKE_BINARY_DIR}/Vanilla_RA

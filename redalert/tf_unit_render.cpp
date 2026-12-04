@@ -1,0 +1,668 @@
+/*
+**	Units drawn live inside ClientG.exe 1.153.745903 (docs/units-drawn-live.md). Every HD sprite the launcher
+**	draws is fetched by CNC::TileMapClass::Get_Tile; its call sites are redirected here.
+*/
+#include "function.h"
+#include "tf_unit_render.h"
+
+#if TF_DEV_BUILD
+#include "tf_launcher.h"
+#include "tf_mesh_gpu.h"
+#include "tf_mesh_raster.h"
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <d3d11.h>
+#include <set>
+#include <vector>
+
+namespace {
+
+const SIZE_T GET_TILE = 0x174F4E0; // CNC::TileMapClass::Get_Tile(const NameTableRef&, unsigned, bool)
+const SIZE_T GET_TILE_CALLS[] = {0x15191E7,
+                                 0x15192A5,
+                                 0x15193AA,
+                                 0x1519445,
+                                 0x1519538,
+                                 0x1519708,
+                                 0x1519749,
+                                 0x15198E7,
+                                 0x1519B84,
+                                 0x151A50D,
+                                 0x151AAA1,
+                                 0x174F4AB,
+                                 0x174FBDA,
+                                 0x174FC3E};
+const unsigned char GET_TILE_STOCK[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x30, 0xA1, 0x68, 0x80, 0xF8, 0x01};
+const SIZE_T NAME_INTERN = 0x96D820;   // the name table's lookup-or-add; returns a referenced entry
+const SIZE_T NAME_CHARS = 0x6F06F0;    // NameTableRef's characters
+const SIZE_T TILE_TEXTURE = 0x1749570; // CNC::TileClass's texture, loaded on first use
+const SIZE_T DEVICE_GLOBAL = 0x2005120; // the launcher's ID3D11Device
+const DWORD SUMMARY_MS = 5000;
+const int TILE_DUMP_WORDS = 8;
+const int SCAN_WORDS = 48;
+const int FACINGS = 32;
+const int SHADOW_X = 4; // the pack scripts' ground-vehicle throw, in canvas pixels
+const int SHADOW_Y = 22;
+const int MAX_BLOCKS = 2;
+const int MAX_PARTS = 4;
+
+/*
+**	A run of 32 facing frames drawn live: the first frame, the mesh part, the canvas centre the part is drawn about,
+**	whether its pivot is carried round with the heading, and whether it throws the baked shadow.
+*/
+struct LiveBlock
+{
+    int First;
+    int Part;
+    float CentreX;
+    float CentreY;
+    bool Carried;
+    bool Shadow;
+};
+
+/*
+**	A unit drawn live: its asset name, its sprite canvas and scale, and its blocks (fitted to the shipped frames by
+**	scripts/probes/ts_way_3d_check.py).
+*/
+struct LiveUnitType
+{
+    const char* Name;
+    int Canvas;
+    float PixelsPerCell;
+    int BlockCount;
+    LiveBlock Blocks[MAX_BLOCKS];
+};
+
+const LiveUnitType LIVE_UNITS[] = {
+    {"TSHVR", 192, 96.0f, 2, {{0, 0, 95.5f, 106.0f, true, false}, {32, 1, 95.5f, 106.0f, false, false}}},
+    {"TSAPC", 384, 192.0f, 2, {{0, 0, 190.5f, 226.0f, true, true}, {32, 1, 191.5f, 194.0f, true, false}}},
+    {"TSTITN", 448, 192.0f, 1, {{96, 1, 224.0f, 365.0f, false, false}}},
+};
+
+enum LiveMode
+{
+    LIVE_OFF,
+    LIVE_BOX,
+    LIVE_CPU,
+    LIVE_GPU,
+};
+
+/*
+**	A live unit's state in this session.
+*/
+struct LiveUnit
+{
+    const LiveUnitType* Type;
+    void* Entry;
+    TfMesh* Mesh;
+    TfGpuPart Gpu[MAX_PARTS];
+    bool Failed;
+    bool Benched;
+};
+
+typedef const void*(__thiscall* GetTileFn)(void* map, void* const* name, unsigned shape, bool report);
+typedef void*(__cdecl* NameInternFn)(const MsvcString* name, int flags);
+typedef const char*(__thiscall* NameCharsFn)(void* const* name);
+typedef void*(__thiscall* TileTextureFn)(const void* tile);
+
+CRITICAL_SECTION Lock;
+FILE* Log = NULL;
+std::set<void*>* Seen = NULL;
+char SwapFrom[32] = "";
+char SwapTo[32] = "";
+void* SwapFromEntry = NULL;
+void* SwapToEntry = NULL;
+unsigned Calls = 0;
+unsigned Swaps = 0;
+LONGLONG LookupTicks = 0;
+LONGLONG HookTicks = 0;
+LARGE_INTEGER TickRate;
+DWORD SummaryAt = 0;
+LiveMode Mode = LIVE_OFF;
+std::vector<LiveUnit>* Live = NULL;
+bool LiveInterned = false;
+std::set<const void*>* LiveTiles = NULL;
+bool GpuTried = false;
+bool GpuReady = false;
+unsigned LivePoses = 0;
+double LiveMs = 0;
+double LiveMaxMs = 0;
+double LiveWaitMs = 0;
+void* SrvVtable = NULL;
+
+/*
+**	True when the four bytes at `p` can be read.
+*/
+bool Readable(const void* p)
+{
+    MEMORY_BASIC_INFORMATION info;
+    if (p == NULL || VirtualQuery(p, &info, sizeof(info)) == 0 || info.State != MEM_COMMIT) {
+        return false;
+    }
+    const DWORD ok = PAGE_READONLY | PAGE_READWRITE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_WRITECOPY;
+    return (info.Protect & ok) != 0 && (info.Protect & PAGE_GUARD) == 0;
+}
+
+/*
+**	Learns the vtable of the device's shader views from a 1x1 texture of our own.
+*/
+bool Learn_Vtables(ID3D11Device* device)
+{
+    D3D11_TEXTURE2D_DESC desc = {};
+    desc.Width = desc.Height = 1;
+    desc.MipLevels = desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    ID3D11Texture2D* texture = NULL;
+    ID3D11ShaderResourceView* view = NULL;
+    if (FAILED(device->CreateTexture2D(&desc, NULL, &texture))) {
+        return false;
+    }
+    if (SUCCEEDED(device->CreateShaderResourceView(texture, NULL, &view))) {
+        SrvVtable = *(void**)view;
+        view->Release();
+    }
+    texture->Release();
+    return SrvVtable != NULL;
+}
+
+/*
+**	Finds the shader view inside a launcher texture: its slot's address, searched two levels deep.
+*/
+void** Find_View_Slot(void* engine_texture)
+{
+    DWORD* words = (DWORD*)engine_texture;
+    for (int i = 0; i < SCAN_WORDS && Readable(&words[i]); ++i) {
+        void* p = (void*)words[i];
+        if (!Readable(p)) {
+            continue;
+        }
+        if (*(void**)p == SrvVtable) {
+            return (void**)&words[i];
+        }
+        DWORD* inner = (DWORD*)p;
+        for (int j = 0; j < SCAN_WORDS && Readable(&inner[j]); ++j) {
+            void* q = (void*)inner[j];
+            if (Readable(q) && *(void**)q == SrvVtable) {
+                return (void**)&inner[j];
+            }
+        }
+    }
+    return NULL;
+}
+
+/*
+**	A shader view of an RGBA8 sRGB texture holding `pixels`, or NULL.
+*/
+ID3D11ShaderResourceView* Pixels_View(ID3D11Device* device, UINT w, UINT h, const void* pixels)
+{
+    D3D11_TEXTURE2D_DESC desc = {};
+    desc.Width = w;
+    desc.Height = h;
+    desc.MipLevels = desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    D3D11_SUBRESOURCE_DATA data = {pixels, w * 4, 0};
+    ID3D11Texture2D* texture = NULL;
+    ID3D11ShaderResourceView* view = NULL;
+    if (FAILED(device->CreateTexture2D(&desc, &data, &texture))) {
+        return NULL;
+    }
+    if (FAILED(device->CreateShaderResourceView(texture, NULL, &view))) {
+        view = NULL;
+    }
+    texture->Release();
+    return view;
+}
+
+/*
+**	A file under Documents/CnCRemastered, opened in the given mode.
+*/
+FILE* Open_Documents_File(const char* name, const char* mode)
+{
+    const char* up = getenv("USERPROFILE");
+    if (up == NULL) {
+        return NULL;
+    }
+    char path[MAX_PATH];
+    snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/%s", up, name);
+    return fopen(path, mode);
+}
+
+/*
+**	The name table's entry for a short name, added when it isn't there yet.
+*/
+void* Intern_Name(const char* chars)
+{
+    MsvcString name;
+    memset(&name, 0, sizeof(name));
+    strncpy(name.buf, chars, sizeof(name.buf) - 1);
+    name.size = (unsigned)strlen(name.buf);
+    name.capacity = sizeof(name.buf) - 1;
+    return ((NameInternFn)NAME_INTERN)(&name, 0);
+}
+
+/*
+**	The block a shape falls in, or NULL when the shape stays a sprite.
+*/
+const LiveBlock* Block_Of(const LiveUnitType& type, unsigned shape)
+{
+    for (int i = 0; i < type.BlockCount; ++i) {
+        const LiveBlock& b = type.Blocks[i];
+        if ((int)shape >= b.First && (int)shape < b.First + FACINGS) {
+            return &b;
+        }
+    }
+    return NULL;
+}
+
+/*
+**	The pose a live shape is drawn at: north turned shape times 11.25 degrees anticlockwise.
+*/
+TfMeshPose Shape_Pose(const LiveUnitType& type, const LiveBlock& block, unsigned shape)
+{
+    float heading = (float)((8 + (shape - block.First)) % FACINGS) * 2.0f * 3.14159265f / FACINGS;
+    TfMeshPose pose = {heading,
+                       block.Carried ? heading : 0.0f,
+                       type.Canvas,
+                       type.PixelsPerCell,
+                       block.CentreX,
+                       block.CentreY,
+                       block.Shadow ? SHADOW_X : 0,
+                       block.Shadow ? SHADOW_Y : 0};
+    return pose;
+}
+
+/*
+**	Reads a live unit's mesh and readies the GPU drawer for it; false, and the unit left as sprites, when either fails.
+*/
+bool Ready_Unit(LiveUnit& unit, ID3D11Device* device)
+{
+    if (unit.Mesh != NULL || unit.Failed) {
+        return !unit.Failed;
+    }
+    const LiveUnitType& type = *unit.Type;
+    char path[MAX_PATH];
+    const char* up = getenv("USERPROFILE");
+    snprintf(path,
+             sizeof(path),
+             "%s/Documents/CnCRemastered/tf_unit_render_meshes/%s.tfm",
+             up != NULL ? up : ".",
+             type.Name);
+    TfMesh* mesh = new TfMesh();
+    bool ok = TF_Mesh_Load(path, *mesh);
+    for (int i = 0; ok && i < type.BlockCount; ++i) {
+        const LiveBlock& b = type.Blocks[i];
+        ok = b.Part < (int)mesh->Parts.size() && b.Part < MAX_PARTS
+             && (int)mesh->Crops.size() >= (b.First + FACINGS) * 4;
+        if (ok && !b.Carried) {
+            mesh->Parts[b.Part].Pivot[0] = mesh->Parts[b.Part].Pivot[1] = 0.0f;
+        }
+    }
+    if (!ok) {
+        fprintf(Log, "live: %s: can't read %s, left as sprites\n", type.Name, path);
+        delete mesh;
+        unit.Failed = true;
+        return false;
+    }
+    unit.Mesh = mesh;
+    fprintf(Log, "live: %s:", type.Name);
+    for (size_t i = 0; i < mesh->Parts.size(); ++i) {
+        fprintf(Log, " %s %u tris", mesh->Parts[i].Name, (unsigned)mesh->Parts[i].Vertices.size() / 3);
+    }
+    fprintf(Log, "\n");
+
+    if (Mode == LIVE_GPU) {
+        if (!GpuTried) {
+            GpuTried = true;
+            char why[256] = "";
+            GpuReady = TF_Mesh_Gpu_Init(device, why, sizeof(why));
+            fprintf(Log, "live: gpu %s %s\n", GpuReady ? "ready" : "failed:", why);
+        }
+        for (int i = 0; GpuReady && i < type.BlockCount; ++i) {
+            int part = type.Blocks[i].Part;
+            if (unit.Gpu[part].Vertices == NULL && !TF_Mesh_Gpu_Upload(device, mesh->Parts[part], unit.Gpu[part])) {
+                GpuReady = false;
+            }
+        }
+        if (!GpuReady) {
+            unit.Failed = true;
+            return false;
+        }
+    }
+    return true;
+}
+
+/*
+**	A new view of the picture for one live shape, drawn in the current mode; `waited_ms` is the GPU's finish time.
+*/
+ID3D11ShaderResourceView*
+Draw_Shape(LiveUnit& unit, ID3D11Device* device, const LiveBlock& block, unsigned shape, bool wait, double* waited_ms)
+{
+    const short* crop = &unit.Mesh->Crops[shape * 4];
+    UINT w = crop[2] - crop[0], h = crop[3] - crop[1];
+    TfMeshPose pose = Shape_Pose(*unit.Type, block, shape);
+    const TfMeshPart& part = unit.Mesh->Parts[block.Part];
+    if (Mode == LIVE_CPU) {
+        std::vector<unsigned char> pixels(w * h * 4);
+        TF_Mesh_Draw(part, pose, crop, &pixels[0]);
+        return Pixels_View(device, w, h, &pixels[0]);
+    }
+    return TF_Mesh_Gpu_Draw(device, unit.Gpu[block.Part], part, pose, crop, wait, waited_ms);
+}
+
+/*
+**	Draws every live shape of a unit once in the current mode and logs the cost; the pictures are thrown away. On the
+**	GPU, once waiting for the card after each pose and once as a batch with one wait.
+*/
+void Bench(LiveUnit& unit, ID3D11Device* device)
+{
+    const LiveUnitType& type = *unit.Type;
+    int poses = type.BlockCount * FACINGS;
+    for (int pass = 0; pass < (Mode == LIVE_GPU ? 2 : 1); ++pass) {
+        double worst = 0, card = 0;
+        LARGE_INTEGER b0, t0, t1;
+        QueryPerformanceCounter(&b0);
+        t1 = b0;
+        int done = 0;
+        for (int i = 0; i < type.BlockCount; ++i) {
+            const LiveBlock& block = type.Blocks[i];
+            for (int f = 0; f < FACINGS; ++f, ++done) {
+                double waited = 0;
+                bool wait = pass == 0 || done == poses - 1;
+                QueryPerformanceCounter(&t0);
+                ID3D11ShaderResourceView* view = Draw_Shape(unit, device, block, block.First + f, wait, &waited);
+                QueryPerformanceCounter(&t1);
+                double ms = 1000.0 * (double)(t1.QuadPart - t0.QuadPart) / (double)TickRate.QuadPart;
+                worst = ms > worst ? ms : worst;
+                card += waited;
+                if (view != NULL) {
+                    view->Release();
+                }
+            }
+        }
+        double total = 1000.0 * (double)(t1.QuadPart - b0.QuadPart) / (double)TickRate.QuadPart;
+        fprintf(Log,
+                "bench %s %s%s: %d poses in %.1f ms, mean %.2f ms, worst %.2f ms, waiting for the card %.1f ms\n",
+                type.Name,
+                Mode == LIVE_CPU ? "cpu" : "gpu",
+                Mode == LIVE_GPU ? (pass == 0 ? " (wait every pose)" : " (one batch, one wait)") : "",
+                poses,
+                total,
+                total / poses,
+                worst,
+                card);
+    }
+}
+
+/*
+**	Points a tile's texture at a picture drawn here for its shape (a box, or the model by CPU or GPU) and logs the
+**	time it took.
+*/
+void Live_Tile(LiveUnit& unit, const void* tile, unsigned shape)
+{
+    const LiveBlock* block = Block_Of(*unit.Type, shape);
+    ID3D11Device* device = *(ID3D11Device**)DEVICE_GLOBAL;
+    if (block == NULL || device == NULL || (SrvVtable == NULL && !Learn_Vtables(device))) {
+        return;
+    }
+    if (Mode != LIVE_BOX && !Ready_Unit(unit, device)) {
+        return;
+    }
+    void* engine_texture = ((TileTextureFn)TILE_TEXTURE)(tile);
+    void** slot = engine_texture != NULL ? Find_View_Slot(engine_texture) : NULL;
+    if (slot == NULL) {
+        fprintf(Log, "live: %s shape %u: no view found\n", unit.Type->Name, shape);
+        return;
+    }
+    ID3D11Resource* resource = NULL;
+    ((ID3D11ShaderResourceView*)*slot)->GetResource(&resource);
+    D3D11_TEXTURE2D_DESC desc = {};
+    ((ID3D11Texture2D*)resource)->GetDesc(&desc);
+    resource->Release();
+
+    LARGE_INTEGER t0, t1;
+    QueryPerformanceCounter(&t0);
+    ID3D11ShaderResourceView* view = NULL;
+    double waited = 0;
+    if (Mode == LIVE_BOX) {
+        std::vector<DWORD> pixels(desc.Width * desc.Height, 0xFFFF00FF);
+        view = Pixels_View(device, desc.Width, desc.Height, &pixels[0]);
+    } else {
+        const short* crop = &unit.Mesh->Crops[shape * 4];
+        if ((UINT)(crop[2] - crop[0]) != desc.Width || (UINT)(crop[3] - crop[1]) != desc.Height) {
+            fprintf(Log,
+                    "live: %s shape %u: crop %dx%d isn't the frame's %ux%u, left as sprite\n",
+                    unit.Type->Name,
+                    shape,
+                    crop[2] - crop[0],
+                    crop[3] - crop[1],
+                    desc.Width,
+                    desc.Height);
+            return;
+        }
+        view = Draw_Shape(unit, device, *block, shape, false, &waited);
+    }
+    QueryPerformanceCounter(&t1);
+    if (view == NULL) {
+        fprintf(Log, "live: %s shape %u could not be drawn\n", unit.Type->Name, shape);
+        return;
+    }
+    *slot = view;
+    double ms = 1000.0 * (double)(t1.QuadPart - t0.QuadPart) / (double)TickRate.QuadPart;
+    ++LivePoses;
+    LiveMs += ms;
+    LiveWaitMs += waited;
+    LiveMaxMs = ms > LiveMaxMs ? ms : LiveMaxMs;
+    fprintf(Log,
+            "live: %s shape %u %ux%u (was format %d) in %.2f ms%s\n",
+            unit.Type->Name,
+            shape,
+            desc.Width,
+            desc.Height,
+            (int)desc.Format,
+            ms,
+            Mode == LIVE_GPU ? " (submitted; the card draws it with the frame)" : "");
+    if (!unit.Benched && Mode != LIVE_BOX) {
+        unit.Benched = true;
+        Bench(unit, device);
+    }
+}
+
+/*
+**	Reads the probe's swap order, "FROM TO" (asset names), from tf_unit_render_swap.txt.
+*/
+void Read_Swap(void)
+{
+    FILE* f = Open_Documents_File("tf_unit_render_swap.txt", "r");
+    if (f == NULL) {
+        return;
+    }
+    if (fscanf(f, "%31s %31s", SwapFrom, SwapTo) != 2) {
+        SwapFrom[0] = SwapTo[0] = 0;
+    }
+    fclose(f);
+}
+
+/*
+**	Reads the probe's live order, "box|cpu|gpu NAME...", from tf_unit_render_mode.txt; names not in LIVE_UNITS are
+**	skipped.
+*/
+void Read_Mode(void)
+{
+    FILE* f = Open_Documents_File("tf_unit_render_mode.txt", "r");
+    if (f == NULL) {
+        return;
+    }
+    char word[32] = "";
+    if (fscanf(f, "%31s", word) == 1) {
+        Mode = strcmp(word, "box") == 0   ? LIVE_BOX
+               : strcmp(word, "cpu") == 0 ? LIVE_CPU
+               : strcmp(word, "gpu") == 0 ? LIVE_GPU
+                                          : LIVE_OFF;
+    }
+    while (Mode != LIVE_OFF && fscanf(f, "%31s", word) == 1) {
+        for (const LiveUnitType& type : LIVE_UNITS) {
+            if (_stricmp(word, type.Name) == 0) {
+                LiveUnit unit = {&type, NULL, NULL, {}, false, false};
+                Live->push_back(unit);
+            }
+        }
+    }
+    fclose(f);
+    if (Live->empty()) {
+        Mode = LIVE_OFF;
+    }
+}
+
+/*
+**	Logs a name's first lookup with the tile it found, and counts and lookup time every few seconds.
+*/
+void Note(void* entry, void* const* name, unsigned shape, const void* tile, bool swapped)
+{
+    if (Seen->insert(entry).second) {
+        const char* chars = ((NameCharsFn)NAME_CHARS)(name);
+        fprintf(Log, "first %s entry %p shape %u tile %p%s", chars, entry, shape, tile, swapped ? " (swapped)" : "");
+        if (tile != NULL) {
+            const DWORD* words = (const DWORD*)tile;
+            for (int i = 0; i < TILE_DUMP_WORDS; ++i) {
+                fprintf(Log, " %08lx", (unsigned long)words[i]);
+            }
+        }
+        fprintf(Log, "\n");
+    }
+    DWORD now = GetTickCount();
+    if (now - SummaryAt >= SUMMARY_MS) {
+        double lookup_ms = 1000.0 * (double)LookupTicks / (double)TickRate.QuadPart;
+        double hook_ms = 1000.0 * (double)(HookTicks - LookupTicks) / (double)TickRate.QuadPart;
+        fprintf(Log,
+                "summary %u lookups, %u swapped, %u names in %lu ms; lookup %.1f ms, probe %.1f ms; "
+                "live %u poses, mean %.2f ms, max %.2f ms, card %.2f ms\n",
+                Calls,
+                Swaps,
+                (unsigned)Seen->size(),
+                (unsigned long)(now - SummaryAt),
+                lookup_ms,
+                hook_ms,
+                LivePoses,
+                LivePoses ? LiveMs / LivePoses : 0.0,
+                LiveMaxMs,
+                LivePoses ? LiveWaitMs / LivePoses : 0.0);
+        fflush(Log);
+        Calls = Swaps = 0;
+        LookupTicks = HookTicks = 0;
+        SummaryAt = now;
+    }
+}
+
+/*
+**	Stands in for Get_Tile at its call sites: the stock lookup, with the swap order's name replaced and live units'
+**	tiles pointed at pictures drawn from their models.
+*/
+const void* __fastcall Get_Tile(void* map, void*, void* const* name, unsigned shape, bool report)
+{
+    const GetTileFn stock = (GetTileFn)GET_TILE;
+    LARGE_INTEGER t0, t1, t2;
+    QueryPerformanceCounter(&t0);
+    void* entry = (name != NULL) ? *name : NULL;
+    if (SwapFrom[0] != 0 && SwapFromEntry == NULL) {
+        SwapFromEntry = Intern_Name(SwapFrom);
+        SwapToEntry = Intern_Name(SwapTo);
+        if (Log != NULL) {
+            fprintf(Log, "swap entries %p -> %p\n", SwapFromEntry, SwapToEntry);
+        }
+    }
+    bool swap = entry != NULL && entry == SwapFromEntry && SwapToEntry != NULL;
+    const void* tile = NULL;
+    QueryPerformanceCounter(&t1);
+    if (swap) {
+        void* swapped_name = SwapToEntry;
+        tile = stock(map, &swapped_name, shape, report);
+        if (tile == NULL) {
+            tile = stock(map, name, shape, report);
+            swap = false;
+        }
+    } else {
+        tile = stock(map, name, shape, report);
+    }
+    QueryPerformanceCounter(&t2);
+    if (entry != NULL && Log != NULL) {
+        EnterCriticalSection(&Lock);
+        if (Mode != LIVE_OFF && !LiveInterned) {
+            LiveInterned = true;
+            for (LiveUnit& unit : *Live) {
+                unit.Entry = Intern_Name(unit.Type->Name);
+            }
+        }
+        if (tile != NULL && Mode != LIVE_OFF) {
+            for (LiveUnit& unit : *Live) {
+                if (entry == unit.Entry && LiveTiles->insert(tile).second) {
+                    Live_Tile(unit, tile, shape);
+                    fflush(Log);
+                }
+            }
+        }
+        ++Calls;
+        Swaps += swap ? 1 : 0;
+        Note(entry, name, shape, tile, swap);
+        LookupTicks += t2.QuadPart - t1.QuadPart;
+        LARGE_INTEGER t3;
+        QueryPerformanceCounter(&t3);
+        HookTicks += t3.QuadPart - t0.QuadPart;
+        LeaveCriticalSection(&Lock);
+    }
+    return tile;
+}
+
+} // namespace
+
+const char* TF_Unit_Render_Install(void)
+{
+    if (memcmp((const void*)GET_TILE, GET_TILE_STOCK, sizeof(GET_TILE_STOCK)) != 0) {
+        return "unit render: unknown launcher build, left alone";
+    }
+    for (SIZE_T site : GET_TILE_CALLS) {
+        if (!TF_Call_Ready(site, GET_TILE)) {
+            return "unit render: unknown launcher build, left alone";
+        }
+    }
+    InitializeCriticalSection(&Lock);
+    QueryPerformanceFrequency(&TickRate);
+    Seen = new std::set<void*>();
+    LiveTiles = new std::set<const void*>();
+    Live = new std::vector<LiveUnit>();
+    Log = Open_Documents_File("tf_unit_render.log", "w");
+    Read_Swap();
+    Read_Mode();
+    SummaryAt = GetTickCount();
+    if (Log != NULL) {
+        fprintf(Log, "unit render probe: swap '%s' -> '%s', live mode %d:", SwapFrom, SwapTo, (int)Mode);
+        for (const LiveUnit& unit : *Live) {
+            fprintf(Log, " %s", unit.Type->Name);
+        }
+        fprintf(Log, "\n");
+        fflush(Log);
+    }
+    for (SIZE_T site : GET_TILE_CALLS) {
+        if (!TF_Redirect_Call(site, (SIZE_T)&Get_Tile)) {
+            return "unit render: could not hook";
+        }
+    }
+    return "unit render: probe on";
+}
+
+#else
+
+const char* TF_Unit_Render_Install(void)
+{
+    return "unit render: off";
+}
+
+#endif

@@ -10,6 +10,7 @@
 #include "tf_music.h"
 #include "tf_settings.h"
 #include "tf_compressed_art.h"
+#include "tf_unit_render.h"
 #include "tf_lan_bridge.h"
 #include "tf_online.h"
 
@@ -5417,18 +5418,20 @@ const char* TF_Launcher_Install(void)
     const char* music = TF_Music_Install();
     const char* preload = Keep_Splash_Preload();
     const char* art = TF_Compressed_Art_Install();
+    const char* unit_render = TF_Unit_Render_Install();
     const char* lan = TF_Lan_Bridge_Install();
     const char* online = TF_Lan_Bridge_Hooked() ? TF_Online_Install() : "online: needs the LAN bridge's hook, off";
-    static char result[384];
+    static char result[512];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
              Carrier_Install(),
              preload,
              art,
+             unit_render,
              lan,
              online);
     return result;
