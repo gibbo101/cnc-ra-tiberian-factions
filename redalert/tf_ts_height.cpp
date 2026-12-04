@@ -25,6 +25,7 @@ struct HeightMap
 
 HeightMap Heights;
 bool Loaded = false;
+bool ZoneFilling = false;
 
 bool Read(FILE* file, void* out, size_t size)
 {
@@ -137,6 +138,9 @@ bool TF_TS_Height_Active()
         Loaded = _strnicmp(Scen.ScenarioName, "TFTS", 4) == 0 && Load();
         if (Loaded) {
             Apply_Land();
+            if (!ZoneFilling) {
+                Map.Zone_Reset(MZONEF_ALL);
+            }
         }
     }
     return Loaded;
@@ -217,6 +221,65 @@ void TF_TS_Unlift(int x, int& y)
     }
 }
 
+bool TF_TS_Depth_Height(COORDINATE coord, float& depth, float& height)
+{
+    if (!TF_TS_Height_Active()) {
+        return false;
+    }
+    float wx, wy;
+    World(coord, wx, wy);
+    depth = wx + wy;
+    height = Height_At(coord);
+    return true;
+}
+
+int TF_TS_Level(int x, int y)
+{
+    if (!TF_TS_Height_Active() || x < 0 || y < 0 || x >= Heights.TsW || y >= Heights.TsH) {
+        return 0;
+    }
+    return Heights.Level[y * Heights.TsW + x];
+}
+
+bool TF_TS_Zones_Active()
+{
+    ZoneFilling = true;
+    bool active = TF_TS_Height_Active();
+    ZoneFilling = false;
+    return active;
+}
+
+int TF_TS_Zone_Fill(CELL cell, int zone, MZoneType check)
+{
+    SpeedType speed = check == MZONE_WATER ? SPEED_FLOAT : (check == MZONE_HOVER ? SPEED_HOVER : SPEED_TRACK);
+    static std::vector<CELL> pending;
+    pending.clear();
+    CellClass& start = Map[cell];
+    if (!Map.In_Radar(cell) || start.Zones[check] != 0 || !start.Is_Clear_To_Move(speed, true, true, -1, check)) {
+        return 0;
+    }
+    start.Zones[check] = zone;
+    pending.push_back(cell);
+    int filled = 0;
+    while (!pending.empty()) {
+        CELL from = pending.back();
+        pending.pop_back();
+        filled++;
+        for (int face = FACING_N; face <= FACING_NW; face++) {
+            CELL next = Adjacent_Cell(from, (FacingType)face);
+            if (!Map.In_Radar(next) || !TF_TS_Can_Step(next, (FacingType)face)) {
+                continue;
+            }
+            CellClass& cellptr = Map[next];
+            if (cellptr.Zones[check] == 0 && cellptr.Is_Clear_To_Move(speed, true, true, -1, check)) {
+                cellptr.Zones[check] = zone;
+                pending.push_back(next);
+            }
+        }
+    }
+    return filled;
+}
+
 #else
 
 bool TF_TS_Height_Active()
@@ -245,6 +308,22 @@ CELL TF_TS_Cell_Drawn_At(CELL cell)
 }
 void TF_TS_Unlift(int, int&)
 {
+}
+bool TF_TS_Depth_Height(COORDINATE, float&, float&)
+{
+    return false;
+}
+int TF_TS_Level(int, int)
+{
+    return 0;
+}
+bool TF_TS_Zones_Active()
+{
+    return false;
+}
+int TF_TS_Zone_Fill(CELL, int, MZoneType)
+{
+    return 0;
 }
 
 #endif

@@ -22,4 +22,16 @@ CELL TF_TS_Cell_Drawn_At(CELL cell);
 // Moves a click's pixel from where raised ground is drawn to the ground the cell itself is on.
 void TF_TS_Unlift(int x, int& y);
 
+// A point's TS draw depth (x + y in TS cells) and ground height in TS levels; false off a TS height map.
+bool TF_TS_Depth_Height(COORDINATE coord, float& depth, float& height);
+
+// The level of TS cell (x, y); 0 outside the map.
+int TF_TS_Level(int x, int y);
+
+// True on a TS height map, for zone filling: a height file loaded from here leaves the zone reset to its caller.
+bool TF_TS_Zones_Active();
+
+// Fills `zone` from `cell` across cells a unit of that zone type can enter, by TS's step rule; returns cells filled.
+int TF_TS_Zone_Fill(CELL cell, int zone, MZoneType check);
+
 #endif
