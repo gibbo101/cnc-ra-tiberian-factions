@@ -103,6 +103,7 @@ extern void Init_SpeechTD(void);
 #include "tf_settings.h"
 #include "tf_megamap.h"
 #include "tf_grid.h"
+#include "tf_unit_render.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). NULL slots fall back to SpeechTD[].
 extern char const* SpeechTS[VOX_COUNT];
 extern void Init_SpeechTS(void);
@@ -6320,6 +6321,9 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                                         const char* shape_file_name,
                                         char override_owner)
 {
+    // TF: a unit drawn live from its model on a TS ramp takes the tilted shape its launcher draws it at.
+    shape_number = TF_Tilt_Shape(object, shape_number, shape_file_name);
+
     // TF: a building with ShapeSize= draws at that size, since without a classic SHP the launcher sizes it by
     // its TGA. Rally-point dots (DOT*) drawn for the building keep their own size.
     if (object != NULL && object->What_Am_I() == RTTI_BUILDING) {
