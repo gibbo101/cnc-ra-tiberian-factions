@@ -81,8 +81,12 @@ void Apply_Land()
     for (int y = 0; y < Heights.Grid; y++) {
         for (int x = 0; x < Heights.Grid; x++) {
             unsigned char kind = Heights.Land[y * Heights.Grid + x];
-            if (kind != 0) {
-                Map[XY_Cell(x, y)].Override_Land_Type(kinds[kind]);
+            CellClass& cell = Map[XY_Cell(x, y)];
+            cell.Override_Land_Type(LAND_NONE);
+            LandType own = cell.Land_Type();
+            // Clear TS ground only clears blocking land, so Tiberium keeps the land harvesters look for.
+            if (kind != 0 && (kind != 1 || own == LAND_ROCK || own == LAND_WATER)) {
+                cell.Override_Land_Type(kinds[kind]);
             }
         }
     }
