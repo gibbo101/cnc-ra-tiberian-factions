@@ -1,0 +1,210 @@
+diff --git a/redalert/display.cpp b/redalert/display.cpp
+index 5c371498f..6af5f7a22 100644
+--- a/redalert/display.cpp
++++ b/redalert/display.cpp
+@@ -2885,6 +2885,10 @@ static bool should_exclude_from_selection(ObjectClass* obj)
+            && (((UnitClass*)obj)->Class->IsToHarvest || ((UnitClass*)obj)->Class->Is_MCV());
+ }
+ 
++#if TF_DEV_BUILD
++int TF_Height_Probe_Lift_Leptons(COORDINATE coord);
++#endif
++
+ void DisplayClass::Select_These(COORDINATE coord1, COORDINATE coord2, bool additive)
+ {
+     COORDINATE tcoord = TacticalCoord; // Cell_Coord(TacticalCell) & 0xFF00FF00L;
+@@ -2928,6 +2932,12 @@ void DisplayClass::Select_These(COORDINATE coord1, COORDINATE coord2, bool addit
+         }
+         int x = Coord_X(ocoord);
+         int y = Coord_Y(ocoord);
++#if TF_DEV_BUILD
++        // TF: height probe: a raised unit is boxed where it is drawn.
++        if (obj->What_Am_I() == RTTI_UNIT || obj->What_Am_I() == RTTI_INFANTRY) {
++            y -= TF_Height_Probe_Lift_Leptons(obj->Coord);
++        }
++#endif
+ 
+         /*
+         **	Only try to select objects that are allowed to be selected, and are within the bounding box.
+diff --git a/redalert/dllinterface.cpp b/redalert/dllinterface.cpp
+index 8e93521fb..d7ee093d2 100644
+--- a/redalert/dllinterface.cpp
++++ b/redalert/dllinterface.cpp
+@@ -6308,6 +6308,79 @@ void DLL_Draw_Line_Intercept(int x, int y, int x1, int y1, unsigned char color,
+     DLLExportClass::DLL_Draw_Line_Intercept(x, y, x1, y1, color, frame);
+ }
+ 
++#if TF_DEV_BUILD
++// TF: height probe: on the desert theatre 4x4-cell blocks in a checkerboard stand at level 2.
++static const int TF_HEIGHT_PROBE_LEVEL_PX = 12;
++static int TF_Height_Probe_Level(CELL cell)
++{
++    if (Scen.Theater != THEATER_DESERT) {
++        return 0;
++    }
++    return (((Cell_X(cell) >> 2) + (Cell_Y(cell) >> 2)) & 1) ? 2 : 0;
++}
++
++// TF: height probe: the ground's lift in leptons at a point, blended between cell centres so edges ramp.
++int TF_Height_Probe_Lift_Leptons(COORDINATE coord)
++{
++    if (Scen.Theater != THEATER_DESERT) {
++        return 0;
++    }
++    int u = (int)Coord_X(coord) - 128;
++    int v = (int)Coord_Y(coord) - 128;
++    int cx = u >> 8;
++    int cy = v >> 8;
++    int fx = u & 255;
++    int fy = v & 255;
++    int l00 = TF_Height_Probe_Level(XY_Cell(cx, cy));
++    int l10 = TF_Height_Probe_Level(XY_Cell(cx + 1, cy));
++    int l01 = TF_Height_Probe_Level(XY_Cell(cx, cy + 1));
++    int l11 = TF_Height_Probe_Level(XY_Cell(cx + 1, cy + 1));
++    int top = l00 * (256 - fx) + l10 * fx;
++    int bottom = l01 * (256 - fx) + l11 * fx;
++    return (top * (256 - fy) + bottom * fy) * 128 / 65536;
++}
++
++// TF: height probe: appends one line to Documents/CnCRemastered/tf_height_probe.log.
++static void TF_Height_Probe_Log(const char* format, ...)
++{
++    char path[MAX_PATH];
++    if (!TF_Documents_Path("tf_height_probe.log", path, sizeof(path))) {
++        return;
++    }
++    FILE* file = fopen(path, "a");
++    if (file == NULL) {
++        return;
++    }
++    va_list args;
++    va_start(args, format);
++    vfprintf(file, format, args);
++    va_end(args);
++    fputc('\n', file);
++    fclose(file);
++}
++
++// TF: height probe: moves a click from where a raised cell is drawn to the cell itself.
++static void TF_Height_Probe_Unlift(int x, int& y, bool log = false)
++{
++    int raw = y;
++    for (int level = 2; level > 0; level--) {
++        COORDINATE coord = Map.Pixel_To_Coord(x, y + level * TF_HEIGHT_PROBE_LEVEL_PX);
++        if (coord && TF_Height_Probe_Level(Coord_Cell(coord)) == level) {
++            y += level * TF_HEIGHT_PROBE_LEVEL_PX;
++            break;
++        }
++    }
++    if (log) {
++        COORDINATE at = Map.Pixel_To_Coord(x, raw);
++        COORDINATE to = Map.Pixel_To_Coord(x, y);
++        TF_Height_Probe_Log("click px (%d,%d) -> y %d; cell under px %d,%d level %d; target cell %d,%d level %d",
++                            x, raw, y, Cell_X(Coord_Cell(at)), Cell_Y(Coord_Cell(at)),
++                            TF_Height_Probe_Level(Coord_Cell(at)), Cell_X(Coord_Cell(to)),
++                            Cell_Y(Coord_Cell(to)), TF_Height_Probe_Level(Coord_Cell(to)));
++    }
++}
++#endif
++
+ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
+                                         int x,
+                                         int y,
+@@ -6320,6 +6393,14 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
+                                         const char* shape_file_name,
+                                         char override_owner)
+ {
++#if TF_DEV_BUILD
++    // TF: height probe: a ground unit on a raised cell draws its level's height up the screen.
++    if (object != NULL && (object->What_Am_I() == RTTI_UNIT || object->What_Am_I() == RTTI_INFANTRY)) {
++        y -= Lepton_To_Pixel(TF_Height_Probe_Lift_Leptons(object->Coord));
++    } else if (object != NULL && object->What_Am_I() == RTTI_BUILDING) {
++        y -= TF_Height_Probe_Level(Coord_Cell(object->Center_Coord())) * TF_HEIGHT_PROBE_LEVEL_PX;
++    }
++#endif
+     // TF: a building with ShapeSize= draws at that size, since without a classic SHP the launcher sizes it by
+     // its TGA. Rally-point dots (DOT*) drawn for the building keep their own size.
+     if (object != NULL && object->What_Am_I() == RTTI_BUILDING) {
+@@ -6623,6 +6704,14 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
+         if (object->What_Am_I() == RTTI_INFANTRY && ((InfantryClass const*)object)->Is_Airborne_Jumpjet()) {
+             new_object.CenterCoordY -= object->Height;
+         }
++#if TF_DEV_BUILD
++        // TF: height probe: optionally raise the exported centre and cell with the drawn lift.
++        if (object->What_Am_I() == RTTI_UNIT || object->What_Am_I() == RTTI_INFANTRY) {
++            new_object.CenterCoordY -= TF_Height_Probe_Lift_Leptons(object->Coord);
++        } else if (object->What_Am_I() == RTTI_BUILDING) {
++            new_object.CenterCoordY -= TF_Height_Probe_Level(Coord_Cell(object->Center_Coord())) * 128;
++        }
++#endif
+ 
+         if (object->What_Am_I() == RTTI_BUILDING) {
+             switch (((BuildingTypeClass const&)object->Class_Of()).Type) {
+@@ -7328,6 +7417,9 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum
+         if (!DLLExportClass::Legacy_Render_Enabled()) {
+             break;
+         }
++#if TF_DEV_BUILD
++        TF_Height_Probe_Unlift(x1, y1);
++#endif
+ 
+         DLLForceMouseX = x1;
+         DLLForceMouseY = y1;
+@@ -7355,6 +7447,9 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum
+     */
+     case INPUT_REQUEST_MOUSE_LEFT_CLICK: {
+         DLLExportClass::Adjust_Internal_View();
++#if TF_DEV_BUILD
++        TF_Height_Probe_Unlift(x1, y1, true);
++#endif
+ 
+         DLLForceMouseX = x1;
+         DLLForceMouseY = y1;
+@@ -7367,6 +7462,16 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum
+             // DisplayClass::TacButton.Clicked_On(key, GadgetClass::LEFTRELEASE, x1, y1);
+             DisplayClass::TacButton.Clicked_On(key, GadgetClass::LEFTRELEASE, 100, 100);
+         }
++#if TF_DEV_BUILD
++        if (CurrentObject.Count() > 0) {
++            CELL sel = Coord_Cell(CurrentObject[0]->Coord);
++            TF_Height_Probe_Log("  selected %d, first %s at cell %d,%d level %d", CurrentObject.Count(),
++                                CurrentObject[0]->Class_Of().IniName, Cell_X(sel), Cell_Y(sel),
++                                TF_Height_Probe_Level(sel));
++        } else {
++            TF_Height_Probe_Log("  selected 0");
++        }
++#endif
+         break;
+     }
+ 
+@@ -7375,6 +7480,9 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum
+     */
+     case INPUT_REQUEST_MOUSE_RIGHT_CLICK: {
+         DLLExportClass::Adjust_Internal_View();
++#if TF_DEV_BUILD
++        TF_Height_Probe_Unlift(x1, y1);
++#endif
+ 
+         DLLForceMouseX = x1;
+         DLLForceMouseY = y1;
+@@ -7395,6 +7503,9 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum
+     */
+     case INPUT_REQUEST_MOUSE_RIGHT_DOWN: {
+         DLLExportClass::Adjust_Internal_View();
++#if TF_DEV_BUILD
++        TF_Height_Probe_Unlift(x1, y1);
++#endif
+ 
+         DLLForceMouseX = x1;
+         DLLForceMouseY = y1;
+@@ -10561,6 +10672,10 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
+     */
+ 
+     CELL cell = cell_ptr->Cell_Number();
++#if TF_DEV_BUILD
++    // TF: height probe: a raised cell's smudges, bibs and overlays draw its level's height up the screen.
++    ypixel -= TF_Height_Probe_Level(cell) * TF_HEIGHT_PROBE_LEVEL_PX;
++#endif
+ 
+     // TF: TS aprons are drawn from their standing building, not map state, ahead of the smudge and overlay
+     // entries so bibs and ore draw over them; a hidden building hides its apron (docs/ts-gdi-tree-plan.md).

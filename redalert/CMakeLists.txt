@@ -215,6 +215,7 @@ if(BUILD_REMASTERRA)
         tf_grid.cpp
         tf_garrison.cpp
         tf_ts_maps.cpp
+        tf_ts_height.cpp
         tf_hpath.cpp
         puff.c
         tf_railgun.cpp

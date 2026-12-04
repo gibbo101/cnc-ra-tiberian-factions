@@ -981,9 +981,24 @@ static int _ocompare(const void* left, const void* right)
  * HISTORY:                                                                                    *
  *   1/10/2019 5:57PM ST : Created.                                                            *
  *=============================================================================================*/
+#if TF_DEV_BUILD
+bool TF_Live_Terrain_Active();
+#endif
+
 bool CellClass::Get_Template_Info(char* template_name, int& icon, void*& image_data)
 {
     TemplateTypeClass const* ttype = NULL;
+
+#if TF_DEV_BUILD
+    // TF: live TS terrain probe: the launcher gets clear ground under the TS tiles; the sim keeps its template.
+    if (TF_Live_Terrain_Active()) {
+        ttype = &TemplateTypeClass::As_Reference(TEMPLATE_CLEAR1);
+        icon = Clear_Icon();
+        strcpy(template_name, ttype->IniName);
+        image_data = (void*)ttype->ImageData;
+        return true;
+    }
+#endif
 
     // TF: on a TD theatre a TD template loaded for it goes out under TD's own name, which TD's terrain tileset
     // draws; anything else goes out as clear ground, as the launcher crashes on a name its tileset lacks.

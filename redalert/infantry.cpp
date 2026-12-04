@@ -82,6 +82,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_ts_height.h"
 #include "tf_grid.h"
 #include "tf_garrison.h"
 #include "tf_ts_maps.h"
@@ -1524,8 +1525,14 @@ void InfantryClass::AI(void)
  * HISTORY:                                                                                    *
  *   09/01/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
-MoveType InfantryClass::Can_Enter_Cell(CELL cell, FacingType) const
+MoveType InfantryClass::Can_Enter_Cell(CELL cell, FacingType face) const
 {
+#if TF_DEV_BUILD
+    // TF: live TS terrain probe: TS's step rule between neighbouring cells (cliffs block, ramps climb).
+    if (!TF_TS_Can_Step(cell, face)) {
+        return MOVE_NO;
+    }
+#endif
     assert(Infantry.ID(this) == ID);
     assert(IsActive);
 
