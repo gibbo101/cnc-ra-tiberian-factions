@@ -40,7 +40,17 @@ Projected Project(const TfMeshVertex& v, const TfMeshPart& part, const TfMeshPos
     float x = v.Pos[0] * c - v.Pos[1] * s + px;
     float y = v.Pos[0] * s + v.Pos[1] * c + py;
     float z = v.Pos[2] + part.Pivot[2];
-    float n[3] = {v.Normal[0] * c - v.Normal[1] * s, v.Normal[0] * s + v.Normal[1] * c, v.Normal[2]};
+    float m[3] = {v.Normal[0] * c - v.Normal[1] * s, v.Normal[0] * s + v.Normal[1] * c, v.Normal[2]};
+    const float* t = pose.Tilt;
+    float tx = t[0] * x + t[1] * y + t[2] * z;
+    float ty = t[3] * x + t[4] * y + t[5] * z;
+    float tz = t[6] * x + t[7] * y + t[8] * z;
+    x = tx;
+    y = ty;
+    z = tz;
+    float n[3] = {t[0] * m[0] + t[1] * m[1] + t[2] * m[2],
+                  t[3] * m[0] + t[4] * m[1] + t[5] * m[2],
+                  t[6] * m[0] + t[7] * m[1] + t[8] * m[2]};
 
     Projected p;
     p.X = (pose.CentreX + x * pose.PixelsPerCell - crop[0]) * SS;
@@ -56,7 +66,68 @@ Projected Project(const TfMeshVertex& v, const TfMeshPart& part, const TfMeshPos
     return p;
 }
 
+// TS's ramp corner heights in levels, corners at TS cell (0, 0), (1, 0), (1, 1), (0, 1).
+const unsigned char RAMP_CORNERS[TF_MESH_RAMPS][4] = {
+    {0, 0, 0, 0}, {0, 1, 1, 0}, {0, 0, 1, 1}, {1, 0, 0, 1}, {1, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1},
+    {1, 0, 0, 0}, {0, 1, 0, 0}, {0, 1, 1, 1}, {1, 0, 1, 1}, {1, 1, 0, 1}, {1, 1, 1, 0}, {0, 1, 2, 1},
+    {1, 0, 1, 2}, {2, 1, 0, 1}, {1, 2, 1, 0}, {0, 1, 0, 1}, {1, 0, 1, 0}, {0, 1, 0, 1}, {1, 0, 1, 0}};
+
+// TS's ground: its cell axes run diagonally across the RA grid, and a level is 100 of a cell's 256 leptons.
+const float TS_LEVEL_CELLS = 100.0f / 256.0f;
+const float DIAGONAL = 0.70711f;
+const int FIRST_FLAT_DOUBLE = 17;
+
+/*
+**	The identity rotation.
+*/
+void Identity(float m[9])
+{
+    const float id[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+    memcpy(m, id, sizeof(id));
+}
+
 } // namespace
+
+void TF_Mesh_Ramp_Tilt(int ramp, float tilt[9])
+{
+    Identity(tilt);
+    if (ramp <= 0 || ramp >= FIRST_FLAT_DOUBLE) {
+        return;
+    }
+    const unsigned char* c = RAMP_CORNERS[ramp];
+    float gx = ((c[1] + c[2]) - (c[0] + c[3])) * 0.5f;
+    float gy = ((c[2] + c[3]) - (c[0] + c[1])) * 0.5f;
+
+    // A TS cell step along each axis (south-east and south-west on screen), rising by the ramp's gradient.
+    float ex[3] = {DIAGONAL, -DIAGONAL, gx * TS_LEVEL_CELLS};
+    float ey[3] = {-DIAGONAL, -DIAGONAL, gy * TS_LEVEL_CELLS};
+    float n[3] = {ey[1] * ex[2] - ey[2] * ex[1], ey[2] * ex[0] - ey[0] * ex[2], ey[0] * ex[1] - ey[1] * ex[0]};
+    float len = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    for (int i = 0; i < 3; ++i) {
+        n[i] /= len;
+    }
+
+    // Rodrigues: the rotation taking straight up onto n, about up x n.
+    float ax = -n[1], ay = n[0];
+    float s = sqrtf(ax * ax + ay * ay);
+    if (s < 1e-6f) {
+        return;
+    }
+    ax /= s;
+    ay /= s;
+    float cs = n[2];
+    float k = 1.0f - cs;
+    float r[9] = {cs + ax * ax * k,
+                  ax * ay * k,
+                  ay * s,
+                  ax * ay * k,
+                  cs + ay * ay * k,
+                  -ax * s,
+                  -ay * s,
+                  ax * s,
+                  cs};
+    memcpy(tilt, r, sizeof(r));
+}
 
 bool TF_Mesh_Load(const char* path, TfMesh& mesh)
 {

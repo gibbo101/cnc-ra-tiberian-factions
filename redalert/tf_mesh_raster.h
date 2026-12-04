@@ -29,7 +29,8 @@ struct TfMesh
 
 /*
 **	Where a part is drawn: the part's heading and the heading its pivot is carried round by (radians, counter-clockwise
-**	from east), the canvas the sprite frames share, and the baked shadow's throw in canvas pixels (0, 0 for none).
+**	from east), the canvas the sprite frames share, the baked shadow's throw in canvas pixels (0, 0 for none), and the
+**	tilt applied after the heading (a row-major 3x3 rotation; TF_Mesh_Ramp_Tilt makes one).
 */
 struct TfMeshPose
 {
@@ -41,7 +42,19 @@ struct TfMeshPose
     float CentreY;
     int ShadowX;
     int ShadowY;
+    float Tilt[9];
 };
+
+/*
+**	TS's ramp types: 0 is flat, 1 to 16 slope; 17 to 20 are flat for a unit's tilt, as in TS.
+*/
+const int TF_MESH_RAMPS = 21;
+
+/*
+**	The rotation that sets a unit flush on a TS ramp, from TS's corner heights on TS's ground; the identity for a flat
+**	ramp type.
+*/
+void TF_Mesh_Ramp_Tilt(int ramp, float tilt[9]);
 
 /*
 **	The baked shadow's alpha, as the pack scripts lay it under a ground vehicle.

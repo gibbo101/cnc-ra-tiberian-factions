@@ -210,6 +210,7 @@ if(BUILD_REMASTERRA)
         tf_unit_render.cpp
         tf_mesh_raster.cpp
         tf_mesh_gpu.cpp
+        tf_tilt_stub.cpp
         tf_lan_bridge.cpp
         tf_online.cpp
         tf_bc7.cpp

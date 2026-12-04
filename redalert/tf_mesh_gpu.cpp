@@ -11,14 +11,17 @@
 
 namespace {
 
-const char SHADER[] = "cbuffer Pose : register(b0) { float4 Rot; float4 Place; float4 Size; float4 Shadow; };\n"
+const char SHADER[] = "cbuffer Pose : register(b0) { float4 Rot; float4 Place; float4 Size; float4 Shadow; float4 T0; float4 T1; float4 T2; };\n"
                       "struct VI { float3 p : POSITION; float3 n : NORMAL; float4 c : COLOR; };\n"
                       "struct VO { float4 pos : SV_Position; float4 c : COLOR; };\n"
                       "VO vs(VI i) {\n"
                       "  float x = i.p.x * Rot.x - i.p.y * Rot.y + Place.x;\n"
                       "  float y = i.p.x * Rot.y + i.p.y * Rot.x + Place.y;\n"
                       "  float z = i.p.z + Place.z;\n"
-                      "  float3 n = float3(i.n.x * Rot.x - i.n.y * Rot.y, i.n.x * Rot.y + i.n.y * Rot.x, i.n.z);\n"
+                      "  float3 m = float3(i.n.x * Rot.x - i.n.y * Rot.y, i.n.x * Rot.y + i.n.y * Rot.x, i.n.z);\n"
+                      "  float3 q = float3(x, y, z);\n"
+                      "  x = dot(T0.xyz, q); y = dot(T1.xyz, q); z = dot(T2.xyz, q);\n"
+                      "  float3 n = float3(dot(T0.xyz, m), dot(T1.xyz, m), dot(T2.xyz, m));\n"
                       "  float sx = Size.x + x * Place.w + Shadow.x * Shadow.w;\n"
                       "  float sy = Size.y - (0.84805 * z + 0.52992 * y) * Place.w + Shadow.y * Shadow.w;\n"
                       "  float d = 0.52992 * z - 0.84805 * y;\n"
@@ -121,7 +124,7 @@ bool TF_Mesh_Gpu_Init(ID3D11Device* device, char* why, size_t size)
     ps->Release();
 
     D3D11_BUFFER_DESC cb = {};
-    cb.ByteWidth = 64;
+    cb.ByteWidth = 112;
     cb.Usage = D3D11_USAGE_DYNAMIC;
     cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     cb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
@@ -188,7 +191,7 @@ ID3D11ShaderResourceView* TF_Mesh_Gpu_Draw(ID3D11Device* device,
               && SUCCEEDED(device->CreateDepthStencilView(depth, NULL, &dsv))
               && SUCCEEDED(device->CreateShaderResourceView(result, &view, &srv));
 
-    float constants[16] = {};
+    float constants[28] = {};
     if (ok) {
         float c = cosf(pose.Heading), s = sinf(pose.Heading);
         float pc = cosf(pose.PivotHeading), ps = sinf(pose.PivotHeading);
@@ -208,7 +211,12 @@ ID3D11ShaderResourceView* TF_Mesh_Gpu_Draw(ID3D11Device* device,
                             (float)pose.ShadowY,
                             TF_MESH_SHADOW_ALPHA / 255.0f,
                             0};
-        memcpy(constants, values, sizeof(constants));
+        memcpy(constants, values, sizeof(values));
+        for (int row = 0; row < 3; ++row) {
+            for (int col = 0; col < 3; ++col) {
+                constants[16 + row * 4 + col] = pose.Tilt[row * 3 + col];
+            }
+        }
     }
     if (ok) {
         const float clear[4] = {0, 0, 0, 0};

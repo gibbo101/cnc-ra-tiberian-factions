@@ -18,6 +18,9 @@
 #include <set>
 #include <vector>
 
+// TS's ramp type (0 to 20, OpenTS numbering) of the TS cell under a point: the TS height model's.
+int TF_Height_Ramp_Type(COORDINATE coord);
+
 namespace {
 
 const SIZE_T GET_TILE = 0x174F4E0; // CNC::TileMapClass::Get_Tile(const NameTableRef&, unsigned, bool)
@@ -48,6 +51,7 @@ const int SHADOW_X = 4; // the pack scripts' ground-vehicle throw, in canvas pix
 const int SHADOW_Y = 22;
 const int MAX_BLOCKS = 2;
 const int MAX_PARTS = 4;
+const int TILT_MARGIN_DIVISOR = 8; // a tilted pose's rectangle grows by an eighth of the canvas each side
 
 /*
 **	A run of 32 facing frames drawn live: the first frame, the mesh part, the canvas centre the part is drawn about,
@@ -64,22 +68,25 @@ struct LiveBlock
 };
 
 /*
-**	A unit drawn live: its asset name, its sprite canvas and scale, and its blocks (fitted to the shipped frames by
-**	scripts/probes/ts_way_3d_check.py).
+**	A unit drawn live: its asset name, its sprite canvas and scale, its sprite frame count, whether it tilts on TS ramps
+**	(TS's walkers don't), and its blocks (fitted to the shipped frames by scripts/probes/ts_way_3d_check.py). A tilted
+**	shape is its flat shape plus the frame count times the ramp type.
 */
 struct LiveUnitType
 {
     const char* Name;
     int Canvas;
     float PixelsPerCell;
+    int Frames;
+    bool Tilts;
     int BlockCount;
     LiveBlock Blocks[MAX_BLOCKS];
 };
 
 const LiveUnitType LIVE_UNITS[] = {
-    {"TSHVR", 192, 96.0f, 2, {{0, 0, 95.5f, 106.0f, true, false}, {32, 1, 95.5f, 106.0f, false, false}}},
-    {"TSAPC", 384, 192.0f, 2, {{0, 0, 190.5f, 226.0f, true, true}, {32, 1, 191.5f, 194.0f, true, false}}},
-    {"TSTITN", 448, 192.0f, 1, {{96, 1, 224.0f, 365.0f, false, false}}},
+    {"TSHVR", 192, 96.0f, 96, true, 2, {{0, 0, 95.5f, 106.0f, true, false}, {32, 1, 95.5f, 106.0f, false, false}}},
+    {"TSAPC", 384, 192.0f, 64, true, 2, {{0, 0, 190.5f, 226.0f, true, true}, {32, 1, 191.5f, 194.0f, true, false}}},
+    {"TSTITN", 448, 192.0f, 128, false, 1, {{96, 1, 224.0f, 365.0f, false, false}}},
 };
 
 enum LiveMode
@@ -264,9 +271,10 @@ const LiveBlock* Block_Of(const LiveUnitType& type, unsigned shape)
 }
 
 /*
-**	The pose a live shape is drawn at: north turned shape times 11.25 degrees anticlockwise.
+**	The pose a live flat shape is drawn at on a TS ramp type: north turned shape times 11.25 degrees anticlockwise,
+**	then tilted to the ramp.
 */
-TfMeshPose Shape_Pose(const LiveUnitType& type, const LiveBlock& block, unsigned shape)
+TfMeshPose Shape_Pose(const LiveUnitType& type, const LiveBlock& block, unsigned shape, int ramp)
 {
     float heading = (float)((8 + (shape - block.First)) % FACINGS) * 2.0f * 3.14159265f / FACINGS;
     TfMeshPose pose = {heading,
@@ -276,8 +284,46 @@ TfMeshPose Shape_Pose(const LiveUnitType& type, const LiveBlock& block, unsigned
                        block.CentreX,
                        block.CentreY,
                        block.Shadow ? SHADOW_X : 0,
-                       block.Shadow ? SHADOW_Y : 0};
+                       block.Shadow ? SHADOW_Y : 0,
+                       {}};
+    TF_Mesh_Ramp_Tilt(ramp, pose.Tilt);
     return pose;
+}
+
+/*
+**	The rectangle every tilted pose of a block is drawn in: its 32 frames' crops together, grown by an eighth of the
+**	canvas each side and rounded to multiples of 4 (scripts/probes/ts_way_3d_tilt_tiles.py writes the same).
+*/
+void Tilt_Rect(const LiveUnitType& type, const LiveBlock& block, const TfMesh& mesh, short* rect)
+{
+    int x0 = type.Canvas, y0 = type.Canvas, x1 = 0, y1 = 0;
+    for (int f = 0; f < FACINGS; ++f) {
+        const short* c = &mesh.Crops[(block.First + f) * 4];
+        x0 = c[0] < x0 ? c[0] : x0;
+        y0 = c[1] < y0 ? c[1] : y0;
+        x1 = c[2] > x1 ? c[2] : x1;
+        y1 = c[3] > y1 ? c[3] : y1;
+    }
+    int margin = type.Canvas / TILT_MARGIN_DIVISOR;
+    x0 = x0 - margin < 0 ? 0 : x0 - margin;
+    y0 = y0 - margin < 0 ? 0 : y0 - margin;
+    x1 = x1 + margin > type.Canvas ? type.Canvas : x1 + margin;
+    y1 = y1 + margin > type.Canvas ? type.Canvas : y1 + margin;
+    int pw = (4 - (x1 - x0) % 4) % 4, ph = (4 - (y1 - y0) % 4) % 4;
+    if (x1 + pw <= type.Canvas) {
+        x1 += pw;
+    } else {
+        x0 -= pw;
+    }
+    if (y1 + ph <= type.Canvas) {
+        y1 += ph;
+    } else {
+        y0 -= ph;
+    }
+    rect[0] = (short)x0;
+    rect[1] = (short)y0;
+    rect[2] = (short)x1;
+    rect[3] = (short)y1;
 }
 
 /*
@@ -341,14 +387,20 @@ bool Ready_Unit(LiveUnit& unit, ID3D11Device* device)
 }
 
 /*
-**	A new view of the picture for one live shape, drawn in the current mode; `waited_ms` is the GPU's finish time.
+**	A new view of the picture for one live flat shape on a ramp type, drawn into `crop` in the current mode;
+**	`waited_ms` is the GPU's finish time.
 */
-ID3D11ShaderResourceView*
-Draw_Shape(LiveUnit& unit, ID3D11Device* device, const LiveBlock& block, unsigned shape, bool wait, double* waited_ms)
+ID3D11ShaderResourceView* Draw_Shape(LiveUnit& unit,
+                                     ID3D11Device* device,
+                                     const LiveBlock& block,
+                                     unsigned shape,
+                                     int ramp,
+                                     const short* crop,
+                                     bool wait,
+                                     double* waited_ms)
 {
-    const short* crop = &unit.Mesh->Crops[shape * 4];
     UINT w = crop[2] - crop[0], h = crop[3] - crop[1];
-    TfMeshPose pose = Shape_Pose(*unit.Type, block, shape);
+    TfMeshPose pose = Shape_Pose(*unit.Type, block, shape, ramp);
     const TfMeshPart& part = unit.Mesh->Parts[block.Part];
     if (Mode == LIVE_CPU) {
         std::vector<unsigned char> pixels(w * h * 4);
@@ -378,7 +430,9 @@ void Bench(LiveUnit& unit, ID3D11Device* device)
                 double waited = 0;
                 bool wait = pass == 0 || done == poses - 1;
                 QueryPerformanceCounter(&t0);
-                ID3D11ShaderResourceView* view = Draw_Shape(unit, device, block, block.First + f, wait, &waited);
+                unsigned shape = block.First + f;
+                ID3D11ShaderResourceView* view =
+                    Draw_Shape(unit, device, block, shape, 0, &unit.Mesh->Crops[shape * 4], wait, &waited);
                 QueryPerformanceCounter(&t1);
                 double ms = 1000.0 * (double)(t1.QuadPart - t0.QuadPart) / (double)TickRate.QuadPart;
                 worst = ms > worst ? ms : worst;
@@ -406,8 +460,10 @@ void Bench(LiveUnit& unit, ID3D11Device* device)
 **	Points a tile's texture at a picture drawn here for its shape (a box, or the model by CPU or GPU) and logs the
 **	time it took.
 */
-void Live_Tile(LiveUnit& unit, const void* tile, unsigned shape)
+void Live_Tile(LiveUnit& unit, const void* tile, unsigned tile_shape)
 {
+    int ramp = (int)tile_shape / unit.Type->Frames;
+    unsigned shape = tile_shape % unit.Type->Frames;
     const LiveBlock* block = Block_Of(*unit.Type, shape);
     ID3D11Device* device = *(ID3D11Device**)DEVICE_GLOBAL;
     if (block == NULL || device == NULL || (SrvVtable == NULL && !Learn_Vtables(device))) {
@@ -435,6 +491,10 @@ void Live_Tile(LiveUnit& unit, const void* tile, unsigned shape)
     if (Mode == LIVE_BOX) {
         std::vector<DWORD> pixels(desc.Width * desc.Height, 0xFFFF00FF);
         view = Pixels_View(device, desc.Width, desc.Height, &pixels[0]);
+    } else if (ramp > 0) {
+        short rect[4];
+        Tilt_Rect(*unit.Type, *block, *unit.Mesh, rect);
+        view = Draw_Shape(unit, device, *block, shape, ramp, rect, false, &waited);
     } else {
         const short* crop = &unit.Mesh->Crops[shape * 4];
         if ((UINT)(crop[2] - crop[0]) != desc.Width || (UINT)(crop[3] - crop[1]) != desc.Height) {
@@ -448,7 +508,7 @@ void Live_Tile(LiveUnit& unit, const void* tile, unsigned shape)
                     desc.Height);
             return;
         }
-        view = Draw_Shape(unit, device, *block, shape, false, &waited);
+        view = Draw_Shape(unit, device, *block, shape, 0, crop, false, &waited);
     }
     QueryPerformanceCounter(&t1);
     if (view == NULL) {
@@ -462,9 +522,12 @@ void Live_Tile(LiveUnit& unit, const void* tile, unsigned shape)
     LiveWaitMs += waited;
     LiveMaxMs = ms > LiveMaxMs ? ms : LiveMaxMs;
     fprintf(Log,
-            "live: %s shape %u %ux%u (was format %d) in %.2f ms%s\n",
+            "live: %s shape %u (ramp %d) tile %p texture %p %ux%u (was format %d) in %.2f ms%s\n",
             unit.Type->Name,
-            shape,
+            tile_shape,
+            ramp,
+            tile,
+            engine_texture,
             desc.Width,
             desc.Height,
             (int)desc.Format,
@@ -603,7 +666,9 @@ const void* __fastcall Get_Tile(void* map, void*, void* const* name, unsigned sh
         }
         if (tile != NULL && Mode != LIVE_OFF) {
             for (LiveUnit& unit : *Live) {
-                if (entry == unit.Entry && LiveTiles->insert(tile).second) {
+                // A missing shape gets the launcher's shared fallback tile, which must never be repainted.
+                if (entry == unit.Entry && LiveTiles->count(tile) == 0 && stock(map, name, shape, false) == tile
+                    && LiveTiles->insert(tile).second) {
                     Live_Tile(unit, tile, shape);
                     fflush(Log);
                 }
@@ -621,7 +686,52 @@ const void* __fastcall Get_Tile(void* map, void*, void* const* name, unsigned sh
     return tile;
 }
 
+/*
+**	The live units this process tilts: those the mode file names in cpu or gpu mode, read once.
+*/
+const std::vector<const LiveUnitType*>& Tilted_Units(void)
+{
+    static std::vector<const LiveUnitType*> units;
+    static bool read = false;
+    if (read) {
+        return units;
+    }
+    read = true;
+    FILE* f = Open_Documents_File("tf_unit_render_mode.txt", "r");
+    if (f == NULL) {
+        return units;
+    }
+    char word[32] = "";
+    bool drawn = fscanf(f, "%31s", word) == 1 && (strcmp(word, "cpu") == 0 || strcmp(word, "gpu") == 0);
+    while (drawn && fscanf(f, "%31s", word) == 1) {
+        for (const LiveUnitType& type : LIVE_UNITS) {
+            if (type.Tilts && _stricmp(word, type.Name) == 0) {
+                units.push_back(&type);
+            }
+        }
+    }
+    fclose(f);
+    return units;
+}
+
 } // namespace
+
+int TF_Tilt_Shape(const ObjectClass* object, int shape, const char* asset)
+{
+    if (object == NULL || object->What_Am_I() != RTTI_UNIT) {
+        return shape;
+    }
+    if (asset == NULL) {
+        asset = object->Class_Of().Graphic_Name();
+    }
+    for (const LiveUnitType* type : Tilted_Units()) {
+        if (_stricmp(asset, type->Name) == 0 && Block_Of(*type, shape) != NULL) {
+            int ramp = TF_Height_Ramp_Type(object->Coord);
+            return ramp > 0 && ramp < TF_MESH_RAMPS ? shape + type->Frames * ramp : shape;
+        }
+    }
+    return shape;
+}
 
 const char* TF_Unit_Render_Install(void)
 {
@@ -663,6 +773,11 @@ const char* TF_Unit_Render_Install(void)
 const char* TF_Unit_Render_Install(void)
 {
     return "unit render: off";
+}
+
+int TF_Tilt_Shape(const ObjectClass*, int shape, const char*)
+{
+    return shape;
 }
 
 #endif

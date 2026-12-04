@@ -1,7 +1,8 @@
 // Native harness for redalert/tf_mesh_raster.cpp (docs/units-drawn-live.md): renders one part of a TFM1 mesh at
 // 32 headings on the sprites' square canvas, as raw RGBA, for ts_way_3d_check.py to score against the frames.
 // Build: g++ -O2 -I redalert scripts/probes/ts_way_3d_harness.cpp redalert/tf_mesh_raster.cpp -o <harness>
-// Run:   <harness> <mesh.tfm> <part> <pivot: carried|origin> <out.raw> [centre_x centre_y px_per_cell [canvas [shadow_x shadow_y]]]
+// Run:   <harness> <mesh.tfm> <part> <pivot: carried|origin> <out.raw> [centre_x centre_y px_per_cell [canvas
+//        [shadow_x shadow_y [ramp]]]]
 #include "tf_mesh_raster.h"
 
 #include <chrono>
@@ -24,7 +25,8 @@ int main(int argc, char** argv)
     }
     int part = atoi(argv[2]);
     bool carried = strcmp(argv[3], "carried") == 0;
-    TfMeshPose pose = {0, 0, 192, 96.0f, 95.5f, 96.0f, 0, 0};
+    TfMeshPose pose = {0, 0, 192, 96.0f, 95.5f, 96.0f, 0, 0, {}};
+    TF_Mesh_Ramp_Tilt(argc >= 12 ? atoi(argv[11]) : 0, pose.Tilt);
     if (argc >= 8) {
         pose.CentreX = (float)atof(argv[5]);
         pose.CentreY = (float)atof(argv[6]);
