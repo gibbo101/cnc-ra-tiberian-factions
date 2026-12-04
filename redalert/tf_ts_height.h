@@ -16,6 +16,9 @@ int TF_Height_Ramp_Type(COORDINATE coord);
 // Whether a ground unit may step into `cell` moving in direction `face`, by TS's step rule.
 bool TF_TS_Can_Step(CELL cell, FacingType face);
 
+// The cell whose raised ground is drawn where `cell` would be drawn flat: the cell a placement there really means.
+CELL TF_TS_Cell_Drawn_At(CELL cell);
+
 // Moves a click's pixel from where raised ground is drawn to the ground the cell itself is on.
 void TF_TS_Unlift(int x, int& y);
 

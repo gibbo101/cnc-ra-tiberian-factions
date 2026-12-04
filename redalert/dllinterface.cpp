@@ -8988,6 +8988,10 @@ bool DLLExportClass::Get_Placement_State(uint64 player_id, unsigned char* buffer
 
             CELL cell = (CELL)map_cell_x + x + ((map_cell_y + y) << _map_width_shift_bits);
 
+#if TF_DEV_BUILD
+            // TF: live TS terrain probe: each spot of the preview shows the legality of the raised ground drawn there.
+            cell = TF_TS_Cell_Drawn_At(cell);
+#endif
             bool pass = Passes_Proximity_Check(
                 cell, PlacementType[CurrentLocalPlayerIndex], PlacementDistance[CurrentLocalPlayerIndex]);
 
@@ -9674,6 +9678,10 @@ bool DLLExportClass::Place(uint64 player_id, int buildable_type, int buildable_i
             CELL cell = (CELL)(map_cell_x + cell_x) + ((map_cell_y + cell_y) << _map_width_shift_bits);
             // TF: the launcher sends the ghost's top-left; the plot origin sits any headroom rows above it.
             cell = (CELL)(cell - building_type->Placement_Ghost_Rows_Above() * MAP_CELL_W);
+#if TF_DEV_BUILD
+            // TF: live TS terrain probe: the building goes on the raised ground drawn under the ghost.
+            cell = TF_TS_Cell_Drawn_At(cell);
+#endif
 
 #if TF_DEV_BUILD
             // Placement-anchor diagnostic: the cell the launcher sends, the
@@ -10457,6 +10465,7 @@ static void TF_Live_Draws_Load()
 bool TF_Live_Terrain_Active()
 {
     TF_Live_Draws_Load();
+    TF_TS_Height_Active();
     return !TFLiveDraws.empty();
 }
 #endif

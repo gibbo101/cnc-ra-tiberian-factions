@@ -183,6 +183,21 @@ bool TF_TS_Can_Step(CELL cell, FacingType face)
     return (Heights.Exits[y * Heights.Grid + x] & (1 << face)) != 0;
 }
 
+CELL TF_TS_Cell_Drawn_At(CELL cell)
+{
+    if (!TF_TS_Height_Active()) {
+        return cell;
+    }
+    int rows = (int)(12 * Heights.LevelPx * CELL_PIXEL_H / Heights.RaPx) / CELL_PIXEL_H + 1;
+    for (int k = rows; k > 0; k--) {
+        CELL below = cell + k * MAP_CELL_W;
+        if (Map.In_Radar(below) && TF_TS_Lift_Pixels(Cell_Coord(below)) >= k * CELL_PIXEL_H - CELL_PIXEL_H / 2) {
+            return below;
+        }
+    }
+    return cell;
+}
+
 void TF_TS_Unlift(int x, int& y)
 {
     if (!TF_TS_Height_Active()) {
@@ -219,6 +234,10 @@ int TF_Height_Ramp_Type(COORDINATE)
 bool TF_TS_Can_Step(CELL, FacingType)
 {
     return true;
+}
+CELL TF_TS_Cell_Drawn_At(CELL cell)
+{
+    return cell;
 }
 void TF_TS_Unlift(int, int&)
 {

@@ -990,10 +990,15 @@ bool CellClass::Get_Template_Info(char* template_name, int& icon, void*& image_d
     TemplateTypeClass const* ttype = NULL;
 
 #if TF_DEV_BUILD
-    // TF: live TS terrain probe: the launcher gets clear ground under the TS tiles; the sim keeps its template.
+    // TF: live TS terrain probe: under the TS tiles the launcher gets a stand-in for the cell's land, so the radar
+    // shows water and rock; the sim keeps its template.
     if (TF_Live_Terrain_Active()) {
-        ttype = &TemplateTypeClass::As_Reference(TEMPLATE_CLEAR1);
-        icon = Clear_Icon();
+        LandType land = Land_Type();
+        TemplateType stand_in = land == LAND_WATER ? TEMPLATE_WATER
+                                : land == LAND_ROCK ? TEMPLATE_BOULDER1
+                                                    : TEMPLATE_CLEAR1;
+        ttype = &TemplateTypeClass::As_Reference(stand_in);
+        icon = stand_in == TEMPLATE_CLEAR1 ? Clear_Icon() : 0;
         strcpy(template_name, ttype->IniName);
         image_data = (void*)ttype->ImageData;
         return true;
