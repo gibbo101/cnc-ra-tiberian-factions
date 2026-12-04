@@ -10411,7 +10411,7 @@ static std::vector<TFLiveDraw> TFLiveDraws;
 static int TFLiveEvery = 1; // probe: the dynamic map goes out on one frame in this many
 
 // TF: live TS terrain probe: Documents/CnCRemastered/tf_ts_live.bin, reloaded when the scenario changes.
-static void TF_Live_Draws_Load()
+static void TF_Live_Draws_Read()
 {
     static char loaded_for[_MAX_FNAME + _MAX_EXT] = "";
     if (strcmp(loaded_for, Scen.ScenarioName) == 0) {
@@ -10464,6 +10464,51 @@ static void TF_Live_Draws_Load()
             fclose(every);
         }
     }
+}
+
+static bool TFLiveBaked = false;
+
+// TF: live TS terrain probe: loads the draws and names their scenario in tf_ts_live_for.txt, for ClientG to bake.
+static void TF_Live_Draws_Load()
+{
+    static char announced[_MAX_FNAME + _MAX_EXT] = "";
+    TF_Live_Draws_Read();
+    if (strcmp(announced, Scen.ScenarioName) == 0) {
+        return;
+    }
+    strncpy(announced, Scen.ScenarioName, sizeof(announced) - 1);
+    TFLiveBaked = false;
+    char path[MAX_PATH];
+    if (TF_Documents_Path("tf_ts_live_for.txt", path, sizeof(path))) {
+        FILE* file = fopen(path, "w");
+        if (file != NULL) {
+            fprintf(file, "%s\n", TFLiveDraws.empty() ? "" : Scen.ScenarioName);
+            fclose(file);
+        }
+    }
+}
+
+// TF: live TS terrain probe: true once ClientG's tf_ts_baked.flag names this scenario, checked every 15 frames.
+static bool TF_Live_Baked()
+{
+    static long checked = -1;
+    if (TFLiveBaked || (checked >= 0 && Frame - checked < 15 && Frame >= checked)) {
+        return TFLiveBaked;
+    }
+    checked = Frame;
+    char path[MAX_PATH];
+    char name[_MAX_FNAME + _MAX_EXT] = "";
+    if (TF_Documents_Path("tf_ts_baked.flag", path, sizeof(path))) {
+        FILE* file = fopen(path, "r");
+        if (file != NULL) {
+            if (fscanf(file, "%39s", name) != 1) {
+                name[0] = 0;
+            }
+            fclose(file);
+        }
+    }
+    TFLiveBaked = name[0] != 0 && _stricmp(name, Scen.ScenarioName) == 0;
+    return TFLiveBaked;
 }
 
 bool TF_Live_Terrain_Active()
@@ -10532,7 +10577,7 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
 #if TF_DEV_BUILD
     // TF: live TS terrain probe: every TS tile goes out first, in TS's draw order, under the map's own entries.
     TF_Live_Draws_Load();
-    int live_count = (int)TFLiveDraws.size();
+    int live_count = TF_Live_Baked() ? 0 : (int)TFLiveDraws.size();
     if (live_count > 0 && TFLiveEvery > 1 && Frame % TFLiveEvery != 0) {
         return false;
     }

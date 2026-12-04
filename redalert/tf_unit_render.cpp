@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <d3d11.h>
+#include <map>
 #include <set>
 #include <vector>
 
@@ -123,6 +124,7 @@ void* SwapFromEntry = NULL;
 void* SwapToEntry = NULL;
 unsigned Calls = 0;
 unsigned Swaps = 0;
+std::map<void*, unsigned>* SiteCalls = NULL;
 LONGLONG LookupTicks = 0;
 LONGLONG HookTicks = 0;
 LARGE_INTEGER TickRate;
@@ -587,11 +589,18 @@ void Read_Mode(void)
 /*
 **	Logs a name's first lookup with the tile it found, and counts and lookup time every few seconds.
 */
-void Note(void* entry, void* const* name, unsigned shape, const void* tile, bool swapped)
+void Note(void* entry, void* const* name, unsigned shape, const void* tile, bool swapped, void* site)
 {
     if (Seen->insert(entry).second) {
         const char* chars = ((NameCharsFn)NAME_CHARS)(name);
-        fprintf(Log, "first %s entry %p shape %u tile %p%s", chars, entry, shape, tile, swapped ? " (swapped)" : "");
+        fprintf(Log,
+                "first %s entry %p shape %u tile %p from %p%s",
+                chars,
+                entry,
+                shape,
+                tile,
+                site,
+                swapped ? " (swapped)" : "");
         if (tile != NULL) {
             const DWORD* words = (const DWORD*)tile;
             for (int i = 0; i < TILE_DUMP_WORDS; ++i) {
@@ -617,6 +626,12 @@ void Note(void* entry, void* const* name, unsigned shape, const void* tile, bool
                 LivePoses ? LiveMs / LivePoses : 0.0,
                 LiveMaxMs,
                 LivePoses ? LiveWaitMs / LivePoses : 0.0);
+        fprintf(Log, "sites:");
+        for (std::map<void*, unsigned>::const_iterator i = SiteCalls->begin(); i != SiteCalls->end(); ++i) {
+            fprintf(Log, " %p=%u", i->first, i->second);
+        }
+        fprintf(Log, "\n");
+        SiteCalls->clear();
         fflush(Log);
         Calls = Swaps = 0;
         LookupTicks = HookTicks = 0;
@@ -675,7 +690,8 @@ const void* __fastcall Get_Tile(void* map, void*, void* const* name, unsigned sh
         }
         ++Calls;
         Swaps += swap ? 1 : 0;
-        Note(entry, name, shape, tile, swap);
+        ++(*SiteCalls)[__builtin_return_address(0)];
+        Note(entry, name, shape, tile, swap, __builtin_return_address(0));
         LookupTicks += t2.QuadPart - t1.QuadPart;
         LARGE_INTEGER t3;
         QueryPerformanceCounter(&t3);
@@ -713,6 +729,104 @@ const std::vector<const LiveUnitType*>& Tilted_Units(void)
     return units;
 }
 
+typedef void(__thiscall* BuildTerrainFn)(void* renderer);
+typedef void(__thiscall* AddTileFn)(void* map, int layer, const MsvcString* name, unsigned shape, const int* rect,
+                                    int a, int b, int c);
+
+const SIZE_T BUILD_TERRAIN = 0x15119C0; // the renderer's static terrain build, once a map
+const SIZE_T BUILD_TERRAIN_CALLS[] = {0x1510852, 0x1516484};
+const SIZE_T ADD_TILE = 0x174FBA0; // TileMapClass: looks a tile up by name and shape, adds it to a layer at a rect
+const SIZE_T TILE_MAPS[] = {0xB88, 0xC48}; // the renderer's two terrain tile maps, built alike
+const int WORLD_PER_PIXEL = 32;            // a cell is 768 launcher units and 24 classic pixels
+const int LAYER_KEYED = 0x99;     // a layer's copy of its own-key flag, set at each insert
+const int TS_KEY_BASE = 0x7F000000; // above every stand-in's key, which is its frame set's address
+
+/*
+**	The first word of a file in Documents/CnCRemastered, or "" when it has none.
+*/
+void Read_Word(const char* file, char* word, int size)
+{
+    word[0] = 0;
+    FILE* f = Open_Documents_File(file, "r");
+    if (f != NULL) {
+        char format[16];
+        snprintf(format, sizeof(format), "%%%ds", size - 1);
+        if (fscanf(f, format, word) != 1) {
+            word[0] = 0;
+        }
+        fclose(f);
+    }
+}
+
+/*
+**	Bakes the TS tiles of the map the server has loaded into the static terrain after the stock build, in the bin's
+**	order above the stand-ins on layer 0, and writes tf_ts_baked.flag naming the scenario so the server stops sending them.
+*/
+void __fastcall Build_Terrain(void* renderer, void*)
+{
+    ((BuildTerrainFn)BUILD_TERRAIN)(renderer);
+    char on[16], scenario[64];
+    Read_Word("tf_ts_bake.txt", on, sizeof(on));
+    Read_Word("tf_ts_live_for.txt", scenario, sizeof(scenario));
+    FILE* bin = strcmp(on, "on") == 0 && scenario[0] != 0 ? Open_Documents_File("tf_ts_live.bin", "rb") : NULL;
+    LARGE_INTEGER t0, t1;
+    QueryPerformanceCounter(&t0);
+    unsigned count = 0, baked = 0;
+    char magic[4];
+    if (bin != NULL && fread(magic, 4, 1, bin) == 1 && memcmp(magic, "TSL1", 4) == 0 && fread(&count, 4, 1, bin) == 1) {
+        for (unsigned i = 0; i < count; ++i) {
+            unsigned char raw[25];
+            if (fread(raw, sizeof(raw), 1, bin) != 1) {
+                break;
+            }
+            short off_x, off_y;
+            unsigned short w, h;
+            memcpy(&off_x, raw + 2, 2);
+            memcpy(&off_y, raw + 4, 2);
+            memcpy(&w, raw + 6, 2);
+            memcpy(&h, raw + 8, 2);
+            MsvcString name;
+            memset(&name, 0, sizeof(name));
+            memcpy(name.buf, raw + 10, 11);
+            name.size = (unsigned)strlen(name.buf);
+            name.capacity = sizeof(name.buf) - 1;
+            int rect[4] = {(raw[0] * 24 + off_x - w / 2) * WORLD_PER_PIXEL,
+                           (raw[1] * 24 + off_y - h / 2) * WORLD_PER_PIXEL,
+                           w * WORLD_PER_PIXEL,
+                           h * WORLD_PER_PIXEL};
+            for (SIZE_T map : TILE_MAPS) {
+                // A layer sorts its items by key before drawing; the stand-ins' keys batch their textures, so the TS
+                // tiles take keys of their own to keep TS's order. Layer 1 is never drawn.
+                unsigned char* layer = *(unsigned char**)((char*)renderer + map + 0x18);
+                unsigned char keyed = layer[0], copy = layer[LAYER_KEYED];
+                layer[0] = 1;
+                ((AddTileFn)ADD_TILE)((char*)renderer + map, 0, &name, raw[22], rect, TS_KEY_BASE + (int)i, 0, 0);
+                layer[0] = keyed;
+                layer[LAYER_KEYED] = copy;
+            }
+            ++baked;
+        }
+    }
+    if (bin != NULL) {
+        fclose(bin);
+    }
+    QueryPerformanceCounter(&t1);
+    FILE* flag = Open_Documents_File("tf_ts_baked.flag", "w");
+    if (flag != NULL) {
+        fprintf(flag, "%s\n", baked > 0 ? scenario : "");
+        fclose(flag);
+    }
+    if (Log != NULL) {
+        fprintf(Log,
+                "bake: '%s' %u of %u TS tiles in %.1f ms\n",
+                scenario,
+                baked,
+                count,
+                (t1.QuadPart - t0.QuadPart) * 1000.0 / TickRate.QuadPart);
+        fflush(Log);
+    }
+}
+
 } // namespace
 
 int TF_Tilt_Shape(const ObjectClass* object, int shape, const char* asset)
@@ -742,10 +856,16 @@ const char* TF_Unit_Render_Install(void)
             return "unit render: unknown launcher build, left alone";
         }
     }
+    for (SIZE_T site : BUILD_TERRAIN_CALLS) {
+        if (!TF_Call_Ready(site, BUILD_TERRAIN)) {
+            return "unit render: unknown launcher build, left alone";
+        }
+    }
     InitializeCriticalSection(&Lock);
     QueryPerformanceFrequency(&TickRate);
     Seen = new std::set<void*>();
     LiveTiles = new std::set<const void*>();
+    SiteCalls = new std::map<void*, unsigned>();
     Live = new std::vector<LiveUnit>();
     Log = Open_Documents_File("tf_unit_render.log", "w");
     Read_Swap();
@@ -761,6 +881,11 @@ const char* TF_Unit_Render_Install(void)
     }
     for (SIZE_T site : GET_TILE_CALLS) {
         if (!TF_Redirect_Call(site, (SIZE_T)&Get_Tile)) {
+            return "unit render: could not hook";
+        }
+    }
+    for (SIZE_T site : BUILD_TERRAIN_CALLS) {
+        if (!TF_Redirect_Call(site, (SIZE_T)&Build_Terrain)) {
             return "unit render: could not hook";
         }
     }
