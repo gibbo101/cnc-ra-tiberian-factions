@@ -9,10 +9,9 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 
 ## Next version: first jobs
 
-Order: 5.8.0 (TF Online, no Theatres or larger maps), the Theatres rebuild, TS Nod (6.0.0), AI
-pass, campaigns.
+Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
-- **TS and RA2 Theatres: rebuild RA style** (`theatres-ra-style.md`), mockup first. Not in 5.8.0.
+- **TS and RA2 Theatres: rebuild RA style** (`theatres-ra-style.md`), mockup first.
 - **RA2 buildings, each proved in game before it counts as fixed:** a garrison's attack order is cleared by
   `BuildingClass::Assign_Target`'s range check; a unit within 0xC0 of a click on an RA2 building's art wins the click
   (`MapClass::Close_Object`), so force-fire hits it; a held Machine Shop or Hospital shows no spanner or heart pip.
