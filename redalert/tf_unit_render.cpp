@@ -751,6 +751,37 @@ const SIZE_T TILE_MAPS[] = {0xB88, 0xC48}; // the renderer's two terrain tile ma
 const int WORLD_PER_PIXEL = 32;            // a cell is 768 launcher units and 24 classic pixels
 const int LAYER_KEYED = 0x99;     // a layer's copy of its own-key flag, set at each insert
 const int TS_KEY_BASE = 0x7F000000; // above every stand-in's key, which is its frame set's address
+const int CELL_WORLD = 768;
+const int MAPS_KEEP_STOCK = 4; // tf_ts_bake.txt map bit: leave the view map's stock tiles under the TS ones
+
+typedef void(__thiscall* DeleteItemFn)(void* item, int free);
+
+/*
+**	Deletes the stock items on layer 0 of a tile map whose cell has a TS tile, so the view draws the TS tile alone.
+**	Returns how many went.
+*/
+unsigned Drop_Covered_Stock(void* map, const std::vector<unsigned char>& covered)
+{
+    unsigned char* layer = *(unsigned char**)((char*)map + 0x18);
+    void** begin = *(void***)(layer + 0x7C);
+    void** end = *(void***)(layer + 0x80);
+    void** kept = begin;
+    unsigned dropped = 0;
+    for (void** it = begin; it != end; ++it) {
+        const int* rect = (const int*)((char*)*it + 0x48);
+        int cx = rect[0] / CELL_WORLD, cy = rect[1] / CELL_WORLD;
+        bool cell = rect[0] >= 0 && rect[1] >= 0 && rect[2] == CELL_WORLD && rect[3] == CELL_WORLD
+                    && rect[0] % CELL_WORLD == 0 && rect[1] % CELL_WORLD == 0 && cx < 256 && cy < 256;
+        if (cell && covered[cy * 256 + cx]) {
+            ((DeleteItemFn)(**(void***)*it))(*it, 1);
+            ++dropped;
+        } else {
+            *kept++ = *it;
+        }
+    }
+    *(void***)(layer + 0x80) = kept;
+    return dropped;
+}
 
 /*
 **	The first word of a file in Documents/CnCRemastered, or "" when it has none.
@@ -790,14 +821,23 @@ void __fastcall Build_Terrain(void* renderer, void*)
     FILE* bin = strcmp(on, "on") == 0 && scenario[0] != 0 ? Open_Documents_File("tf_ts_live.bin", "rb") : NULL;
     LARGE_INTEGER t0, t1;
     QueryPerformanceCounter(&t0);
-    unsigned count = 0, baked = 0;
+    unsigned count = 0, baked = 0, dropped = 0;
     char magic[4];
+    std::vector<unsigned char> records;
     if (bin != NULL && fread(magic, 4, 1, bin) == 1 && memcmp(magic, "TSL1", 4) == 0 && fread(&count, 4, 1, bin) == 1) {
-        for (unsigned i = 0; i < count; ++i) {
-            unsigned char raw[25];
-            if (fread(raw, sizeof(raw), 1, bin) != 1) {
-                break;
-            }
+        records.resize((size_t)count * 25);
+        records.resize(fread(records.data(), 25, count, bin) * 25);
+    }
+    if (!records.empty() && (maps & 1) != 0 && (maps & MAPS_KEEP_STOCK) == 0) {
+        std::vector<unsigned char> covered(256 * 256, 0);
+        for (size_t at = 0; at < records.size(); at += 25) {
+            covered[records[at + 1] * 256 + records[at]] = 1;
+        }
+        dropped = Drop_Covered_Stock((char*)renderer + TILE_MAPS[0], covered);
+    }
+    if (!records.empty()) {
+        for (unsigned i = 0; i < records.size() / 25; ++i) {
+            const unsigned char* raw = &records[i * 25];
             short off_x, off_y;
             unsigned short w, h;
             memcpy(&off_x, raw + 2, 2);
@@ -841,11 +881,12 @@ void __fastcall Build_Terrain(void* renderer, void*)
     }
     if (Log != NULL) {
         fprintf(Log,
-                "bake: '%s' maps %d, %u of %u TS tiles in %.1f ms\n",
+                "bake: '%s' maps %d, %u of %u TS tiles, %u stock tiles dropped, in %.1f ms\n",
                 scenario,
                 maps,
                 baked,
                 count,
+                dropped,
                 (t1.QuadPart - t0.QuadPart) * 1000.0 / TickRate.QuadPart);
         fflush(Log);
     }
