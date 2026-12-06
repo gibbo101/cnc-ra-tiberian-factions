@@ -754,8 +754,7 @@ const int LAYER_KEYED = 0x99;     // a layer's copy of its own-key flag, set at 
 const int TS_KEY_BASE = 0x7F000000; // above every stand-in's key, which is its frame set's address
 const int CELL_WORLD = 768;
 const int MAPS_KEEP_STOCK = 4; // tf_ts_bake.txt map bit: leave the view map's stock tiles under the TS ones
-const int MAPS_BATCH_ROWS = 8;   // tf_ts_bake.txt map bit: TS tiles of one row and texture share a key
-const int MAPS_BATCH_ALL = 16;   // tf_ts_bake.txt map bit: TS tiles of one texture share a key, order ignored
+const int MAPS_ORDERED = 8;     // tf_ts_bake.txt map bit: each TS tile keeps its own key, in the bin's order
 
 typedef void(__thiscall* DeleteItemFn)(void* item, int free);
 
@@ -843,11 +842,10 @@ void __fastcall Build_Terrain(void* renderer, void*)
         for (unsigned i = 0; i < records.size() / 25; ++i) {
             const unsigned char* raw = &records[i * 25];
             int key = TS_KEY_BASE + (int)i;
-            if ((maps & (MAPS_BATCH_ROWS | MAPS_BATCH_ALL)) != 0) {
+            if ((maps & MAPS_ORDERED) == 0) {
                 std::string texture((const char*)raw + 10, strnlen((const char*)raw + 10, 12));
                 texture += (char)raw[22];
-                int id = textures.emplace(texture, (int)textures.size()).first->second;
-                key = TS_KEY_BASE + ((maps & MAPS_BATCH_ALL) != 0 ? id : raw[1] * 4096 + id);
+                key = TS_KEY_BASE + textures.emplace(texture, (int)textures.size()).first->second;
             }
             short off_x, off_y;
             unsigned short w, h;
@@ -869,8 +867,8 @@ void __fastcall Build_Terrain(void* renderer, void*)
                     continue;
                 }
                 SIZE_T map = TILE_MAPS[m];
-                // A layer sorts its items by key before drawing; the stand-ins' keys batch their textures, so the TS
-                // tiles take keys of their own to keep TS's order. Layer 1 is never drawn.
+                // Without the flag byte the layer keys items by frame set; TS tiles never overlap, so they share one
+                // key per texture, above the stand-ins' keys. Layer 1 is never drawn.
                 unsigned char* layer = *(unsigned char**)((char*)renderer + map + 0x18);
                 unsigned char keyed = layer[0], copy = layer[LAYER_KEYED];
                 layer[0] = 1;
