@@ -778,6 +778,14 @@ void __fastcall Build_Terrain(void* renderer, void*)
     ((BuildTerrainFn)BUILD_TERRAIN)(renderer);
     char on[16], scenario[64];
     Read_Word("tf_ts_bake.txt", on, sizeof(on));
+    int maps = 1;
+    FILE* choice = Open_Documents_File("tf_ts_bake.txt", "r");
+    if (choice != NULL) {
+        if (fscanf(choice, "%*s %d", &maps) != 1) {
+            maps = 1;
+        }
+        fclose(choice);
+    }
     Read_Word("tf_ts_live_for.txt", scenario, sizeof(scenario));
     FILE* bin = strcmp(on, "on") == 0 && scenario[0] != 0 ? Open_Documents_File("tf_ts_live.bin", "rb") : NULL;
     LARGE_INTEGER t0, t1;
@@ -805,7 +813,11 @@ void __fastcall Build_Terrain(void* renderer, void*)
                            (raw[1] * 24 + off_y - h / 2) * WORLD_PER_PIXEL,
                            w * WORLD_PER_PIXEL,
                            h * WORLD_PER_PIXEL};
-            for (SIZE_T map : TILE_MAPS) {
+            for (int m = 0; m < 2; ++m) {
+                if ((maps & (1 << m)) == 0) {
+                    continue;
+                }
+                SIZE_T map = TILE_MAPS[m];
                 // A layer sorts its items by key before drawing; the stand-ins' keys batch their textures, so the TS
                 // tiles take keys of their own to keep TS's order. Layer 1 is never drawn.
                 unsigned char* layer = *(unsigned char**)((char*)renderer + map + 0x18);
@@ -829,8 +841,9 @@ void __fastcall Build_Terrain(void* renderer, void*)
     }
     if (Log != NULL) {
         fprintf(Log,
-                "bake: '%s' %u of %u TS tiles in %.1f ms\n",
+                "bake: '%s' maps %d, %u of %u TS tiles in %.1f ms\n",
                 scenario,
+                maps,
                 baked,
                 count,
                 (t1.QuadPart - t0.QuadPart) * 1000.0 / TickRate.QuadPart);
