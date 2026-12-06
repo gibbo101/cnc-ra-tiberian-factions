@@ -8,8 +8,6 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 - TIBERIAN FACTIONS ONLINE on the main menu: host a game or join one over Steam, with private games and Workshop map
   downloads as in the base game's online play. The online page lists open games with their map, preview and
   players, and shows which of the host's add-ons you have, with GO TO ADD-ONS when any don't match.
-- Online games go through Steam's relays, so players never see each other's IP addresses, as in the base game's
-  online play.
 
 ### Changed
 - The mod's art and Tiberian Sun HD Assets' go to the graphics card compressed: with both on, about 2 GB less video
