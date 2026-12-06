@@ -18,6 +18,7 @@
 #include <d3d11.h>
 #include <map>
 #include <set>
+#include <string>
 #include <vector>
 
 
@@ -753,6 +754,8 @@ const int LAYER_KEYED = 0x99;     // a layer's copy of its own-key flag, set at 
 const int TS_KEY_BASE = 0x7F000000; // above every stand-in's key, which is its frame set's address
 const int CELL_WORLD = 768;
 const int MAPS_KEEP_STOCK = 4; // tf_ts_bake.txt map bit: leave the view map's stock tiles under the TS ones
+const int MAPS_BATCH_ROWS = 8;   // tf_ts_bake.txt map bit: TS tiles of one row and texture share a key
+const int MAPS_BATCH_ALL = 16;   // tf_ts_bake.txt map bit: TS tiles of one texture share a key, order ignored
 
 typedef void(__thiscall* DeleteItemFn)(void* item, int free);
 
@@ -835,9 +838,17 @@ void __fastcall Build_Terrain(void* renderer, void*)
         }
         dropped = Drop_Covered_Stock((char*)renderer + TILE_MAPS[0], covered);
     }
+    std::map<std::string, int> textures;
     if (!records.empty()) {
         for (unsigned i = 0; i < records.size() / 25; ++i) {
             const unsigned char* raw = &records[i * 25];
+            int key = TS_KEY_BASE + (int)i;
+            if ((maps & (MAPS_BATCH_ROWS | MAPS_BATCH_ALL)) != 0) {
+                std::string texture((const char*)raw + 10, strnlen((const char*)raw + 10, 12));
+                texture += (char)raw[22];
+                int id = textures.emplace(texture, (int)textures.size()).first->second;
+                key = TS_KEY_BASE + ((maps & MAPS_BATCH_ALL) != 0 ? id : raw[1] * 4096 + id);
+            }
             short off_x, off_y;
             unsigned short w, h;
             memcpy(&off_x, raw + 2, 2);
@@ -863,7 +874,7 @@ void __fastcall Build_Terrain(void* renderer, void*)
                 unsigned char* layer = *(unsigned char**)((char*)renderer + map + 0x18);
                 unsigned char keyed = layer[0], copy = layer[LAYER_KEYED];
                 layer[0] = 1;
-                ((AddTileFn)ADD_TILE)((char*)renderer + map, 0, &name, raw[22], rect, TS_KEY_BASE + (int)i, 0, 0);
+                ((AddTileFn)ADD_TILE)((char*)renderer + map, 0, &name, raw[22], rect, key, 0, 0);
                 layer[0] = keyed;
                 layer[LAYER_KEYED] = copy;
             }
