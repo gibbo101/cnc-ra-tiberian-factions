@@ -14,4 +14,10 @@ class ObjectClass;
 */
 int TF_Tilt_Shape(const ObjectClass* object, int shape, const char* asset);
 
+/*
+**	Moves a live unit's turret draw by how its seat, `seat_x`, `seat_y` classic pixels from the hull on flat ground,
+**	shifts when the hull tilts on a TS ramp.
+*/
+void TF_Tilt_Seat(const ObjectClass* object, int seat_x, int seat_y, int& x, int& y);
+
 #endif

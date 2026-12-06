@@ -102,6 +102,7 @@
 #include "tf_settings.h"
 #include "tf_grid.h"
 #include "tf_ts_maps.h"
+#include "tf_unit_render.h"
 
 // TF: attack-move (CFE port) -- launcher-side Shift state, per local player.
 extern bool DLL_Export_Get_Input_Key_State(KeyNumType key);
@@ -3008,7 +3009,10 @@ void UnitClass::Draw_It(int x, int y, WindowNumberType window) const
                 Recoil_Adjust(SecondaryFacing, xx, yy);
             }
 
+            // TF: a hull drawn live on a TS ramp carries its turret's seat with its tilt.
+            int seat_x = xx, seat_y = yy;
             Class->Turret_Adjust(PrimaryFacing, xx, yy);
+            TF_Tilt_Seat(this, xx - seat_x, yy - seat_y, xx, yy);
 
             /*
             **	Actually perform the draw. Overlay an optional shimmer effect as necessary.

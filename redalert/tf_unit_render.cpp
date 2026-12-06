@@ -870,6 +870,23 @@ int TF_Tilt_Shape(const ObjectClass* object, int shape, const char* asset)
     return shape;
 }
 
+void TF_Tilt_Seat(const ObjectClass* object, int seat_x, int seat_y, int& x, int& y)
+{
+    const int CELL_PX = 24;
+    const float ELEVATION_SIN = 0.52992f, ELEVATION_COS = 0.84805f;
+    if ((seat_x == 0 && seat_y == 0) || TF_Tilt_Shape(object, 0, NULL) == 0) {
+        return;
+    }
+    int ramp = TF_Height_Ramp_Type(object->Coord);
+    float t[9];
+    TF_Mesh_Ramp_Tilt(ramp, t);
+    float sx = (float)seat_x / CELL_PX;
+    float sy = -(float)seat_y / (ELEVATION_SIN * CELL_PX);
+    float tx = t[0] * sx + t[1] * sy, ty = t[3] * sx + t[4] * sy, tz = t[6] * sx + t[7] * sy;
+    x += (int)floorf((tx - sx) * CELL_PX + 0.5f);
+    y += (int)floorf((-(ELEVATION_COS * tz + ELEVATION_SIN * ty) - (-ELEVATION_SIN * sy)) * CELL_PX + 0.5f);
+}
+
 const char* TF_Unit_Render_Install(void)
 {
     if (memcmp((const void*)GET_TILE, GET_TILE_STOCK, sizeof(GET_TILE_STOCK)) != 0) {
@@ -926,6 +943,10 @@ const char* TF_Unit_Render_Install(void)
 int TF_Tilt_Shape(const ObjectClass*, int shape, const char*)
 {
     return shape;
+}
+
+void TF_Tilt_Seat(const ObjectClass*, int, int, int&, int&)
+{
 }
 
 #endif
