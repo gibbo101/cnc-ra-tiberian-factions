@@ -189,6 +189,9 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
 ## Features and ideas
 
+- **Players online on the TF Online page** (`tf-online.md`): a count of players with the page open or in a game,
+  no names. Steam's own player count covers all of Remastered, not TF, so it needs our own count, for example a
+  hidden lobby each player on the page joins, summed with the members of the listed games. Probe it first.
 - **Game rules editor** (`game-rules.md`): every faction's unit values and a short list of match
   rules (a Settings page tab), DEFAULT / CUSTOM and reset always shown. First: a
   hand-written `tf_rules.ini` changing one value in a skirmish, then the slider probe.
