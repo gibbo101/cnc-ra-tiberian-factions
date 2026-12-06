@@ -2,7 +2,7 @@
 
 **Status:** Reference. Ships in 5.8.0: the online page, the main menu's TIBERIAN FACTIONS ONLINE button, SKIRMISH
 without its online tabs, and the Steam relay.
-**Open:** Invite; direct or relay-only connections.
+**Open:** Invite.
 
 With a mod enabled the base game turns its online play off, so a TF match was LAN only
 (`lan-over-internet.md` carries LAN to friends over a private network). TF Online is the mod's own online
@@ -66,11 +66,14 @@ its buttons and its handlers are never used.
   The launcher's MODS REQUIRED check still runs on Join.
 - **Steam's networking carries the game.** The launcher's lobby messages (UDP 24298) and the match connection
   (UDP 16000) go through Steam to each player. Each remote player appears to the launcher as its own loopback
-  address (`127.0.0.N`), so the launcher runs its LAN flow unchanged. No VPN and no port forwarding. Steam
-  connects players directly when it can, which shows each their public IP; relay-only keeps them hidden.
+  address (`127.0.0.N`), so the launcher runs its LAN flow unchanged. No VPN and no port forwarding.
+- **Relay-only: no player sees another's IP address.** Before any session the relay sets Steam's
+  `P2P_Transport_ICE_Enable` (104) to 0, so Steam never connects players directly and every session runs through
+  Valve's relays; if Steam refuses the setting, online stays off. The base game's online play is the same for
+  players: every packet of a vanilla match goes to one EA server on Amazon, never to another player.
 - **An online game stays off the real LAN.** While the player is in a game lobby, the launcher's lobby
   broadcasts go only to the lobby's members over Steam, so two players on one network never hear a game twice
-  (the two-path hazard in `lan-over-internet.md`); Steam connects them directly over that network.
+  (the two-path hazard in `lan-over-internet.md`); Steam carries them through its relay like any other pair.
 - **Private games.** The host's code sits in its lobby as `tf_code` (empty for a public game). Lists skip a
   lobby with a code; JOIN WITH CODE asks Steam for the lobby with this protocol and that code, checks its version
   and add-ons as for a listed game, and joins it. The code keeps a game off the list: anyone reading Steam's
@@ -171,8 +174,7 @@ A test DLL on two machines with different Steam accounts, one hosting and one jo
   opens the session without handling Steam's session-request callback.
 - **Across two networks too.** With the joiner on a phone's mobile hotspot and the host on a home network,
   the joiner found and joined the lobby within a second, and messages crossed both ways after about 7 s.
-  `GetSessionConnectionInfo` showed Steam connecting the two directly first (`P2P ICE`, the joiner's public
-  address), then moving the session to its relay (`P2P SDR`, flag 16, POP `lhr`) without a dropped message.
+  `GetSessionConnectionInfo` reports a relayed session as `P2P SDR` with flag 16 and the relay's POP (`lhr`).
 - **Layout trap:** in this SDK's `SteamNetworkingMessage_t` the sender's identity starts at byte 12, not 16.
 
 ## How it was verified
@@ -181,6 +183,10 @@ A test DLL on two machines with different Steam accounts, one hosting and one jo
   the joiner listed the host's LAN game, joined, readied, connected to the match server (which accepted it
   from `127.0.0.2`), and its MCV deployed on the host's simulation, with about 2,600 match packets each way in
   the first minute and none dropped.
+- **Relay-only.** A PC on a home network and a Deck on a phone's mobile hotspot played a match each way round.
+  Both route logs showed every check relayed and none direct (pings 47 to 73 ms with the PC hosting, 72 to 110 ms
+  with the Deck hosting), about 11,000 match packets each way, none dropped, and the player felt no lag. A packet
+  capture on the PC found the game's UDP going only to Valve relay addresses.
 - **Played.** A player played a match from the joining side (host on the phone hotspot, joiner on a home
   network) and found it no different from LAN. Steam's ping over two minutes: 48 to 77 ms, average 62 ms,
   direct for most of it and through Valve's London relay for the rest; about 4,500 match packets each way,
