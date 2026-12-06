@@ -9,8 +9,8 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 
 ## Next version: first jobs
 
-Order: 5.8.0 (TF Online, no Theatres or larger maps), the Theatres rebuild, TS Nod, compressed sprites on Windows
-(`sprite-memory.md`), AI pass, campaigns.
+Order: 5.8.0 (TF Online, no Theatres or larger maps), the Theatres rebuild, TS Nod (6.0.0), AI
+pass, campaigns.
 
 - **TS and RA2 Theatres: rebuild RA style** (`theatres-ra-style.md`), mockup first. Not in 5.8.0.
 - **RA2 buildings, each proved in game before it counts as fixed:** a garrison's attack order is cleared by

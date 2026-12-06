@@ -1,8 +1,7 @@
 # Sprite memory
 
 **Status:** Design, partly shipped: a DDS UI atlas, and the splash preload always on. Sprites ship as their ZIPs
-(Sprites as DDS). Compressed sprites (below) are built, proven in game on the Linux desktop and a Steam Deck.
-**Open:** compressed sprites on Windows.
+(Sprites as DDS). Compressed sprites (below) are built, proven in game on the Linux desktop, a Steam Deck and Windows.
 
 The launcher holds every texture it draws in video memory. Tiberian Factions and its asset packs carry far more art
 than the base game, so how that art is stored, and when it loads, decides whether the mod fits on a 4 GB card.
