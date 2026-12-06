@@ -413,6 +413,37 @@ class Converted:
     """A converted map: picture, land per RA cell, bounds and the RA map packs."""
 
 
+def collapse_cliffs(cells, tileset):
+    """({TS cell: (tile, sub, level)}, {TS cell: cliff point}): every destroyable cliff collapsed as TS's
+    MapClass::Collapse_Cliff does it, its heights off its footprint and two slope pieces making a ramp."""
+    cliff_first = next((n for n, (name, _f) in enumerate(tileset.tiles) if name == "Destroyable Cliffs"), None)
+    slope_first = next((n for n, (name, _f) in enumerate(tileset.tiles) if name == "Slope Set Pieces"), None)
+    collapsed, cliff_piece = {}, {}
+    if cliff_first is None or slope_first is None:
+        return collapsed, cliff_piece
+    for (x, y), (tile, sub, lvl) in cells.items():
+        if tileset.fixup(tile) != cliff_first:
+            continue
+        point = (x - sub % CLIFF_W, y - sub // CLIFF_W)
+        if point in cliff_piece.values() and (x, y) in cliff_piece:
+            continue
+        for s_ in range(CLIFF_W * CLIFF_H):
+            c = (point[0] + s_ % CLIFF_W, point[1] + s_ // CLIFF_W)
+            rec = tileset.records(cliff_first)[s_] if s_ < len(tileset.records(cliff_first)) else None
+            if rec and c in cells:
+                cliff_piece[c] = point
+                collapsed[c] = (0, 0, cells[c][2] - rec["height"])
+        base = min(collapsed[c][2] for c, p_ in cliff_piece.items() if p_ == point)
+        for k, dx in ((0, 0), (1, SLOPE_W)):
+            recs = tileset.records(slope_first + k)
+            for j, rec in enumerate(recs):
+                c = (point[0] + dx + j % SLOPE_W, point[1] + j // SLOPE_W)
+                if rec and c in cells:
+                    cliff_piece[c] = point
+                    collapsed[c] = (slope_first + k, j, base + rec["height"])
+    return collapsed, cliff_piece
+
+
 def convert(tsmap, tileset, art, overlay_names, grid=128):
     game = tsmap.game
     half_w, half_h, level_px = game.half_w, game.half_h, game.level_px
@@ -538,32 +569,8 @@ def convert(tsmap, tileset, art, overlay_names, grid=128):
         ground(ice_pics[0], np.full_like(depth, 1 << 30), np.full_like(owner, -1), np.zeros_like(face),
                lambda x, y: (ice_cells[x, y] + ICE_CRACKED, 0, cells[x, y][2]) if (x, y) in ice_cells else None)
 
-    # Destroyable cliffs: the ground again with every one collapsed as TS collapses it (MapClass::Collapse_Cliff):
-    # the cliff's heights come off its footprint and two slope pieces make a ramp.
-    cliff_first = next((n for n, (name, _f) in enumerate(tileset.tiles) if name == "Destroyable Cliffs"), None)
-    slope_first = next((n for n, (name, _f) in enumerate(tileset.tiles) if name == "Slope Set Pieces"), None)
-    collapsed, cliff_piece = {}, {}
-    if cliff_first is not None and slope_first is not None:
-        for (x, y), (tile, sub, lvl) in cells.items():
-            if tileset.fixup(tile) != cliff_first:
-                continue
-            point = (x - sub % CLIFF_W, y - sub // CLIFF_W)
-            if point in cliff_piece.values() and (x, y) in cliff_piece:
-                continue
-            for s_ in range(CLIFF_W * CLIFF_H):
-                c = (point[0] + s_ % CLIFF_W, point[1] + s_ // CLIFF_W)
-                rec = tileset.records(cliff_first)[s_] if s_ < len(tileset.records(cliff_first)) else None
-                if rec and c in cells:
-                    cliff_piece[c] = point
-                    collapsed[c] = (0, 0, cells[c][2] - rec["height"])
-            base = min(collapsed[c][2] for c, p_ in cliff_piece.items() if p_ == point)
-            for k, dx in ((0, 0), (1, SLOPE_W)):
-                recs = tileset.records(slope_first + k)
-                for j, rec in enumerate(recs):
-                    c = (point[0] + dx + j % SLOPE_W, point[1] + j // SLOPE_W)
-                    if rec and c in cells:
-                        cliff_piece[c] = point
-                        collapsed[c] = (slope_first + k, j, base + rec["height"])
+    # Destroyable cliffs: the ground again with every one collapsed as TS collapses it.
+    collapsed, cliff_piece = collapse_cliffs(cells, tileset)
     cliff_pic = None
     if collapsed:
         before, after = np.zeros_like(pic), np.zeros_like(pic)
