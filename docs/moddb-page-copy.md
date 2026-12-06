@@ -200,7 +200,7 @@ compressed, and the menu opens sooner.</li>
 | Field | Value |
 |---|---|
 | Name | Tiberian Factions for Red Alert 5.8.0 |
-| Filename | `TiberianFactions-5.8.0.zip`, 705,480,695 bytes (673 MB) |
+| Filename | `TiberianFactions-5.8.0.zip`, 705,480,647 bytes (673 MB) |
 | Category | Full Version |
 | Description | Version 5.8.0, with Tiberian Sun HD Assets 1.2 included. Extract both folders into Documents/CnCRemastered/Mods/Red_Alert/, enable both, then restart the game. |
 
