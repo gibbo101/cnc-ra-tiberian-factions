@@ -2,8 +2,9 @@
 """Builds the live TS terrain probe for one TS Theatres map: each TS cell's tile drawn by the DLL as a map entry at the
 screen position TS gives it (docs/theatres-ra-style.md). Placeholder art: TS's own tiles, scaled to the HD canvas.
 
-Writes into --out: tiles/<NAME>.ZIP (frames + meta), tileset.xml (<Tile> entries to splice into the theatre's tileset)
-and tf_ts_live.bin (the draw list the probe DLL reads from Documents/CnCRemastered).
+Writes into --out: tiles/<NAME>.ZIP (frames + meta), tileset.xml (<Tile> entries to splice into the theatre's tileset),
+tf_ts_live.bin and tf_ts_height.bin (what the probe DLL reads from Documents/CnCRemastered), and with --map-ini the
+map's scenario with its Tiberium and starts on the height model's cells.
 
 License: GPL v3.
 """
@@ -20,6 +21,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import td_map_to_ra as tdr  # noqa: E402
 import ts_map  # noqa: E402
 import ts_map_picture as pm  # noqa: E402
 
@@ -124,7 +126,7 @@ def owners(tsmap, tileset, ox, oy):
     return owner, index
 
 
-def build(name, code, out):
+def build(name, code, out, map_ini=None):
     inst = ts_map.TsInstall()
     tsmap = ts_map.TsMap(inst.maps()[name])
     tileset = ts_map.Tileset(inst, tsmap.theatre)
@@ -246,8 +248,73 @@ def build(name, code, out):
             f.write(struct.pack("<BBhhHH12sBBB", cx, cy, offx, offy, cw, ch, asset.encode(), sub, x & 255, y & 255))
     print(f"{name}: {len(draws)} draws, {len(frames)} frames ({cuts} cut-outs) in {len(zips)} ZIPs; map {w}x{h} at "
           f"{mapx},{mapy}")
-    write_heights(tsmap, tileset, (hw, hh, lp, ox, oy, left, top, ra_px), mapx, mapy, w, h, grid,
-                  os.path.join(out, "tf_ts_height.bin"))
+    layout = (hw, hh, lp, ox, oy, left, top, ra_px)
+    raland, exits = write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, os.path.join(out, "tf_ts_height.bin"))
+    if map_ini:
+        write_map_ini(tsmap, inst, layout, mapx, mapy, w, h, grid, raland, exits, map_ini,
+                      os.path.join(out, os.path.basename(map_ini)))
+
+
+def write_map_ini(tsmap, inst, layout, mapx, mapy, w, h, grid, raland, exits, src, path):
+    """Copies the map's RA scenario with its Tiberium and start points moved to the RA cell over each TS cell's
+    ground, as the height model places it, rather than over where TS draws it raised."""
+    hw, hh, lp, ox, oy, left, top, ra_px = layout
+    game = tsmap.game
+    names = inst.overlay_names()
+
+    def ground_cell(x, y):
+        px, py = (x - y) * hw + ox, (x + y) * hh + oy + hh
+        return int((px - left) // ra_px), int((py - top) // ra_px)
+
+    def clear(u, v):
+        return 0 <= u < w and 0 <= v < h and raland[mapy + v, mapx + u] == 1 and exits[mapy + v, mapx + u] != 0
+
+    secs = tdr.read_ini(src)
+    overlay = bytearray(tdr.section_pack(secs, "OverlayPack"))
+    tiberium_ids = set(pm.TIBERIUM_OVERLAY.values())
+    for i, kind in enumerate(overlay):
+        if kind in tiberium_ids:
+            overlay[i] = pm.OVERLAY_NONE
+    votes = {}
+    for (x, y), (kind, _data) in tsmap.overlays().items():
+        colour = game.tiberium(names[kind]) if kind < len(names) else None
+        u, v = ground_cell(x, y)
+        if colour and clear(u, v):
+            here = votes.setdefault((u, v), {})
+            here[colour] = here.get(colour, 0) + 1
+    for (u, v), here in votes.items():
+        n = (mapy + v) * grid + mapx + u
+        if overlay[n] == pm.OVERLAY_NONE:
+            overlay[n] = pm.TIBERIUM_OVERLAY[max(game.tiberium_kinds, key=lambda k: here.get(k, 0))]
+    starts = {}
+    for n, (x, y) in sorted(tsmap.waypoints().items()):
+        if n < 8:
+            u0, v0 = ground_cell(x, y)
+            spots = [(abs(a) + abs(b), u0 + a, v0 + b) for a in range(-8, 9) for b in range(-8, 9)
+                     if clear(u0 + a, v0 + b)]
+            if spots:
+                _d, u, v = min(spots)
+                starts[str(n)] = str((mapy + v) * grid + mapx + u)
+    out, section = [], None
+    with open(src, encoding="latin-1") as f:
+        lines = f.read().splitlines()
+    for line in lines:
+        head = line.strip()
+        if head.startswith("[") and head.endswith("]"):
+            section = head[1:-1]
+            out.append(line)
+            if section == "OverlayPack":
+                out += [f"{k}={v}" for k, v in tdr.uublock_encode(tdr.lcw_block_compress(bytes(overlay)))]
+            continue
+        if section == "OverlayPack" and "=" in head:
+            continue
+        if section == "Waypoints" and "=" in head and head.split("=")[0] in starts:
+            out.append(f"{head.split('=')[0]}={starts[head.split('=')[0]]}")
+            continue
+        out.append(line)
+    with open(path, "w", encoding="latin-1", newline="\r\n") as f:
+        f.write("\n".join(out) + "\n")
+    print(f"{os.path.basename(path)}: {sum(1 for b in overlay if b in tiberium_ids)} Tiberium cells, starts {starts}")
 
 
 GROUND_BLOCKED = ("rock", "water", "tunnel")
@@ -256,7 +323,7 @@ RA_DIRS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
 
 def write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, path):
     """Writes the map's TS heights for the probe DLL: its layout, each TS cell's level and ramp, and each RA cell's
-    land and the RA directions a ground unit may step out of it by TS's own rule."""
+    land and the RA directions a ground unit may step out of it by TS's own rule. Returns the RA land and exits."""
     hw, hh, lp, ox, oy, left, top, ra_px = layout
     cells = tsmap.cells
     tsw = max(x for x, _ in cells) + 2
@@ -321,6 +388,7 @@ def write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, path):
         f.write(struct.pack("<4s8f5i", b"TSH1", hw, hh, lp, ox, oy, left, top, ra_px, mapx, mapy, tsw, tsh, grid))
         f.write(struct.pack("<I", len(ts_map.RAMP_CORNERS)) + corners)
         f.write(level.tobytes() + ramp.tobytes() + raland.tobytes() + exits.tobytes())
+    return raland, exits
 
 
 if __name__ == "__main__":
@@ -328,5 +396,6 @@ if __name__ == "__main__":
     ap.add_argument("map", nargs="?", default="Tiers of Sorrow")
     ap.add_argument("--code", required=True, help="the map's TS Theatres number, naming its cut-out assets")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--map-ini", help="the map's RA scenario INI, copied into --out with its Tiberium and starts moved")
     args = ap.parse_args()
-    build(args.map, args.code, args.out)
+    build(args.map, args.code, args.out, args.map_ini)

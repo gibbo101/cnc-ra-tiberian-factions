@@ -63,6 +63,7 @@
 #include "tf_grid.h"
 #include "tf_hpath.h"
 #include "tf_ts_maps.h"
+#include "tf_ts_height.h"
 #include "lcwpipe.h"
 #include "lcwstraw.h"
 #include "common/endianness.h"
@@ -1957,6 +1958,10 @@ bool MapClass::Zone_Reset(int method)
  *=============================================================================================*/
 int MapClass::Zone_Span(CELL cell, int zone, MZoneType check)
 {
+    // TF: on a TS height map a zone spreads only as far as TS's step rule lets units move (docs/theatres-ra-style.md).
+    if (TF_TS_Zones_Active()) {
+        return TF_TS_Zone_Fill(cell, zone, check);
+    }
     // TF: pending spans go on an explicit stack rather than recursing, which a 256x256 maze map could run off the
     // thread's stack. The cells filled are the same.
     static std::vector<CELL> pending;
