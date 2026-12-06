@@ -47,6 +47,7 @@ typedef int(__cdecl* ReceiveFn)(void* msgs, int channel, void** out, int max);
 typedef bool(__cdecl* AcceptFn)(void* msgs, const void* identity);
 typedef void(__cdecl* ReleaseFn)(void* message);
 typedef void(__cdecl* InitRelayFn)(void* utils);
+typedef bool(__cdecl* SetGlobalIntFn)(void* utils, int config, int value);
 typedef int(__cdecl* SessionInfoFn)(void* msgs, const void* identity, void* info, void* status);
 typedef bool(__cdecl* LoggedOnFn)(void* user);
 typedef const char*(__cdecl* PersonaNameFn)(void* friends);
@@ -95,6 +96,8 @@ const DWORD BIND_RETRY_MS = 2000;
 const DWORD LOG_LIMIT = 1024 * 1024;
 const unsigned short SERVER_PORT_FIRST = 16000; // the launcher's instance servers, InstanceLog_<port>.txt
 const unsigned short SERVER_PORT_LAST = 16031;
+const int CONFIG_ICE_ENABLE = 104; // k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable
+const int ICE_DISABLE = 0;         // no direct connections: no player sees another's IP address
 
 enum
 {
@@ -1130,7 +1133,8 @@ void Watch_Routes(DWORD)
 #endif
 
 /*
-**	Resolves the Steam calls the relay uses; false when this steam_api lacks one.
+**	Resolves the Steam calls the relay uses and makes every session go through Steam's relays, so no player sees
+**	another's IP address; false when this steam_api lacks a call or refuses relay-only.
 */
 bool Find_Steam(HMODULE api)
 {
@@ -1171,8 +1175,10 @@ bool Find_Steam(HMODULE api)
     AccessorFn friends = (AccessorFn)GetProcAddress(api, "SteamAPI_SteamFriends_v017");
     AccessorFn net_utils = (AccessorFn)GetProcAddress(api, "SteamAPI_SteamNetworkingUtils_SteamAPI_v004");
     InitRelayFn init_relay = (InitRelayFn)GetProcAddress(api, "SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess");
+    SetGlobalIntFn set_global =
+        (SetGlobalIntFn)GetProcAddress(api, "SteamAPI_ISteamNetworkingUtils_SetGlobalConfigValueInt32");
     if (matchmaking == NULL || user == NULL || utils == NULL || messages == NULL || friends == NULL
-        || net_utils == NULL || init_relay == NULL) {
+        || net_utils == NULL || init_relay == NULL || set_global == NULL) {
         return false;
     }
     Mm = matchmaking();
@@ -1182,6 +1188,9 @@ bool Find_Steam(HMODULE api)
     Friends = friends();
     void* nu = net_utils();
     if (Mm == NULL || User_ == NULL || Utils == NULL || Msgs == NULL || Friends == NULL || nu == NULL) {
+        return false;
+    }
+    if (!set_global(nu, CONFIG_ICE_ENABLE, ICE_DISABLE)) {
         return false;
     }
     init_relay(nu);
