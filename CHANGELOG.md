@@ -2,6 +2,26 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
+## [5.8.0] — 2026-12-06
+
+### Added
+- TIBERIAN FACTIONS ONLINE on the main menu: host a game or join one over Steam, with private games and Workshop map
+  downloads as in the base game's online play. The online page lists open games with their map, preview and
+  players, and shows which of the host's add-ons you have, with GO TO ADD-ONS when any don't match.
+
+### Changed
+- The mod's art and Tiberian Sun HD Assets' go to the graphics card compressed: with both on, about 2 GB less video
+  memory (5.5 GB to 3.4 GB at the menu on a 1080p desktop), and the front end opens about 5 seconds sooner.
+- Main menu: SKIRMISH & ONLINE reads SKIRMISH, and the "multiplayer unavailable with mods" line is gone. The
+  skirmish lobby drops its greyed-out Quickmatch, Join and Host tabs.
+- Lobbies: the faction picker lists one faction per row, and offers TS GDI only to players with Tiberian Sun HD
+  Assets.
+- ADD-ONS: an add-on that isn't loaded shows amber on every tab.
+
+### Fixed
+- A Visceroid on Tiberium stops healing at full strength.
+- A sold Advanced Guard Tower's crew step clear of its foundation.
+
 ## [5.7.2] — 2026-11-02
 
 ### Fixed

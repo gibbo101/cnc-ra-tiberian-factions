@@ -28,6 +28,8 @@ GDI and Nod aren't reskins. They're complete factions with their own bases, armi
 
 **A new front end:** the Tiberian Factions title, main menu, intro, loading screen, and lobbies.
 
+**Online play over Steam.** The base game turns its online play off whenever a mod is enabled. **TIBERIAN FACTIONS ONLINE**, on the main menu, hosts and joins games with players on the same version and add-ons.
+
 **Walls and gates for every faction.** Each faction builds its own gate, and walls placed in a line fill the gap between them.
 
 **Every faction keeps its own tree, and capturing changes hands.** GDI, Nod, Allies, and Soviets each build their own Construction Yard, MCV, War Factory, and Helipad. Capture a rival's yard or factory and you can build that faction's arsenal too, with badges on the cameos showing which of your factions builds what. The **Unholy Alliance** skirmish mode starts every player with an Allied, Soviet, GDI, Nod, and Tiberian Sun GDI MCV.
@@ -90,7 +92,6 @@ In a LAN game each player's `[Sidebar]` is their own, and the host's `[AI]` and 
 
 - **Tiberian Sun Nod:** Nod as a playable Tiberian Sun faction.
 - **A balance pass for TS GDI and TS Nod:** 5.0.0 uses Tiberian Sun's exact values.
-- **The Tiberian Dawn maps, as a separate download:** the 31 converted Tiberian Dawn maps, with their temperate, winter, and desert terrain, are out of the mod from 5.0.0 to keep its video memory use down, and are planned to return as their own Workshop item.
 - **Smarter AI:** continued improvements to how the computer opponents build, defend, and use their armies and superweapons, including naval invasions.
 - **GDI and Nod campaigns:** story campaigns for both factions.
 - **Co-op missions:** scripted missions for two players.
