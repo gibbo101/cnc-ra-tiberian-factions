@@ -10481,7 +10481,7 @@ static void TF_Live_Draws_Read()
 
 static bool TFLiveBaked = false;
 
-// TF: live TS terrain probe: loads the draws and names their scenario in tf_ts_live_for.txt, for ClientG to bake.
+// TF: live TS terrain probe: loads the draws, clears the last bake's flag and names the scenario for ClientG to bake.
 static void TF_Live_Draws_Load()
 {
     static char announced[_MAX_FNAME + _MAX_EXT] = "";
@@ -10492,6 +10492,9 @@ static void TF_Live_Draws_Load()
     strncpy(announced, Scen.ScenarioName, sizeof(announced) - 1);
     TFLiveBaked = false;
     char path[MAX_PATH];
+    if (TF_Documents_Path("tf_ts_baked.flag", path, sizeof(path))) {
+        remove(path);
+    }
     if (TF_Documents_Path("tf_ts_live_for.txt", path, sizeof(path))) {
         FILE* file = fopen(path, "w");
         if (file != NULL) {
