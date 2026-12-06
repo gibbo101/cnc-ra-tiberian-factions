@@ -786,6 +786,27 @@ unsigned Drop_Covered_Stock(void* map, const std::vector<unsigned char>& covered
 }
 
 /*
+**	Marks the cells of tf_ts_cliffs.bin's records (TSK1: a TS tile record plus a cliff group byte), which the server
+**	draws by cliff state, so their stock tiles go too.
+*/
+void Mark_Cliff_Cells(std::vector<unsigned char>& covered)
+{
+    FILE* cliffs = Open_Documents_File("tf_ts_cliffs.bin", "rb");
+    if (cliffs == NULL) {
+        return;
+    }
+    char magic[4];
+    unsigned count = 0;
+    if (fread(magic, 4, 1, cliffs) == 1 && memcmp(magic, "TSK1", 4) == 0 && fread(&count, 4, 1, cliffs) == 1) {
+        unsigned char raw[26];
+        for (unsigned i = 0; i < count && fread(raw, sizeof(raw), 1, cliffs) == 1; ++i) {
+            covered[raw[1] * 256 + raw[0]] = 1;
+        }
+    }
+    fclose(cliffs);
+}
+
+/*
 **	The first word of a file in Documents/CnCRemastered, or "" when it has none.
 */
 void Read_Word(const char* file, char* word, int size)
@@ -835,6 +856,7 @@ void __fastcall Build_Terrain(void* renderer, void*)
         for (size_t at = 0; at < records.size(); at += 25) {
             covered[records[at + 1] * 256 + records[at]] = 1;
         }
+        Mark_Cliff_Cells(covered);
         dropped = Drop_Covered_Stock((char*)renderer + TILE_MAPS[0], covered);
     }
     std::map<std::string, int> textures;
