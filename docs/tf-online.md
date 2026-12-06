@@ -1,7 +1,7 @@
 # Tiberian Factions Online
 
-**Status:** Design. Built, not yet in a release: the online page, the main menu's TIBERIAN FACTIONS ONLINE
-button, SKIRMISH without its online tabs, and the Steam relay.
+**Status:** Reference. Ships in 5.8.0: the online page, the main menu's TIBERIAN FACTIONS ONLINE button, SKIRMISH
+without its online tabs, and the Steam relay.
 **Open:** Invite; direct or relay-only connections.
 
 With a mod enabled the base game turns its online play off, so a TF match was LAN only

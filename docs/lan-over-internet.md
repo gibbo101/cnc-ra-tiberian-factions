@@ -1,7 +1,8 @@
 # LAN games over the internet
 
 **Status:** Design. A launcher hook carries LAN lobby broadcasts to listed players on other networks; a
-two-player match has run between a home network and a phone hotspot over Tailscale. Not in a release.
+two-player match has run between a home network and a phone hotspot over Tailscale. Ships in 5.8.0, idle until a
+player writes `tf_lan_peers.txt`; `[Lan] Internet=0` in `tf_settings.ini` turns it off.
 **Open:** none.
 
 With a mod enabled the base game turns its online multiplayer off, so a modded match is a LAN match. This

@@ -1,7 +1,7 @@
 # Beta channel
 
-**Status:** Design. Built on a branch, and the item is published Private as 3849742907 with 5.7.3 beta (TF Online,
-private games, Workshop map downloads).
+**Status:** Design. Built, and the item is published Private as 3849742907 with 5.7.4 beta (TF Online,
+compressed sprites), the build 5.8.0 releases.
 **Open:** the owner's self-test of the published item; promoting it to Friends Only.
 
 A second Workshop item, **Tiberian Factions BETA**, carries features to friends for testing before they reach

@@ -1,7 +1,8 @@
 # Mega maps: up to 255x255 cells
 
-**Status:** Design; built on branch `ts-maps`, whose TS maps use it, not in a release. The engine runs a 256x256 cell grid, a
-200x200 skirmish map plays under the Remastered launcher, and every older map loads onto the new grid.
+**Status:** Design; the engine's 256x256 cell grid ships in 5.8.0, with no map past 128x128 until the Theatres rebuild
+(`theatres-ra-style.md`). A 200x200 skirmish map plays under the Remastered launcher, and every older map loads onto
+the new grid.
 An official RA map and a TD-pack map play unchanged on the new grid.
 **Open:** LAN with a joiner; a map editor that writes format 4; coarse routing measured in play on the Deck; the lobby
 preview's start markers, which the launcher reads on the 128-wide grid.
