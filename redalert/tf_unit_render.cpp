@@ -641,11 +641,22 @@ void Note(void* entry, void* const* name, unsigned shape, const void* tile, bool
 
 /*
 **	Stands in for Get_Tile at its call sites: the stock lookup, with the swap order's name replaced and live units'
-**	tiles pointed at pictures drawn from their models.
+**	tiles pointed at pictures drawn from their models; with neither, it only counts lookups.
 */
 const void* __fastcall Get_Tile(void* map, void*, void* const* name, unsigned shape, bool report)
 {
     const GetTileFn stock = (GetTileFn)GET_TILE;
+    if (Mode == LIVE_OFF && SwapFrom[0] == 0) {
+        ++Calls;
+        DWORD now = GetTickCount();
+        if (Log != NULL && now - SummaryAt >= SUMMARY_MS) {
+            fprintf(Log, "summary %u lookups in %lu ms, counted only\n", Calls, (unsigned long)(now - SummaryAt));
+            fflush(Log);
+            Calls = 0;
+            SummaryAt = now;
+        }
+        return stock(map, name, shape, report);
+    }
     LARGE_INTEGER t0, t1, t2;
     QueryPerformanceCounter(&t0);
     void* entry = (name != NULL) ? *name : NULL;
