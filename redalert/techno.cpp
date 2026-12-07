@@ -145,6 +145,7 @@
 #include "utracker.h"
 #include "tf_settings.h"
 #include "tf_ts_maps.h"
+#include "tf_ts_height.h"
 
 /***************************************************************************
 **	Cloaking control values.
@@ -3591,6 +3592,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         if (SpecialDialog == SDLG_NONE) {
             Map.Coord_To_Pixel(source, x, y);
             Map.Coord_To_Pixel(target_coord, x1, y1);
+            TF_TS_Lift_Line(source, target_coord, y, y1); // TF: on a TS height map the zap runs between raised ends
             x += Map.TacPixelX;
             x1 += Map.TacPixelX;
             y += Map.TacPixelY;
@@ -3725,6 +3727,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         int x, y, x1, y1;
         Map.Coord_To_Pixel(source, x, y);
         Map.Coord_To_Pixel(dest, x1, y1);
+        TF_TS_Lift_Line(source, dest, y, y1);
         Lines[0][0] = x + Map.TacPixelX;
         Lines[0][1] = y + Map.TacPixelY;
         Lines[0][2] = x1 + Map.TacPixelX;
@@ -4031,6 +4034,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             int x, y, x1, y1;
             Map.Coord_To_Pixel(source, x, y);
             Map.Coord_To_Pixel(dest, x1, y1);
+            TF_TS_Lift_Line(source, dest, y, y1);
             x += Map.TacPixelX;
             x1 += Map.TacPixelX;
             y += Map.TacPixelY;
@@ -4065,6 +4069,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
                 }
                 int vx, vy;
                 Map.Coord_To_Pixel(victim->Center_Coord(), vx, vy);
+                vy -= TF_TS_Lift_Pixels(victim->Center_Coord());
                 victim->Lines[0][0] = x1;
                 victim->Lines[0][1] = y1;
                 victim->Lines[0][2] = vx + Map.TacPixelX;
@@ -4209,6 +4214,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             int x, y, x1, y1;
             Map.Coord_To_Pixel(source, x, y);
             Map.Coord_To_Pixel(dest, x1, y1);
+            TF_TS_Lift_Line(source, dest, y, y1);
             x += Map.TacPixelX;
             x1 += Map.TacPixelX;
             y += Map.TacPixelY;

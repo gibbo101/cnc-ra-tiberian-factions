@@ -6329,17 +6329,14 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                                         char override_owner)
 {
 #if TF_DEV_BUILD
-    // TF: live TS terrain probe: ground units and buildings draw raised by the TS ground under them.
-    if (TFDrawingOccluders) {
-    } else if (object != NULL && (object->What_Am_I() == RTTI_UNIT || object->What_Am_I() == RTTI_INFANTRY)) {
-        y -= TF_TS_Lift_Pixels(object->Coord);
+    // TF: live TS terrain probe: everything but aircraft draws at its TS height, shots on the line to their target.
+    if (!TFDrawingOccluders) {
+        y -= TF_TS_Object_Lift(object);
         int sink_x, sink_y;
-        if (TF_Ts_Sink_Offset(object, sink_x, sink_y)) {
+        if (object != NULL && TF_Ts_Sink_Offset(object, sink_x, sink_y)) {
             x += sink_x;
             y += sink_y;
         }
-    } else if (object != NULL && object->What_Am_I() == RTTI_BUILDING) {
-        y -= TF_TS_Lift_Pixels(object->Center_Coord());
     }
 #endif
     // TF: a unit drawn live from its model on a TS ramp takes the tilted shape its launcher draws it at.

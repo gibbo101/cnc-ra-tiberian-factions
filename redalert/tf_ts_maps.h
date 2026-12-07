@@ -53,8 +53,8 @@ void TF_Ts_Maps_Load(Straw& file);
 // changed.
 void TF_Ts_Maps_AI(void);
 
-// An AP or HE hit at cell, applied next tick: TS ice cracks, or breaks when already cracked; a destroyable cliff
-// collapses to a slope; a bridge may fall whole, by RA's bridge rule (Rule.BridgeStrength).
+// A hit at cell, applied next tick: a wall-destroying or fire warhead cracks TS ice, or breaks it when cracked; an AP
+// or HE hit collapses a destroyable cliff and may drop a bridge whole, by RA's bridge rule (Rule.BridgeStrength).
 void TF_Ts_Explosion(CELL cell, int damage, WarheadType warhead);
 
 // The art name and frame the launcher draws for a fallen bridge's or collapsed cliff's cell; false for any other.

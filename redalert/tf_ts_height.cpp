@@ -231,6 +231,79 @@ int TF_TS_Levels_Pixels(float levels)
     return (int)(levels * Heights.LevelPx * CELL_PIXEL_H / Heights.RaPx + 0.5f);
 }
 
+// Where each bullet slot's bullet was launched from and aimed at, for its height along that line.
+static std::vector<std::pair<COORDINATE, COORDINATE>> BulletLine;
+
+void TF_TS_Bullet_Launched(BulletClass const* bullet, COORDINATE from, COORDINATE to)
+{
+    int id = Bullets.ID(bullet);
+    if (id < 0) {
+        return;
+    }
+    if ((int)BulletLine.size() <= id) {
+        BulletLine.resize(id + 1, std::make_pair((COORDINATE)0, (COORDINATE)0));
+    }
+    BulletLine[id] = std::make_pair(from, to);
+}
+
+// The height at `at` on the straight line from `from` to `to`, as TS draws a shot between two heights.
+static float Line_Height(COORDINATE from, COORDINATE to, COORDINATE at)
+{
+    int done = Distance(from, at);
+    int left = Distance(at, to);
+    float t = done + left > 0 ? (float)done / (done + left) : 1.0f;
+    return Height_At(from) + (Height_At(to) - Height_At(from)) * t;
+}
+
+int TF_TS_Object_Lift(ObjectClass const* object)
+{
+    if (object == NULL || !TF_TS_Height_Active()) {
+        return 0;
+    }
+    float height = 0.0f;
+    switch (object->What_Am_I()) {
+    case RTTI_UNIT:
+    case RTTI_INFANTRY:
+        height = Height_At(object->Coord);
+        break;
+    case RTTI_BUILDING:
+        height = Height_At(object->Center_Coord());
+        break;
+    case RTTI_ANIM: {
+        AnimClass const* anim = (AnimClass const*)object;
+        if (Target_Legal(anim->xObject) && As_Object(anim->xObject) != NULL) {
+            return TF_TS_Object_Lift(As_Object(anim->xObject));
+        }
+        TechnoClass const* firer = anim->SonicT >= 0 && Target_Legal(anim->SonicFirer) ? As_Techno(anim->SonicFirer) : NULL;
+        if (firer != NULL && Target_Legal(anim->SonicTether)) {
+            float from = Height_At(firer->Coord);
+            height = from + (Height_At(As_Coord(anim->SonicTether)) - from) * anim->SonicT / 256.0f;
+        } else {
+            height = Height_At(object->Coord);
+        }
+        break;
+    }
+    case RTTI_BULLET: {
+        int id = Bullets.ID((BulletClass const*)object);
+        if (id >= 0 && id < (int)BulletLine.size() && BulletLine[id].first != 0 && BulletLine[id].second != 0) {
+            height = Line_Height(BulletLine[id].first, BulletLine[id].second, object->Coord);
+        } else {
+            height = Height_At(object->Coord);
+        }
+        break;
+    }
+    default:
+        return 0;
+    }
+    return (int)(height * Heights.LevelPx * CELL_PIXEL_H / Heights.RaPx + 0.5f);
+}
+
+void TF_TS_Lift_Line(COORDINATE source, COORDINATE dest, int& y, int& y1)
+{
+    y -= TF_TS_Lift_Pixels(source);
+    y1 -= TF_TS_Lift_Pixels(dest);
+}
+
 int TF_TS_Lift_Leptons(COORDINATE coord)
 {
     if (!TF_TS_Height_Active()) {
@@ -403,6 +476,16 @@ int TF_TS_Lift_Leptons(COORDINATE)
 int TF_TS_Levels_Pixels(float)
 {
     return 0;
+}
+void TF_TS_Bullet_Launched(BulletClass const*, COORDINATE, COORDINATE)
+{
+}
+int TF_TS_Object_Lift(ObjectClass const*)
+{
+    return 0;
+}
+void TF_TS_Lift_Line(COORDINATE, COORDINATE, int&, int&)
+{
 }
 int TF_Height_Ramp_Type(COORDINATE)
 {
