@@ -2,6 +2,8 @@
 **	The music import, described in docs/music-import.md: finds the player's Tiberian Sun and Red Alert 2,
 **	converts their known themes and keeps them in Documents/CnCRemastered/TF_Music for the mod's music folder.
 */
+#undef _WIN32_WINNT
+#define _WIN32_WINNT 0x0600 // the folder picker's interfaces are declared from Vista on
 #include "tf_music_import.h"
 #include "tf_launcher.h"
 #include "tf_music_codec.h"
@@ -13,6 +15,7 @@
 #include <string>
 #include <vector>
 #include <windows.h>
+#include <shobjidl.h>
 
 namespace {
 
@@ -30,6 +33,9 @@ const char MASTER_FOLDER[] = "TF_Music";
 const char MANIFEST[] = "TF_Music\\tracks.ini";
 const char SETTINGS[] = "tf_music.ini";
 const int TRACK_COUNT = (int)(sizeof(TF_MUSIC_TRACKS) / sizeof(TF_MUSIC_TRACKS[0]));
+const wchar_t* const PICK_TITLES[TF_MUSIC_FAMILIES] = {L"Where is Tiberian Sun installed? Pick its folder",
+                                                       L"Where is Red Alert 2 installed? Pick its folder"};
+const GUID FILE_OPEN_DIALOG = {0xDC1C5A9C, 0xE88A, 0x4DDE, {0xA5, 0xA1, 0x60, 0xF8, 0x2A, 0x20, 0xAE, 0xF7}};
 
 enum ImportResult
 {
@@ -47,6 +53,11 @@ volatile LONG Wanted[TF_MUSIC_FAMILIES];
 volatile LONG Result[TF_MUSIC_FAMILIES];
 bool Placed;
 bool LoadedAtStart[TF_MUSIC_FAMILIES];
+volatile LONG Pick[TF_MUSIC_FAMILIES];
+HWND volatile PickOwner[TF_MUSIC_FAMILIES];
+RECT PickArea[TF_MUSIC_FAMILIES];
+volatile bool PickCentred[TF_MUSIC_FAMILIES];
+char PickFolder[TF_MUSIC_FAMILIES][MAX_PATH];
 
 int Family_Of(const TfMusicTrack& track)
 {
@@ -418,6 +429,225 @@ DWORD WINAPI Import_Thread(void* parameter)
     return 0;
 }
 
+/*
+**	True when every base-game track of the family is in `folder`'s archives, matching its fingerprint.
+*/
+bool Recognised(int family, const std::string& folder)
+{
+    std::string loaded;
+    std::vector<unsigned char> blob;
+    size_t hint = 0;
+    for (int i = 0; i < TRACK_COUNT; i++) {
+        const TfMusicTrack& track = TF_MUSIC_TRACKS[i];
+        if (Family_Of(track) != family || strcmp(track.Game, BASE_GAMES[family]) != 0) {
+            continue;
+        }
+        if (loaded != track.Archive) {
+            loaded = track.Archive;
+            hint = 0;
+            if (!Read_File((folder + "\\" + track.Archive).c_str(), blob)) {
+                return false;
+            }
+        }
+        long long at = Find_Entry(blob, track, hint);
+        if (at < 0) {
+            return false;
+        }
+        hint = (size_t)at + track.Size;
+    }
+    return true;
+}
+
+/*
+**	True when `folder` holds a family's music archive other than `family`'s.
+*/
+bool Other_Game(int family, const std::string& folder)
+{
+    for (int other = 0; other < TF_MUSIC_FAMILIES; other++) {
+        if (other != family && Is_Install(other, folder)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
+**	What a picked folder holds for the family, looking in it, the folders inside it and the one above it; FOUND
+**	sets `install` to the folder with the family's known music.
+*/
+TfMusicPick Check_Pick(int family, std::string folder, std::string& install)
+{
+    while (!folder.empty() && (folder[folder.size() - 1] == '\\' || folder[folder.size() - 1] == '/')) {
+        folder.erase(folder.size() - 1);
+    }
+    std::vector<std::string> nearby(1, folder);
+    WIN32_FIND_DATAA entry;
+    HANDLE find = FindFirstFileA((folder + "\\*").c_str(), &entry);
+    for (bool more = find != INVALID_HANDLE_VALUE; more; more = FindNextFileA(find, &entry) != 0) {
+        bool dots = strcmp(entry.cFileName, ".") == 0 || strcmp(entry.cFileName, "..") == 0;
+        if ((entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !dots) {
+            nearby.push_back(folder + "\\" + entry.cFileName);
+        }
+    }
+    if (find != INVALID_HANDLE_VALUE) {
+        FindClose(find);
+    }
+    nearby.push_back(Without_Last(folder));
+    TfMusicPick result = TF_MUSIC_PICK_NO_GAME;
+    for (size_t i = 0; i < nearby.size(); i++) {
+        if (Is_Install(family, nearby[i])) {
+            if (Recognised(family, nearby[i])) {
+                install = nearby[i];
+                return TF_MUSIC_PICK_FOUND;
+            }
+            result = TF_MUSIC_PICK_UNRECOGNISED;
+        } else if (result == TF_MUSIC_PICK_NO_GAME && Other_Game(family, nearby[i])) {
+            result = TF_MUSIC_PICK_OTHER_GAME;
+        }
+    }
+    return result;
+}
+
+/*
+**	A picked path in the ANSI code page the import's file calls use, through its short name when a character
+**	won't fit; empty when neither does.
+*/
+std::string Narrow_Path(const wchar_t* path)
+{
+    char out[MAX_PATH];
+    BOOL lossy = FALSE;
+    int length = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, path, -1, out, sizeof(out), NULL, &lossy);
+    if (length > 0 && !lossy) {
+        return out;
+    }
+    wchar_t short_path[MAX_PATH];
+    DWORD got = GetShortPathNameW(path, short_path, MAX_PATH);
+    lossy = FALSE;
+    length = got > 0 && got < MAX_PATH
+                 ? WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, short_path, -1, out, sizeof(out), NULL, &lossy)
+                 : 0;
+    return length > 0 && !lossy ? out : "";
+}
+
+/*
+**	Opens the picker in the first Steam library's games folder, where a Steam copy would be.
+*/
+void Start_In_Steam(IFileOpenDialog* dialog)
+{
+    std::vector<std::string> libraries;
+    Steam_Libraries(libraries);
+    for (size_t i = 0; i < libraries.size(); i++) {
+        std::string common = libraries[i] + "\\common";
+        DWORD attributes = GetFileAttributesA(common.c_str());
+        wchar_t wide[MAX_PATH];
+        if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY)
+            || MultiByteToWideChar(CP_ACP, 0, common.c_str(), -1, wide, MAX_PATH) == 0) {
+            continue;
+        }
+        IShellItem* item = NULL;
+        if (SUCCEEDED(SHCreateItemFromParsingName(wide, NULL, __uuidof(IShellItem), (void**)&item))) {
+            dialog->SetFolder(item);
+            item->Release();
+            return;
+        }
+    }
+}
+
+/*
+**	A CBT hook on a pick thread: centres the folder picker on the game's monitor as it first activates.
+*/
+LRESULT CALLBACK Centre_Picker(int code, WPARAM wparam, LPARAM lparam)
+{
+    HWND window = (HWND)wparam;
+    HWND owner = code == HCBT_ACTIVATE ? GetWindow(window, GW_OWNER) : NULL;
+    for (int family = 0; owner != NULL && family < TF_MUSIC_FAMILIES; family++) {
+        RECT box, area = PickArea[family];
+        if (owner == PickOwner[family] && !PickCentred[family] && GetWindowRect(window, &box)) {
+            int x = (area.left + area.right - (box.right - box.left)) / 2;
+            int y = (area.top + area.bottom - (box.bottom - box.top)) / 2;
+            SetWindowPos(window, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            PickCentred[family] = true;
+        }
+    }
+    return CallNextHookEx(NULL, code, wparam, lparam);
+}
+
+/*
+**	Shows the folder picker over the game, owned by a hidden topmost window so the game can't cover it;
+**	CHECKING with `folder` set when one was picked.
+*/
+TfMusicPick Ask_Folder(int family, std::string& folder)
+{
+    if (FAILED(CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE))) {
+        return TF_MUSIC_PICK_NO_PICKER;
+    }
+    TfMusicPick result = TF_MUSIC_PICK_NO_PICKER;
+    RECT area = PickArea[family];
+    HWND owner = CreateWindowExA(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, "STATIC", "", WS_POPUP, area.left, area.top,
+                                 area.right - area.left, area.bottom - area.top, NULL, NULL, NULL, NULL);
+    PickCentred[family] = false;
+    PickOwner[family] = owner;
+    HHOOK centre = SetWindowsHookExA(WH_CBT, Centre_Picker, NULL, GetCurrentThreadId());
+    IFileOpenDialog* dialog = NULL;
+    if (SUCCEEDED(CoCreateInstance(
+            FILE_OPEN_DIALOG, NULL, CLSCTX_INPROC_SERVER, __uuidof(IFileOpenDialog), (void**)&dialog))) {
+        DWORD options = 0;
+        dialog->GetOptions(&options);
+        dialog->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_NOCHANGEDIR);
+        dialog->SetTitle(PICK_TITLES[family]);
+        dialog->SetOkButtonLabel(L"Use this folder");
+        Start_In_Steam(dialog);
+        HRESULT shown = dialog->Show(owner);
+        IShellItem* item = NULL;
+        wchar_t* path = NULL;
+        if (shown == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
+            result = TF_MUSIC_PICK_CANCELLED;
+        } else if (SUCCEEDED(shown) && SUCCEEDED(dialog->GetResult(&item))) {
+            if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
+                folder = Narrow_Path(path);
+                CoTaskMemFree(path);
+                result = folder.empty() ? TF_MUSIC_PICK_NO_GAME : TF_MUSIC_PICK_CHECKING;
+            }
+            item->Release();
+        }
+        dialog->Release();
+    }
+    PickOwner[family] = NULL;
+    if (centre != NULL) {
+        UnhookWindowsHookEx(centre);
+    }
+    if (owner != NULL) {
+        DestroyWindow(owner);
+    }
+    CoUninitialize();
+    return result;
+}
+
+/*
+**	The pick worker: asks for a folder, checks it and, when it holds the family's known music, saves it in
+**	tf_music.ini for the install search.
+*/
+DWORD WINAPI Pick_Thread(void* parameter)
+{
+    int family = (int)(INT_PTR)parameter;
+    std::string folder, install;
+    TfMusicPick result = Ask_Folder(family, folder);
+    if (result == TF_MUSIC_PICK_CHECKING) {
+        InterlockedExchange(&Pick[family], TF_MUSIC_PICK_CHECKING);
+        result = Check_Pick(family, folder, install);
+    }
+    char settings[MAX_PATH], key[16];
+    if (result == TF_MUSIC_PICK_FOUND) {
+        snprintf(PickFolder[family], MAX_PATH, "%s", install.c_str());
+        snprintf(key, sizeof(key), "%sPath", FAMILY_KEYS[family]);
+        if (TF_Documents_Path(SETTINGS, settings, sizeof(settings))) {
+            WritePrivateProfileStringA("Import", key, install.c_str(), settings);
+        }
+    }
+    InterlockedExchange(&Pick[family], result);
+    return 0;
+}
+
 } // namespace
 
 TfMusicState TF_Music_State(int family, bool rescan)
@@ -440,6 +670,62 @@ TfMusicState TF_Music_State(int family, bool rescan)
         return TF_MUSIC_NO_INSTALL;
     }
     return Result[family] == RESULT_UNRECOGNISED ? TF_MUSIC_UNRECOGNISED : TF_MUSIC_READY;
+}
+
+bool TF_Music_Browse(int family)
+{
+    if (family < 0 || family >= TF_MUSIC_FAMILIES) {
+        return false;
+    }
+    if (TF_Music_Pick_State(family) != TF_MUSIC_PICK_NONE) {
+        HWND owner = PickOwner[family];
+        HWND popup = owner != NULL ? GetWindow(owner, GW_ENABLEDPOPUP) : NULL;
+        if (popup != NULL) {
+            SetForegroundWindow(popup);
+        }
+        return false;
+    }
+    MONITORINFO screen = {};
+    screen.cbSize = sizeof(screen);
+    HMONITOR monitor = MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTOPRIMARY);
+    if (GetMonitorInfoA(monitor, &screen)) {
+        PickArea[family] = screen.rcMonitor;
+    } else {
+        SetRect(&PickArea[family], 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+    }
+    InterlockedExchange(&Pick[family], TF_MUSIC_PICK_OPEN);
+    HANDLE thread = CreateThread(NULL, 0, Pick_Thread, (void*)(INT_PTR)family, 0, NULL);
+    if (thread == NULL) {
+        InterlockedExchange(&Pick[family], TF_MUSIC_PICK_NO_PICKER);
+        return false;
+    }
+    CloseHandle(thread);
+    return true;
+}
+
+TfMusicPick TF_Music_Pick_State(int family)
+{
+    LONG now = family >= 0 && family < TF_MUSIC_FAMILIES ? Pick[family] : TF_MUSIC_PICK_NONE;
+    return now == TF_MUSIC_PICK_OPEN || now == TF_MUSIC_PICK_CHECKING ? (TfMusicPick)now : TF_MUSIC_PICK_NONE;
+}
+
+TfMusicPick TF_Music_Take_Pick(int family)
+{
+    if (family < 0 || family >= TF_MUSIC_FAMILIES) {
+        return TF_MUSIC_PICK_NONE;
+    }
+    LONG now = Pick[family];
+    bool running = now == TF_MUSIC_PICK_OPEN || now == TF_MUSIC_PICK_CHECKING;
+    if (now == TF_MUSIC_PICK_NONE || running
+        || InterlockedCompareExchange(&Pick[family], TF_MUSIC_PICK_NONE, now) != now) {
+        return TF_MUSIC_PICK_NONE;
+    }
+    if (now == TF_MUSIC_PICK_FOUND) {
+        Searched[family] = true;
+        snprintf(Found[family], MAX_PATH, "%s", PickFolder[family]);
+        Result[family] = RESULT_NONE;
+    }
+    return (TfMusicPick)now;
 }
 
 bool TF_Music_Start_Import(int family)

@@ -1708,6 +1708,7 @@ void Music_State_Text(int pack, PackState state, bool change, int percent, wchar
 {
     int family = PACKS[pack].Music;
     bool unrecognised = state == PACK_MISSING && TF_Music_State(family) == TF_MUSIC_UNRECOGNISED;
+    TfMusicPick picking = state == PACK_MISSING ? TF_Music_Pick_State(family) : TF_MUSIC_PICK_NONE;
     swprintf(line,
              size,
              change && !AddOnsTicked[pack]          ? L"WILL SWITCH OFF"
@@ -1720,6 +1721,8 @@ void Music_State_Text(int pack, PackState state, bool change, int percent, wchar
              : state == PACK_INSTALLED_OFF            ? L"IMPORTED, SWITCHED OFF"
              : state == PACK_DOWNLOADED               ? L"READY TO IMPORT"
              : state == PACK_DOWNLOADING              ? L"IMPORTING %d%%"
+             : picking == TF_MUSIC_PICK_OPEN          ? L"WAITING FOR ITS FOLDER..."
+             : picking == TF_MUSIC_PICK_CHECKING      ? L"CHECKING THE FOLDER..."
              : unrecognised                           ? L"MUSIC NOT RECOGNISED"
              : family == TF_MUSIC_TS                  ? L"TIBERIAN SUN NOT FOUND"
                                                       : L"RED ALERT 2 NOT FOUND",
@@ -1817,6 +1820,24 @@ void Refresh_Changes(void* screen, const PackState* states)
 }
 
 /*
+**	The detail panel's lines for a music row whose game wasn't found or whose music wasn't recognised; returns how
+**	many it filled.
+*/
+int Music_Help(int family, wchar_t (*lines)[128])
+{
+    if (TF_Music_State(family) == TF_MUSIC_UNRECOGNISED) {
+        swprintf(lines[0], 128, L"Its music doesn't match a release the mod knows.");
+        swprintf(lines[1], 128, L"Another copy? Press BROWSE and pick its folder.");
+        return 2;
+    }
+    swprintf(lines[0], 128, L"Looked in your Steam libraries and the EA app.");
+    swprintf(lines[1], 128, L"Installed somewhere else? Press BROWSE and pick");
+    swprintf(lines[2], 128, L"its folder, the one that holds %ls.", family == TF_MUSIC_TS ? L"SCORES.MIX" : L"THEME.MIX");
+    swprintf(lines[3], 128, L"Just installed it? Press LOOK AGAIN.");
+    return 4;
+}
+
+/*
 **	The right-hand panel: the selected pack's name, logo, description, what it needs or what needs it, its status
 **	and its download bar; empty when the open tab is.
 */
@@ -1869,6 +1890,15 @@ void Refresh_Detail(void* screen, const PackState* states)
         }
         count = count == first + 1 ? first : count;
     }
+    int family = pack >= 0 ? PACKS[pack].Music : NOT_MUSIC;
+    bool lost = family != NOT_MUSIC && states[pack] == PACK_MISSING && AddOnsWanted == 0;
+    if (lost) {
+        count = Music_Help(family, lines);
+    }
+    Set_Hidden(Find_Button(screen, "TF_AO_Browse"), !lost);
+    Set_Hidden(Find_Widget(screen, "TF_AO_BrowseText", AS_TEXT), !lost);
+    Set_Hidden(Find_Button(screen, "TF_AO_Look"), !lost);
+    Set_Hidden(Find_Widget(screen, "TF_AO_LookText", AS_TEXT), !lost);
     for (int line = 0; line < DETAIL_LINES; line++) {
         char green[16], amber[16];
         snprintf(green, sizeof(green), "TF_AO_DLine%d", line);
@@ -1971,11 +2001,77 @@ void Close_AddOns(void)
 }
 
 /*
+**	A music row's game as the messages name it.
+*/
+const wchar_t* Music_Game(int family)
+{
+    return family == TF_MUSIC_TS ? L"Tiberian Sun" : L"Red Alert 2";
+}
+
+/*
+**	Tells the player what the folder they picked holds; a found install ticks its row.
+*/
+void Music_Pick_Message(int pack, TfMusicPick pick)
+{
+    int family = PACKS[pack].Music;
+    const wchar_t* game = Music_Game(family);
+    wchar_t body[320];
+    switch (pick) {
+    case TF_MUSIC_PICK_FOUND:
+        Tick_Pack(pack, true, false);
+        AddOnsSelected = pack;
+        swprintf(body, 320, L"Found %ls's music in that folder. Press APPLY AND RESTART to import it.", game);
+        break;
+    case TF_MUSIC_PICK_NO_GAME:
+        swprintf(body,
+                 320,
+                 L"There's no %ls install in that folder. Pick the folder %ls is installed in: the one that holds %ls.",
+                 game,
+                 game,
+                 family == TF_MUSIC_TS ? L"SCORES.MIX" : L"THEME.MIX");
+        break;
+    case TF_MUSIC_PICK_OTHER_GAME:
+        swprintf(body,
+                 320,
+                 L"That folder holds %ls, not %ls. Pick %ls's own folder.",
+                 Music_Game(family == TF_MUSIC_TS ? TF_MUSIC_RA2 : TF_MUSIC_TS),
+                 game,
+                 game);
+        break;
+    case TF_MUSIC_PICK_UNRECOGNISED:
+        swprintf(body,
+                 320,
+                 family == TF_MUSIC_TS ? L"The SCORES.MIX in that folder isn't music from a Tiberian Sun release the mod "
+                                         L"knows. Tiberian Dawn and Red Alert keep a SCORES.MIX too: pick Tiberian "
+                                         L"Sun's own folder, from an unmodified copy."
+                                       : L"The THEME.MIX in that folder isn't music from a Red Alert 2 release the mod "
+                                         L"knows. Pick the folder of an unmodified copy of Red Alert 2.");
+        break;
+    case TF_MUSIC_PICK_NO_PICKER:
+        swprintf(body,
+                 320,
+                 L"The folder picker couldn't open. Name %ls's folder in Documents\\CnCRemastered\\tf_music.ini "
+                 L"instead: under [Import], add %ls= and the folder.",
+                 game,
+                 family == TF_MUSIC_TS ? L"TSPath" : L"RA2Path");
+        break;
+    default:
+        return;
+    }
+    Show_Message(body);
+}
+
+/*
 **	Once a second while the screen is open: when every pack being fetched has arrived, switches them on and
 **	restarts; a pack Steam never starts on opens its Workshop page instead.
 */
 void CALLBACK AddOns_Poll(HWND, UINT, UINT_PTR, DWORD)
 {
+    for (int pack = 0; pack < PACK_COUNT; pack++) {
+        if (PACKS[pack].Music != NOT_MUSIC) {
+            Music_Pick_Message(pack, TF_Music_Take_Pick(PACKS[pack].Music));
+        }
+    }
     if (AddOnsWanted != 0) {
         bool waiting = false;
         for (int pack = 0; pack < PACK_COUNT; pack++) {
@@ -2095,6 +2191,53 @@ void __stdcall AddOns_Undo_Click(void*)
 }
 
 /*
+**	The music row the detail panel shows; NOT_MUSIC when it shows another kind of add-on.
+*/
+int Selected_Music(void)
+{
+    return PACKS[AddOnsSelected].Kind == AddOnsTab ? PACKS[AddOnsSelected].Music : NOT_MUSIC;
+}
+
+/*
+**	BROWSE: opens the folder picker for the selected music row's game, or brings an open one to the front.
+*/
+void __stdcall AddOns_Browse_Click(void*)
+{
+    int family = Selected_Music();
+    if (family != NOT_MUSIC && AddOnsWanted == 0) {
+        TF_Music_Browse(family);
+    }
+    Refresh_AddOns();
+}
+
+/*
+**	LOOK AGAIN: searches for the selected music row's game again and says whether it was found, ticking it if so.
+*/
+void __stdcall AddOns_Look_Click(void*)
+{
+    int family = Selected_Music();
+    if (family == NOT_MUSIC || AddOnsWanted != 0) {
+        return;
+    }
+    const wchar_t* game = Music_Game(family);
+    wchar_t body[256];
+    TfMusicState state = TF_Music_State(family, true);
+    if (state == TF_MUSIC_READY) {
+        Tick_Pack(AddOnsSelected, true, false);
+        swprintf(body, 256, L"Found %ls. Press APPLY AND RESTART to import its music.", game);
+        Show_Message(body);
+    } else if (state == TF_MUSIC_NO_INSTALL) {
+        swprintf(body,
+                 256,
+                 L"%ls still wasn't found in your Steam libraries or the EA app. If it is installed somewhere else, "
+                 L"press BROWSE and pick its folder.",
+                 game);
+        Show_Message(body);
+    }
+    Refresh_AddOns();
+}
+
+/*
 **	Switches a music row on or off to match its checkbox; true when that needs a restart. Importing is left to
 **	the caller.
 */
@@ -2195,6 +2338,8 @@ void Open_AddOns(int pack)
         Bind_Click(screen, Find_Button(screen, "Back_Button"), (void*)&AddOns_Back_Click, 0);
         Bind_Click(screen, Find_Button(screen, "Start_Button"), (void*)&AddOns_Apply_Click, 0);
         Bind_Click(screen, Find_Button(screen, "TF_AO_Undo"), (void*)&AddOns_Undo_Click, 0);
+        Bind_Click(screen, Find_Button(screen, "TF_AO_Browse"), (void*)&AddOns_Browse_Click, 0);
+        Bind_Click(screen, Find_Button(screen, "TF_AO_Look"), (void*)&AddOns_Look_Click, 0);
         for (int tab = 0; tab < KIND_COUNT; tab++) {
             char name[16];
             snprintf(name, sizeof(name), "TF_AO_Tab%d", tab);

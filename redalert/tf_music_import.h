@@ -23,10 +23,39 @@ enum TfMusicState
     TF_MUSIC_ON
 };
 
+enum TfMusicPick
+{
+    TF_MUSIC_PICK_NONE,
+    TF_MUSIC_PICK_OPEN,         // the folder picker is open
+    TF_MUSIC_PICK_CHECKING,     // checking the picked folder's music
+    TF_MUSIC_PICK_CANCELLED,
+    TF_MUSIC_PICK_FOUND,        // the folder holds the family's known music, saved for the install search
+    TF_MUSIC_PICK_NO_PICKER,    // the folder picker couldn't open
+    TF_MUSIC_PICK_OTHER_GAME,   // the folder holds the other family's game
+    TF_MUSIC_PICK_NO_GAME,      // the folder holds neither game
+    TF_MUSIC_PICK_UNRECOGNISED, // the family's music archive is there, but matches no known release
+};
+
 /*
 **	The family's state on this machine; the install search runs once a session unless `rescan`.
 */
 TfMusicState TF_Music_State(int family, bool rescan = false);
+
+/*
+**	Opens a folder picker for the family's install on its own thread; when one is already open, brings it to the
+**	front and returns false.
+*/
+bool TF_Music_Browse(int family);
+
+/*
+**	The family's pick while it runs: OPEN or CHECKING, else NONE.
+*/
+TfMusicPick TF_Music_Pick_State(int family);
+
+/*
+**	The family's finished pick, handed over once, NONE until there is one; a found install is searched for again.
+*/
+TfMusicPick TF_Music_Take_Pick(int family);
 
 /*
 **	Starts converting the family's music on a worker thread; false when it is already running or the game isn't
