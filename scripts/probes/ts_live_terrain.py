@@ -293,13 +293,39 @@ def build(name, code, out, map_ini=None):
     raland, exits = write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, os.path.join(out, "tf_ts_height.bin"),
                                   collapsed, cliff_piece, cliff_of)
     if map_ini:
-        write_map_ini(tsmap, inst, layout, mapx, mapy, w, h, grid, raland, exits, map_ini,
+        write_map_ini(tsmap, tileset, inst, layout, mapx, mapy, w, h, grid, raland, exits, map_ini,
                       os.path.join(out, os.path.basename(map_ini)))
 
 
-def write_map_ini(tsmap, inst, layout, mapx, mapy, w, h, grid, raland, exits, src, path):
-    """Copies the map's RA scenario onto its TS theatre, with its Tiberium and start points moved to the RA cell over
-    each TS cell's ground, as the height model places it, rather than over where TS draws it raised."""
+def ground_ts_cell(layout, u, v, qx=0.5, qy=0.5):
+    """The TS cell whose ground lies under the point (qx, qy) of map cell (u, v), heights aside."""
+    hw, hh, _lp, ox, oy, left, top, ra_px = layout
+    sx, sy = left + (u + qx) * ra_px, top + (v + qy) * ra_px
+    a, b = (sx - ox) / hw, (sy - oy) / hh
+    return math.floor((a + b) / 2), math.floor((b - a) / 2)
+
+
+def live_ice(tsmap, tileset, layout, mapx, mapy, w, h, grid, clear):
+    """The map's ice as [TFIce] runs: the clear cells over a TS ice cell's ground."""
+    first = [n for n, (name, _f) in enumerate(tileset.tiles)
+             if name in pm.ICE_SETS and (n == 0 or tileset.tiles[n - 1][0] != name)]
+    ice = {c for c, (tile, _sub, _lvl) in tsmap.cells.items()
+           if any(a <= tileset.fixup(tile) < a + pm.ICE_FULL_TILES for a in first)}
+    runs = []
+    for v in range(h):
+        for u in range(w):
+            if ground_ts_cell(layout, u, v) in ice and clear(u, v):
+                c = (mapy + v) * grid + mapx + u
+                if runs and runs[-1][0] + runs[-1][1] == c:
+                    runs[-1][1] += 1
+                else:
+                    runs.append([c, 1])
+    return runs
+
+
+def write_map_ini(tsmap, tileset, inst, layout, mapx, mapy, w, h, grid, raland, exits, src, path):
+    """Copies the map's RA scenario onto its TS theatre, with its Tiberium, start points and ice moved to the RA cells
+    over each TS cell's ground, as the height model places it, rather than over where TS draws it raised."""
     hw, hh, lp, ox, oy, left, top, ra_px = layout
     game = tsmap.game
     names = inst.overlay_names()
@@ -337,6 +363,7 @@ def write_map_ini(tsmap, inst, layout, mapx, mapy, w, h, grid, raland, exits, sr
             if spots:
                 _d, u, v = min(spots)
                 starts[str(n)] = str((mapy + v) * grid + mapx + u)
+    ice = live_ice(tsmap, tileset, layout, mapx, mapy, w, h, grid, clear)
     out, section = [], None
     with open(src, encoding="latin-1") as f:
         lines = f.read().splitlines()
@@ -350,12 +377,16 @@ def write_map_ini(tsmap, inst, layout, mapx, mapy, w, h, grid, raland, exits, sr
             continue
         if section == "OverlayPack" and "=" in head:
             continue
-        if section == "Map" and head.split("=")[0] == "Theater":
-            out.append(f"Theater=TS{tsmap.theatre}")
+        if section == "TFIce":
+            if out and out[-1].strip() == "[TFIce]":
+                out += [f"{i}={c},{n}" for i, (c, n) in enumerate(ice)]
             continue
         if section in ("TFCliffs", "TFCliffArt"):
             if out and out[-1].strip() == f"[{section}]":
                 out.pop()
+            continue
+        if section == "Map" and head.split("=")[0] == "Theater":
+            out.append(f"Theater=TS{tsmap.theatre}")
             continue
         if section == "Waypoints" and "=" in head and head.split("=")[0] in starts:
             out.append(f"{head.split('=')[0]}={starts[head.split('=')[0]]}")
@@ -363,7 +394,8 @@ def write_map_ini(tsmap, inst, layout, mapx, mapy, w, h, grid, raland, exits, sr
         out.append(line)
     with open(path, "w", encoding="latin-1", newline="\r\n") as f:
         f.write("\n".join(out) + "\n")
-    print(f"{os.path.basename(path)}: {sum(1 for b in overlay if b in tiberium_ids)} Tiberium cells, starts {starts}")
+    print(f"{os.path.basename(path)}: {sum(1 for b in overlay if b in tiberium_ids)} Tiberium cells, "
+          f"{sum(n for _c, n in ice)} ice cells, starts {starts}")
 
 
 # TS lands a step can never cross. Water is open: the RA land decides which units may enter it.
@@ -376,14 +408,11 @@ def write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, path, collapse
     """Writes the map's TS heights for the probe DLL: its layout, each TS cell's level and ramp, and each RA cell's
     land and the RA directions a ground unit may step out of it by TS's own rule; then each destroyable cliff's
     collapsed levels, ramps, land and exits, and the RA cells whose hit collapses it. Returns the RA land and exits."""
-    hw, hh, lp, ox, oy, left, top, ra_px = layout
     tsw = max(x for x, _ in tsmap.cells) + 2
     tsh = max(y for _, y in tsmap.cells) + 2
 
     def ts_cell(u, v, qx=0.5, qy=0.5):
-        sx, sy = left + (u + qx) * ra_px, top + (v + qy) * ra_px
-        a, b = (sx - ox) / hw, (sy - oy) / hh
-        return math.floor((a + b) / 2), math.floor((b - a) / 2)
+        return ground_ts_cell(layout, u, v, qx, qy)
 
     def state(cells):
         level = np.zeros((tsh, tsw), np.uint8)
@@ -443,7 +472,7 @@ def write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, path, collapse
     level, ramp, raland, exits = state(tsmap.cells)
     corners = bytes(v for row in ts_map.RAMP_CORNERS for v in row)
     with open(path, "wb") as f:
-        f.write(struct.pack("<4s8f5i", b"TSH1", hw, hh, lp, ox, oy, left, top, ra_px, mapx, mapy, tsw, tsh, grid))
+        f.write(struct.pack("<4s8f5i", b"TSH1", *layout, mapx, mapy, tsw, tsh, grid))
         f.write(struct.pack("<I", len(ts_map.RAMP_CORNERS)) + corners)
         f.write(level.tobytes() + ramp.tobytes() + raland.tobytes() + exits.tobytes())
         if collapsed:
