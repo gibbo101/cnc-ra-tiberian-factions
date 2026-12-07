@@ -84,11 +84,11 @@ def frame_of(tileset, rec, light, grown=True):
     return (grow(canvas) if grown else canvas), -x0 + BLEED, -y0 + BLEED
 
 
-def owners(tsmap, tileset, ox, oy):
-    """(owner, order): per TS screen pixel the index in `order` of the cell TS shows there, drawn back to front by
-    x + y with TS's depth test (ts_map_picture.convert's ground pass)."""
+def owners(tsmap, tileset, ox, oy, cells=None):
+    """(owner, index): per TS screen pixel the index of the cell TS shows there, drawn back to front by x + y with
+    TS's depth test (ts_map_picture.convert's ground pass); `cells` gives another state of the map's cells."""
     hw, hh, lp = tsmap.game.half_w, tsmap.game.half_h, tsmap.game.level_px
-    cells = tsmap.cells
+    cells = tsmap.cells if cells is None else cells
     order = list(cells)
     index = {c: i for i, c in enumerate(order)}
     xs = [(x - y) * hw for x, y in cells]
@@ -158,16 +158,12 @@ def build(name, code, out, map_ini=None):
         zips[asset][base + ".meta"] = json.dumps({"size": [big.width, big.height], "crop": list(bbox)}).encode()
         frames[(asset, sub)] = (cw, ch)
 
-    # A cell TS shows whole uses its tile's shared frame; a cell partly behind others gets its own cut to the pixels
-    # TS shows of it, so no two entries overlap and the launcher's order between them never matters.
-    owner, index = owners(tsmap, tileset, ox, oy)
-    shown = np.bincount(owner[owner >= 0].ravel(), minlength=len(index))
-    cuts = 0
-    for x, y in sorted(cells, key=lambda c: (c[0] + c[1], c[0])):
-        tile, sub, lvl = cells[x, y]
+    def cell_draw(x, y, state, owner, index, shown, cut_count):
+        """The draw record of TS cell (x, y) in a state of the map, or None when TS shows none of it."""
+        tile, sub, lvl = state[x, y]
         i = index[x, y]
         if shown[i] == 0:
-            continue
+            return None
         rec = tileset.record(tile, sub)
         raw, dx, dy = frame_of(tileset, rec, tsmap.light(lvl), grown=False)
         gx = (x - y) * hw + ox - hw - dx
@@ -179,8 +175,8 @@ def build(name, code, out, map_ini=None):
         opaque = a[..., 3] > 0
         if (opaque & ~mine).any():
             a[~mine] = 0
-            asset, shape = f"TSC{code}{cuts // 256:02d}", cuts % 256
-            cuts += 1
+            asset, shape = f"TSC{code}{cut_count[0] // 256:02d}", cut_count[0] % 256
+            cut_count[0] += 1
             encode(asset, shape, anchored(grow(Image.fromarray(a, "RGBA")), dx + hw, dy + hh + lvl * lp))
         else:
             asset, shape = f"TSL{tileset.fixup(tile):04d}{lvl:02d}", sub
@@ -191,11 +187,47 @@ def build(name, code, out, map_ini=None):
         gx_, gy_ = (x - y) * hw + ox, (x + y) * hh + oy + hh
         u, v = (gx_ - left) / ra_px, (gy_ - top) / ra_px
         if not (-2 <= u < w + 2 and -2 <= v < h + 2):
-            continue
+            return None
         cu, cv = math.floor(u), math.floor(v)
         offx = round((u - cu) * CLASSIC_CELL)
         offy = round((v - cv) * CLASSIC_CELL + (FRAME_BELOW - FRAME_ABOVE) / 2 * classic)
-        draws.append((mapx + cu, mapy + cv, offx, offy, cw, ch, asset, shape, x, y))
+        return (mapx + cu, mapy + cv, offx, offy, cw, ch, asset, shape, x, y)
+
+    # A cell TS shows whole uses its tile's shared frame; a cell partly behind others gets its own cut to the pixels
+    # TS shows of it, so no two entries overlap and the launcher's order between them never matters.
+    # Destroyable cliffs: the cells whose pixels change when a cliff collapses go to tf_ts_cliffs.bin twice, intact
+    # and collapsed, under the cliff's group; every other cell is the same in both and goes to tf_ts_live.bin.
+    collapsed, cliff_piece = pm.collapse_cliffs(cells, tileset)
+    states = [cells] + ([{**cells, **collapsed}] if collapsed else [])
+    passes = [owners(tsmap, tileset, ox, oy, state) for state in states]
+    order = list(cells)
+    changed = set()
+    if collapsed:
+        diff = passes[0][0] != passes[1][0]
+        changed = {order[i] for i in np.unique(np.concatenate([passes[0][0][diff], passes[1][0][diff]])) if i >= 0}
+        changed |= {c for c, t in collapsed.items() if t != cells[c]}
+    points = sorted(set(cliff_piece.values()))
+
+    def cliff_of(c):
+        if c in cliff_piece:
+            return points.index(cliff_piece[c])
+        return min(range(len(points)), key=lambda k: (points[k][0] - c[0]) ** 2 + (points[k][1] - c[1]) ** 2)
+
+    cliff_draws = []
+    cut_count = [0]
+    for state_no, (state, (owner, index)) in enumerate(zip(states, passes)):
+        shown = np.bincount(owner[owner >= 0].ravel(), minlength=len(index))
+        for x, y in sorted(state, key=lambda c: (c[0] + c[1], c[0])):
+            if state_no and (x, y) not in changed:
+                continue
+            draw = cell_draw(x, y, state, owner, index, shown, cut_count)
+            if draw is None:
+                continue
+            if (x, y) in changed:
+                cliff_draws.append(draw + (cliff_of((x, y)) | state_no << 7,))
+            else:
+                draws.append(draw)
+    cuts = cut_count[0]
 
     # Every sub-tile of a used tile gets a frame, so each asset's shapes run 0..n-1 with no gaps.
     used = {}
@@ -246,10 +278,20 @@ def build(name, code, out, map_ini=None):
         f.write(struct.pack("<4sI", b"TSL1", len(draws)))
         for cx, cy, offx, offy, cw, ch, asset, sub, x, y in draws:
             f.write(struct.pack("<BBhhHH12sBBB", cx, cy, offx, offy, cw, ch, asset.encode(), sub, x & 255, y & 255))
+    cliff_path = os.path.join(out, "tf_ts_cliffs.bin")
+    if cliff_draws:
+        with open(cliff_path, "wb") as f:
+            f.write(struct.pack("<4sI", b"TSK1", len(cliff_draws)))
+            for cx, cy, offx, offy, cw, ch, asset, sub, x, y, group in cliff_draws:
+                f.write(struct.pack("<BBhhHH12sBBBB", cx, cy, offx, offy, cw, ch, asset.encode(), sub, x & 255, y & 255,
+                                    group))
+    elif os.path.exists(cliff_path):
+        os.remove(cliff_path)
     print(f"{name}: {len(draws)} draws, {len(frames)} frames ({cuts} cut-outs) in {len(zips)} ZIPs; map {w}x{h} at "
-          f"{mapx},{mapy}")
+          f"{mapx},{mapy}; {len(points)} destroyable cliffs, {len(cliff_draws)} cliff draws")
     layout = (hw, hh, lp, ox, oy, left, top, ra_px)
-    raland, exits = write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, os.path.join(out, "tf_ts_height.bin"))
+    raland, exits = write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, os.path.join(out, "tf_ts_height.bin"),
+                                  collapsed, cliff_piece, cliff_of)
     if map_ini:
         write_map_ini(tsmap, inst, layout, mapx, mapy, w, h, grid, raland, exits, map_ini,
                       os.path.join(out, os.path.basename(map_ini)))
@@ -308,6 +350,10 @@ def write_map_ini(tsmap, inst, layout, mapx, mapy, w, h, grid, raland, exits, sr
             continue
         if section == "OverlayPack" and "=" in head:
             continue
+        if section in ("TFCliffs", "TFCliffArt"):
+            if out and out[-1].strip() == f"[{section}]":
+                out.pop()
+            continue
         if section == "Waypoints" and "=" in head and head.split("=")[0] in starts:
             out.append(f"{head.split('=')[0]}={starts[head.split('=')[0]]}")
             continue
@@ -321,75 +367,106 @@ GROUND_BLOCKED = ("rock", "water", "tunnel")
 RA_DIRS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))  # FacingType N, NE, ... NW
 
 
-def write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, path):
+def write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, path, collapsed=None, cliff_piece=None,
+                  cliff_of=None):
     """Writes the map's TS heights for the probe DLL: its layout, each TS cell's level and ramp, and each RA cell's
-    land and the RA directions a ground unit may step out of it by TS's own rule. Returns the RA land and exits."""
+    land and the RA directions a ground unit may step out of it by TS's own rule; then each destroyable cliff's
+    collapsed levels, ramps, land and exits, and the RA cells whose hit collapses it. Returns the RA land and exits."""
     hw, hh, lp, ox, oy, left, top, ra_px = layout
-    cells = tsmap.cells
-    tsw = max(x for x, _ in cells) + 2
-    tsh = max(y for _, y in cells) + 2
-    level = np.zeros((tsh, tsw), np.uint8)
-    ramp = np.zeros((tsh, tsw), np.uint8)
-    land = np.full((tsh, tsw), "rock", object)
-    for (x, y), (tile, sub, lvl) in cells.items():
-        rec = tileset.record(tile, sub)
-        level[y, x] = lvl
-        ramp[y, x] = rec["ramp"] if rec["ramp"] < len(ts_map.RAMP_CORNERS) else 0
-        land[y, x] = rec["land"]
+    tsw = max(x for x, _ in tsmap.cells) + 2
+    tsh = max(y for _, y in tsmap.cells) + 2
 
-    def ts_cell(u, v):
-        sx, sy = left + (u + 0.5) * ra_px, top + (v + 0.5) * ra_px
+    def ts_cell(u, v, qx=0.5, qy=0.5):
+        sx, sy = left + (u + qx) * ra_px, top + (v + qy) * ra_px
         a, b = (sx - ox) / hw, (sy - oy) / hh
         return math.floor((a + b) / 2), math.floor((b - a) / 2)
 
-    def open_ts(c):
-        x, y = c
-        return 0 <= x < tsw and 0 <= y < tsh and land[y, x] not in GROUND_BLOCKED
+    def state(cells):
+        level = np.zeros((tsh, tsw), np.uint8)
+        ramp = np.zeros((tsh, tsw), np.uint8)
+        land = np.full((tsh, tsw), "rock", object)
+        for (x, y), (tile, sub, lvl) in cells.items():
+            rec = tileset.record(tile, sub)
+            level[y, x] = lvl
+            ramp[y, x] = rec["ramp"] if rec["ramp"] < len(ts_map.RAMP_CORNERS) else 0
+            land[y, x] = rec["land"]
 
-    def step_ok(a, b):
-        da = int(level[b[1], b[0]]) - int(level[a[1], a[0]])
-        return da == 0 or (abs(da) == 1 and (ramp[a[1], a[0]] or ramp[b[1], b[0]]))
+        def open_ts(c):
+            x, y = c
+            return 0 <= x < tsw and 0 <= y < tsh and land[y, x] not in GROUND_BLOCKED
 
-    def reaches(a, b, limit=4):
-        if not (open_ts(a) and open_ts(b)):
-            return False
-        x0, x1 = min(a[0], b[0]) - 1, max(a[0], b[0]) + 1
-        y0, y1 = min(a[1], b[1]) - 1, max(a[1], b[1]) + 1
-        frontier, seen = [a], {a}
-        for _ in range(limit):
-            nxt = []
-            for c in frontier:
-                for dx, dy in RA_DIRS:
-                    n = (c[0] + dx, c[1] + dy)
-                    if n in seen or not (x0 <= n[0] <= x1 and y0 <= n[1] <= y1) or not open_ts(n) or not step_ok(c, n):
-                        continue
-                    if n == b:
-                        return True
-                    seen.add(n)
-                    nxt.append(n)
-            frontier = nxt
-        return a == b
+        def step_ok(a, b):
+            da = int(level[b[1], b[0]]) - int(level[a[1], a[0]])
+            return da == 0 or (abs(da) == 1 and (ramp[a[1], a[0]] or ramp[b[1], b[0]]))
 
-    raland = np.zeros((grid, grid), np.uint8)
-    exits = np.zeros((grid, grid), np.uint8)
-    for v in range(-1, h + 1):
-        for u in range(-1, w + 1):
-            gx, gy = mapx + u, mapy + v
-            if not (0 <= gx < grid and 0 <= gy < grid):
-                continue
-            c = ts_cell(u, v)
-            kind = land[c[1], c[0]] if 0 <= c[0] < tsw and 0 <= c[1] < tsh else "rock"
-            raland[gy, gx] = 2 if kind == "water" else 3 if kind in ("rock", "tunnel") else 1
-            for d, (dx, dy) in enumerate(RA_DIRS):
-                if reaches(c, ts_cell(u + dx, v + dy)):
-                    exits[gy, gx] |= 1 << d
+        def reaches(a, b, limit=4):
+            if not (open_ts(a) and open_ts(b)):
+                return False
+            x0, x1 = min(a[0], b[0]) - 1, max(a[0], b[0]) + 1
+            y0, y1 = min(a[1], b[1]) - 1, max(a[1], b[1]) + 1
+            frontier, seen = [a], {a}
+            for _ in range(limit):
+                nxt = []
+                for c in frontier:
+                    for dx, dy in RA_DIRS:
+                        n = (c[0] + dx, c[1] + dy)
+                        if n in seen or not (x0 <= n[0] <= x1 and y0 <= n[1] <= y1) or not open_ts(n) \
+                                or not step_ok(c, n):
+                            continue
+                        if n == b:
+                            return True
+                        seen.add(n)
+                        nxt.append(n)
+                frontier = nxt
+            return a == b
+
+        raland = np.zeros((grid, grid), np.uint8)
+        exits = np.zeros((grid, grid), np.uint8)
+        for v in range(-1, h + 1):
+            for u in range(-1, w + 1):
+                gx, gy = mapx + u, mapy + v
+                if not (0 <= gx < grid and 0 <= gy < grid):
+                    continue
+                c = ts_cell(u, v)
+                kind = land[c[1], c[0]] if 0 <= c[0] < tsw and 0 <= c[1] < tsh else "rock"
+                raland[gy, gx] = 2 if kind == "water" else 3 if kind in ("rock", "tunnel") else 1
+                for d, (dx, dy) in enumerate(RA_DIRS):
+                    if reaches(c, ts_cell(u + dx, v + dy)):
+                        exits[gy, gx] |= 1 << d
+        return level, ramp, raland, exits
+
+    level, ramp, raland, exits = state(tsmap.cells)
     corners = bytes(v for row in ts_map.RAMP_CORNERS for v in row)
     with open(path, "wb") as f:
         f.write(struct.pack("<4s8f5i", b"TSH1", hw, hh, lp, ox, oy, left, top, ra_px, mapx, mapy, tsw, tsh, grid))
         f.write(struct.pack("<I", len(ts_map.RAMP_CORNERS)) + corners)
         f.write(level.tobytes() + ramp.tobytes() + raland.tobytes() + exits.tobytes())
+        if collapsed:
+            level2, ramp2, raland2, exits2 = state({**tsmap.cells, **collapsed})
+            ts_changes = [(int(x), int(y), int(level2[y, x]), int(ramp2[y, x]), cliff_of((int(x), int(y))))
+                          for y, x in zip(*np.nonzero((level != level2) | (ramp != ramp2)))]
+            ra_changes, triggers = [], {}
+            for gy, gx in zip(*np.nonzero((raland != raland2) | (exits != exits2))):
+                ra_changes.append((int(gy * grid + gx), int(raland2[gy, gx]), int(exits2[gy, gx]),
+                                   cliff_of(ts_cell(int(gx) - mapx, int(gy) - mapy))))
+            for v in range(h):
+                for u in range(w):
+                    for qx, qy in ((0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)):
+                        c = ts_cell(u, v, qx, qy)
+                        if c in cliff_piece:
+                            triggers[(mapy + v) * grid + mapx + u] = cliff_of(c)
+            f.write(struct.pack("<4sII", b"CLF1", len(set(cliff_piece.values())), len(ts_changes)))
+            for change in ts_changes:
+                f.write(struct.pack("<HHBBB", *change))
+            f.write(struct.pack("<I", len(ra_changes)))
+            for change in ra_changes:
+                f.write(struct.pack("<HBBB", *change))
+            f.write(struct.pack("<I", len(triggers)))
+            for cell, k in sorted(triggers.items()):
+                f.write(struct.pack("<HB", cell, k))
+            print(f"cliffs: {len(ts_changes)} TS cells and {len(ra_changes)} RA cells change, {len(triggers)} trigger "
+                  f"cells")
     return raland, exits
-
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)

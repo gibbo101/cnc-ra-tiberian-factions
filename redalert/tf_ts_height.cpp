@@ -21,6 +21,10 @@ struct HeightMap
     std::vector<unsigned char> Ramp;
     std::vector<unsigned char> Land;
     std::vector<unsigned char> Exits;
+    std::vector<unsigned char> CliffTs; // per collapsing TS cell: x, y (2 bytes each), level, ramp, cliff
+    std::vector<unsigned char> CliffRa; // per changing RA cell: cell (2 bytes), land, exits, cliff
+    std::vector<int> CliffAt;           // per RA cell: the cliff a hit there collapses, plus one
+    std::vector<bool> CliffDown;
 };
 
 HeightMap Heights;
@@ -71,26 +75,91 @@ bool Load()
         ok = Read(file, &h.Corners[0], h.Corners.size()) && Read(file, &h.Level[0], h.Level.size())
              && Read(file, &h.Ramp[0], h.Ramp.size()) && Read(file, &h.Land[0], h.Land.size())
              && Read(file, &h.Exits[0], h.Exits.size());
+        h.CliffTs.clear();
+        h.CliffRa.clear();
+        h.CliffAt.clear();
+        h.CliffDown.clear();
+        char tag[4];
+        unsigned int cliffs = 0;
+        unsigned int count = 0;
+        if (ok && Read(file, tag, 4) && memcmp(tag, "CLF1", 4) == 0 && Read(file, &cliffs, 4) && Read(file, &count, 4)) {
+            h.CliffTs.resize(count * 7);
+            unsigned int ra = 0;
+            unsigned int triggers = 0;
+            if ((count == 0 || Read(file, &h.CliffTs[0], h.CliffTs.size())) && Read(file, &ra, 4)) {
+                h.CliffRa.resize(ra * 5);
+                if ((ra == 0 || Read(file, &h.CliffRa[0], h.CliffRa.size())) && Read(file, &triggers, 4)) {
+                    h.CliffAt.assign(h.Grid * h.Grid, 0);
+                    h.CliffDown.assign(cliffs, false);
+                    for (unsigned int i = 0; i < triggers; i++) {
+                        unsigned char raw[3];
+                        if (!Read(file, raw, 3)) {
+                            break;
+                        }
+                        int cell = raw[0] | raw[1] << 8;
+                        if (cell < (int)h.CliffAt.size() && raw[2] < cliffs) {
+                            h.CliffAt[cell] = raw[2] + 1;
+                        }
+                    }
+                }
+            }
+        }
     }
     fclose(file);
     return ok;
 }
 
-void Apply_Land()
+// Gives a cell the TS land `kind` (1 clear, 2 water, 3 rock; 0 leaves the map's own).
+void Set_Land(CellClass& cell, unsigned char kind)
 {
     static const LandType kinds[4] = {LAND_NONE, LAND_CLEAR, LAND_WATER, LAND_ROCK};
+    cell.Override_Land_Type(LAND_NONE);
+    LandType own = cell.Land_Type();
+    // Clear TS ground only clears blocking land, so Tiberium keeps the land harvesters look for.
+    if (kind != 0 && kind < 4 && (kind != 1 || own == LAND_ROCK || own == LAND_WATER)) {
+        cell.Override_Land_Type(kinds[kind]);
+    }
+}
+
+void Apply_Land()
+{
     for (int y = 0; y < Heights.Grid; y++) {
         for (int x = 0; x < Heights.Grid; x++) {
-            unsigned char kind = Heights.Land[y * Heights.Grid + x];
-            CellClass& cell = Map[XY_Cell(x, y)];
-            cell.Override_Land_Type(LAND_NONE);
-            LandType own = cell.Land_Type();
-            // Clear TS ground only clears blocking land, so Tiberium keeps the land harvesters look for.
-            if (kind != 0 && (kind != 1 || own == LAND_ROCK || own == LAND_WATER)) {
-                cell.Override_Land_Type(kinds[kind]);
-            }
+            Set_Land(Map[XY_Cell(x, y)], Heights.Land[y * Heights.Grid + x]);
         }
     }
+}
+
+// Collapses destroyable cliff `cliff` as TS's MapClass::Collapse_Cliff does: its heights come off, a ramp forms.
+void Collapse_Cliff(int cliff)
+{
+    HeightMap& h = Heights;
+    h.CliffDown[cliff] = true;
+    for (size_t i = 0; i + 6 < h.CliffTs.size(); i += 7) {
+        unsigned char const* r = &h.CliffTs[i];
+        int x = r[0] | r[1] << 8;
+        int y = r[2] | r[3] << 8;
+        if (r[6] == cliff && x < h.TsW && y < h.TsH) {
+            h.Level[y * h.TsW + x] = r[4];
+            h.Ramp[y * h.TsW + x] = r[5];
+        }
+    }
+    for (size_t i = 0; i + 4 < h.CliffRa.size(); i += 5) {
+        unsigned char const* r = &h.CliffRa[i];
+        int at = r[0] | r[1] << 8;
+        if (r[4] == cliff && at < h.Grid * h.Grid) {
+            h.Land[at] = r[2];
+            h.Exits[at] = r[3];
+            Set_Land(Map[XY_Cell(at % h.Grid, at / h.Grid)], r[2]);
+        }
+    }
+    int debris = 0;
+    for (int at = 0; at < (int)h.CliffAt.size(); at++) {
+        if (h.CliffAt[at] == cliff + 1 && debris++ % 3 == 0) {
+            new AnimClass(ANIM_NAPALM2, Cell_Coord(XY_Cell(at % h.Grid, at / h.Grid)));
+        }
+    }
+    Map.Zone_Reset(MZONEF_ALL);
 }
 
 // The TS world position under a coordinate: (wx, wy) in TS cells.
@@ -241,6 +310,26 @@ int TF_TS_Level(int x, int y)
     return Heights.Level[y * Heights.TsW + x];
 }
 
+void TF_TS_Cliff_Hit(CELL cell)
+{
+    if ((unsigned)cell >= MAP_CELL_TOTAL || !TF_TS_Height_Active() || Heights.CliffAt.empty() || Cell_X(cell) >= Heights.Grid) {
+        return;
+    }
+    int at = Cell_Y(cell) * Heights.Grid + Cell_X(cell);
+    if (at >= (int)Heights.CliffAt.size() || Heights.CliffAt[at] == 0) {
+        return;
+    }
+    int cliff = Heights.CliffAt[at] - 1;
+    if (!Heights.CliffDown[cliff]) {
+        Collapse_Cliff(cliff);
+    }
+}
+
+bool TF_TS_Cliff_Down(int cliff)
+{
+    return TF_TS_Height_Active() && cliff < (int)Heights.CliffDown.size() && Heights.CliffDown[cliff];
+}
+
 bool TF_TS_Zones_Active()
 {
     ZoneFilling = true;
@@ -316,6 +405,13 @@ bool TF_TS_Depth_Height(COORDINATE, float&, float&)
 int TF_TS_Level(int, int)
 {
     return 0;
+}
+void TF_TS_Cliff_Hit(CELL)
+{
+}
+bool TF_TS_Cliff_Down(int)
+{
+    return false;
 }
 bool TF_TS_Zones_Active()
 {

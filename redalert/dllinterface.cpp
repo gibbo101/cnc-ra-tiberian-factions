@@ -7507,6 +7507,10 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
 
     case INPUT_REQUEST_COMMAND_AT_POSITION: {
         DLLExportClass::Adjust_Internal_View();
+#if TF_DEV_BUILD
+        // TF: live TS terrain probe: a command lands on the raised ground drawn under the cursor.
+        TF_TS_Unlift(x1, y1);
+#endif
         DLLForceMouseX = x1;
         DLLForceMouseY = y1;
         Keyboard->MouseQX = x1;
@@ -7534,6 +7538,9 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
             break;
         }
         DLLExportClass::Adjust_Internal_View();
+#if TF_DEV_BUILD
+        TF_TS_Unlift(x1, y1); // TF: live TS terrain probe: as INPUT_REQUEST_COMMAND_AT_POSITION
+#endif
         DLLForceMouseX = x1;
         DLLForceMouseY = y1;
         Keyboard->MouseQX = x1;
@@ -10418,9 +10425,11 @@ struct TFLiveDraw
     unsigned char Shape;
     unsigned char TsX;
     unsigned char TsY;
+    unsigned char Group; // destroyable cliff tiles: the cliff, plus 128 for its collapsed state
 };
 
 static std::vector<TFLiveDraw> TFLiveDraws;
+static std::vector<TFLiveDraw> TFCliffDraws;
 static int TFLiveEvery = 1; // probe: the dynamic map goes out on one frame in this many
 
 // TF: live TS terrain probe: Documents/CnCRemastered/tf_ts_live.bin, reloaded when the scenario changes.
@@ -10432,6 +10441,7 @@ static void TF_Live_Draws_Read()
     }
     strncpy(loaded_for, Scen.ScenarioName, sizeof(loaded_for) - 1);
     TFLiveDraws.clear();
+    TFCliffDraws.clear();
     if (_strnicmp(Scen.ScenarioName, "TFTS", 4) != 0) {
         return;
     }
@@ -10463,10 +10473,39 @@ static void TF_Live_Draws_Read()
             draw.Shape = raw[22];
             draw.TsX = raw[23];
             draw.TsY = raw[24];
+            draw.Group = 0;
             TFLiveDraws.push_back(draw);
         }
     }
     fclose(file);
+    if (TF_Documents_Path("tf_ts_cliffs.bin", path, sizeof(path))) {
+        FILE* cliffs = fopen(path, "rb");
+        if (cliffs != NULL) {
+            if (fread(magic, 4, 1, cliffs) == 1 && memcmp(magic, "TSK1", 4) == 0 && fread(&count, 4, 1, cliffs) == 1) {
+                for (unsigned int i = 0; i < count; i++) {
+                    unsigned char raw[26];
+                    if (fread(raw, sizeof(raw), 1, cliffs) != 1) {
+                        break;
+                    }
+                    TFLiveDraw draw;
+                    draw.CellX = raw[0];
+                    draw.CellY = raw[1];
+                    memcpy(&draw.OffX, raw + 2, 2);
+                    memcpy(&draw.OffY, raw + 4, 2);
+                    memcpy(&draw.Width, raw + 6, 2);
+                    memcpy(&draw.Height, raw + 8, 2);
+                    memcpy(draw.Name, raw + 10, 12);
+                    draw.Name[11] = 0;
+                    draw.Shape = raw[22];
+                    draw.TsX = raw[23];
+                    draw.TsY = raw[24];
+                    draw.Group = raw[25];
+                    TFCliffDraws.push_back(draw);
+                }
+            }
+            fclose(cliffs);
+        }
+    }
     TFLiveEvery = 1;
     if (TF_Documents_Path("tf_ts_live_every.txt", path, sizeof(path))) {
         FILE* every = fopen(path, "r");
@@ -10534,19 +10573,27 @@ bool TF_Live_Terrain_Active()
     return !TFLiveDraws.empty();
 }
 
+// Whether a destroyable cliff's tile shows: its intact tiles until the cliff collapses, then its collapsed ones.
+static bool TF_Live_Cliff_Shown(TFLiveDraw const& draw)
+{
+    bool down = TF_TS_Cliff_Down(draw.Group & 127);
+    return (draw.Group & 128) ? down : !down;
+}
+
 // The live draws anchored at each cell, rebuilt when the draws reload.
 static std::vector<std::vector<int>> TFLiveByCell;
 static size_t TFLiveIndexed = (size_t)-1;
 
 static void TF_Live_Index()
 {
-    if (TFLiveIndexed == TFLiveDraws.size()) {
+    if (TFLiveIndexed == TFLiveDraws.size() + TFCliffDraws.size()) {
         return;
     }
-    TFLiveIndexed = TFLiveDraws.size();
+    TFLiveIndexed = TFLiveDraws.size() + TFCliffDraws.size();
     TFLiveByCell.assign(MAP_CELL_TOTAL, std::vector<int>());
-    for (int i = 0; i < (int)TFLiveDraws.size(); i++) {
-        TFLiveByCell[XY_Cell(TFLiveDraws[i].CellX, TFLiveDraws[i].CellY)].push_back(i);
+    for (int i = 0; i < (int)TFLiveIndexed; i++) {
+        TFLiveDraw const& draw = i < (int)TFLiveDraws.size() ? TFLiveDraws[i] : TFCliffDraws[i - TFLiveDraws.size()];
+        TFLiveByCell[XY_Cell(draw.CellX, draw.CellY)].push_back(i);
     }
 }
 
@@ -10581,8 +10628,9 @@ static void TF_Live_Occluders(ObjectClass const* object, int room)
             }
             std::vector<int> const& here = TFLiveByCell[XY_Cell(cx, cy)];
             for (size_t k = 0; k < here.size(); k++) {
-                TFLiveDraw const& draw = TFLiveDraws[here[k]];
-                if (draw.TsX + draw.TsY + 1 <= depth + 0.5f || TF_TS_Level(draw.TsX, draw.TsY) < height + 1.0f) {
+                bool cliff = here[k] >= (int)TFLiveDraws.size();
+                TFLiveDraw const& draw = cliff ? TFCliffDraws[here[k] - TFLiveDraws.size()] : TFLiveDraws[here[k]];
+                if ((cliff && !TF_Live_Cliff_Shown(draw)) || draw.TsX + draw.TsY + 1 <= depth + 0.5f || TF_TS_Level(draw.TsX, draw.TsY) < height + 1.0f) {
                     continue;
                 }
                 int px, py;
@@ -10605,6 +10653,44 @@ static void TF_Live_Occluders(ObjectClass const* object, int room)
     }
     IsTheaterShape = saved_theater;
     TFDrawingOccluders = false;
+}
+#endif
+
+#if TF_DEV_BUILD
+// Writes a live TS tile as the next dynamic-map entry, at its own cell slot outside the map's bounds.
+static void TF_Live_Entry(CNCDynamicMapStruct* dynamic_map, int& entry_index, int& slot, int grid, TFLiveDraw const& draw)
+{
+    int sx = 0;
+    int sy = 0;
+    while (slot < grid * grid) {
+        sx = slot % grid;
+        sy = slot / grid;
+        slot++;
+        if (sx < Map.MapCellX || sx >= Map.MapCellX + Map.MapCellWidth || sy < Map.MapCellY
+            || sy >= Map.MapCellY + Map.MapCellHeight) {
+            break;
+        }
+    }
+    int xpixel;
+    int ypixel;
+    if (!Map.Coord_To_Pixel(Cell_Coord(XY_Cell(draw.CellX, draw.CellY)) & 0xFF00FF00, xpixel, ypixel)) {
+        return;
+    }
+    CNCDynamicMapEntryStruct& entry = dynamic_map->Entries[entry_index++];
+    memset(&entry, 0, sizeof(entry));
+    strncpy(entry.AssetName, draw.Name, CNC_OBJECT_ASSET_NAME_LENGTH - 1);
+    entry.Type = (short)OVERLAY_V12;
+    entry.Owner = (char)HOUSE_NONE;
+    entry.DrawFlags = SHAPE_CENTER | SHAPE_WIN_REL;
+    entry.PositionX = xpixel + draw.OffX;
+    entry.PositionY = ypixel + draw.OffY;
+    entry.Width = draw.Width;
+    entry.Height = draw.Height;
+    entry.CellX = (unsigned char)sx;
+    entry.CellY = (unsigned char)sy;
+    entry.ShapeIndex = draw.Shape;
+    entry.IsOverlay = true;
+    entry.IsTheaterShape = true;
 }
 #endif
 
@@ -10670,8 +10756,9 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
     if (live_count > 0 && TFLiveEvery > 1 && Frame % TFLiveEvery != 0) {
         return false;
     }
-    if (live_count > 0) {
-        memory_needed += sizeof(CNCDynamicMapEntryStruct) * live_count;
+    int cliff_count = (int)TFCliffDraws.size();
+    if (live_count > 0 || cliff_count > 0) {
+        memory_needed += sizeof(CNCDynamicMapEntryStruct) * (live_count + cliff_count);
         static int logged = -1;
         if (logged != live_count) {
             logged = live_count;
@@ -10679,8 +10766,8 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
             if (TF_Documents_Path("tf_ts_live.log", path, sizeof(path))) {
                 FILE* log = fopen(path, "a");
                 if (log != NULL) {
-                    fprintf(log, "%s: %d draws, %u bytes needed of %u\n", Scen.ScenarioName, live_count,
-                            memory_needed, buffer_size);
+                    fprintf(log, "%s: %d draws, %d cliff draws, %u bytes needed of %u\n", Scen.ScenarioName,
+                            live_count, cliff_count, memory_needed, buffer_size);
                     fclose(log);
                 }
             }
@@ -10688,43 +10775,16 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
         if (memory_needed >= buffer_size) {
             return false;
         }
-        // TF: live TS terrain probe: each entry takes its own cell slot outside the map's bounds, where no
-        // smudge or overlay entry of the map's own sits.
         int slot = 0;
         int grid = (Map.MapCellX + Map.MapCellWidth <= 128 && Map.MapCellY + Map.MapCellHeight <= 128) ? 128 : 256;
         for (int i = 0; i < live_count; i++) {
-            TFLiveDraw const& draw = TFLiveDraws[i];
-            int sx = 0;
-            int sy = 0;
-            while (slot < grid * grid) {
-                sx = slot % grid;
-                sy = slot / grid;
-                slot++;
-                if (sx < Map.MapCellX || sx >= Map.MapCellX + Map.MapCellWidth || sy < Map.MapCellY
-                    || sy >= Map.MapCellY + Map.MapCellHeight) {
-                    break;
-                }
+            TF_Live_Entry(dynamic_map, entry_index, slot, grid, TFLiveDraws[i]);
+        }
+        // TF: live TS terrain probe: a destroyable cliff's tiles go out in the state the cliff is in.
+        for (int i = 0; i < cliff_count; i++) {
+            if (TF_Live_Cliff_Shown(TFCliffDraws[i])) {
+                TF_Live_Entry(dynamic_map, entry_index, slot, grid, TFCliffDraws[i]);
             }
-            int xpixel;
-            int ypixel;
-            if (!Map.Coord_To_Pixel(Cell_Coord(XY_Cell(draw.CellX, draw.CellY)) & 0xFF00FF00, xpixel, ypixel)) {
-                continue;
-            }
-            CNCDynamicMapEntryStruct& entry = dynamic_map->Entries[entry_index++];
-            memset(&entry, 0, sizeof(entry));
-            strncpy(entry.AssetName, draw.Name, CNC_OBJECT_ASSET_NAME_LENGTH - 1);
-            entry.Type = (short)OVERLAY_V12;
-            entry.Owner = (char)HOUSE_NONE;
-            entry.DrawFlags = SHAPE_CENTER | SHAPE_WIN_REL;
-            entry.PositionX = xpixel + draw.OffX;
-            entry.PositionY = ypixel + draw.OffY;
-            entry.Width = draw.Width;
-            entry.Height = draw.Height;
-            entry.CellX = (unsigned char)sx;
-            entry.CellY = (unsigned char)sy;
-            entry.ShapeIndex = draw.Shape;
-            entry.IsOverlay = true;
-            entry.IsTheaterShape = true;
         }
     }
 #endif
