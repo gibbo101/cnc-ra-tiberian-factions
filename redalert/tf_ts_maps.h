@@ -128,6 +128,9 @@ char const* TF_Ra2_Civilian_Name(CELL plot);
 // The art name and frame the launcher draws for cracked or broken TS ice at cell; false when cell has neither.
 bool TF_Ts_Ice_Art(CELL cell, char const*& art, int& frame);
 
+// The classic-pixel offset a unit sinking through broken TS ice draws at; false when it isn't sinking.
+bool TF_Ts_Sink_Offset(ObjectClass const* object, int& dx, int& dy);
+
 // Where foot should path to reach dest: the mouth of the tunnel that leads on towards it when it should go through
 // one, otherwise dest. A unit already on that mouth goes in next tick.
 CELL TF_Ts_Tube_Detour(FootClass const* foot, CELL source, CELL dest);
