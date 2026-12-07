@@ -93,7 +93,7 @@ const LiveUnitType LIVE_UNITS[] = {
     {"TSLPST", 384, 192.0f, 32, true, 1, {{0, 0, 191.5f, 233.08f, true, true}}},
     {"TSMEMP", 384, 192.0f, 32, true, 1, {{0, 0, 191.01f, 216.856f, true, true}}},
     {"TSMWAR", 384, 192.0f, 32, true, 1, {{0, 0, 191.65f, 240.719f, true, true}}},
-    {"TSHARV", 384, 148.0f, 64, true, 2, {{0, 0, 189.0f, 203.0f, true, true}, {32, 1, 189.0f, 203.0f, true, true}}},
+    {"TSHARV", 384, 160.0f, 64, true, 2, {{0, 0, 188.0f, 214.5f, true, true}, {32, 1, 188.0f, 214.5f, true, true}}},
     {"TS4TNK", 512, 192.0f, 64, true, 2, {{0, 0, 255.5f, 276.149f, true, true}, {32, 1, 255.5f, 276.149f, false, false}}},
 };
 
