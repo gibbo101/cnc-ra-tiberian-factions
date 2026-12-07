@@ -13,6 +13,16 @@ int TF_TS_Lift_Leptons(COORDINATE coord);
 // A height of `levels` TS levels in classic pixels on this map.
 int TF_TS_Levels_Pixels(float levels);
 
+// Notes where a bullet was launched from and aimed at, so it draws at the height of the line between them.
+void TF_TS_Bullet_Launched(BulletClass const* bullet, COORDINATE from, COORDINATE to);
+
+// The classic pixels a draw of object rises by: its ground's TS height, a bullet's or sonic band's on the line from
+// firer to target, an attached anim's its host's; 0 for aircraft and off a TS height map.
+int TF_TS_Object_Lift(ObjectClass const* object);
+
+// Raises a beam's two ends, drawn at y and y1, by the TS ground under source and dest.
+void TF_TS_Lift_Line(COORDINATE source, COORDINATE dest, int& y, int& y1);
+
 // TS's ramp type (0 to 20, OpenTS numbering) of the TS cell under a point.
 int TF_Height_Ramp_Type(COORDINATE coord);
 

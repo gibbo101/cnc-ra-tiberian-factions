@@ -561,9 +561,8 @@ static void Sink_Occupiers(CELL cell)
         if (techno == NULL || techno->IsInLimbo || Coord_Cell(techno->Coord) != cell) {
             continue;
         }
-        COORDINATE surface = Coord_Move(techno->Coord, DIR_N, TF_TS_Lift_Leptons(techno->Coord));
         if (techno->What_Am_I() == RTTI_INFANTRY) {
-            new AnimClass(ANIM_WATER_EXP3, surface);
+            new AnimClass(ANIM_WATER_EXP3, techno->Coord);
             Sink_Under(techno);
             continue;
         }
@@ -576,7 +575,7 @@ static void Sink_Occupiers(CELL cell)
             continue;
         }
         ((UnitClass*)techno)->Stun();
-        new AnimClass(ANIM_WATER_EXP2, surface);
+        new AnimClass(ANIM_WATER_EXP2, techno->Coord);
         TsSinkers.push_back(std::make_pair(techno->As_Target(), 0));
     }
 }

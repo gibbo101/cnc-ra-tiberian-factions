@@ -51,6 +51,7 @@
 
 #include "function.h"
 #include "tf_grid.h"
+#include "tf_ts_height.h"
 #include <math.h>
 
 /***********************************************************************************************
@@ -1390,6 +1391,8 @@ bool BulletClass::Unlimbo(COORDINATE coord, DirType dir)
 {
     assert(Bullets.ID(this) == ID);
     assert(IsActive);
+
+    TF_TS_Bullet_Launched(this, coord, As_Coord(TarCom)); // TF: a shot on a TS height map draws on the line to its target
 
     // TF: TD-ported bullets run TD's own Unlimbo, and the Disc Thrower's disc launches on its own arc.
     if (Class->IsTDPort) {
