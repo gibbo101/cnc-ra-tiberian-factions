@@ -2291,6 +2291,195 @@
 				<BonusContentUnlock> False </BonusContentUnlock>
 			</entry>
 
+			<entry Name="RA2_Grinder">
+				<FileName> RA2_MUS_GRINDER.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_GRINDER </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 147 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Power">
+				<FileName> RA2_MUS_POWER.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_POWER </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 237 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Fortification">
+				<FileName> RA2_MUS_FORTIFICATION.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_FORTIFICATION </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 243 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_In_Deep">
+				<FileName> RA2_MUS_IN_DEEP.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_IN_DEEP </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 204 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Tension">
+				<FileName> RA2_MUS_TENSION.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_TENSION </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 245 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Eagle_Hunter">
+				<FileName> RA2_MUS_EAGLE_HUNTER.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_EAGLE_HUNTER </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 256 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Industro_Funk">
+				<FileName> RA2_MUS_INDUSTRO_FUNK.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_INDUSTRO_FUNK </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 193 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_200_Meters">
+				<FileName> RA2_MUS_200_METERS.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_200_METERS </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 253 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Blow_It_Up">
+				<FileName> RA2_MUS_BLOW_IT_UP.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_BLOW_IT_UP </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 191 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Destroy">
+				<FileName> RA2_MUS_DESTROY.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_DESTROY </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 278 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Burn">
+				<FileName> RA2_MUS_BURN.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_BURN </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 277 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Motorized">
+				<FileName> RA2_MUS_MOTORIZED.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_MOTORIZED </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 242 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_HM2">
+				<FileName> RA2_MUS_HM2.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_HM2 </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 225 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Brain_Freeze">
+				<FileName> RA2_MUS_BRAIN_FREEZE.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_BRAIN_FREEZE </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 240 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Drok">
+				<FileName> RA2_MUS_DROK.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_DROK </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 155 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Deceiver">
+				<FileName> RA2_MUS_DECEIVER.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_DECEIVER </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 233 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Phat_Attack">
+				<FileName> RA2_MUS_PHAT_ATTACK.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_PHAT_ATTACK </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 236 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Bully_Kit">
+				<FileName> RA2_MUS_BULLY_KIT.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_BULLY_KIT </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 254 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Defend_the_Base">
+				<FileName> RA2_MUS_DEFEND_THE_BASE.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_DEFEND_THE_BASE </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 265 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Tactics">
+				<FileName> RA2_MUS_TACTICS.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_TACTICS </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 298 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
+			<entry Name="RA2_Trance_L_Vania">
+				<FileName> RA2_MUS_TRANCE_L_VANIA.WAV </FileName>
+				<TextID> TEXT_MUSIC_RA2_MUS_TRANCE_L_VANIA </TextID>
+				<TrackType> Remaster </TrackType>
+				<TrackLengthSeconds> 207 </TrackLengthSeconds>
+				<Game> Red_Alert </Game>
+				<BonusContentUnlock> False </BonusContentUnlock>
+			</entry>
+
 		</MusicJukeboxTracksList>
   																																																							  	
   																																																							  	

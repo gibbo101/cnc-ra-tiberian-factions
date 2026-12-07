@@ -169,15 +169,17 @@ def main(base_path, listing_path, out_path):
 
 # The playlists the faction-music hook asks for (redalert/tf_music.cpp), per audio prefix. Each copies the
 # prefix's skirmish rotation settings; RA and TD take that rotation's own tracks of their game.
-TF_PLAYLISTS = ("RA", "TD", "TS", "MIX")
+TF_PLAYLISTS = ("RA", "TD", "TS", "RA2", "MIX", "MIXRA2", "MIXALL")
 AUDIO_PREFIXES = ("RAR", "RAC", "RAB")
 
 
 def tf_playlists(edited, tracks_json):
-    """Text of the <prefix>_TF_MUS_<LIST> events, built from the edited skirmish rotations and the TS-Music
-    pack's track list."""
+    """Text of the <prefix>_TF_MUS_<LIST> events, built from the edited skirmish rotations and the music
+    import's track list (scripts/music_import/tracks.json)."""
     import json
-    ts = [t["name"] for t in json.load(open(tracks_json))]
+    imported = [t["name"] for t in json.load(open(tracks_json))]
+    ts = [t for t in imported if t.startswith("TS_MUS_")]
+    ra2 = [t for t in imported if t.startswith("RA2_MUS_")]
     eol = "\r\n" if "\r\n" in edited else "\n"
     out = []
     for prefix in AUDIO_PREFIXES:
@@ -189,7 +191,10 @@ def tf_playlists(edited, tracks_json):
         lists = {"RA": [t for t in rotation if t.upper().startswith("RA")],
                  "TD": [t for t in rotation if t.upper().startswith("TD")],
                  "TS": ts,
-                 "MIX": rotation + ts}
+                 "RA2": ra2,
+                 "MIX": rotation + ts,
+                 "MIXRA2": rotation + ra2,
+                 "MIXALL": rotation + ts + ra2}
         for name in TF_PLAYLISTS:
             event = render_block(block, lists[name], eol)
             out.append(event.replace(f'"{prefix}_MUS_RA_MULTIPLAYER_MODE"', f'"{prefix}_TF_MUS_{name}"', 1) + eol + eol)

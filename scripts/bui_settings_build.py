@@ -24,8 +24,9 @@ HIDE = (b'CampaignSelect_Custom_Button', b'CampaignSelect_Custom_Disabled', b'Ca
 PAGES = (b'GENERAL', b'GAMEPLAY', b'GAME RULES')       # SETTINGS_PAGES in redalert/tf_launcher.cpp
 CATEGORY_ROWS = 3                                  # SETTINGS_CATEGORIES in tf_launcher.cpp
 PAGE_LEFT, PAGE_STEP, PAGE_WIDTH, PAGE_TOP, PAGE_HEIGHT = 222, 218, 200, 167, 30
-MUSIC_ROWS = (b'MIX', b'RED ALERT', b'TIBERIAN DAWN', b'TIBERIAN SUN')   # MUSIC_CHOICES in tf_launcher.cpp
+MUSIC_ROWS = (b'MIX', b'RED ALERT', b'TIBERIAN DAWN', b'TIBERIAN SUN', b'RED ALERT 2')   # MUSIC_CHOICES in tf_launcher.cpp
 ROW_TOP, ROW_STEP, ROW_HEIGHT = 362, 74, 66
+RIGHT_STEP, RIGHT_HEIGHT = 61, 56                  # the right-hand rows, five to the plate
 CHOICE_LEFT, CHOICE_STEP, CHOICE_WIDTH, CHOICE_HEIGHT = 905, 84, 76, 30
 
 
@@ -75,16 +76,18 @@ def widgets(roots, bonus, menu):
             quad(menu, b'Button_BG', b'TF_ST_Plate', (657, 355, 417, 311), b'tf_ui_enc_stats')]
     check = element_in(bonus, b'ShowLocked_Checkbox')
     for row, label in enumerate(MUSIC_ROWS):
-        y = ROW_TOP + row * ROW_STEP
-        out.append(quad(menu, b'BonusButtonGlow_Quad', b'TF_ST_Glow%d' % row, (662, y - 2, 407, ROW_HEIGHT + 4), None))
-        out.append(quad(menu, b'Jurassic_Button_1', b'TF_ST_Row%d' % row, (662, y - 2, 407, ROW_HEIGHT + 4), None))
+        y = ROW_TOP + row * RIGHT_STEP
+        out.append(quad(menu, b'BonusButtonGlow_Quad', b'TF_ST_Glow%d' % row, (662, y - 2, 407, RIGHT_HEIGHT + 4),
+                        None))
+        out.append(quad(menu, b'Jurassic_Button_1', b'TF_ST_Row%d' % row, (662, y - 2, 407, RIGHT_HEIGHT + 4), None))
         box = copy.deepcopy(check)
-        set_header(box, b'ShowLocked_Checkbox', b'TF_ST_Check%d' % row, fit(674, y + 22, 22, 22), hidden=True)
+        set_header(box, b'ShowLocked_Checkbox', b'TF_ST_Check%d' % row, fit(674, y + (RIGHT_HEIGHT - 22) // 2, 22, 22),
+                   hidden=True)
         out.append(box)
-        out.append(text(roots, SMALL_TEXT, b'TF_ST_Name%d' % row, (708, y + 9, 240, 22), label, BRIGHT, LEFT))
-        out.append(text(roots, SMALL_TEXT, b'TF_ST_Desc%d' % row, (708, y + 34, 350, 20), b'ABOUT', GREEN, LEFT))
-        out.append(text(roots, SMALL_TEXT, b'TF_ST_Warn%d' % row, (708, y + 34, 180, 20), b'NEEDS', AMBER, LEFT))
-        out += choice_buttons(roots, menu, row, y + (ROW_HEIGHT - CHOICE_HEIGHT) // 2)
+        out.append(text(roots, SMALL_TEXT, b'TF_ST_Name%d' % row, (708, y + 6, 240, 22), label, BRIGHT, LEFT))
+        out.append(text(roots, SMALL_TEXT, b'TF_ST_Desc%d' % row, (708, y + 30, 350, 20), b'ABOUT', GREEN, LEFT))
+        out.append(text(roots, SMALL_TEXT, b'TF_ST_Warn%d' % row, (708, y + 30, 350, 20), b'NEEDS', AMBER, LEFT))
+        out += choice_buttons(roots, menu, row, y + (RIGHT_HEIGHT - CHOICE_HEIGHT) // 2)
     y = ROW_TOP + CATEGORY_ROWS * ROW_STEP + 12
     out += [text(roots, SMALL_TEXT, b'TF_ST_Note0', (214, y, 397, 22), b'NOTE', GREEN, CENTRE),
             text(roots, SMALL_TEXT, b'TF_ST_Note1', (214, y + 24, 397, 22), b'NOTE', GREEN, CENTRE)]

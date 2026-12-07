@@ -48,6 +48,7 @@ FRAME_SCALE = 1
 PACK_LOGOS = {
     'TSHD': (SCRIPT_DIR / 'title_work/key-art/tiberiansun-logo_2x.png', 'HD ASSETS'),
     'TSMUSIC': (SCRIPT_DIR / 'title_work/key-art/tiberiansun-logo_2x.png', 'MUSIC'),
+    'RA2MUSIC': (SCRIPT_DIR / 'title_work/key-art/redalert2-logo.png', 'MUSIC'),
     'TSMAPS': (SCRIPT_DIR / 'title_work/key-art/tiberiansun-logo_2x.png', 'THEATRES'),
     'RA2MAPS': (SCRIPT_DIR / 'title_work/key-art/redalert2-logo.png', 'THEATRES'),
 }
