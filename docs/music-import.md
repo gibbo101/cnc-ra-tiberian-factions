@@ -2,7 +2,7 @@
 
 **Status:** Design, built for 6.0.0. It replaces the TS-Music Workshop pack, which was withdrawn because EA's C&C
 modding guidelines don't let a mod include music files from C&C games.
-**Open:** Windows and EA app installs not yet tested in game; the copy fallback (no hard link) not yet seen in game.
+**Open:** Windows and EA app installs not yet tested in game.
 
 The mod ships no music. On the ADD-ONS screen's MUSIC tab, TIBERIAN SUN MUSIC and RED ALERT 2 MUSIC find the
 player's own copy of each game and convert its in-game themes on the player's machine. Each family covers its
