@@ -1,0 +1,55 @@
+/*
+**	Music imported from the player's own Tiberian Sun and Red Alert 2 installs (docs/music-import.md).
+*/
+#ifndef TF_MUSIC_IMPORT_H
+#define TF_MUSIC_IMPORT_H
+
+#include <cstddef>
+
+enum TfMusicFamily
+{
+    TF_MUSIC_TS,  // Tiberian Sun and Firestorm
+    TF_MUSIC_RA2, // Red Alert 2 and Yuri's Revenge
+    TF_MUSIC_FAMILIES
+};
+
+enum TfMusicState
+{
+    TF_MUSIC_NO_INSTALL,   // the game isn't found on this machine
+    TF_MUSIC_READY,        // found, not imported
+    TF_MUSIC_UNRECOGNISED, // found, but its music matches no known release
+    TF_MUSIC_IMPORTING,
+    TF_MUSIC_OFF, // imported, switched off
+    TF_MUSIC_ON
+};
+
+/*
+**	The family's state on this machine; the install search runs once a session unless `rescan`.
+*/
+TfMusicState TF_Music_State(int family, bool rescan = false);
+
+/*
+**	Starts converting the family's music on a worker thread; false when it is already running or the game isn't
+**	found. The percentage done, 0 to 100, while it runs.
+*/
+bool TF_Music_Start_Import(int family);
+int TF_Music_Import_Percent(int family);
+
+/*
+**	Switches imported music on or off for the next start of the game, and puts its tracks in place or takes them out.
+*/
+void TF_Music_Set_On(int family, bool on);
+
+/*
+**	True when the family's tracks were in the mod's music folder before this session's DLL loaded: the launcher
+**	indexes loose files only as it starts.
+*/
+bool TF_Music_Loaded(int family);
+
+/*
+**	Puts each switched-on family's converted tracks in the mod's own music folder, and takes out the rest; run as
+**	the launcher loads the DLL, after an import, and when a family is switched.
+*/
+void TF_Music_Place(void);
+
+#endif

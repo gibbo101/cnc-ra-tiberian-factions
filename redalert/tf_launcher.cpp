@@ -5387,6 +5387,11 @@ int TF_Mod_Roots(const MsvcString** first)
     return (int)(roots->Last - roots->First);
 }
 
+void TF_Own_Mod_Folder(char* out, size_t size)
+{
+    Own_Mod_Folder(out, size);
+}
+
 // The splash preload always runs, so a tile whose frames sit in another tile's ZIP finds it open; the
 // NOSPLASHPRELOAD launch option would leave those tiles as the missing-texture frog (docs/sprite-memory.md).
 static const char* Keep_Splash_Preload(void)

@@ -32,6 +32,11 @@ const char* TF_String_Chars(const MsvcString* s);
 int TF_Mod_Roots(const MsvcString** first);
 
 /*
+**	This mod's own folder, from the DLL's path; empty when unreadable.
+*/
+void TF_Own_Mod_Folder(char* out, size_t size);
+
+/*
 **	True when the `call` at `site` in ClientG targets `stock_target`; TF_Redirect_Call then points it
 **	at `hook`.
 */
