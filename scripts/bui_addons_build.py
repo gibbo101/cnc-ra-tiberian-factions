@@ -10,7 +10,8 @@ over two lines of text (the pending changes, or how to use the screen); on the l
 ROW_SLOTS rows, each with TD's checkbox from Bonus Gallery, a logo per pack in pack_panel_art.PACK_LOGOS, the
 pack's name and state, the Bonus Gallery glow when selected and, under the checkbox, the menu's invisible credits
 hot spot to select the row; on the right the selected pack's name, logo, description, what it needs or what needs
-it, its status and a 20-segment progress bar. Start becomes APPLY AND RESTART, with UNDO CHANGES (a clone of Back)
+it, its status and a 20-segment progress bar, with BROWSE and LOOK AGAIN (clones of Back) in the bar's place for a
+music row whose game wasn't found. Start becomes APPLY AND RESTART, with UNDO CHANGES (a clone of Back)
 beside it. Rects are pixels of a 1280x800 Deck screenshot of the screen. License: GPL v3.
 """
 import copy
@@ -36,6 +37,8 @@ TABS = (b'ASSETS', b'MUSIC', b'THEATRES', b'CAMPAIGNS')    # KIND_NAMES in redal
 TAB_LEFT, TAB_STEP, TAB_WIDTH, TAB_TOP, TAB_HEIGHT = 222, 212, 196, 168, 35
 DETAIL_LINES = 4
 BAR_SEGMENTS, BAR_LEFT, BAR_STEP = 20, 703, 16
+PICK_BUTTONS = ((b'TF_AO_Browse', b'BROWSE', 690), (b'TF_AO_Look', b'LOOK AGAIN', 870))
+PICK_TOP, PICK_WIDTH, PICK_HEIGHT = 620, 170, 35
 GET_RECT = (0.656, 0.0, 0.344, 1.0)              # in BottomNavButtons_Group, right-aligned like Start
 UNDO_RECT = (0.445, 0.0, 0.2, 1.0)               # in BottomNavButtons_Group, left of GET_RECT
 
@@ -132,6 +135,11 @@ def widgets(roots, bonus, menu):
     for i in range(BAR_SEGMENTS):
         out.append(quad(menu, b'Button_BG', b'TF_AO_Bar%d' % i, (BAR_LEFT + i * BAR_STEP, 622, 15, 9),
                         b'tf_ui_addons_bar'))
+    for name, label, x in PICK_BUTTONS:
+        button = copy.deepcopy(element_in(roots, b'Back_Button'))
+        set_header(button, b'Back_Button', name, fit(x, PICK_TOP, PICK_WIDTH, PICK_HEIGHT), hidden=True)
+        out.append(button)
+        out.append(text(roots, SMALL_TEXT, name + b'Text', (x, PICK_TOP + 7, PICK_WIDTH, 22), label, GREEN, CENTRE))
     return out
 
 
