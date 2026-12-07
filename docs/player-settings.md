@@ -14,7 +14,8 @@ follows) is the field manual's [A player settings page](https://github.com/gibbo
 ## The file
 
 - `Documents/CnCRemastered/tf_settings.ini`, one section per group (`[Sidebar] SortByPrice=0`). It holds only the
-  keys the player changed; a missing key is on.
+  keys the player changed; a missing key is on. `[AddOns]` isn't a switch: it holds the add-ons the player
+  dismissed from the main menu's notice (`pack-panel.md`).
 - `tf_settings.cpp` reads a key with `GetPrivateProfileIntA` (anything but 0 is on) and writes one with
   `WritePrivateProfileStringA`, deleting a key set back to on. It shares the Documents path with `tf_music.ini`.
 - Workshop updates never touch `Documents`, so the choices survive mod updates.
