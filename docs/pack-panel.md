@@ -18,8 +18,8 @@ own: `TF_ADDONS.BUI` (`scripts/bui_addons_build.py`), the CAMPAIGNS page's frame
 [New screens and buttons](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/new-screens-and-buttons.md#a-new-screen) describes, with one click handler, bound with each row's or tab's number,
 serving them all.
 
-- **Tabs** ASSETS, THEATRES and CAMPAIGNS (`PackInfo.Kind`), each a clone of BACK with a glow when open and a badge
-  counting its changes. An empty tab shows COMING SOON.
+- **Tabs** ASSETS, MUSIC, THEATRES and CAMPAIGNS (`PackInfo.Kind`), each a clone of BACK with a glow when open and
+  a badge counting its changes. An empty tab shows COMING SOON.
 - **Ticks** start as what is on; every other screen that sends the player here selects its add-on, never ticks it.
 - **Rows**, four a tab: a checkbox (TD's, from Bonus Gallery), the pack's logo, name and state. A click on a row
   outside its checkbox selects it; the checkbox means "on".
@@ -30,6 +30,9 @@ serving them all.
 - **Unpublished packs:** a pack with no Workshop item yet (`PackInfo.WorkshopId` empty) isn't listed while it isn't
   installed, so an empty tab reads COMING SOON; the menu's notice leaves it out too. Installed, it lists and switches
   like any other.
+- **Music rows** (`PackInfo.Music`): TIBERIAN SUN MUSIC and RED ALERT 2 MUSIC import from the player's own copy of
+  each game instead of the Workshop, always listed, with the import's progress on the bar (`music-import.md`). The
+  menu's notice leaves them out.
 - **Dependencies** (`PackInfo.Needs`): ticking a pack ticks what it needs, unticking one unticks what needs it.
 - **APPLY AND RESTART** switches unticked packs off (`0x7BB7A0` with 0), subscribes to ticked packs that are missing
   (`SteamAPI_ISteamUGC_SubscribeItem`, then `DownloadItem` at high priority, as Steam holds a plain subscription's

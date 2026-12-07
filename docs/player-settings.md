@@ -135,7 +135,7 @@ GENERAL, GAMEPLAY and GAME RULES. GAME RULES reads COMING SOON. Each page is a c
   the picked one lit and the default on the left (COST / VANILLA, ON / OFF). A choice saves at once and takes
   effect from the next match.
 - **DEFAULTS** resets the open category: every faction's music to MIX, or every switch on.
-- A category holds at most four rows, so a group with more switches splits into categories. A switch's
+- A category holds at most five rows (the music rows' count), so a group with more switches splits into categories. A switch's
   description fits about 26 characters before it runs under its buttons.
 - The page is the CAMPAIGNS page's frame (`RA_MISSIONSELECT.BUI`) run by ClientG's SplashScreen, as the ADD-ONS
   screen is: its faction tabs stay, its era banners and campaign widgets are hidden, and Start becomes DEFAULTS.

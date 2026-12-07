@@ -91,9 +91,9 @@ sections, and `package-for-workshop.sh` runs it.
 ### Audio
 - `td-audio-routing-recipe.md` — routing a sound from the DLL to the launcher; sample formats; the launcher's own EVA lines by faction.
 - `building-sound-routing.md` — TD building, credit and UI sounds for GDI and Nod.
-- `skirmish-music.md` — skirmish, jukebox and menu music: the playlists, music by faction, the withdrawn TS-Music pack.
+- `skirmish-music.md` — skirmish, jukebox and menu music: the playlists, music by faction, the imported tracks.
 - `ea-modding-guidelines.md` — EA's C&C modding guidelines: what they forbid, the required disclaimer, and the check the packagers run.
-- `ts-music-import.md` — Tiberian Sun's soundtrack converted from the player's own copy, replacing the TS-Music pack.
+- `music-import.md` — Tiberian Sun's and Red Alert 2's soundtracks converted from the player's own copies, replacing the TS-Music pack.
 
 ### Launcher and front end
 - `launcher-vs-dll-ownership.md` — the launcher/DLL boundary map.
