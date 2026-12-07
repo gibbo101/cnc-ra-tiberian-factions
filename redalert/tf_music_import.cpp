@@ -170,6 +170,26 @@ std::string Without_Last(std::string path)
 }
 
 /*
+**	Every Steam library's steamapps folder, the one Remastered runs from first.
+*/
+void Steam_Libraries(std::vector<std::string>& libraries)
+{
+    char exe[MAX_PATH];
+    DWORD length = GetModuleFileNameA(NULL, exe, sizeof(exe));
+    if (length > 0 && length < sizeof(exe)) {
+        std::string steamapps = Without_Last(Without_Last(Without_Last(exe)));
+        libraries.push_back(steamapps);
+        Read_Library_Folders(steamapps + "\\libraryfolders.vdf", libraries);
+    }
+    std::string steam;
+    if (Registry_String(HKEY_CURRENT_USER, "Software\\Valve\\Steam", "SteamPath", steam)) {
+        steam = Steam_Path(steam);
+        Read_Library_Folders(steam + "\\steamapps\\libraryfolders.vdf", libraries);
+        Read_Library_Folders(steam + "\\config\\libraryfolders.vdf", libraries);
+    }
+}
+
+/*
 **	The family's install folder: the player's own path in tf_music.ini, then Steam's libraries, then the EA app's
 **	and Westwood's registry keys; empty when none holds its music.
 */
@@ -185,19 +205,7 @@ std::string Search_Install(int family)
         }
     }
     std::vector<std::string> libraries;
-    char exe[MAX_PATH];
-    DWORD length = GetModuleFileNameA(NULL, exe, sizeof(exe));
-    if (length > 0 && length < sizeof(exe)) {
-        std::string steamapps = Without_Last(Without_Last(Without_Last(exe)));
-        libraries.push_back(steamapps);
-        Read_Library_Folders(steamapps + "\\libraryfolders.vdf", libraries);
-    }
-    std::string steam;
-    if (Registry_String(HKEY_CURRENT_USER, "Software\\Valve\\Steam", "SteamPath", steam)) {
-        steam = Steam_Path(steam);
-        Read_Library_Folders(steam + "\\steamapps\\libraryfolders.vdf", libraries);
-        Read_Library_Folders(steam + "\\config\\libraryfolders.vdf", libraries);
-    }
+    Steam_Libraries(libraries);
     for (size_t i = 0; i < libraries.size(); i++) {
         std::string folder = libraries[i] + "\\common\\" + STEAM_FOLDERS[family];
         if (Is_Install(family, folder)) {
