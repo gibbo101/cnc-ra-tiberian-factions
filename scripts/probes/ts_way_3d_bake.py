@@ -1,43 +1,45 @@
-"""Bakes an HD unit's sprite look onto its 3D model as textures, from the art's own renderer (docs/units-drawn-live.md).
+"""Bakes an HD unit's sprite look onto its 3D model as a TFM2, through the art's own renderer (docs/units-drawn-live.md).
 
-Usage: ts_way_3d_bake.py <unit src dir> <handoff dir> <unit's TFM1> <out dir> [texels per voxel]
+Usage: ts_way_3d_bake.py <unit src dir> <handoff dir> <render module> <unit's TFM1> <px per cell> <out dir>
+                         <part>=<mod frame> ... [--density=<texels per voxel>]
 
-Writes <out dir>/<unit>.tfm2, the TFM1's crops and pivots with the full model, and the raw bake as hull.npz, turret.npz.
-
-Each convex part is meshed in the unit's frame and unwrapped onto the faces of a box round it (a part's faces that
-look one way never overlap), and every texel gets what the art's renderer gives a pixel there: paint and grime, the
-bevelled normal, sky occlusion and the seam and bolt bump. Light, self-shadow, gloss and outline are left to the shader.
+Each part is baked from the mod frame that faces east (the TFM's heading 0). The unit's own frame() runs with its ray
+cast swapped for the unwrapped model's texels: its posing, bevels, sky occlusion and materials fill the atlases, and
+its light, gloss, ambient occlusion and outline are read off its calls into the shader's constants for that part.
+Writes <out dir>/<unit>.tfm2 and prints each part's fit against the TFM1 and the centre its live block draws at.
 """
 import importlib
 import json
 import os
 import struct
 import sys
+import types
 
 import numpy as np
+from scipy import ndimage
 
 PAD = 2
+D = np.diag([1.0, -1.0, 1.0])  # the art's world (y south) to the game's (y north)
 
 
-def load(src, handoff):
-    """The unit's own modules: its model, materials, render helpers and camera."""
+class Captured(Exception):
+    pass
+
+
+def load(src, handoff, render):
     os.environ["TS_HANDOFF"] = handoff
-    sys.path.insert(0, src)
     sys.path.insert(0, os.path.join(handoff, "renderer"))
-    prefix = next(n[:-6] for n in sorted(os.listdir(src)) if n.endswith("mat.py") and n != "rcmat.py")
-    pick = lambda part: importlib.import_module(prefix + part)
-    return dict(model=pick("model"), mat=pick("mat"), render=pick("render"), cam=pick("cam"),
-                rc=importlib.import_module("rc"), rr=importlib.import_module("rcrender"),
-                rx=importlib.import_module("rcexport"))
+    sys.path.insert(0, src)
+    R = importlib.import_module(render)
+    return R, importlib.import_module("rcexport")
 
 
-def part_triangles(M, part):
-    """A part's surface as triangles (unit frame) with face normals."""
-    curved = any(c.kind != "plane" for c in part.cons)
-    if curved:
-        V, F = M["rx"].curved_mesh(part, n=24)
+def part_triangles(rx, part):
+    """A part's surface as triangles with outward face normals."""
+    if any(c.kind != "plane" for c in part.cons):
+        V, F = rx.curved_mesh(part, n=24)
     else:
-        mm = M["rx"].part_mesh(part)
+        mm = rx.part_mesh(part)
         if mm is None:
             return None
         V, F = mm
@@ -46,15 +48,14 @@ def part_triangles(M, part):
     area = np.linalg.norm(n, axis=1)
     keep = area > 1e-9
     T, n = T[keep], n[keep] / area[keep, None]
-    centre = V.mean(0)
-    flip = ((T.mean(1) - centre) * n).sum(1) < 0
+    flip = ((T.mean(1) - V.mean(0)) * n).sum(1) < 0
     T[flip] = T[flip][:, ::-1]
     n[flip] = -n[flip]
     return T, n
 
 
 def charts(tris, normals, density):
-    """Groups a part's triangles by the box face they look towards; each group's 2D layout in texels."""
+    """A part's triangles grouped by the box face they look towards, each group laid out flat in texels."""
     axis = np.argmax(np.abs(normals), 1)
     sign = np.sign(normals[np.arange(len(normals)), axis])
     out = []
@@ -65,15 +66,13 @@ def charts(tris, normals, density):
                 continue
             u, v = [k for k in range(3) if k != a]
             uv = tris[m][..., [u, v]] * density
-            lo = uv.reshape(-1, 2).min(0)
-            uv = uv - lo + PAD
-            size = np.ceil(uv.reshape(-1, 2).max(0) + PAD).astype(int)
-            out.append(dict(index=np.nonzero(m)[0], uv=uv, size=size))
+            uv = uv - uv.reshape(-1, 2).min(0) + PAD
+            out.append(dict(tris=tris[m], normals=normals[m], uv=uv,
+                            size=np.ceil(uv.reshape(-1, 2).max(0) + PAD).astype(int)))
     return out
 
 
 def pack(sizes, width):
-    """Shelf-packs rectangles into a strip `width` texels wide: their corners and the strip's height."""
     order = np.argsort([-s[1] for s in sizes])
     corners = [None] * len(sizes)
     x = y = shelf = 0
@@ -88,7 +87,7 @@ def pack(sizes, width):
 
 
 def rasterise(uv, tris3, normals, size):
-    """Per texel of one chart: the 3D point, the face normal and the triangle it lies in (-1 outside every one)."""
+    """Per texel of one chart: its 3D point, face normal and triangle (-1 outside every one)."""
     w, h = size
     tri_at = np.full((h, w), -1, np.int32)
     bary = np.zeros((h, w, 3), np.float32)
@@ -110,116 +109,139 @@ def rasterise(uv, tris3, normals, size):
         tri_at[gy[ok], gx[ok]] = t
         bary[gy[ok], gx[ok]] = np.stack([l1[inside][ok], l2[inside][ok], l3[inside][ok]], -1)
     P = np.einsum("hwk,hwkc->hwc", bary, tris3[np.clip(tri_at, 0, None)])
-    N = normals[np.clip(tri_at, 0, None)]
-    return P, N, tri_at
+    return P, normals[np.clip(tri_at, 0, None)], tri_at
 
 
-class Texels:
-    """What the art's materials and shading read from a ray hit, for a flat list of texels instead of pixels."""
-
-    def __init__(self, M, parts, frames, owner, who, P, N, cam, bounds, Ls, step):
-        self.parts, self.cam, self.bounds = parts, cam, bounds
-        self.occluders = parts
-        self.hitmask = np.ones(len(P), bool)
-        self.who = who
-        self.x, self.y, self.z = [P[:, i].astype(np.float32) for i in range(3)]
-        self.nx, self.ny, self.nz = [N[:, i].astype(np.float32) for i in range(3)]
-        self.comp = np.array([p.comp for p in parts])[who].astype(np.int32)
-        self.sec = owner[who]
-        self.lu = np.zeros(len(P), np.float32)
-        self.lv = np.zeros(len(P), np.float32)
-        self.lw = np.zeros(len(P), np.float32)
-        for i, (Mq, tq) in enumerate(frames):
-            m = who == i
-            if m.any():
-                L = (P[m] - np.asarray(tq, float)) @ np.asarray(Mq, float)
-                self.lu[m], self.lv[m], self.lw[m] = L[:, 0], L[:, 1], L[:, 2]
-        self.sm = M["rr"].LightMap(parts, Ls, bounds, step)
-        self.L = cam.cam_to_world(M["rr"].L_CAM)
-
-    sky_occlusion = None
-
-
-def fill_term(cam, N, occ):
-    """The art's camera fill per point, which the shader adds per pose: faces turned to the camera, less the upward."""
-    tc = np.array([cam.T[0] * cam.cE, cam.T[1] * cam.cE, cam.sE])
-    tc = tc / np.linalg.norm(tc)
-    nf = np.clip(N @ tc, 0, 1) * (1 - np.clip(N[..., 2], 0, 1))
-    return nf * (1 - 0.85 * np.clip(occ, 0, 1))
-
-
-def bake(M, which, turret, density, width):
-    T, R, C = M["model"], M["render"], M["cam"]
-    Mx = np.eye(3)
-    parts, frames, owner = T.posed(R.model(), which, Mx)
-    cam = C.camera(turret)
-    bounds = R.BOUNDS
-    Ls = cam.cam_to_world(M["rr"].LS_CAM)
-    step = 0.8 / cam.ppu
-    tri_list, chart_list = [], []
+def unwrap(rx, parts, density, width):
+    """Every part's surface unwrapped into one atlas: per used texel its point, normal and part; the triangles' UVs."""
+    chs = []
     for i, p in enumerate(parts):
-        got = part_triangles(M, p)
+        got = part_triangles(rx, p)
         if got is None:
             continue
-        tris, normals = got
-        for ch in charts(tris, normals, density):
+        for ch in charts(*got, density):
             ch["part"] = i
-            ch["tris"] = tris[ch["index"]]
-            ch["normals"] = normals[ch["index"]]
-            chart_list.append(ch)
-    corners, height = pack([c["size"] for c in chart_list], width)
+            chs.append(ch)
+    corners, height = pack([c["size"] for c in chs], width)
     height = int(np.ceil(height / 4.0) * 4)
-    Pall = np.zeros((height, width, 3), np.float32)
-    Nall = np.zeros((height, width, 3), np.float32)
+    P = np.zeros((height, width, 3), np.float32)
+    N = np.zeros((height, width, 3), np.float32)
     who = np.full((height, width), -1, np.int32)
     verts, uvs = [], []
-    for ch, (cx, cy) in zip(chart_list, corners):
-        P, N, at = rasterise(ch["uv"], ch["tris"], ch["normals"], ch["size"])
+    for ch, (cx, cy) in zip(chs, corners):
+        p, n, at = rasterise(ch["uv"], ch["tris"], ch["normals"], ch["size"])
         h, w = at.shape
         m = at >= 0
         sub = (slice(cy, cy + h), slice(cx, cx + w))
-        Pall[sub][m], Nall[sub][m] = P[m], N[m]
+        P[sub][m], N[sub][m] = p[m], n[m]
         who[sub][m] = ch["part"]
         verts.append(ch["tris"])
         uvs.append((ch["uv"] + np.array([cx, cy])) / np.array([width, height]))
     m = who >= 0
-    r = Texels(M, parts, frames, owner, who[m], Pall[m], Nall[m], cam, bounds, Ls, step)
-    r.pose_R = Mx
-    R.round_edges(r)
-    if hasattr(R, "smooth_rim"):
-        R.smooth_rim(r, Mx)
-    occ = M["rr"].RCRender.sky_occlusion(r)
-    alb, (bx, by, bz), emit = M["mat"].materials(r, occ=occ)
-    emit = emit - alb * (M["mat"].FILL * fill_term(cam, np.stack([r.nx, r.ny, r.nz], -1), occ))[:, None]
-    return dict(width=width, height=height, mask=m, alb=alb, emit=emit, bz=bz, occ=occ,
-                normal=np.stack([r.nx, r.ny, r.nz], -1), comp=r.comp, z=r.z,
-                verts=np.concatenate(verts), uvs=np.concatenate(uvs), parts=parts, cam=cam)
+    return dict(width=width, height=height, mask=m, P=P[m], N=N[m], who=who[m],
+                verts=np.concatenate(verts), uvs=np.concatenate(uvs))
 
 
-def atlas(b, key):
-    """One baked channel as an image, its empty texels filled from the nearest baked one so filtering never reads them."""
-    from scipy import ndimage
-    m = b["mask"]
-    v = b[key]
-    a = np.zeros(m.shape + v.shape[1:], np.float32)
-    a[m] = v
+def spy(R, rx, k, density, width):
+    """Runs the unit's frame(k) over its unwrapped model instead of its pixels; returns what the frame computed."""
+    RR, MM = R.RR, R.MM
+    state = {}
+
+    def init(self, parts, cam, size, window, bounds, ss=4, frames=None, light_step=None, occluders=None,
+             shadow_len=1.0, px_scale=1.0):
+        self.parts, self.cam, self.ss, self.px_scale, self.bounds = parts, cam, ss, px_scale, bounds
+        self.occluders = parts if occluders is None else occluders
+        self.W, self.H = size
+        self.win = (0, 0, size[0], size[1])
+        lay = unwrap(rx, parts, density, width)
+        n = len(lay["P"])
+        self.hitmask = np.ones(n, bool)
+        self.who = lay["who"]
+        self.x, self.y, self.z = [lay["P"][:, i].astype(np.float32) for i in range(3)]
+        self.nx, self.ny, self.nz = [lay["N"][:, i].astype(np.float32) for i in range(3)]
+        self.comp = np.array([p.comp for p in parts])[self.who].astype(np.int32)
+        self.lu, self.lv, self.lw = [np.zeros(n, np.float32) for _ in range(3)]
+        for i, (Mq, tq) in enumerate(frames or []):
+            m = self.who == i
+            if m.any():
+                L = (lay["P"][m] - np.asarray(tq, float)) @ np.asarray(Mq, float)
+                self.lu[m], self.lv[m], self.lw[m] = L[:, 0], L[:, 1], L[:, 2]
+        step = light_step or 0.8 / cam.ppu
+        self.L = cam.cam_to_world(RR.L_CAM)
+        Ls = cam.cam_to_world(RR.LS_CAM)
+        Ls = np.array([Ls[0] * shadow_len, Ls[1] * shadow_len, Ls[2]])
+        self.Ls = Ls / np.linalg.norm(Ls)
+        self.sm = types.SimpleNamespace(step=step)
+        state.update(layout=lay, r=self, step=step)
+
+    def shade(self, albedo, sky_occ=None, ao=None, shadow_extra=None, normals=None):
+        N = np.stack(normals if normals is not None else (self.nx, self.ny, self.nz), -1).copy()
+        state.update(albedo=np.array(albedo), occ=sky_occ, ao=ao, extra=shadow_extra, normals=N,
+                     cast="shadow" not in self.__dict__)
+        self.inshadow = np.zeros(len(N), np.float32)
+        return np.zeros_like(albedo)
+
+    def compose(self, col, ground=None, outline=True, only=None):
+        state.update(col=np.array(col), outline=outline)
+        raise Captured()
+
+    def spec(r, comps, strength=0.2, power=20.0):
+        state.update(gloss=(tuple(comps), strength, power))
+        return 0.0
+
+    materials = MM.materials
+
+    def spy_materials(r, *a, **kw):
+        fill = getattr(MM, "FILL", None)
+        if fill is not None:
+            MM.FILL = 0.0
+        try:
+            plain = materials(r, *a, **kw)
+        finally:
+            if fill is not None:
+                MM.FILL = fill
+        lit = materials(r, *a, **kw)
+        state.update(plain=plain, lit=lit, fill=fill or 0.0)
+        return lit
+
+    saved = (RR.RCRender.__init__, RR.RCRender.shade, RR.RCRender.compose, RR.RCRender.ground_alpha_full,
+             R.spec_hl, MM.materials)
+    RR.RCRender.__init__, RR.RCRender.shade, RR.RCRender.compose = init, shade, compose
+    RR.RCRender.ground_alpha_full = lambda self, *a, **kw: None
+    R.spec_hl, MM.materials = spec, spy_materials
+    try:
+        R.frame(k)
+    except Captured:
+        pass
+    finally:
+        (RR.RCRender.__init__, RR.RCRender.shade, RR.RCRender.compose, RR.RCRender.ground_alpha_full,
+         R.spec_hl, MM.materials) = saved
+    return state
+
+
+def ao_height(z, ao):
+    """The height h per point with ao = 0.84 + 0.16 * clip(h / 12), fitted to the frame's own ao; and the worst miss."""
+    z = np.asarray(z, np.float64)
+    ao = np.broadcast_to(np.asarray(ao, np.float64), z.shape)
+    mid = (ao > 0.845) & (ao < 0.995)
+    if mid.sum() < 10:
+        level = 99.0 if ao.mean() > 0.92 else 0.0
+        return (lambda zz: np.full_like(zz, level)), np.abs(ao - (1.0 if level else 0.84)).max()
+    a, c = np.polyfit(z[mid], (ao[mid] - 0.84) / 0.16, 1)
+    err = np.abs(0.84 + 0.16 * np.clip(a * z + c, 0, 1) - ao).max()
+    return (lambda zz: 12.0 * (a * zz + c)), err
+
+
+def atlas(lay, values):
+    m = lay["mask"]
+    a = np.zeros(m.shape + values.shape[1:], np.float32)
+    a[m] = values
     _, (iy, ix) = ndimage.distance_transform_edt(~m, return_indices=True)
     return a[iy, ix]
 
 
 def rgba(*channels):
     return np.clip(np.rint(np.dstack(channels)), 0, 255).astype(np.uint8)
-
-
-def textures(b, glossy):
-    """The three RGBA8 atlases: paint and bump, glow and gloss, bevelled normal and sky occlusion."""
-    gloss = np.isin(b["comp"], glossy).astype(np.float32)
-    b = dict(b, gloss=gloss)
-    n = atlas(b, "normal")
-    n = n / (np.linalg.norm(n, axis=2, keepdims=True) + 1e-9)
-    return [rgba(atlas(b, "alb"), (atlas(b, "bz") + 1) * 127.5),
-            rgba(atlas(b, "emit"), atlas(b, "gloss") * 255),
-            rgba((n + 1) * 127.5, atlas(b, "occ") * 255)]
 
 
 def read_tfm1(path):
@@ -230,23 +252,60 @@ def read_tfm1(path):
     out = []
     for _ in range(parts):
         name = data[at:at + 16].rstrip(b"\0").decode()
-        pivot = struct.unpack_from("<3f", data, at + 16)
+        pivot = np.array(struct.unpack_from("<3f", data, at + 16))
         (count,) = struct.unpack_from("<I", data, at + 28)
         at += 32
-        V = np.frombuffer(data, np.float32, count * 7, at).reshape(count, 7)[:, :3]
-        out.append((name, pivot, V))
+        out.append((name, pivot, np.frombuffer(data, np.float32, count * 7, at).reshape(count, 7)[:, :3]))
         at += 28 * count
     return data[12:12 + 8 * crops], crops, out
 
 
-def write_tfm2(path, tfm1, parts):
-    """parts: (name, pivot, triangles (n, 3, 3) about the pivot, normals (n, 3), uvs (n, 3, 2), art z (n, 3), textures)."""
-    crop_bytes, crops, _ = read_tfm1(tfm1)
+def bake_part(R, rx, name, k, pivot, old_V, ppc, drop, density):
+    """One TFM part from mod frame k: its triangles placed over the TFM1's, its atlases and its shader constants."""
+    st = spy(R, rx, k, density, 1024)
+    r, lay = st["r"], st["layout"]
+    cam = r.cam
+    alb, (_, _, bz), emit = st["plain"]
+    check = np.abs(st["col"] - st["lit"][2] * np.clip(1 + 0.3 * bz, 0.55, 1.35)[:, None]).max()
+    s = cam.ppu / ppc
+    tris = np.einsum("ij,tkj->tki", D, lay["verts"]) * s
+    b = (old_V.min(0) + old_V.max(0)) / 2 - (tris.reshape(-1, 3).min(0) + tris.reshape(-1, 3).max(0)) / 2
+    tris = tris + b
+    lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
+    fit = max(np.abs(lo - old_V.min(0)).max(), np.abs(hi - old_V.max(0)).max())
+    nrm = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
+    height, ao_err = ao_height(r.z, st["ao"] if st["ao"] is not None else 1.0)
+    occ = st["occ"] if st["occ"] is not None else np.zeros(len(r.z), np.float32)
+    N = st["normals"] @ D.T
+    N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+    comps, strength, power = st.get("gloss", ((), 0.0, 20.0))
+    gloss = np.isin(r.comp, comps).astype(np.float32)
+    W = R.RR.W
+    L, Ls = D @ r.L, D @ r.Ls
+    ring = int(round(0.9 * 4 * r.px_scale)) if st["outline"] else 0
+    look = [*L, W.AMBIENT, *Ls, W.SKY, W.DIFFUSE, st["fill"], strength, power,
+            st["step"] * s, 0.15 * s, ring, 0.8 if st["cast"] else 0.0]
+    textures = [rgba(atlas(lay, alb), (atlas(lay, bz) + 1) * 127.5),
+                rgba(atlas(lay, emit), atlas(lay, gloss) * 255),
+                rgba((atlas(lay, N) + 1) * 127.5, atlas(lay, occ) * 255)]
+    print(f"{name} (frame {k}): {lay['width']}x{lay['height']} texels, {lay['mask'].sum()} used, {len(tris)} "
+          f"triangles; box off the TFM1's by {fit:.4f} cells; colour check {check:.2e}; ao fit {ao_err:.3f}; "
+          f"fill {st['fill']}, gloss {strength}/{power} on {len(comps)} parts, ring {ring}, self-shadow {look[15]}")
+    for carried in (True, False):
+        p0 = D @ (-(b + (pivot if carried else 0))) / s
+        cx, cy = cam.project(p0)
+        print(f"  live centre, pivot {'carried' if carried else 'not carried'}: {float(cx):.3f}, {float(cy) + drop:.3f}")
+    return (name, pivot, tris, nrm, lay["uvs"], height(lay["verts"][..., 2]), textures, look)
+
+
+def write_tfm2(path, crop_bytes, crops, parts):
     with open(path, "wb") as f:
         f.write(b"TFM2" + struct.pack("<II", len(parts), crops) + crop_bytes)
-        for name, pivot, tris, normals, uvs, z, tex in parts:
+        for name, pivot, tris, normals, uvs, z, tex, look in parts:
             h, w = tex[0].shape[:2]
             f.write(name.encode().ljust(16, b"\0") + struct.pack("<3fIII", *pivot, 3 * len(tris), w, h))
+            f.write(np.asarray(look, "<f4").tobytes())
             n = np.repeat(normals[:, None], 3, 1)
             f.write(np.concatenate([tris, n, uvs, z[..., None]], 2).astype("<f4").tobytes())
             for t in tex:
@@ -254,29 +313,22 @@ def write_tfm2(path, tfm1, parts):
 
 
 def main():
-    src, handoff, tfm1, out = sys.argv[1:5]
-    density = float(sys.argv[5]) if len(sys.argv) > 5 else 12.5
-    M = load(src, handoff)
-    C = M["cam"]
-    per_cell = 192.0 / C.PPU
-    old = {name: (pivot, V) for name, pivot, V in read_tfm1(tfm1)[2]}
-    os.makedirs(out, exist_ok=True)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    density = next((float(a.split("=", 1)[1]) for a in sys.argv[1:] if a.startswith("--density=")), 12.5)
+    src, handoff, render, tfm1, ppc, out = args[:6]
+    picks = dict(a.split("=") for a in args[6:])
+    unit = os.path.splitext(os.path.basename(tfm1))[0]
+    drops = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "unit_art_drop.json")))
+    R, rx = load(src, handoff, render)
+    crop_bytes, crops, old = read_tfm1(tfm1)
     parts = []
-    for name, which, turret in (("hull", ["hull"], False), ("turret", ["ring", "tur"], True)):
-        b = bake(M, which, turret, density, 1024)
-        np.savez_compressed(os.path.join(out, f"{name}.npz"), **{k: v for k, v in b.items() if k not in ("parts", "cam")})
-        scale = (C.K_TUR if turret else 1.0) / per_cell
-        tris = b["verts"] * scale
-        nrm = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
-        nrm = nrm / (np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12)
-        pivot, V = old[name]
-        lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
-        print(name, f"{b['width']}x{b['height']} texels, {b['mask'].sum()} used, {len(tris)} triangles; "
-              f"box {np.round(lo, 3)} {np.round(hi, 3)} against the TFM1's {np.round(V.min(0), 3)} {np.round(V.max(0), 3)}")
-        parts.append((name, pivot, tris, nrm, b["uvs"], b["verts"][..., 2], textures(b, M["mat"].GLOSSY)))
-    stem = os.path.splitext(os.path.basename(tfm1))[0]
-    write_tfm2(os.path.join(out, stem + ".tfm2"), tfm1, parts)
-    json.dump(dict(density=density), open(os.path.join(out, "bake.json"), "w"))
+    for name, pivot, V in old:
+        if name not in picks:
+            raise SystemExit(f"no frame given for part {name}")
+        parts.append(bake_part(R, rx, name, int(picks[name]), pivot, V, float(ppc), drops.get(unit, 0), density))
+    os.makedirs(out, exist_ok=True)
+    write_tfm2(os.path.join(out, unit + ".tfm2"), crop_bytes, crops, parts)
+    print("wrote", os.path.join(out, unit + ".tfm2"))
 
 
 if __name__ == "__main__":
