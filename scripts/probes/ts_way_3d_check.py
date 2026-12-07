@@ -3,7 +3,8 @@
 Usage: ts_way_3d_check.py <frames.zip> <renders.raw> <first_frame> [sheet.png]
 
 For each of the 32 frames from first_frame, prints the heading whose silhouette overlaps it best (IoU of alpha >= 128),
-the best shift of that render, and the mean colour of each, and optionally writes a sheet: sprite over render.
+the game shape that draws that heading, the best shift of that render, and the mean colour of each, and optionally
+writes a sheet: sprite over render. A mesh is turned right when every frame's game shape is the frame itself.
 """
 import io
 import json
@@ -47,6 +48,9 @@ def best_shift(a, b, reach=4):
     return best
 
 
+GAME_SHAPE_OFFSET = 8  # Shape_Pose in redalert/tf_unit_render.cpp draws shape n at heading n + 8
+
+
 def main():
     frames, size = sprite_frames(sys.argv[1], int(sys.argv[3]))
     raw = np.fromfile(sys.argv[2], np.uint8).reshape(32, size, size, 4)
@@ -60,9 +64,12 @@ def main():
         fc = f[fm][:, :3].mean(0) if fm.any() else np.zeros(3)
         rc = raw[h][masks[h]][:, :3].mean(0) if masks[h].any() else np.zeros(3)
         picks.append(h)
-        print(f"frame {i:2d}: heading {h:2d}  iou {scores[h]:.3f}  shifted {s:.3f} at ({dx:+d},{dy:+d})  "
+        print(f"frame {i:2d}: heading {h:2d} (game shape {(h - GAME_SHAPE_OFFSET) % 32:2d})  iou {scores[h]:.3f}  shifted {s:.3f} at ({dx:+d},{dy:+d})  "
               f"sprite rgb {fc.astype(int)}  render rgb {rc.astype(int)}")
     print("headings:", picks)
+    turned = sum((h - GAME_SHAPE_OFFSET) % 32 != i for i, h in enumerate(picks))
+    if turned:
+        print(f"{turned} of 32 frames draw as another shape in the game: turn the mesh (ts_way_3d_turn.py)")
     if len(sys.argv) > 4:
         sheet = Image.new("RGBA", (size * 8, size * 8), (40, 70, 40, 255))
         for i in range(32):
