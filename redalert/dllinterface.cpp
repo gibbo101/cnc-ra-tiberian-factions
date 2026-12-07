@@ -95,6 +95,7 @@ extern char const* Speech[VOX_COUNT];
 extern char const* SpeechTD[VOX_COUNT];
 extern void Init_SpeechTD(void);
 #include "tf_ts_maps.h"
+#include "tf_ts_ice.h"
 #include "tf_garrison.h"
 #include "tf_eva_mailbox.h"
 #include "tf_asset_pack.h"
@@ -10733,8 +10734,13 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
     }
     int cliff_count = (int)TFCliffDraws.size();
     int object_count = (int)TFObjectDraws.size();
-    if (live_count > 0 || cliff_count > 0 || object_count > 0) {
-        memory_needed += sizeof(CNCDynamicMapEntryStruct) * (live_count + cliff_count + object_count);
+    int ice_count = 0;
+    for (int i = 0; i < TF_Ts_Ice_Draw_Count(); i++) {
+        TFTsIceDraw ice;
+        ice_count += TF_Ts_Ice_Draw(i, ice) ? 1 : 0;
+    }
+    if (live_count > 0 || cliff_count > 0 || object_count > 0 || ice_count > 0) {
+        memory_needed += sizeof(CNCDynamicMapEntryStruct) * (live_count + cliff_count + object_count + ice_count);
         static int logged = -1;
         if (logged != live_count) {
             logged = live_count;
@@ -10754,12 +10760,31 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
         int slot = 0;
         int grid = (Map.MapCellX + Map.MapCellWidth <= 128 && Map.MapCellY + Map.MapCellHeight <= 128) ? 128 : 256;
         for (int i = 0; i < live_count; i++) {
-            TF_Live_Entry(dynamic_map, entry_index, slot, grid, TFLiveDraws[i]);
+            if (!TF_Ts_Ice_Redressed(TFLiveDraws[i].TsX, TFLiveDraws[i].TsY)) {
+                TF_Live_Entry(dynamic_map, entry_index, slot, grid, TFLiveDraws[i]);
+            }
         }
         // TF: live TS terrain probe: a destroyable cliff's tiles go out in the state the cliff is in.
         for (int i = 0; i < cliff_count; i++) {
             if (TF_Live_Cliff_Shown(TFCliffDraws[i])) {
                 TF_Live_Entry(dynamic_map, entry_index, slot, grid, TFCliffDraws[i]);
+            }
+        }
+        // TF: live TS terrain probe: TS ice whose tile has changed draws over the map's own.
+        for (int i = 0; i < TF_Ts_Ice_Draw_Count(); i++) {
+            TFTsIceDraw ice;
+            if (TF_Ts_Ice_Draw(i, ice)) {
+                TFLiveDraw draw;
+                memset(&draw, 0, sizeof(draw));
+                draw.CellX = ice.CellX;
+                draw.CellY = ice.CellY;
+                draw.OffX = ice.OffX;
+                draw.OffY = ice.OffY;
+                draw.Width = ice.Width;
+                draw.Height = ice.Height;
+                strncpy(draw.Name, ice.Name, sizeof(draw.Name) - 1);
+                draw.Shape = ice.Shape;
+                TF_Live_Entry(dynamic_map, entry_index, slot, grid, draw);
             }
         }
         for (int i = 0; i < object_count; i++) {
@@ -11062,8 +11087,8 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
 
         const OverlayTypeClass& overlay_type = OverlayTypeClass::As_Reference(cell_ptr->Overlay);
 
-        // TF: a standing RA2 wall the map's picture draws whole goes out as nothing.
-        if (overlay_type.Get_Image_Data() != NULL && !TF_Ts_Wall_Hidden(cell)) {
+        // TF: a standing RA2 wall the map's picture draws whole, or TS ice its TS tile draws, goes out as nothing.
+        if (overlay_type.Get_Image_Data() != NULL && !TF_Ts_Wall_Hidden(cell) && !TF_Ts_Ice_Drawn(cell)) {
 
             CNCDynamicMapEntryStruct& overlay_entry = dynamic_map->Entries[entry_index++];
 
