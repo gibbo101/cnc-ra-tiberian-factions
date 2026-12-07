@@ -535,6 +535,9 @@ TheaterDataType const Theaters[THEATER_COUNT] = {
     {"DESERT", "TEMPERAT", "TEM"},
     {"TDTEMPERATE", "TEMPERAT", "TEM"},
     {"WINTER", "TEMPERAT", "TEM"},
+    // TF: TS's theatres borrow RA temperate's and snow's; the launcher draws TS's terrain.
+    {"TSTEMPERATE", "TEMPERAT", "TEM"},
+    {"TSSNOW", "SNOW", "SNO"},
 };
 
 unsigned char const RemapCiv2[256] = {

@@ -3672,6 +3672,9 @@ typedef enum TheaterType : char
     THEATER_DESERT,
     THEATER_TDTEMPERATE,
     THEATER_WINTER,
+    // TF: Tiberian Sun's temperate and snow, drawn from TF's TS terrain tilesets (launcher slots 6-7).
+    THEATER_TSTEMPERATE,
+    THEATER_TSSNOW,
 
     THEATER_COUNT,
     THEATER_FIRST = 0
@@ -3693,10 +3696,22 @@ inline TheaterType operator++(TheaterType& n)
 #define THEATERF_TDTEMPERATE (1 << THEATER_TDTEMPERATE)
 #define THEATERF_WINTER      (1 << THEATER_WINTER)
 
-// TF: the RA theatre whose classic data and object rules a TD theatre borrows (docs/td-base-art.md).
+// TF: whether a theatre is one of TD's.
+inline bool TF_Is_TD_Theater(TheaterType theater)
+{
+    return theater >= THEATER_DESERT && theater <= THEATER_WINTER;
+}
+
+// TF: whether a theatre is one of Tiberian Sun's.
+inline bool TF_Is_TS_Theater(TheaterType theater)
+{
+    return theater == THEATER_TSTEMPERATE || theater == THEATER_TSSNOW;
+}
+
+// TF: the RA theatre whose classic data and object rules a TD or TS theatre borrows (docs/td-base-art.md).
 inline TheaterType TF_Base_Theater(TheaterType theater)
 {
-    return (theater >= THEATER_DESERT) ? THEATER_TEMPERATE : theater;
+    return theater == THEATER_TSSNOW ? THEATER_SNOW : (theater >= THEATER_DESERT) ? THEATER_TEMPERATE : theater;
 }
 
 // TF: the theatre flag a terrain type needs on this theatre: TD's own terrain its TD theatre's, RA's the borrowed

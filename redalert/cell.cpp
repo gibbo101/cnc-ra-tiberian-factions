@@ -1007,7 +1007,7 @@ bool CellClass::Get_Template_Info(char* template_name, int& icon, void*& image_d
 
     // TF: on a TD theatre a TD template loaded for it goes out under TD's own name, which TD's terrain tileset
     // draws; anything else goes out as clear ground, as the launcher crashes on a name its tileset lacks.
-    if (Scen.Theater >= THEATER_DESERT) {
+    if (TF_Is_TD_Theater(Scen.Theater)) {
         bool td = TType >= TEMPLATE_TDSH1 && TType < TEMPLATE_COUNT
                   && TemplateTypeClass::As_Reference(TType).ImageData != NULL;
         ttype = &TemplateTypeClass::As_Reference(td ? TType : TEMPLATE_CLEAR1);

@@ -191,7 +191,7 @@ int TF_Ts_Tiberium_Frame(CELL cell, int stage)
 
 bool TF_Is_Ts_Map(void)
 {
-    return _strnicmp(Scen.ScenarioName, "TFTS", 4) == 0;
+    return TF_Is_TS_Theater(Scen.Theater) || _strnicmp(Scen.ScenarioName, "TFTS", 4) == 0;
 }
 
 OverlayType TF_Tiberium_To_Plant(CELL cell)
