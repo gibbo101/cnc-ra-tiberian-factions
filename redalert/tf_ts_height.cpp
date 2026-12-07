@@ -223,6 +223,14 @@ int TF_TS_Lift_Pixels(COORDINATE coord)
     return (int)(Height_At(coord) * Heights.LevelPx * CELL_PIXEL_H / Heights.RaPx + 0.5f);
 }
 
+int TF_TS_Levels_Pixels(float levels)
+{
+    if (!TF_TS_Height_Active()) {
+        return 0;
+    }
+    return (int)(levels * Heights.LevelPx * CELL_PIXEL_H / Heights.RaPx + 0.5f);
+}
+
 int TF_TS_Lift_Leptons(COORDINATE coord)
 {
     if (!TF_TS_Height_Active()) {
@@ -389,6 +397,10 @@ int TF_TS_Lift_Pixels(COORDINATE)
     return 0;
 }
 int TF_TS_Lift_Leptons(COORDINATE)
+{
+    return 0;
+}
+int TF_TS_Levels_Pixels(float)
 {
     return 0;
 }

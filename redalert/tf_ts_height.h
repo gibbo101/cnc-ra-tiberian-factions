@@ -10,6 +10,9 @@ bool TF_TS_Height_Active();
 int TF_TS_Lift_Pixels(COORDINATE coord);
 int TF_TS_Lift_Leptons(COORDINATE coord);
 
+// A height of `levels` TS levels in classic pixels on this map.
+int TF_TS_Levels_Pixels(float levels);
+
 // TS's ramp type (0 to 20, OpenTS numbering) of the TS cell under a point.
 int TF_Height_Ramp_Type(COORDINATE coord);
 

@@ -46,4 +46,7 @@ bool TF_Ts_Ice_Redressed(int x, int y);
 int TF_Ts_Ice_Draw_Count(void);
 bool TF_Ts_Ice_Draw(int index, TFTsIceDraw& draw);
 
+// The draw of TS cell (x, y)'s ice when its tile differs from the map's; false otherwise.
+bool TF_Ts_Ice_Draw_At(int x, int y, TFTsIceDraw& draw);
+
 #endif

@@ -6333,6 +6333,11 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
     if (TFDrawingOccluders) {
     } else if (object != NULL && (object->What_Am_I() == RTTI_UNIT || object->What_Am_I() == RTTI_INFANTRY)) {
         y -= TF_TS_Lift_Pixels(object->Coord);
+        int sink_x, sink_y;
+        if (TF_Ts_Sink_Offset(object, sink_x, sink_y)) {
+            x += sink_x;
+            y += sink_y;
+        }
     } else if (object != NULL && object->What_Am_I() == RTTI_BUILDING) {
         y -= TF_TS_Lift_Pixels(object->Center_Coord());
     }
@@ -10624,7 +10629,8 @@ static bool TF_Live_Covers(TFLiveDraw const& draw, bool cliff, float height)
     }
 }
 
-// Draws, as part of a ground unit, the TS tiles and map objects in front of it that cover its sprite.
+// Draws, as part of a ground unit, the TS tiles and map objects in front of it that cover its sprite. A unit sinking
+// through the ice goes under every tile past its own TS row, which is its waterline.
 static void TF_Live_Occluders(ObjectClass const* object, int room)
 {
     RTTIType what = object->What_Am_I();
@@ -10639,6 +10645,12 @@ static void TF_Live_Occluders(ObjectClass const* object, int room)
     int ux, uy;
     Map.Coord_To_Pixel(object->Render_Coord(), ux, uy);
     uy -= TF_TS_Lift_Pixels(object->Coord);
+    int sink_x, sink_y;
+    bool sinking = TF_Ts_Sink_Offset(object, sink_x, sink_y);
+    if (sinking) {
+        ux += sink_x;
+        uy += sink_y;
+    }
     int half_w = (what == RTTI_INFANTRY) ? 6 : 12;
     int top = uy - ((what == RTTI_INFANTRY) ? 14 : 18);
     int bottom = uy + 8;
@@ -10657,9 +10669,20 @@ static void TF_Live_Occluders(ObjectClass const* object, int room)
             for (size_t k = 0; k < here.size(); k++) {
                 bool cliff = here[k] >= (int)TFLiveDraws.size()
                              && here[k] < (int)(TFLiveDraws.size() + TFCliffDraws.size());
-                TFLiveDraw const& draw = TF_Live_Draw_At(here[k]);
-                if (draw.TsX + draw.TsY + 1 <= depth + 0.5f || !TF_Live_Covers(draw, cliff, height)) {
+                TFLiveDraw draw = TF_Live_Draw_At(here[k]);
+                bool covers = sinking ? (!cliff || TF_Live_Cliff_Shown(draw)) : TF_Live_Covers(draw, cliff, height);
+                bool in_front = sinking ? draw.TsX + draw.TsY > (int)floorf(depth) : draw.TsX + draw.TsY + 1 > depth + 0.5f;
+                if (!in_front || !covers) {
                     continue;
+                }
+                TFTsIceDraw ice;
+                if (here[k] < (int)TFLiveDraws.size() && TF_Ts_Ice_Draw_At(draw.TsX, draw.TsY, ice)) {
+                    draw.OffX = ice.OffX + (ice.CellX - draw.CellX) * CELL_PIXEL_W;
+                    draw.OffY = ice.OffY + (ice.CellY - draw.CellY) * CELL_PIXEL_H;
+                    draw.Width = ice.Width;
+                    draw.Height = ice.Height;
+                    strncpy(draw.Name, ice.Name, sizeof(draw.Name) - 1);
+                    draw.Shape = ice.Shape;
                 }
                 int px, py;
                 if (!Map.Coord_To_Pixel(Cell_Coord(XY_Cell(cx, cy)) & 0xFF00FF00, px, py)) {

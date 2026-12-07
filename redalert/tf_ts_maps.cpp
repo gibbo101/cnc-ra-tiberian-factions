@@ -23,6 +23,12 @@ static const int TS_ICE_HEAVY = 400;
 static const int TS_ICE_REFREEZE = 1000;
 static const int TS_ICE_VARIANTS = 8;
 
+// A vehicle that falls through TS ice sinks this many frames and this deep, drifting along its facing (TS: 9 leptons
+// down and 3 ahead a frame, until 400 leptons under).
+static const int TS_SINK_FRAMES = 45;
+static const float TS_SINK_LEVELS = 400.0f / 104.0f;
+static const int TS_SINK_DRIFT = 8;
+
 // A hut repairs a bridge whose fallen cells come this near; a tunnel's cursor shows this near its mouth, which its
 // roof covers.
 static const int TS_HUT_REACH = 12;
@@ -101,6 +107,7 @@ static std::vector<TARGET> TsRepairers;             // engineers that reached a 
 static std::vector<unsigned char> TsIce;            // per cell: 1 for TS ice; empty on maps without
 static std::vector<std::pair<CELL, long>> TsCracks; // cracked ice and the frame it refreezes
 static std::vector<std::pair<CELL, FacingType>> TsIceHits; // ice a heavy vehicle drove onto, and its facing
+static std::vector<std::pair<TARGET, int>> TsSinkers;     // vehicles sinking through broken ice, and frames sunk
 static std::vector<TsBlastType> TsBlasts;
 static std::vector<int> TsSpanAt;                   // per cell: its index in TsSpans plus one, 0 for none
 static std::vector<int> TsCliffAt;                  // per cell: its index in TsCliffs plus one, 0 for none
@@ -260,6 +267,7 @@ void TF_Ts_Maps_Clear(void)
     TsCracks.clear();
     TF_Ts_Ice_Clear();
     TsIceHits.clear();
+    TsSinkers.clear();
     TsBlasts.clear();
     TsSpanAt.clear();
     TsCliffAt.clear();
@@ -525,6 +533,68 @@ static void Kill_Occupiers(CELL cell)
     }
 }
 
+// Removes an object lost under the ice: the kill is recorded, with no death explosion.
+static void Sink_Under(TechnoClass* techno)
+{
+    techno->Record_The_Kill(NULL);
+    techno->Mark(MARK_UP);
+    techno->Limbo();
+    delete techno;
+}
+
+// Sends what stands on broken TS ice under, as TS does: a vehicle that can't float sinks with a splash, infantry are
+// lost at once.
+static void Sink_Occupiers(CELL cell)
+{
+    TARGET victims[16];
+    int count = 0;
+    for (ObjectClass* obj = Map[cell].Cell_Occupier(); obj != NULL && count < 16; obj = obj->Next) {
+        if (obj->Is_Foot()) {
+            victims[count++] = obj->As_Target();
+        }
+    }
+    for (int i = 0; i < count; i++) {
+        TechnoClass* techno = As_Techno(victims[i]);
+        if (techno == NULL || techno->IsInLimbo || Coord_Cell(techno->Coord) != cell) {
+            continue;
+        }
+        COORDINATE surface = Coord_Move(techno->Coord, DIR_N, TF_TS_Lift_Leptons(techno->Coord));
+        if (techno->What_Am_I() == RTTI_INFANTRY) {
+            new AnimClass(ANIM_WATER_EXP3, surface);
+            Sink_Under(techno);
+            continue;
+        }
+        if (techno->What_Am_I() != RTTI_UNIT) {
+            continue;
+        }
+        SpeedType speed = ((UnitClass*)techno)->Class->Speed;
+        int dx, dy;
+        if (speed == SPEED_HOVER || speed == SPEED_AMPHIBIOUS || TF_Ts_Sink_Offset(techno, dx, dy)) {
+            continue;
+        }
+        ((UnitClass*)techno)->Stun();
+        new AnimClass(ANIM_WATER_EXP2, surface);
+        TsSinkers.push_back(std::make_pair(techno->As_Target(), 0));
+    }
+}
+
+bool TF_Ts_Sink_Offset(ObjectClass const* object, int& dx, int& dy)
+{
+    static const int ahead[FACING_COUNT][2] = {{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}};
+    for (auto const& sinker : TsSinkers) {
+        if (As_Unit(sinker.first) != object) {
+            continue;
+        }
+        float sunk = (float)sinker.second / TS_SINK_FRAMES;
+        FacingType facing = Dir_Facing(((TechnoClass const*)object)->PrimaryFacing.Current());
+        int drift = (int)(sunk * TS_SINK_DRIFT * ((ahead[facing][0] && ahead[facing][1]) ? 0.7f : 1.0f));
+        dx = ahead[facing][0] * drift;
+        dy = ahead[facing][1] * drift + TF_TS_Levels_Pixels(sunk * TS_SINK_LEVELS);
+        return true;
+    }
+    return false;
+}
+
 // Lays a piece's fallen overlay on its cell, or lifts it; false when the cell is left as it is. A cell whose land
 // stays clear keeps an overlay it already holds, such as a wall or Tiberium.
 static bool Set_Piece(TsPieceType const& piece, bool fallen)
@@ -556,7 +626,11 @@ static void Set_Ice(CELL cell, OverlayType state)
         TsCracks.push_back(std::make_pair(cell, (long)Frame + TS_ICE_REFREEZE));
     } else if (state == OVERLAY_TSICEB) {
         TsZonesDirty = true;
-        Kill_Occupiers(cell);
+        if (TF_Ts_Ice_Active()) {
+            Sink_Occupiers(cell);
+        } else {
+            Kill_Occupiers(cell);
+        }
     }
 }
 
@@ -1443,6 +1517,20 @@ void TF_Ts_Maps_AI(void)
         Crack_Ice(hit.first, hit.second);
     }
     TsIceHits.clear();
+    for (size_t i = 0; i < TsSinkers.size();) {
+        UnitClass* unit = As_Unit(TsSinkers[i].first);
+        if (unit == NULL || unit->IsInLimbo) {
+            TsSinkers.erase(TsSinkers.begin() + i);
+        } else if (++TsSinkers[i].second >= TS_SINK_FRAMES) {
+            TsSinkers.erase(TsSinkers.begin() + i);
+            Sink_Under(unit);
+        } else {
+            unit->Assign_Target(TARGET_NONE);
+            unit->Assign_Destination(TARGET_NONE);
+            unit->Unselect_All_Players();
+            i++;
+        }
+    }
     for (size_t i = 0; i < TsCracks.size();) {
         CellClass& ice = Map[TsCracks[i].first];
         if (ice.Overlay != OVERLAY_TSICEC) {

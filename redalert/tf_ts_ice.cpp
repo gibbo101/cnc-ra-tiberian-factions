@@ -389,3 +389,11 @@ bool TF_Ts_Ice_Draw(int index, TFTsIceDraw& draw)
     draw.Shape = tile;
     return true;
 }
+
+bool TF_Ts_Ice_Draw_At(int x, int y, TFTsIceDraw& draw)
+{
+    if (IceCellAt.empty() || x < 0 || y < 0 || x >= IceW || y >= IceH || IceCellAt[y * IceW + x] < 0) {
+        return false;
+    }
+    return TF_Ts_Ice_Draw(IceCellAt[y * IceW + x], draw);
+}
