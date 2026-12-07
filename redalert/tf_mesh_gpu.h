@@ -15,6 +15,8 @@ struct TfGpuPart
     UINT Count;
     ID3D11Buffer* Surface;
     ID3D11ShaderResourceView* Atlases[TF_MESH_ATLASES];
+    ID3D11Buffer* Footprint;
+    UINT FootprintCount;
 };
 
 /*

@@ -17,9 +17,11 @@ struct TfMeshVertex
 /*
 **	A TFM2 part adds per vertex u, v and the art's height, TextureW x TextureH RGBA8 atlases (paint and bump, glow and
 **	gloss, normal and sky occlusion) and its art's lighting as the GPU drawer's Sun, Beam, Look and Ring constants.
+**	Its triangles at TF_MESH_FOOTPRINT art height are the art's ground footprint, kept apart for its cast shadow.
 */
 const int TF_MESH_ATLASES = 3;
 const int TF_MESH_LOOK = 16;
+const float TF_MESH_FOOTPRINT = -1000.0f;
 
 struct TfMeshPart
 {
@@ -31,6 +33,7 @@ struct TfMeshPart
     unsigned TextureH;
     std::vector<unsigned char> Atlases;
     float Look[TF_MESH_LOOK];
+    std::vector<TfMeshVertex> Footprint;
 };
 
 struct TfMesh
@@ -41,8 +44,9 @@ struct TfMesh
 
 /*
 **	Where a part is drawn: the part's heading and the heading its pivot is carried round by (radians, counter-clockwise
-**	from east), the canvas the sprite frames share, the baked shadow's throw in canvas pixels (0, 0 for none), and the
-**	tilt applied after the heading (a row-major 3x3 rotation; TF_Mesh_Ramp_Tilt makes one).
+**	from east), the canvas the sprite frames share, the baked shadow's throw in canvas pixels (0, 0 for none), the
+**	tilt applied after the heading (a row-major 3x3 rotation; TF_Mesh_Ramp_Tilt makes one), and whether a TFM2 part
+**	drawn on the GPU casts its art's own shadow.
 */
 struct TfMeshPose
 {
@@ -55,6 +59,7 @@ struct TfMeshPose
     int ShadowX;
     int ShadowY;
     float Tilt[9];
+    bool Cast;
 };
 
 /*

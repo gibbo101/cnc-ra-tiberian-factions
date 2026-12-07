@@ -147,14 +147,22 @@ static bool Load_Surface(FILE* f, unsigned count, TfMeshPart& part)
         || fread(&part.Atlases[0], 1, part.Atlases.size(), f) != part.Atlases.size()) {
         return false;
     }
-    part.Vertices.resize(count);
-    part.Surface.resize(count * 3);
+    part.Vertices.reserve(count);
+    part.Surface.reserve(count * 3);
+    bool footprint = false;
     for (unsigned i = 0; i < count; ++i) {
         const float* r = &raw[i * 9];
-        TfMeshVertex& v = part.Vertices[i];
+        TfMeshVertex v = {};
         memcpy(v.Pos, r, 12);
+        if (i % 3 == 0) {
+            footprint = r[8] <= TF_MESH_FOOTPRINT;
+        }
+        if (footprint) {
+            part.Footprint.push_back(v);
+            continue;
+        }
         memcpy(v.Normal, r + 3, 12);
-        memcpy(&part.Surface[i * 3], r + 6, 12);
+        part.Surface.insert(part.Surface.end(), r + 6, r + 9);
         unsigned x = (unsigned)(r[6] * size[0]), y = (unsigned)(r[7] * size[1]);
         x = x < size[0] ? x : size[0] - 1;
         y = y < size[1] ? y : size[1] - 1;
@@ -163,8 +171,9 @@ static bool Load_Surface(FILE* f, unsigned count, TfMeshPart& part)
         v.Rgba[1] = paint[1];
         v.Rgba[2] = paint[2];
         v.Rgba[3] = 0;
+        part.Vertices.push_back(v);
     }
-    return true;
+    return !part.Vertices.empty();
 }
 
 bool TF_Mesh_Load(const char* path, TfMesh& mesh)

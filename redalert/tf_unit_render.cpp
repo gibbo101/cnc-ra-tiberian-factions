@@ -55,8 +55,18 @@ const int MAX_PARTS = 4;
 const int TILT_MARGIN_DIVISOR = 8; // a tilted pose's rectangle grows by an eighth of the canvas each side
 
 /*
+**	A live part's shadow: none, EA's drop shadow thrown by the pack scripts, or its art's own cast shadow.
+*/
+enum LiveShadow
+{
+    NO_SHADOW,
+    THROWN,
+    CAST,
+};
+
+/*
 **	A run of 32 facing frames drawn live: the first frame, the mesh part, the canvas centre the part is drawn about,
-**	whether its pivot is carried round with the heading, and whether it throws the baked shadow.
+**	whether its pivot is carried round with the heading, and its shadow.
 */
 struct LiveBlock
 {
@@ -65,7 +75,7 @@ struct LiveBlock
     float CentreX;
     float CentreY;
     bool Carried;
-    bool Shadow;
+    LiveShadow Shadow;
 };
 
 /*
@@ -85,16 +95,40 @@ struct LiveUnitType
 };
 
 const LiveUnitType LIVE_UNITS[] = {
-    {"TSHVR", 192, 96.0f, 96, true, 2, {{0, 0, 95.5f, 106.0f, true, false}, {32, 1, 95.5f, 106.0f, false, false}}},
-    {"TSAPC", 384, 192.0f, 64, true, 2, {{0, 0, 191.0f, 226.35f, true, true}, {32, 1, 191.5f, 194.0f, true, false}}},
-    {"TSTITN", 448, 192.0f, 128, false, 1, {{96, 1, 224.0f, 365.0f, false, false}}},
-    {"TSSONIC", 448, 192.0f, 64, true, 2, {{0, 0, 222.5f, 245.976f, true, true}, {32, 1, 222.5f, 246.0f, false, false}}},
-    {"TSMCV", 384, 192.0f, 32, true, 1, {{0, 0, 192.0f, 215.0f, true, true}}},
-    {"TSLPST", 384, 192.0f, 32, true, 1, {{0, 0, 191.5f, 233.08f, true, true}}},
-    {"TSMEMP", 384, 192.0f, 32, true, 1, {{0, 0, 191.01f, 216.856f, true, true}}},
-    {"TSMWAR", 384, 192.0f, 32, true, 1, {{0, 0, 191.65f, 240.719f, true, true}}},
-    {"TSHARV", 384, 160.0f, 64, true, 2, {{0, 0, 188.0f, 214.5f, true, true}, {32, 1, 188.0f, 214.5f, true, true}}},
-    {"TS4TNK", 512, 192.0f, 64, true, 2, {{0, 0, 255.5f, 276.149f, true, true}, {32, 1, 255.5f, 276.149f, false, false}}},
+    {"TSHVR",
+     192,
+     96.0f,
+     96,
+     true,
+     2,
+     {{0, 0, 95.5f, 106.0f, true, NO_SHADOW}, {32, 1, 95.5f, 106.0f, false, NO_SHADOW}}},
+    {"TSAPC",
+     384,
+     192.0f,
+     64,
+     true,
+     2,
+     {{0, 0, 191.0f, 226.35f, true, THROWN}, {32, 1, 191.5f, 194.0f, true, NO_SHADOW}}},
+    {"TSTITN", 448, 192.0f, 128, false, 1, {{96, 1, 224.0f, 365.0f, false, NO_SHADOW}}},
+    {"TSSONIC",
+     448,
+     192.0f,
+     64,
+     true,
+     2,
+     {{0, 0, 222.5f, 245.976f, true, THROWN}, {32, 1, 222.5f, 246.0f, false, NO_SHADOW}}},
+    {"TSMCV", 384, 192.0f, 32, true, 1, {{0, 0, 192.0f, 215.0f, true, THROWN}}},
+    {"TSLPST", 384, 192.0f, 32, true, 1, {{0, 0, 191.5f, 233.08f, true, THROWN}}},
+    {"TSMEMP", 384, 192.0f, 32, true, 1, {{0, 0, 191.01f, 216.856f, true, THROWN}}},
+    {"TSMWAR", 384, 192.0f, 32, true, 1, {{0, 0, 191.65f, 240.719f, true, THROWN}}},
+    {"TSHARV", 384, 160.0f, 64, true, 2, {{0, 0, 188.0f, 214.5f, true, CAST}, {32, 1, 188.0f, 214.5f, true, CAST}}},
+    {"TS4TNK",
+     512,
+     192.0f,
+     64,
+     true,
+     2,
+     {{0, 0, 255.5f, 276.149f, true, THROWN}, {32, 1, 255.5f, 276.149f, false, NO_SHADOW}}},
 };
 
 enum LiveMode
@@ -292,9 +326,10 @@ TfMeshPose Shape_Pose(const LiveUnitType& type, const LiveBlock& block, unsigned
                        type.PixelsPerCell,
                        block.CentreX,
                        block.CentreY,
-                       block.Shadow ? SHADOW_X : 0,
-                       block.Shadow ? SHADOW_Y : 0,
-                       {}};
+                       block.Shadow == THROWN ? SHADOW_X : 0,
+                       block.Shadow == THROWN ? SHADOW_Y : 0,
+                       {},
+                       block.Shadow == CAST};
     TF_Mesh_Ramp_Tilt(ramp, pose.Tilt);
     return pose;
 }

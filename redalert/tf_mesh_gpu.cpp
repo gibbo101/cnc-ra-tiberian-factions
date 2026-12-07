@@ -13,23 +13,27 @@ namespace {
 
 /*
 **	The flat path lights each vertex's colour with the mod's one light. The surfaced path is the HD art's renderer:
-**	the light's depth map, the lit atlases at 4x4 per pixel, the outline, the box downsample and EA's drop shadow.
+**	the light's depth map, the lit atlases at 4x4 per pixel, the outline, the box downsample, then EA's drop shadow
+**	or the art's own: its light's shadow on the ground, blurred, over a contact shadow round its footprint.
 */
 const char SHADER[] = R"(
 cbuffer Pose : register(b0) {
   float4 Rot; float4 Place; float4 Size; float4 Shadow; float4 T0; float4 T1; float4 T2; float4 Light;
-  float4 Sun; float4 Beam; float4 Look; float4 Ring;
+  float4 Sun; float4 Beam; float4 Look; float4 Ring; float4 Cast;
 };
 Texture2D Paint : register(t0);
 Texture2D Glow : register(t1);
 Texture2D Bevel : register(t2);
 Texture2D<float> LightDepth : register(t3);
 Texture2D Picture : register(t4);
-Texture2D<float> Second : register(t5);
+Texture2D Second : register(t5);
+Texture2D Third : register(t6);
 SamplerState Linear : register(s0);
 static const float3 VIEW = float3(0.0, -0.84805, 0.52992);
 static const int MAP = 1024;
 static const int SS = 4;
+static const float CONTACT_PX = 7.0;
+static const float CONTACT_ALPHA = 0.5;
 float3 AcrossA() { return normalize(float3(Beam.y, -Beam.x, 0)); }
 float3 AcrossB() { return cross(Beam.xyz, AcrossA()); }
 struct VI { float3 p : POSITION; float3 n : NORMAL; float4 c : COLOR; };
@@ -70,10 +74,10 @@ LO vs_light(VI i) {
   return o;
 }
 float ps_light(LO i) : SV_Target { return i.d; }
-float Shadowed(float3 q) {
+float Shadowed_By(float3 q, float bias) {
   float a = (dot(q, AcrossA()) - Light.x) / Light.z + MAP / 2;
   float b = (dot(q, AcrossB()) - Light.y) / Light.z + MAP / 2;
-  float d = dot(q, Beam.xyz) + Light.w;
+  float d = dot(q, Beam.xyz) + bias;
   float n = 0;
   [unroll] for (int ob = -1; ob <= 1; ++ob) {
     [unroll] for (int oa = -1; oa <= 1; ++oa) {
@@ -83,6 +87,7 @@ float Shadowed(float3 q) {
   }
   return n / 9;
 }
+float Shadowed(float3 q) { return Shadowed_By(q, Light.w); }
 SO vs_surface(VI i, float3 s : TEXCOORD) {
   SO o;
   o.q = World(i.p);
@@ -123,8 +128,8 @@ float ps_edge(float4 pos : SV_Position) : SV_Target {
   }
   return (ring + 1 - h) / 16;
 }
-float4 ps_finish(float4 pos : SV_Position) : SV_Target {
-  int2 at = int2(pos.xy) * SS;
+float4 Gather(int2 at, float ground) {
+  at *= SS;
   int radius = (int)Ring.z;
   float4 sum = 0;
   for (int y = 0; y < SS; ++y) {
@@ -136,13 +141,19 @@ float4 ps_finish(float4 pos : SV_Position) : SV_Target {
       } else {
         bool ring = false;
         for (int dy = -radius; dy <= radius; ++dy) {
-          ring = ring || (radius + 1 - round(Second.Load(int3(s.x, s.y + dy, 0)) * 16) + abs(dy) <= radius);
+          ring = ring || (radius + 1 - round(Second.Load(int3(s.x, s.y + dy, 0)).r * 16) + abs(dy) <= radius);
         }
-        if (ring) sum += float4(28.0 / 255 * 0.55, 28.0 / 255 * 0.55, 28.0 / 255 * 0.55, 0.55);
+        float a = ring ? max(ground, 0.55) : ground;
+        sum += float4(ring ? 28.0 / 255 * a : 0, ring ? 28.0 / 255 * a : 0, ring ? 28.0 / 255 * a : 0, a);
       }
     }
   }
   return sum / (SS * SS);
+}
+float4 ps_finish(float4 pos : SV_Position) : SV_Target { return Gather(int2(pos.xy), 0); }
+float4 ps_finish_cast(float4 pos : SV_Position) : SV_Target {
+  float4 f = Gather(int2(pos.xy), Third.Load(int3(int2(pos.xy), 0)).r);
+  return f.a > 0 ? float4(f.rgb / f.a, f.a) : float4(0, 0, 0, 0);
 }
 float Gauss(int k) { return exp(-k * k / 18.0) / 7.50888; }
 float ps_spread(float4 pos : SV_Position) : SV_Target {
@@ -157,18 +168,64 @@ float4 ps_settle(float4 pos : SV_Position) : SV_Target {
   int2 at = int2(pos.xy);
   float s = 0;
   if (Shadow.z > 0) {
-    for (int k = -9; k <= 9; ++k) s += Gauss(k) * Second.Load(int3(at.x, at.y - k, 0));
+    for (int k = -9; k <= 9; ++k) s += Gauss(k) * Second.Load(int3(at.x, at.y - k, 0)).r;
   }
   s *= Shadow.z;
   float4 f = Picture.Load(int3(at, 0));
   float a = f.a + s * (1 - f.a);
   return a > 0 ? float4(f.rgb / a, a) : float4(0, 0, 0, 0);
 }
+VO vs_foot(VI i) {
+  VO o;
+  o.pos = Screen(World(i.p), 0);
+  o.c = 1;
+  return o;
+}
+float4 ps_foot(VO i) : SV_Target { return 1; }
+float3 Ground(float2 at) {
+  float c = (Size.y - at.y) / Place.w;
+  float3 a = float3((at.x - Size.x) / Place.w, 0.52992 * c, 0.84805 * c);
+  float3 v = float3(0, -0.84805, 0.52992);
+  float3 n = Turn(float3(0, 0, 1));
+  return a + v * dot(n, World(float3(0, 0, 0)) - a) / dot(n, v);
+}
+float ps_ground(float4 pos : SV_Position) : SV_Target {
+  float2 at = floor(pos.xy);
+  float s = 0;
+  for (int y = 0; y < SS; ++y) {
+    for (int x = 0; x < SS; ++x) s += Shadowed_By(Ground(at + (float2(x, y) + 0.5) / SS), Cast.y);
+  }
+  return s / (SS * SS);
+}
+float Gauss_Cast(int k) { return exp(-k * k / 4.5) / 3.75994; }
+float4 ps_across(float4 pos : SV_Position) : SV_Target {
+  int2 at = int2(pos.xy);
+  float s = 0;
+  float d = 99;
+  for (int k = -7; k <= 7; ++k) {
+    if (abs(k) <= 5) s += Gauss_Cast(k) * Second.Load(int3(at.x + k, at.y, 0)).r;
+    if (Picture.Load(int3(at.x + k, at.y, 0)).r > 0.5) d = min(d, abs(k));
+  }
+  return float4(s, d, 0, 0);
+}
+float ps_cast(float4 pos : SV_Position) : SV_Target {
+  int2 at = int2(pos.xy);
+  float s = 0;
+  float d2 = 1e4;
+  for (int k = max(-7, -at.y); k <= min(7, (int)Size.w - 1 - at.y); ++k) {
+    float2 across = Second.Load(int3(at.x, at.y + k, 0)).rg;
+    if (abs(k) <= 5) s += Gauss_Cast(k) * across.x;
+    d2 = min(d2, across.y * across.y + k * k);
+  }
+  return max(s * Cast.z, pow(saturate(1 - sqrt(d2) / CONTACT_PX), 1.5) * CONTACT_ALPHA);
+}
 )";
 
 const int LIGHT_MAP = 1024;
 const int SS = 4;
-const int CONSTANTS = 48;
+const int CONSTANTS = 52;
+const float CAST_BIAS = 0.8f; // harvrender.py's ground shadow test, in the art's pixels
+const float CAST_ALPHA = 0.70f;
 
 typedef HRESULT(WINAPI* CompileFn)(LPCVOID,
                                    SIZE_T,
@@ -202,11 +259,36 @@ enum Pass
     PASS_FINISH,
     PASS_SPREAD,
     PASS_SETTLE,
+    PASS_FOOT,
+    PASS_GROUND,
+    PASS_ACROSS,
+    PASS_CAST,
+    PASS_FINISH_CAST,
     PASSES
 };
 
-const char* const PASS_VS[PASSES] = {"vs_light", "vs_surface", "vs_full", "vs_full", "vs_full", "vs_full"};
-const char* const PASS_PS[PASSES] = {"ps_light", "ps_surface", "ps_edge", "ps_finish", "ps_spread", "ps_settle"};
+const char* const PASS_VS[PASSES] = {"vs_light",
+                                     "vs_surface",
+                                     "vs_full",
+                                     "vs_full",
+                                     "vs_full",
+                                     "vs_full",
+                                     "vs_foot",
+                                     "vs_full",
+                                     "vs_full",
+                                     "vs_full",
+                                     "vs_full"};
+const char* const PASS_PS[PASSES] = {"ps_light",
+                                     "ps_surface",
+                                     "ps_edge",
+                                     "ps_finish",
+                                     "ps_spread",
+                                     "ps_settle",
+                                     "ps_foot",
+                                     "ps_ground",
+                                     "ps_across",
+                                     "ps_cast",
+                                     "ps_finish_cast"};
 
 ID3D11VertexShader* Vs = NULL;
 ID3D11PixelShader* Ps = NULL;
@@ -222,7 +304,8 @@ ID3D11DepthStencilState* NoDepth = NULL;
 ID3D11SamplerState* Linear = NULL;
 ID3D11DeviceContext* Deferred = NULL;
 UINT Samples = 1;
-Scratch LightMap = {}, LightDepthMap = {}, Picture = {}, PictureDepth = {}, Edge = {}, Frame = {}, Spread = {};
+Scratch LightMap = {}, LightDepthMap = {}, Picture = {}, PictureDepth = {}, Edge = {}, Frame = {}, Spread = {},
+        Foot = {}, Across = {};
 
 /*
 **	Compiles one entry point of SHADER; NULL, with the compiler's message in `why`, when it fails.
@@ -304,8 +387,8 @@ bool Fit(ID3D11Device* device, Scratch& s, UINT w, UINT h, DXGI_FORMAT format, b
 }
 
 /*
-**	The pose's constants: heading, placed pivot and scale, crop, shadow throw, tilt rows, the light map's frame and a
-**	TFM2 part's look.
+**	The pose's constants: heading, placed pivot and scale, crop, shadow throw, tilt rows, the light map's frame, a
+**	TFM2 part's look and its cast shadow.
 */
 void Pose_Constants(const TfMeshPart& part, const TfMeshPose& pose, const short* crop, float constants[CONSTANTS])
 {
@@ -351,6 +434,11 @@ void Pose_Constants(const TfMeshPart& part, const TfMeshPose& pose, const short*
     constants[30] = part.Look[12];
     constants[31] = part.Look[13];
     memcpy(&constants[32], part.Look, sizeof(part.Look));
+    if (pose.Cast && !part.Footprint.empty()) {
+        constants[48] = 1;
+        constants[49] = CAST_BIAS / pose.PixelsPerCell;
+        constants[50] = CAST_ALPHA;
+    }
 }
 
 bool Set_Constants(const float constants[CONSTANTS])
@@ -383,7 +471,7 @@ void Full_Pass(Pass pass, ID3D11RenderTargetView* target, UINT w, UINT h, Scratc
 
 /*
 **	Records a TFM2 part's draw into `result`, w x h: its light map, its lit surface at SS x SS per pixel, the outline,
-**	the downsample and the drop shadow; false when a scratch target can't be made.
+**	the downsample and the drop or cast shadow; false when a scratch target can't be made.
 */
 bool Record_Surfaced(ID3D11Device* device,
                      const TfGpuPart& gpu,
@@ -400,6 +488,12 @@ bool Record_Surfaced(ID3D11Device* device,
         || !Fit(device, Edge, sw, sh, DXGI_FORMAT_R8_UNORM, false)
         || !Fit(device, Frame, w, h, DXGI_FORMAT_R16G16B16A16_FLOAT, false)
         || !Fit(device, Spread, w, h, DXGI_FORMAT_R16_FLOAT, false)) {
+        return false;
+    }
+    bool cast = constants[48] > 0 && gpu.Footprint != NULL;
+    if (cast
+        && (!Fit(device, Foot, w, h, DXGI_FORMAT_R8_UNORM, false)
+            || !Fit(device, Across, w, h, DXGI_FORMAT_R16G16_FLOAT, false))) {
         return false;
     }
     const float empty[4] = {0, 0, 0, 0};
@@ -449,6 +543,28 @@ bool Record_Surfaced(ID3D11Device* device,
     Deferred->OMSetDepthStencilState(NoDepth, 0);
     Deferred->IASetInputLayout(NULL);
     Full_Pass(PASS_EDGE, Edge.Target, sw, sh, &Picture, NULL);
+    if (cast) {
+        Deferred->ClearRenderTargetView(Foot.Target, empty);
+        Deferred->ClearRenderTargetView(Across.Target, empty);
+        D3D11_VIEWPORT small = {0, 0, (float)w, (float)h, 0, 1};
+        Deferred->OMSetRenderTargets(1, &Foot.Target, NULL);
+        Deferred->RSSetViewports(1, &small);
+        Deferred->IASetInputLayout(Layout);
+        Deferred->IASetVertexBuffers(0, 1, &gpu.Footprint, &stride, &offset);
+        Deferred->VSSetShader(PassVs[PASS_FOOT], NULL, 0);
+        Deferred->PSSetShader(PassPs[PASS_FOOT], NULL, 0);
+        Deferred->Draw(gpu.FootprintCount, 0);
+        Deferred->IASetInputLayout(NULL);
+        Full_Pass(PASS_GROUND, Spread.Target, w, h, NULL, NULL);
+        Full_Pass(PASS_ACROSS, Across.Target, w, h, &Foot, &Spread);
+        Full_Pass(PASS_CAST, Foot.Target, w, h, NULL, &Across);
+        Deferred->OMSetRenderTargets(1, &result, NULL);
+        Deferred->PSSetShaderResources(6, 1, &Foot.View);
+        Full_Pass(PASS_FINISH_CAST, result, w, h, &Picture, &Edge);
+        ID3D11ShaderResourceView* none = NULL;
+        Deferred->PSSetShaderResources(6, 1, &none);
+        return true;
+    }
     Full_Pass(PASS_FINISH, Frame.Target, w, h, &Picture, &Edge);
     if (constants[12] != 0 || constants[13] != 0) {
         Full_Pass(PASS_SPREAD, Spread.Target, w, h, &Frame, NULL);
@@ -588,11 +704,19 @@ bool TF_Mesh_Gpu_Upload(ID3D11Device* device, const TfMeshPart& part, TfGpuPart&
     desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
     D3D11_SUBRESOURCE_DATA data = {&part.Vertices[0], 0, 0};
     out.Count = (UINT)part.Vertices.size();
-    out.Vertices = out.Surface = NULL;
+    out.Vertices = out.Surface = out.Footprint = NULL;
+    out.FootprintCount = 0;
     memset(out.Atlases, 0, sizeof(out.Atlases));
     bool ok = SUCCEEDED(device->CreateBuffer(&desc, &data, &out.Vertices));
     if (!ok || part.Surface.empty()) {
         return ok;
+    }
+    if (!part.Footprint.empty()) {
+        D3D11_BUFFER_DESC fd = desc;
+        fd.ByteWidth = (UINT)(part.Footprint.size() * sizeof(TfMeshVertex));
+        D3D11_SUBRESOURCE_DATA foot = {&part.Footprint[0], 0, 0};
+        ok = SUCCEEDED(device->CreateBuffer(&fd, &foot, &out.Footprint));
+        out.FootprintCount = ok ? (UINT)part.Footprint.size() : 0;
     }
     desc.ByteWidth = (UINT)(part.Surface.size() * sizeof(float));
     D3D11_SUBRESOURCE_DATA surface = {&part.Surface[0], 0, 0};
