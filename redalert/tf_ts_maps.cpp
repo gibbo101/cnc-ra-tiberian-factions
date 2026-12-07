@@ -2,6 +2,7 @@
 #include "tf_grid.h"
 #include "tf_ts_maps.h"
 #include "tf_ts_height.h"
+#include "tf_ts_ice.h"
 #include "tf_garrison.h"
 
 #include <algorithm>
@@ -99,7 +100,7 @@ static std::vector<CELL> TsHuts;
 static std::vector<TARGET> TsRepairers;             // engineers that reached a hut, repairing next tick
 static std::vector<unsigned char> TsIce;            // per cell: 1 for TS ice; empty on maps without
 static std::vector<std::pair<CELL, long>> TsCracks; // cracked ice and the frame it refreezes
-static std::vector<CELL> TsIceHits;                 // ice a heavy vehicle drove onto, cracked next tick
+static std::vector<std::pair<CELL, FacingType>> TsIceHits; // ice a heavy vehicle drove onto, and its facing
 static std::vector<TsBlastType> TsBlasts;
 static std::vector<int> TsSpanAt;                   // per cell: its index in TsSpans plus one, 0 for none
 static std::vector<int> TsCliffAt;                  // per cell: its index in TsCliffs plus one, 0 for none
@@ -257,6 +258,7 @@ void TF_Ts_Maps_Clear(void)
     TsRepairers.clear();
     TsIce.clear();
     TsCracks.clear();
+    TF_Ts_Ice_Clear();
     TsIceHits.clear();
     TsBlasts.clear();
     TsSpanAt.clear();
@@ -421,6 +423,9 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
             }
         }
     }
+    if (!TsIce.empty()) {
+        TF_Ts_Ice_Load();
+    }
     Build_Lookups();
 #if TF_DEV_BUILD
     if (!TsTubes.empty() || !TsSpans.empty() || !TsCliffs.empty() || !TsIce.empty()) {
@@ -459,6 +464,7 @@ void TF_Ts_Maps_Reload(void)
             TsCracks.push_back(crack);
         }
     }
+    TF_Ts_Ice_Restore();
     TsLoadedTravellers.clear();
     TsLoadedCracks.clear();
 }
@@ -535,22 +541,42 @@ static bool Set_Piece(TsPieceType const& piece, bool fallen)
     return true;
 }
 
-// Cracks TS ice at cell, or breaks it when already cracked: broken ice is water and drowns what stands on it.
-static void Crack_Ice(CELL cell)
+// Sets TS ice at cell sound, cracked or broken; broken ice is water and drowns what stands on it.
+static void Set_Ice(CELL cell, OverlayType state)
 {
     CellClass& ice = Map[cell];
-    if (ice.Overlay == OVERLAY_NONE) {
-        ice.Overlay = OVERLAY_TSICEC;
-        ice.OverlayData = 0;
-        ice.Recalc_Attributes();
-        ice.Redraw_Objects();
+    if (TsIce.empty() || !TsIce[cell] || ice.Overlay == state) {
+        return;
+    }
+    ice.Overlay = state;
+    ice.OverlayData = 0;
+    ice.Recalc_Attributes();
+    ice.Redraw_Objects();
+    if (state == OVERLAY_TSICEC) {
         TsCracks.push_back(std::make_pair(cell, (long)Frame + TS_ICE_REFREEZE));
-    } else if (ice.Overlay == OVERLAY_TSICEC) {
-        ice.Overlay = OVERLAY_TSICEB;
-        ice.Recalc_Attributes();
-        ice.Redraw_Objects();
+    } else if (state == OVERLAY_TSICEB) {
         TsZonesDirty = true;
         Kill_Occupiers(cell);
+    }
+}
+
+// Cracks TS ice at cell, or breaks it when already cracked. On a live TS map it cracks and breaks by TS cell, a
+// vehicle breaking the block ahead of its facing.
+static void Crack_Ice(CELL cell, FacingType facing)
+{
+    if (TF_Ts_Ice_Active()) {
+        std::vector<CELL> cracked, broken;
+        TF_Ts_Ice_Crack(cell, facing, cracked, broken);
+        for (CELL c : cracked) {
+            Set_Ice(c, OVERLAY_TSICEC);
+        }
+        for (CELL c : broken) {
+            Set_Ice(c, OVERLAY_TSICEB);
+        }
+    } else if (Map[cell].Overlay == OVERLAY_NONE) {
+        Set_Ice(cell, OVERLAY_TSICEC);
+    } else if (Map[cell].Overlay == OVERLAY_TSICEC) {
+        Set_Ice(cell, OVERLAY_TSICEB);
     }
 }
 
@@ -591,7 +617,7 @@ static void Blast(TsBlastType const& blast)
 {
     CELL cell = blast.Cell;
     if (!TsIce.empty() && TsIce[cell]) {
-        Crack_Ice(cell);
+        Crack_Ice(cell, FACING_NONE);
     }
     if (TsSpanAt.empty()) {
         return;
@@ -1108,7 +1134,8 @@ char const* TF_Ra2_Civilian_Name(CELL plot)
 
 bool TF_Ts_Ice_Art(CELL cell, char const*& art, int& frame)
 {
-    if (TsIce.empty() || !TsIce[cell] || (Map[cell].Overlay != OVERLAY_TSICEC && Map[cell].Overlay != OVERLAY_TSICEB)) {
+    if (TsIce.empty() || !TsIce[cell] || TF_Ts_Ice_Active()
+        || (Map[cell].Overlay != OVERLAY_TSICEC && Map[cell].Overlay != OVERLAY_TSICEB)) {
         return false;
     }
     unsigned hash = (unsigned)cell * 2654435761u;
@@ -1303,7 +1330,7 @@ void TF_Ts_Cell_Entered(FootClass* foot)
     CELL cell = Coord_Cell(foot->Coord);
     if (!TsIce.empty() && TsIce[cell] && foot->What_Am_I() == RTTI_UNIT
         && (int)foot->Techno_Type_Class()->MaxStrength >= TS_ICE_HEAVY) {
-        TsIceHits.push_back(cell);
+        TsIceHits.push_back(std::make_pair(cell, Dir_Facing(((TechnoClass*)foot)->PrimaryFacing.Current())));
     }
     CELL nav = Target_Legal(foot->NavCom) ? As_Cell(foot->NavCom) : 0;
     if (!TsHuts.empty() && nav != 0 && foot->What_Am_I() == RTTI_INFANTRY
@@ -1412,8 +1439,8 @@ void TF_Ts_Maps_AI(void)
         Blast(blast);
     }
     TsBlasts.clear();
-    for (CELL cell : TsIceHits) {
-        Crack_Ice(cell);
+    for (auto const& hit : TsIceHits) {
+        Crack_Ice(hit.first, hit.second);
     }
     TsIceHits.clear();
     for (size_t i = 0; i < TsCracks.size();) {
@@ -1421,10 +1448,15 @@ void TF_Ts_Maps_AI(void)
         if (ice.Overlay != OVERLAY_TSICEC) {
             TsCracks.erase(TsCracks.begin() + i);
         } else if (Frame >= TsCracks[i].second) {
-            ice.Overlay = OVERLAY_NONE;
-            ice.Recalc_Attributes();
-            ice.Redraw_Objects();
+            CELL cell = TsCracks[i].first;
             TsCracks.erase(TsCracks.begin() + i);
+            std::vector<CELL> refrozen(1, cell);
+            TF_Ts_Ice_Refreeze(cell, refrozen);
+            for (CELL c : refrozen) {
+                if (Map[c].Overlay == OVERLAY_TSICEC) {
+                    Set_Ice(c, OVERLAY_NONE);
+                }
+            }
         } else {
             i++;
         }
