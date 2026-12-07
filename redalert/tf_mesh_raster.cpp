@@ -130,12 +130,13 @@ void TF_Mesh_Ramp_Tilt(int ramp, float tilt[9])
 }
 
 /*
-**	Reads a TFM2 part's vertices, surface and atlases, after its name and pivot; colours each vertex with its paint.
+**	Reads a TFM2 part's look, vertices, surface and atlases, after its name and pivot; colours each vertex with its paint.
 */
 static bool Load_Surface(FILE* f, unsigned count, TfMeshPart& part)
 {
     unsigned size[2];
-    if (fread(size, 8, 1, f) != 1 || count == 0 || size[0] == 0 || size[1] == 0) {
+    if (fread(size, 8, 1, f) != 1 || count == 0 || size[0] == 0 || size[1] == 0
+        || fread(part.Look, sizeof(part.Look), 1, f) != 1) {
         return false;
     }
     part.TextureW = size[0];
@@ -184,6 +185,7 @@ bool TF_Mesh_Load(const char* path, TfMesh& mesh)
     for (unsigned i = 0; ok && i < counts[0]; ++i) {
         TfMeshPart part;
         part.TextureW = part.TextureH = 0;
+        memset(part.Look, 0, sizeof(part.Look));
         unsigned count = 0;
         ok = fread(part.Name, 16, 1, f) == 1 && fread(part.Pivot, 12, 1, f) == 1 && fread(&count, 4, 1, f) == 1;
         if (ok && surfaced) {

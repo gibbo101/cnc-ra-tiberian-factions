@@ -70,7 +70,7 @@ struct LiveBlock
 
 /*
 **	A unit drawn live: its asset name, its sprite canvas and scale, its sprite frame count, whether it tilts on TS ramps
-**	(TS's walkers don't), and its blocks (fitted to the shipped frames by scripts/probes/ts_way_3d_check.py). A tilted
+**	(TS's walkers don't), and its blocks (fitted to the shipped frames by scripts/probes/ts_way_3d_bake.py). A tilted
 **	shape is its flat shape plus the frame count times the ramp type.
 */
 struct LiveUnitType
@@ -86,15 +86,15 @@ struct LiveUnitType
 
 const LiveUnitType LIVE_UNITS[] = {
     {"TSHVR", 192, 96.0f, 96, true, 2, {{0, 0, 95.5f, 106.0f, true, false}, {32, 1, 95.5f, 106.0f, false, false}}},
-    {"TSAPC", 384, 192.0f, 64, true, 2, {{0, 0, 190.5f, 226.0f, true, true}, {32, 1, 191.5f, 194.0f, true, false}}},
+    {"TSAPC", 384, 192.0f, 64, true, 2, {{0, 0, 191.0f, 226.35f, true, true}, {32, 1, 191.5f, 194.0f, true, false}}},
     {"TSTITN", 448, 192.0f, 128, false, 1, {{96, 1, 224.0f, 365.0f, false, false}}},
     {"TSSONIC", 448, 192.0f, 64, true, 2, {{0, 0, 222.5f, 245.976f, true, true}, {32, 1, 222.5f, 246.0f, false, false}}},
     {"TSMCV", 384, 192.0f, 32, true, 1, {{0, 0, 192.0f, 215.0f, true, true}}},
-    {"TSLPST", 384, 192.0f, 32, true, 1, {{0, 0, 191.5f, 233.0f, true, true}}},
-    {"TSMEMP", 384, 192.0f, 32, true, 1, {{0, 0, 191.0f, 217.0f, true, true}}},
-    {"TSMWAR", 384, 192.0f, 32, true, 1, {{0, 0, 191.5f, 241.0f, true, true}}},
+    {"TSLPST", 384, 192.0f, 32, true, 1, {{0, 0, 191.5f, 233.08f, true, true}}},
+    {"TSMEMP", 384, 192.0f, 32, true, 1, {{0, 0, 191.01f, 216.856f, true, true}}},
+    {"TSMWAR", 384, 192.0f, 32, true, 1, {{0, 0, 191.65f, 240.719f, true, true}}},
     {"TSHARV", 384, 148.0f, 64, true, 2, {{0, 0, 189.0f, 203.0f, true, true}, {32, 1, 189.0f, 203.0f, true, true}}},
-    {"TS4TNK", 512, 192.0f, 64, true, 2, {{0, 0, 255.5f, 276.0f, true, true}, {32, 1, 255.5f, 276.0f, false, false}}},
+    {"TS4TNK", 512, 192.0f, 64, true, 2, {{0, 0, 255.5f, 276.149f, true, true}, {32, 1, 255.5f, 276.149f, false, false}}},
 };
 
 enum LiveMode

@@ -16,7 +16,10 @@ namespace {
 **	the light's depth map, the lit atlases at 4x4 per pixel, the outline, the box downsample and EA's drop shadow.
 */
 const char SHADER[] = R"(
-cbuffer Pose : register(b0) { float4 Rot; float4 Place; float4 Size; float4 Shadow; float4 T0; float4 T1; float4 T2; float4 Light; };
+cbuffer Pose : register(b0) {
+  float4 Rot; float4 Place; float4 Size; float4 Shadow; float4 T0; float4 T1; float4 T2; float4 Light;
+  float4 Sun; float4 Beam; float4 Look; float4 Ring;
+};
 Texture2D Paint : register(t0);
 Texture2D Glow : register(t1);
 Texture2D Bevel : register(t2);
@@ -24,15 +27,11 @@ Texture2D<float> LightDepth : register(t3);
 Texture2D Picture : register(t4);
 Texture2D<float> Second : register(t5);
 SamplerState Linear : register(s0);
-static const float3 SUN = float3(-0.451129, 0.551380, 0.701757);
-static const float3 SUN_SHADOW = float3(-0.602959, 0.403747, 0.688061);
-static const float3 ACROSS_A = float3(0.556392, 0.830920, 0.0);
-static const float3 ACROSS_B = float3(-0.571724, 0.382832, -0.725653);
 static const float3 VIEW = float3(0.0, -0.84805, 0.52992);
-static const float3 GLINT = float3(-0.335456, -0.220600, 0.915863);
 static const int MAP = 1024;
 static const int SS = 4;
-static const int RING = 5;
+float3 AcrossA() { return normalize(float3(Beam.y, -Beam.x, 0)); }
+float3 AcrossB() { return cross(Beam.xyz, AcrossA()); }
 struct VI { float3 p : POSITION; float3 n : NORMAL; float4 c : COLOR; };
 struct VO { float4 pos : SV_Position; float4 c : COLOR; };
 struct LO { float4 pos : SV_Position; float d : TEXCOORD0; };
@@ -64,17 +63,17 @@ float4 ps(VO i) : SV_Target { return i.c; }
 LO vs_light(VI i) {
   float3 q = World(i.p);
   float half_size = Light.z * MAP / 2;
-  float d = dot(q, SUN_SHADOW);
+  float d = dot(q, Beam.xyz);
   LO o;
-  o.pos = float4((dot(q, ACROSS_A) - Light.x) / half_size, -(dot(q, ACROSS_B) - Light.y) / half_size, saturate(0.5 - d * 0.1), 1);
+  o.pos = float4((dot(q, AcrossA()) - Light.x) / half_size, -(dot(q, AcrossB()) - Light.y) / half_size, saturate(0.5 - d * 0.1), 1);
   o.d = d;
   return o;
 }
 float ps_light(LO i) : SV_Target { return i.d; }
 float Shadowed(float3 q) {
-  float a = (dot(q, ACROSS_A) - Light.x) / Light.z + MAP / 2;
-  float b = (dot(q, ACROSS_B) - Light.y) / Light.z + MAP / 2;
-  float d = dot(q, SUN_SHADOW) + Light.w;
+  float a = (dot(q, AcrossA()) - Light.x) / Light.z + MAP / 2;
+  float b = (dot(q, AcrossB()) - Light.y) / Light.z + MAP / 2;
+  float d = dot(q, Beam.xyz) + Light.w;
   float n = 0;
   [unroll] for (int ob = -1; ob <= 1; ++ob) {
     [unroll] for (int oa = -1; oa <= 1; ++oa) {
@@ -100,14 +99,15 @@ float4 ps_surface(SO i) : SV_Target {
   float occ = bevel.a;
   float3 n = normalize(Turn(bevel.rgb * 2 - 1));
   float sh = Shadowed(i.q);
-  float sky = 0.26 * (0.5 + 0.5 * n.z) * (1 - occ);
-  float amb = 0.20 * (1 - 0.55 * occ);
+  float sky = Beam.w * (0.5 + 0.5 * n.z) * (1 - occ);
+  float amb = Sun.w * (1 - 0.55 * occ);
   float ao = 0.84 + 0.16 * saturate(i.s.z / 12);
-  float shade = (amb + sky + 0.62 * max(dot(n, SUN), 0) * (1 - 0.8 * sh)) * ao;
+  float shade = (amb + sky + Look.x * max(dot(n, Sun.xyz), 0) * (1 - Ring.w * sh)) * ao;
   float fill = saturate(dot(n, VIEW)) * (1 - saturate(n.z)) * (1 - 0.85 * saturate(occ));
-  float3 col = alb * shade + glow.rgb * 255 + alb * (0.32 * fill);
+  float3 col = alb * shade + glow.rgb * 255 + alb * (Look.y * fill);
   col *= clamp(1 + 0.3 * bump, 0.55, 1.35);
-  col += 0.2 * pow(saturate(dot(n, GLINT)), 20) * (1 - 0.9 * sh) * glow.a * 255 * float3(1, 0.92, 0.78);
+  float glint = saturate(dot(n, normalize(Sun.xyz + VIEW)));
+  col += Look.z * pow(glint, Look.w) * (1 - 0.9 * sh) * glow.a * 255 * float3(1, 0.92, 0.78);
   return float4(col / 255, 1);
 }
 float4 vs_full(uint id : SV_VertexID) : SV_Position {
@@ -116,14 +116,16 @@ float4 vs_full(uint id : SV_VertexID) : SV_Position {
 }
 float ps_edge(float4 pos : SV_Position) : SV_Target {
   int2 at = int2(pos.xy);
-  float h = RING + 1;
-  for (int dx = -RING; dx <= RING; ++dx) {
+  int ring = (int)Ring.z;
+  float h = ring + 1;
+  for (int dx = -ring; dx <= ring; ++dx) {
     if (Picture.Load(int3(at.x + dx, at.y, 0)).a > 0.5) h = min(h, abs(dx));
   }
-  return (RING + 1 - h) / 8;
+  return (ring + 1 - h) / 16;
 }
 float4 ps_finish(float4 pos : SV_Position) : SV_Target {
   int2 at = int2(pos.xy) * SS;
+  int radius = (int)Ring.z;
   float4 sum = 0;
   for (int y = 0; y < SS; ++y) {
     for (int x = 0; x < SS; ++x) {
@@ -133,8 +135,8 @@ float4 ps_finish(float4 pos : SV_Position) : SV_Target {
         sum += float4(c.rgb, 1);
       } else {
         bool ring = false;
-        for (int dy = -RING; dy <= RING; ++dy) {
-          ring = ring || (RING + 1 - round(Second.Load(int3(s.x, s.y + dy, 0)) * 8) + abs(dy) <= RING);
+        for (int dy = -radius; dy <= radius; ++dy) {
+          ring = ring || (radius + 1 - round(Second.Load(int3(s.x, s.y + dy, 0)) * 16) + abs(dy) <= radius);
         }
         if (ring) sum += float4(28.0 / 255 * 0.55, 28.0 / 255 * 0.55, 28.0 / 255 * 0.55, 0.55);
       }
@@ -166,10 +168,7 @@ float4 ps_settle(float4 pos : SV_Position) : SV_Target {
 
 const int LIGHT_MAP = 1024;
 const int SS = 4;
-const float ACROSS_A[3] = {0.556392f, 0.830920f, 0.0f};
-const float ACROSS_B[3] = {-0.571724f, 0.382832f, -0.725653f};
-const float LIGHT_STEP_PX = 0.8f; // the HD art's light map spacing and depth bias, in canvas pixels
-const float LIGHT_BIAS_PX = 0.94f;
+const int CONSTANTS = 48;
 
 typedef HRESULT(WINAPI* CompileFn)(LPCVOID,
                                    SIZE_T,
@@ -305,9 +304,10 @@ bool Fit(ID3D11Device* device, Scratch& s, UINT w, UINT h, DXGI_FORMAT format, b
 }
 
 /*
-**	The pose's constants: heading, placed pivot and scale, crop, shadow throw, tilt rows and the light map's frame.
+**	The pose's constants: heading, placed pivot and scale, crop, shadow throw, tilt rows, the light map's frame and a
+**	TFM2 part's look.
 */
-void Pose_Constants(const TfMeshPart& part, const TfMeshPose& pose, const short* crop, float constants[32])
+void Pose_Constants(const TfMeshPart& part, const TfMeshPose& pose, const short* crop, float constants[CONSTANTS])
 {
     UINT w = crop[2] - crop[0], h = crop[3] - crop[1];
     float c = cosf(pose.Heading), s = sinf(pose.Heading);
@@ -329,7 +329,7 @@ void Pose_Constants(const TfMeshPart& part, const TfMeshPose& pose, const short*
                         (float)pose.ShadowY,
                         TF_MESH_SHADOW_ALPHA / 255.0f,
                         0};
-    memset(constants, 0, 32 * sizeof(float));
+    memset(constants, 0, CONSTANTS * sizeof(float));
     memcpy(constants, values, sizeof(values));
     float centre[3];
     for (int row = 0; row < 3; ++row) {
@@ -339,19 +339,27 @@ void Pose_Constants(const TfMeshPart& part, const TfMeshPose& pose, const short*
             centre[row] += pose.Tilt[row * 3 + col] * place[col];
         }
     }
-    constants[28] = centre[0] * ACROSS_A[0] + centre[1] * ACROSS_A[1] + centre[2] * ACROSS_A[2];
-    constants[29] = centre[0] * ACROSS_B[0] + centre[1] * ACROSS_B[1] + centre[2] * ACROSS_B[2];
-    constants[30] = LIGHT_STEP_PX / pose.PixelsPerCell;
-    constants[31] = LIGHT_BIAS_PX / pose.PixelsPerCell;
+    if (part.Surface.empty()) {
+        return;
+    }
+    const float* beam = &part.Look[4];
+    float across = sqrtf(beam[0] * beam[0] + beam[1] * beam[1]);
+    float a[3] = {beam[1] / across, -beam[0] / across, 0};
+    float b[3] = {beam[1] * a[2] - beam[2] * a[1], beam[2] * a[0] - beam[0] * a[2], beam[0] * a[1] - beam[1] * a[0]};
+    constants[28] = centre[0] * a[0] + centre[1] * a[1] + centre[2] * a[2];
+    constants[29] = centre[0] * b[0] + centre[1] * b[1] + centre[2] * b[2];
+    constants[30] = part.Look[12];
+    constants[31] = part.Look[13];
+    memcpy(&constants[32], part.Look, sizeof(part.Look));
 }
 
-bool Set_Constants(const float constants[32])
+bool Set_Constants(const float constants[CONSTANTS])
 {
     D3D11_MAPPED_SUBRESOURCE mapped;
     if (FAILED(Deferred->Map(Constants, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) {
         return false;
     }
-    memcpy(mapped.pData, constants, 32 * sizeof(float));
+    memcpy(mapped.pData, constants, CONSTANTS * sizeof(float));
     Deferred->Unmap(Constants, 0);
     return true;
 }
@@ -379,7 +387,7 @@ void Full_Pass(Pass pass, ID3D11RenderTargetView* target, UINT w, UINT h, Scratc
 */
 bool Record_Surfaced(ID3D11Device* device,
                      const TfGpuPart& gpu,
-                     const float constants[32],
+                     const float constants[CONSTANTS],
                      UINT w,
                      UINT h,
                      ID3D11RenderTargetView* result)
@@ -445,7 +453,7 @@ bool Record_Surfaced(ID3D11Device* device,
     if (constants[12] != 0 || constants[13] != 0) {
         Full_Pass(PASS_SPREAD, Spread.Target, w, h, &Frame, NULL);
     } else {
-        float none[32];
+        float none[CONSTANTS];
         memcpy(none, constants, sizeof(none));
         none[14] = 0;
         if (!Set_Constants(none)) {
@@ -459,7 +467,7 @@ bool Record_Surfaced(ID3D11Device* device,
 /*
 **	Records a TFM1 part's draw into `target` (multisampled): its offset black silhouette, then its lit colours.
 */
-bool Record_Flat(const TfGpuPart& gpu, float constants[32], UINT w, UINT h, ID3D11RenderTargetView* target,
+bool Record_Flat(const TfGpuPart& gpu, float constants[CONSTANTS], UINT w, UINT h, ID3D11RenderTargetView* target,
                  ID3D11DepthStencilView* depth)
 {
     const float clear[4] = {0, 0, 0, 0};
@@ -534,7 +542,7 @@ bool TF_Mesh_Gpu_Init(ID3D11Device* device, char* why, size_t size)
     }
 
     D3D11_BUFFER_DESC cb = {};
-    cb.ByteWidth = 128;
+    cb.ByteWidth = CONSTANTS * sizeof(float);
     cb.Usage = D3D11_USAGE_DYNAMIC;
     cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     cb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
@@ -647,7 +655,7 @@ ID3D11ShaderResourceView* TF_Mesh_Gpu_Draw(ID3D11Device* device,
              && SUCCEEDED(device->CreateDepthStencilView(depth, NULL, &dsv));
     }
 
-    float constants[32];
+    float constants[CONSTANTS];
     if (ok) {
         Pose_Constants(part, pose, crop, constants);
         ok = surfaced ? Record_Surfaced(device, gpu, constants, w, h, rtv)

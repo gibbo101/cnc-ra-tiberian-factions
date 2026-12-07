@@ -15,10 +15,11 @@ struct TfMeshVertex
 };
 
 /*
-**	A TFM2 part also carries its baked surface: per vertex u, v and the art's height (voxels), and its atlases, each
-**	TextureW x TextureH RGBA8: paint and bump, glow and gloss, bevelled normal and sky occlusion.
+**	A TFM2 part adds per vertex u, v and the art's height, TextureW x TextureH RGBA8 atlases (paint and bump, glow and
+**	gloss, normal and sky occlusion) and its art's lighting as the GPU drawer's Sun, Beam, Look and Ring constants.
 */
 const int TF_MESH_ATLASES = 3;
+const int TF_MESH_LOOK = 16;
 
 struct TfMeshPart
 {
@@ -29,6 +30,7 @@ struct TfMeshPart
     unsigned TextureW;
     unsigned TextureH;
     std::vector<unsigned char> Atlases;
+    float Look[TF_MESH_LOOK];
 };
 
 struct TfMesh
