@@ -5,6 +5,7 @@
 #include "function.h"
 #include "tf_music.h"
 #include "tf_launcher.h"
+#include "tf_music_import.h"
 #include "tf_settings.h"
 
 #include <cctype>
@@ -19,7 +20,8 @@ const SIZE_T MUSIC_FIND = 0xE92A90;
 const SIZE_T LOBBY_FACTION = 0x20E0CF8;
 const char SKIRMISH_EVENT[] = "_MUS_RA_MULTIPLAYER_MODE";
 const size_t PREFIX_LENGTH = 3;
-const char TS_MUSIC_PROBE[] = "\\Data\\AUDIO\\MUSIC\\TS_MUS_VALVES.WAV";
+const char* const MUSIC_PROBES[TF_MUSIC_FAMILIES] = {"\\Data\\AUDIO\\MUSIC\\TS_MUS_VALVES.WAV",
+                                                     "\\Data\\AUDIO\\MUSIC\\RA2_MUS_GRINDER.WAV"};
 
 const SIZE_T JUKEBOX_INIT_CALL = 0x15CF40E;
 const SIZE_T JUKEBOX_INIT = 0xEA3530;
@@ -29,7 +31,7 @@ const size_t JUKEBOX_TRACK_SIZE = 0x5C;
 const DWORD JUKEBOX_TRACK_STRINGS[] = {0x00, 0x1C, 0x34};
 const DWORD JUKEBOX_TRACK_FILE = 0x1C;
 const SIZE_T CLIENT_FREE = 0x950B20;
-const char TS_TRACK_PREFIX[] = "TS_MUS_";
+const char* const TRACK_PREFIXES[TF_MUSIC_FAMILIES] = {"TS_MUS_", "RA2_MUS_"};
 
 typedef void*(__thiscall* MusicFindFn)(void* manager, const MsvcString* name);
 typedef bool(__thiscall* JukeboxInitFn)(void* manager, bool start);
@@ -50,20 +52,45 @@ bool Settings_Path(char* path, size_t size)
     return TF_Documents_Path("tf_music.ini", path, size);
 }
 
+/*
+**	A folder path made absolute, with backslashes and no trailing separator, for comparing two paths.
+*/
+void Normal_Folder(const char* folder, char* out, DWORD size)
+{
+    DWORD length = GetFullPathNameA(folder, size, out, NULL);
+    out[length < size ? length : 0] = 0;
+    for (char* c = out; *c != 0; c++) {
+        *c = *c == '/' ? '\\' : *c;
+    }
+    for (length = (DWORD)strlen(out); length > 0 && out[length - 1] == '\\'; length--) {
+        out[length - 1] = 0;
+    }
+}
+
 } // namespace
 
-bool TF_TS_Music_Present(void)
+bool TF_Music_Present(int family)
 {
+    if (family < 0 || family >= TF_MUSIC_FAMILIES) {
+        return false;
+    }
+    if (TF_Music_Loaded(family)) {
+        return true;
+    }
+    char own[MAX_PATH];
+    char folder[MAX_PATH];
+    TF_Own_Mod_Folder(folder, sizeof(folder));
+    Normal_Folder(folder, own, sizeof(own));
     const MsvcString* roots = NULL;
     int count = TF_Mod_Roots(&roots);
     for (const MsvcString* root = roots; root < roots + count; root++) {
         char path[MAX_PATH];
-        const char* chars = TF_String_Chars(root);
-        size_t length = root->size;
-        while (length > 0 && (chars[length - 1] == '\\' || chars[length - 1] == '/')) {
-            length--;
+        snprintf(folder, sizeof(folder), "%.*s", (int)root->size, TF_String_Chars(root));
+        Normal_Folder(folder, path, sizeof(path));
+        if (own[0] != 0 && _stricmp(path, own) == 0) {
+            continue;
         }
-        snprintf(path, sizeof(path), "%.*s%s", (int)length, chars, TS_MUSIC_PROBE);
+        strncat(path, MUSIC_PROBES[family], sizeof(path) - strlen(path) - 1);
         if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) {
             return true;
         }
@@ -98,10 +125,10 @@ void TF_Music_Set_Choice(const char* faction, const char* choice)
 namespace {
 
 /*
-**	The TF playlist a soundtrack choice (RA, TD, TS or MIX) asks for, or NULL to keep the stock
-**	rotation, which is also what a choice needing the missing TS music gets.
+**	The TF playlist a soundtrack choice (RA, TD, TS, RA2 or MIX) asks for, given which imported soundtracks are
+**	there; a choice needing a missing soundtrack gets MIX, and NULL keeps the stock rotation.
 */
-const char* Playlist_For(const char* choice, bool ts)
+const char* Playlist_For(const char* choice, bool ts, bool ra2)
 {
     if (_stricmp(choice, "RA") == 0) {
         return "RA";
@@ -109,13 +136,13 @@ const char* Playlist_For(const char* choice, bool ts)
     if (_stricmp(choice, "TD") == 0) {
         return "TD";
     }
-    if (_stricmp(choice, "TS") == 0) {
-        return ts ? "TS" : NULL;
+    if (_stricmp(choice, "TS") == 0 && ts) {
+        return "TS";
     }
-    if (_stricmp(choice, "MIX") == 0) {
-        return ts ? "MIX" : NULL;
+    if (_stricmp(choice, "RA2") == 0 && ra2) {
+        return "RA2";
     }
-    return NULL;
+    return ts && ra2 ? "MIXALL" : ts ? "MIX" : ra2 ? "MIXRA2" : NULL;
 }
 
 /*
@@ -129,7 +156,7 @@ const char* Wanted_Playlist(void)
     if (key != NULL) {
         TF_Music_Choice(key, choice, sizeof(choice));
     }
-    return Playlist_For(choice, TF_TS_Music_Present());
+    return Playlist_For(choice, TF_Music_Present(TF_MUSIC_TS), TF_Music_Present(TF_MUSIC_RA2));
 }
 
 /*
@@ -159,20 +186,37 @@ void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
 }
 
 /*
-**	The jukebox manager's setup, after dropping the TS-Music tracks from the parsed list when no
-**	enabled mod supplies them; never after setup, which must see the same length (docs/skirmish-music.md).
+**	True when a parsed jukebox track belongs to an imported soundtrack that no loaded mod supplies.
+*/
+bool Track_Missing(const char* file, const bool* present)
+{
+    for (int family = 0; family < TF_MUSIC_FAMILIES; family++) {
+        size_t length = strlen(TRACK_PREFIXES[family]);
+        if (!present[family] && _strnicmp(file, TRACK_PREFIXES[family], length) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
+**	The jukebox manager's setup, after dropping the imported soundtracks' tracks from the parsed list when no loaded
+**	mod supplies them; never after setup, which must see the same length (docs/skirmish-music.md).
 */
 bool __fastcall Jukebox_Init(void* manager, void*, bool start)
 {
-    if (!TF_TS_Music_Present()) {
+    bool present[TF_MUSIC_FAMILIES];
+    bool all = true;
+    for (int family = 0; family < TF_MUSIC_FAMILIES; family++) {
+        present[family] = TF_Music_Present(family);
+        all &= present[family];
+    }
+    if (!all) {
         char* begin = *(char**)JUKEBOX_TRACKS_BEGIN;
         char* end = *(char**)JUKEBOX_TRACKS_END;
         char* kept = begin;
         for (char* track = begin; track != NULL && track < end; track += JUKEBOX_TRACK_SIZE) {
-            if (_strnicmp(TF_String_Chars((const MsvcString*)(track + JUKEBOX_TRACK_FILE)),
-                          TS_TRACK_PREFIX,
-                          sizeof(TS_TRACK_PREFIX) - 1)
-                == 0) {
+            if (Track_Missing(TF_String_Chars((const MsvcString*)(track + JUKEBOX_TRACK_FILE)), present)) {
                 for (size_t i = 0; i < ARRAY_SIZE(JUKEBOX_TRACK_STRINGS); i++) {
                     MsvcString* text = (MsvcString*)(track + JUKEBOX_TRACK_STRINGS[i]);
                     if (text->capacity >= 16) {
@@ -197,6 +241,7 @@ bool __fastcall Jukebox_Init(void* manager, void*, bool start)
 
 const char* TF_Music_Install(void)
 {
+    TF_Music_Place();
     if (!TF_Call_Ready(AMBIENT_FIND_CALL, MUSIC_FIND) || !TF_Call_Ready(JUKEBOX_INIT_CALL, JUKEBOX_INIT)) {
         return "music: launcher calls not as expected, left alone";
     }
