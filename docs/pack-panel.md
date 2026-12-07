@@ -77,9 +77,9 @@ AVAILABLE THAT ARE NOT ENABLED. The main menu is one object for the whole sessio
 UI thread refreshes it while it shows.
 
 **DISMISS**, on the ADD-ONS screen in the progress bar's place, takes the selected add-on out of the notice. It
-shows for an add-on the notice counts, with no change ticked and nothing downloading; on a dismissed add-on it
+shows for an add-on the notice counts, with its tick unchanged and nothing downloading; on a dismissed add-on it
 reads REMIND ME and puts it back. A dismissal is `[AddOns] <Id>=0` in `tf_settings.ini`, per player, and APPLY AND
-RESTART clears it when it switches the add-on on.
+RESTART clears it for an add-on ticked to go on. Closing the screen refreshes the notice.
 
 **ENABLE ADD-ONS** opens the ADD-ONS screen with the first such add-on selected.
 
