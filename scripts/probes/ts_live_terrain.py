@@ -43,6 +43,22 @@ def grow(img):
     return Image.fromarray(a, "RGBA")
 
 
+def resized(img, size):
+    """The RGBA image at `size`, its colour filled outward past its edge first, so Lanczos never rings against the
+    transparent surround into a light seam."""
+    a = np.asarray(img).copy()
+    for _ in range(8):
+        alpha = a[..., 3] > 0
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            src = np.roll(np.roll(a, dy, 0), dx, 1)
+            take = ~alpha & (src[..., 3] > 0)
+            a[take, :3] = src[take, :3]
+            a[take, 3] = 1
+            alpha = a[..., 3] > 0
+    rgb = Image.fromarray(a[..., :3], "RGB").resize(size, Image.LANCZOS)
+    return Image.merge("RGBA", (*rgb.split(), img.getchannel("A").resize(size, Image.LANCZOS)))
+
+
 # Every frame's canvas, in TS pixels round its cell's ground point: the same for all, so the launcher's draw order
 # (by each entry's height on screen) is TS's own, back to front by x + y.
 FRAME_HALF_W = 28
@@ -313,7 +329,7 @@ def build(name, code, out, map_ini=None):
 
     def encode(asset, sub, img):
         cw, ch = max(1, round(img.width * classic)), max(1, round(img.height * classic))
-        big = img.resize((round(cw * HD_CELL / CLASSIC_CELL), round(ch * HD_CELL / CLASSIC_CELL)), Image.LANCZOS)
+        big = resized(img, (round(cw * HD_CELL / CLASSIC_CELL), round(ch * HD_CELL / CLASSIC_CELL)))
         bbox = big.getbbox() or (0, 0, 1, 1)
         buf = io.BytesIO()
         big.crop(bbox).save(buf, "TGA")
@@ -470,7 +486,7 @@ def build(name, code, out, map_ini=None):
             img, dx, dy = frame_of(tileset, recs[sub], tsmap.light(lvl))
             img = anchored(img, dx + hw, dy + hh + lvl * lp)
             cw, ch = max(1, round(img.width * classic)), max(1, round(img.height * classic))
-            big = img.resize((round(cw * HD_CELL / CLASSIC_CELL), round(ch * HD_CELL / CLASSIC_CELL)), Image.LANCZOS)
+            big = resized(img, (round(cw * HD_CELL / CLASSIC_CELL), round(ch * HD_CELL / CLASSIC_CELL)))
             bbox = big.getbbox() or (0, 0, 1, 1)
             buf = io.BytesIO()
             big.crop(bbox).save(buf, "TGA")
