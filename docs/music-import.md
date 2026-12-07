@@ -124,7 +124,9 @@ SWITCH ON, WILL SWITCH OFF, WILL STAY ON).
 
 APPLY AND RESTART runs any import, then restarts once it finishes, as switching on any add-on does. Switching a
 family off or on writes `[Import]` `TS=0` or `RA2=0` in `tf_music.ini` (on by default) and takes effect at the
-next start; the converted tracks stay in `TF_Music/`. The main menu's add-ons notice doesn't count the music rows.
+next start; the converted tracks stay in `TF_Music/`. The main menu's add-ons notice counts a music row from when its game
+is found until it is imported and on, unless the player dismisses it (`pack-panel.md`). A copy whose music isn't
+recognised reads as found until an import tries it, so it counts again at each start until dismissed.
 
 ## Cross-references
 - `skirmish-music.md`: the playlists and the Settings page's music rows that play the imported tracks.

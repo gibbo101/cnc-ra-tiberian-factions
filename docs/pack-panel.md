@@ -32,7 +32,8 @@ serving them all.
   like any other.
 - **Music rows** (`PackInfo.Music`): TIBERIAN SUN MUSIC and RED ALERT 2 MUSIC import from the player's own copy of
   each game instead of the Workshop, always listed, with the import's progress on the bar (`music-import.md`). A
-  row whose game wasn't found shows BROWSE and LOOK AGAIN in the bar's place. The menu's notice leaves them out.
+  row whose game wasn't found shows BROWSE and LOOK AGAIN in the bar's place. The menu's notice counts a music row
+  only once its game is found.
 - **Dependencies** (`PackInfo.Needs`): ticking a pack ticks what it needs, unticking one unticks what needs it.
 - **APPLY AND RESTART** switches unticked packs off (`0x7BB7A0` with 0), subscribes to ticked packs that are missing
   (`SteamAPI_ISteamUGC_SubscribeItem`, then `DownloadItem` at high priority, as Steam holds a plain subscription's
@@ -70,9 +71,15 @@ Traps). `scripts/pack_panel_art.py` paints the frame from the menu box's steel a
 menu art at the size it's drawn) and the logo: the mod's title over ADD-ONS. A clone of the menu box's
 `Button_Scanlines` runs its moving sheen over the frame.
 
-It shows while any add-on is not on (`Pack_On`): never subscribed, downloading, downloaded or switched off. The text
-is fixed: YOU HAVE TIBERIAN FACTIONS ADD-ONS / AVAILABLE THAT ARE NOT ENABLED. The main menu is one object for the
-whole session, so a 2-second `SetTimer` on its UI thread refreshes it while it shows.
+It shows while any add-on the player can get is not on (`Pack_Nags`): never subscribed, downloading, downloaded,
+switched off, or music whose game is found but not imported. The text is fixed: YOU HAVE TIBERIAN FACTIONS ADD-ONS /
+AVAILABLE THAT ARE NOT ENABLED. The main menu is one object for the whole session, so a 2-second `SetTimer` on its
+UI thread refreshes it while it shows.
+
+**DISMISS**, on the ADD-ONS screen in the progress bar's place, takes the selected add-on out of the notice. It
+shows for an add-on the notice counts, with its tick unchanged and nothing downloading; on a dismissed add-on it
+reads REMIND ME and puts it back. A dismissal is `[AddOns] <Id>=0` in `tf_settings.ini`, per player, and APPLY AND
+RESTART clears it for an add-on ticked to go on. Closing the screen refreshes the notice.
 
 **ENABLE ADD-ONS** opens the ADD-ONS screen with the first such add-on selected.
 
