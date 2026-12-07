@@ -1,13 +1,13 @@
 # Asset packs
 
-**Status:** Reference. The TS, RA2 and C&C3 asset packs and the TS-Music pack: layout, routing by name,
-staging into the build, and publishing. TS-Music is withdrawn from the Workshop (`music-import.md`).
+**Status:** Reference. The TS, RA2 and C&C3 asset packs: layout, routing by name, staging into the build, and
+publishing.
 
 The mod's Tiberian Sun, Red Alert 2 and C&C3 assets live in `asset-packs/`, one source folder per pack.
 `asset_packs.WORKSHOP` builds the Workshop items from them (`scripts/workshop_packs.py`): TS-HD-Assets,
-RA2-HD-Assets and CNC3-Assets, each as a Red Alert item and a Tiberian Dawn one, and TS-Music for Red Alert, which
-stays Private: EA's C&C modding guidelines don't allow a mod to include C&C music files. Tiberian Factions' own files stay
-in `resources/remaster_mods/Vanilla_RA/`.
+RA2-HD-Assets and CNC3-Assets, each as a Red Alert item and a Tiberian Dawn one. No pack holds C&C music: EA's C&C
+modding guidelines don't allow it, and players import it from their own games instead (`music-import.md`). Tiberian
+Factions' own files stay in `resources/remaster_mods/Vanilla_RA/`.
 
 ## Layout
 
@@ -111,12 +111,9 @@ The mod keeps only their XML entries; their art and audio ship in the item.
 
 ## Used packs
 
-`asset_packs.USED` adds the optional items the mod plays from when they are enabled: TS-Music, Tiberian Sun and
-Firestorm's 26 in-game themes for Red Alert. Like a required item it stays its own folder beside the mod, so
-staging builds it there (`build/remaster/TS-Music`) and `deploy.sh` mirrors it; unlike one, the mod runs without
-it. Its WAVs are gitignored and rebuilt from an installed Tiberian Sun by `scripts/ts_music_build.py`; the
-item carries `CCDATA/TSMUSIC.INI`. It is not published: players import Tiberian Sun's and Red Alert 2's music
-from their own copies instead (`music-import.md`).
+`asset_packs.USED` holds the required items and any optional item marked `used`, one the mod plays from when it
+is enabled. Each stays its own folder beside the mod: staging builds it there and `deploy.sh` mirrors it. The mod
+runs without an optional one; none is marked `used`.
 
 ## Not yet in the packs
 

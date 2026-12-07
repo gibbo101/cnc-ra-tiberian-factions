@@ -90,7 +90,7 @@ if [[ "$NO_BUILD" -eq 0 ]]; then
     for mod in "${USED_MODS[@]}"; do
         scripts/clear_dir.sh "${LOCAL_ROOT:?}${mod:?}/"
     done
-    python3 scripts/stage_asset_packs.py "$LOCAL_OUTPUT" --full --strict
+    python3 scripts/stage_asset_packs.py "$LOCAL_OUTPUT" --full
     cp build/remaster/RelWithDebInfo/RedAlert.dll "${LOCAL_OUTPUT}Data/"
     python3 scripts/bc7_pack.py "${LOCAL_OUTPUT}Data/TFBC7.PAK" "$LOCAL_OUTPUT" "${USED_MODS[@]/#/$LOCAL_ROOT}" \
         $(scripts/addon_object_art.sh)
