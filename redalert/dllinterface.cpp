@@ -95,6 +95,7 @@ extern char const* Speech[VOX_COUNT];
 extern char const* SpeechTD[VOX_COUNT];
 extern void Init_SpeechTD(void);
 #include "tf_ts_maps.h"
+#include "tf_ts_ice.h"
 #include "tf_garrison.h"
 #include "tf_eva_mailbox.h"
 #include "tf_asset_pack.h"
@@ -10426,39 +10427,39 @@ struct TFLiveDraw
     unsigned char TsX;
     unsigned char TsY;
     unsigned char Group; // destroyable cliff tiles: the cliff, plus 128 for its collapsed state
+    unsigned char Kind;  // map objects: TF_LIVE_STANDING, TF_LIVE_FLAT or TF_LIVE_DECK; 0 for terrain
+    unsigned char Level; // map objects: the TS level they stand at
+};
+
+enum
+{
+    TF_LIVE_STANDING = 1,
+    TF_LIVE_FLAT = 2,
+    TF_LIVE_DECK = 3
 };
 
 static std::vector<TFLiveDraw> TFLiveDraws;
 static std::vector<TFLiveDraw> TFCliffDraws;
+static std::vector<TFLiveDraw> TFObjectDraws;
 static int TFLiveEvery = 1; // probe: the dynamic map goes out on one frame in this many
 
-// TF: live TS terrain probe: Documents/CnCRemastered/tf_ts_live.bin, reloaded when the scenario changes.
-static void TF_Live_Draws_Read()
+// Reads a probe file of live draws: its magic, a count, then records of `extra` bytes past the tile's 25, into `out`.
+static void TF_Live_Read(char const* file_name, char const* magic, int extra, std::vector<TFLiveDraw>& out)
 {
-    static char loaded_for[_MAX_FNAME + _MAX_EXT] = "";
-    if (strcmp(loaded_for, Scen.ScenarioName) == 0) {
-        return;
-    }
-    strncpy(loaded_for, Scen.ScenarioName, sizeof(loaded_for) - 1);
-    TFLiveDraws.clear();
-    TFCliffDraws.clear();
-    if (_strnicmp(Scen.ScenarioName, "TFTS", 4) != 0) {
-        return;
-    }
     char path[MAX_PATH];
-    if (!TF_Documents_Path("tf_ts_live.bin", path, sizeof(path))) {
+    if (!TF_Documents_Path(file_name, path, sizeof(path))) {
         return;
     }
     FILE* file = fopen(path, "rb");
     if (file == NULL) {
         return;
     }
-    char magic[4];
+    char head[4];
     unsigned int count = 0;
-    if (fread(magic, 4, 1, file) == 1 && memcmp(magic, "TSL1", 4) == 0 && fread(&count, 4, 1, file) == 1) {
+    if (fread(head, 4, 1, file) == 1 && memcmp(head, magic, 4) == 0 && fread(&count, 4, 1, file) == 1) {
         for (unsigned int i = 0; i < count; i++) {
-            unsigned char raw[25];
-            if (fread(raw, sizeof(raw), 1, file) != 1) {
+            unsigned char raw[27] = {0};
+            if (fread(raw, 25 + extra, 1, file) != 1) {
                 break;
             }
             TFLiveDraw draw;
@@ -10473,39 +10474,36 @@ static void TF_Live_Draws_Read()
             draw.Shape = raw[22];
             draw.TsX = raw[23];
             draw.TsY = raw[24];
-            draw.Group = 0;
-            TFLiveDraws.push_back(draw);
+            draw.Group = (extra == 1) ? raw[25] : 0;
+            draw.Kind = (extra == 2) ? raw[25] : 0;
+            draw.Level = (extra == 2) ? raw[26] : 0;
+            out.push_back(draw);
         }
     }
     fclose(file);
-    if (TF_Documents_Path("tf_ts_cliffs.bin", path, sizeof(path))) {
-        FILE* cliffs = fopen(path, "rb");
-        if (cliffs != NULL) {
-            if (fread(magic, 4, 1, cliffs) == 1 && memcmp(magic, "TSK1", 4) == 0 && fread(&count, 4, 1, cliffs) == 1) {
-                for (unsigned int i = 0; i < count; i++) {
-                    unsigned char raw[26];
-                    if (fread(raw, sizeof(raw), 1, cliffs) != 1) {
-                        break;
-                    }
-                    TFLiveDraw draw;
-                    draw.CellX = raw[0];
-                    draw.CellY = raw[1];
-                    memcpy(&draw.OffX, raw + 2, 2);
-                    memcpy(&draw.OffY, raw + 4, 2);
-                    memcpy(&draw.Width, raw + 6, 2);
-                    memcpy(&draw.Height, raw + 8, 2);
-                    memcpy(draw.Name, raw + 10, 12);
-                    draw.Name[11] = 0;
-                    draw.Shape = raw[22];
-                    draw.TsX = raw[23];
-                    draw.TsY = raw[24];
-                    draw.Group = raw[25];
-                    TFCliffDraws.push_back(draw);
-                }
-            }
-            fclose(cliffs);
-        }
+}
+
+// TF: live TS terrain probe: Documents/CnCRemastered/tf_ts_live.bin, reloaded when the scenario changes.
+static void TF_Live_Draws_Read()
+{
+    static char loaded_for[_MAX_FNAME + _MAX_EXT] = "";
+    if (strcmp(loaded_for, Scen.ScenarioName) == 0) {
+        return;
     }
+    strncpy(loaded_for, Scen.ScenarioName, sizeof(loaded_for) - 1);
+    TFLiveDraws.clear();
+    TFCliffDraws.clear();
+    TFObjectDraws.clear();
+    if (_strnicmp(Scen.ScenarioName, "TFTS", 4) != 0) {
+        return;
+    }
+    TF_Live_Read("tf_ts_live.bin", "TSL1", 0, TFLiveDraws);
+    if (TFLiveDraws.empty()) {
+        return;
+    }
+    TF_Live_Read("tf_ts_cliffs.bin", "TSK1", 1, TFCliffDraws);
+    TF_Live_Read("tf_ts_objects.bin", "TSO1", 2, TFObjectDraws);
+    char path[MAX_PATH];
     TFLiveEvery = 1;
     if (TF_Documents_Path("tf_ts_live_every.txt", path, sizeof(path))) {
         FILE* every = fopen(path, "r");
@@ -10584,20 +10582,49 @@ static bool TF_Live_Cliff_Shown(TFLiveDraw const& draw)
 static std::vector<std::vector<int>> TFLiveByCell;
 static size_t TFLiveIndexed = (size_t)-1;
 
+// The live draw at index `i` of the terrain, then cliff, then object draws.
+static TFLiveDraw const& TF_Live_Draw_At(int i)
+{
+    if (i < (int)TFLiveDraws.size()) {
+        return TFLiveDraws[i];
+    }
+    i -= (int)TFLiveDraws.size();
+    return i < (int)TFCliffDraws.size() ? TFCliffDraws[i] : TFObjectDraws[i - TFCliffDraws.size()];
+}
+
 static void TF_Live_Index()
 {
-    if (TFLiveIndexed == TFLiveDraws.size() + TFCliffDraws.size()) {
+    if (TFLiveIndexed == TFLiveDraws.size() + TFCliffDraws.size() + TFObjectDraws.size()) {
         return;
     }
-    TFLiveIndexed = TFLiveDraws.size() + TFCliffDraws.size();
+    TFLiveIndexed = TFLiveDraws.size() + TFCliffDraws.size() + TFObjectDraws.size();
     TFLiveByCell.assign(MAP_CELL_TOTAL, std::vector<int>());
     for (int i = 0; i < (int)TFLiveIndexed; i++) {
-        TFLiveDraw const& draw = i < (int)TFLiveDraws.size() ? TFLiveDraws[i] : TFCliffDraws[i - TFLiveDraws.size()];
+        TFLiveDraw const& draw = TF_Live_Draw_At(i);
         TFLiveByCell[XY_Cell(draw.CellX, draw.CellY)].push_back(i);
     }
 }
 
-// Draws, as part of a ground unit, the TS tiles in front of it that stand above its ground and cover its sprite.
+// Whether a live draw in front of a ground unit at `height` covers it: raised ground, a standing object, or a deck
+// above it.
+static bool TF_Live_Covers(TFLiveDraw const& draw, bool cliff, float height)
+{
+    if (cliff && !TF_Live_Cliff_Shown(draw)) {
+        return false;
+    }
+    switch (draw.Kind) {
+    case TF_LIVE_STANDING:
+        return true;
+    case TF_LIVE_FLAT:
+        return false;
+    case TF_LIVE_DECK:
+        return draw.Level >= height + 1.0f;
+    default:
+        return TF_TS_Level(draw.TsX, draw.TsY) >= height + 1.0f;
+    }
+}
+
+// Draws, as part of a ground unit, the TS tiles and map objects in front of it that cover its sprite.
 static void TF_Live_Occluders(ObjectClass const* object, int room)
 {
     RTTIType what = object->What_Am_I();
@@ -10628,9 +10655,10 @@ static void TF_Live_Occluders(ObjectClass const* object, int room)
             }
             std::vector<int> const& here = TFLiveByCell[XY_Cell(cx, cy)];
             for (size_t k = 0; k < here.size(); k++) {
-                bool cliff = here[k] >= (int)TFLiveDraws.size();
-                TFLiveDraw const& draw = cliff ? TFCliffDraws[here[k] - TFLiveDraws.size()] : TFLiveDraws[here[k]];
-                if ((cliff && !TF_Live_Cliff_Shown(draw)) || draw.TsX + draw.TsY + 1 <= depth + 0.5f || TF_TS_Level(draw.TsX, draw.TsY) < height + 1.0f) {
+                bool cliff = here[k] >= (int)TFLiveDraws.size()
+                             && here[k] < (int)(TFLiveDraws.size() + TFCliffDraws.size());
+                TFLiveDraw const& draw = TF_Live_Draw_At(here[k]);
+                if (draw.TsX + draw.TsY + 1 <= depth + 0.5f || !TF_Live_Covers(draw, cliff, height)) {
                     continue;
                 }
                 int px, py;
@@ -10757,8 +10785,14 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
         return false;
     }
     int cliff_count = (int)TFCliffDraws.size();
-    if (live_count > 0 || cliff_count > 0) {
-        memory_needed += sizeof(CNCDynamicMapEntryStruct) * (live_count + cliff_count);
+    int object_count = (int)TFObjectDraws.size();
+    int ice_count = 0;
+    for (int i = 0; i < TF_Ts_Ice_Draw_Count(); i++) {
+        TFTsIceDraw ice;
+        ice_count += TF_Ts_Ice_Draw(i, ice) ? 1 : 0;
+    }
+    if (live_count > 0 || cliff_count > 0 || object_count > 0 || ice_count > 0) {
+        memory_needed += sizeof(CNCDynamicMapEntryStruct) * (live_count + cliff_count + object_count + ice_count);
         static int logged = -1;
         if (logged != live_count) {
             logged = live_count;
@@ -10766,8 +10800,8 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
             if (TF_Documents_Path("tf_ts_live.log", path, sizeof(path))) {
                 FILE* log = fopen(path, "a");
                 if (log != NULL) {
-                    fprintf(log, "%s: %d draws, %d cliff draws, %u bytes needed of %u\n", Scen.ScenarioName,
-                            live_count, cliff_count, memory_needed, buffer_size);
+                    fprintf(log, "%s: %d draws, %d cliff draws, %d objects, %u bytes needed of %u\n",
+                            Scen.ScenarioName, live_count, cliff_count, object_count, memory_needed, buffer_size);
                     fclose(log);
                 }
             }
@@ -10778,13 +10812,35 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
         int slot = 0;
         int grid = (Map.MapCellX + Map.MapCellWidth <= 128 && Map.MapCellY + Map.MapCellHeight <= 128) ? 128 : 256;
         for (int i = 0; i < live_count; i++) {
-            TF_Live_Entry(dynamic_map, entry_index, slot, grid, TFLiveDraws[i]);
+            if (!TF_Ts_Ice_Redressed(TFLiveDraws[i].TsX, TFLiveDraws[i].TsY)) {
+                TF_Live_Entry(dynamic_map, entry_index, slot, grid, TFLiveDraws[i]);
+            }
         }
         // TF: live TS terrain probe: a destroyable cliff's tiles go out in the state the cliff is in.
         for (int i = 0; i < cliff_count; i++) {
             if (TF_Live_Cliff_Shown(TFCliffDraws[i])) {
                 TF_Live_Entry(dynamic_map, entry_index, slot, grid, TFCliffDraws[i]);
             }
+        }
+        // TF: live TS terrain probe: TS ice whose tile has changed draws over the map's own.
+        for (int i = 0; i < TF_Ts_Ice_Draw_Count(); i++) {
+            TFTsIceDraw ice;
+            if (TF_Ts_Ice_Draw(i, ice)) {
+                TFLiveDraw draw;
+                memset(&draw, 0, sizeof(draw));
+                draw.CellX = ice.CellX;
+                draw.CellY = ice.CellY;
+                draw.OffX = ice.OffX;
+                draw.OffY = ice.OffY;
+                draw.Width = ice.Width;
+                draw.Height = ice.Height;
+                strncpy(draw.Name, ice.Name, sizeof(draw.Name) - 1);
+                draw.Shape = ice.Shape;
+                TF_Live_Entry(dynamic_map, entry_index, slot, grid, draw);
+            }
+        }
+        for (int i = 0; i < object_count; i++) {
+            TF_Live_Entry(dynamic_map, entry_index, slot, grid, TFObjectDraws[i]);
         }
     }
 #endif
@@ -11083,8 +11139,8 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
 
         const OverlayTypeClass& overlay_type = OverlayTypeClass::As_Reference(cell_ptr->Overlay);
 
-        // TF: a standing RA2 wall the map's picture draws whole goes out as nothing.
-        if (overlay_type.Get_Image_Data() != NULL && !TF_Ts_Wall_Hidden(cell)) {
+        // TF: a standing RA2 wall the map's picture draws whole, or TS ice its TS tile draws, goes out as nothing.
+        if (overlay_type.Get_Image_Data() != NULL && !TF_Ts_Wall_Hidden(cell) && !TF_Ts_Ice_Drawn(cell)) {
 
             CNCDynamicMapEntryStruct& overlay_entry = dynamic_map->Entries[entry_index++];
 
