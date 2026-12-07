@@ -430,7 +430,8 @@ def write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, path, collapse
                     continue
                 c = ts_cell(u, v)
                 kind = land[c[1], c[0]] if 0 <= c[0] < tsw and 0 <= c[1] < tsh else "rock"
-                raland[gy, gx] = 2 if kind == "water" else 3 if kind in ("rock", "tunnel") else 1
+                # TS Beach is shallow water: only hover and amphibious units may enter it (TS [Beach] Track=0%).
+                raland[gy, gx] = 2 if kind in ("water", "beach") else 3 if kind in ("rock", "tunnel") else 1
                 for d, (dx, dy) in enumerate(RA_DIRS):
                     if reaches(c, ts_cell(u + dx, v + dy)):
                         exits[gy, gx] |= 1 << d
