@@ -14,7 +14,9 @@ import types
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ts_way_3d_bake import D, atlas, charts, pack, rasterise, read_tfm1, rgba, write_tfm2  # noqa: E402
+from scipy.sparse import coo_matrix  # noqa: E402
+from scipy.sparse.csgraph import connected_components  # noqa: E402
+from ts_way_3d_bake import PAD, D, atlas, pack, rasterise, read_tfm1, rgba, write_tfm2  # noqa: E402
 
 INSIDE = 0.75  # world units: how far in from a texel its solid is probed for its component
 
@@ -33,9 +35,36 @@ def read_normals(path):
     return out
 
 
+def surface_charts(tris, normals, density):
+    """Triangles grouped by the box face they look towards, then split into edge-connected surfaces laid out flat."""
+    axis = np.argmax(np.abs(normals), 1)
+    sign = np.sign(normals[np.arange(len(normals)), axis])
+    out = []
+    for a in range(3):
+        for s in (-1, 1):
+            m = np.nonzero((axis == a) & (sign == s))[0]
+            if not len(m):
+                continue
+            T = tris[m]
+            vid = np.unique(np.round(T.reshape(-1, 3), 4), axis=0, return_inverse=True)[1].reshape(-1, 3)
+            edges = np.sort(np.concatenate([vid[:, [0, 1]], vid[:, [1, 2]], vid[:, [2, 0]]]), 1)
+            eid = np.unique(edges, axis=0, return_inverse=True)[1].ravel()
+            owner = np.tile(np.arange(len(T)), 3)
+            g = coo_matrix((np.ones(len(owner)), (owner, eid)), (len(T), eid.max() + 1)).tocsr()
+            label = connected_components(g @ g.T, directed=False)[1]
+            u, v = [k for k in range(3) if k != a]
+            for c in range(label.max() + 1):
+                q = label == c
+                uv = T[q][..., [u, v]] * density
+                uv = uv - uv.reshape(-1, 2).min(0) + PAD
+                out.append(dict(tris=T[q], normals=normals[m][q], uv=uv,
+                                size=np.ceil(uv.reshape(-1, 2).max(0) + PAD).astype(int)))
+    return out
+
+
 def unwrap(tris, normals, density, width):
     """One part's triangles laid out in one atlas: per used texel its point and face normal; the triangles' UVs."""
-    chs = charts(tris, normals, density)
+    chs = surface_charts(tris, normals, density)
     corners, height = pack([c["size"] for c in chs], width)
     height = int(np.ceil(height / 4.0) * 4)
     P = np.zeros((height, width, 3), np.float32)
