@@ -25,6 +25,9 @@ TS_DIR = str(steam_library.path("common/Command & Conquer Tiberian Sun"))
 CONTROL_LAND = ["clear", "ice", "ice", "ice", "ice", "tunnel", "railroad", "rock",
                 "rock", "water", "beach", "road", "road", "clear", "rough", "rock"]
 
+# A TS ice set's first edge tile, and its tile count (OpenTS isotype.hh).
+ICE_EDGE, ICE_TILES = 17, 64
+
 # Height levels of a ramp's top, right, bottom and left corners, by ramp type (OpenTS smartdeform.cpp).
 RAMP_CORNERS = [(0, 0, 0, 0), (0, 1, 1, 0), (0, 0, 1, 1), (1, 0, 0, 1), (1, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1),
                 (1, 0, 0, 0), (0, 1, 0, 0), (0, 1, 1, 1), (1, 0, 1, 1), (1, 1, 0, 1), (1, 1, 1, 0), (0, 1, 2, 1),
@@ -215,8 +218,10 @@ class Tileset:
         self.anims = {}
         self.inserts = []
         old_count = 0
+        starts = {}
         for name in sorted((s for s in ini if re.fullmatch(r"TileSet\d{4}", s)), key=lambda s: int(s[7:])):
             entry = ini[name]
+            starts[int(name[7:])] = len(self.tiles)
             count = ini_int(entry.get("TilesInSet"))
             anims = ini.get(entry.get("SetName", ""), {})
             for i in range(count):
@@ -232,7 +237,23 @@ class Tileset:
             else:
                 self.inserts.append((old_count + last, count - last))
                 old_count += last
+        # TS loads the snow theatre's ice edge tiles as water (OpenTS IsometricTileTypeClass::Init).
+        self.ice_water = set()
+        if theatre.upper() == "SNOW":
+            general = ini.get("General", {})
+            for key in ("Ice1Set", "Ice2Set", "Ice3Set"):
+                first = starts.get(ini_int(general.get(key), -1))
+                if first is not None:
+                    self.ice_water.update(range(first + ICE_EDGE, first + ICE_TILES))
         self._records = {}
+
+    def _load(self, tile):
+        """Reads a tile's records once, with TS's ice water applied."""
+        if tile not in self._records:
+            self._records[tile] = self._read(self.tiles[tile][1])
+            if tile in self.ice_water and self._records[tile][0]:
+                self._records[tile][0]["land"] = "water"
+        return self._records[tile]
 
     def fixup(self, tile):
         """The tile index TS draws for a stored one (IsometricTileTypeClass::Fixup_Tile_Type): shifted
@@ -246,16 +267,11 @@ class Tileset:
 
     def records(self, tile):
         """The sub-tile records of a tile, None for an empty sub-tile."""
-        tile = self.fixup(tile)
-        if tile not in self._records:
-            self._records[tile] = self._read(self.tiles[tile][1])
-        return self._records[tile]
+        return self._load(self.fixup(tile))
 
     def record_fixed(self, tile, sub):
         """record() for a tile index already past fixup()."""
-        if tile not in self._records:
-            self._records[tile] = self._read(self.tiles[tile][1])
-        recs = self._records[tile]
+        recs = self._load(tile)
         rec = recs[sub] if 0 <= sub < len(recs) else None
         return rec or self.records(0)[0]
 
