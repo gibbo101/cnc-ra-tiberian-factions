@@ -298,8 +298,8 @@ def build(name, code, out, map_ini=None):
 
 
 def write_map_ini(tsmap, inst, layout, mapx, mapy, w, h, grid, raland, exits, src, path):
-    """Copies the map's RA scenario with its Tiberium and start points moved to the RA cell over each TS cell's
-    ground, as the height model places it, rather than over where TS draws it raised."""
+    """Copies the map's RA scenario onto its TS theatre, with its Tiberium and start points moved to the RA cell over
+    each TS cell's ground, as the height model places it, rather than over where TS draws it raised."""
     hw, hh, lp, ox, oy, left, top, ra_px = layout
     game = tsmap.game
     names = inst.overlay_names()
@@ -349,6 +349,9 @@ def write_map_ini(tsmap, inst, layout, mapx, mapy, w, h, grid, raland, exits, sr
                 out += [f"{k}={v}" for k, v in tdr.uublock_encode(tdr.lcw_block_compress(bytes(overlay)))]
             continue
         if section == "OverlayPack" and "=" in head:
+            continue
+        if section == "Map" and head.split("=")[0] == "Theater":
+            out.append(f"Theater=TS{tsmap.theatre}")
             continue
         if section in ("TFCliffs", "TFCliffArt"):
             if out and out[-1].strip() == f"[{section}]":
