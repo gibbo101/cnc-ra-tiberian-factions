@@ -1509,6 +1509,10 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
         if (btype->PowersUpBuilding != STRUCT_NONE && !TF_Has_Plug_Host(this, btype->PowersUpBuilding)) {
             return (false);
         }
+        // TF: TS had no navy, so a TS map offers no faction a water-bound building.
+        if (btype->Speed == SPEED_FLOAT && TF_Is_Ts_Map()) {
+            return (false);
+        }
     }
 
     /*

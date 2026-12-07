@@ -418,7 +418,8 @@ int Optimize_Moves(PathType* path, int (*callback)(CELL, FacingType), int thresh
 */
 void Write_Scenario_INI(char* root);
 bool Read_Scenario_INI(char* root, bool fresh = true);
-int Scan_Place_Object(ObjectClass* obj, CELL cell);
+// TF: `home`, when given, keeps the object on ground that can reach it (TS height maps).
+int Scan_Place_Object(ObjectClass* obj, CELL cell, CELL home = -1);
 void Assign_Houses(void);
 
 /*

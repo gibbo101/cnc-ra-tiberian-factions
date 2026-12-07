@@ -16,6 +16,9 @@ class BuildingClass;
 // the cell so a field doesn't repeat cell by cell (docs/ts-theatres.md).
 int TF_Ts_Tiberium_Frame(CELL cell, int stage);
 
+// True while a TS map plays.
+bool TF_Is_Ts_Map(void);
+
 // The Tiberium to plant at cell: what it or a neighbour already holds, else TS green on a TS map, RA2 ore on an RA2
 // map and TD's elsewhere.
 OverlayType TF_Tiberium_To_Plant(CELL cell);
