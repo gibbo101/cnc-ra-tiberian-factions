@@ -40,4 +40,7 @@ bool TF_TS_Zones_Active();
 // Fills `zone` from `cell` across cells a unit of that zone type can enter, by TS's step rule; returns cells filled.
 int TF_TS_Zone_Fill(CELL cell, int zone, MZoneType check);
 
+// Whether `obj` placed in `cell` can drive to `home` on a TS height map; always true elsewhere.
+bool TF_TS_Start_Reaches(ObjectClass const* obj, CELL cell, CELL home);
+
 #endif

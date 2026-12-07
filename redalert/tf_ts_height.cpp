@@ -369,6 +369,15 @@ int TF_TS_Zone_Fill(CELL cell, int zone, MZoneType check)
     return filled;
 }
 
+bool TF_TS_Start_Reaches(ObjectClass const* obj, CELL cell, CELL home)
+{
+    if (!TF_TS_Height_Active() || !obj->Is_Techno()) {
+        return true;
+    }
+    MZoneType zone = ((TechnoClass const*)obj)->Techno_Type_Class()->MZone;
+    return Map[home].Zones[zone] == 0 || Map[cell].Zones[zone] == Map[home].Zones[zone];
+}
+
 #else
 
 bool TF_TS_Height_Active()
@@ -420,6 +429,10 @@ bool TF_TS_Zones_Active()
 int TF_TS_Zone_Fill(CELL, int, MZoneType)
 {
     return 0;
+}
+bool TF_TS_Start_Reaches(ObjectClass const*, CELL, CELL)
+{
+    return true;
 }
 
 #endif

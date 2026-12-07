@@ -62,6 +62,7 @@
 #include "function.h"
 #include "tf_grid.h"
 #include "tf_ts_maps.h"
+#include "tf_ts_height.h"
 #include "msgbox.h"
 #include "textbtn.h"
 #include "factory.h"
@@ -3423,6 +3424,11 @@ static void Create_Units(bool official)
     }
 #endif
 
+    // TF: zones are filled after the scenario loads; start units on a TS height map need them now.
+    if (TF_TS_Height_Active()) {
+        Map.Zone_Reset(MZONEF_ALL);
+    }
+
     for (HousesType house = HOUSE_MULTI1; house < (HOUSE_MULTI1 + Session.MaxPlayers); house++) {
 
         /*
@@ -3520,6 +3526,8 @@ static void Create_Units(bool official)
         **	Assign the center of this house to the waypoint location.
         */
         hptr->Center = Cell_Coord(centroid);
+        // TF: start units keep to ground that can reach the MCV, or the start point without one.
+        CELL home = centroid;
 
         /*
         **	If Bases are ON, human & computer houses are treated differently
@@ -3562,6 +3570,7 @@ static void Create_Units(bool official)
                 }
             }
             if (obj != NULL) {
+                home = Coord_Cell(obj->Center_Coord()); // TF: the MCV's cell
                 hptr->FlagHome = 0;
                 hptr->FlagLocation = 0;
                 if (Special.IsCaptureTheFlag) {
@@ -3577,7 +3586,7 @@ static void Create_Units(bool official)
                     }
                     Reserve_Unit();
                     UnitClass* extra = new UnitClass(_all_mcvs[m], house);
-                    if (!Scan_Place_Object(extra, centroid)) {
+                    if (!Scan_Place_Object(extra, centroid, home)) { // TF: home
                         delete extra;
                     } else {
                         extra->Set_Mission(MISSION_GUARD);
@@ -3637,7 +3646,7 @@ static void Create_Units(bool official)
                     if (upair[k] != UNIT_NONE) {
                         Reserve_Unit();
                         obj = new UnitClass(upair[k], house);
-                        if (!Scan_Place_Object(obj, centerpt)) {
+                        if (!Scan_Place_Object(obj, centerpt, home)) { // TF: home
                             delete obj;
                         } else {
                             if (!hptr->IsHuman) {
@@ -3693,7 +3702,7 @@ static void Create_Units(bool official)
                 for (k = 0; k < icount; k++) {
                     Reserve_Infantry();
                     obj = new InfantryClass(itype, house);
-                    if (!Scan_Place_Object(obj, centerpt)) {
+                    if (!Scan_Place_Object(obj, centerpt, home)) { // TF: home
                         delete obj;
                     } else {
                         if (!hptr->IsHuman) {
@@ -3724,7 +3733,7 @@ static void Create_Units(bool official)
  * HISTORY:                                                                                    *
  *   06/09/1995 BRR : Created.                                                                 *
  *=============================================================================================*/
-int Scan_Place_Object(ObjectClass* obj, CELL cell)
+int Scan_Place_Object(ObjectClass* obj, CELL cell, CELL home)
 {
     int dist;            // for object placement
     FacingType rot;      // for object placement
@@ -3737,7 +3746,8 @@ int Scan_Place_Object(ObjectClass* obj, CELL cell)
     /*
     **	First try to unlimbo the object in the given cell.
     */
-    if (Map.In_Radar(cell)) {
+    // TF: with a home, only a cell that can reach it.
+    if (Map.In_Radar(cell) && (home == -1 || TF_TS_Start_Reaches(obj, cell, home))) {
         techno = Map[cell].Cell_Techno();
         if (!techno || (techno->What_Am_I() == RTTI_INFANTRY && obj->What_Am_I() == RTTI_INFANTRY)) {
             if (obj->Unlimbo(Cell_Coord(cell), DIR_N)) {
@@ -3792,6 +3802,9 @@ int Scan_Place_Object(ObjectClass* obj, CELL cell)
                 if (newcell == cell) {
                     skipit = true;
                 }
+                if (home != -1 && !TF_TS_Start_Reaches(obj, newcell, home)) { // TF: ground that reaches home
+                    skipit = true;
+                }
 
                 if (!skipit) {
                     /*
@@ -3815,6 +3828,10 @@ int Scan_Place_Object(ObjectClass* obj, CELL cell)
         }
     }
 
+    // TF: no cell near enough reaches home; place it as vanilla does.
+    if (home != -1) {
+        return Scan_Place_Object(obj, cell);
+    }
     return (false);
 }
 
