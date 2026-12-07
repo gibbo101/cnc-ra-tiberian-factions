@@ -94,6 +94,7 @@ const LiveUnitType LIVE_UNITS[] = {
     {"TSMEMP", 384, 192.0f, 32, true, 1, {{0, 0, 191.0f, 217.0f, true, true}}},
     {"TSMWAR", 384, 192.0f, 32, true, 1, {{0, 0, 191.5f, 241.0f, true, true}}},
     {"TSHARV", 384, 148.0f, 64, true, 2, {{0, 0, 189.0f, 203.0f, true, true}, {32, 1, 189.0f, 203.0f, true, true}}},
+    {"TS4TNK", 512, 192.0f, 64, true, 2, {{0, 0, 255.5f, 276.0f, true, true}, {32, 1, 255.5f, 276.0f, false, false}}},
 };
 
 enum LiveMode
