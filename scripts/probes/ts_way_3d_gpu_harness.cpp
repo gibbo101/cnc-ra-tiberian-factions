@@ -3,7 +3,7 @@
 // Build: i686-w64-mingw32-g++ -O2 -static -I redalert scripts/probes/ts_way_3d_gpu_harness.cpp redalert/tf_mesh_gpu.cpp
 //        redalert/tf_mesh_raster.cpp -ld3d11 -o <harness.exe>
 // Run:   <harness.exe> <mesh> <part> <pivot: carried|origin> <out.raw> <centre_x> <centre_y> <px_per_cell> <canvas>
-//        [shadow_x shadow_y [ramp [cast]]]
+//        [shadow_x shadow_y [ramp [cast [x0 y0 x1 y1 [after_frames]]]]]
 #include "tf_mesh_gpu.h"
 
 #include <cstdio>
@@ -14,7 +14,7 @@
 int main(int argc, char** argv)
 {
     if (argc < 9) {
-        fprintf(stderr, "usage: %s mesh part carried|origin out.raw cx cy ppc canvas [sx sy [ramp [cast]]]\n", argv[0]);
+        fprintf(stderr, "usage: %s mesh part carried|origin out.raw cx cy ppc canvas [sx sy [ramp [cast [x0 y0 x1 y1 [after_frames]]]]]\n", argv[0]);
         return 1;
     }
     TfMesh mesh;
@@ -55,8 +55,25 @@ int main(int argc, char** argv)
         return 1;
     }
     short crop[4] = {0, 0, (short)canvas, (short)canvas};
+    for (int i = 0; argc >= 17 && i < 4; ++i) {
+        crop[i] = (short)atoi(argv[13 + i]);
+    }
+    for (int f = 0; argc >= 18 && f < 32; ++f) {
+        TfMeshPose flat = pose;
+        TF_Mesh_Ramp_Tilt(0, flat.Tilt);
+        flat.Heading = f * 2.0f * 3.14159265f / 32.0f;
+        flat.PivotHeading = carried ? flat.Heading : 0.0f;
+        const short* c = &mesh.Crops[(atoi(argv[17]) + f) * 4];
+        double ignored = 0;
+        ID3D11ShaderResourceView* v = TF_Mesh_Gpu_Draw(device, gpu, p, flat, c, f == 31, &ignored);
+        if (v != NULL) {
+            v->Release();
+        }
+    }
+    UINT cw = crop[2] - crop[0], ch = crop[3] - crop[1];
     D3D11_TEXTURE2D_DESC sd = {};
-    sd.Width = sd.Height = canvas;
+    sd.Width = cw;
+    sd.Height = ch;
     sd.MipLevels = sd.ArraySize = 1;
     sd.Format = DXGI_FORMAT_R8G8B8A8_TYPELESS;
     sd.SampleDesc.Count = 1;
@@ -68,7 +85,7 @@ int main(int argc, char** argv)
         return 1;
     }
     FILE* out = fopen(argv[4], "wb");
-    std::vector<unsigned char> row(canvas * 4);
+    std::vector<unsigned char> row(cw * 4);
     double total_ms = 0;
     for (int i = 0; i < 32; ++i) {
         pose.Heading = i * 2.0f * 3.14159265f / 32.0f;
@@ -88,7 +105,7 @@ int main(int argc, char** argv)
             fprintf(stderr, "map failed\n");
             return 1;
         }
-        for (int y = 0; y < canvas; ++y) {
+        for (UINT y = 0; y < ch; ++y) {
             memcpy(&row[0], (const unsigned char*)mapped.pData + y * mapped.RowPitch, row.size());
             fwrite(&row[0], 1, row.size(), out);
         }
@@ -102,7 +119,7 @@ int main(int argc, char** argv)
            p.Vertices.size() / 3,
            gpu.Surface != NULL ? "surfaced" : "flat",
            total_ms / 32,
-           canvas,
-           canvas);
+           cw,
+           ch);
     return 0;
 }
