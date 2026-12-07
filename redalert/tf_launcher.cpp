@@ -1385,7 +1385,7 @@ bool Pack_Nags(int pack, PackState state)
 }
 
 /*
-**	True when the player dismissed the pack from the menu's notice on the ADD-ONS screen.
+**	True when the player dismissed the pack from the menu's notice on the ADD-ONS screen; a missing key isn't.
 */
 bool Pack_Dismissed(int pack)
 {
@@ -1844,6 +1844,15 @@ void Refresh_Changes(void* screen, const PackState* states)
 }
 
 /*
+**	True when DISMISS shows for the pack: the notice counts it, its tick is unchanged and nothing is under way.
+*/
+bool Pack_Dismissable(int pack, PackState state)
+{
+    return AddOnsWanted == 0 && Pack_Nags(pack, state) && state != PACK_DOWNLOADING
+           && AddOnsTicked[pack] == Pack_On(state);
+}
+
+/*
 **	The detail panel's lines for a music row whose game wasn't found or whose music wasn't recognised; returns how
 **	many it filled.
 */
@@ -1923,8 +1932,7 @@ void Refresh_Detail(void* screen, const PackState* states)
     Set_Hidden(Find_Widget(screen, "TF_AO_BrowseText", AS_TEXT), !lost);
     Set_Hidden(Find_Button(screen, "TF_AO_Look"), !lost);
     Set_Hidden(Find_Widget(screen, "TF_AO_LookText", AS_TEXT), !lost);
-    bool dismissable = pack >= 0 && AddOnsWanted == 0 && Pack_Nags(pack, states[pack])
-                       && states[pack] != PACK_DOWNLOADING && AddOnsTicked[pack] == Pack_On(states[pack]);
+    bool dismissable = pack >= 0 && Pack_Dismissable(pack, states[pack]);
     bool dismissed = dismissable && Pack_Dismissed(pack);
     if (dismissed && count < DETAIL_LINES) {
         swprintf(lines[count++], 128, L"The main menu won't remind you about it.");
@@ -2021,7 +2029,7 @@ void Refresh_AddOns(void)
 }
 
 /*
-**	Closes and releases the ADD-ONS scene; the main menu under it carries on.
+**	Closes and releases the ADD-ONS scene; the main menu under it carries on, its notice refreshed.
 */
 void Close_AddOns(void)
 {
@@ -2029,6 +2037,9 @@ void Close_AddOns(void)
     if (AddOnsTimer != 0) {
         KillTimer(NULL, AddOnsTimer);
         AddOnsTimer = 0;
+    }
+    if (PanelMenu != NULL) {
+        Refresh_Panel(PanelMenu);
     }
 }
 
@@ -2288,11 +2299,8 @@ void __stdcall AddOns_Look_Click(void*)
 void __stdcall AddOns_Dismiss_Click(void*)
 {
     int pack = PACKS[AddOnsSelected].Kind == AddOnsTab ? AddOnsSelected : -1;
-    if (pack >= 0 && AddOnsWanted == 0 && Pack_Nags(pack, Pack_State(pack))) {
+    if (pack >= 0 && Pack_Dismissable(pack, Pack_State(pack))) {
         Pack_Dismiss(pack, !Pack_Dismissed(pack));
-    }
-    if (PanelMenu != NULL) {
-        Refresh_Panel(PanelMenu);
     }
     Refresh_AddOns();
 }
@@ -2315,9 +2323,8 @@ bool Apply_Music(int pack, PackState state)
 }
 
 /*
-**	APPLY AND RESTART: switches off the unticked packs that are on, keeps re-ticked loaded packs on, subscribes to
-**	the ticked missing ones (clearing their dismissal), then the poll switches each on once it has arrived and
-**	restarts. With nothing to fetch, restarts at once if anything changed.
+**	APPLY AND RESTART: switches off unticked packs, keeps re-ticked ones on, gets ticked ones and clears their
+**	dismissal; the poll switches each on as it arrives and restarts. Nothing to fetch: restarts if anything changed.
 */
 void __stdcall AddOns_Apply_Click(void*)
 {
