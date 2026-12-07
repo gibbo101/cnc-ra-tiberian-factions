@@ -189,6 +189,11 @@ int TF_Ts_Tiberium_Frame(CELL cell, int stage)
     return stage + 12 * (int)((hash >> 16) % TS_TIBERIUM_LAYOUTS);
 }
 
+bool TF_Is_Ts_Map(void)
+{
+    return _strnicmp(Scen.ScenarioName, "TFTS", 4) == 0;
+}
+
 OverlayType TF_Tiberium_To_Plant(CELL cell)
 {
     if (TF_Is_Tiberium(Map[cell].Overlay)) {
