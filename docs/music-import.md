@@ -1,9 +1,8 @@
 # Music imported from the player's own Tiberian Sun and Red Alert 2
 
-**Status:** Design, built on the `music-import` branch for 6.0.0. It replaces the TS-Music Workshop pack, which
-was withdrawn because EA's C&C modding guidelines don't let a mod include music files from C&C games.
-**Open:** Windows and EA app installs not yet tested in game; partial imports (a base game without its expansion)
-not yet tested against the playlists.
+**Status:** Design, built for 6.0.0. It replaces the TS-Music Workshop pack, which was withdrawn because EA's C&C
+modding guidelines don't let a mod include music files from C&C games.
+**Open:** Windows and EA app installs not yet tested in game; the copy fallback (no hard link) not yet seen in game.
 
 The mod ships no music. On the ADD-ONS screen's MUSIC tab, TIBERIAN SUN MUSIC and RED ALERT 2 MUSIC find the
 player's own copy of each game and convert its in-game themes on the player's machine. Each family covers its
@@ -75,11 +74,13 @@ without decrypting their index, and a file that doesn't belong, from another rel
 - Westwood AUD (IMA ADPCM, Tiberian Sun) and IMA ADPCM WAV (Red Alert 2) are decoded to 16-bit PCM;
 - each track is encoded as MS-ADPCM WAV, the format Remastered's music uses, at its source rate (22,050 Hz, mono
   for Tiberian Sun and stereo for Red Alert 2);
-- the tracks are written to `Documents/CnCRemastered/TF_Music/import/` and moved to `TF_Music/` only when every
-  base-game track converted. `TF_Music/tracks.ini` records each track's size.
+- the tracks are written to the family's own scratch folder, `Documents/CnCRemastered/TF_Music/import_TS/` or
+  `import_RA2/`, and moved to `TF_Music/` only when every base-game track converted. `TF_Music/tracks.ini` records
+  each track's size.
 
 An expansion track that is missing doesn't stop the import; a base-game track that is missing or doesn't match
-leaves nothing imported, and the row reads that the game's music isn't recognised.
+leaves nothing imported, and the row reads that the game's music isn't recognised. A failed import unticks its row.
+CANCEL stops an import between tracks and imports nothing. Running out of memory reads as a failed import.
 
 Where TS and RA2 keep their scores and theme lists, and their formats, are in the field manual's
 [Porting art from other C&C games](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/porting-art-from-other-games.md#tiberian-sun);
@@ -89,9 +90,11 @@ the Remastered track format is in
 ## Putting the tracks in place
 
 `TF_Music_Place` fills the mod's own `Data/AUDIO/MUSIC/` from `TF_Music/`: a hard link to each track of a family
-that is imported and switched on, or a copy where a link can't be made. It deletes the tracks of a family that is
-off, and replaces a placed file whose size doesn't match the record. Files there with other names are left alone;
-the launcher only opens the names its playlists list.
+that is imported and switched on, or a copy where a link can't be made (the mod and Documents on different
+drives). It deletes the tracks of a family that is off, and replaces a placed file whose size doesn't match the
+record. Files there with other names are left alone; the launcher only opens the names its playlists list. One
+placement runs at a time, and a copy never writes over a file already there. As the DLL loads, the copies wait for
+a worker thread, so loading never stalls on them.
 
 The launcher indexes the mod's loose files as it starts, before it loads the DLL
 ([Per-map art with tile patches](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/maps-and-lobby/per-map-art-with-tile-patches.md#what-a-mod-can-do)).

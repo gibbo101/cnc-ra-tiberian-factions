@@ -33,7 +33,9 @@ mod, so it never stops a player joining a match; each player hears only what the
 
 `scripts/build_config_meg.sh` writes both loose XML files beside CONFIG.MEG. The lists are RA, TD, TS, RA2, MIX
 (the rotation with Tiberian Sun), MIXRA2 (with Red Alert 2) and MIXALL (with both); the hook picks the Mix list
-that matches the families in place. The tracks themselves are made on the player's machine (`music-import.md`).
+that matches the families in place. Each list with Tiberian Sun or Red Alert 2 also comes without its expansion,
+suffixed `_TSB` or `_RA2B` (MIXALL has three such variants), picked when that expansion's tracks aren't all in
+place. The tracks themselves are made on the player's machine (`music-import.md`).
 
 ## Settings
 
@@ -77,8 +79,8 @@ it starts, so a track put in place later doesn't play until the next start.
 
 ### The jukebox
 
-`tf_music.cpp` drops the `TS_MUS_` or `RA2_MUS_` entries of a family that isn't present from the parsed vector before the jukebox
-manager's setup. How the list is parsed, the addresses and the filters are on the field manual's
+`tf_music.cpp` drops the imported entries whose game or expansion isn't present from the parsed vector before the
+jukebox manager's setup. How the list is parsed, the addresses and the filters are on the field manual's
 [Music by faction, and the jukebox](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/sound-and-music/music-by-faction-and-the-jukebox.md#the-jukebox), The jukebox.
 
 ## Traps

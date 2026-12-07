@@ -24,7 +24,7 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **The map editor on TD theatres,** after maps past 128x128. `cnc-map-editor` knows RA's three theatres only: it needs
   `Desert`, `TDTemperate` and `Winter` with TD's tilesets, and the desert terrain types (`T04`,
   `T09`, `T18`, `ROCK1` to `ROCK7`) in `mapeditor.json` (`td-base-art.md`).
-- **TS and RA2 music from the player's own copies** (`music-import.md`), on `music-import`, to review. Then the Random
+- **TS and RA2 music from the player's own copies** (`music-import.md`), on `music-import`, reviewed: BROWSE on the Deck in Game Mode to test. Then the Random
   lobby pick plays Mix whatever the faction's choice, its faction known only after the host's `@@TFL`.
 - **Tech Center wedge shadow** (the `ts-to-ra-hd-art` canvas rule): whether it may be cut so the canvas fits
   the box. Every other TS HD building is on whole cells; Helipad, Silo, Firestorm Generator and section, Limpet
