@@ -11,8 +11,9 @@ ROW_SLOTS rows, each with TD's checkbox from Bonus Gallery, a logo per pack in p
 pack's name and state, the Bonus Gallery glow when selected and, under the checkbox, the menu's invisible credits
 hot spot to select the row; on the right the selected pack's name, logo, description, what it needs or what needs
 it, its status and a 20-segment progress bar, with BROWSE and LOOK AGAIN (clones of Back) in the bar's place for a
-music row whose game wasn't found. Start becomes APPLY AND RESTART, with UNDO CHANGES (a clone of Back)
-beside it. Rects are pixels of a 1280x800 Deck screenshot of the screen. License: GPL v3.
+music row whose game wasn't found, and DISMISS there for an add-on the menu's notice counts. Start becomes APPLY
+AND RESTART, with UNDO CHANGES (a clone of Back) beside it. Rects are pixels of a 1280x800 Deck screenshot of the
+screen. License: GPL v3.
 """
 import copy
 import struct
@@ -38,6 +39,7 @@ TAB_LEFT, TAB_STEP, TAB_WIDTH, TAB_TOP, TAB_HEIGHT = 222, 212, 196, 168, 35
 DETAIL_LINES = 4
 BAR_SEGMENTS, BAR_LEFT, BAR_STEP = 20, 703, 16
 PICK_BUTTONS = ((b'TF_AO_Browse', b'BROWSE', 690), (b'TF_AO_Look', b'LOOK AGAIN', 870))
+DISMISS_BUTTON = (b'TF_AO_Dismiss', b'DISMISS', 780)
 PICK_TOP, PICK_WIDTH, PICK_HEIGHT = 620, 170, 35
 GET_RECT = (0.656, 0.0, 0.344, 1.0)              # in BottomNavButtons_Group, right-aligned like Start
 UNDO_RECT = (0.445, 0.0, 0.2, 1.0)               # in BottomNavButtons_Group, left of GET_RECT
@@ -135,7 +137,7 @@ def widgets(roots, bonus, menu):
     for i in range(BAR_SEGMENTS):
         out.append(quad(menu, b'Button_BG', b'TF_AO_Bar%d' % i, (BAR_LEFT + i * BAR_STEP, 622, 15, 9),
                         b'tf_ui_addons_bar'))
-    for name, label, x in PICK_BUTTONS:
+    for name, label, x in PICK_BUTTONS + (DISMISS_BUTTON,):
         button = copy.deepcopy(element_in(roots, b'Back_Button'))
         set_header(button, b'Back_Button', name, fit(x, PICK_TOP, PICK_WIDTH, PICK_HEIGHT), hidden=True)
         out.append(button)

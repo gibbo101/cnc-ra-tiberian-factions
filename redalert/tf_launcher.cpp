@@ -469,7 +469,7 @@ struct PackInfo
 const int NOT_MUSIC = -1;
 
 // One row per pack on the ADD-ONS screen, in PACK_LOGOS order (asset_packs.WORKSHOP); the menu's notice shows while
-// any of them is not on.
+// any of them counts (Pack_Nags) and isn't dismissed.
 const PackInfo PACKS[] = {
     {"CCDATA\\TSHDPACK.INI",
      "TSHD",
@@ -1376,18 +1376,39 @@ void Set_Text(void* widget, const wchar_t* text)
 bool Pack_On(PackState state);
 
 /*
-**	Shows the notice while any add-on is not on, whether never subscribed to or switched off; its button opens
-**	ADD-ONS at the first such add-on.
+**	True when the menu's notice counts the pack: it is not on and the player can get it, so a music row counts
+**	only once its game is found.
+*/
+bool Pack_Nags(int pack, PackState state)
+{
+    return !Pack_On(state) && !Pack_Unobtainable(pack, state);
+}
+
+/*
+**	True when the player dismissed the pack from the menu's notice on the ADD-ONS screen.
+*/
+bool Pack_Dismissed(int pack)
+{
+    return !TF_Setting_On("AddOns", PACKS[pack].Id);
+}
+
+/*
+**	Saves whether the pack is dismissed from the menu's notice: tf_settings.ini [AddOns] <Id>=0 when it is.
+*/
+void Pack_Dismiss(int pack, bool dismissed)
+{
+    TF_Setting_Set("AddOns", PACKS[pack].Id, !dismissed);
+}
+
+/*
+**	Shows the notice while any add-on counts and isn't dismissed; its button opens ADD-ONS at the first such
+**	add-on.
 */
 void Refresh_Panel(void* menu)
 {
     PanelPack = -1;
     for (int pack = 0; pack < PACK_COUNT && PanelPack < 0; pack++) {
-        if (PACKS[pack].Music != NOT_MUSIC) {
-            continue;
-        }
-        PackState state = Pack_State(pack);
-        PanelPack = Pack_On(state) || Pack_Unobtainable(pack, state) ? -1 : pack;
+        PanelPack = Pack_Nags(pack, Pack_State(pack)) && !Pack_Dismissed(pack) ? pack : -1;
     }
     const struct
     {
@@ -1902,6 +1923,14 @@ void Refresh_Detail(void* screen, const PackState* states)
     Set_Hidden(Find_Widget(screen, "TF_AO_BrowseText", AS_TEXT), !lost);
     Set_Hidden(Find_Button(screen, "TF_AO_Look"), !lost);
     Set_Hidden(Find_Widget(screen, "TF_AO_LookText", AS_TEXT), !lost);
+    bool dismissable = pack >= 0 && AddOnsWanted == 0 && Pack_Nags(pack, states[pack])
+                       && states[pack] != PACK_DOWNLOADING && AddOnsTicked[pack] == Pack_On(states[pack]);
+    bool dismissed = dismissable && Pack_Dismissed(pack);
+    if (dismissed && count < DETAIL_LINES) {
+        swprintf(lines[count++], 128, L"The main menu won't remind you about it.");
+    }
+    Set_Hidden(Find_Button(screen, "TF_AO_Dismiss"), !dismissable);
+    Show_Text(screen, "TF_AO_DismissText", !dismissable ? NULL : dismissed ? L"REMIND ME" : L"DISMISS");
     for (int line = 0; line < DETAIL_LINES; line++) {
         char green[16], amber[16];
         snprintf(green, sizeof(green), "TF_AO_DLine%d", line);
@@ -2254,6 +2283,21 @@ void __stdcall AddOns_Look_Click(void*)
 }
 
 /*
+**	DISMISS: takes the selected add-on out of the main menu's notice; as REMIND ME, puts it back.
+*/
+void __stdcall AddOns_Dismiss_Click(void*)
+{
+    int pack = PACKS[AddOnsSelected].Kind == AddOnsTab ? AddOnsSelected : -1;
+    if (pack >= 0 && AddOnsWanted == 0 && Pack_Nags(pack, Pack_State(pack))) {
+        Pack_Dismiss(pack, !Pack_Dismissed(pack));
+    }
+    if (PanelMenu != NULL) {
+        Refresh_Panel(PanelMenu);
+    }
+    Refresh_AddOns();
+}
+
+/*
 **	Switches a music row on or off to match its checkbox; true when that needs a restart. Importing is left to
 **	the caller.
 */
@@ -2272,8 +2316,8 @@ bool Apply_Music(int pack, PackState state)
 
 /*
 **	APPLY AND RESTART: switches off the unticked packs that are on, keeps re-ticked loaded packs on, subscribes to
-**	the ticked missing ones, then the poll switches each on once it has arrived and restarts. With nothing to fetch,
-**	restarts at once if anything changed.
+**	the ticked missing ones (clearing their dismissal), then the poll switches each on once it has arrived and
+**	restarts. With nothing to fetch, restarts at once if anything changed.
 */
 void __stdcall AddOns_Apply_Click(void*)
 {
@@ -2284,6 +2328,9 @@ void __stdcall AddOns_Apply_Click(void*)
     bool restart = false;
     for (int pack = 0; pack < PACK_COUNT; pack++) {
         PackState state = Pack_State(pack);
+        if (AddOnsTicked[pack] && !Pack_On(state)) {
+            Pack_Dismiss(pack, false);
+        }
         bool back_on = AddOnsTicked[pack] && state == PACK_OFF_NEXT_START;
         restart |= state == PACK_ON_NEXT_START || (state == PACK_OFF_NEXT_START && !back_on);
         if (PACKS[pack].Music != NOT_MUSIC) {
@@ -2356,6 +2403,7 @@ void Open_AddOns(int pack)
         Bind_Click(screen, Find_Button(screen, "TF_AO_Undo"), (void*)&AddOns_Undo_Click, 0);
         Bind_Click(screen, Find_Button(screen, "TF_AO_Browse"), (void*)&AddOns_Browse_Click, 0);
         Bind_Click(screen, Find_Button(screen, "TF_AO_Look"), (void*)&AddOns_Look_Click, 0);
+        Bind_Click(screen, Find_Button(screen, "TF_AO_Dismiss"), (void*)&AddOns_Dismiss_Click, 0);
         for (int tab = 0; tab < KIND_COUNT; tab++) {
             char name[16];
             snprintf(name, sizeof(name), "TF_AO_Tab%d", tab);
