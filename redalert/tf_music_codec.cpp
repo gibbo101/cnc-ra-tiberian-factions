@@ -77,9 +77,13 @@ const unsigned char* Wav_Chunk(const unsigned char* data, size_t size, const cha
     size_t at = 12;
     while (at + 8 <= size) {
         unsigned chunk = Read32(data + at + 4);
+        size_t room = size - at - 8;
         if (memcmp(data + at, tag, 4) == 0) {
-            length = (unsigned)((at + 8 + chunk <= size) ? chunk : size - at - 8);
+            length = (unsigned)(chunk <= room ? chunk : room);
             return data + at + 8;
+        }
+        if (chunk >= room) {
+            break;
         }
         at += 8 + (size_t)chunk + (chunk & 1);
     }
@@ -131,7 +135,7 @@ int Ms_Nibble(MsState& state, int predictor, int sample)
 }
 
 /*
-**	One channel's block samples: frame f of channel c from the padded PCM.
+**	A channel's sample at a frame of the PCM, 0 past its end, which pads the last block.
 */
 int Frame_Sample(const TfPcm& pcm, size_t frames, size_t frame, int channel)
 {

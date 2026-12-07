@@ -1383,8 +1383,11 @@ void Refresh_Panel(void* menu)
 {
     PanelPack = -1;
     for (int pack = 0; pack < PACK_COUNT && PanelPack < 0; pack++) {
+        if (PACKS[pack].Music != NOT_MUSIC) {
+            continue;
+        }
         PackState state = Pack_State(pack);
-        PanelPack = Pack_On(state) || Pack_Unobtainable(pack, state) || PACKS[pack].Music != NOT_MUSIC ? -1 : pack;
+        PanelPack = Pack_On(state) || Pack_Unobtainable(pack, state) ? -1 : pack;
     }
     const struct
     {
@@ -2047,11 +2050,11 @@ void Music_Pick_Message(int pack, TfMusicPick pick)
                                        : L"The THEME.MIX in that folder isn't music from a Red Alert 2 release the mod "
                                          L"knows. Pick the folder of an unmodified copy of Red Alert 2.");
         break;
-    case TF_MUSIC_PICK_NO_PICKER:
+    case TF_MUSIC_PICK_FAILED:
         swprintf(body,
                  320,
-                 L"The folder picker couldn't open. Name %ls's folder in Documents\\CnCRemastered\\tf_music.ini "
-                 L"instead: under [Import], add %ls= and the folder.",
+                 L"BROWSE couldn't finish. Name %ls's folder in Documents\\CnCRemastered\\tf_music.ini instead: "
+                 L"under [Import], add %ls= and the folder.",
                  game,
                  family == TF_MUSIC_TS ? L"TSPath" : L"RA2Path");
         break;
@@ -2083,6 +2086,7 @@ void CALLBACK AddOns_Poll(HWND, UINT, UINT_PTR, DWORD)
                 waiting |= state == PACK_DOWNLOADING;
                 if (state != PACK_DOWNLOADING && state != PACK_ON_NEXT_START) {
                     AddOnsWanted &= ~(1u << pack);
+                    Tick_Pack(pack, false, false);
                     Show_Message(L"The music couldn't be imported. Check the game's install and try again.");
                 }
                 continue;
@@ -2109,11 +2113,16 @@ void CALLBACK AddOns_Poll(HWND, UINT, UINT_PTR, DWORD)
 
 /*
 **	BACK closes the screen; while packs are on their way it reads CANCEL and stops waiting for them instead, so
-**	nothing switches on and nothing restarts (Steam still finishes the downloads).
+**	nothing switches on and nothing restarts (Steam still finishes the downloads; music imports stop).
 */
 void __stdcall AddOns_Back_Click(void*)
 {
     if (AddOnsWanted != 0) {
+        for (int pack = 0; pack < PACK_COUNT; pack++) {
+            if ((AddOnsWanted & (1u << pack)) && PACKS[pack].Music != NOT_MUSIC) {
+                TF_Music_Cancel_Import(PACKS[pack].Music);
+            }
+        }
         AddOnsWanted = 0;
         Refresh_AddOns();
         return;
@@ -2231,6 +2240,13 @@ void __stdcall AddOns_Look_Click(void*)
                  256,
                  L"%ls still wasn't found in your Steam libraries or the EA app. If it is installed somewhere else, "
                  L"press BROWSE and pick its folder.",
+                 game);
+        Show_Message(body);
+    } else if (state == TF_MUSIC_UNRECOGNISED) {
+        swprintf(body,
+                 256,
+                 L"Found %ls, but its music isn't from a release the mod knows. If you have an unmodified copy, press "
+                 L"BROWSE and pick its folder.",
                  game);
         Show_Message(body);
     }

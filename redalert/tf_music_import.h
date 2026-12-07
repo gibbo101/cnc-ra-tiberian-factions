@@ -30,7 +30,7 @@ enum TfMusicPick
     TF_MUSIC_PICK_CHECKING,     // checking the picked folder's music
     TF_MUSIC_PICK_CANCELLED,
     TF_MUSIC_PICK_FOUND,        // the folder holds the family's known music, saved for the install search
-    TF_MUSIC_PICK_NO_PICKER,    // the folder picker couldn't open
+    TF_MUSIC_PICK_FAILED,       // the folder picker couldn't open, or the folder couldn't be checked
     TF_MUSIC_PICK_OTHER_GAME,   // the folder holds the other family's game
     TF_MUSIC_PICK_NO_GAME,      // the folder holds neither game
     TF_MUSIC_PICK_UNRECOGNISED, // the family's music archive is there, but matches no known release
@@ -65,6 +65,11 @@ bool TF_Music_Start_Import(int family);
 int TF_Music_Import_Percent(int family);
 
 /*
+**	Stops the family's running import early; it then imports nothing.
+*/
+void TF_Music_Cancel_Import(int family);
+
+/*
 **	Switches imported music on or off for the next start of the game, and puts its tracks in place or takes them out.
 */
 void TF_Music_Set_On(int family, bool on);
@@ -76,9 +81,20 @@ void TF_Music_Set_On(int family, bool on);
 bool TF_Music_Loaded(int family);
 
 /*
-**	Puts each switched-on family's converted tracks in the mod's own music folder, and takes out the rest; run as
-**	the launcher loads the DLL, after an import, and when a family is switched.
+**	True when every track of the family's expansion was in place as this session's DLL loaded.
 */
-void TF_Music_Place(void);
+bool TF_Music_Expansion_Loaded(int family);
+
+/*
+**	The family of an imported track named by its file, with or without the extension, and whether it is the
+**	expansion's; -1 for any other file.
+*/
+int TF_Music_Track_Family(const char* file, bool* expansion);
+
+/*
+**	Puts each switched-on family's converted tracks in the mod's own music folder, and takes out the rest; run as
+**	the launcher loads the DLL (`at_load`, any copying left to a worker), after an import and when one is switched.
+*/
+void TF_Music_Place(bool at_load);
 
 #endif

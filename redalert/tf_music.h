@@ -26,4 +26,9 @@ void TF_Music_Set_Choice(const char* faction, const char* choice);
 */
 bool TF_Music_Present(int family);
 
+/*
+**	True when the launcher can play every track of the family's expansion, the same two ways.
+*/
+bool TF_Music_Expansion_Present(int family);
+
 #endif

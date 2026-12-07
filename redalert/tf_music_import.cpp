@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <utility>
 #include <vector>
 #include <windows.h>
 #include <shobjidl.h>
@@ -51,8 +52,12 @@ volatile LONG Running[TF_MUSIC_FAMILIES];
 volatile LONG Converted[TF_MUSIC_FAMILIES];
 volatile LONG Wanted[TF_MUSIC_FAMILIES];
 volatile LONG Result[TF_MUSIC_FAMILIES];
+volatile LONG Cancelled[TF_MUSIC_FAMILIES];
+volatile LONG ImportedKnown[TF_MUSIC_FAMILIES] = {-1, -1};
 bool Placed;
 bool LoadedAtStart[TF_MUSIC_FAMILIES];
+bool ExpansionAtStart[TF_MUSIC_FAMILIES];
+SRWLOCK PlaceLock = SRWLOCK_INIT;
 volatile LONG Pick[TF_MUSIC_FAMILIES];
 HWND volatile PickOwner[TF_MUSIC_FAMILIES];
 RECT PickArea[TF_MUSIC_FAMILIES];
@@ -106,6 +111,9 @@ bool Write_File(const char* path, const std::vector<unsigned char>& data)
     DWORD written = 0;
     bool ok = WriteFile(file, data.data(), (DWORD)data.size(), &written, NULL) && written == data.size();
     CloseHandle(file);
+    if (!ok) {
+        DeleteFileA(path);
+    }
     return ok;
 }
 
@@ -260,17 +268,30 @@ long long Imported_Size(const TfMusicTrack& track)
 }
 
 /*
-**	True when every track of the family's base game is converted and in place.
+**	True when every track of the family's game, or of its expansion, is converted and in place.
 */
-bool Imported(int family)
+bool All_Imported(int family, const char* game)
 {
     for (int i = 0; i < TRACK_COUNT; i++) {
         const TfMusicTrack& track = TF_MUSIC_TRACKS[i];
-        if (Family_Of(track) == family && strcmp(track.Game, BASE_GAMES[family]) == 0 && Imported_Size(track) == 0) {
+        if (Family_Of(track) == family && strcmp(track.Game, game) == 0 && Imported_Size(track) == 0) {
             return false;
         }
     }
     return true;
+}
+
+/*
+**	True when the family's base game is imported; kept until an import of the family ends.
+*/
+bool Imported(int family)
+{
+    LONG known = ImportedKnown[family];
+    if (known < 0) {
+        known = All_Imported(family, BASE_GAMES[family]) ? 1 : 0;
+        InterlockedCompareExchange(&ImportedKnown[family], known, -1);
+    }
+    return known != 0;
 }
 
 bool Switched_On(int family)
@@ -347,28 +368,27 @@ struct ImportJob
 };
 
 /*
-**	The import worker: converts every known track it finds into a scratch folder, then, when the base game's
-**	tracks are all there, moves them beside the manifest, switches the family on and places it.
+**	Converts every known track of the family it finds into a scratch folder, then, when the base game's tracks are
+**	all there, moves them beside the manifest; stops early, importing nothing, when cancelled.
 */
-DWORD WINAPI Import_Thread(void* parameter)
+ImportResult Import(int family, const std::string& folder)
 {
-    ImportJob* job = (ImportJob*)parameter;
-    int family = job->Family;
-    char master[MAX_PATH], scratch[MAX_PATH], manifest[MAX_PATH];
-    bool paths = TF_Documents_Path(MASTER_FOLDER, master, sizeof(master))
-                 && TF_Documents_Path("TF_Music\\import", scratch, sizeof(scratch))
-                 && TF_Documents_Path(MANIFEST, manifest, sizeof(manifest));
-    if (paths) {
-        CreateDirectoryA(master, NULL);
-        CreateDirectoryA(scratch, NULL);
+    char master[MAX_PATH], scratch[MAX_PATH], manifest[MAX_PATH], own_scratch[32];
+    snprintf(own_scratch, sizeof(own_scratch), "TF_Music\\import_%s", FAMILY_KEYS[family]);
+    if (!TF_Documents_Path(MASTER_FOLDER, master, sizeof(master))
+        || !TF_Documents_Path(own_scratch, scratch, sizeof(scratch))
+        || !TF_Documents_Path(MANIFEST, manifest, sizeof(manifest))) {
+        return RESULT_FAILED;
     }
+    CreateDirectoryA(master, NULL);
+    CreateDirectoryA(scratch, NULL);
     std::vector<int> done;
-    bool base_complete = paths;
+    bool base_complete = true;
     bool write_failed = false;
     std::string loaded;
     std::vector<unsigned char> blob;
     size_t hint = 0;
-    for (int i = 0; paths && i < TRACK_COUNT; i++) {
+    for (int i = 0; i < TRACK_COUNT && !Cancelled[family]; i++) {
         const TfMusicTrack& track = TF_MUSIC_TRACKS[i];
         if (Family_Of(track) != family) {
             continue;
@@ -376,7 +396,7 @@ DWORD WINAPI Import_Thread(void* parameter)
         if (loaded != track.Archive) {
             loaded = track.Archive;
             hint = 0;
-            if (!Read_File((job->Folder + "\\" + track.Archive).c_str(), blob)) {
+            if (!Read_File((folder + "\\" + track.Archive).c_str(), blob)) {
                 blob.clear();
             }
         }
@@ -398,7 +418,8 @@ DWORD WINAPI Import_Thread(void* parameter)
         InterlockedIncrement(&Converted[family]);
     }
     blob.clear();
-    if (base_complete) {
+    bool cancelled = Cancelled[family] != 0;
+    if (base_complete && !cancelled) {
         WritePrivateProfileStringA(FAMILY_KEYS[family], NULL, NULL, manifest);
         for (size_t d = 0; d < done.size(); d++) {
             const TfMusicTrack& track = TF_MUSIC_TRACKS[done[d]];
@@ -408,22 +429,40 @@ DWORD WINAPI Import_Thread(void* parameter)
             if (MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED)) {
                 snprintf(size, sizeof(size), "%lld", File_Size(to));
                 WritePrivateProfileStringA(FAMILY_KEYS[family], track.Name, size, manifest);
+            } else {
+                write_failed = true;
             }
         }
-        TF_Music_Set_On(family, true);
     }
     for (size_t d = 0; d < done.size(); d++) {
         char from[MAX_PATH];
         snprintf(from, sizeof(from), "%s\\%s.WAV", scratch, TF_MUSIC_TRACKS[done[d]].Name);
         DeleteFileA(from);
     }
-    if (paths) {
-        RemoveDirectoryA(scratch);
+    RemoveDirectoryA(scratch);
+    return cancelled ? RESULT_NONE : write_failed ? RESULT_FAILED : base_complete ? RESULT_DONE : RESULT_UNRECOGNISED;
+}
+
+/*
+**	The import worker: runs the import, then switches the family on and places it when its base game came in
+**	whole; running out of memory reads as a failed import.
+*/
+DWORD WINAPI Import_Thread(void* parameter)
+{
+    ImportJob* job = (ImportJob*)parameter;
+    int family = job->Family;
+    ImportResult result = RESULT_FAILED;
+    try {
+        result = Import(family, job->Folder);
+    } catch (...) {
+        result = RESULT_FAILED;
     }
-    InterlockedExchange(&Result[family],
-                        base_complete && Imported(family) ? RESULT_DONE
-                        : write_failed || !paths          ? RESULT_FAILED
-                                                          : RESULT_UNRECOGNISED);
+    InterlockedExchange(&ImportedKnown[family], -1);
+    bool imported = Imported(family);
+    if (imported) {
+        TF_Music_Set_On(family, true);
+    }
+    InterlockedExchange(&Result[family], imported ? RESULT_DONE : result);
     InterlockedExchange(&Running[family], 0);
     delete job;
     return 0;
@@ -579,9 +618,9 @@ LRESULT CALLBACK Centre_Picker(int code, WPARAM wparam, LPARAM lparam)
 TfMusicPick Ask_Folder(int family, std::string& folder)
 {
     if (FAILED(CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE))) {
-        return TF_MUSIC_PICK_NO_PICKER;
+        return TF_MUSIC_PICK_FAILED;
     }
-    TfMusicPick result = TF_MUSIC_PICK_NO_PICKER;
+    TfMusicPick result = TF_MUSIC_PICK_FAILED;
     RECT area = PickArea[family];
     HWND owner = CreateWindowExA(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, "STATIC", "", WS_POPUP, area.left, area.top,
                                  area.right - area.left, area.bottom - area.top, NULL, NULL, NULL, NULL);
@@ -625,7 +664,7 @@ TfMusicPick Ask_Folder(int family, std::string& folder)
 
 /*
 **	The pick worker: asks for a folder, checks it and, when it holds the family's known music, saves it in
-**	tf_music.ini for the install search.
+**	tf_music.ini for the install search; running out of memory while checking reads as FAILED.
 */
 DWORD WINAPI Pick_Thread(void* parameter)
 {
@@ -634,7 +673,11 @@ DWORD WINAPI Pick_Thread(void* parameter)
     TfMusicPick result = Ask_Folder(family, folder);
     if (result == TF_MUSIC_PICK_CHECKING) {
         InterlockedExchange(&Pick[family], TF_MUSIC_PICK_CHECKING);
-        result = Check_Pick(family, folder, install);
+        try {
+            result = Check_Pick(family, folder, install);
+        } catch (...) {
+            result = TF_MUSIC_PICK_FAILED;
+        }
     }
     char settings[MAX_PATH], key[16];
     if (result == TF_MUSIC_PICK_FOUND) {
@@ -663,8 +706,9 @@ TfMusicState TF_Music_State(int family, bool rescan)
     }
     if (rescan || !Searched[family]) {
         Searched[family] = true;
-        snprintf(Found[family], MAX_PATH, "%s", Search_Install(family).c_str());
-        Result[family] = rescan ? RESULT_NONE : Result[family];
+        std::string found = Search_Install(family);
+        Result[family] = rescan && found != Found[family] ? RESULT_NONE : Result[family];
+        snprintf(Found[family], MAX_PATH, "%s", found.c_str());
     }
     if (Found[family][0] == 0) {
         return TF_MUSIC_NO_INSTALL;
@@ -696,7 +740,7 @@ bool TF_Music_Browse(int family)
     InterlockedExchange(&Pick[family], TF_MUSIC_PICK_OPEN);
     HANDLE thread = CreateThread(NULL, 0, Pick_Thread, (void*)(INT_PTR)family, 0, NULL);
     if (thread == NULL) {
-        InterlockedExchange(&Pick[family], TF_MUSIC_PICK_NO_PICKER);
+        InterlockedExchange(&Pick[family], TF_MUSIC_PICK_FAILED);
         return false;
     }
     CloseHandle(thread);
@@ -739,6 +783,7 @@ bool TF_Music_Start_Import(int family)
     }
     Wanted[family] = total;
     Converted[family] = 0;
+    Cancelled[family] = 0;
     Result[family] = RESULT_NONE;
     ImportJob* job = new ImportJob;
     job->Family = family;
@@ -753,6 +798,13 @@ bool TF_Music_Start_Import(int family)
     return true;
 }
 
+void TF_Music_Cancel_Import(int family)
+{
+    if (family >= 0 && family < TF_MUSIC_FAMILIES && Running[family]) {
+        InterlockedExchange(&Cancelled[family], 1);
+    }
+}
+
 int TF_Music_Import_Percent(int family)
 {
     LONG wanted = family >= 0 && family < TF_MUSIC_FAMILIES ? Wanted[family] : 0;
@@ -764,7 +816,7 @@ void TF_Music_Set_On(int family, bool on)
     char settings[MAX_PATH];
     if (family >= 0 && family < TF_MUSIC_FAMILIES && TF_Documents_Path(SETTINGS, settings, sizeof(settings))) {
         WritePrivateProfileStringA("Import", FAMILY_KEYS[family], on ? NULL : "0", settings);
-        TF_Music_Place();
+        TF_Music_Place(false);
     }
 }
 
@@ -773,7 +825,55 @@ bool TF_Music_Loaded(int family)
     return family >= 0 && family < TF_MUSIC_FAMILIES && LoadedAtStart[family];
 }
 
-void TF_Music_Place(void)
+bool TF_Music_Expansion_Loaded(int family)
+{
+    return family >= 0 && family < TF_MUSIC_FAMILIES && ExpansionAtStart[family];
+}
+
+int TF_Music_Track_Family(const char* file, bool* expansion)
+{
+    for (int i = 0; file != NULL && i < TRACK_COUNT; i++) {
+        const TfMusicTrack& track = TF_MUSIC_TRACKS[i];
+        size_t length = strlen(track.Name);
+        if (_strnicmp(file, track.Name, length) == 0 && (file[length] == 0 || file[length] == '.')) {
+            *expansion = strcmp(track.Game, EXPANSIONS[Family_Of(track)]) == 0;
+            return Family_Of(track);
+        }
+    }
+    return -1;
+}
+
+namespace {
+
+typedef std::vector<std::pair<std::string, std::string> > CopyList;
+
+/*
+**	Copies each converted track to its place in the mod's music folder, where a hard link couldn't be made; a file
+**	already there is left alone.
+*/
+void Copy_Tracks(const CopyList& copies)
+{
+    AcquireSRWLockExclusive(&PlaceLock);
+    for (size_t i = 0; i < copies.size(); i++) {
+        CopyFileA(copies[i].first.c_str(), copies[i].second.c_str(), TRUE);
+    }
+    ReleaseSRWLockExclusive(&PlaceLock);
+}
+
+/*
+**	The worker for the copies a placement at load leaves.
+*/
+DWORD WINAPI Copy_Thread(void* parameter)
+{
+    CopyList* copies = (CopyList*)parameter;
+    Copy_Tracks(*copies);
+    delete copies;
+    return 0;
+}
+
+} // namespace
+
+void TF_Music_Place(bool at_load)
 {
     char own[MAX_PATH];
     TF_Own_Mod_Folder(own, sizeof(own));
@@ -784,11 +884,13 @@ void TF_Music_Place(void)
     CreateDirectoryA(music.c_str(), NULL);
     music += "\\MUSIC";
     CreateDirectoryA(music.c_str(), NULL);
+    AcquireSRWLockExclusive(&PlaceLock);
     bool on[TF_MUSIC_FAMILIES];
     bool missing[TF_MUSIC_FAMILIES] = {};
     for (int family = 0; family < TF_MUSIC_FAMILIES; family++) {
         on[family] = Imported(family) && Switched_On(family);
     }
+    CopyList copies;
     for (int i = 0; i < TRACK_COUNT; i++) {
         const TfMusicTrack& track = TF_MUSIC_TRACKS[i];
         std::string placed = music + "\\" + track.Name + ".WAV";
@@ -804,12 +906,28 @@ void TF_Music_Place(void)
         if (size > 0 && Master_Path(track.Name, master, sizeof(master))) {
             missing[Family_Of(track)] = true;
             if (!CreateHardLinkA(placed.c_str(), master, NULL)) {
-                CopyFileA(master, placed.c_str(), FALSE);
+                copies.push_back(std::make_pair(std::string(master), placed));
             }
         }
     }
     for (int family = 0; family < TF_MUSIC_FAMILIES && !Placed; family++) {
         LoadedAtStart[family] = on[family] && !missing[family];
+        ExpansionAtStart[family] = LoadedAtStart[family] && All_Imported(family, EXPANSIONS[family]);
     }
     Placed = true;
+    ReleaseSRWLockExclusive(&PlaceLock);
+    if (copies.empty()) {
+        return;
+    }
+    if (!at_load) {
+        Copy_Tracks(copies);
+        return;
+    }
+    CopyList* later = new CopyList(copies);
+    HANDLE thread = CreateThread(NULL, 0, Copy_Thread, later, 0, NULL);
+    if (thread != NULL) {
+        CloseHandle(thread);
+    } else {
+        delete later;
+    }
 }
