@@ -28,6 +28,12 @@ bool TF_TS_Depth_Height(COORDINATE coord, float& depth, float& height);
 // The level of TS cell (x, y); 0 outside the map.
 int TF_TS_Level(int x, int y);
 
+// Collapses the destroyable cliff `cell` belongs to, as a heavy hit there does in TS; nothing elsewhere.
+void TF_TS_Cliff_Hit(CELL cell);
+
+// Whether destroyable cliff `cliff` of the TS height map has collapsed.
+bool TF_TS_Cliff_Down(int cliff);
+
 // True on a TS height map, for zone filling: a height file loaded from here leaves the zone reset to its caller.
 bool TF_TS_Zones_Active();
 

@@ -1,6 +1,7 @@
 #include "function.h"
 #include "tf_grid.h"
 #include "tf_ts_maps.h"
+#include "tf_ts_height.h"
 #include "tf_garrison.h"
 
 #include <algorithm>
@@ -569,6 +570,8 @@ static void Fall_Group(std::vector<TsPieceType> const& pieces, int group, bool k
 
 void TF_Ts_Explosion(CELL cell, int damage, WarheadType warhead)
 {
+    // Any explosion on a live TS map's destroyable cliff brings it down, as TS's CollapseChance=100 has it.
+    TF_TS_Cliff_Hit(cell);
     if ((warhead != WARHEAD_AP && warhead != WARHEAD_HE) || (unsigned)cell >= MAP_CELL_TOTAL) {
         return;
     }
