@@ -7503,6 +7503,10 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
 
     case INPUT_REQUEST_COMMAND_AT_POSITION: {
         DLLExportClass::Adjust_Internal_View();
+#if TF_DEV_BUILD
+        // TF: live TS terrain probe: a command lands on the raised ground drawn under the cursor.
+        TF_TS_Unlift(x1, y1);
+#endif
         DLLForceMouseX = x1;
         DLLForceMouseY = y1;
         Keyboard->MouseQX = x1;
@@ -7530,6 +7534,9 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
             break;
         }
         DLLExportClass::Adjust_Internal_View();
+#if TF_DEV_BUILD
+        TF_TS_Unlift(x1, y1); // TF: live TS terrain probe: as INPUT_REQUEST_COMMAND_AT_POSITION
+#endif
         DLLForceMouseX = x1;
         DLLForceMouseY = y1;
         Keyboard->MouseQX = x1;
