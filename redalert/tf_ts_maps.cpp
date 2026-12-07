@@ -18,8 +18,9 @@ static const int TS_TUBE_TICKS_PER_STEP = 15;
 static const int TS_TUBE_SLACK = 4;
 static const int TS_TUBE_EXIT_WAIT = 30;
 
-// Vehicles this strong crack TS ice (TS Weight 2 and up); cracked ice refreezes after TS's IceSolidifyFrameTime.
-static const int TS_ICE_HEAVY = 400;
+// A vehicle of this TS Weight cracks TS ice (TS IceCrackingWeight); cracked ice refreezes after TS's
+// IceSolidifyFrameTime.
+static const float TS_ICE_CRACKING_WEIGHT = 2.0f;
 static const int TS_ICE_REFREEZE = 1000;
 static const int TS_ICE_VARIANTS = 8;
 
@@ -69,6 +70,8 @@ struct TsBlastType
 {
     CELL Cell;
     int Damage;
+    bool Ice;
+    bool Span;
 };
 
 // A cell of a TS bridge's picture or of a destroyable cliff: it falls with its bridge or cliff, to the overlay Fallen,
@@ -634,6 +637,42 @@ static void Set_Ice(CELL cell, OverlayType state)
     }
 }
 
+// A vehicle's TS Weight: a TS unit's own, else TS's for its kind (tracked 3.5, harvesters and the rest 1).
+static float Ts_Weight(UnitClass const& unit)
+{
+    switch ((UnitType)unit) {
+    case UNIT_TSTITN:
+    case UNIT_TSHMEC:
+    case UNIT_TSMCV:
+    case UNIT_TSSONIC:
+    case UNIT_TSSUBTANK:
+    case UNIT_TSSAPC:
+    case UNIT_TS4TNK:
+    case UNIT_TSJUGG:
+    case UNIT_TSMEMP:
+    case UNIT_TSLPST:
+    case UNIT_TSMWAR:
+    case UNIT_TSTTNK:
+        return 3.5f;
+    case UNIT_TSHVR:
+    case UNIT_TSHARV:
+    case UNIT_TSSMEC:
+    case UNIT_TSAPC:
+    case UNIT_TSLIMP:
+        return 1.0f;
+    default:
+        return unit.Class->Speed == SPEED_TRACK && !unit.Class->IsToHarvest ? 3.5f : 1.0f;
+    }
+}
+
+// True when a hit by warhead cracks TS ice: TS cracks it with any wall-destroying or fire warhead.
+static bool Ts_Cracks_Ice(WarheadType warhead)
+{
+    WarheadTypeClass const* type = WarheadTypeClass::As_Pointer(warhead);
+    return (type != NULL && type->IsWallDestroyer) || warhead == WARHEAD_FIRE || warhead == WARHEAD_TDFIRE
+           || warhead == WARHEAD_TSFLAME || warhead == WARHEAD_TSFLAMEHIT;
+}
+
 // Cracks TS ice at cell, or breaks it when already cracked. On a live TS map it cracks and breaks by TS cell, a
 // vehicle breaking the block ahead of its facing.
 static void Crack_Ice(CELL cell, FacingType facing)
@@ -677,11 +716,13 @@ void TF_Ts_Explosion(CELL cell, int damage, WarheadType warhead)
 {
     // Any explosion on a live TS map's destroyable cliff brings it down, as TS's CollapseChance=100 has it.
     TF_TS_Cliff_Hit(cell);
-    if ((warhead != WARHEAD_AP && warhead != WARHEAD_HE) || (unsigned)cell >= MAP_CELL_TOTAL) {
+    if ((unsigned)cell >= MAP_CELL_TOTAL) {
         return;
     }
-    if ((!TsIce.empty() && TsIce[cell]) || (!TsSpanAt.empty() && (TsSpanAt[cell] || TsCliffAt[cell]))) {
-        TsBlastType blast = {cell, damage};
+    bool ice = !TsIce.empty() && TsIce[cell] && Ts_Cracks_Ice(warhead);
+    bool span = (warhead == WARHEAD_AP || warhead == WARHEAD_HE) && !TsSpanAt.empty() && (TsSpanAt[cell] || TsCliffAt[cell]);
+    if (ice || span) {
+        TsBlastType blast = {cell, damage, ice, span};
         TsBlasts.push_back(blast);
     }
 }
@@ -690,10 +731,10 @@ void TF_Ts_Explosion(CELL cell, int damage, WarheadType warhead)
 static void Blast(TsBlastType const& blast)
 {
     CELL cell = blast.Cell;
-    if (!TsIce.empty() && TsIce[cell]) {
+    if (blast.Ice) {
         Crack_Ice(cell, FACING_NONE);
     }
-    if (TsSpanAt.empty()) {
+    if (!blast.Span) {
         return;
     }
     if (TsCliffAt[cell]) {
@@ -1403,7 +1444,7 @@ void TF_Ts_Cell_Entered(FootClass* foot)
     }
     CELL cell = Coord_Cell(foot->Coord);
     if (!TsIce.empty() && TsIce[cell] && foot->What_Am_I() == RTTI_UNIT
-        && (int)foot->Techno_Type_Class()->MaxStrength >= TS_ICE_HEAVY) {
+        && Ts_Weight(*(UnitClass*)foot) >= TS_ICE_CRACKING_WEIGHT) {
         TsIceHits.push_back(std::make_pair(cell, Dir_Facing(((TechnoClass*)foot)->PrimaryFacing.Current())));
     }
     CELL nav = Target_Legal(foot->NavCom) ? As_Cell(foot->NavCom) : 0;
