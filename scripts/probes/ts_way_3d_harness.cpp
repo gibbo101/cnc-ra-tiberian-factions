@@ -25,7 +25,7 @@ int main(int argc, char** argv)
     }
     int part = atoi(argv[2]);
     bool carried = strcmp(argv[3], "carried") == 0;
-    TfMeshPose pose = {0, 0, 192, 96.0f, 95.5f, 96.0f, 0, 0, {}};
+    TfMeshPose pose = {0, 0, 192, 96.0f, 95.5f, 96.0f, 0, 0, {}, false};
     TF_Mesh_Ramp_Tilt(argc >= 12 ? atoi(argv[11]) : 0, pose.Tilt);
     if (argc >= 8) {
         pose.CentreX = (float)atof(argv[5]);

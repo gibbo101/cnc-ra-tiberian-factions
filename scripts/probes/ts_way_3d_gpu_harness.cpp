@@ -3,7 +3,7 @@
 // Build: i686-w64-mingw32-g++ -O2 -static -I redalert scripts/probes/ts_way_3d_gpu_harness.cpp redalert/tf_mesh_gpu.cpp
 //        redalert/tf_mesh_raster.cpp -ld3d11 -o <harness.exe>
 // Run:   <harness.exe> <mesh> <part> <pivot: carried|origin> <out.raw> <centre_x> <centre_y> <px_per_cell> <canvas>
-//        [shadow_x shadow_y [ramp]]
+//        [shadow_x shadow_y [ramp [cast]]]
 #include "tf_mesh_gpu.h"
 
 #include <cstdio>
@@ -14,7 +14,7 @@
 int main(int argc, char** argv)
 {
     if (argc < 9) {
-        fprintf(stderr, "usage: %s mesh part carried|origin out.raw cx cy ppc canvas [sx sy [ramp]]\n", argv[0]);
+        fprintf(stderr, "usage: %s mesh part carried|origin out.raw cx cy ppc canvas [sx sy [ramp [cast]]]\n", argv[0]);
         return 1;
     }
     TfMesh mesh;
@@ -25,12 +25,13 @@ int main(int argc, char** argv)
     int part = atoi(argv[2]);
     bool carried = strcmp(argv[3], "carried") == 0;
     int canvas = atoi(argv[8]);
-    TfMeshPose pose = {0, 0, canvas, (float)atof(argv[7]), (float)atof(argv[5]), (float)atof(argv[6]), 0, 0, {}};
+    TfMeshPose pose = {0, 0, canvas, (float)atof(argv[7]), (float)atof(argv[5]), (float)atof(argv[6]), 0, 0, {}, false};
     if (argc >= 11) {
         pose.ShadowX = atoi(argv[9]);
         pose.ShadowY = atoi(argv[10]);
     }
     TF_Mesh_Ramp_Tilt(argc >= 12 ? atoi(argv[11]) : 0, pose.Tilt);
+    pose.Cast = argc >= 13 && strcmp(argv[12], "cast") == 0;
 
     ID3D11Device* device = NULL;
     ID3D11DeviceContext* immediate = NULL;
