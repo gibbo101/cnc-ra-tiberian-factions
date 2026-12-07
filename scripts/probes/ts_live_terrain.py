@@ -363,7 +363,8 @@ def write_map_ini(tsmap, inst, layout, mapx, mapy, w, h, grid, raland, exits, sr
     print(f"{os.path.basename(path)}: {sum(1 for b in overlay if b in tiberium_ids)} Tiberium cells, starts {starts}")
 
 
-GROUND_BLOCKED = ("rock", "water", "tunnel")
+# TS lands a step can never cross. Water is open: the RA land decides which units may enter it.
+STEP_BLOCKED = ("rock", "tunnel")
 RA_DIRS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))  # FacingType N, NE, ... NW
 
 
@@ -393,7 +394,7 @@ def write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, path, collapse
 
         def open_ts(c):
             x, y = c
-            return 0 <= x < tsw and 0 <= y < tsh and land[y, x] not in GROUND_BLOCKED
+            return 0 <= x < tsw and 0 <= y < tsh and land[y, x] not in STEP_BLOCKED
 
         def step_ok(a, b):
             da = int(level[b[1], b[0]]) - int(level[a[1], a[0]])
