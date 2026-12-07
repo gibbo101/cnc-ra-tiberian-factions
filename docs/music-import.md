@@ -16,7 +16,8 @@ compares: each player hears what they have imported.
 Looked for in this order; the first folder holding the family's scores archive (`SCORES.MIX` for Tiberian Sun,
 `THEME.MIX` for Red Alert 2) wins:
 
-1. `Documents/CnCRemastered/tf_music.ini`, `[Import]` `TSPath=` or `RA2Path=`, for a copy anywhere else.
+1. `Documents/CnCRemastered/tf_music.ini`, `[Import]` `TSPath=` or `RA2Path=`, for a copy anywhere else: BROWSE
+   writes it (below), or the player can.
 2. Steam: every library in `libraryfolders.vdf`, starting with the one Remastered runs from, under
    `steamapps/common/Command & Conquer Tiberian Sun` or `Command & Conquer Red Alert II`. Steam's own folder is read
    from the registry (`HKCU\Software\Valve\Steam`); under Proton a Linux library path is read as drive `Z:`.
@@ -24,6 +25,31 @@ Looked for in this order; the first folder holding the family's scores archive (
 4. The original Westwood install: `HKLM\SOFTWARE\Westwood\Tiberian Sun` or `...Red Alert 2`, `InstallPath`.
 
 The Steam and EA app releases ship byte-identical music archives.
+
+The search runs once a session; LOOK AGAIN runs it again, for a game installed while TF is open.
+
+## Showing the mod where a game is
+
+A row whose game isn't found, or whose music isn't recognised, shows BROWSE and LOOK AGAIN under its status, and
+the detail panel says where the search looked and which file BROWSE looks for. BROWSE opens Windows' folder picker
+(Proton's under Linux) on its own thread, starting in the first Steam library's games folder. It is owned by a
+hidden topmost window, so the full-screen game can't cover it, and centred on the game's monitor. While it is open
+the row reads WAITING FOR ITS FOLDER..., and BROWSE again brings it to the front.
+
+The picked folder is checked on that thread, with the folders inside it and the one above it, so picking a games
+folder or a game's subfolder still finds it (CHECKING THE FOLDER...). A folder counts only when its base game's
+tracks all match the allow list, the same test the import makes. Then its path is saved as `TSPath=` or
+`RA2Path=`, the row is ticked and a message says to press APPLY AND RESTART. Otherwise a message says what was
+wrong and nothing is saved:
+
+| The folder holds | The message |
+|---|---|
+| The other game (Red Alert 2 picked for Tiberian Sun) | That folder holds Red Alert 2, not Tiberian Sun. |
+| The archive, music not on the allow list | Isn't music from a release the mod knows; for Tiberian Sun, that Tiberian Dawn and Red Alert keep a `SCORES.MIX` too |
+| Neither game | No install there; pick the folder that holds `SCORES.MIX` or `THEME.MIX` |
+| The picker couldn't open | Name the folder in `tf_music.ini` instead, as `TSPath=` or `RA2Path=` |
+
+Cancelling says nothing. LOOK AGAIN says whether the game was found, and ticks its row when it was.
 
 ## Which tracks
 
@@ -80,6 +106,8 @@ install is not read again after the import, so uninstalling or moving it changes
 | State | Row reads | Checkbox |
 |---|---|---|
 | Not found | TIBERIAN SUN NOT FOUND | can't be ticked |
+| Folder picker open | WAITING FOR ITS FOLDER... | can't be ticked |
+| Checking a picked folder | CHECKING THE FOLDER... | can't be ticked |
 | Found, not imported | READY TO IMPORT | ticking it imports |
 | Importing | IMPORTING n%, with the progress bar | locked |
 | Found, no match | MUSIC NOT RECOGNISED | can't be ticked |

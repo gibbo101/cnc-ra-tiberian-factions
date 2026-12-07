@@ -31,8 +31,8 @@ serving them all.
   installed, so an empty tab reads COMING SOON; the menu's notice leaves it out too. Installed, it lists and switches
   like any other.
 - **Music rows** (`PackInfo.Music`): TIBERIAN SUN MUSIC and RED ALERT 2 MUSIC import from the player's own copy of
-  each game instead of the Workshop, always listed, with the import's progress on the bar (`music-import.md`). The
-  menu's notice leaves them out.
+  each game instead of the Workshop, always listed, with the import's progress on the bar (`music-import.md`). A
+  row whose game wasn't found shows BROWSE and LOOK AGAIN in the bar's place. The menu's notice leaves them out.
 - **Dependencies** (`PackInfo.Needs`): ticking a pack ticks what it needs, unticking one unticks what needs it.
 - **APPLY AND RESTART** switches unticked packs off (`0x7BB7A0` with 0), subscribes to ticked packs that are missing
   (`SteamAPI_ISteamUGC_SubscribeItem`, then `DownloadItem` at high priority, as Steam holds a plain subscription's
