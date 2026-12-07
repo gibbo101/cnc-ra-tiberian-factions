@@ -129,6 +129,43 @@ void TF_Mesh_Ramp_Tilt(int ramp, float tilt[9])
     memcpy(tilt, r, sizeof(r));
 }
 
+/*
+**	Reads a TFM2 part's vertices, surface and atlases, after its name and pivot; colours each vertex with its paint.
+*/
+static bool Load_Surface(FILE* f, unsigned count, TfMeshPart& part)
+{
+    unsigned size[2];
+    if (fread(size, 8, 1, f) != 1 || count == 0 || size[0] == 0 || size[1] == 0) {
+        return false;
+    }
+    part.TextureW = size[0];
+    part.TextureH = size[1];
+    std::vector<float> raw(count * 9);
+    part.Atlases.resize((size_t)TF_MESH_ATLASES * size[0] * size[1] * 4);
+    if (fread(&raw[0], 36, count, f) != count
+        || fread(&part.Atlases[0], 1, part.Atlases.size(), f) != part.Atlases.size()) {
+        return false;
+    }
+    part.Vertices.resize(count);
+    part.Surface.resize(count * 3);
+    for (unsigned i = 0; i < count; ++i) {
+        const float* r = &raw[i * 9];
+        TfMeshVertex& v = part.Vertices[i];
+        memcpy(v.Pos, r, 12);
+        memcpy(v.Normal, r + 3, 12);
+        memcpy(&part.Surface[i * 3], r + 6, 12);
+        unsigned x = (unsigned)(r[6] * size[0]), y = (unsigned)(r[7] * size[1]);
+        x = x < size[0] ? x : size[0] - 1;
+        y = y < size[1] ? y : size[1] - 1;
+        const unsigned char* paint = &part.Atlases[((size_t)y * size[0] + x) * 4];
+        v.Rgba[0] = paint[0];
+        v.Rgba[1] = paint[1];
+        v.Rgba[2] = paint[2];
+        v.Rgba[3] = 0;
+    }
+    return true;
+}
+
 bool TF_Mesh_Load(const char* path, TfMesh& mesh)
 {
     FILE* f = fopen(path, "rb");
@@ -137,16 +174,21 @@ bool TF_Mesh_Load(const char* path, TfMesh& mesh)
     }
     char magic[4];
     unsigned counts[2];
-    bool ok = fread(magic, 4, 1, f) == 1 && memcmp(magic, "TFM1", 4) == 0 && fread(counts, 8, 1, f) == 1;
+    bool ok = fread(magic, 4, 1, f) == 1 && (memcmp(magic, "TFM1", 4) == 0 || memcmp(magic, "TFM2", 4) == 0)
+              && fread(counts, 8, 1, f) == 1;
+    bool surfaced = ok && magic[3] == '2';
     if (ok) {
         mesh.Crops.resize(counts[1] * 4);
         ok = counts[1] == 0 || fread(&mesh.Crops[0], 8, counts[1], f) == counts[1];
     }
     for (unsigned i = 0; ok && i < counts[0]; ++i) {
         TfMeshPart part;
+        part.TextureW = part.TextureH = 0;
         unsigned count = 0;
         ok = fread(part.Name, 16, 1, f) == 1 && fread(part.Pivot, 12, 1, f) == 1 && fread(&count, 4, 1, f) == 1;
-        if (ok && count > 0) {
+        if (ok && surfaced) {
+            ok = Load_Surface(f, count, part);
+        } else if (ok && count > 0) {
             part.Vertices.resize(count);
             ok = fread(&part.Vertices[0], sizeof(TfMeshVertex), count, f) == count;
         }

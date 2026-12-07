@@ -14,11 +14,21 @@ struct TfMeshVertex
     unsigned char Rgba[4];
 };
 
+/*
+**	A TFM2 part also carries its baked surface: per vertex u, v and the art's height (voxels), and its atlases, each
+**	TextureW x TextureH RGBA8: paint and bump, glow and gloss, bevelled normal and sky occlusion.
+*/
+const int TF_MESH_ATLASES = 3;
+
 struct TfMeshPart
 {
     char Name[16];
     float Pivot[3];
     std::vector<TfMeshVertex> Vertices;
+    std::vector<float> Surface;
+    unsigned TextureW;
+    unsigned TextureH;
+    std::vector<unsigned char> Atlases;
 };
 
 struct TfMesh
@@ -62,7 +72,7 @@ void TF_Mesh_Ramp_Tilt(int ramp, float tilt[9]);
 const unsigned char TF_MESH_SHADOW_ALPHA = 191;
 
 /*
-**	Reads a TFM1 file into `mesh`; false when it can't be read.
+**	Reads a TFM1 or TFM2 file into `mesh`; false when it can't be read. A TFM2 vertex's colour is its paint.
 */
 bool TF_Mesh_Load(const char* path, TfMesh& mesh);
 

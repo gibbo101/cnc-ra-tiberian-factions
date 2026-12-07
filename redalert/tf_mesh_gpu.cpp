@@ -11,29 +11,165 @@
 
 namespace {
 
-const char SHADER[] = "cbuffer Pose : register(b0) { float4 Rot; float4 Place; float4 Size; float4 Shadow; float4 T0; float4 T1; float4 T2; };\n"
-                      "struct VI { float3 p : POSITION; float3 n : NORMAL; float4 c : COLOR; };\n"
-                      "struct VO { float4 pos : SV_Position; float4 c : COLOR; };\n"
-                      "VO vs(VI i) {\n"
-                      "  float x = i.p.x * Rot.x - i.p.y * Rot.y + Place.x;\n"
-                      "  float y = i.p.x * Rot.y + i.p.y * Rot.x + Place.y;\n"
-                      "  float z = i.p.z + Place.z;\n"
-                      "  float3 m = float3(i.n.x * Rot.x - i.n.y * Rot.y, i.n.x * Rot.y + i.n.y * Rot.x, i.n.z);\n"
-                      "  float3 q = float3(x, y, z);\n"
-                      "  x = dot(T0.xyz, q); y = dot(T1.xyz, q); z = dot(T2.xyz, q);\n"
-                      "  float3 n = float3(dot(T0.xyz, m), dot(T1.xyz, m), dot(T2.xyz, m));\n"
-                      "  float sx = Size.x + x * Place.w + Shadow.x * Shadow.w;\n"
-                      "  float sy = Size.y - (0.84805 * z + 0.52992 * y) * Place.w + Shadow.y * Shadow.w;\n"
-                      "  float d = 0.52992 * z - 0.84805 * y;\n"
-                      "  VO o;\n"
-                      "  o.pos = float4(sx / Size.z * 2 - 1, 1 - sy / Size.w * 2, saturate(0.5 - d * 0.2), 1);\n"
-                      "  float lit = dot(n, float3(-0.451, 0.551, 0.702));\n"
-                      "  float fill = dot(n, float3(0, -0.84805, 0.52992));\n"
-                      "  float shade = 0.81 * (0.20 + 0.26 * (0.5 + 0.5 * n.z) + 0.62 * max(lit, 0) + 0.15 * max(fill, 0));\n"
-                      "  o.c = Shadow.w > 0 ? float4(0, 0, 0, Shadow.z) : float4(saturate(i.c.rgb * shade), 1);\n"
-                      "  return o;\n"
-                      "}\n"
-                      "float4 ps(VO i) : SV_Target { return i.c; }\n";
+/*
+**	The flat path lights each vertex's colour with the mod's one light. The surfaced path is the HD art's renderer:
+**	the light's depth map, the lit atlases at 4x4 per pixel, the outline, the box downsample and EA's drop shadow.
+*/
+const char SHADER[] = R"(
+cbuffer Pose : register(b0) { float4 Rot; float4 Place; float4 Size; float4 Shadow; float4 T0; float4 T1; float4 T2; float4 Light; };
+Texture2D Paint : register(t0);
+Texture2D Glow : register(t1);
+Texture2D Bevel : register(t2);
+Texture2D<float> LightDepth : register(t3);
+Texture2D Picture : register(t4);
+Texture2D<float> Second : register(t5);
+SamplerState Linear : register(s0);
+static const float3 SUN = float3(-0.451129, 0.551380, 0.701757);
+static const float3 SUN_SHADOW = float3(-0.602959, 0.403747, 0.688061);
+static const float3 ACROSS_A = float3(0.556392, 0.830920, 0.0);
+static const float3 ACROSS_B = float3(-0.571724, 0.382832, -0.725653);
+static const float3 VIEW = float3(0.0, -0.84805, 0.52992);
+static const float3 GLINT = float3(-0.335456, -0.220600, 0.915863);
+static const int MAP = 1024;
+static const int SS = 4;
+static const int RING = 5;
+struct VI { float3 p : POSITION; float3 n : NORMAL; float4 c : COLOR; };
+struct VO { float4 pos : SV_Position; float4 c : COLOR; };
+struct LO { float4 pos : SV_Position; float d : TEXCOORD0; };
+struct SO { float4 pos : SV_Position; float3 q : TEXCOORD0; float3 s : TEXCOORD1; };
+float3 Turn(float3 n) {
+  float3 m = float3(n.x * Rot.x - n.y * Rot.y, n.x * Rot.y + n.y * Rot.x, n.z);
+  return float3(dot(T0.xyz, m), dot(T1.xyz, m), dot(T2.xyz, m));
+}
+float3 World(float3 p) {
+  return Turn(p) + float3(dot(T0.xyz, Place.xyz), dot(T1.xyz, Place.xyz), dot(T2.xyz, Place.xyz));
+}
+float4 Screen(float3 q, float throwing) {
+  float sx = Size.x + q.x * Place.w + Shadow.x * throwing;
+  float sy = Size.y - (0.84805 * q.z + 0.52992 * q.y) * Place.w + Shadow.y * throwing;
+  float d = 0.52992 * q.z - 0.84805 * q.y;
+  return float4(sx / Size.z * 2 - 1, 1 - sy / Size.w * 2, saturate(0.5 - d * 0.2), 1);
+}
+VO vs(VI i) {
+  float3 n = Turn(i.n);
+  VO o;
+  o.pos = Screen(World(i.p), Shadow.w);
+  float lit = dot(n, float3(-0.451, 0.551, 0.702));
+  float fill = dot(n, float3(0, -0.84805, 0.52992));
+  float shade = 0.81 * (0.20 + 0.26 * (0.5 + 0.5 * n.z) + 0.62 * max(lit, 0) + 0.15 * max(fill, 0));
+  o.c = Shadow.w > 0 ? float4(0, 0, 0, Shadow.z) : float4(saturate(i.c.rgb * shade), 1);
+  return o;
+}
+float4 ps(VO i) : SV_Target { return i.c; }
+LO vs_light(VI i) {
+  float3 q = World(i.p);
+  float half_size = Light.z * MAP / 2;
+  float d = dot(q, SUN_SHADOW);
+  LO o;
+  o.pos = float4((dot(q, ACROSS_A) - Light.x) / half_size, -(dot(q, ACROSS_B) - Light.y) / half_size, saturate(0.5 - d * 0.1), 1);
+  o.d = d;
+  return o;
+}
+float ps_light(LO i) : SV_Target { return i.d; }
+float Shadowed(float3 q) {
+  float a = (dot(q, ACROSS_A) - Light.x) / Light.z + MAP / 2;
+  float b = (dot(q, ACROSS_B) - Light.y) / Light.z + MAP / 2;
+  float d = dot(q, SUN_SHADOW) + Light.w;
+  float n = 0;
+  [unroll] for (int ob = -1; ob <= 1; ++ob) {
+    [unroll] for (int oa = -1; oa <= 1; ++oa) {
+      int2 at = int2(floor(a + 0.5 * oa), floor(b + 0.5 * ob));
+      if (all(at >= 0) && all(at < MAP) && LightDepth.Load(int3(at, 0)) > d) n += 1;
+    }
+  }
+  return n / 9;
+}
+SO vs_surface(VI i, float3 s : TEXCOORD) {
+  SO o;
+  o.q = World(i.p);
+  o.pos = Screen(o.q, 0);
+  o.s = s;
+  return o;
+}
+float4 ps_surface(SO i) : SV_Target {
+  float4 paint = Paint.Sample(Linear, i.s.xy);
+  float4 glow = Glow.Sample(Linear, i.s.xy);
+  float4 bevel = Bevel.Sample(Linear, i.s.xy);
+  float3 alb = paint.rgb * 255;
+  float bump = paint.a * 2 - 1;
+  float occ = bevel.a;
+  float3 n = normalize(Turn(bevel.rgb * 2 - 1));
+  float sh = Shadowed(i.q);
+  float sky = 0.26 * (0.5 + 0.5 * n.z) * (1 - occ);
+  float amb = 0.20 * (1 - 0.55 * occ);
+  float ao = 0.84 + 0.16 * saturate(i.s.z / 12);
+  float shade = (amb + sky + 0.62 * max(dot(n, SUN), 0) * (1 - 0.8 * sh)) * ao;
+  float fill = saturate(dot(n, VIEW)) * (1 - saturate(n.z)) * (1 - 0.85 * saturate(occ));
+  float3 col = alb * shade + glow.rgb * 255 + alb * (0.32 * fill);
+  col *= clamp(1 + 0.3 * bump, 0.55, 1.35);
+  col += 0.2 * pow(saturate(dot(n, GLINT)), 20) * (1 - 0.9 * sh) * glow.a * 255 * float3(1, 0.92, 0.78);
+  return float4(col / 255, 1);
+}
+float4 vs_full(uint id : SV_VertexID) : SV_Position {
+  float2 t = float2((id << 1) & 2, id & 2);
+  return float4(t * float2(2, -2) + float2(-1, 1), 0, 1);
+}
+float ps_edge(float4 pos : SV_Position) : SV_Target {
+  int2 at = int2(pos.xy);
+  float h = RING + 1;
+  for (int dx = -RING; dx <= RING; ++dx) {
+    if (Picture.Load(int3(at.x + dx, at.y, 0)).a > 0.5) h = min(h, abs(dx));
+  }
+  return (RING + 1 - h) / 8;
+}
+float4 ps_finish(float4 pos : SV_Position) : SV_Target {
+  int2 at = int2(pos.xy) * SS;
+  float4 sum = 0;
+  for (int y = 0; y < SS; ++y) {
+    for (int x = 0; x < SS; ++x) {
+      int2 s = at + int2(x, y);
+      float4 c = Picture.Load(int3(s, 0));
+      if (c.a > 0.5) {
+        sum += float4(c.rgb, 1);
+      } else {
+        bool ring = false;
+        for (int dy = -RING; dy <= RING; ++dy) {
+          ring = ring || (RING + 1 - round(Second.Load(int3(s.x, s.y + dy, 0)) * 8) + abs(dy) <= RING);
+        }
+        if (ring) sum += float4(28.0 / 255 * 0.55, 28.0 / 255 * 0.55, 28.0 / 255 * 0.55, 0.55);
+      }
+    }
+  }
+  return sum / (SS * SS);
+}
+float Gauss(int k) { return exp(-k * k / 18.0) / 7.50888; }
+float ps_spread(float4 pos : SV_Position) : SV_Target {
+  int2 at = int2(pos.xy) - int2(Shadow.xy);
+  float s = 0;
+  for (int k = -9; k <= 9; ++k) {
+    if (Picture.Load(int3(at.x - k, at.y, 0)).a > 0.5 / 255) s += Gauss(k);
+  }
+  return s;
+}
+float4 ps_settle(float4 pos : SV_Position) : SV_Target {
+  int2 at = int2(pos.xy);
+  float s = 0;
+  if (Shadow.z > 0) {
+    for (int k = -9; k <= 9; ++k) s += Gauss(k) * Second.Load(int3(at.x, at.y - k, 0));
+  }
+  s *= Shadow.z;
+  float4 f = Picture.Load(int3(at, 0));
+  float a = f.a + s * (1 - f.a);
+  return a > 0 ? float4(f.rgb / a, a) : float4(0, 0, 0, 0);
+}
+)";
+
+const int LIGHT_MAP = 1024;
+const int SS = 4;
+const float ACROSS_A[3] = {0.556392f, 0.830920f, 0.0f};
+const float ACROSS_B[3] = {-0.571724f, 0.382832f, -0.725653f};
+const float LIGHT_STEP_PX = 0.8f; // the HD art's light map spacing and depth bias, in canvas pixels
+const float LIGHT_BIAS_PX = 0.94f;
 
 typedef HRESULT(WINAPI* CompileFn)(LPCVOID,
                                    SIZE_T,
@@ -47,15 +183,47 @@ typedef HRESULT(WINAPI* CompileFn)(LPCVOID,
                                    ID3DBlob**,
                                    ID3DBlob**);
 
+/*
+**	A render target kept between draws, grown when a draw needs more room.
+*/
+struct Scratch
+{
+    ID3D11Texture2D* Texture;
+    ID3D11RenderTargetView* Target;
+    ID3D11DepthStencilView* Depth;
+    ID3D11ShaderResourceView* View;
+    UINT W, H;
+};
+
+enum Pass
+{
+    PASS_LIGHT,
+    PASS_SURFACE,
+    PASS_EDGE,
+    PASS_FINISH,
+    PASS_SPREAD,
+    PASS_SETTLE,
+    PASSES
+};
+
+const char* const PASS_VS[PASSES] = {"vs_light", "vs_surface", "vs_full", "vs_full", "vs_full", "vs_full"};
+const char* const PASS_PS[PASSES] = {"ps_light", "ps_surface", "ps_edge", "ps_finish", "ps_spread", "ps_settle"};
+
 ID3D11VertexShader* Vs = NULL;
 ID3D11PixelShader* Ps = NULL;
 ID3D11InputLayout* Layout = NULL;
+ID3D11InputLayout* SurfaceLayout = NULL;
+ID3D11VertexShader* PassVs[PASSES] = {};
+ID3D11PixelShader* PassPs[PASSES] = {};
 ID3D11Buffer* Constants = NULL;
 ID3D11RasterizerState* Raster = NULL;
+ID3D11RasterizerState* PlainRaster = NULL;
 ID3D11DepthStencilState* Depth = NULL;
 ID3D11DepthStencilState* NoDepth = NULL;
+ID3D11SamplerState* Linear = NULL;
 ID3D11DeviceContext* Deferred = NULL;
 UINT Samples = 1;
+Scratch LightMap = {}, LightDepthMap = {}, Picture = {}, PictureDepth = {}, Edge = {}, Frame = {}, Spread = {};
 
 /*
 **	Compiles one entry point of SHADER; NULL, with the compiler's message in `why`, when it fails.
@@ -97,6 +265,230 @@ Make_Texture(ID3D11Device* device, UINT w, UINT h, DXGI_FORMAT format, UINT samp
     return SUCCEEDED(device->CreateTexture2D(&desc, NULL, &texture)) ? texture : NULL;
 }
 
+template <class T> void Release(T*& p)
+{
+    if (p != NULL) {
+        p->Release();
+        p = NULL;
+    }
+}
+
+/*
+**	Makes `s` at least w x h: a colour target with a shader view, or a depth target; false when it can't.
+*/
+bool Fit(ID3D11Device* device, Scratch& s, UINT w, UINT h, DXGI_FORMAT format, bool depth)
+{
+    if (s.Texture != NULL && s.W >= w && s.H >= h) {
+        return true;
+    }
+    w = s.W > w ? s.W : w;
+    h = s.H > h ? s.H : h;
+    Release(s.Target);
+    Release(s.Depth);
+    Release(s.View);
+    Release(s.Texture);
+    s.Texture = Make_Texture(
+        device, w, h, format, 1, depth ? D3D11_BIND_DEPTH_STENCIL : D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE);
+    bool ok = s.Texture != NULL
+              && (depth ? SUCCEEDED(device->CreateDepthStencilView(s.Texture, NULL, &s.Depth))
+                        : SUCCEEDED(device->CreateRenderTargetView(s.Texture, NULL, &s.Target))
+                              && SUCCEEDED(device->CreateShaderResourceView(s.Texture, NULL, &s.View)));
+    s.W = ok ? w : 0;
+    s.H = ok ? h : 0;
+    if (!ok) {
+        Release(s.Target);
+        Release(s.Depth);
+        Release(s.View);
+        Release(s.Texture);
+    }
+    return ok;
+}
+
+/*
+**	The pose's constants: heading, placed pivot and scale, crop, shadow throw, tilt rows and the light map's frame.
+*/
+void Pose_Constants(const TfMeshPart& part, const TfMeshPose& pose, const short* crop, float constants[32])
+{
+    UINT w = crop[2] - crop[0], h = crop[3] - crop[1];
+    float c = cosf(pose.Heading), s = sinf(pose.Heading);
+    float pc = cosf(pose.PivotHeading), ps = sinf(pose.PivotHeading);
+    float place[3] = {part.Pivot[0] * pc - part.Pivot[1] * ps, part.Pivot[0] * ps + part.Pivot[1] * pc, part.Pivot[2]};
+    float values[16] = {c,
+                        s,
+                        0,
+                        0,
+                        place[0],
+                        place[1],
+                        place[2],
+                        pose.PixelsPerCell,
+                        pose.CentreX - crop[0],
+                        pose.CentreY - crop[1],
+                        (float)w,
+                        (float)h,
+                        (float)pose.ShadowX,
+                        (float)pose.ShadowY,
+                        TF_MESH_SHADOW_ALPHA / 255.0f,
+                        0};
+    memset(constants, 0, 32 * sizeof(float));
+    memcpy(constants, values, sizeof(values));
+    float centre[3];
+    for (int row = 0; row < 3; ++row) {
+        centre[row] = 0;
+        for (int col = 0; col < 3; ++col) {
+            constants[16 + row * 4 + col] = pose.Tilt[row * 3 + col];
+            centre[row] += pose.Tilt[row * 3 + col] * place[col];
+        }
+    }
+    constants[28] = centre[0] * ACROSS_A[0] + centre[1] * ACROSS_A[1] + centre[2] * ACROSS_A[2];
+    constants[29] = centre[0] * ACROSS_B[0] + centre[1] * ACROSS_B[1] + centre[2] * ACROSS_B[2];
+    constants[30] = LIGHT_STEP_PX / pose.PixelsPerCell;
+    constants[31] = LIGHT_BIAS_PX / pose.PixelsPerCell;
+}
+
+bool Set_Constants(const float constants[32])
+{
+    D3D11_MAPPED_SUBRESOURCE mapped;
+    if (FAILED(Deferred->Map(Constants, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) {
+        return false;
+    }
+    memcpy(mapped.pData, constants, 32 * sizeof(float));
+    Deferred->Unmap(Constants, 0);
+    return true;
+}
+
+/*
+**	Sets one full-screen pass drawing into `target` over w x h, reading `first` and `second`.
+*/
+void Full_Pass(Pass pass, ID3D11RenderTargetView* target, UINT w, UINT h, Scratch* first, Scratch* second)
+{
+    ID3D11ShaderResourceView* none[2] = {NULL, NULL};
+    Deferred->PSSetShaderResources(4, 2, none);
+    Deferred->OMSetRenderTargets(1, &target, NULL);
+    D3D11_VIEWPORT viewport = {0, 0, (float)w, (float)h, 0, 1};
+    Deferred->RSSetViewports(1, &viewport);
+    Deferred->VSSetShader(PassVs[pass], NULL, 0);
+    Deferred->PSSetShader(PassPs[pass], NULL, 0);
+    ID3D11ShaderResourceView* views[2] = {first != NULL ? first->View : NULL, second != NULL ? second->View : NULL};
+    Deferred->PSSetShaderResources(4, 2, views);
+    Deferred->Draw(3, 0);
+}
+
+/*
+**	Records a TFM2 part's draw into `result`, w x h: its light map, its lit surface at SS x SS per pixel, the outline,
+**	the downsample and the drop shadow; false when a scratch target can't be made.
+*/
+bool Record_Surfaced(ID3D11Device* device,
+                     const TfGpuPart& gpu,
+                     const float constants[32],
+                     UINT w,
+                     UINT h,
+                     ID3D11RenderTargetView* result)
+{
+    UINT sw = w * SS, sh = h * SS;
+    if (!Fit(device, LightMap, LIGHT_MAP, LIGHT_MAP, DXGI_FORMAT_R32_FLOAT, false)
+        || !Fit(device, LightDepthMap, LIGHT_MAP, LIGHT_MAP, DXGI_FORMAT_D32_FLOAT, true)
+        || !Fit(device, Picture, sw, sh, DXGI_FORMAT_R16G16B16A16_FLOAT, false)
+        || !Fit(device, PictureDepth, sw, sh, DXGI_FORMAT_D32_FLOAT, true)
+        || !Fit(device, Edge, sw, sh, DXGI_FORMAT_R8_UNORM, false)
+        || !Fit(device, Frame, w, h, DXGI_FORMAT_R16G16B16A16_FLOAT, false)
+        || !Fit(device, Spread, w, h, DXGI_FORMAT_R16_FLOAT, false)) {
+        return false;
+    }
+    const float empty[4] = {0, 0, 0, 0};
+    const float far_away[4] = {-1e30f, 0, 0, 0};
+    Deferred->ClearRenderTargetView(LightMap.Target, far_away);
+    Deferred->ClearDepthStencilView(LightDepthMap.Depth, D3D11_CLEAR_DEPTH, 1.0f, 0);
+    Deferred->ClearRenderTargetView(Picture.Target, empty);
+    Deferred->ClearDepthStencilView(PictureDepth.Depth, D3D11_CLEAR_DEPTH, 1.0f, 0);
+    Deferred->ClearRenderTargetView(Edge.Target, empty);
+    Deferred->ClearRenderTargetView(Frame.Target, empty);
+    Deferred->ClearRenderTargetView(Spread.Target, empty);
+    Deferred->ClearRenderTargetView(result, empty);
+    Deferred->OMSetBlendState(NULL, NULL, 0xFFFFFFFF);
+    Deferred->RSSetState(PlainRaster);
+    Deferred->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    Deferred->VSSetConstantBuffers(0, 1, &Constants);
+    Deferred->PSSetConstantBuffers(0, 1, &Constants);
+    Deferred->PSSetSamplers(0, 1, &Linear);
+    if (!Set_Constants(constants)) {
+        return false;
+    }
+
+    D3D11_VIEWPORT light = {0, 0, (float)LIGHT_MAP, (float)LIGHT_MAP, 0, 1};
+    UINT stride = sizeof(TfMeshVertex), offset = 0;
+    Deferred->OMSetRenderTargets(1, &LightMap.Target, LightDepthMap.Depth);
+    Deferred->OMSetDepthStencilState(Depth, 0);
+    Deferred->RSSetViewports(1, &light);
+    Deferred->IASetInputLayout(Layout);
+    Deferred->IASetVertexBuffers(0, 1, &gpu.Vertices, &stride, &offset);
+    Deferred->VSSetShader(PassVs[PASS_LIGHT], NULL, 0);
+    Deferred->PSSetShader(PassPs[PASS_LIGHT], NULL, 0);
+    Deferred->Draw(gpu.Count, 0);
+
+    D3D11_VIEWPORT big = {0, 0, (float)sw, (float)sh, 0, 1};
+    ID3D11Buffer* streams[2] = {gpu.Vertices, gpu.Surface};
+    UINT strides[2] = {sizeof(TfMeshVertex), 12}, offsets[2] = {0, 0};
+    Deferred->OMSetRenderTargets(1, &Picture.Target, PictureDepth.Depth);
+    Deferred->RSSetViewports(1, &big);
+    Deferred->IASetInputLayout(SurfaceLayout);
+    Deferred->IASetVertexBuffers(0, 2, streams, strides, offsets);
+    Deferred->VSSetShader(PassVs[PASS_SURFACE], NULL, 0);
+    Deferred->PSSetShader(PassPs[PASS_SURFACE], NULL, 0);
+    ID3D11ShaderResourceView* surface[4] = {gpu.Atlases[0], gpu.Atlases[1], gpu.Atlases[2], LightMap.View};
+    Deferred->PSSetShaderResources(0, 4, surface);
+    Deferred->Draw(gpu.Count, 0);
+
+    Deferred->OMSetDepthStencilState(NoDepth, 0);
+    Deferred->IASetInputLayout(NULL);
+    Full_Pass(PASS_EDGE, Edge.Target, sw, sh, &Picture, NULL);
+    Full_Pass(PASS_FINISH, Frame.Target, w, h, &Picture, &Edge);
+    if (constants[12] != 0 || constants[13] != 0) {
+        Full_Pass(PASS_SPREAD, Spread.Target, w, h, &Frame, NULL);
+    } else {
+        float none[32];
+        memcpy(none, constants, sizeof(none));
+        none[14] = 0;
+        if (!Set_Constants(none)) {
+            return false;
+        }
+    }
+    Full_Pass(PASS_SETTLE, result, w, h, &Frame, &Spread);
+    return true;
+}
+
+/*
+**	Records a TFM1 part's draw into `target` (multisampled): its offset black silhouette, then its lit colours.
+*/
+bool Record_Flat(const TfGpuPart& gpu, float constants[32], UINT w, UINT h, ID3D11RenderTargetView* target,
+                 ID3D11DepthStencilView* depth)
+{
+    const float clear[4] = {0, 0, 0, 0};
+    D3D11_VIEWPORT viewport = {0, 0, (float)w, (float)h, 0, 1};
+    UINT stride = sizeof(TfMeshVertex), offset = 0;
+    Deferred->ClearRenderTargetView(target, clear);
+    Deferred->ClearDepthStencilView(depth, D3D11_CLEAR_DEPTH, 1.0f, 0);
+    Deferred->OMSetRenderTargets(1, &target, depth);
+    Deferred->OMSetBlendState(NULL, NULL, 0xFFFFFFFF);
+    Deferred->RSSetState(Raster);
+    Deferred->RSSetViewports(1, &viewport);
+    Deferred->IASetInputLayout(Layout);
+    Deferred->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    Deferred->IASetVertexBuffers(0, 1, &gpu.Vertices, &stride, &offset);
+    Deferred->VSSetShader(Vs, NULL, 0);
+    Deferred->VSSetConstantBuffers(0, 1, &Constants);
+    Deferred->PSSetShader(Ps, NULL, 0);
+    bool shadow = constants[12] != 0 || constants[13] != 0;
+    for (int pass = shadow ? 0 : 1; pass < 2; ++pass) {
+        constants[15] = pass == 0 ? 1.0f : 0.0f;
+        if (!Set_Constants(constants)) {
+            return false;
+        }
+        Deferred->OMSetDepthStencilState(pass == 0 ? NoDepth : Depth, 0);
+        Deferred->Draw(gpu.Count, 0);
+    }
+    return true;
+}
+
 } // namespace
 
 bool TF_Mesh_Gpu_Init(ID3D11Device* device, char* why, size_t size)
@@ -110,21 +502,39 @@ bool TF_Mesh_Gpu_Init(ID3D11Device* device, char* why, size_t size)
     ID3DBlob* vs = Compile(compile, "vs", "vs_4_0", why, size);
     ID3DBlob* ps = vs != NULL ? Compile(compile, "ps", "ps_4_0", why, size) : NULL;
     if (ps == NULL) {
+        Release(vs);
         return false;
     }
     D3D11_INPUT_ELEMENT_DESC layout[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"COLOR", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 0, 24, D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 0, DXGI_FORMAT_R32G32B32_FLOAT, 1, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
     bool ok = SUCCEEDED(device->CreateVertexShader(vs->GetBufferPointer(), vs->GetBufferSize(), NULL, &Vs))
               && SUCCEEDED(device->CreatePixelShader(ps->GetBufferPointer(), ps->GetBufferSize(), NULL, &Ps))
               && SUCCEEDED(device->CreateInputLayout(layout, 3, vs->GetBufferPointer(), vs->GetBufferSize(), &Layout));
     vs->Release();
     ps->Release();
+    for (int i = 0; ok && i < PASSES; ++i) {
+        ID3DBlob* pv = Compile(compile, PASS_VS[i], "vs_4_0", why, size);
+        ID3DBlob* pp = pv != NULL ? Compile(compile, PASS_PS[i], "ps_4_0", why, size) : NULL;
+        ok = pp != NULL
+             && SUCCEEDED(device->CreateVertexShader(pv->GetBufferPointer(), pv->GetBufferSize(), NULL, &PassVs[i]))
+             && SUCCEEDED(device->CreatePixelShader(pp->GetBufferPointer(), pp->GetBufferSize(), NULL, &PassPs[i]));
+        if (ok && i == PASS_SURFACE) {
+            ok = SUCCEEDED(
+                device->CreateInputLayout(layout, 4, pv->GetBufferPointer(), pv->GetBufferSize(), &SurfaceLayout));
+        }
+        Release(pv);
+        Release(pp);
+        if (!ok) {
+            return false;
+        }
+    }
 
     D3D11_BUFFER_DESC cb = {};
-    cb.ByteWidth = 112;
+    cb.ByteWidth = 128;
     cb.Usage = D3D11_USAGE_DYNAMIC;
     cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     cb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
@@ -133,16 +543,24 @@ bool TF_Mesh_Gpu_Init(ID3D11Device* device, char* why, size_t size)
     rs.CullMode = D3D11_CULL_NONE;
     rs.DepthClipEnable = TRUE;
     rs.MultisampleEnable = TRUE;
+    D3D11_RASTERIZER_DESC plain = rs;
+    plain.MultisampleEnable = FALSE;
     D3D11_DEPTH_STENCIL_DESC ds = {};
     ds.DepthEnable = TRUE;
     ds.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
     ds.DepthFunc = D3D11_COMPARISON_LESS;
     D3D11_DEPTH_STENCIL_DESC off = {};
     off.DepthEnable = FALSE;
+    D3D11_SAMPLER_DESC sd = {};
+    sd.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+    sd.AddressU = sd.AddressV = sd.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+    sd.MaxLOD = D3D11_FLOAT32_MAX;
     ok = ok && SUCCEEDED(device->CreateDepthStencilState(&off, &NoDepth))
          && SUCCEEDED(device->CreateBuffer(&cb, NULL, &Constants))
          && SUCCEEDED(device->CreateRasterizerState(&rs, &Raster))
+         && SUCCEEDED(device->CreateRasterizerState(&plain, &PlainRaster))
          && SUCCEEDED(device->CreateDepthStencilState(&ds, &Depth))
+         && SUCCEEDED(device->CreateSamplerState(&sd, &Linear))
          && SUCCEEDED(device->CreateDeferredContext(0, &Deferred));
     UINT quality = 0;
     Samples = SUCCEEDED(device->CheckMultisampleQualityLevels(DXGI_FORMAT_R8G8B8A8_UNORM, 4, &quality)) && quality > 0
@@ -162,8 +580,32 @@ bool TF_Mesh_Gpu_Upload(ID3D11Device* device, const TfMeshPart& part, TfGpuPart&
     desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
     D3D11_SUBRESOURCE_DATA data = {&part.Vertices[0], 0, 0};
     out.Count = (UINT)part.Vertices.size();
-    out.Vertices = NULL;
-    return SUCCEEDED(device->CreateBuffer(&desc, &data, &out.Vertices));
+    out.Vertices = out.Surface = NULL;
+    memset(out.Atlases, 0, sizeof(out.Atlases));
+    bool ok = SUCCEEDED(device->CreateBuffer(&desc, &data, &out.Vertices));
+    if (!ok || part.Surface.empty()) {
+        return ok;
+    }
+    desc.ByteWidth = (UINT)(part.Surface.size() * sizeof(float));
+    D3D11_SUBRESOURCE_DATA surface = {&part.Surface[0], 0, 0};
+    ok = SUCCEEDED(device->CreateBuffer(&desc, &surface, &out.Surface));
+    D3D11_TEXTURE2D_DESC td = {};
+    td.Width = part.TextureW;
+    td.Height = part.TextureH;
+    td.MipLevels = td.ArraySize = 1;
+    td.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    td.SampleDesc.Count = 1;
+    td.Usage = D3D11_USAGE_IMMUTABLE;
+    td.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    size_t bytes = (size_t)part.TextureW * part.TextureH * 4;
+    for (int i = 0; ok && i < TF_MESH_ATLASES; ++i) {
+        D3D11_SUBRESOURCE_DATA pixels = {&part.Atlases[i * bytes], part.TextureW * 4, 0};
+        ID3D11Texture2D* texture = NULL;
+        ok = SUCCEEDED(device->CreateTexture2D(&td, &pixels, &texture))
+             && SUCCEEDED(device->CreateShaderResourceView(texture, NULL, &out.Atlases[i]));
+        Release(texture);
+    }
+    return ok;
 }
 
 ID3D11ShaderResourceView* TF_Mesh_Gpu_Draw(ID3D11Device* device,
@@ -175,10 +617,18 @@ ID3D11ShaderResourceView* TF_Mesh_Gpu_Draw(ID3D11Device* device,
                                            double* waited_ms)
 {
     UINT w = crop[2] - crop[0], h = crop[3] - crop[1];
-    ID3D11Texture2D* target = Make_Texture(device, w, h, DXGI_FORMAT_R8G8B8A8_UNORM, Samples, D3D11_BIND_RENDER_TARGET);
-    ID3D11Texture2D* depth = Make_Texture(device, w, h, DXGI_FORMAT_D32_FLOAT, Samples, D3D11_BIND_DEPTH_STENCIL);
+    bool surfaced = gpu.Surface != NULL;
+    ID3D11Texture2D* target =
+        surfaced ? NULL : Make_Texture(device, w, h, DXGI_FORMAT_R8G8B8A8_UNORM, Samples, D3D11_BIND_RENDER_TARGET);
+    ID3D11Texture2D* depth =
+        surfaced ? NULL : Make_Texture(device, w, h, DXGI_FORMAT_D32_FLOAT, Samples, D3D11_BIND_DEPTH_STENCIL);
     ID3D11Texture2D* result =
-        Make_Texture(device, w, h, DXGI_FORMAT_R8G8B8A8_TYPELESS, 1, D3D11_BIND_SHADER_RESOURCE);
+        Make_Texture(device,
+                     w,
+                     h,
+                     DXGI_FORMAT_R8G8B8A8_TYPELESS,
+                     1,
+                     surfaced ? D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET : D3D11_BIND_SHADER_RESOURCE);
     ID3D11RenderTargetView* rtv = NULL;
     ID3D11DepthStencilView* dsv = NULL;
     ID3D11ShaderResourceView* srv = NULL;
@@ -186,70 +636,28 @@ ID3D11ShaderResourceView* TF_Mesh_Gpu_Draw(ID3D11Device* device,
     view.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
     view.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
     view.Texture2D.MipLevels = 1;
-    bool ok = target != NULL && depth != NULL && result != NULL
-              && SUCCEEDED(device->CreateRenderTargetView(target, NULL, &rtv))
-              && SUCCEEDED(device->CreateDepthStencilView(depth, NULL, &dsv))
-              && SUCCEEDED(device->CreateShaderResourceView(result, &view, &srv));
-
-    float constants[28] = {};
-    if (ok) {
-        float c = cosf(pose.Heading), s = sinf(pose.Heading);
-        float pc = cosf(pose.PivotHeading), ps = sinf(pose.PivotHeading);
-        float values[16] = {c,
-                            s,
-                            0,
-                            0,
-                            part.Pivot[0] * pc - part.Pivot[1] * ps,
-                            part.Pivot[0] * ps + part.Pivot[1] * pc,
-                            part.Pivot[2],
-                            pose.PixelsPerCell,
-                            pose.CentreX - crop[0],
-                            pose.CentreY - crop[1],
-                            (float)w,
-                            (float)h,
-                            (float)pose.ShadowX,
-                            (float)pose.ShadowY,
-                            TF_MESH_SHADOW_ALPHA / 255.0f,
-                            0};
-        memcpy(constants, values, sizeof(values));
-        for (int row = 0; row < 3; ++row) {
-            for (int col = 0; col < 3; ++col) {
-                constants[16 + row * 4 + col] = pose.Tilt[row * 3 + col];
-            }
-        }
+    D3D11_RENDER_TARGET_VIEW_DESC into = {};
+    into.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    into.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
+    bool ok = result != NULL && SUCCEEDED(device->CreateShaderResourceView(result, &view, &srv));
+    if (surfaced) {
+        ok = ok && SUCCEEDED(device->CreateRenderTargetView(result, &into, &rtv));
+    } else {
+        ok = ok && target != NULL && depth != NULL && SUCCEEDED(device->CreateRenderTargetView(target, NULL, &rtv))
+             && SUCCEEDED(device->CreateDepthStencilView(depth, NULL, &dsv));
     }
+
+    float constants[32];
     if (ok) {
-        const float clear[4] = {0, 0, 0, 0};
-        D3D11_VIEWPORT viewport = {0, 0, (float)w, (float)h, 0, 1};
-        UINT stride = sizeof(TfMeshVertex), offset = 0;
-        Deferred->ClearRenderTargetView(rtv, clear);
-        Deferred->ClearDepthStencilView(dsv, D3D11_CLEAR_DEPTH, 1.0f, 0);
-        Deferred->OMSetRenderTargets(1, &rtv, dsv);
-        Deferred->OMSetBlendState(NULL, NULL, 0xFFFFFFFF);
-        Deferred->RSSetState(Raster);
-        Deferred->RSSetViewports(1, &viewport);
-        Deferred->IASetInputLayout(Layout);
-        Deferred->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-        Deferred->IASetVertexBuffers(0, 1, &gpu.Vertices, &stride, &offset);
-        Deferred->VSSetShader(Vs, NULL, 0);
-        Deferred->VSSetConstantBuffers(0, 1, &Constants);
-        Deferred->PSSetShader(Ps, NULL, 0);
-        bool shadow = pose.ShadowX != 0 || pose.ShadowY != 0;
-        for (int pass = shadow ? 0 : 1; ok && pass < 2; ++pass) {
-            constants[15] = pass == 0 ? 1.0f : 0.0f;
-            D3D11_MAPPED_SUBRESOURCE mapped;
-            ok = SUCCEEDED(Deferred->Map(Constants, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped));
-            if (ok) {
-                memcpy(mapped.pData, constants, sizeof(constants));
-                Deferred->Unmap(Constants, 0);
-                Deferred->OMSetDepthStencilState(pass == 0 ? NoDepth : Depth, 0);
-                Deferred->Draw(gpu.Count, 0);
+        Pose_Constants(part, pose, crop, constants);
+        ok = surfaced ? Record_Surfaced(device, gpu, constants, w, h, rtv)
+                      : Record_Flat(gpu, constants, w, h, rtv, dsv);
+        if (ok && !surfaced) {
+            if (Samples > 1) {
+                Deferred->ResolveSubresource(result, 0, target, 0, DXGI_FORMAT_R8G8B8A8_UNORM);
+            } else {
+                Deferred->CopyResource(result, target);
             }
-        }
-        if (Samples > 1) {
-            Deferred->ResolveSubresource(result, 0, target, 0, DXGI_FORMAT_R8G8B8A8_UNORM);
-        } else {
-            Deferred->CopyResource(result, target);
         }
         ID3D11CommandList* list = NULL;
         bool recorded = SUCCEEDED(Deferred->FinishCommandList(FALSE, &list));
@@ -282,24 +690,13 @@ ID3D11ShaderResourceView* TF_Mesh_Gpu_Draw(ID3D11Device* device,
             immediate->Release();
         }
     }
-    if (rtv != NULL) {
-        rtv->Release();
-    }
-    if (dsv != NULL) {
-        dsv->Release();
-    }
-    if (target != NULL) {
-        target->Release();
-    }
-    if (depth != NULL) {
-        depth->Release();
-    }
-    if (result != NULL) {
-        result->Release();
-    }
-    if (!ok && srv != NULL) {
-        srv->Release();
-        srv = NULL;
+    Release(rtv);
+    Release(dsv);
+    Release(target);
+    Release(depth);
+    Release(result);
+    if (!ok) {
+        Release(srv);
     }
     return srv;
 }
