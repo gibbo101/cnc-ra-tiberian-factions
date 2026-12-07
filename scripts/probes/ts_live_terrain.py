@@ -460,6 +460,10 @@ def build(name, code, out, map_ini=None):
         offy = round(((y0 + y1 + 1) / 2 - top) / ra_px * CLASSIC_CELL - cv * CLASSIC_CELL)
         object_draws.append((mapx + cu, mapy + cv, offx, offy, cw, ch, asset, shape, fx, fy, kind, min(lvl, 255)))
 
+    layout = (hw, hh, lp, ox, oy, left, top, ra_px)
+    ice_assets, ice_cells, ice_cuts = live_ice_tiles(tsmap, tileset, layout, mapx, mapy, w, h, code, passes[0],
+                                                     encode, frames)
+
     # Every sub-tile of a used tile gets a frame, so each asset's shapes run 0..n-1 with no gaps.
     used = {}
     for (asset, sub) in list(frames):
@@ -523,10 +527,11 @@ def build(name, code, out, map_ini=None):
         for cx, cy, offx, offy, cw, ch, asset, sub, x, y, kind, lvl in object_draws:
             f.write(struct.pack("<BBhhHH12sBBBBB", cx, cy, offx, offy, cw, ch, asset.encode(), sub, x & 255, y & 255,
                                 kind, lvl))
+    write_ice(os.path.join(out, "tf_ts_ice.bin"), tsmap, tileset, code, ice_assets, ice_cells)
     print(f"{name}: {len(draws)} draws, {len(frames)} frames ({cuts} cut-outs) in {len(zips)} ZIPs; map {w}x{h} at "
           f"{mapx},{mapy}; {len(points)} destroyable cliffs, {len(cliff_draws)} cliff draws; {len(object_draws)} "
-          f"objects, {len(blocked)} blocked TS cells, {len(decks)} bridge decks")
-    layout = (hw, hh, lp, ox, oy, left, top, ra_px)
+          f"objects, {len(blocked)} blocked TS cells, {len(decks)} bridge decks; {len(ice_cells)} TS ice cells "
+          f"({ice_cuts} cut)")
     tubes, ts_open, ra_open = live_tubes(tsmap, layout, mapx, mapy, w, h, grid)
     ra_rock = {ground_ra_cell(layout, *c) for c in blocked} - ra_open
     raland, exits = write_heights(tsmap, tileset, layout, mapx, mapy, w, h, grid, os.path.join(out, "tf_ts_height.bin"),
@@ -560,6 +565,174 @@ def live_ice(tsmap, tileset, layout, mapx, mapy, w, h, grid, clear):
                 else:
                     runs.append([c, 1])
     return runs
+
+
+# TS ice cell codes for the DLL: a tile of an ice set (0-63), water, a shore piece, or any other tile.
+ICE_TILES, ICE_WATER, ICE_SHORE, ICE_OTHER = 64, 64, 65, 255
+
+
+def ice_codes(tsmap, tileset):
+    """{TS cell: its ice code}, and the first tile of each ice set."""
+    sets = {}
+    for n, (name, _f) in enumerate(tileset.tiles):
+        if name in pm.ICE_SETS:
+            sets.setdefault(name, n)
+    codes = {}
+    for c, (tile, _sub, _lvl) in tsmap.cells.items():
+        fixed = tileset.fixup(tile)
+        name = tileset.tiles[fixed][0]
+        codes[c] = fixed - sets[name] if name in sets else {"Water": ICE_WATER, "Shore Pieces": ICE_SHORE}.get(
+            name, ICE_OTHER)
+    return codes, sets
+
+
+# TS's edge tile for each set of solid neighbours (OpenTS IceSetLut): -1 open water, -2 the tile before cracked ice.
+ICE_EDGE_LUT = (
+    -1, 33, 2, 2, 34, 37, 2, 2, 4, 26, 6, 6, 4, 26, 6, 6, 35, 45, 17, 17, 38, 41, 17, 17, 4, 26, 6, 6, 4, 26, 6, 6,
+    8, 21, 10, 10, 27, 31, 10, 10, 12, 23, 14, 14, 12, 23, 14, 14, 8, 21, 10, 10, 27, 31, 10, 10, 12, 23, 14, 14, 12,
+    23, 14, 14, 32, 36, 25, 25, 44, 40, 25, 25, 19, 30, 20, 20, 19, 30, 20, 20, 39, 43, 29, 29, 42, 46, 29, 29, 19, 30,
+    20, 20, 19, 30, 20, 20, 8, 21, 10, 10, 27, 31, 10, 10, 12, 23, 14, 14, 12, 23, 14, 14, 8, 21, 10, 10, 27, 31, 10,
+    10, 12, 23, 14, 14, 12, 23, 14, 14, 1, 1, 3, 3, 16, 16, 3, 3, 5, 5, 7, 7, 5, 5, 7, 7, 24, 24, 18, 18, 28, 28, 18,
+    18, 5, 5, 7, 7, 5, 5, 7, 7, 9, 9, 11, 11, 22, 22, 11, 11, 13, 13, -2, -2, 13, 13, -2, -2, 9, 9, 11, 11, 22, 22,
+    11, 11, 13, 13, -2, -2, 13, 13, -2, -2, 1, 1, 3, 3, 16, 16, 3, 3, 5, 5, 7, 7, 5, 5, 7, 7, 24, 24, 18, 18, 28, 28,
+    18, 18, 5, 5, 7, 7, 5, 5, 7, 7, 9, 9, 11, 11, 22, 22, 11, 11, 13, 13, -2, -2, 13, 13, -2, -2, 9, 9, 11, 11, 22,
+    22, 11, 11, 13, 13, -2, -2, 13, 13, -2, -2)
+ICE_CRACKED_TILE, ICE_EDGE_TILE = 16, 17
+# The neighbours TS's ice rules read, with their bits: four for full ice, eight for edges.
+ICE_FULL_SIDES = (((0, -1), 1), ((1, 0), 2), ((0, 1), 4), ((-1, 0), 8))
+ICE_EDGE_SIDES = (((1, -1), 1), ((1, 0), 2), ((1, 1), 4), ((0, 1), 8), ((-1, 1), 16), ((-1, 0), 32), ((-1, -1), 64),
+                  ((0, -1), 128))
+
+
+def ice_reachable(c, codes, region):
+    """The ice tiles TS's rules can give cell c, its neighbours outside `region` never changing."""
+    x, y = c
+
+    def masks(sides, fixed_bit):
+        base, free = 0, []
+        for (dx, dy), bit in sides:
+            n = (x + dx, y + dy)
+            if n in region:
+                free.append(bit)
+            elif fixed_bit(codes.get(n, ICE_OTHER)):
+                base |= bit
+        return {base | sum(b for k, b in enumerate(free) if combo >> k & 1) for combo in range(1 << len(free))}
+
+    tiles = set(range(ICE_EDGE_TILE, ICE_TILES))
+    if codes[c] < ICE_TILES:
+        tiles |= {0, ICE_CRACKED_TILE} | {i + 1 for i in masks(ICE_FULL_SIDES, lambda k: k >= ICE_CRACKED_TILE) if i}
+    edges = set()
+    for i in masks(ICE_EDGE_SIDES, lambda k: not (k in (ICE_WATER, ICE_SHORE) or ICE_EDGE_TILE <= k < ICE_TILES)):
+        t = ICE_EDGE_LUT[i]
+        edges.add(ICE_TILES - 1 if t == -1 else ICE_CRACKED_TILE + (ICE_CRACKED_TILE - 1 if t == -2 else t))
+    return (tiles - set(range(ICE_EDGE_TILE, ICE_TILES))) | edges
+
+
+def live_ice_tiles(tsmap, tileset, layout, mapx, mapy, w, h, code, ground, encode, frames):
+    """The TS cells TS's ice rules can redress (its ice, and water within two cells of it) and the frames of Ice 01's
+    64 tiles each may take; a cell partly behind others shares frames cut to its shape with cells cut alike. Returns
+    (frame sets as (asset, sizes), cells as (x, y, RA x, RA y, offset x, offset y, frame set, RA cells), cuts)."""
+    hw, hh, lp, ox, oy, left, top, ra_px = layout
+    codes, sets = ice_codes(tsmap, tileset)
+    ice = {c for c, k in codes.items() if k < ICE_TILES}
+    if not ice or "Ice 01" not in sets:
+        return [], [], 0
+    near = {(x + a, y + b) for x, y in ice for a in range(-2, 3) for b in range(-2, 3)}
+    region = sorted(ice | {c for c in near if codes.get(c) == ICE_WATER}, key=lambda c: (c[0] + c[1], c[0]))
+    region_set = set(region)
+    over = {}
+    for v in range(h):
+        for u in range(w):
+            over.setdefault(ground_ts_cell(layout, u, v), []).append((mapx + u, mapy + v))
+    owner, index = ground
+    order = list(tsmap.cells)
+    depth = np.array([x + y for x, y in order] + [1 << 20], np.int32)
+    recs = [tileset.record(sets["Ice 01"] + k, 0) for k in range(ICE_TILES)]
+    classic = CLASSIC_CELL / ra_px
+    raws, groups = {}, {}
+    placed = []
+    for x, y in region:
+        lvl = tsmap.cells[x, y][2]
+        if lvl not in raws:
+            raws[lvl] = [frame_of(tileset, rec, tsmap.light(lvl), grown=False) for rec in recs]
+            if any(r[0].size != raws[lvl][0][0].size or r[1:] != raws[lvl][0][1:] for r in raws[lvl]):
+                sys.exit("Ice 01's tiles differ in size")
+        raw, dx, dy = raws[lvl][0]
+        gx, gy = (x - y) * hw + ox - hw - dx, (x + y) * hh - lvl * lp + oy - dy
+        dia = np.asarray(raw)[..., 3] > 0
+        here = owner[gy:gy + dia.shape[0], gx:gx + dia.shape[1]]
+        mine = here == index[x, y]
+        key = None
+        if (dia & mine).any():
+            if (dia & ~mine).any():
+                # A cut's bleed reaches only cells behind it, never over the ground in front that hides it.
+                behind = depth[np.where(here >= 0, here, len(order))] <= x + y
+                grow_px = mine.copy()
+                for _ in range(BLEED):
+                    grow_px |= (np.roll(grow_px, 1, 0) | np.roll(grow_px, -1, 0) | np.roll(grow_px, 1, 1)
+                                | np.roll(grow_px, -1, 1))
+                keep = mine | (grow_px & behind)
+                key = (lvl, keep.tobytes())
+            else:
+                key = (lvl, None)
+            groups.setdefault(key, [None, set()])
+            if key[1] is not None:
+                groups[key][0] = keep
+            groups[key][1] |= ice_reachable((x, y), codes, region_set) if key[1] is not None else set(
+                range(ICE_TILES))
+        placed.append((x, y, lvl, key))
+    assets, keys, cuts = [], {}, 0
+    for key, (keep, tiles) in groups.items():
+        lvl = key[0]
+        keys[key] = len(assets)
+        asset = f"TSI{code}{lvl:02d}" if keep is None else f"TSJ{code}{cuts:03d}"
+        cuts += keep is not None
+        for k, (raw, dx, dy) in enumerate(raws[lvl]):
+            if k not in tiles:
+                img = Image.new("RGBA", (2 * FRAME_HALF_W, FRAME_ABOVE + FRAME_BELOW))
+            elif keep is None:
+                img = anchored(grow(raw), dx + hw, dy + hh + lvl * lp)
+            else:
+                a = np.asarray(grow(raw)).copy()
+                a[~keep] = 0
+                img = anchored(Image.fromarray(a, "RGBA"), dx + hw, dy + hh + lvl * lp)
+            encode(asset, k, img)
+        assets.append((asset, [frames[asset, k] for k in range(ICE_TILES)]))
+    cells = []
+    for x, y, lvl, key in placed:
+        gx_, gy_ = (x - y) * hw + ox, (x + y) * hh + oy + hh
+        u, v = (gx_ - left) / ra_px, (gy_ - top) / ra_px
+        cu, cv = math.floor(u), math.floor(v)
+        offx = round((u - cu) * CLASSIC_CELL)
+        offy = round((v - cv) * CLASSIC_CELL + (FRAME_BELOW - FRAME_ABOVE) / 2 * classic)
+        shown = key is not None and 0 <= mapx + cu < 256 and 0 <= mapy + cv < 256
+        cells.append((x, y, mapx + cu if shown else 0, mapy + cv if shown else 0, offx, offy,
+                      keys[key] if shown else 0xFFFF, over.get((x, y), [])))
+    return assets, cells, cuts
+
+
+def write_ice(path, tsmap, tileset, code, assets, cells):
+    """Writes tf_ts_ice.bin: its scenario, every TS cell's ice code, Ice 01's frame sets and the cells TS's ice rules
+    redress."""
+    if not cells:
+        if os.path.exists(path):
+            os.remove(path)
+        return
+    codes, _sets = ice_codes(tsmap, tileset)
+    tsw = max(x for x, _ in codes) + 2
+    tsh = max(y for _, y in codes) + 2
+    grid = bytearray([ICE_OTHER]) * (tsw * tsh)
+    for (x, y), k in codes.items():
+        grid[y * tsw + x] = k
+    with open(path, "wb") as f:
+        f.write(struct.pack("<4sHH8s", b"TSI1", tsw, tsh, f"TFTS{code}".encode()) + bytes(grid))
+        f.write(struct.pack("<H", len(assets)))
+        for asset, sizes in assets:
+            f.write(struct.pack("<12s", asset.encode()) + b"".join(struct.pack("<HH", *s) for s in sizes))
+        f.write(struct.pack("<H", len(cells)))
+        for x, y, cu, cv, offx, offy, frame_set, over in cells:
+            f.write(struct.pack("<HHBBhhHB", x, y, cu, cv, offx, offy, frame_set, len(over)))
+            f.write(b"".join(struct.pack("<BB", gx, gy) for gx, gy in over))
 
 
 def write_map_ini(tsmap, tileset, inst, layout, mapx, mapy, w, h, grid, raland, exits, tubes, src, path):
@@ -630,7 +803,7 @@ def write_map_ini(tsmap, tileset, inst, layout, mapx, mapy, w, h, grid, raland, 
             if out and out[-1].strip() == "[TFTubes]":
                 out += [f"{i}={a},{b},{n},{beyond}" for i, (a, b, n, beyond) in enumerate(tubes)]
             continue
-        if section in ("TFCliffs", "TFCliffArt", "TFBridges", "TFBridgeArt", "TFBridgeHuts"):
+        if section in ("TFCliffs", "TFCliffArt", "TFBridges", "TFBridgeArt", "TFBridgeHuts", "TFIceArt"):
             if out and out[-1].strip() == f"[{section}]":
                 out.pop()
             continue
