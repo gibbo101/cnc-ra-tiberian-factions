@@ -205,6 +205,8 @@ if(BUILD_REMASTERRA)
         tf_encyclopedia_art.cpp
         tf_asset_pack.cpp
         tf_music.cpp
+        tf_music_codec.cpp
+        tf_music_import.cpp
         tf_settings.cpp
         tf_compressed_art.cpp
         tf_lan_bridge.cpp

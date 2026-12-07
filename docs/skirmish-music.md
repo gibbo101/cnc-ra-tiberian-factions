@@ -1,8 +1,7 @@
 # Skirmish music
 
 **Status:** Reference. The mod's skirmish, jukebox and menu music: TF's playlists, music by faction, and the
-optional TS-Music folder (Tiberian Sun and Firestorm's in-game themes), withdrawn from the Workshop and to be
-built from the player's own Tiberian Sun (`ts-music-import.md`).
+Tiberian Sun and Red Alert 2 themes imported from the player's own copies (`music-import.md`, 6.0.0).
 **Open:** a Random lobby pick plays Mix whatever the faction's choice.
 
 ## What ships
@@ -10,46 +9,49 @@ built from the player's own Tiberian Sun (`ts-music-import.md`).
 - **Menu:** the Hell March Retaliation remix, fading in after the startup intro.
 - **Skirmish, Mix (every faction's default):** the mod's RA and TD rotation for the player's audio setting, randomised. On
   Remastered that is every remastered RA track and the remastered TD tracks minus menu cues and score stingers;
-  Classic and Bonus keep their own rotations. With TS-Music enabled, its 26 tracks join.
-- **Skirmish, by faction:** each faction plays its own choice of Mix, Red Alert only, Tiberian Dawn only or
-  Tiberian Sun only, so Allies can play Red Alert's tracks while GDI plays Tiberian Dawn's. In a LAN game each
-  player hears their own faction's choice, from their own settings (each machine's pick at `0x20E0CF8`).
-- **Jukebox:** TS-Music's tracks listed as "(Tiberian Sun) <title>" and "(Firestorm) <title>", under the
-  Red Alert game and Remastered track filters. They are listed only while TS-Music is enabled.
+  Classic and Bonus keep their own rotations. The imported Tiberian Sun and Red Alert 2 tracks join it while they
+  are in place.
+- **Skirmish, by faction:** each faction plays its own choice of Mix, Red Alert only, Tiberian Dawn only,
+  Tiberian Sun only or Red Alert 2 only, so Allies can play Red Alert's tracks while GDI plays Tiberian Dawn's. In
+  a LAN game each player hears their own faction's choice, from their own settings (each machine's pick at
+  `0x20E0CF8`).
+- **Jukebox:** the imported tracks listed as "(Tiberian Sun) <title>", "(Firestorm) <title>",
+  "(Red Alert 2) <title>" and "(Yuri's Revenge) <title>", under the Red Alert game and Remastered track filters.
+  Each family is listed only while its tracks are in place.
 
-Any choice that needs TS-Music while it is off plays the Mix rotation without it. A match needs every player on
-the same enabled mods, so in multiplayer TS-Music is on for everyone or no one (`pack-panel.md`).
+Any choice that needs a family that isn't imported plays the Mix rotation without it. The imported music is not a
+mod, so it never stops a player joining a match; each player hears only what they have imported.
 
 ## Files
 
 | File | Built by | Holds |
 |---|---|---|
-| `Data/XML/AUDIO/MUSICEVENTS.XML` (loose) | `musicevents_build.py loose` | the mod's music events plus `<RAR\|RAC\|RAB>_TF_MUS_<RA\|TD\|TS\|MIX>` |
-| `Data/XML/AUDIO/AUDIO_SYSTEM_CONSTANTS.XML` (loose) | `music_jukebox_build.py` | the stock jukebox list plus the TS-Music entries |
-| `Data/ModText.csv` | `music_jukebox_build.py` | `TEXT_MUSIC_TS_MUS_<TITLE>`, the jukebox titles |
-| `asset-packs/TS-Music/tracks.json` | `ts_music_build.py` | each track's file, title, game, side and length |
-| `asset-packs/TS-Music/Data/AUDIO/MUSIC/*.WAV` (gitignored) | `ts_music_build.py` | the tracks, checked by `scripts/ts_music_work/music.md5` |
+| `Data/XML/AUDIO/MUSICEVENTS.XML` (loose) | `musicevents_build.py loose` | the mod's music events plus `<RAR\|RAC\|RAB>_TF_MUS_<LIST>` |
+| `Data/XML/AUDIO/AUDIO_SYSTEM_CONSTANTS.XML` (loose) | `music_jukebox_build.py` | the stock jukebox list plus the imported tracks' entries |
+| `Data/ModText.csv` | `music_jukebox_build.py` | `TEXT_MUSIC_TS_MUS_<TITLE>` and `TEXT_MUSIC_RA2_MUS_<TITLE>`, the jukebox titles |
+| `scripts/music_import/tracks.json` | `music_import_tracks.py` | each imported track's file, title, game, side and length |
 
-`scripts/build_config_meg.sh` writes both loose XML files beside CONFIG.MEG. `scripts/ts_music_preview.py` draws the
-Workshop item's preview. `ts_music_build.py` extracts the
-themes from an installed Tiberian Sun (`SCORES.MIX`, `SCORES01.MIX`, titles from `THEME.INI` and
-`THEME01.INI`), skips the menu and score themes (`Normal=no`), and converts each to the format Remastered's
-music uses: 44.1 kHz stereo MS-ADPCM. The tracks already sit at the stock tracks' level, so none is adjusted.
+`scripts/build_config_meg.sh` writes both loose XML files beside CONFIG.MEG. The lists are RA, TD, TS, RA2, MIX
+(the rotation with Tiberian Sun), MIXRA2 (with Red Alert 2) and MIXALL (with both); the hook picks the Mix list
+that matches the families in place. Each list with Tiberian Sun or Red Alert 2 also comes without its expansion,
+suffixed `_TSB` or `_RA2B` (MIXALL has three such variants), picked when that expansion's tracks aren't all in
+place. The tracks themselves are made on the player's machine (`music-import.md`).
 
 ## Settings
 
 The TIBERIAN FACTIONS SETTINGS page (`TF_SETTINGS.BUI`, `player-settings.md`; under REPLAY / OBSERVER on the main
 menu) sets the music,
-in its GENERAL page's AUDIO category: a tab per faction, the faction's crest, and four rows (MIX, RED ALERT,
-TIBERIAN DAWN and TIBERIAN SUN), the saved one ticked. A click saves it at once; it plays from the next track. While
-the TS-Music tracks are missing, TIBERIAN SUN reads "Not installed" and can't be picked. DEFAULTS puts every faction
+in its GENERAL page's AUDIO category: a tab per faction, the faction's crest, and five rows (MIX, RED ALERT,
+TIBERIAN DAWN, TIBERIAN SUN and RED ALERT 2), the saved one ticked. A click saves it at once; it plays from the
+next track. While a family's tracks are missing, its row reads "Not imported: see ADD-ONS" and can't be picked, and a
+faction saved on it plays MIX. DEFAULTS puts every faction
 back on MIX. The rows' names and values are `MUSIC_CHOICES` in `redalert/tf_launcher.cpp`.
 
 The page writes `Documents/CnCRemastered/tf_music.ini`, which the hook reads at every skirmish track:
 
 ```ini
 [Music]
-; each faction plays MIX, RA, TD or TS
+; each faction plays MIX, RA, TD, TS or RA2
 ALLIES=RA
 SOVIETS=RA
 GDI=TD
@@ -65,17 +67,20 @@ The skirmish event, its audio prefix and the lookup that runs at match start and
 manual's [Music by faction, and the jukebox](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/sound-and-music/music-by-faction-and-the-jukebox.md#how-the-launcher-picks-skirmish-music), How the launcher picks skirmish music and Addresses in this client.
 
 `redalert/tf_music.cpp` redirects that one lookup (the call at `0x169D018`). For a skirmish event it asks for
-`<prefix>_TF_MUS_<LIST>`, and returns the stock event when that is missing. The lobby faction is read from
+`<prefix>_TF_MUS_<LIST>`, and returns the stock event when that is missing. A choice whose family isn't present
+gets the Mix list. The lobby faction is read from
 `0x20E0CF8`: the picker row plus two (GDI 2, Nod 3, Soviets 4, Allies 5, TS GDI 7; the duplicate rows play
 Soviets' choice at 6 and Allies' at 8 and 9, `FACTION_KEYS` in `tf_music.cpp`).
 
-TS-Music counts as present when `Data\AUDIO\MUSIC\TS_MUS_VALVES.WAV` exists under any enabled mod's folder
-(the launcher's mod roots, `0x1FE4C28`), which is where the launcher would open it.
+A family counts as present when its import was in TF's own music folder before the DLL loaded
+(`TF_Music_Loaded`), or when its probe track (`Data\AUDIO\MUSIC\TS_MUS_VALVES.WAV` or `RA2_MUS_GRINDER.WAV`) exists
+under another enabled mod's folder (the launcher's mod roots, `0x1FE4C28`). The launcher indexes loose files only as
+it starts, so a track put in place later doesn't play until the next start.
 
 ### The jukebox
 
-Without TS-Music, `tf_music.cpp` drops the `TS_MUS_` entries from the parsed vector before the jukebox
-manager's setup. How the list is parsed, the addresses and the filters are on the field manual's
+`tf_music.cpp` drops the imported entries whose game or expansion isn't present from the parsed vector before the
+jukebox manager's setup. How the list is parsed, the addresses and the filters are on the field manual's
 [Music by faction, and the jukebox](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/sound-and-music/music-by-faction-and-the-jukebox.md#the-jukebox), The jukebox.
 
 ## Traps
@@ -84,13 +89,13 @@ One copy of each list wins and `RandomizePlayList` shuffles the first track: see
 [Music by faction, and the jukebox](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/sound-and-music/music-by-faction-and-the-jukebox.md#traps), Traps. The unused `<MusicMap>` and the DLL's
 inert theme player are in its [How the launcher picks skirmish music](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/sound-and-music/music-by-faction-and-the-jukebox.md#how-the-launcher-picks-skirmish-music) section.
 
-- **TF owns the lists.** Only one copy is read, so TS-Music ships only the WAVs.
+- **TF owns the lists.** Only one copy is read, so the import writes only the WAVs.
 - **Classic and Bonus playlists carry mod edits.** The skirmish builder's base is the `MUSICEVENTS.XML` already
   in the mod's CONFIG.MEG; rebasing on the stock file reverts them. The CONFIG.MEG copy keeps its exact byte
   length (`config-meg-mod-delivery.md`); the loose copy has no such limit.
 - **When testing a music change**, check the deployed files' md5s: another session's deploy can replace them.
 
 ## Cross-references
-- `asset-packs.md`: the TS-Music pack among the others.
+- `music-import.md`: how the tracks are found, converted and put in place.
 - `config-meg-mod-delivery.md`: shipping the mod's own CONFIG.MEG.
 - `launcher-vs-dll-ownership.md`: what the launcher owns.

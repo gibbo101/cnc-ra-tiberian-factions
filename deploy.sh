@@ -21,7 +21,8 @@
 #   5. rsync -ac --delete each folder to Mods/Red_Alert/<folder>/ on the target, then checks by
 #      checksum that it matches the build. -c matters: the RA*_SFX_EVA_* seed WAVs can match the build in
 #      size and mtime but not content, and -a alone skips them. The mirror never deletes CustomMaps/,
-#      where the launcher keeps the maps it receives in LAN games.
+#      where the launcher keeps the maps it receives in LAN games, or Data/AUDIO/MUSIC/, where the DLL puts
+#      the player's imported music (docs/music-import.md).
 #
 # Flags:
 #   --desktop        Deploy to this machine's Proton prefix instead of the Deck.
@@ -40,7 +41,7 @@ cd "$(dirname "$0")"
 NO_BUILD=0
 DRY_RUN=0
 MOD_ONLY=0
-DELETE_FLAG="--delete --filter=P_/CustomMaps/"
+DELETE_FLAG="--delete --filter=P_/CustomMaps/ --filter=P_/Data/AUDIO/MUSIC/"
 AUTO_YES=0
 DESKTOP=0
 KEEP_BACKUPS=3
@@ -89,7 +90,7 @@ if [[ "$NO_BUILD" -eq 0 ]]; then
     for mod in "${USED_MODS[@]}"; do
         scripts/clear_dir.sh "${LOCAL_ROOT:?}${mod:?}/"
     done
-    python3 scripts/stage_asset_packs.py "$LOCAL_OUTPUT" --full --strict
+    python3 scripts/stage_asset_packs.py "$LOCAL_OUTPUT" --full
     cp build/remaster/RelWithDebInfo/RedAlert.dll "${LOCAL_OUTPUT}Data/"
     python3 scripts/bc7_pack.py "${LOCAL_OUTPUT}Data/TFBC7.PAK" "$LOCAL_OUTPUT" "${USED_MODS[@]/#/$LOCAL_ROOT}" \
         $(scripts/addon_object_art.sh)

@@ -49,7 +49,6 @@ PACKS = {
     "CNC3-Graphics-Pack": "CNC3",
     "CNC3-SFX-Pack": "CNC3",
     "CNC3-Voices-eng": "CNC3",
-    "TS-Music": "TS",
 }
 
 # The Workshop asset-pack mods, data only, each built from these source packs (scripts/workshop_packs.py).
@@ -135,25 +134,11 @@ WORKSHOP = {
                      "C3APCMZNW)",
                      "A sidebar cameo for each unit", "Each unit's voices and weapon sounds"],
     },
-    "TS-Music": {
-        "packs": ("TS-Music",),
-        "required": False, "used": False, "withdrawn": True, "kind": "music", "marker": "TSMUSIC.INI",
-        "xml_id": "TSMusic",
-        "version": (1, 0), "md5": os.path.join("scripts", "ts_music_work", "music.md5"),
-        "game": "TS", "prefix": "TS", "hosts": ("RA",), "workshop_ids": {"RA": "3822605221"},
-        "name": "Tiberian Sun Music",
-        "description": "Tiberian Sun and Firestorm's soundtrack for {host}.",
-        "contents": ["**Tiberian Sun:** the 18 in-game themes, from Valves to Pharotek",
-                     "**Firestorm:** the 8 in-game themes, from Elusive to Deploy Machines",
-                     "Each as a Remastered music WAV (TS_MUS_<TITLE>.WAV)"],
-    },
 }
 REQUIRED = [mod for mod, w in WORKSHOP.items() if w["required"]]
 # The Workshop mods Tiberian Factions uses as their own folders beside it: the required ones, and the optional ones
 # whose content it plays when they are enabled.
 USED = [mod for mod, w in WORKSHOP.items() if w["required"] or w.get("used")]
-# The packs of a withdrawn Workshop mod: staged nowhere, neither into the mod nor beside it.
-WITHDRAWN = {pack for w in WORKSHOP.values() if w.get("withdrawn") for pack in w["packs"]}
 
 # The game a Workshop item is for: its game_type, its own art folder (the only one it reads), its XML and buildable
 # prefix, its terrain theatres by RA theatre, and whether terrain must be loose files (TD's never reads a ZIP).

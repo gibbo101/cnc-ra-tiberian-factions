@@ -8,6 +8,7 @@
 #include "tf_encyclopedia.h"
 #include "tf_asset_pack.h"
 #include "tf_music.h"
+#include "tf_music_import.h"
 #include "tf_settings.h"
 #include "tf_compressed_art.h"
 #include "tf_lan_bridge.h"
@@ -447,6 +448,7 @@ const DWORD MOD_ENABLED = 0xB9;
 enum AddOnKind
 {
     KIND_ASSETS,
+    KIND_MUSIC,
     KIND_THEATRES,
     KIND_CAMPAIGNS,
     KIND_COUNT
@@ -462,7 +464,9 @@ struct PackInfo
     const wchar_t* Description[2];   // the ADD-ONS screen's two lines on it, & written as &&
     AddOnKind Kind;                  // its tab on the ADD-ONS screen
     const char* Needs[2];            // the Ids of the packs it can't work without
+    int Music;                       // the TfMusicFamily it imports, or NOT_MUSIC for a Workshop pack
 };
+const int NOT_MUSIC = -1;
 
 // One row per pack on the ADD-ONS screen, in PACK_LOGOS order (asset_packs.WORKSHOP); the menu's notice shows while
 // any of them is not on.
@@ -474,7 +478,26 @@ const PackInfo PACKS[] = {
      L"TIBERIAN SUN HD ASSETS",
      {L"Units, buildings, effects, voices and EVA", L"from Tiberian Sun, rebuilt in HD."},
      KIND_ASSETS,
-     {NULL, NULL}},
+     {NULL, NULL},
+     NOT_MUSIC},
+    {NULL,
+     "TSMUSIC",
+     "",
+     NULL,
+     L"TIBERIAN SUN MUSIC",
+     {L"Tiberian Sun and Firestorm's soundtrack, imported", L"from your own copy of the game."},
+     KIND_MUSIC,
+     {NULL, NULL},
+     TF_MUSIC_TS},
+    {NULL,
+     "RA2MUSIC",
+     "",
+     NULL,
+     L"RED ALERT 2 MUSIC",
+     {L"Red Alert 2 and Yuri's Revenge's soundtrack,", L"imported from your own copy of the game."},
+     KIND_MUSIC,
+     {NULL, NULL},
+     TF_MUSIC_RA2},
 #if TF_THEATRES
     {"CCDATA\\TSTHEATRES.INI",
      "TSMAPS",
@@ -483,7 +506,8 @@ const PackInfo PACKS[] = {
      L"TIBERIAN SUN THEATRES",
      {L"Tiberian Sun and Firestorm's maps in skirmish,", L"with their tunnels, bridges, ice and cliffs."},
      KIND_THEATRES,
-     {NULL, NULL}},
+     {NULL, NULL},
+     NOT_MUSIC},
     {"CCDATA\\RA2THEATRES.INI",
      "RA2MAPS",
      "",
@@ -491,7 +515,8 @@ const PackInfo PACKS[] = {
      L"RED ALERT 2 THEATRES",
      {L"Red Alert 2's maps in skirmish, with their", L"garrisons and tech buildings."},
      KIND_THEATRES,
-     {NULL, NULL}},
+     {NULL, NULL},
+     NOT_MUSIC},
 #endif
 };
 const int PACK_COUNT = sizeof(PACKS) / sizeof(PACKS[0]);
@@ -687,10 +712,34 @@ PackState Listed_State(const char* marker)
 }
 
 /*
+**	An imported music row as a pack's state: found but not imported reads as downloaded, importing as downloading,
+**	and no install, or one whose music isn't recognised, as missing.
+*/
+PackState Music_Pack_State(int family)
+{
+    bool loaded = TF_Music_Loaded(family);
+    switch (TF_Music_State(family)) {
+    case TF_MUSIC_ON:
+        return loaded ? PACK_ENABLED : PACK_ON_NEXT_START;
+    case TF_MUSIC_OFF:
+        return loaded ? PACK_OFF_NEXT_START : PACK_INSTALLED_OFF;
+    case TF_MUSIC_IMPORTING:
+        return PACK_DOWNLOADING;
+    case TF_MUSIC_READY:
+        return PACK_DOWNLOADED;
+    default:
+        return PACK_MISSING;
+    }
+}
+
+/*
 **	A pack's state, from this session's mod roots, the launcher's mod list, its Workshop folder and Steam.
 */
 PackState Pack_State(int pack)
 {
+    if (PACKS[pack].Music != NOT_MUSIC) {
+        return Music_Pack_State(PACKS[pack].Music);
+    }
     const char* marker = PACKS[pack].Marker;
     const MsvcString* roots = NULL;
     int count = TF_Mod_Roots(&roots);
@@ -735,11 +784,35 @@ bool Pack_Published(int pack)
 }
 
 /*
-**	True when the player can't get the pack yet: it isn't installed and has no Workshop item.
+**	True when the player can't get the pack yet: it isn't installed and has no Workshop item, or it is music and
+**	no importable copy of its game was found.
 */
 bool Pack_Unobtainable(int pack, PackState state)
 {
-    return state == PACK_MISSING && !Pack_Published(pack);
+    return state == PACK_MISSING && (!Pack_Published(pack) || PACKS[pack].Music != NOT_MUSIC);
+}
+
+/*
+**	How far a downloading pack has come, or an importing music row, in percent; -1 when neither is under way.
+*/
+int Pack_Percent(int pack)
+{
+    if (PACKS[pack].Music != NOT_MUSIC) {
+        return Pack_State(pack) == PACK_DOWNLOADING ? TF_Music_Import_Percent(PACKS[pack].Music) : -1;
+    }
+    return Pack_Download_Percent(pack);
+}
+
+/*
+**	The music rows, a bit per pack.
+*/
+unsigned Music_Packs(void)
+{
+    unsigned packs = 0;
+    for (int pack = 0; pack < PACK_COUNT; pack++) {
+        packs |= PACKS[pack].Music != NOT_MUSIC ? 1u << pack : 0;
+    }
+    return packs;
 }
 
 /*
@@ -1310,6 +1383,9 @@ void Refresh_Panel(void* menu)
 {
     PanelPack = -1;
     for (int pack = 0; pack < PACK_COUNT && PanelPack < 0; pack++) {
+        if (PACKS[pack].Music != NOT_MUSIC) {
+            continue;
+        }
         PackState state = Pack_State(pack);
         PanelPack = Pack_On(state) || Pack_Unobtainable(pack, state) ? -1 : pack;
     }
@@ -1403,7 +1479,7 @@ const DWORD SUBSCRIBE_WAIT_MS = 20000;
 const int BAR_SEGMENTS = 20;
 const int ADDON_ROWS = 4;   // rows per tab: ROW_SLOTS in scripts/bui_addons_build.py
 const int DETAIL_LINES = 4; // DETAIL_LINES in scripts/bui_addons_build.py
-const wchar_t* const KIND_NAMES[KIND_COUNT] = {L"ASSETS", L"THEATRES", L"CAMPAIGNS"};
+const wchar_t* const KIND_NAMES[KIND_COUNT] = {L"ASSETS", L"MUSIC", L"THEATRES", L"CAMPAIGNS"};
 
 typedef void*(__cdecl* GuiManagerFn)(void);
 typedef void**(__thiscall* CreateSceneFn)(void* manager, void** out, const MsvcString* name, int layer);
@@ -1588,7 +1664,8 @@ void Pack_States(PackState* states)
 int Tab_Pack(int row, const PackState* states)
 {
     for (int pack = 0; pack < PACK_COUNT; pack++) {
-        if (PACKS[pack].Kind == AddOnsTab && !Pack_Unobtainable(pack, states[pack]) && row-- == 0) {
+        bool listed = !Pack_Unobtainable(pack, states[pack]) || PACKS[pack].Music != NOT_MUSIC;
+        if (PACKS[pack].Kind == AddOnsTab && listed && row-- == 0) {
             return pack;
         }
     }
@@ -1628,13 +1705,41 @@ int Knock_On_Cause(int pack, const PackState* states)
 }
 
 /*
+**	A music row's text: the change its checkbox asks for, else its state.
+*/
+void Music_State_Text(int pack, PackState state, bool change, int percent, wchar_t* line, size_t size)
+{
+    int family = PACKS[pack].Music;
+    bool unrecognised = state == PACK_MISSING && TF_Music_State(family) == TF_MUSIC_UNRECOGNISED;
+    TfMusicPick picking = state == PACK_MISSING ? TF_Music_Pick_State(family) : TF_MUSIC_PICK_NONE;
+    swprintf(line,
+             size,
+             change && !AddOnsTicked[pack]          ? L"WILL SWITCH OFF"
+             : change && state == PACK_DOWNLOADED     ? L"WILL IMPORT AND SWITCH ON"
+             : change && state == PACK_OFF_NEXT_START ? L"WILL STAY ON"
+             : change                                 ? L"WILL SWITCH ON"
+             : state == PACK_ENABLED                  ? L"LOADED"
+             : state == PACK_OFF_NEXT_START           ? L"SWITCHED OFF: GONE AFTER A RESTART"
+             : state == PACK_ON_NEXT_START            ? L"READY: RESTART TO LOAD IT"
+             : state == PACK_INSTALLED_OFF            ? L"IMPORTED, SWITCHED OFF"
+             : state == PACK_DOWNLOADED               ? L"READY TO IMPORT"
+             : state == PACK_DOWNLOADING              ? L"IMPORTING %d%%"
+             : picking == TF_MUSIC_PICK_OPEN          ? L"WAITING FOR ITS FOLDER..."
+             : picking == TF_MUSIC_PICK_CHECKING      ? L"CHECKING THE FOLDER..."
+             : unrecognised                           ? L"MUSIC NOT RECOGNISED"
+             : family == TF_MUSIC_TS                  ? L"TIBERIAN SUN NOT FOUND"
+                                                      : L"RED ALERT 2 NOT FOUND",
+             percent);
+}
+
+/*
 **	A pack's row text on the ADD-ONS screen: the change its checkbox asks for, else its state; `warn` when it
 **	isn't loaded and no change is pending.
 */
 void AddOns_State_Text(int pack, const PackState* states, wchar_t* line, size_t size, bool* warn)
 {
     PackState state = states[pack];
-    int percent = state == PACK_DOWNLOADING ? Pack_Download_Percent(pack) : 0;
+    int percent = state == PACK_DOWNLOADING ? Pack_Percent(pack) : 0;
     bool change = AddOnsWanted == 0 && AddOnsTicked[pack] != Pack_On(state) && state != PACK_DOWNLOADING;
     *warn = !change && (!Pack_On(state) || state == PACK_OUTDATED) && state != PACK_DOWNLOADING;
     int cause = change && AddOnsKnockOn[pack] ? Knock_On_Cause(pack, states) : -1;
@@ -1643,6 +1748,10 @@ void AddOns_State_Text(int pack, const PackState* states, wchar_t* line, size_t 
                  size,
                  AddOnsTicked[pack] ? L"TICKED: NEEDED BY %ls" : L"WILL SWITCH OFF: NEEDS %ls",
                  PACKS[cause].Name);
+        return;
+    }
+    if (PACKS[pack].Music != NOT_MUSIC) {
+        Music_State_Text(pack, state, change, percent, line, size);
         return;
     }
     swprintf(line,
@@ -1696,7 +1805,10 @@ void Refresh_Changes(void* screen, const PackState* states)
         Append_Name(AddOnsTicked[pack] ? on : off, 256, name);
     }
     bool any_on = wcslen(on) > on_empty, any_off = wcslen(off) > off_empty;
-    if (AddOnsWanted != 0) {
+    if (AddOnsWanted != 0 && (AddOnsWanted & ~Music_Packs()) == 0) {
+        Show_Text(screen, "TF_AO_Intro1", L"Importing the music from your own copy of the game.");
+        Show_Text(screen, "TF_AO_Intro2", L"The game restarts by itself when the import has finished.");
+    } else if (AddOnsWanted != 0) {
         Show_Text(screen, "TF_AO_Intro1", L"Getting your add-ons from the Steam Workshop.");
         Show_Text(screen, "TF_AO_Intro2", L"The game restarts by itself when every download has finished.");
     } else if (any_on || any_off) {
@@ -1708,6 +1820,24 @@ void Refresh_Changes(void* screen, const PackState* states)
                   "TF_AO_Intro2",
                   L"APPLY AND RESTART. Ticking an add-on ticks what it needs; unticking it unticks what needs it.");
     }
+}
+
+/*
+**	The detail panel's lines for a music row whose game wasn't found or whose music wasn't recognised; returns how
+**	many it filled.
+*/
+int Music_Help(int family, wchar_t (*lines)[128])
+{
+    if (TF_Music_State(family) == TF_MUSIC_UNRECOGNISED) {
+        swprintf(lines[0], 128, L"Its music doesn't match a release the mod knows.");
+        swprintf(lines[1], 128, L"Another copy? Press BROWSE and pick its folder.");
+        return 2;
+    }
+    swprintf(lines[0], 128, L"Looked in your Steam libraries and the EA app.");
+    swprintf(lines[1], 128, L"Installed somewhere else? Press BROWSE and pick");
+    swprintf(lines[2], 128, L"its folder, the one that holds %ls.", family == TF_MUSIC_TS ? L"SCORES.MIX" : L"THEME.MIX");
+    swprintf(lines[3], 128, L"Just installed it? Press LOOK AGAIN.");
+    return 4;
 }
 
 /*
@@ -1763,6 +1893,15 @@ void Refresh_Detail(void* screen, const PackState* states)
         }
         count = count == first + 1 ? first : count;
     }
+    int family = pack >= 0 ? PACKS[pack].Music : NOT_MUSIC;
+    bool lost = family != NOT_MUSIC && states[pack] == PACK_MISSING && AddOnsWanted == 0;
+    if (lost) {
+        count = Music_Help(family, lines);
+    }
+    Set_Hidden(Find_Button(screen, "TF_AO_Browse"), !lost);
+    Set_Hidden(Find_Widget(screen, "TF_AO_BrowseText", AS_TEXT), !lost);
+    Set_Hidden(Find_Button(screen, "TF_AO_Look"), !lost);
+    Set_Hidden(Find_Widget(screen, "TF_AO_LookText", AS_TEXT), !lost);
     for (int line = 0; line < DETAIL_LINES; line++) {
         char green[16], amber[16];
         snprintf(green, sizeof(green), "TF_AO_DLine%d", line);
@@ -1775,7 +1914,7 @@ void Refresh_Detail(void* screen, const PackState* states)
         AddOns_State_Text(pack, states, line, 96, &warn);
     }
     Set_Twin_Text(screen, "TF_AO_Status", "TF_AO_StatusW", pack >= 0 ? line : NULL, warn);
-    int percent = pack >= 0 && states[pack] == PACK_DOWNLOADING ? Pack_Download_Percent(pack) : -1;
+    int percent = pack >= 0 && states[pack] == PACK_DOWNLOADING ? Pack_Percent(pack) : -1;
     for (int i = 0; i < BAR_SEGMENTS; i++) {
         Set_Hidden(Indexed_Widget(screen, "TF_AO_Bar", i, AS_QUAD), percent < 0 || i >= percent * BAR_SEGMENTS / 100);
     }
@@ -1865,11 +2004,77 @@ void Close_AddOns(void)
 }
 
 /*
+**	A music row's game as the messages name it.
+*/
+const wchar_t* Music_Game(int family)
+{
+    return family == TF_MUSIC_TS ? L"Tiberian Sun" : L"Red Alert 2";
+}
+
+/*
+**	Tells the player what the folder they picked holds; a found install ticks its row.
+*/
+void Music_Pick_Message(int pack, TfMusicPick pick)
+{
+    int family = PACKS[pack].Music;
+    const wchar_t* game = Music_Game(family);
+    wchar_t body[320];
+    switch (pick) {
+    case TF_MUSIC_PICK_FOUND:
+        Tick_Pack(pack, true, false);
+        AddOnsSelected = pack;
+        swprintf(body, 320, L"Found %ls's music in that folder. Press APPLY AND RESTART to import it.", game);
+        break;
+    case TF_MUSIC_PICK_NO_GAME:
+        swprintf(body,
+                 320,
+                 L"There's no %ls install in that folder. Pick the folder %ls is installed in: the one that holds %ls.",
+                 game,
+                 game,
+                 family == TF_MUSIC_TS ? L"SCORES.MIX" : L"THEME.MIX");
+        break;
+    case TF_MUSIC_PICK_OTHER_GAME:
+        swprintf(body,
+                 320,
+                 L"That folder holds %ls, not %ls. Pick %ls's own folder.",
+                 Music_Game(family == TF_MUSIC_TS ? TF_MUSIC_RA2 : TF_MUSIC_TS),
+                 game,
+                 game);
+        break;
+    case TF_MUSIC_PICK_UNRECOGNISED:
+        swprintf(body,
+                 320,
+                 family == TF_MUSIC_TS ? L"The SCORES.MIX in that folder isn't music from a Tiberian Sun release the mod "
+                                         L"knows. Tiberian Dawn and Red Alert keep a SCORES.MIX too: pick Tiberian "
+                                         L"Sun's own folder, from an unmodified copy."
+                                       : L"The THEME.MIX in that folder isn't music from a Red Alert 2 release the mod "
+                                         L"knows. Pick the folder of an unmodified copy of Red Alert 2.");
+        break;
+    case TF_MUSIC_PICK_FAILED:
+        swprintf(body,
+                 320,
+                 L"BROWSE couldn't finish. Name %ls's folder in Documents\\CnCRemastered\\tf_music.ini instead: "
+                 L"under [Import], add %ls= and the folder.",
+                 game,
+                 family == TF_MUSIC_TS ? L"TSPath" : L"RA2Path");
+        break;
+    default:
+        return;
+    }
+    Show_Message(body);
+}
+
+/*
 **	Once a second while the screen is open: when every pack being fetched has arrived, switches them on and
 **	restarts; a pack Steam never starts on opens its Workshop page instead.
 */
 void CALLBACK AddOns_Poll(HWND, UINT, UINT_PTR, DWORD)
 {
+    for (int pack = 0; pack < PACK_COUNT; pack++) {
+        if (PACKS[pack].Music != NOT_MUSIC) {
+            Music_Pick_Message(pack, TF_Music_Take_Pick(PACKS[pack].Music));
+        }
+    }
     if (AddOnsWanted != 0) {
         bool waiting = false;
         for (int pack = 0; pack < PACK_COUNT; pack++) {
@@ -1877,6 +2082,15 @@ void CALLBACK AddOns_Poll(HWND, UINT, UINT_PTR, DWORD)
                 continue;
             }
             PackState state = Pack_State(pack);
+            if (PACKS[pack].Music != NOT_MUSIC) {
+                waiting |= state == PACK_DOWNLOADING;
+                if (state != PACK_DOWNLOADING && state != PACK_ON_NEXT_START) {
+                    AddOnsWanted &= ~(1u << pack);
+                    Tick_Pack(pack, false, false);
+                    Show_Message(L"The music couldn't be imported. Check the game's install and try again.");
+                }
+                continue;
+            }
             bool asked = state == PACK_MISSING && GetTickCount() - AddOnsAsked < SUBSCRIBE_WAIT_MS;
             if (state == PACK_DOWNLOADING || asked) {
                 waiting = true;
@@ -1886,7 +2100,7 @@ void CALLBACK AddOns_Poll(HWND, UINT, UINT_PTR, DWORD)
             }
         }
         if (!waiting && AddOnsWanted != 0) {
-            unsigned packs = AddOnsWanted;
+            unsigned packs = AddOnsWanted & ~Music_Packs();
             AddOnsWanted = 0;
             Enable_Packs(packs);
             Refresh_AddOns();
@@ -1899,11 +2113,16 @@ void CALLBACK AddOns_Poll(HWND, UINT, UINT_PTR, DWORD)
 
 /*
 **	BACK closes the screen; while packs are on their way it reads CANCEL and stops waiting for them instead, so
-**	nothing switches on and nothing restarts (Steam still finishes the downloads).
+**	nothing switches on and nothing restarts (Steam still finishes the downloads; music imports stop).
 */
 void __stdcall AddOns_Back_Click(void*)
 {
     if (AddOnsWanted != 0) {
+        for (int pack = 0; pack < PACK_COUNT; pack++) {
+            if ((AddOnsWanted & (1u << pack)) && PACKS[pack].Music != NOT_MUSIC) {
+                TF_Music_Cancel_Import(PACKS[pack].Music);
+            }
+        }
         AddOnsWanted = 0;
         Refresh_AddOns();
         return;
@@ -1943,7 +2162,8 @@ void __fastcall AddOns_Row_Click(char* screen_plus_row, void*, void*)
 void __fastcall AddOns_Check_Click(char* screen_plus_row, void*, void*)
 {
     int pack = Clicked_Pack(screen_plus_row);
-    if (pack >= 0 && AddOnsWanted == 0) {
+    bool importable = pack >= 0 && !Pack_Unobtainable(pack, Pack_State(pack));
+    if (importable && AddOnsWanted == 0) {
         Tick_Pack(pack, !AddOnsTicked[pack], false);
         AddOnsSelected = pack;
     }
@@ -1980,6 +2200,77 @@ void __stdcall AddOns_Undo_Click(void*)
 }
 
 /*
+**	The music row the detail panel shows; NOT_MUSIC when it shows another kind of add-on.
+*/
+int Selected_Music(void)
+{
+    return PACKS[AddOnsSelected].Kind == AddOnsTab ? PACKS[AddOnsSelected].Music : NOT_MUSIC;
+}
+
+/*
+**	BROWSE: opens the folder picker for the selected music row's game, or brings an open one to the front.
+*/
+void __stdcall AddOns_Browse_Click(void*)
+{
+    int family = Selected_Music();
+    if (family != NOT_MUSIC && AddOnsWanted == 0) {
+        TF_Music_Browse(family);
+    }
+    Refresh_AddOns();
+}
+
+/*
+**	LOOK AGAIN: searches for the selected music row's game again and says whether it was found, ticking it if so.
+*/
+void __stdcall AddOns_Look_Click(void*)
+{
+    int family = Selected_Music();
+    if (family == NOT_MUSIC || AddOnsWanted != 0) {
+        return;
+    }
+    const wchar_t* game = Music_Game(family);
+    wchar_t body[256];
+    TfMusicState state = TF_Music_State(family, true);
+    if (state == TF_MUSIC_READY) {
+        Tick_Pack(AddOnsSelected, true, false);
+        swprintf(body, 256, L"Found %ls. Press APPLY AND RESTART to import its music.", game);
+        Show_Message(body);
+    } else if (state == TF_MUSIC_NO_INSTALL) {
+        swprintf(body,
+                 256,
+                 L"%ls still wasn't found in your Steam libraries or the EA app. If it is installed somewhere else, "
+                 L"press BROWSE and pick its folder.",
+                 game);
+        Show_Message(body);
+    } else if (state == TF_MUSIC_UNRECOGNISED) {
+        swprintf(body,
+                 256,
+                 L"Found %ls, but its music isn't from a release the mod knows. If you have an unmodified copy, press "
+                 L"BROWSE and pick its folder.",
+                 game);
+        Show_Message(body);
+    }
+    Refresh_AddOns();
+}
+
+/*
+**	Switches a music row on or off to match its checkbox; true when that needs a restart. Importing is left to
+**	the caller.
+*/
+bool Apply_Music(int pack, PackState state)
+{
+    bool ticked = AddOnsTicked[pack];
+    if (ticked == Pack_On(state) && state != PACK_OFF_NEXT_START) {
+        return false;
+    }
+    if (state == PACK_DOWNLOADED || state == PACK_DOWNLOADING || state == PACK_MISSING) {
+        return false;
+    }
+    TF_Music_Set_On(PACKS[pack].Music, ticked);
+    return ticked != TF_Music_Loaded(PACKS[pack].Music);
+}
+
+/*
 **	APPLY AND RESTART: switches off the unticked packs that are on, keeps re-ticked loaded packs on, subscribes to
 **	the ticked missing ones, then the poll switches each on once it has arrived and restarts. With nothing to fetch,
 **	restarts at once if anything changed.
@@ -1995,6 +2286,13 @@ void __stdcall AddOns_Apply_Click(void*)
         PackState state = Pack_State(pack);
         bool back_on = AddOnsTicked[pack] && state == PACK_OFF_NEXT_START;
         restart |= state == PACK_ON_NEXT_START || (state == PACK_OFF_NEXT_START && !back_on);
+        if (PACKS[pack].Music != NOT_MUSIC) {
+            restart |= Apply_Music(pack, state);
+            wanted |= state == PACK_DOWNLOADED && AddOnsTicked[pack] && TF_Music_Start_Import(PACKS[pack].Music)
+                          ? 1u << pack
+                          : 0;
+            continue;
+        }
         if (back_on) {
             kept |= 1u << pack;
             continue;
@@ -2056,6 +2354,8 @@ void Open_AddOns(int pack)
         Bind_Click(screen, Find_Button(screen, "Back_Button"), (void*)&AddOns_Back_Click, 0);
         Bind_Click(screen, Find_Button(screen, "Start_Button"), (void*)&AddOns_Apply_Click, 0);
         Bind_Click(screen, Find_Button(screen, "TF_AO_Undo"), (void*)&AddOns_Undo_Click, 0);
+        Bind_Click(screen, Find_Button(screen, "TF_AO_Browse"), (void*)&AddOns_Browse_Click, 0);
+        Bind_Click(screen, Find_Button(screen, "TF_AO_Look"), (void*)&AddOns_Look_Click, 0);
         for (int tab = 0; tab < KIND_COUNT; tab++) {
             char name[16];
             snprintf(name, sizeof(name), "TF_AO_Tab%d", tab);
@@ -2628,9 +2928,10 @@ void __stdcall Encyclopedia_Menu_Click(void*)
 */
 const int SETTINGS_PAGES = 3;      // PAGES in scripts/bui_settings_build.py
 const int SETTINGS_CATEGORIES = 3; // CATEGORY_ROWS in scripts/bui_settings_build.py
-const int MUSIC_ROWS = 4;          // MUSIC_ROWS in scripts/bui_settings_build.py
+const int MUSIC_ROWS = 5;          // MUSIC_ROWS in scripts/bui_settings_build.py
 const int MUSIC_MIX_ROW = 0;
 const int MUSIC_TS_ROW = 3;
+const int MUSIC_RA2_ROW = 4;
 
 struct MusicChoiceInfo
 {
@@ -2643,7 +2944,8 @@ const MusicChoiceInfo MUSIC_CHOICES[MUSIC_ROWS] = {
     {"MIX", L"MIX", L"Every soundtrack, shuffled (the default)"},
     {"RA", L"RED ALERT", L"Red Alert's tracks only"},
     {"TD", L"TIBERIAN DAWN", L"Tiberian Dawn's tracks only"},
-    {"TS", L"TIBERIAN SUN", L"Tiberian Sun and Firestorm's tracks only"}};
+    {"TS", L"TIBERIAN SUN", L"Tiberian Sun and Firestorm's tracks only"},
+    {"RA2", L"RED ALERT 2", L"Red Alert 2 and Yuri's Revenge's tracks only"}};
 
 struct ChoiceInfo
 {
@@ -2824,6 +3126,15 @@ const SwitchInfo* Shown_Switches(int* count)
 }
 
 /*
+**	True when a music row needs an imported soundtrack that isn't in place.
+*/
+bool Music_Row_Missing(int row)
+{
+    return (row == MUSIC_TS_ROW && !TF_Music_Present(TF_MUSIC_TS))
+           || (row == MUSIC_RA2_ROW && !TF_Music_Present(TF_MUSIC_RA2));
+}
+
+/*
 **	The open faction tab's music row: its saved choice, MIX for anything unknown.
 */
 int Music_Row(void)
@@ -2840,7 +3151,7 @@ int Music_Row(void)
 
 /*
 **	Shows the open page: its categories, the picked one lit, and its options: music for the faction tab, switches with
-**	the picked choice lit; amber for missing TS music or a category its master switch turns off. Else COMING SOON.
+**	the picked choice lit; amber for a missing imported soundtrack or a category its master switch turns off. Else COMING SOON.
 */
 void Refresh_Settings(void)
 {
@@ -2884,9 +3195,8 @@ void Refresh_Settings(void)
     Set_Hidden(Find_Widget(screen, "TF_ST_Soon", AS_TEXT), filled);
     Set_Hidden(Find_Widget(screen, "TF_ST_Plate", AS_QUAD), !filled);
     bool mastered = filled && shown->Master != NULL && !TF_Setting_On(shown->Master->Section, shown->Master->Key);
-    bool ts = TF_TS_Music_Present();
     int chosen = Music_Row();
-    chosen = chosen == MUSIC_TS_ROW && !ts ? MUSIC_MIX_ROW : chosen;
+    chosen = Music_Row_Missing(chosen) ? MUSIC_MIX_ROW : chosen;
     for (int row = 0; row < MUSIC_ROWS; row++) {
         const wchar_t* name = NULL;
         const wchar_t* about = NULL;
@@ -2895,9 +3205,9 @@ void Refresh_Settings(void)
         const SwitchInfo* option = audio || row >= switch_count ? NULL : &switches[row];
         int picked = option != NULL ? Picked_Choice(*option) : 0;
         if (audio) {
-            warn = row == MUSIC_TS_ROW && !ts;
+            warn = Music_Row_Missing(row);
             name = MUSIC_CHOICES[row].Name;
-            about = warn ? L"Not installed" : MUSIC_CHOICES[row].About;
+            about = warn ? L"Not imported: see ADD-ONS" : MUSIC_CHOICES[row].About;
             ticked = row == chosen;
         } else if (option != NULL) {
             name = option->Name;
@@ -2993,7 +3303,7 @@ void __fastcall Settings_Row_Click(char* screen_plus_row, void*, void*)
 {
     void* screen = Settings_Screen();
     int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
-    if (Showing_Music() && row >= 0 && row < MUSIC_ROWS && (row != MUSIC_TS_ROW || TF_TS_Music_Present())) {
+    if (Showing_Music() && row >= 0 && row < MUSIC_ROWS && !Music_Row_Missing(row)) {
         TF_Music_Set_Choice(ENC_TABS_INFO[SettingsTab].Suffix, MUSIC_CHOICES[row].Value);
     }
     Refresh_Settings();
@@ -3367,7 +3677,7 @@ const char* const LIBRARY_PACKS[] = {"Red Alert 2 HD Assets", "C&&C3 Tiberium Wa
 bool Is_TF_Addon(const char* folder, const char* name)
 {
     for (int pack = 0; pack < PACK_COUNT; pack++) {
-        if (Has_Pack_Marker(folder, PACKS[pack].Marker)) {
+        if (PACKS[pack].Marker != NULL && Has_Pack_Marker(folder, PACKS[pack].Marker)) {
             return true;
         }
     }
@@ -5385,6 +5695,11 @@ int TF_Mod_Roots(const MsvcString** first)
     }
     *first = roots->First;
     return (int)(roots->Last - roots->First);
+}
+
+void TF_Own_Mod_Folder(char* out, size_t size)
+{
+    Own_Mod_Folder(out, size);
 }
 
 // The splash preload always runs, so a tile whose frames sit in another tile's ZIP finds it open; the
