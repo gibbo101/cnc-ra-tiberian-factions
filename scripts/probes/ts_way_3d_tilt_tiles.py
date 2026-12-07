@@ -21,7 +21,15 @@ import zipfile
 RAMPS = range(1, 17)
 FACINGS = 32
 MARGIN_DIVISOR = 8
-UNITS = [("TSHVR", 192, 96, (0, 32)), ("TSAPC", 384, 64, (0, 32))]
+UNITS = [
+    ("TSHVR", 192, 96, (0, 32)),
+    ("TSAPC", 384, 64, (0, 32)),
+    ("TSSONIC", 448, 64, (0, 32)),
+    ("TSMCV", 384, 32, (0,)),
+    ("TSLPST", 384, 32, (0,)),
+    ("TSMEMP", 384, 32, (0,)),
+    ("TSMWAR", 384, 32, (0,)),
+]
 TINY = 4
 
 

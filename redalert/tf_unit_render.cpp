@@ -88,6 +88,11 @@ const LiveUnitType LIVE_UNITS[] = {
     {"TSHVR", 192, 96.0f, 96, true, 2, {{0, 0, 95.5f, 106.0f, true, false}, {32, 1, 95.5f, 106.0f, false, false}}},
     {"TSAPC", 384, 192.0f, 64, true, 2, {{0, 0, 190.5f, 226.0f, true, true}, {32, 1, 191.5f, 194.0f, true, false}}},
     {"TSTITN", 448, 192.0f, 128, false, 1, {{96, 1, 224.0f, 365.0f, false, false}}},
+    {"TSSONIC", 448, 192.0f, 64, true, 2, {{0, 0, 222.5f, 247.0f, true, true}, {32, 1, 223.5f, 246.0f, false, false}}},
+    {"TSMCV", 384, 192.0f, 32, true, 1, {{0, 0, 192.0f, 215.0f, true, true}}},
+    {"TSLPST", 384, 192.0f, 32, true, 1, {{0, 0, 191.5f, 233.0f, true, true}}},
+    {"TSMEMP", 384, 192.0f, 32, true, 1, {{0, 0, 191.0f, 217.0f, true, true}}},
+    {"TSMWAR", 384, 192.0f, 32, true, 1, {{0, 0, 191.5f, 241.0f, true, true}}},
 };
 
 enum LiveMode

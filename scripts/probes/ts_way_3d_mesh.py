@@ -1,11 +1,12 @@
 """Blender headless: a TS-HD unit model as a thinned runtime mesh for the live-render probe (docs/units-drawn-live.md).
 
 Run:
-  blender --background --python scripts/probes/ts_way_3d_mesh.py -- <model.glb>[+<model2.glb>...] <frames.zip> <out.tfm> [hull_tris] [turret_tris]
+  blender --background --python scripts/probes/ts_way_3d_mesh.py -- <model.glb>[+<model2.glb>...] <frames.zip> <out.tfm> [hull_tris] [turret_tris] [yaw]
 
 Writes TFM1 (colours as stored, one per triangle, the majority of its corners): the hull and the turret (the node named rack or turret) as unindexed triangles in Blender's world axes
 (x east, y north, z up, 1.0 a cell, the unit facing east), the turret's about its pivot, plus every frame's padded crop.
 Each further model adds its hull as one more part (the Amphibious APC's water hull).
+yaw turns every model that many degrees anticlockwise first, for a model that doesn't face east (the Disruptor's).
 """
 import bmesh
 import bpy
@@ -15,10 +16,13 @@ import struct
 import sys
 import zipfile
 
+from mathutils import Matrix
+
 argv = sys.argv[sys.argv.index("--") + 1:]
 MODEL, FRAMES, OUT = argv[0], argv[1], argv[2]
 HULL_TRIS = int(argv[3]) if len(argv) > 3 else 8000
 TURRET_TRIS = int(argv[4]) if len(argv) > 4 else 4000
+YAW = math.radians(float(argv[5])) if len(argv) > 5 else 0.0
 TURRET_NAMES = ("rack", "turret", "upper_body")
 
 
@@ -134,6 +138,9 @@ def model_parts(model, first):
     """The parts of one model: its hull and turret for the first model, its hull alone for the rest."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=model)
+    turn = Matrix.Rotation(YAW, 4, "Z")
+    for o in [x for x in bpy.data.objects if x.parent is None]:
+        o.matrix_world = turn @ o.matrix_world
     bpy.context.view_layer.update()
     groups = {"hull": [], "turret": []}
     turret_node = None
