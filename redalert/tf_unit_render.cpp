@@ -79,9 +79,9 @@ struct LiveBlock
 };
 
 /*
-**	A unit drawn live: its asset name, its sprite canvas and scale, its sprite frame count, whether it tilts on TS ramps
-**	(TS's walkers don't), and its blocks (fitted to the shipped frames by scripts/probes/ts_way_3d_bake.py). A tilted
-**	shape is its flat shape plus the frame count times the ramp type.
+**	A unit drawn live: its asset name, its sprite canvas and scale, its sprite frame count, and its blocks (fitted to
+**	the shipped frames by scripts/probes/ts_way_3d_bake.py). It tilts on TS ramps: a tilted shape is its flat shape
+**	plus the frame count times the ramp type.
 */
 struct LiveUnitType
 {
@@ -89,44 +89,28 @@ struct LiveUnitType
     int Canvas;
     float PixelsPerCell;
     int Frames;
-    bool Tilts;
     int BlockCount;
     LiveBlock Blocks[MAX_BLOCKS];
 };
 
 const LiveUnitType LIVE_UNITS[] = {
-    {"TSHVR",
-     192,
-     96.0f,
-     96,
-     true,
-     2,
-     {{0, 0, 95.5f, 106.0f, true, NO_SHADOW}, {32, 1, 95.5f, 106.0f, false, NO_SHADOW}}},
-    {"TSAPC",
-     384,
-     192.0f,
-     64,
-     true,
-     2,
-     {{0, 0, 191.0f, 226.35f, true, THROWN}, {32, 1, 191.5f, 194.0f, true, NO_SHADOW}}},
-    {"TSTITN", 448, 192.0f, 128, false, 1, {{96, 1, 224.0f, 365.0f, false, NO_SHADOW}}},
+    {"TSHVR", 192, 96.0f, 96, 2, {{0, 0, 95.5f, 106.0f, true, NO_SHADOW}, {32, 1, 95.5f, 106.0f, false, NO_SHADOW}}},
+    {"TSAPC", 384, 192.0f, 64, 2, {{0, 0, 191.0f, 226.35f, true, THROWN}, {32, 1, 191.5f, 194.0f, true, NO_SHADOW}}},
     {"TSSONIC",
      448,
      192.0f,
      64,
-     true,
      2,
      {{0, 0, 222.5f, 245.976f, true, THROWN}, {32, 1, 222.5f, 246.0f, false, NO_SHADOW}}},
-    {"TSMCV", 384, 192.0f, 32, true, 1, {{0, 0, 192.0f, 215.0f, true, THROWN}}},
-    {"TSLPST", 384, 192.0f, 32, true, 1, {{0, 0, 191.5f, 233.08f, true, THROWN}}},
-    {"TSMEMP", 384, 192.0f, 32, true, 1, {{0, 0, 191.01f, 216.856f, true, THROWN}}},
-    {"TSMWAR", 384, 192.0f, 32, true, 1, {{0, 0, 191.65f, 240.719f, true, THROWN}}},
-    {"TSHARV", 384, 160.0f, 64, true, 2, {{0, 0, 188.0f, 214.5f, true, CAST}, {32, 1, 188.0f, 214.5f, true, CAST}}},
+    {"TSMCV", 384, 192.0f, 32, 1, {{0, 0, 192.0f, 215.0f, true, THROWN}}},
+    {"TSLPST", 384, 192.0f, 32, 1, {{0, 0, 191.5f, 233.08f, true, THROWN}}},
+    {"TSMEMP", 384, 192.0f, 32, 1, {{0, 0, 191.01f, 216.856f, true, THROWN}}},
+    {"TSMWAR", 384, 192.0f, 32, 1, {{0, 0, 191.65f, 240.719f, true, THROWN}}},
+    {"TSHARV", 384, 160.0f, 64, 2, {{0, 0, 188.0f, 214.5f, true, CAST}, {32, 1, 188.0f, 214.5f, true, CAST}}},
     {"TS4TNK",
      512,
      192.0f,
      64,
-     true,
      2,
      {{0, 0, 255.5f, 276.149f, true, THROWN}, {32, 1, 255.5f, 276.149f, false, NO_SHADOW}}},
 };
@@ -780,7 +764,7 @@ const std::vector<const LiveUnitType*>& Tilted_Units(void)
     bool drawn = fscanf(f, "%31s", word) == 1 && (strcmp(word, "cpu") == 0 || strcmp(word, "gpu") == 0);
     while (drawn && fscanf(f, "%31s", word) == 1) {
         for (const LiveUnitType& type : LIVE_UNITS) {
-            if (type.Tilts && _stricmp(word, type.Name) == 0) {
+            if (_stricmp(word, type.Name) == 0) {
                 units.push_back(&type);
             }
         }
