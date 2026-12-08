@@ -1,10 +1,10 @@
 # Units drawn live from their models
 
-**Status:** Design. A dev-only probe (`redalert/tf_unit_render.cpp`, `TF_DEV_BUILD` only) draws ten TS GDI ground
+**Status:** Design. A dev-only probe (`redalert/tf_unit_render.cpp`, `TF_DEV_BUILD` only) draws nine TS GDI ground
 units in a match from their HD models on the GPU, in place of their sprite frames, and tilts them on TS ramps. Live
 and sprite match: colour within 1 to 4 levels of 255, silhouette overlap 0.976 or better, shadows included. Played on TS maps on
 the desktop and the Steam Deck. Not in any release.
-**Open:** the Titan (a walker: its legs stay sprites); TS Nod's tilting vehicles; Windows; many live units at once;
+**Open:** TS Nod's tilting vehicles; Windows; many live units at once;
 the GPU path's extra video memory; the probe's mode and mesh files becoming part of the build; a switch on the
 Settings page (`player-settings.md`) before it ships. Only ground units are drawn live; TD and RA units need 3D models
 first.
@@ -15,7 +15,8 @@ Tiberian Sun's maps have height. On a slope TS tilts its vehicles to the ground:
 unit's facing, turret angle and tilt into a buffer, shows that buffer like a sprite, and keeps each finished picture
 under a key made from its pose, so a pose is drawn once (OpenTS `TechnoClass::Draw_Voxel`, `techno.cpp`). Infantry
 are sprites and never tilt; buildings stand on level ground. A landed aircraft is drawn level, only its shadow
-following the ground (OpenTS `FlyLocomotionClass::Draw_Matrix`), so aircraft stay sprites. Hovercraft tilt.
+following the ground (OpenTS `FlyLocomotionClass::Draw_Matrix`), so aircraft stay sprites. Walkers turn but never
+tilt (OpenTS `loco.cpp`), so the Titan and the Mammoth Mk II stay sprites too. Hovercraft tilt.
 
 Remastered's art is pre-rendered frames, one texture each, all loaded at start-up (`sprite-memory.md`). Tilt as
 frames would multiply every vehicle's art by the number of slope directions. Drawn live, a unit needs only its model.
@@ -37,7 +38,6 @@ anticlockwise. Centres are canvas pixels, fitted to the shipped frames (`LIVE_UN
 |---|---|---|---|---|
 | Hover MLRS (`TSHVR`) | 192, 96 | hull 0-31, rack 32-63 about its pivot | (95.5, 106) | its shadow frames stay |
 | Amphibious APC (`TSAPC`) | 384, 192 | land hull 0-31, water hull 32-63 | (191, 226.35), (191.5, 194) | thrown, land hull |
-| Titan (`TSTITN`) | 448, 192 | upper body 96-127; legs 0-95 stay sprites; no tilt | (224, 365) | none |
 | Disruptor (`TSSONIC`) | 448, 192 | hull 0-31, dish 32-63 | (222.5, 245.976), (222.5, 246) | thrown, hull |
 | MCV (`TSMCV`) | 384, 192 | hull 0-31 | (192, 215) | thrown |
 | Mobile Sensor Array (`TSLPST`) | 384, 192 | hull 0-31 | (191.5, 233.08) | thrown |
