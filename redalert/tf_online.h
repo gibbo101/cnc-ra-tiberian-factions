@@ -35,8 +35,8 @@ struct TF_Online_Game
 const char* TF_Online_Install(void);
 
 /*
-**	Called for every datagram the launcher sends: forwards what belongs to a Steam player. True when it took the
-**	datagram, so the caller must not send it.
+**	Called for every datagram the launcher sends: forwards what belongs to a Steam player, and hands a lobby broadcast
+**	back to the launcher too, as a LAN broadcast reaches its sender. True when it took the datagram.
 */
 bool TF_Online_Sendto(SOCKET s, const char* buf, int len, const sockaddr_in* to);
 

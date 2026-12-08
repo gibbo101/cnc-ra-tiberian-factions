@@ -1298,6 +1298,8 @@ bool TF_Online_Sendto(SOCKET s, const char* buf, int len, const sockaddr_in* to)
             Count(0);
         }
         LeaveCriticalSection(&Lock);
+        sockaddr_in self = Address_Of(Loopback(1), LOBBY_PORT);
+        RealSendto(s, buf, len, 0, (const sockaddr*)&self, sizeof(self));
         return true;
     }
     EnterCriticalSection(&Lock);
