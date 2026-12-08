@@ -101,7 +101,8 @@ then runs the page's commands (host, join, leave, refresh), the two lobbies and 
   launcher logs them as `From: 127.0.0.2:24298`.
 - **The `sendto` hook** (`tf_lan_bridge.cpp`) asks the relay first. It sends the launcher's lobby broadcast to
   every member instead of the LAN, and takes any datagram the lobby socket (the one that broadcasts) sends to
-  a member's address, sending it over Steam.
+  a member's address, sending it over Steam. It also hands each lobby broadcast back to the launcher at
+  `127.0.0.1:24298`, as a LAN broadcast reaches its sender.
 - **The match connection.** The `connect` hook (WS2_32 ordinal 4) and the `sendto` hook bind a stand-in socket
   at the member's address and port (`127.0.0.2:16000`) before the launcher's first datagram reaches it. What
   the stand-in hears travels on channel 79 with a 6-byte header (direction, server port, client port); on the
