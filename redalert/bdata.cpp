@@ -2281,6 +2281,62 @@ static BuildingTypeClass const ClassTsTick(STRUCT_TSTICK,
                                            (short const*)List1,
                                            (short const*)NULL);
 
+// TS Artillery deployed (STRUCT_TSART2D), TS [GAARTY]: UNIT_TSART2 set down. Never built from the sidebar; the deploy
+// order packs it back. A turret building: its base in the turret layout, the gun TSART2DT.
+static BuildingTypeClass const ClassTsArt2D(STRUCT_TSART2D,
+                                            TXT_NONE,
+                                            "TSART2D",
+                                            FACING_NONE,
+                                            XYP_COORD(0, 0),
+                                            REMAP_NORMAL,
+                                            0x0000, 0x0000, 0x0000,
+                                            false,               // fake
+                                            false,               // regulated anim
+                                            false,               // always use the given name
+                                            false,               // IsWall
+                                            false,               // simple damage imagery
+                                            false,               // invisible to radar
+                                            true,                // selectable
+                                            true,                // legal target
+                                            false,               // insignificant
+                                            false,               // theater specific
+                                            true,                // rotating turret
+                                            true,                // remappable
+                                            RTTI_NONE,
+                                            DIR_E,               // Its gun lies along the hull, east, as it deploys.
+                                            BSIZE_11,
+                                            NULL,
+                                            (short const*)List1,
+                                            (short const*)NULL);
+
+// TS Mobile Stealth Generator deployed (STRUCT_TSSGEND), Firestorm [MSTL]: UNIT_TSSGEN set down. Never built from the
+// sidebar; the deploy order packs it back. It cloaks its side within 6 cells (Process_Stealth_Generators).
+static BuildingTypeClass const ClassTsSgenD(STRUCT_TSSGEND,
+                                            TXT_NONE,
+                                            "TSSGEND",
+                                            FACING_NONE,
+                                            XYP_COORD(0, 0),
+                                            REMAP_NORMAL,
+                                            0x0000, 0x0000, 0x0000,
+                                            false,               // fake
+                                            false,               // regulated anim
+                                            false,               // always use the given name
+                                            false,               // IsWall
+                                            false,               // simple damage imagery
+                                            false,               // invisible to radar
+                                            true,                // selectable
+                                            true,                // legal target
+                                            false,               // insignificant
+                                            false,               // theater specific
+                                            false,               // rotating turret
+                                            true,                // remappable
+                                            RTTI_NONE,
+                                            DIR_N,
+                                            BSIZE_11,
+                                            NULL,
+                                            (short const*)List1,
+                                            (short const*)NULL);
+
 // TS Nod's buildings: TS stats in rules.ini, HD art from scripts/ts_pack_hd_buildings.py under TSN* tileset keys.
 
 static BuildingTypeClass const ClassTsNFact(STRUCT_TSNFACT,
@@ -5645,7 +5701,8 @@ bool BuildingTypeClass::Is_Tiberian_Era(void) const
         return (gate->Era != 'R');
     }
     return (Type >= STRUCT_TDOBLI && Type <= STRUCT_TIBERIAN_LAST)
-           || (Type >= STRUCT_TS_TREE_FIRST && Type <= STRUCT_TS_TREE_LAST) || Type == STRUCT_TSTICK;
+           || (Type >= STRUCT_TS_TREE_FIRST && Type <= STRUCT_TS_TREE_LAST) || Type == STRUCT_TSTICK
+           || Type == STRUCT_TSART2D || Type == STRUCT_TSSGEND;
 }
 
 // True for the TS buildings, gates included. Their placement sounds differ: a PLACE2 slam, then a silent rise
@@ -5657,7 +5714,8 @@ bool BuildingTypeClass::Is_TS_Era(void) const
         return (gate->Era == 'S');
     }
     return (Type == STRUCT_TSPOWR)
-           || (Type >= STRUCT_TS_TREE_FIRST && Type <= STRUCT_TS_TREE_LAST) || Type == STRUCT_TSTICK;
+           || (Type >= STRUCT_TS_TREE_FIRST && Type <= STRUCT_TS_TREE_LAST) || Type == STRUCT_TSTICK
+           || Type == STRUCT_TSART2D || Type == STRUCT_TSSGEND;
 }
 
 // The house scan-mask bit a building type sets. Types past bit 31 set their vanilla equivalent's bit, or
@@ -5926,6 +5984,8 @@ void BuildingTypeClass::Init_Heap(void)
     new BuildingTypeClass(ClassTsTick);        // STRUCT_TSTICK (TS Tick Tank dug in)
     new BuildingTypeClass(ClassRa2Civ);        // STRUCT_RA2CIV (a converted RA2 map's civilian building)
     new BuildingTypeClass(ClassRa2Tech);       // STRUCT_RA2TECH (a converted RA2 map's tech building)
+    new BuildingTypeClass(ClassTsArt2D);       // STRUCT_TSART2D (TS Artillery deployed)
+    new BuildingTypeClass(ClassTsSgenD);       // STRUCT_TSSGEND (TS Mobile Stealth Generator deployed)
 
     // TF: addon wiring (TS PowersUpBuilding= and Upgrades=). The statics are const, so it is set on the heap
     // copies.
@@ -5933,6 +5993,7 @@ void BuildingTypeClass::Init_Heap(void)
     As_Reference(STRUCT_TSTURB).PowersUpBuilding = STRUCT_TSPOWR;    // TS [GAPOWRUP]
     As_Reference(STRUCT_TSPLUG).UpgradesMax = 2;                     // TS [GAPLUG] Upgrades=2
     As_Reference(STRUCT_TSPLUG).IsScanner = true;                    // TS Sensors=yes: cloak detector
+    As_Reference(STRUCT_TSSGEND).IsScanner = true;                   // Firestorm [MSTL] Sensors=yes
     As_Reference(STRUCT_TSPION).PowersUpBuilding = STRUCT_TSPLUG;    // TS [GAPLUG3]
     As_Reference(STRUCT_TSPODS).PowersUpBuilding = STRUCT_TSPLUG;    // our Firestorm-style pod node
     As_Reference(STRUCT_TSSEEK).PowersUpBuilding = STRUCT_TSPLUG;    // TS [GAPLUG2]
@@ -6106,6 +6167,7 @@ void BuildingTypeClass::One_Time(void)
         {STRUCT_TSNSAM, BSTATE_IDLE, 0, 1, 4},
         {STRUCT_TSDLIMP, BSTATE_IDLE, 0, 10, 3}, // DLIMP_A blink halved (10 healthy + 10 damaged)
         {STRUCT_TSDPSA, BSTATE_IDLE, 0, 5, 4},   // HD sensor: the head's flash (5 healthy + 5 damaged, unlit)
+        {STRUCT_TSSGEND, BSTATE_IDLE, 0, 10, 4}, // MSTL_A: the ball's panels pulse (10 healthy + 10 damaged)
         {STRUCT_TSTECH, BSTATE_IDLE, 0, 8, 4},   // HD tech centre: the dome's panels pulse (8 healthy + 8 damaged)
         {STRUCT_TSFGEN, BSTATE_IDLE, 0, 48, 2},  // GAFIRE _B (16) every step + _C (6) every 2nd step -> 48, TS's rates; damaged = anims stopped
         {STRUCT_TSDEPT, BSTATE_IDLE, 0, 35, 3},  // GADEPT _A halved(5)+_B whole(7, odd=no damaged half) -> LCM 35
