@@ -16,6 +16,12 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
   (`Yard_Factions`). Both use the TS GDI yard and MCV art: Tiberian Sun draws one yard for both sides.
 - **Fist of Nod** uses the TS GDI Mobile War Factory's art, and deploys into its deployed war factory, which packs
   back into a Fist for a TS Nod owner.
+- **The Artillery and Mobile Stealth Generator deploy** as in Tiberian Sun and Firestorm: each turns east and sets
+  down on its cell as TSART2D (GAARTY: the gun in a turret, raised, with a tank's orders) or TSSGEND (MSTL: cloaks
+  its side within 6 cells with no power, and detects cloaked units). The deploy order packs them back up.
+- **Vehicles move at TS's pace:** a crusher runs on tracks, as TS puts it. TS's drive goes 10/7 as far a frame as
+  RA's for the same `Speed=`, and its clear ground costs 70% against our 80% tracked and 60% wheeled, so a drive
+  vehicle's `Speed=` is TS's x 1.25 on tracks and x 5/3 on wheels. Infantry, aircraft, hover and walkers keep TS's.
 - **Superweapons are TS's:** the Temple of Nod grants the Hunter Seeker, as TS GDI's Seeker Control does
   (`TF_Hunter_Seeker_Host`, `house.cpp`), and the Missile Silo the Multi-Missile. The Stealth Generator cloaks
   itself under its own field (`stealth-generator-spec.md`).
@@ -74,11 +80,11 @@ The Nod Radar's HD cameo is its in-game frame with the dish on the cameo backdro
 | BGGY | TSBGGY | ts-bggy-hd | yes |
 | BIKE | TSBIKE | ts-bike-hd | |
 | TTNK | TSTTNK | in | yes |
-| ART2 | TSART2 | ts-art2-hd, deployed GAARTY | |
+| ART2 | TSART2 | ts-art2-hd, deployed GAARTY (TSART2D) | |
 | STNK | TSSTNK | ts-stnk-hd | |
 | REPAIR | TSREPAIR | ts-repair-hd | |
 | WEED | TSWEED | ts-weed-hd | |
-| SGEN | TSSGEN | ts-sgen-hd, deployed MSTL | |
+| SGEN | TSSGEN | ts-sgen-hd, deployed MSTL (TSSGEND) | |
 | SUBTANK | TSSUBTANK | ts-subtank-hd (new layout) | |
 | SAPC | TSSAPC | ts-sapc-hd (new layout) | |
 | REAPER | TSREAPER | ts-reaper-hd | |
