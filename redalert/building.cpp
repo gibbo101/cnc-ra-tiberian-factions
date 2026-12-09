@@ -135,7 +135,7 @@ static UnitType TF_Packs_Into(BuildingClass const* building)
         return (UNIT_TSLPST);
     }
     if (*building == STRUCT_TSDWEAP) {
-        return (UNIT_TSMWAR);
+        return (Is_TS_Nod(building->House->ActLike) ? UNIT_TSFIST : UNIT_TSMWAR);
     }
     if (*building == STRUCT_TSTICK) {
         return (UNIT_TSTTNK);
@@ -3552,6 +3552,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                     switch (((UnitClass*)base)->Class->Type) {
                     case UNIT_TSHARV:
                     case UNIT_TSMWAR:
+                    case UNIT_TSFIST:
                         pull = 48;
                         break;
                     case UNIT_TSTITN:
@@ -7615,10 +7616,10 @@ static bool TF_Pack_Up(BuildingClass* mine)
     if (unit == NULL) {
         return (false);
     }
-    DirType facing = (type == UNIT_TSLPST)   ? DIR_E
-                     : (type == UNIT_TSMWAR) ? DIR_SW
-                     : (type == UNIT_TSTTNK) ? DIR_S
-                                             : DIR_N;
+    DirType facing = (type == UNIT_TSLPST)            ? DIR_E
+                     : TF_Is_Mobile_War_Factory(type) ? DIR_SW
+                     : (type == UNIT_TSTTNK)          ? DIR_S
+                                                      : DIR_N;
     mine->Limbo();
     if (unit->Unlimbo(Cell_Coord(cell), facing)) {
         unit->Strength = max(1, (int)(unit->Class->MaxStrength * ratio));
