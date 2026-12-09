@@ -74,6 +74,8 @@ DEPLOYED = {
     "TSART2D": ("TSART2", "Deployed Artillery", "Artillery set down to fire. Deploy again to pack it up."),
     "TSSGEND": ("TSSGEN", "Deployed Stealth Generator", "Cloaks everything near it. Deploy again to pack it up."),
 }
+# The yard the encyclopedia names from its MCV's entry (tf_encyclopedia.cpp Name_Bare_Yards): ini -> text.
+YARDS = {"TSNFACT": ("Nod Construction Yard", "Produces Nod structures.")}
 # Nod's units already in the mod, with their own cameos and entries: only their badge masks are added.
 MASKED_ONLY = ("TSTTNK", "TSSUBTANK", "TSSAPC", "TSE3")
 # The shared TS types in Nod's own cameos (SIDEC02), shown to a TS Nod player under <ini>N
@@ -187,6 +189,8 @@ def main():
             rows += [(f"TEXT_{kind}_{ini}", display), (f"TEXT_{kind}_{ini}_DESC", desc)]
         for ini, (vehicle, display, desc) in DEPLOYED.items():
             add_entry(ini, "STRUCTURE", f"BuildIcon_TS_{ENTRIES[vehicle][2]}")
+            rows += [(f"TEXT_STRUCTURE_{ini}", display), (f"TEXT_STRUCTURE_{ini}_DESC", desc)]
+        for ini, (display, desc) in YARDS.items():
             rows += [(f"TEXT_STRUCTURE_{ini}", display), (f"TEXT_STRUCTURE_{ini}_DESC", desc)]
         for ini, (kind, icon, name) in NOD_CAMEOS.items():
             icon_name = f"BuildIcon_TS_{name}"
