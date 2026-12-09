@@ -2242,7 +2242,7 @@ static UnitTypeClass const UnitTsBggy(UNIT_TSBGGY,
                                       false,        // combat turret
                                       false,        // rotating radar dish
                                       false,        // firing animation
-                                      false,        // turret locked while moving
+                                      true,         // turret locked: turretless, the hull turns to aim (TS)
                                       false,    // gigundo
                                       false,        // constant animation
                                       false,        // jams radar
@@ -2267,7 +2267,7 @@ static UnitTypeClass const UnitTsBike(UNIT_TSBIKE,
                                       false,        // combat turret
                                       false,        // rotating radar dish
                                       false,        // firing animation
-                                      false,        // turret locked while moving
+                                      true,         // turret locked: turretless, the hull turns to aim (TS)
                                       false,    // gigundo
                                       false,        // constant animation
                                       false,        // jams radar
