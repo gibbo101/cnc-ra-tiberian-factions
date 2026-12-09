@@ -157,6 +157,9 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   the `ts-cyborg-hd-all` and `ts-cyc2-hd-all` hand-offs. Play-test the leg loss and the Tiberium healing then.
 - **TS Nod: the Mobile Stealth Generator,** not signed off in play: deploying it, cloaking what is near
   it, and packing it up.
+- **TS Nod's AI.** It builds Hand of Nod after Hand of Nod (four in one skirmish): `TF_Role_Quantity`
+  (`redalert/house.cpp`) counts five lineages but not France, so TS Nod's own buildings count as none. Add
+  `HOUSE_FRANCE` there, then the AI pass for TS Nod's tree.
 - **ModDB blogs, each once its work is done:** Bringing Nod to HD (TS beside HD), big maps, TS theatres.
 - **TS Pavement (GAPAVE), alongside TS Nod.** It turns cells into pavement: it keeps Tiberium off
   build space and blocks subterranean units. Costs: placement logic like the wall divert (the
