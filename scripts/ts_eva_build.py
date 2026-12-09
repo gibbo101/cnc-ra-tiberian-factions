@@ -8,10 +8,10 @@ under the TS-EVA-eng pack's Data/AUDIO/EN-US, and registers one event per line i
 pack's SFXEVENTSLOCALIZED_TS.XML (scripts/asset_packs.py routes both by sample
 name; the build merges the pack into the mod).
 
-The DLL hands the launcher the bare event name (SpeechTS[] and SpeechCABAL[] in audio.cpp); the
-launcher prefixes RAC_ or RAR_ for classic and remastered audio. Only one
-recording exists per line, so both prefixes resolve to the same file -- the
-same compromise the TD voice set ships with.
+The DLL hands the launcher the bare event name (SpeechTS[] and SpeechCABAL[] in
+audio.cpp); the launcher prefixes RAC_ or RAR_ for classic and remastered audio.
+Only one recording exists per line, so both prefixes resolve to the same file --
+the same compromise the TD voice set ships with.
 
 Sample names are novel: the dormant-host constraint does not apply.
 What matters is the FORMAT (MS-ADPCM, never plain PCM, which crashes ClientG)

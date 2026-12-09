@@ -17,8 +17,9 @@ paths and a new TS, RA2 or C&C3 asset lands in its pack without a list to mainta
              replaces the classic one in the same file (save_classic_cameo). Badged, locked and faction-mask
              variants, and the superweapon icons, drive Tiberian Factions' sidebar and
              stay with the mod.
-  sounds     TS_SFX_EVA_* EVA and TS_SFX_CABAL_* CABAL, TS_SFX_UNT_* unit voices, other TS* effects; RA2 and C&C3 crew
-             lines (select, move, attack takes) apart from their weapon and engine sounds.
+  sounds     TS_SFX_EVA_* EVA and TS_SFX_CABAL_* CABAL, TS_SFX_UNT_* unit voices, other TS* effects;
+             RA2 and C&C3 crew lines (select, move, attack takes) apart from their weapon and engine
+             sounds.
              TSLACHG2R is RA's Tesla charge and TF_MBX_* is the EVA mailbox: both stay.
 
 Pack XML files mirror the mod's own: TILESETS/<PREFIX>_<KIND>.XML for RA_<KIND>.XML,
