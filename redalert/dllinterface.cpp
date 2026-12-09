@@ -8003,6 +8003,8 @@ static int TF_Special_Display_Mask(SpecialWeaponType id, HouseClass* house)
     case SPC_TD_PARA_INFANTRY:
     case SPC_TD_SPY_MISSION:
         return (TF_FACTION_NOD);
+    case SPC_TS_MULTIMISSILE:
+        return (TF_FACTION_TSNOD);
     case SPC_NUCLEAR_BOMB: {
         long side = (1L << house->ActLike);
         if (side & HOUSEF_ALLIES) {
@@ -8775,6 +8777,13 @@ void DLLExportClass::Convert_Special_Weapon_Type(SpecialWeaponType weapon_type,
             strncpy(weapon_name, "SW_TSHunt", 16);
         }
         break;
+    case SPC_TS_MULTIMISSILE:
+        // TF: the Multi-Missile uses the nuke's targeting; "SW_TSMulti" names its own cameo entry.
+        dll_weapon_type = SW_NUKE;
+        if (weapon_name != NULL) {
+            strncpy(weapon_name, "SW_TSMulti", 16);
+        }
+        break;
     case SPC_TD_NUKE:
         // TF: the Nod Nuclear Strike uses the nuke's plumbing; "SW_TDNuke" names its own cameo entry, so its
         // tooltip reads Nuclear Strike rather than the Soviet Atomic Bomb.
@@ -8831,6 +8840,7 @@ void DLLExportClass::Fill_Sidebar_Entry_From_Special_Weapon(CNCSidebarEntryStruc
     case SPC_TS_HUNTSEEK:
     case SPC_TS_EMP:
     case SPC_TS_FIRESTORM:
+    case SPC_TS_MULTIMISSILE:
         Convert_Special_Weapon_Type(weapon_type, sidebar_entry_out.SuperWeaponType, sidebar_entry_out.AssetName);
         break;
     default:

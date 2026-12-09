@@ -779,6 +779,7 @@ typedef enum SpecialWeaponType : char
     SPC_TS_HUNTSEEK,      // TS Hunter Seeker droid (a self-targeting kamikaze flyer, sourced from the TSSEEK plug)
     SPC_TS_EMP,           // TS E.M. Pulse, fired by the nearest powered EMP Cannon (STRUCT_TSPULS) in range
     SPC_TS_FIRESTORM,     // TS Firestorm Defense: raises the house's Firestorm walls while a powered TSFGEN stands
+    SPC_TS_MULTIMISSILE,  // TS Multi-Missile, launched by the TS Missile Silo (STRUCT_TSNMISL): bursts into ten rockets
 
     SPC_COUNT,
     SPC_FIRST = 0,
@@ -1441,6 +1442,7 @@ typedef enum BulletType : char
     BULLET_TSCANNON,        // TS [Cannon]: the Tick Tank's arcing 120MM shell.
     BULLET_TSPROTONTORPEDO, // TS [ProtonTorpedo]: the Banshee's homing plasma torpedo (TSTORPED).
     BULLET_TSPROTONBLAST,   // TS [ProtonBlast]: the Cyborg Commando's plasma shot (TSTORPED), ground only.
+    BULLET_TSMULTIMISSILE,  // TS [MultiMissile]: the Missile Silo's missile, rising, then falling to burst (bullet.cpp).
 
     BULLET_COUNT,
     BULLET_FIRST = 0
@@ -1697,6 +1699,9 @@ typedef enum StructType : short
 **	The Sensor Array's reach (TS [GADPSA] CloakRadiusInCells=25).
 */
 #define TF_SENSOR_RADIUS_CELLS 25
+
+// The Multi-Missile's burst height, drawn as leptons north of its target: the falling missile bursts there.
+#define TF_MULTI_BURST_RISE 0x200
 
 // BuildingTypes heap size: the enum plus 50 spare slots. HouseClass sizes its per-type counts by it.
 #define MAX_BUILDING_TYPES (STRUCT_COUNT + 50)

@@ -3255,7 +3255,7 @@ int DisplayClass::TacticalClass::Action(unsigned flags, KeyNumType& key)
             // Nod nuke target with RA's nuke cursor.
             if (Map.IsTargettingMode == SPC_TD_ION_CANNON || Map.IsTargettingMode == SPC_TS_ION_CANNON
                 || Map.IsTargettingMode == SPC_TS_DROPPODS || Map.IsTargettingMode == SPC_TS_EMP
-                || Map.IsTargettingMode == SPC_TS_FIRESTORM) {
+                || Map.IsTargettingMode == SPC_TS_FIRESTORM || Map.IsTargettingMode == SPC_TS_MULTIMISSILE) {
                 action = ACTION_NUKE_BOMB;
             }
 

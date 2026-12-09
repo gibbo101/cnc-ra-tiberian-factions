@@ -825,6 +825,22 @@
 			<BuildIcon>BuildIcon_SGB_TSEMP</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
+	<!-- TS Multi-Missile (SPC_TS_MULTIMISSILE, the TS Missile Silo): Convert_Special_Weapon_Type, cameo = TS MLTIICON;
+	     SGN_ = the TS Nod badged key. -->
+	<ObjectTypeClass Name="RA_SW_TSMULTI" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_SW_TSMULTI</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_SW_TSMULTI_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SW_TSMULTI</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_SGN_TSMULTI" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_SW_TSMULTI</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_SW_TSMULTI_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SGN_TSMULTI</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
 
 	<!-- Tiberian Factions mod — Nod paratroops super (SPC_TD_PARA_INFANTRY).
 	     AssetName "SW_TDParaInf" (distinct from the Soviet drop's

@@ -93,6 +93,8 @@ python3 "$EXTRACT" "$TIBSUN" SOUNDS.MIX   extract "$RAW" HUNTER2.AUD >/dev/null
 # cameo, and the cannon's report.
 python3 "$EXTRACT" "$TIBSUN" CONQUER.MIX  extract "$RAW" PULSBALL.SHP PULSEFX1.SHP PULSEFX2.SHP PULSICON.SHP EMP_FX01.SHP >/dev/null
 python3 "$EXTRACT" "$TIBSUN" SOUNDS.MIX   extract "$RAW" PLSECAN2.AUD >/dev/null
+# The Multi-Missile special's cameo (ts_pack_multimissile.py).
+python3 "$EXTRACT" "$TIBSUN" CONQUER.MIX  extract "$RAW" MLTIICON.SHP >/dev/null
 # Mobile Sensor Array [LPST] (ts_pack_sensor.py): the vehicle voxel; its deployed building
 # GTDPSA, active anim and build-up ride in $TEMPERAT, its cameo in $SIDEC01.
 python3 "$EXTRACT" "$TIBSUN" LOCAL.MIX    extract "$RAW" LPST.VXL LPST.HVA >/dev/null

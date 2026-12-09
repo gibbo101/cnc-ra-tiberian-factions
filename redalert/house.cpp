@@ -796,6 +796,10 @@ HouseClass::HouseClass(HousesType house)
     new (&SuperWeapon[SPC_TS_FIRESTORM])
         SuperClass(TICKS_PER_MINUTE * 3, true, VOX_NONE, VOX_TS_FIRESTORM_READY, VOX_NONE, VOX_NONE);
 
+    // TF: TS Multi-Missile (TS Missile Silo). TS [MultiSpecial] RechargeTime=10, IsPowered=true.
+    new (&SuperWeapon[SPC_TS_MULTIMISSILE])
+        SuperClass(TICKS_PER_MINUTE * 10, true, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_INSUFFICIENT_POWER);
+
     // TF: Nod Nuclear Strike. TD's 14-minute recharge (NUKE_GONE_TIME); TD has no charging line for the nuke,
     // so only the ready line plays.
     new (&SuperWeapon[SPC_TD_NUKE]) SuperClass(TICKS_PER_MINUTE * 14,
@@ -3169,6 +3173,41 @@ void HouseClass::Super_Weapon_Handler(void)
         }
     }
 
+    // TF: TS Multi-Missile, granted while the house holds a TS Missile Silo (TSNMISL).
+    if (SuperWeapon[SPC_TS_MULTIMISSILE].Is_Present()) {
+        if ((!Has_Building_Active(STRUCT_TSNMISL) && !SuperWeapon[SPC_TS_MULTIMISSILE].Is_One_Time()) || IsDefeated) {
+            if (SuperWeapon[SPC_TS_MULTIMISSILE].Remove()) {
+                if (this == PlayerPtr) {
+                    if (Map.IsTargettingMode == SPC_TS_MULTIMISSILE) {
+                        Map.IsTargettingMode = SPC_NONE;
+                    }
+                    Map.Column[1].Flag_To_Redraw();
+                }
+                IsRecalcNeeded = true;
+            }
+        } else {
+            if (SuperWeapon[SPC_TS_MULTIMISSILE].Is_Ready() && !IsHuman) {
+                Special_Weapon_AI(SPC_TS_MULTIMISSILE);
+            }
+        }
+    } else {
+        if (Has_Building_Active(STRUCT_TSNMISL) && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
+            SuperWeapon[SPC_TS_MULTIMISSILE].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
+            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
+                if (IsHuman) {
+#ifdef REMASTER_BUILD
+                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TS_MULTIMISSILE, this);
+#endif
+                }
+            } else {
+                if (this == PlayerPtr) {
+                    Map.Add(RTTI_SPECIAL, SPC_TS_MULTIMISSILE);
+                    Map.Column[1].Flag_To_Redraw();
+                }
+            }
+        }
+    }
+
     // TF: the spy plane is per era: the Soviet airfield grants it and the Nod airstrip its own recon flight. Both
     // test the real building, since the TD airfields shadow STRUCTF_AIRSTRIP in the scan.
     if (SuperWeapon[SPC_SPY_MISSION].Is_Present()) {
@@ -4535,6 +4574,29 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
 
     // TF: the Temple of Nod launches at House->NukeDest like the Missile Silo; TD's single-cycle launch
     // runs in BuildingClass::Mission_Missile.
+    // TF: the TS Missile Silo opens and launches; its missile bursts over House->NukeDest (Mission_Missile).
+    case SPC_TS_MULTIMISSILE:
+        if (SuperWeapon[SPC_TS_MULTIMISSILE].Is_Ready()) {
+            launchsite = Find_Building(STRUCT_TSNMISL);
+            if (launchsite == NULL) {
+                break;
+            }
+            launchsite->Assign_Mission(MISSION_MISSILE);
+            launchsite->Commence();
+            NukeDest = cell;
+            if (this == PlayerPtr) {
+                Map.IsTargettingMode = SPC_NONE;
+            }
+            SuperWeapon[SPC_TS_MULTIMISSILE].Discharged(this == PlayerPtr);
+            IsRecalcNeeded = true;
+            fired = true;
+            what = "TS_MULTIMISSILE";
+            if (this == PlayerPtr) {
+                Map.Column[1].Flag_To_Redraw();
+            }
+        }
+        break;
+
     case SPC_TD_NUKE:
         if (SuperWeapon[SPC_TD_NUKE].Is_Ready()) {
             launchsite = Find_Building(STRUCT_TDTMPL);

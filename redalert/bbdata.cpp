@@ -209,6 +209,7 @@ void BulletTypeClass::Init_Heap(void)
     new BulletTypeClass("TSCannon");      // BULLET_TSCANNON (TS [Cannon] -- the Tick Tank's shell)
     new BulletTypeClass("TSProtonTorpedo"); // BULLET_TSPROTONTORPEDO (TS [ProtonTorpedo] -- the Banshee's torpedo)
     new BulletTypeClass("TSProtonBlast"); // BULLET_TSPROTONBLAST (TS [ProtonBlast] -- the Cyborg Commando's shot)
+    new BulletTypeClass("TSMultiMissile"); // BULLET_TSMULTIMISSILE (TS [MultiMissile] -- the Missile Silo's missile)
 
     // TF: TD-ported bullets run TD's own AI and Unlimbo; the flag is set here, as rules.ini cannot set it.
     BulletTypes.Ptr((int)BULLET_SSM)->IsTDPort = true;
@@ -315,7 +316,7 @@ void BulletTypeClass::One_Time(void)
     if (tspulsball.ImageData == NULL) {
         ((void const*&)tspulsball.ImageData) = donor.ImageData;
     }
-    static BulletType const protons[] = {BULLET_TSPROTONTORPEDO, BULLET_TSPROTONBLAST};
+    static BulletType const protons[] = {BULLET_TSPROTONTORPEDO, BULLET_TSPROTONBLAST, BULLET_TSMULTIMISSILE};
     for (BulletType proton : protons) {
         BulletTypeClass& bullet = As_Reference(proton);
         if (bullet.ImageData == NULL) {

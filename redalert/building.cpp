@@ -7059,6 +7059,71 @@ int BuildingClass::Mission_Missile(void)
         }
     }
 
+    // TF: the TS Missile Silo's launch: the flaps open and the missile leaves at the launch flash, then once they
+    // close the Multi-Missile falls on House->NukeDest and bursts over it (bullet.cpp).
+    if (*this == STRUCT_TSNMISL) {
+        enum
+        {
+            INITIAL,
+            OPENING,
+            CLOSING,
+            DROPPING,
+            DONE_LAUNCH
+        };
+        enum
+        {
+            FLASH_FRAME = 5,
+            FLIGHT_CELLS = 12,
+            MULTI_DAMAGE = 130 // TS [MultiLauncher] Damage=130
+        };
+
+        switch (Status) {
+        case INITIAL:
+            IsReadyToCommence = false;
+            Begin_Mode(BSTATE_ACTIVE);
+            Status = OPENING;
+            return (1);
+
+        case OPENING:
+            if (Fetch_Stage() >= Fetch_Anim_Control()->Start + FLASH_FRAME) {
+                CELL centre = Coord_Cell(Center_Coord());
+                CELL sky = XY_Cell(Cell_X(centre), max(1, Cell_Y(centre) - FLIGHT_CELLS));
+                BulletClass* up =
+                    new BulletClass(BULLET_TSMULTIMISSILE, ::As_Target(sky), this, 1, WARHEAD_NONE, MPH_VERY_FAST);
+                if (up != NULL && !up->Unlimbo(Coord_Move(Center_Coord(), DIR_N, 0x80), DIR_N)) {
+                    delete up;
+                }
+                Sound_Effect(VOC_TS_SAMSHOT1, Center_Coord()); // TS [MultiLauncher] Report=SAMSHOT1
+                Status = CLOSING;
+            }
+            return (1);
+
+        case CLOSING:
+            if (IsReadyToCommence) {
+                Begin_Mode(BSTATE_IDLE);
+                Status = DROPPING;
+                return (2 * TICKS_PER_SECOND);
+            }
+            return (1);
+
+        case DROPPING: {
+            COORDINATE burst = Coord_Move(Cell_Coord(House->NukeDest), DIR_N, TF_MULTI_BURST_RISE);
+            CELL above = XY_Cell(Cell_X(House->NukeDest), max(1, Cell_Y(Coord_Cell(burst)) - FLIGHT_CELLS));
+            BulletClass* down = new BulletClass(
+                BULLET_TSMULTIMISSILE, ::As_Target(burst), this, MULTI_DAMAGE, WARHEAD_HE, MPH_VERY_FAST);
+            if (down != NULL && !down->Unlimbo(Cell_Coord(above), DIR_S)) {
+                delete down;
+            }
+            Status = DONE_LAUNCH;
+            return (1);
+        }
+
+        case DONE_LAUNCH:
+            Assign_Mission(MISSION_GUARD);
+            return (1);
+        }
+    }
+
     // TF: the Temple of Nod's launch: one ACTIVE animation opens the roof and raises the missile, then after a
     // pause BULLET_NUKE_DOWN falls on House->NukeDest, with no source so the Temple can hit itself.
     if (*this == STRUCT_TDTMPL) {

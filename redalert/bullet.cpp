@@ -1929,6 +1929,64 @@ bool BulletClass::Is_Forced_To_Explode(COORDINATE& coord) const
     return (false);
 }
 
+// The Multi-Missile's airburst (OpenTS BulletClass::Detonate, TS [MultiMissile] Cluster=10): ten [MultiCluster]
+// rockets from the burst point, at the objects within 5 cells of the target, then at random cells within 3.
+static void TF_Multi_Missile_Burst(COORDINATE burst, COORDINATE target, TechnoClass* payback)
+{
+    enum
+    {
+        CLUSTER = 10,
+        CLUSTER_DAMAGE = 65, // TS [MultiCluster] Damage=65
+        SEEK_CELLS = 5,
+        SCATTER_CELLS = 3,
+        MAX_PICKS = 40
+    };
+
+    new AnimClass(ANIM_FBALL1, burst);
+    Sound_Effect(VOC_TS_MISL1, burst);
+
+    TARGET picks[MAX_PICKS];
+    int count = 0;
+    CELL centre = Coord_Cell(target);
+    for (int y = -SEEK_CELLS; y <= SEEK_CELLS && count < MAX_PICKS; y++) {
+        for (int x = -SEEK_CELLS; x <= SEEK_CELLS && count < MAX_PICKS; x++) {
+            CELL cell = XY_Cell(Cell_X(centre) + x, Cell_Y(centre) + y);
+            if (!Map.In_Radar(cell)) {
+                continue;
+            }
+            for (ObjectClass* obj = Map[cell].Cell_Occupier(); obj != NULL && count < MAX_PICKS; obj = obj->Next) {
+                if (!obj->Is_Techno() || obj->Strength <= 0
+                    || ::Distance(target, obj->Center_Coord()) >= SEEK_CELLS * CELL_LEPTON_W) {
+                    continue;
+                }
+                TARGET t = obj->As_Target();
+                bool listed = false;
+                for (int i = 0; i < count && !listed; i++) {
+                    listed = (picks[i] == t);
+                }
+                if (!listed) {
+                    picks[count++] = t;
+                }
+            }
+        }
+    }
+    while (count < CLUSTER) {
+        CELL cell = XY_Cell(Cell_X(centre) + Random_Pick(-SCATTER_CELLS, (int)SCATTER_CELLS),
+                            Cell_Y(centre) + Random_Pick(-SCATTER_CELLS, (int)SCATTER_CELLS));
+        picks[count++] = ::As_Target(Map.In_Radar(cell) ? cell : centre);
+    }
+
+    for (int i = 0; i < CLUSTER; i++) {
+        int pick = Random_Pick(0, count - 1);
+        TARGET t = picks[pick];
+        picks[pick] = picks[--count];
+        BulletClass* rocket = new BulletClass(BULLET_TDSSM2, t, payback, CLUSTER_DAMAGE, WARHEAD_HE, MPH_ROCKET);
+        if (rocket != NULL && !rocket->Unlimbo(burst, Direction256(burst, As_Coord(t)))) {
+            delete rocket;
+        }
+    }
+}
+
 /***********************************************************************************************
  * BulletClass::Bullet_Explodes -- Performs bullet explosion logic.                            *
  *                                                                                             *
@@ -1978,6 +2036,15 @@ void BulletClass::Bullet_Explodes(bool forced)
     if ((Payback != NULL && Payback->What_Am_I() == RTTI_INFANTRY && ((InfantryClass*)Payback)->Class->IsDog)
         || (!forced && !Class->IsArcing && Class->ROT == 0 && Fuse_Target())) {
         Coord = Fuse_Target();
+    }
+
+    // TF: the Multi-Missile bursts over its target, the target lying TF_MULTI_BURST_RISE south of its aim point; the
+    // rising missile (no warhead) just leaves.
+    if (*this == BULLET_TSMULTIMISSILE) {
+        if (Warhead != WARHEAD_NONE) {
+            TF_Multi_Missile_Burst(Coord, Coord_Move(Coord, DIR_S, TF_MULTI_BURST_RISE), Payback);
+        }
+        return;
     }
 
     // TF: the RPG tower's canister goes off on its target's centre when it lands near it, by TS's rule: a third of
