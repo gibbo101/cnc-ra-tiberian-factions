@@ -880,66 +880,6 @@ void UnitClass::Reload_AI(void)
     }
 }
 
-#if TF_DEV_BUILD
-// Logs the mobile Artillery's orders and its attack state to Documents/CnCRemastered/tf_art2_attack.log, for a
-// force-fire inside its minimum range that never sets down. Repeats are dropped; capped at 3000 lines.
-static void TF_Art2_Attack_Log(UnitClass const* unit, char const* what, int value)
-{
-    static FILE* log = NULL;
-    static bool tried = false;
-    static int lines = 0;
-    static char last[320] = "";
-    if (*unit != UNIT_TSART2) {
-        return;
-    }
-    if (!tried) {
-        tried = true;
-        char const* h = getenv("USERPROFILE");
-        if (h == NULL) {
-            h = getenv("HOME");
-        }
-        if (h != NULL) {
-            char p[512];
-            snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/tf_art2_attack.log", h);
-            log = fopen(p, "a");
-            if (log != NULL) {
-                fprintf(log, "--- session\n");
-            }
-        }
-    }
-    if (log == NULL || lines >= 3000) {
-        return;
-    }
-    ObjectClass const* obj = As_Object(unit->TarCom);
-    char now[320];
-    snprintf(now,
-             sizeof(now),
-             "unit#%d %s=%d mission=%s queue=%s tar=%s dist=%d nav=%d navdist=%d driving=%d deploy=%d ground=%d "
-             "range=%d cell=%d",
-             unit->ID,
-             what,
-             value,
-             MissionClass::Mission_Name(unit->Mission),
-             MissionClass::Mission_Name(unit->MissionQueue),
-             Target_Legal(unit->TarCom) ? ((obj != NULL) ? obj->Class_Of().IniName : "cell") : "none",
-             Target_Legal(unit->TarCom) ? unit->Distance(unit->TarCom) : -1,
-             (int)Target_Legal(unit->NavCom),
-             Target_Legal(unit->NavCom) ? unit->Distance(unit->NavCom) : -1,
-             (int)unit->IsDriving,
-             (int)unit->DeployState,
-             (int)unit->TF_Can_Set_Down_On(Coord_Cell(unit->Center_Coord())),
-             Target_Legal(unit->TarCom) ? (int)unit->In_Range(unit->TarCom, 0) : -1,
-             (int)Coord_Cell(unit->Center_Coord()));
-    if (strcmp(now, last) == 0) {
-        return;
-    }
-    strcpy(last, now);
-    lines++;
-    fprintf(log, "f=%d %s\n", (int)Frame, now);
-    fflush(log);
-}
-#endif
-
 /***********************************************************************************************
  * UnitClass::Firing_AI -- Handle firing logic for this unit.                                  *
  *                                                                                             *
@@ -956,11 +896,6 @@ static void TF_Art2_Attack_Log(UnitClass const* unit, char const* what, int valu
  *=============================================================================================*/
 void UnitClass::Firing_AI(void)
 {
-#if TF_DEV_BUILD
-    if (Mission == MISSION_ATTACK || MissionQueue == MISSION_ATTACK || Mission == MISSION_UNLOAD) {
-        TF_Art2_Attack_Log(this, "firing_ai", (int)Status);
-    }
-#endif
     // TF: a deploy-to-fire unit sets down only to make an ordered attack or take an attack-move target in reach,
     // never for one noticed on guard, and not with the target inside its weapon's minimum range.
     bool sets_down = (Class->IsDeployToFire && DeployState == DEPLOY_MOBILE) || TF_Sets_Down_To_Fire();
@@ -1910,9 +1845,6 @@ void UnitClass::Response_Attack(void)
  *=============================================================================================*/
 void UnitClass::Active_Click_With(ActionType action, ObjectClass* object)
 {
-#if TF_DEV_BUILD
-    TF_Art2_Attack_Log(this, "click_object_action", (int)action);
-#endif
     assert(Units.ID(this) == ID);
     assert(IsActive);
 
@@ -1978,9 +1910,6 @@ void UnitClass::Active_Click_With(ActionType action, ObjectClass* object)
  *=============================================================================================*/
 void UnitClass::Active_Click_With(ActionType action, CELL cell)
 {
-#if TF_DEV_BUILD
-    TF_Art2_Attack_Log(this, "click_cell_action", (int)action);
-#endif
     assert(Units.ID(this) == ID);
     assert(IsActive);
 
@@ -2255,10 +2184,6 @@ bool UnitClass::Try_To_Deploy(void)
                                                                                                              : DIR_SE;
             Mark(MARK_UP);
             CELL cell = TF_Deploy_Origin();
-#if TF_DEV_BUILD
-            TF_Art2_Attack_Log(this, "deploy_legal", (int)BuildingTypeClass::As_Reference(into).Legal_Placement(cell));
-            TF_Art2_Attack_Log(this, "deploy_facing", (int)PrimaryFacing.Current());
-#endif
             if (!BuildingTypeClass::As_Reference(into).Legal_Placement(cell)) {
                 if (PlayerPtr == House) {
                     Speak(VOX_DEPLOY);
@@ -5340,65 +5265,6 @@ bool UnitClass::Start_Driver(COORDINATE& headto)
     return (false);
 }
 
-#if TF_DEV_BUILD
-// Logs the Artillery's hover action over a unit while Ctrl is held to Documents/CnCRemastered/tf_art2_action.log,
-// for a force-fire on a unit getting no attack cursor. Repeats are dropped; capped at 2000 lines.
-static void TF_Art2_Action_Log(UnitClass const* unit, ObjectClass const* object, int techno, int drive, int final)
-{
-    static FILE* log = NULL;
-    static bool tried = false;
-    static int lines = 0;
-    static char last[256] = "";
-    if (*unit != UNIT_TSART2 || object == NULL || object->What_Am_I() != RTTI_UNIT
-        || !DLL_Export_Get_Input_Key_State(KN_LCTRL)) {
-        return;
-    }
-    if (!tried) {
-        tried = true;
-        char const* h = getenv("USERPROFILE");
-        if (h == NULL) {
-            h = getenv("HOME");
-        }
-        if (h != NULL) {
-            char p[512];
-            snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/tf_art2_action.log", h);
-            log = fopen(p, "a");
-            if (log != NULL) {
-                fprintf(log, "--- session\n");
-            }
-        }
-    }
-    if (log == NULL || lines >= 2000) {
-        return;
-    }
-    char now[256];
-    snprintf(now,
-             sizeof(now),
-             "unit#%d over %s#%d ally=%d techno=%d drive=%d final=%d dist=%d move=%d fire=%d range=%d mission=%s "
-             "deploying=%d",
-             unit->ID,
-             object->Class_Of().IniName,
-             object->As_Target(),
-             (int)unit->House->Is_Ally(object),
-             techno,
-             drive,
-             final,
-             unit->Distance(object->As_Target()),
-             (int)unit->Can_Player_Move(),
-             (int)unit->Can_Player_Fire(),
-             (int)unit->In_Range(object, 0),
-             MissionClass::Mission_Name(unit->Mission),
-             (int)unit->IsDeploying);
-    if (strcmp(now, last) == 0) {
-        return;
-    }
-    strcpy(last, now);
-    lines++;
-    fprintf(log, "f=%d %s\n", (int)Frame, now);
-    fflush(log);
-}
-#endif
-
 /***********************************************************************************************
  * UnitClass::What_Action -- Determines what action would occur if clicked on object.          *
  *                                                                                             *
@@ -5422,9 +5288,6 @@ ActionType UnitClass::What_Action(ObjectClass const* object) const
     assert(IsActive);
 
     ActionType action = DriveClass::What_Action(object);
-#if TF_DEV_BUILD
-    ActionType const tf_drive_action = action;
-#endif
 
     // TF: a unit with a healing weapon (the TS Mobile Repair Vehicle) repairs a damaged friendly unit its warhead
     // affects, as the mechanic does.
@@ -5618,9 +5481,6 @@ ActionType UnitClass::What_Action(ObjectClass const* object) const
         action = ACTION_ATTACKMOVE;
     }
 
-#if TF_DEV_BUILD
-    TF_Art2_Action_Log(this, object, (int)TechnoClass::What_Action(object), (int)tf_drive_action, (int)action);
-#endif
     return (action);
 }
 

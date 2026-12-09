@@ -3059,58 +3059,6 @@ void BuildingClass::Drop_Debris(TARGET source)
     }
 }
 
-#if TF_DEV_BUILD
-// Logs the deployed Artillery's orders, targets and fire checks to Documents/CnCRemastered/tf_art2d.log, for it
-// setting down on a force-fire order and then packing up. Repeats are dropped; capped at 2000 lines.
-static void TF_Art2D_Log(BuildingClass const* b, char const* what, int value)
-{
-    static FILE* log = NULL;
-    static bool tried = false;
-    static int lines = 0;
-    static char last[256] = "";
-    if (b == NULL || *b != STRUCT_TSART2D) {
-        return;
-    }
-    if (!tried) {
-        tried = true;
-        char const* h = getenv("USERPROFILE");
-        if (h == NULL) {
-            h = getenv("HOME");
-        }
-        if (h != NULL) {
-            char p[512];
-            snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/tf_art2d.log", h);
-            log = fopen(p, "a");
-            if (log != NULL) {
-                fprintf(log, "--- session\n");
-            }
-        }
-    }
-    if (log == NULL || lines >= 2000) {
-        return;
-    }
-    ObjectClass const* obj = As_Object(b->TarCom);
-    char now[256];
-    snprintf(now,
-             sizeof(now),
-             "bldg#%d %s=%d mission=%s queue=%s tar=%s dist=%d",
-             b->ID,
-             what,
-             value,
-             MissionClass::Mission_Name(b->Mission),
-             MissionClass::Mission_Name(b->MissionQueue),
-             Target_Legal(b->TarCom) ? ((obj != NULL) ? obj->Class_Of().IniName : "cell") : "none",
-             Target_Legal(b->TarCom) ? b->Distance(b->TarCom) : -1);
-    if (strcmp(now, last) == 0) {
-        return;
-    }
-    strcpy(last, now);
-    lines++;
-    fprintf(log, "f=%d %s\n", (int)Frame, now);
-    fflush(log);
-}
-#endif
-
 /***********************************************************************************************
  * BuildingClass::Active_Click_With -- Handles clicking on the map while the building is selected.*
  *                                                                                             *
@@ -3132,9 +3080,6 @@ void BuildingClass::Active_Click_With(ActionType action, ObjectClass* object)
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
 
-#if TF_DEV_BUILD
-    TF_Art2D_Log(this, "click_object_action", (int)action);
-#endif
     if (action == ACTION_ATTACK && object != NULL) {
         Player_Assign_Mission(MISSION_ATTACK, object->As_Target());
         // TF: the dug-in Tick Tank answers its orders as its tank does.
@@ -3264,9 +3209,6 @@ void BuildingClass::Active_Click_With(ActionType action, CELL cell)
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
 
-#if TF_DEV_BUILD
-    TF_Art2D_Log(this, "click_cell_action", (int)action);
-#endif
     if (action == ACTION_ATTACK) {
         Player_Assign_Mission(MISSION_ATTACK, ::As_Target(cell));
     }
@@ -3332,9 +3274,6 @@ void BuildingClass::Assign_Target(TARGET target)
     }
 
     TechnoClass::Assign_Target(target);
-#if TF_DEV_BUILD
-    TF_Art2D_Log(this, "assign_kept", (int)Target_Legal(target));
-#endif
 }
 
 /***********************************************************************************************
@@ -6523,9 +6462,6 @@ int BuildingClass::Mission_Attack(void)
 
     int primary = What_Weapon_Should_I_Use(TarCom);
     IsReadyToCommence = true;
-#if TF_DEV_BUILD
-    TF_Art2D_Log(this, "can_fire", (int)Can_Fire(TarCom, primary));
-#endif
     switch (Can_Fire(TarCom, primary)) {
     case FIRE_ILLEGAL:
     case FIRE_CANT:
