@@ -4404,6 +4404,7 @@ typedef enum VocType : short
     VOC_TS_SCRIN5B,  // TS plasma shot (SCRIN5B, [Proton] and [CyCannon] Report=). Bundled TSSCRIN5B.WAV.
     VOC_TS_OBELPOWR, // TS Obelisk charging (OBELPOWR, [AudioVisual] TeslaCharge=). Bundled TSOBELPOWR.WAV.
     VOC_TS_CLOAK5,   // TS cloaking and uncloaking (CLOAK5, [AudioVisual] CloakSound=). Bundled TSCLOAK5.WAV.
+    VOC_TS_REPAIR11, // TS Repair Vehicle welding (REPAIR11, [RepairBullet] Report=). Bundled TSREPAIR11.WAV.
     VOC_R2_BAOCATT,  // RA2 garrison fire (AlliedOccupiedAttack / SovietOccupiedAttack, random take). TFBAOCATT*.WAV.
 
     VOC_COUNT,
