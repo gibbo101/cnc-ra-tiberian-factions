@@ -20,6 +20,7 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
   down on its cell as TSART2D (GAARTY: the gun in a turret, raised, with a tank's orders) or TSSGEND (MSTL: cloaks
   its side within 6 cells with no power, and detects cloaked units). The deploy order packs them back up. The
   Artillery deploys to fire (TS DeployToFire): an attack order in range sets it down, and it hands the target over.
+  Like the Juggernaut, it first drives to ground a building could stand on, as TS requires.
 - **Vehicles move at TS's pace:** a crusher runs on tracks, as TS puts it. TS's drive goes 10/7 as far a frame as
   RA's for the same `Speed=`, and its clear ground costs 70% against our 80% tracked and 60% wheeled, so a drive
   vehicle's `Speed=` is TS's x 1.25 on tracks and x 5/3 on wheels. Infantry, aircraft, hover and walkers keep TS's.
