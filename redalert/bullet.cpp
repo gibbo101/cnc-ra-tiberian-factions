@@ -613,6 +613,13 @@ bool BulletClass::TS_Disc_Launch(COORDINATE coord)
     return (true);
 }
 
+// TF: TS's lobbed shells (the Juggernaut's, the Tick Tank's) and the EMP pulse ball: no proximity fuse, a flight
+// of whole frames to the aim point, and a burst on it.
+static bool TF_Is_TS_Lobbed_Shell(BulletType type)
+{
+    return (type == BULLET_TSBALLISTIC2 || type == BULLET_TSCANNON || type == BULLET_TSPULSBALL);
+}
+
 // Flies the Disc Thrower's disc on TS's ballistic step for a Bouncy Floater (OpenTS BulletClass::AI). It bounces at
 // three quarters speed and goes off on an enemy, water, a cliff, its third touchdown, or once it slows to a crawl.
 void BulletClass::TS_Disc_AI(void)
@@ -1124,11 +1131,8 @@ void BulletClass::AI(void)
         **	maintenance (usually nothing). Otherwise, explode and then
         **	delete the bullet.
         */
-        // TF: the TS shells (Juggernaut, Tick Tank) and the EMP pulse ball have no proximity fuse: only the arc's end
-        // brings them down.
-        if (!forced
-            && (Class->IsDropping || *this == BULLET_TSBALLISTIC2 || *this == BULLET_TSCANNON || *this == BULLET_TSPULSBALL
-                || !Fuse_Checkup(Coord))) {
+        // TF: TS's lobbed shells have no proximity fuse: only the arc's end brings them down.
+        if (!forced && (Class->IsDropping || TF_Is_TS_Lobbed_Shell(Class->Type) || !Fuse_Checkup(Coord))) {
             /*
             **	Certain projectiles lose strength when they travel.
             */
@@ -1520,9 +1524,9 @@ bool BulletClass::Unlimbo(COORDINATE coord, DirType dir)
             Riser = ((Distance(tcoord) / 2) / (speed + 1)) * Rule.Gravity;
             Riser = max(Riser, 10);
 
-            // TF: the TS shells (Juggernaut, Tick Tank) and the EMP pulse ball fly the true distance to their aim in
-            // whole frames and land on the last. The stock arithmetic and ::Distance's diagonal overstatement land wide.
-            if (*this == BULLET_TSBALLISTIC2 || *this == BULLET_TSCANNON || *this == BULLET_TSPULSBALL) {
+            // TF: TS's lobbed shells fly the true distance to their aim in whole frames and land on the last. The stock
+            // arithmetic and ::Distance's diagonal overstatement land wide.
+            if (TF_Is_TS_Lobbed_Shell(Class->Type)) {
                 double adx = (double)((int)Coord_X(tcoord) - (int)Coord_X(Coord));
                 double ady = (double)((int)Coord_Y(tcoord) - (int)Coord_Y(Coord));
                 int dist = (int)(sqrt(adx * adx + ady * ady) + 0.5);
@@ -2028,10 +2032,9 @@ static bool TF_Is_TS_Shot(BulletType type)
  *=============================================================================================*/
 void BulletClass::Bullet_Explodes(bool forced)
 {
-    // TF: the TS shells (Juggernaut, Tick Tank) and the EMP pulse ball burst on their aim point when the arc ends within
-    // a cell of it, so the flight's rounding never moves the burst (for the Juggernaut, the point its scatter rolled).
-    if ((*this == BULLET_TSBALLISTIC2 || *this == BULLET_TSCANNON || *this == BULLET_TSPULSBALL) && forced
-        && Fuse_Target() != 0
+    // TF: TS's lobbed shells burst on their aim point when the arc ends within a cell of it, so the flight's rounding
+    // never moves the burst (for the Juggernaut, the point its scatter rolled).
+    if (TF_Is_TS_Lobbed_Shell(Class->Type) && forced && Fuse_Target() != 0
         && ::Distance(Coord, Fuse_Target()) < CELL_LEPTON_W) {
         Coord = Fuse_Target();
     }
