@@ -77,8 +77,8 @@ The picture is drawn live from the game's sprite art when an entry is selected. 
   `LROTOR`) as `AircraftClass::Draw_Rotors` seats them, the Chinook facing north as it lands (Draw_Rotors' spacing
   fits its hull only there);
 - a structure: the last frame of its build-up (`<art>MAKE`), its stray dust specks dropped; a turreted one its
-  frame facing south-west, the EMP Cannon with its cannon (`TSPULST`), a TS tower with its top, an Upgrade Centre
-  plug on the Upgrade Centre.
+  frame facing south-west, the EMP Cannon with its cannon (`TSPULST`), a TS tower with its top, the TS Nod Laser
+  Turret and SAM Site with their gun (`<INI>T`), an Upgrade Centre plug on the Upgrade Centre.
 
 `TF_Encyclopedia_Render` (`redalert/tf_encyclopedia_art.cpp`) finds each art's frames in the tileset XMLs of the
 mod and the asset packs, then the game's RA and common ones in CONFIG.MEG (temperate first). A frame's folder is
@@ -91,7 +91,7 @@ seated at classic pixels x 128/24, and the house colour is applied before the re
 House colour is the client's own team-colour rule (see the field manual's
 [A faction encyclopedia screen](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/faction-encyclopedia.md#pictures-draw-into-a-canvas-shipped-at-start-up), Pictures). Each faction is drawn as its campaign draws it: Allies as
 Greece, Soviets as the USSR, GDI as TD's GOOD, Nod's structures, harvesters and MCVs as BAD_STRUCTURE (red; ClientG
-names HARV and MCV beside the buildings) and its other units as BAD_UNIT (blue-grey).
+names HARV and MCV beside the buildings) and its other units as BAD_UNIT (blue-grey), and TS Nod all in that red.
 
 Pictures draw into a canvas shipped at start-up: see the field manual's
 [A faction encyclopedia screen](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/faction-encyclopedia.md#pictures-draw-into-a-canvas-shipped-at-start-up). TF's canvas is

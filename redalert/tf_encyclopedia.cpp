@@ -670,6 +670,11 @@ bool TF_Encyclopedia_Sprite(const char* ini, int faction, TFEncSprite* out)
         if (building->Type == STRUCT_TSPULS) {
             Add_Layer(out, "TSPULST", facing, 0, TSPULS_TURRET_Y);
         }
+        if (building->Type == STRUCT_TSNLASR || building->Type == STRUCT_TSNSAM) {
+            char gun[16];
+            snprintf(gun, sizeof(gun), "%sT", building->IniName);
+            Add_Layer(out, gun, facing, 0, 0);
+        }
         int plug = TF_Plug_Layer_Frame(building->Type, 0, false);
         if (plug >= 0) {
             snprintf(out->Art, sizeof(out->Art), "TSPLUG");
@@ -711,9 +716,10 @@ bool TF_Encyclopedia_Sprite(const char* ini, int faction, TFEncSprite* out)
             Add_Layer(out, type->Graphic_Name(), DISH_FRAME + (unit->Type == UNIT_MGG ? 0 : facing), x, y);
         }
     }
-    out->Team = faction == TF_FACTION_ALLIES  ? TF_ENC_TEAM_GREECE
+    out->Team = faction == TF_FACTION_ALLIES   ? TF_ENC_TEAM_GREECE
                 : faction == TF_FACTION_SOVIET ? TF_ENC_TEAM_USSR
                 : faction == TF_FACTION_NOD    ? (nod_red ? TF_ENC_TEAM_TD_BAD_STRUCTURE : TF_ENC_TEAM_TD_BAD_UNIT)
+                : faction == TF_FACTION_TSNOD  ? TF_ENC_TEAM_TD_BAD_STRUCTURE
                                                : TF_ENC_TEAM_TD_GOOD;
     return true;
 }
