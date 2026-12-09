@@ -1936,7 +1936,7 @@ static void TF_Multi_Missile_Burst(COORDINATE burst, COORDINATE target, TechnoCl
     enum
     {
         CLUSTER = 10,
-        CLUSTER_DAMAGE = 65, // TS [MultiCluster] Damage=65
+        CLUSTER_DAMAGE = 650, // TS [MultiCluster] Damage=65, which TS fires at x10 (OpenTS BulletClass::Detonate)
         SEEK_CELLS = 5,
         SCATTER_CELLS = 3,
         MAX_PICKS = 40
