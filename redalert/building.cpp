@@ -107,26 +107,6 @@
 #include "function.h"
 #include "tf_settings.h"
 #include "tf_laserfence.h"
-#if TF_DEV_BUILD
-// Dev probe: every switch of the TS Nod Helipad's repair, written to tf_hpadrepair.log.
-static void TF_Hpad_Repair_Log(BuildingClass const* b, char const* what, int cost)
-{
-    if (b == NULL || *b != STRUCT_TSNHPAD) {
-        return;
-    }
-    char path[512];
-    if (!TF_Documents_Path("tf_hpadrepair.log", path, sizeof(path))) {
-        return;
-    }
-    FILE* f = fopen(path, "a");
-    if (f != NULL) {
-        fprintf(f, "frame %ld %s repairing=%d strength=%d/%d cost=%d money=%ld mission=%d bstate=%d\n", (long)Frame,
-                what, (int)b->IsRepairing, (int)b->Strength, (int)b->Class->MaxStrength, cost,
-                (long)b->House->Available_Money(), (int)b->Mission, (int)b->BState);
-        fclose(f);
-    }
-}
-#endif
 #include "tf_grid.h"
 #include "tf_garrison.h"
 #include "tf_ts_maps.h"
@@ -4408,9 +4388,6 @@ void BuildingClass::Repair(int control)
 {
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
-#if TF_DEV_BUILD
-    TF_Hpad_Repair_Log(this, control == -1 ? "toggle" : (control == 1 ? "on" : "off"), 0);
-#endif
 
     switch (control) {
     case -1:
@@ -9120,9 +9097,6 @@ void BuildingClass::Repair_AI(void)
         Mark(MARK_CHANGE);
         int cost = Class->Repair_Cost();
         int step = Class->Repair_Step();
-#if TF_DEV_BUILD
-        TF_Hpad_Repair_Log(this, "tick", cost);
-#endif
 
         /*
         **	Check for and expend any necessary monies to continue the repair.
