@@ -42,7 +42,7 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
 
 | TS | Ours | Art (`ts-nod-buildings-hd`) | Signed off |
 |---|---|---|---|
-| GACNST (Nod's) | TSNFACT | the TS GDI yard | |
+| GACNST (Nod's) | TSNFACT | the TS GDI yard | yes |
 | NAPOWR | TSNPOWR | power-plant | yes |
 | NAAPWR | TSNAPWR | advanced-power-plant | yes |
 | NAHAND | TSNHAND | hand-of-nod | yes |
@@ -58,8 +58,8 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
 | NALASR | TSNLASR | laser-turret | yes |
 | NASAM | TSNSAM | sam-site | yes |
 | NAPOST | TSNPOST | laser-fence | yes |
-| NAWALL, NAGATE | TSNWALL, TSNGATE* | in, dormant | |
-| shared | TSPROC, TSSILO, TSPULS | TS GDI's | |
+| NAWALL, NAGATE | TSNWALL, TSNGATE* | in | yes |
+| shared | TSPROC, TSSILO, TSPULS | TS GDI's | yes |
 
 Also delivered, and not in Tiberian Sun's buildable Nod list: the pyramid, the Kodiak and the Montauk.
 
@@ -81,7 +81,7 @@ The Nod Radar's HD cameo is its in-game frame with the dish on the cameo backdro
 | SUBTANK | TSSUBTANK | ts-subtank-hd (new layout) | |
 | SAPC | TSSAPC | ts-sapc-hd (new layout) | |
 | REAPER | TSREAPER | ts-reaper-hd | |
-| APACHE | TSAPACHE | ts-apache-hd | |
+| APACHE | TSAPACHE | ts-apache-hd, its rotor a layer of its own | yes |
 | SCRIN | TSSCRIN | ts-scrin-hd | |
 | MOBWARN | TSFIST | the TS GDI Mobile War Factory | |
 | CYBORG | TSCYBORG | ts-cyborg-hd-all | |
