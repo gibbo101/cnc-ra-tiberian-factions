@@ -1181,6 +1181,11 @@ bool TF_Ghost_At_Cap(HouseClass const* house)
     return (false);
 }
 
+bool TF_Is_Mobile_War_Factory(UnitType type)
+{
+    return (type == UNIT_TSMWAR || type == UNIT_TSFIST);
+}
+
 /*
 **	A house fields one Mobile War Factory at a time (FS BuildLimit=1), deployed or not.
 */
@@ -1188,7 +1193,7 @@ bool TF_Mwar_At_Cap(HouseClass const* house)
 {
     for (int index = 0; index < Units.Count(); index++) {
         UnitClass const* unit = Units.Ptr(index);
-        if (unit != NULL && unit->IsActive && unit->House == house && *unit == UNIT_TSMWAR) {
+        if (unit != NULL && unit->IsActive && unit->House == house && TF_Is_Mobile_War_Factory(unit->Class->Type)) {
             return (true);
         }
     }
@@ -1539,7 +1544,7 @@ bool TF_Delivery_Order_Refused(HouseClass const* house, RTTIType type, int id)
     if (TF_Is_Dropship_Delivered(utype) && house->TFDropBayTimer != 0) {
         return (true);
     }
-    if (utype->Type == UNIT_TSMWAR) {
+    if (TF_Is_Mobile_War_Factory(utype->Type)) {
         return (TF_Mwar_At_Cap(house));
     }
     return (utype->Type == UNIT_TSHMEC && TF_Mk2_At_Cap(house));
