@@ -1987,6 +1987,30 @@ static void TF_Multi_Missile_Burst(COORDINATE burst, COORDINATE target, TechnoCl
     }
 }
 
+static int const TF_TS_SHOT_SNAP = 42; // TS: leptons from a ground target within which a shot hits its centre
+
+// TF: whether a projectile is one of TS's, which TS sets off on a ground target it comes within
+// TF_TS_SHOT_SNAP leptons of.
+static bool TF_Is_TS_Shot(BulletType type)
+{
+    switch (type) {
+    case BULLET_TSLOBBED2:
+    case BULLET_TSAAHEATSEEKER:
+    case BULLET_TSLOBBED:
+    case BULLET_TSINVISIBLE3:
+    case BULLET_TSHELLFIRE:
+    case BULLET_TSBOMBSHELL:
+    case BULLET_TSBALLISTIC2:
+    case BULLET_TSCANNON:
+    case BULLET_TSPROTONTORPEDO:
+    case BULLET_TSPROTONBLAST:
+    case BULLET_TSHEATSEEKER:
+        return (true);
+    default:
+        return (false);
+    }
+}
+
 #if TF_DEV_BUILD
 // Logs each TS homing missile's detonation to Documents/CnCRemastered/tf_missile_hits.log: how far from its target
 // it went off and the damage its warhead's spread leaves (combat.cpp Modify_Damage). Capped at 2000 lines.
@@ -2106,6 +2130,16 @@ void BulletClass::Bullet_Explodes(bool forced)
             if (::Distance(Coord, vcoord) / 3 <= max(CELL_LEPTON_W / 2, (int)MaxSpeed * 2)) {
                 Coord = vcoord;
             }
+        }
+    }
+
+    // TF: a TS projectile that goes off within TS's 42 leptons of its ground target goes off on the target's centre,
+    // as TS's do (OpenTS bullet.cpp), so homing missiles aren't cut by the warhead's spread.
+    if (TF_Is_TS_Shot(Class->Type)) {
+        TechnoClass* victim = As_Techno(TarCom);
+        if (victim != NULL && victim->IsActive && !victim->IsInLimbo && victim->In_Which_Layer() == LAYER_GROUND
+            && ::Distance(Coord, victim->Center_Coord()) < TF_TS_SHOT_SNAP) {
+            Coord = victim->Center_Coord();
         }
     }
 
