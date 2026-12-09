@@ -6700,6 +6700,16 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                 dimx = 24;
                 dimy = 23;
                 break;
+            case STRUCT_TSART2D:
+                // The vehicle's own box, broadside, as the deploy sets it down.
+                dimx = 30;
+                dimy = 22;
+                break;
+            case STRUCT_TSSGEND:
+                // The vehicle's own box, broadside, as the deploy sets it down.
+                dimx = 32;
+                dimy = 24;
+                break;
             default:
                 break;
             }
