@@ -897,8 +897,8 @@ void UnitClass::Firing_AI(void)
 {
     // TF: a deploy-to-fire unit sets down only to make an ordered attack or take an attack-move target in reach,
     // never for one noticed on guard, and not with the target inside its weapon's minimum range.
-    if (Class->IsDeployToFire && DeployState == DEPLOY_MOBILE && AttackMove && Mission == MISSION_MOVE
-        && Target_Legal(TarCom) && Class->PrimaryWeapon != NULL) {
+    bool sets_down = (Class->IsDeployToFire && DeployState == DEPLOY_MOBILE) || TF_Sets_Down_To_Fire();
+    if (sets_down && AttackMove && Mission == MISSION_MOVE && Target_Legal(TarCom) && Class->PrimaryWeapon != NULL) {
         int which = What_Weapon_Should_I_Use(TarCom);
         WeaponTypeClass const* weapon = (which == 1) ? Class->SecondaryWeapon : Class->PrimaryWeapon;
         bool too_close = (weapon != NULL && Distance(TarCom) < weapon->TF_Standoff());
@@ -906,14 +906,17 @@ void UnitClass::Firing_AI(void)
             AttackMoveEnterAttackMode();
         }
     }
-    if (Class->IsDeployToFire && DeployState == DEPLOY_MOBILE && Target_Legal(TarCom) && !IsDriving
-        && !Target_Legal(NavCom) && Class->PrimaryWeapon != NULL
+    if (sets_down && Target_Legal(TarCom) && !IsDriving && !Target_Legal(NavCom) && Class->PrimaryWeapon != NULL
         && (Mission == MISSION_ATTACK || Mission == MISSION_HUNT)) {
         int which = What_Weapon_Should_I_Use(TarCom);
         WeaponTypeClass const* weapon = (which == 1) ? Class->SecondaryWeapon : Class->PrimaryWeapon;
         bool too_close = (weapon != NULL && Distance(TarCom) < weapon->TF_Standoff());
         if (In_Range(TarCom, which) && !too_close) {
-            Deploy_Begin(true);
+            if (TF_Sets_Down_To_Fire()) {
+                Assign_Mission(MISSION_UNLOAD);
+            } else {
+                Deploy_Begin(true);
+            }
             return;
         }
     }
@@ -2203,6 +2206,9 @@ bool UnitClass::Try_To_Deploy(void)
                 }
                 building->Revealed(House);
                 building->Strength = max(1, (int)(Health_Ratio() * (int)building->Class->MaxStrength));
+                if (Target_Legal(TarCom) && building->Is_Weapon_Equipped()) {
+                    building->Assign_Target(TarCom);
+                }
                 Stun();
                 delete this;
                 return (true);
@@ -6097,7 +6103,7 @@ bool UnitClass::Ok_To_Move(DirType dir) const
  *=============================================================================================*/
 FireErrorType UnitClass::Can_Fire(TARGET target, int which) const
 {
-    if (Class->IsDeployToFire && DeployState != DEPLOY_DEPLOYED) {
+    if ((Class->IsDeployToFire && DeployState != DEPLOY_DEPLOYED) || TF_Sets_Down_To_Fire()) {
         return (FIRE_CANT);
     }
     assert(Units.ID(this) == ID);
@@ -6984,6 +6990,11 @@ void UnitClass::Assign_Destination(TARGET target)
 TARGET UnitClass::Greatest_Threat(ThreatType threat) const
 {
     assert(IsActive);
+
+    // TF: a player's vehicle that sets down to fire picks no target of its own, as in TS (UnitClass::Greatest_Threat).
+    if (TF_Sets_Down_To_Fire() && House->IsHuman) {
+        return (TARGET_NONE);
+    }
     if (Class->PrimaryWeapon != NULL) {
         threat = threat | Class->PrimaryWeapon->Allowed_Threats();
     }
@@ -7551,6 +7562,12 @@ StructType UnitClass::TF_Deploys_Into(void) const
         return (STRUCT_TSSGEND);
     }
     return (STRUCT_NONE);
+}
+
+// TS DeployToFire on a vehicle that deploys into a building (TS [ART2]): it fires only from that building.
+bool UnitClass::TF_Sets_Down_To_Fire(void) const
+{
+    return (*this == UNIT_TSART2);
 }
 
 // The cell the deployed building's plot starts at: the vehicle's own cell, or for the Mobile War Factory one
