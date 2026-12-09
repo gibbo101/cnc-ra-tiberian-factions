@@ -1444,6 +1444,7 @@ typedef enum BulletType : char
     BULLET_TSPROTONBLAST,   // TS [ProtonBlast]: the Cyborg Commando's plasma shot (TSTORPED), ground only.
     BULLET_TSMULTIMISSILE,  // TS [MultiMissile]: the Missile Silo's missile, rising, then falling to burst (bullet.cpp).
     BULLET_TSHEATSEEKER,    // TS [HeatSeeker]: AAHeatSeeker2 against the ground only, the Attack Cycle's missile.
+    BULLET_TSBALLISTIC,     // TS [Ballistic]: the Artillery's accurate arcing 155mm shell.
 
     BULLET_COUNT,
     BULLET_FIRST = 0
