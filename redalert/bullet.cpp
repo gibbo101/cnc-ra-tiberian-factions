@@ -741,6 +741,14 @@ void BulletClass::TS_Disc_AI(void)
     }
 }
 
+// TS's plasma shots: launched at speed 1, gaining TS's default projectile Acceleration=3 a frame up to the weapon's
+// speed, and bursting on the target once within half a frame's travel (OpenTS BulletClass::AI).
+static int const TF_TS_PLASMA_ACCELERATION = 3;
+static bool TF_Is_TS_Plasma(BulletType type)
+{
+    return (type == BULLET_TSPROTONBLAST || type == BULLET_TSPROTONTORPEDO);
+}
+
 /***********************************************************************************************
  * BulletClass::AI -- Logic processing for bullet.                                             *
  *                                                                                             *
@@ -1016,6 +1024,11 @@ void BulletClass::AI(void)
         PrimaryFacing.Set_Desired(Direction256(Coord, ::As_Coord(TarCom)));
     }
 
+    // TF: a TS plasma shot works up to speed as in TS.
+    if (TF_Is_TS_Plasma(Class->Type) && Get_Speed() < MaxSpeed) {
+        Fly_Speed(256, (MPHType)min((int)Get_Speed() + TF_TS_PLASMA_ACCELERATION, (int)MaxSpeed));
+    }
+
     /*
     **	Move the projectile forward according to its speed
     **	and direction.
@@ -1125,6 +1138,13 @@ void BulletClass::AI(void)
         */
         if (!forced) {
             forced = Is_Forced_To_Explode(Coord);
+        }
+
+        // TF: a TS plasma shot bursts on its target once within half a frame's travel, as in TS.
+        if (!forced && TF_Is_TS_Plasma(Class->Type) && Target_Legal(TarCom)
+            && Distance(TarCom) <= max(1, (int)Get_Speed() / 2)) {
+            Coord = ::As_Coord(TarCom);
+            forced = true;
         }
 
         /*
@@ -1501,6 +1521,12 @@ bool BulletClass::Unlimbo(COORDINATE coord, DirType dir)
         }
         if (!Class->IsDropping) {
             Fly_Speed(255, (MPHType)speed);
+        }
+
+        // TF: a TS plasma shot leaves at speed 1 and has no flight timer: its arrival or the fuse ends it.
+        if (TF_Is_TS_Plasma(Class->Type)) {
+            Fly_Speed(256, (MPHType)1);
+            range = 0xFF;
         }
 
         /*
