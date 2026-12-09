@@ -10630,7 +10630,7 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
     CELL cell = cell_ptr->Cell_Number();
 
     // TF: TS aprons are drawn from their standing building, not map state, ahead of the smudge and overlay
-    // entries so bibs and ore draw over them; a hidden building hides its apron (docs/ts-gdi-tree-plan.md).
+    // entries so bibs and ore draw over them; a cloaked building hides its apron from every player, its owner too.
     {
         int pick = -1;
         int pick_tx = 0;
@@ -10642,7 +10642,7 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             BuildingClass* apron_owner = stamp->Owner[a];
             // Trap: a save loaded at the same frame and building count keeps the stamps, so recheck the owner.
             if (apron_owner == NULL || !apron_owner->IsActive || apron_owner->IsInLimbo
-                || *apron_owner != TFAprons[a].owner || apron_owner->Visual_Character() == VISUAL_HIDDEN) {
+                || *apron_owner != TFAprons[a].owner || apron_owner->Visual_Character(true) == VISUAL_HIDDEN) {
                 continue;
             }
             const SmudgeTypeClass& apron_type = SmudgeTypeClass::As_Reference(TFAprons[a].apron);

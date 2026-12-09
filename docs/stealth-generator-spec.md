@@ -34,7 +34,7 @@ frame from `LogicClass::AI`.
 | 6 | **Building bibs hide with their building** (enemy sees no telltale bib) | custom cell-redraw (bibs are stamped into cells, not the sprite) |
 | 7 | **Owner** sees the warped **"un-stealthing"** look (transparent→colour, distorted), not the clean ghost | one branch in `Visual_Character`, exact stage tuned in-game |
 | 8 | **Unstealth/restore** on: low power / destroyed / sold / unit-leaves-radius | free — all collapse to the "not covered → restore" branch |
-| 9 | Enemy sees nothing friendly to the gen in range, the gen included (no bibs or aprons either) | free |
+| 9 | Enemy sees nothing friendly to the gen in range, the gen included (no bibs or aprons either); a TS apron (the refinery's pad) hides from its owner too, since ground art can't be drawn as a ghost | free |
 | 10 | Generator **power cost**: TS's 350 for TS Nod's, 100 for TD Nod's (off the sidebar) | data (bdata.cpp + rules.ini) |
 | 11 | **Armed defensive buildings** (Obelisk/SAM/AGT/towers): **ambush** — cloak normally, but **uncloak when they acquire an in-range target**, fire, then re-cloak once the threat leaves | building-side uncloak-on-target hook (see below) |
 
