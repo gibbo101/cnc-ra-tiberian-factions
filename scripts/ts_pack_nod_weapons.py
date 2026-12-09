@@ -2,8 +2,8 @@
 """TS Nod's weapon art and reports (docs/ts-nod-faction.md), from Tiberian Sun's own files, into the TS packs.
 
 TORPEDO.SHP, the Banshee's and Cyborg Commando's plasma shot, decodes against ANIM.PAL (art.ini [TORPEDO]
-AnimPalette=yes) and is smoothly upscaled x6 into a round glow on a 48x48 canvas as TSTORPED: its classic stub is
-6x6 with 3 frames (hq4x would square off the 3-pixel last frame). LASTUR1,
+AnimPalette=yes) and is smoothly upscaled x9 into a round glow on a 72x72 canvas as TSTORPED: its classic stub is
+9x9 with 3 frames (hq4x would square off the 3-pixel last frame). LASTUR1,
 OBELRAY1, OBELPOWR (the Obelisk's charge), CLOAK5 (cloaking), REPAIR11 (the Repair Vehicle), CYGUN1 and SCRIN5B ship as TS<NAME>.WAV (MS-ADPCM, 22050 Hz mono) with their RAC_/RAR_SFX_ events.
 The AUDs decode with ts_aud_decode.py (ffmpeg's own AUD reader errors at end of file).
 
@@ -26,8 +26,8 @@ from c3_tank_fx import write_zip  # noqa: E402
 from ts_nod_sidebar import EXTRACT, TS_DIR  # noqa: E402
 
 SOUNDS = ("LASTUR1", "OBELRAY1", "OBELPOWR", "CYGUN1", "SCRIN5B", "CLOAK5", "REPAIR11")
-TORPEDO_CANVAS = 48
-TORPEDO_SCALE = 6
+TORPEDO_CANVAS = 72
+TORPEDO_SCALE = 9
 
 
 def extract(tmp, mix, names):

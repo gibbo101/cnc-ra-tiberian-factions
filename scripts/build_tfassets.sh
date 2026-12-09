@@ -815,7 +815,7 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/tscanist_stub.shp" 4 3 32
 PACK_ARGS+=("$TMPDIR/tscanist_stub.shp:TSCANIST.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsdiscus_stub.shp" 4 2 32
 PACK_ARGS+=("$TMPDIR/tsdiscus_stub.shp:TSDISCUS.SHP")
-python3 scripts/gen_stub_shp.py "$TMPDIR/tstorped_stub.shp" 6 6 3
+python3 scripts/gen_stub_shp.py "$TMPDIR/tstorped_stub.shp" 9 9 3
 PACK_ARGS+=("$TMPDIR/tstorped_stub.shp:TSTORPED.SHP")
 
 # Repack into TFASSETS.MIX with TD-prefix renames.
