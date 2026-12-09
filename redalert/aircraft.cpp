@@ -3273,8 +3273,7 @@ int AircraftClass::Mission_Attack(void)
                 if (TFBombsThisRun > 0) {
                     Ammo++;
                 }
-                if (Can_Fire(TarCom, 0) == FIRE_OK) {
-                    Fire_At(TarCom, 0);
+                if (Can_Fire(TarCom, 0) == FIRE_OK && Fire_At(TarCom, 0) != NULL) {
                     Map[::As_Cell(TarCom)].Incoming(Coord, true);
                     TFBombsThisRun++;
                 } else if (TFBombsThisRun > 0) {
