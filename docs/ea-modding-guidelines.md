@@ -9,7 +9,7 @@ Reread the page before each release; EA can change it and can revoke the licence
 | Rule | What it means here |
 |---|---|
 | Mods are non-commercial and free | No paid content, no transactions in game. Donations only on a site, never in the game, with no in-game reward. |
-| No music files from any C&C game | Nothing we upload may hold a C&C soundtrack, from any game, Tiberian Sun's included although it is a free download. Music is used only where the player already has it: the Remastered install's own tracks, or files the mod builds from the player's own copy (`music-import.md`). |
+| No music files from any C&C game | Nothing we upload may hold music from a C&C game other than the Remastered Collection, Tiberian Sun's included although it is a free download. Remastered's own tracks may be used, as the intro's Hell March is. Other games' music comes only from the player's own copy (`music-import.md`). |
 | The disclaimer, exactly: "EA has not endorsed and does not support this product." | Prominently at the top of every page: the mod's Workshop listing, every asset pack's listing, the ModDB page, and the repo's root README. |
 | No EA artwork, logos or trademarks to promote the mod | Workshop previews, ModDB images and promotional art use our own art. Plain text ("for Command & Conquer Remastered") is allowed. |
 | No suggestion that EA endorses or is affiliated with the mod | The disclaimer covers it; copy never implies more. |
