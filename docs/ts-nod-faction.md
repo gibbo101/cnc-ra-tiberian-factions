@@ -15,6 +15,9 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
 - **TS Nod gets its own yard and MCV,** as TD's GDI and Nod do, because the yard grants the tree
   (`Yard_Factions`). Both use the TS GDI yard and MCV art: Tiberian Sun draws one yard for both sides.
 - **Fist of Nod** uses the TS GDI Mobile War Factory's art.
+- **Superweapons are TS's:** the Temple of Nod grants the Hunter Seeker, as TS GDI's Seeker Control does
+  (`TF_Hunter_Seeker_Host`, `house.cpp`), and the Missile Silo the Multi-Missile. The Stealth Generator cloaks
+  itself under its own field (`stealth-generator-spec.md`).
 - **Effects stay RA's and TD's,** as TS GDI's do: deaths, impacts, projectiles and damage smoke.
 - **Weapons are Tiberian Sun's,** with TS's numbers and firing sounds. Rockets fly TD's rocket and lasers draw
   TD's Obelisk beam, as the Hover MLRS's missiles do. `scripts/ts_pack_nod_weapons.py` packs the reports

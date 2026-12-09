@@ -2409,6 +2409,20 @@
 			<BuildIcon>BuildIcon_SG_TSHUNT</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_SGN_TSHUNT" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TITLE_GDI_MRLS</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TITLE_GDI_MRLS</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SGN_TSHUNT</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_SGB_TSHUNT" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TITLE_GDI_MRLS</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TITLE_GDI_MRLS</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SGB_TSHUNT</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_TSSEEK_G" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSSEEK</ObjectNameTextID>

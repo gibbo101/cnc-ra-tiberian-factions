@@ -7987,9 +7987,13 @@ static int TF_Special_Display_Mask(SpecialWeaponType id, HouseClass* house)
         return (TF_FACTION_GDI);
     case SPC_TS_ION_CANNON:
     case SPC_TS_DROPPODS:
-    case SPC_TS_HUNTSEEK:
     case SPC_TS_FIRESTORM:
         return (TF_FACTION_TSGDI);
+    case SPC_TS_HUNTSEEK: {
+        int mask = (TF_House_Has_Plug(house, STRUCT_TSSEEK) ? TF_FACTION_TSGDI : 0)
+                   | (house->Has_Building_Active(STRUCT_TSNTMPL) ? TF_FACTION_TSNOD : 0);
+        return (mask ? mask : (Is_TS_Nod(house->ActLike) ? TF_FACTION_TSNOD : TF_FACTION_TSGDI));
+    }
     case SPC_TS_EMP: {
         int mask = (house->Has_Building_Active(STRUCT_TSFACT) ? TF_FACTION_TSGDI : 0)
                    | (house->Has_Building_Active(STRUCT_TSNFACT) ? TF_FACTION_TSNOD : 0);

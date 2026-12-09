@@ -929,6 +929,20 @@ bool TF_House_Has_Plug(HouseClass const* house, StructType plug)
     return (TF_House_Plug_Host(house, plug) != NULL);
 }
 
+// The house's live Hunter Seeker host: GDI's Upgrade Centre carrying the Seeker Control plug, else Nod's Temple
+// (TS [NATMPL] SuperWeapon=HuntSeekSpecial). NULL when it holds neither.
+static BuildingClass* TF_Hunter_Seeker_Host(HouseClass const* house)
+{
+    BuildingClass* host = TF_House_Plug_Host(house, STRUCT_TSSEEK);
+    for (int i = 0; host == NULL && i < Buildings.Count(); i++) {
+        BuildingClass* b = Buildings.Ptr(i);
+        if (b != NULL && b->IsActive && !b->IsInLimbo && b->House == house && b->Strength > 0 && *b == STRUCT_TSNTMPL) {
+            host = b;
+        }
+    }
+    return (host);
+}
+
 // True when Prerequisite= names a TS-tree building: the TS yard, the TS power plant or the TS enum block.
 // Can_Build's faction-yard gate skips these types (the TS yard gates them) and the sidebar badges them TS GDI.
 bool TF_Is_TS_Tree_Type(TechnoTypeClass const* type)
@@ -3082,9 +3096,9 @@ void HouseClass::Super_Weapon_Handler(void)
         }
     }
 
-    // TF: TS Hunter Seeker, granted by the Seeker Control plug (TSSEEK in a TSPLUG). The droid picks its own
+    // TF: TS Hunter Seeker, granted by the Seeker Control plug or the TS Temple of Nod. The droid picks its own
     // victim: a computer house launches it once charged, a human with one click on the cameo.
-    bool ts_seek_host = TF_House_Has_Plug(this, STRUCT_TSSEEK);
+    bool ts_seek_host = (TF_Hunter_Seeker_Host(this) != NULL);
     if (SuperWeapon[SPC_TS_HUNTSEEK].Is_Present()) {
         if ((!ts_seek_host && !SuperWeapon[SPC_TS_HUNTSEEK].Is_One_Time()) || IsDefeated) {
             if (SuperWeapon[SPC_TS_HUNTSEEK].Remove()) {
@@ -4483,12 +4497,12 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
         }
         break;
 
-    // TF: the Hunter Seeker (OpenTS SUPER_HUNTER_SEEKER) appears at flight level beside the Upgrade Centre
-    // carrying the Seeker Control plug and hunts on its own. TS fires it untargeted, so the click only releases it.
+    // TF: the Hunter Seeker (OpenTS SUPER_HUNTER_SEEKER) appears at flight level beside its host (Seeker Control
+    // or the TS Temple) and hunts on its own; TS fires it untargeted, so the click only releases it.
     case SPC_TS_HUNTSEEK:
         if (SuperWeapon[SPC_TS_HUNTSEEK].Is_Ready()) {
             bool launched = false;
-            BuildingClass* host = TF_House_Plug_Host(this, STRUCT_TSSEEK);
+            BuildingClass* host = TF_Hunter_Seeker_Host(this);
             if (host != NULL) {
                 CELL spawn = Map.Nearby_Location(Coord_Cell(host->Center_Coord()), SPEED_FOOT);
                 if (spawn > 0 && Map.In_Radar(spawn)) {
