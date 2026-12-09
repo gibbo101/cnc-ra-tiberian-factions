@@ -965,11 +965,9 @@ void AircraftTypeClass::Dimensions(int& width, int& height) const
     } else if (Type == AIRCRAFT_TSORCA) {
         width = 30;
         height = 18;
-    } else if (Type == AIRCRAFT_TSAPACHE) {
-        width = 30;
-        height = 18;
-    } else if (Type == AIRCRAFT_TSSCRIN) {
-        // TF: the launcher centres the box on the aircraft; the Banshee's art, seated on its pad, rises 12 px above.
+    } else if (Type == AIRCRAFT_TSAPACHE || Type == AIRCRAFT_TSSCRIN) {
+        // TF: the launcher centres the box on the aircraft; the Harpy's body and rotor hub and the Banshee, seated on
+        // their pad, rise 12 px above.
         width = 30;
         height = 24;
     } else {
