@@ -13,13 +13,6 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
 
 ## Units and buildings
 
-### The TS Nod Helipad's repair stops after one step
-- **Severity:** minor (seen in play; the pad can still be rebuilt).
-- Clicking the wrench on a damaged Nod Helipad (`TSNHPAD`) shows the wrench once, then the repair
-  stops, with money in the bank and with or without an aircraft on the pad. Every other Nod building,
-  and TS GDI's Helipad, repairs normally. Nothing in `BuildingClass::Repair_AI` or the repair cost
-  explains it. A dev-build probe writes each repair switch and step to `tf_hpadrepair.log`.
-
 ### Nod's cargo plane sometimes circles the airstrip
 - **Severity:** minor (seen in play, not every delivery).
 - Now and then the TDC17 delivering a vehicle to the Nod Airstrip (`TDAFLD`) circles the strip

@@ -6857,7 +6857,8 @@ int BuildingTypeClass::Raw_Cost(void) const
 {
     int cost = TechnoTypeClass::Raw_Cost();
 
-    if (Is_Helipad() && !Rule.IsSeparate) {
+    // TF: a TS pad comes with no helicopter, so its price includes none.
+    if (Is_Helipad() && !Rule.IsSeparate && Type != STRUCT_TSHPAD && Type != STRUCT_TSNHPAD) {
         cost -=
             (AircraftTypeClass::As_Reference(AIRCRAFT_HIND).Cost + AircraftTypeClass::As_Reference(AIRCRAFT_HIND).Cost)
             / 2;
