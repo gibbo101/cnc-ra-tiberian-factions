@@ -46,7 +46,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # would add one more ADPCM generation on every run. See scripts/eva_work/README.md.
 SRC = ROOT / "scripts/eva_work/src"
 HEADER = ROOT / "redalert/tf_eva_mailbox.h"
-TS_EXTRACT = asset_packs.workspace_tool("tools/ts_extract.py")
+TS_EXTRACT = asset_packs.workspace_tool("tools/ts_extract.py", required=True)
 AUD_DECODE = ROOT / "scripts/ts_aud_decode.py"
 DEFAULT_TS = steam_library.path("common/Command & Conquer Tiberian Sun")
 
