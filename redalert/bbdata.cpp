@@ -211,6 +211,7 @@ void BulletTypeClass::Init_Heap(void)
     new BulletTypeClass("TSProtonBlast"); // BULLET_TSPROTONBLAST (TS [ProtonBlast] -- the Cyborg Commando's shot)
     new BulletTypeClass("TSMultiMissile"); // BULLET_TSMULTIMISSILE (TS [MultiMissile] -- the Missile Silo's missile)
     new BulletTypeClass("TSHeatSeeker");   // BULLET_TSHEATSEEKER (TS [HeatSeeker] -- the Attack Cycle's missile)
+    new BulletTypeClass("TSBallistic");    // BULLET_TSBALLISTIC (TS [Ballistic] -- the Artillery's shell)
 
     // TF: TD-ported bullets run TD's own AI and Unlimbo; the flag is set here, as rules.ini cannot set it.
     BulletTypes.Ptr((int)BULLET_SSM)->IsTDPort = true;

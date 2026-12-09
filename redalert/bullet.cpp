@@ -613,11 +613,12 @@ bool BulletClass::TS_Disc_Launch(COORDINATE coord)
     return (true);
 }
 
-// TF: TS's lobbed shells (the Juggernaut's, the Tick Tank's) and the EMP pulse ball: no proximity fuse, a flight
-// of whole frames to the aim point, and a burst on it.
+// TF: TS's lobbed shells (the Artillery's, the Juggernaut's, the Tick Tank's) and the EMP pulse ball: no proximity
+// fuse, a flight of whole frames to the aim point, and a burst on it.
 static bool TF_Is_TS_Lobbed_Shell(BulletType type)
 {
-    return (type == BULLET_TSBALLISTIC2 || type == BULLET_TSCANNON || type == BULLET_TSPULSBALL);
+    return (type == BULLET_TSBALLISTIC || type == BULLET_TSBALLISTIC2 || type == BULLET_TSCANNON
+            || type == BULLET_TSPULSBALL);
 }
 
 // Flies the Disc Thrower's disc on TS's ballistic step for a Bouncy Floater (OpenTS BulletClass::AI). It bounces at
@@ -2009,6 +2010,7 @@ static bool TF_Is_TS_Shot(BulletType type)
     case BULLET_TSPROTONTORPEDO:
     case BULLET_TSPROTONBLAST:
     case BULLET_TSHEATSEEKER:
+    case BULLET_TSBALLISTIC:
         return (true);
     default:
         return (false);
