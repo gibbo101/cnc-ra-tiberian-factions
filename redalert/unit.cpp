@@ -924,6 +924,14 @@ void UnitClass::Firing_AI(void)
         **	cannot fire, then check any secondary weapon. If neither weapon can fire, then the
         **	failure code returned is that from the primary weapon.
         */
+        // TF: a healing weapon drops a target it has repaired or can't repair, as the medic does.
+        if (Combat_Damage() < 0) {
+            TechnoClass* patient = As_Techno(TarCom);
+            if (patient == NULL || patient->Health_Ratio() >= Rule.ConditionGreen || !TF_Heal_Affects(this, patient)) {
+                Assign_Target(TARGET_NONE);
+                return;
+            }
+        }
         int primary = What_Weapon_Should_I_Use(TarCom);
         FireErrorType ok = Can_Fire(TarCom, primary);
         switch (ok) {
@@ -1846,6 +1854,10 @@ void UnitClass::Active_Click_With(ActionType action, ObjectClass* object)
         default:
             break;
         }
+    }
+    // TF: a repair order is an attack with the healing weapon, as the medic's is.
+    if (action == ACTION_HEAL) {
+        action = ACTION_ATTACK;
     }
 
     /*
@@ -5260,6 +5272,14 @@ ActionType UnitClass::What_Action(ObjectClass const* object) const
     assert(IsActive);
 
     ActionType action = DriveClass::What_Action(object);
+
+    // TF: a unit with a healing weapon (the TS Mobile Repair Vehicle) repairs a damaged friendly unit its warhead
+    // affects, as the mechanic does.
+    if (Combat_Damage() < 0 && House->IsPlayerControl && object != this && object->Is_Techno()
+        && object->What_Am_I() != RTTI_BUILDING && House->Is_Ally(object)
+        && object->Health_Ratio() < Rule.ConditionGreen && TF_Heal_Affects(this, object)) {
+        return (ACTION_HEAL);
+    }
 
     /*
     ** Allow units to move onto land mines.

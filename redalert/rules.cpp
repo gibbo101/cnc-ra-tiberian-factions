@@ -677,6 +677,7 @@ bool RulesClass::Heap_Maximums(CCINIClass& ini)
     new WarheadTypeClass("R2Comet");      // WARHEAD_R2COMET (YR [CometWH] -- the Prism Tank beam)
     new WarheadTypeClass("TSAP");         // WARHEAD_TSAP (TS [AP] -- the Tick Tank's gun)
     new WarheadTypeClass("TSPlasmaWH");   // WARHEAD_TSPLASMAWH (TS [PlasmaWH] -- the Cyborg Commando's cannon)
+    new WarheadTypeClass("TSMechanical"); // WARHEAD_TSMECHANICAL (TS [Mechanical] -- the Mobile Repair Vehicle's)
 
     Weapons.Set_Heap(WeaponMax);
     new WeaponTypeClass("Colt45");
@@ -798,6 +799,7 @@ bool RulesClass::Heap_Maximums(CCINIClass& ini)
     new WeaponTypeClass("TSProton");       // WEAPON_TSPROTON (TS [Proton] -- the Banshee)
     new WeaponTypeClass("TSVulcan3");      // WEAPON_TSVULCAN3 (TS [Vulcan3] -- the Cyborg)
     new WeaponTypeClass("TSCyCannon");     // WEAPON_TSCYCANNON (TS [CyCannon] -- the Cyborg Commando)
+    new WeaponTypeClass("TSRepairBullet"); // WEAPON_TSREPAIRBULLET (TS [RepairBullet] -- the Mobile Repair Vehicle)
 
     // TF: TD-port weapons read Speed= as TD's raw MPHType and fire at TD's cadence (docs/td-port-playbook.md).
     // Unflagged, Speed=100 reads as light speed, which a visible TD bullet treats as immobile.
