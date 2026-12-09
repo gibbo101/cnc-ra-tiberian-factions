@@ -741,8 +741,8 @@ void BulletClass::TS_Disc_AI(void)
     }
 }
 
-// TS's plasma shots: launched at speed 1, gaining TS's default projectile Acceleration=3 a frame up to the weapon's
-// speed, and bursting on the target once within half a frame's travel (OpenTS BulletClass::AI).
+// TS's plasma shots: gaining TS's default projectile Acceleration=3 a frame up to the weapon's speed, and bursting
+// on the target once within half a frame's travel (OpenTS BulletClass::AI).
 static int const TF_TS_PLASMA_ACCELERATION = 3;
 static bool TF_Is_TS_Plasma(BulletType type)
 {
@@ -1523,9 +1523,12 @@ bool BulletClass::Unlimbo(COORDINATE coord, DirType dir)
             Fly_Speed(255, (MPHType)speed);
         }
 
-        // TF: a TS plasma shot leaves at speed 1 and has no flight timer: its arrival or the fuse ends it.
+        // TF: a TS plasma shot has no flight timer: its arrival or the fuse ends it. The Commando's leaves at speed 1;
+        // the Banshee's leaves at full speed so the aircraft doesn't outfly it.
         if (TF_Is_TS_Plasma(Class->Type)) {
-            Fly_Speed(256, (MPHType)1);
+            if (*this == BULLET_TSPROTONBLAST) {
+                Fly_Speed(256, (MPHType)1);
+            }
             range = 0xFF;
         }
 
