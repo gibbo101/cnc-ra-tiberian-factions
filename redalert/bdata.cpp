@@ -5682,7 +5682,8 @@ static BuildingTypeClass const ClassTdBlossom(STRUCT_TDBLOSSOM,
 bool BuildingTypeClass::Is_Construction_Yard(void) const
 {
     return (Type == STRUCT_CONST || Type == STRUCT_AFACT || Type == STRUCT_SFACT || Type == STRUCT_TDFACT
-            || Type == STRUCT_TDGFACT || Type == STRUCT_TDNFACT || Type == STRUCT_TSFACT);
+            || Type == STRUCT_TDGFACT || Type == STRUCT_TDNFACT || Type == STRUCT_TSFACT
+            || Type == STRUCT_TSNFACT);
 }
 
 // True for every helicopter pad: the shared, faction and TS pads. Fixed-wing factories are not pads.
