@@ -1443,6 +1443,7 @@ typedef enum BulletType : char
     BULLET_TSPROTONTORPEDO, // TS [ProtonTorpedo]: the Banshee's homing plasma torpedo (TSTORPED).
     BULLET_TSPROTONBLAST,   // TS [ProtonBlast]: the Cyborg Commando's plasma shot (TSTORPED), ground only.
     BULLET_TSMULTIMISSILE,  // TS [MultiMissile]: the Missile Silo's missile, rising, then falling to burst (bullet.cpp).
+    BULLET_TSHEATSEEKER,    // TS [HeatSeeker]: AAHeatSeeker2 against the ground only, the Attack Cycle's missile.
 
     BULLET_COUNT,
     BULLET_FIRST = 0
@@ -3529,9 +3530,9 @@ typedef enum WeaponType : char
     WEAPON_TSLASERFIRE2,   // TS [LaserFire2], the Nod Laser Turret's. Registered "TSLaserFire2".
     WEAPON_TSLASERFIRE,    // TS [LaserFire], the TS Obelisk's charged beam. Registered "TSLaserFire".
     WEAPON_TSRAIDERCANNON, // TS [RaiderCannon], the Attack Buggy's gun. Registered "TSRaiderCannon".
-    WEAPON_TSBIKEMISSILE,  // TS [BikeMissile], the Attack Cycle's rockets on TDTOW. Registered "TSBikeMissile".
+    WEAPON_TSBIKEMISSILE,  // TS [BikeMissile], the Attack Cycle's missiles. Registered "TSBikeMissile".
     WEAPON_TS155MM,        // TS [155mm], the TS Artillery's shell. Registered "TS155mm".
-    WEAPON_TSDRAGON,       // TS [Dragon], the TS Stealth Tank's rockets on TDTOW. Registered "TSDragon".
+    WEAPON_TSDRAGON,       // TS [Dragon], the TS Stealth Tank's missiles. Registered "TSDragon".
     WEAPON_TSHARPYCLAW,    // TS [HarpyClaw], the Harpy's chain gun. Registered "TSHarpyClaw".
     WEAPON_TSPROTON,       // TS [Proton], the Banshee's plasma torpedoes. Registered "TSProton".
     WEAPON_TSVULCAN3,      // TS [Vulcan3], the Cyborg's gun. Registered "TSVulcan3".
