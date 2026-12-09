@@ -159,7 +159,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   it, and packing it up.
 - **TS Nod's AI.** It builds Hand of Nod after Hand of Nod (four in one skirmish): `TF_Role_Quantity`
   (`redalert/house.cpp`) counts five lineages but not France, so TS Nod's own buildings count as none. Add
-  `HOUSE_FRANCE` there, then the AI pass for TS Nod's tree.
+  `HOUSE_FRANCE` there, then the AI pass for TS Nod's tree. Its Artillery also sits packed beside an enemy
+  base: it sets down only for an attack or hunt with a target (`UnitClass::Firing_AI`), never on guard.
 - **ModDB blogs, each once its work is done:** Bringing Nod to HD (TS beside HD), big maps, TS theatres.
 - **TS Pavement (GAPAVE), alongside TS Nod.** It turns cells into pavement: it keeps Tiberium off
   build space and blocks subterranean units. Costs: placement logic like the wall divert (the
