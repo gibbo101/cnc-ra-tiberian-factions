@@ -391,8 +391,8 @@ ResultType InfantryClass::Take_Damage(int& damage, int distance, WarheadType war
         Assign_Mission(MISSION_GUARD);
         Commence();
 
-        // TF: a dying Ghost Stalker spews Tiberium into its cell and the four beside it (TS TechnoClass::Take_Damage).
-        if (*this == INFANTRY_TSGHOST) {
+        // TF: a dying Tiberium healer spews Tiberium into its cell and the four beside it (TS TechnoClass::Take_Damage).
+        if (Class->IsTiberiumHeal) {
             static FacingType const _spew[] = {FACING_N, FACING_E, FACING_S, FACING_W};
             CellClass* center = &Map[Coord_Cell(Center_Coord())];
             OverlayType kind = TF_Tiberium_To_Plant(Coord_Cell(Center_Coord()));
@@ -1420,11 +1420,11 @@ void InfantryClass::AI(void)
         return;
     }
 
-    // TF: the Ghost Stalker heals in Tiberium (TS TiberiumHeal=.010 minutes): a point every 9 frames below green
-    // health, snapping to full once past it. Tiberium never hurts him.
-    if (*this == INFANTRY_TSGHOST && In_Which_Layer() == LAYER_GROUND && !IsInLimbo
-        && TF_Is_Tiberium(Map[Coord_Cell(Coord)].Overlay) && Strength > 0
-        && Health_Ratio() < Rule.ConditionGreen && ((Frame + ID) % 9) == 0) {
+    // TF: a Tiberium healer heals in Tiberium (TS TiberiumHeal=, Rules TiberiumHeal=.010 minutes): a point every 9
+    // frames below green health, snapping to full once past it.
+    if (Class->IsTiberiumHeal && In_Which_Layer() == LAYER_GROUND && !IsInLimbo
+        && TF_Is_Tiberium(Map[Coord_Cell(Coord)].Overlay) && Strength > 0 && Health_Ratio() < Rule.ConditionGreen
+        && ((Frame + ID) % 9) == 0) {
         Strength++;
         if (Health_Ratio() > Rule.ConditionGreen) {
             Strength = Class->MaxStrength;
@@ -1434,7 +1434,7 @@ void InfantryClass::AI(void)
 
     // TF: TD's Tiberium (TIB01; ore and gems stay harmless) poisons infantry every 50 frames, staggered by ID.
     // One in a hundred it kills rises as a Visceroid hostile to all (docs/tiberium-ecosystem.md).
-    if (In_Which_Layer() == LAYER_GROUND && !IsInLimbo && *this != INFANTRY_TSGHOST
+    if (In_Which_Layer() == LAYER_GROUND && !IsInLimbo && !Class->IsTiberiumProof
         && TF_Is_Tiberium(Map[Coord_Cell(Coord)].Overlay)) {
         if (((Frame + ID) % 50) == 0) {
             CELL deathcell = Coord_Cell(Coord);

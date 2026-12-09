@@ -1291,6 +1291,10 @@ public:
     // TF: a cyborg loses its legs instead of dying the first time, then crawls (TS Cyborg=).
     unsigned IsCyborg : 1;
 
+    // TF: heals in Tiberium and spills it when killed (TS TiberiumHeal=); never hurt by it (TS TiberiumProof=).
+    unsigned IsTiberiumHeal : 1;
+    unsigned IsTiberiumProof : 1;
+
     /*
     **	This flags whether this infantry is actually a civilian. A
     **	civilian uses different voice responses, has less ammunition,
