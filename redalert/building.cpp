@@ -124,6 +124,18 @@
 */
 #include "sidebarglyphx.h"
 
+// TS's "missile launch detected" for every TS player but the launcher's (TS BuildingClass::Mission_Missile);
+// other eras never recorded it, so their players hear nothing.
+static void TF_Speak_Missile_Launch(HouseClass const* launcher)
+{
+    for (int i = 0; i < Houses.Count(); i++) {
+        HouseClass* house = Houses.Ptr(i);
+        if (house != launcher && house->IsHuman && Is_TS_Era(house->ActLike)) {
+            Speak(VOX_TS_MISSILE_LAUNCH_DETECTED, house);
+        }
+    }
+}
+
 // The vehicle a deployed TS building packs back into on a deploy or move order (the Limpet Mine drone,
 // the Mobile Sensor Array, the Mobile War Factory); UNIT_NONE for every other building.
 static UnitType TF_Packs_Into(BuildingClass const* building)
@@ -7095,6 +7107,7 @@ int BuildingClass::Mission_Missile(void)
                     delete up;
                 }
                 Sound_Effect(VOC_TS_SAMSHOT1, Center_Coord()); // TS [MultiLauncher] Report=SAMSHOT1
+                TF_Speak_Missile_Launch(House);
                 Status = CLOSING;
             }
             return (1);
