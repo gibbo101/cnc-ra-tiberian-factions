@@ -7582,15 +7582,29 @@ bool UnitClass::TF_Is_Setting_Down(void) const
     return (TF_Deploys_Into() != STRUCT_NONE && (IsDeploying || Mission == MISSION_UNLOAD));
 }
 
-// False where a mobile deploy-to-fire unit may not set down to fire, as TS's CellClass::Can_Build_Here: ground
-// that takes no building, or a building or apron on it. True for every other unit.
+// False where a mobile deploy-to-fire unit may not set down to fire: where its building could not be placed
+// (CellClass::Is_Clear_To_Build), the unit itself aside. True for every other unit.
 bool UnitClass::TF_Can_Set_Down_On(CELL cell) const
 {
     if (!TF_Sets_Down_To_Fire() && !(Class->IsDeployToFire && DeployState == DEPLOY_MOBILE)) {
         return (true);
     }
-    return (Map.In_Radar(cell) && ::Ground[Map[cell].Land_Type()].Build && Map[cell].Cell_Building() == NULL
-            && !Is_TS_Apron_Cell(cell));
+    if (!Map.In_Radar(cell) || Is_TS_Apron_Cell(cell)) {
+        return (false);
+    }
+    CellClass const& c = Map[cell];
+    for (ObjectClass const* obj = c.Cell_Occupier(); obj != NULL; obj = obj->Next) {
+        if (obj != this) {
+            return (false);
+        }
+    }
+    if (c.Overlay != OVERLAY_NONE || c.Is_Bridge_Here()) {
+        return (false);
+    }
+    if (c.Smudge != SMUDGE_NONE && SmudgeTypeClass::As_Reference(c.Smudge).IsBib && !Is_TS_Apron_Smudge(c.Smudge)) {
+        return (false);
+    }
+    return (::Ground[c.Land_Type()].Build);
 }
 
 // The cell the deployed building's plot starts at: the vehicle's own cell, or for the Mobile War Factory one

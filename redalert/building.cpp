@@ -5785,6 +5785,12 @@ int BuildingClass::Mission_Guard(void)
             Commence();
             return (1);
         }
+
+        // TF: a computer's set-down Artillery packs up once nothing is in range, so its hunt can go on.
+        if (!House->IsHuman && *this == STRUCT_TSART2D) {
+            Assign_Mission(MISSION_UNLOAD);
+            return (1);
+        }
     } else {
 
         /*
