@@ -2011,56 +2011,6 @@ static bool TF_Is_TS_Shot(BulletType type)
     }
 }
 
-#if TF_DEV_BUILD
-// Logs each TS homing missile's detonation to Documents/CnCRemastered/tf_missile_hits.log: how far from its target
-// it went off and the damage its warhead's spread leaves (combat.cpp Modify_Damage). Capped at 2000 lines.
-static void TF_Missile_Hit_Log(BulletClass const* bullet, TARGET tarcom, WarheadType warhead)
-{
-    static FILE* log = NULL;
-    static bool tried = false;
-    static int lines = 0;
-    if (*bullet != BULLET_TSHEATSEEKER && *bullet != BULLET_TSHELLFIRE) {
-        return;
-    }
-    if (!tried) {
-        tried = true;
-        char const* h = getenv("USERPROFILE");
-        if (h == NULL) {
-            h = getenv("HOME");
-        }
-        if (h != NULL) {
-            char p[512];
-            snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/tf_missile_hits.log", h);
-            log = fopen(p, "a");
-            if (log != NULL) {
-                fprintf(log, "--- session\n");
-            }
-        }
-    }
-    if (log == NULL || lines >= 2000) {
-        return;
-    }
-    lines++;
-    TechnoClass const* target = As_Techno(tarcom);
-    int miss = (target != NULL) ? ::Distance(bullet->Coord, target->Center_Coord()) : -1;
-    WarheadTypeClass const* whead = WarheadTypeClass::As_Pointer(warhead);
-    int step = (whead != NULL && whead->SpreadFactor) ? whead->SpreadFactor * (PIXEL_LEPTON_W / 2) : PIXEL_LEPTON_W / 4;
-    int divisor = (miss >= 0) ? Bound(miss / step, 0, 16) : -1;
-    fprintf(log,
-            "f=%d %s strength=%d warhead=%s target=%s hp=%d miss=%d lep divisor=%d -> %d before armour\n",
-            (int)Frame,
-            bullet->Class->IniName,
-            (int)bullet->Strength,
-            (whead != NULL) ? whead->IniName : "?",
-            (target != NULL) ? target->Techno_Type_Class()->IniName : "none",
-            (target != NULL) ? (int)target->Strength : -1,
-            miss,
-            divisor,
-            (divisor > 0) ? (int)bullet->Strength / divisor : (int)bullet->Strength);
-    fflush(log);
-}
-#endif
-
 /***********************************************************************************************
  * BulletClass::Bullet_Explodes -- Performs bullet explosion logic.                            *
  *                                                                                             *
@@ -2142,10 +2092,6 @@ void BulletClass::Bullet_Explodes(bool forced)
             Coord = victim->Center_Coord();
         }
     }
-
-#if TF_DEV_BUILD
-    TF_Missile_Hit_Log(this, TarCom, Warhead);
-#endif
 
     /*
     **	Non-aircraft targets apply damage to the ground.
