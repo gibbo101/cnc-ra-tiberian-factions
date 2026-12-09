@@ -114,19 +114,24 @@ void TF_Laser_Fence_AI(void)
     }
 }
 
+// A post of the house's on this cell's side, or a section of its, links a fence along that axis.
+static bool Fence_Links(BuildingClass const* b, HouseClass const* house, bool* post)
+{
+    *post = (b != NULL && *b == STRUCT_TSNPOST && b->House == house);
+    return (*post || Is_Section_Of(b, house));
+}
+
 int TF_Laser_Fence_Frame(BuildingClass const* section)
 {
     CELL const cell = Coord_Cell(section->Coord);
-    BuildingClass const* w = Map[Adjacent_Cell(cell, FACING_W)].Cell_Building();
-    BuildingClass const* e = Map[Adjacent_Cell(cell, FACING_E)].Cell_Building();
-    bool const w_post = (w != NULL && *w == STRUCT_TSNPOST && w->House == section->House);
-    bool const e_post = (e != NULL && *e == STRUCT_TSNPOST && e->House == section->House);
-    if (w_post || e_post || Is_Section_Of(w, section->House) || Is_Section_Of(e, section->House)) {
+    HouseClass const* house = section->House;
+    bool w_post, e_post, s_post, n_post;
+    bool const w = Fence_Links(Map[Adjacent_Cell(cell, FACING_W)].Cell_Building(), house, &w_post);
+    bool const e = Fence_Links(Map[Adjacent_Cell(cell, FACING_E)].Cell_Building(), house, &e_post);
+    bool const s = Fence_Links(Map[Adjacent_Cell(cell, FACING_S)].Cell_Building(), house, &s_post);
+    bool const n = Fence_Links(Map[Adjacent_Cell(cell, FACING_N)].Cell_Building(), house, &n_post);
+    if ((w && e) || !(s && n)) {
         return ((w_post ? 1 : 0) + (e_post ? 2 : 0));
     }
-    BuildingClass const* s = Map[Adjacent_Cell(cell, FACING_S)].Cell_Building();
-    BuildingClass const* n = Map[Adjacent_Cell(cell, FACING_N)].Cell_Building();
-    bool const s_post = (s != NULL && *s == STRUCT_TSNPOST && s->House == section->House);
-    bool const n_post = (n != NULL && *n == STRUCT_TSNPOST && n->House == section->House);
     return (4 + (s_post ? 1 : 0) + (n_post ? 2 : 0));
 }
