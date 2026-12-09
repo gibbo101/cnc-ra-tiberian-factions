@@ -1528,13 +1528,11 @@ bool BulletClass::Unlimbo(COORDINATE coord, DirType dir)
             Fly_Speed(255, (MPHType)speed);
         }
 
-        // TF: a TS plasma shot has no flight timer: its arrival or the fuse ends it. The Commando's leaves at speed 1;
-        // the Banshee's leaves at full speed so the aircraft doesn't outfly it.
-        if (TF_Is_TS_Plasma(Class->Type)) {
-            if (*this == BULLET_TSPROTONBLAST) {
-                Fly_Speed(256, (MPHType)1);
-            }
-            range = 0xFF;
+        // TF: the Commando's plasma leaves at speed 1, its timer doubled plus the climb to speed for its curl onto the
+        // target; the Banshee's leaves at full speed so the aircraft doesn't outfly it.
+        if (*this == BULLET_TSPROTONBLAST) {
+            Fly_Speed(256, (MPHType)1);
+            range = min(0xFF, 2 * range + (int)MaxSpeed / TF_TS_PLASMA_ACCELERATION);
         }
 
         /*
