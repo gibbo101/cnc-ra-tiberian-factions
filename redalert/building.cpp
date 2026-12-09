@@ -2009,10 +2009,6 @@ static bool TF_Stealth_Drive(TechnoClass* obj, COORDINATE const* gcoord, HouseCl
     if (obj->Techno_Type_Class()->IsCloakable) {
         return false;
     }
-    if (obj->What_Am_I() == RTTI_BUILDING
-        && (*(BuildingClass*)obj == STRUCT_TDSTEALTH || *(BuildingClass*)obj == STRUCT_TSNSTLH)) {
-        return false;
-    }
 
     bool covered = false;
     COORDINATE oc = obj->Center_Coord();
