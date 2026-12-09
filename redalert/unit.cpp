@@ -985,6 +985,11 @@ void UnitClass::Firing_AI(void)
             return;
         }
     }
+    // TF: a vehicle setting down into a building stops aiming, so its turn to the deploy facing isn't undone; the
+    // building takes the target over.
+    if (TF_Deploys_Into() != STRUCT_NONE && (IsDeploying || Mission == MISSION_UNLOAD)) {
+        return;
+    }
     if (Target_Legal(TarCom) && Class->PrimaryWeapon != NULL) {
 
         /*
