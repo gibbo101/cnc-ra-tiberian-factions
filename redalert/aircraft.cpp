@@ -514,10 +514,10 @@ void AircraftClass::Draw_It(int x, int y, WindowNumberType window) const
         Techno_Draw_Object_Virtual(shapefile, layer, x, y + jitter, window, rotation, 0x0100, jets);
     }
 
-    // TF: the Harpy's main rotor is a layer of its own (TSAPACHER, facing x 8 + blade step), turning in flight and
-    // idling at half speed on the ground (HD only).
+    // TF: the Harpy's main rotor is a layer of its own (TSAPACHER, facing x 8 + blade step): 3 steps a tick in flight
+    // (more reads as turning backwards, 8 steps being a blade's quarter turn), one every 2 ticks landed. HD only.
     if (*this == AIRCRAFT_TSAPACHE && window == WINDOW_VIRTUAL) {
-        int const step = (int)((Height > 0 ? ::Frame : ::Frame / 2) % 8);
+        int const step = (int)((Height > 0 ? ::Frame * 3 : ::Frame / 2) % 8);
         Techno_Draw_Object_Virtual(
             shapefile, shapenum * 8 + step, x, y + jitter, window, rotation, 0x0100, "TSAPACHER");
     }
