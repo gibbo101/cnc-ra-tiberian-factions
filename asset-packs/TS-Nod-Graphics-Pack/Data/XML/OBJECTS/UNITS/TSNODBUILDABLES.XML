@@ -280,4 +280,18 @@
 			<BuildIcon>BuildIcon_TS_NodObeliskWest</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSART2D" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSART2D</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSART2D_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodArtillery</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSSGEND" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSSGEND</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSSGEND_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodMobileStealth</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
 </ObjectTypeList>

@@ -68,6 +68,12 @@ ENTRIES = {
     "TSCYC2": ("UNIT", "CYBCICON", "NodCyborgCommando", "Cyborg Commando", "Heavy commando."),
     "TSMHIJACK": ("UNIT", "CHAMICON", "NodHijacker", "Mutant Hijacker", "Steals enemy vehicles."),
 }
+# The buildings Nod's vehicles deploy into, never built: their vehicle's cameo, an entry and name rows, no badge.
+# ini: (vehicle ini, display name, description)
+DEPLOYED = {
+    "TSART2D": ("TSART2", "Deployed Artillery", "Artillery set down to fire. Deploy again to pack it up."),
+    "TSSGEND": ("TSSGEN", "Deployed Stealth Generator", "Cloaks everything near it. Deploy again to pack it up."),
+}
 # Nod's units already in the mod, with their own cameos and entries: only their badge masks are added.
 MASKED_ONLY = ("TSTTNK", "TSSUBTANK", "TSSAPC", "TSE3")
 # The shared TS types in Nod's own cameos (SIDEC02), shown to a TS Nod player under <ini>N
@@ -179,6 +185,9 @@ def main():
             asset_packs.save_classic_cameo(cameo(icons[icon], pal), icon_name)
             add_entry(ini, kind, icon_name)
             rows += [(f"TEXT_{kind}_{ini}", display), (f"TEXT_{kind}_{ini}_DESC", desc)]
+        for ini, (vehicle, display, desc) in DEPLOYED.items():
+            add_entry(ini, "STRUCTURE", f"BuildIcon_TS_{ENTRIES[vehicle][2]}")
+            rows += [(f"TEXT_STRUCTURE_{ini}", display), (f"TEXT_STRUCTURE_{ini}_DESC", desc)]
         for ini, (kind, icon, name) in NOD_CAMEOS.items():
             icon_name = f"BuildIcon_TS_{name}"
             asset_packs.save_classic_cameo(cameo(icons[icon], pal), icon_name)

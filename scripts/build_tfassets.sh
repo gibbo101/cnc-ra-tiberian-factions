@@ -316,6 +316,16 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/tstick_stub.shp" 48 48 128
 PACK_ARGS+=("$TMPDIR/tstick_stub.shp:TSTICK.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tstickmk_stub.shp" 48 48 25
 PACK_ARGS+=("$TMPDIR/tstickmk_stub.shp:TSTICKMAKE.SHP")
+# The Artillery deployed (TSART2D): 128 shapes in the turret layout on its 512 canvas, and its 16-frame deploy.
+# The Stealth Generator deployed (TSSGEND): its idle loop, healthy then damaged, and its 20-frame deploy.
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsart2d_stub.shp" 96 96 128
+PACK_ARGS+=("$TMPDIR/tsart2d_stub.shp:TSART2D.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsart2dmk_stub.shp" 96 96 16
+PACK_ARGS+=("$TMPDIR/tsart2dmk_stub.shp:TSART2DMAKE.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tssgend_stub.shp" 72 48 20
+PACK_ARGS+=("$TMPDIR/tssgend_stub.shp:TSSGEND.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tssgendmk_stub.shp" 72 48 20
+PACK_ARGS+=("$TMPDIR/tssgendmk_stub.shp:TSSGENDMAKE.SHP")
 # Subterranean pair (Devil's Tongue / Sub APC) -- 112 shapes each: 32 driving
 # + 40 dive + 40 emerge pitch-ladder frames (docs/subterranean-design.md).
 python3 scripts/gen_stub_shp.py "$TMPDIR/tssubtank_stub.shp" 48 48 177

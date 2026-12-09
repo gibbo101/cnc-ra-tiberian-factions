@@ -326,6 +326,16 @@ BUILDINGS = {
     "TSTICK": dict(src="tstick", make=("build-up/tick-tank-dug-in-build", 25), frames=("building/tick-tank-dug-in", 2),
                    pick=[0] * 64 + [1] * 64),
     "TSTICKT": dict(src="tstick", make=None, frames=("turret/tick-tank-dug-in-turret", 32), pick=list(range(32)) * 4),
+    # The Artillery deployed, broadside on its 1x1 plot: the base in the turret layout, the pedestal and raised gun
+    # its own layer (TSART2DT) at 32 facings. The build-up is the outriggers dropping and the gun rising.
+    "TSART2D": dict(src="tsart2d", make=("build-up/artillery-deployed-build", 16),
+                    frames=("building/artillery-deployed", 2), pick=[0] * 64 + [1] * 64, cells=(4, 4)),
+    "TSART2DT": dict(src="tsart2d", make=None, frames=("turret/artillery-deployed-turret", 32),
+                     pick=list(range(32)) * 4, cells=(4, 4)),
+    # The Mobile Stealth Generator deployed, broadside on its 1x1 plot. Idle: the ball's panels pulse (10), healthy
+    # then damaged. The build-up is the legs dropping and the solar panels rising.
+    "TSSGEND": dict(src="tssgend", make=("build-up/stealth-generator-deployed-build", 20),
+                    frames=("idle/stealth-generator-deployed-idle", 20), cells=(3, 2)),
     # The EMP cannon's mound on its 2x2 plot, healthy and damaged, with the head as its own layer. The
     # build-up is every other frame of the 24 delivered, ending on the finished mound: 13 frames, the last
     # three of which carry the head (building.cpp seats it from build-up stage 10).
