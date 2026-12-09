@@ -2,8 +2,8 @@
 """TS Nod's weapon art and reports (docs/ts-nod-faction.md), from Tiberian Sun's own files, into the TS packs.
 
 TORPEDO.SHP, the Banshee's and Cyborg Commando's plasma shot, decodes against ANIM.PAL (art.ini [TORPEDO]
-AnimPalette=yes) and is smoothly upscaled x4 into a round glow on a 32x32 canvas as TSTORPED: its classic stub is
-4x4 with 3 frames (hq4x would square off the 3-pixel last frame). LASTUR1,
+AnimPalette=yes) and is smoothly upscaled x6 into a round glow on a 48x48 canvas as TSTORPED: its classic stub is
+6x6 with 3 frames (hq4x would square off the 3-pixel last frame). LASTUR1,
 OBELRAY1, OBELPOWR (the Obelisk's charge), CLOAK5 (cloaking), REPAIR11 (the Repair Vehicle), CYGUN1 and SCRIN5B ship as TS<NAME>.WAV (MS-ADPCM, 22050 Hz mono) with their RAC_/RAR_SFX_ events.
 The AUDs decode with ts_aud_decode.py (ffmpeg's own AUD reader errors at end of file).
 
@@ -26,7 +26,8 @@ from c3_tank_fx import write_zip  # noqa: E402
 from ts_nod_sidebar import EXTRACT, TS_DIR  # noqa: E402
 
 SOUNDS = ("LASTUR1", "OBELRAY1", "OBELPOWR", "CYGUN1", "SCRIN5B", "CLOAK5", "REPAIR11")
-TORPEDO_CANVAS = 32
+TORPEDO_CANVAS = 48
+TORPEDO_SCALE = 6
 
 
 def extract(tmp, mix, names):
@@ -54,8 +55,8 @@ def torpedo(tmp):
     for f in raw:
         im = ts_shp.frame_to_rgba(f, pal, remap=None)
         lit = im.getbbox()
-        radius = (lit[2] - lit[0]) * 2
-        rgb = fill_clear(im).resize((im.width * 4, im.height * 4), Image.BICUBIC)
+        radius = (lit[2] - lit[0]) * TORPEDO_SCALE / 2
+        rgb = fill_clear(im).resize((im.width * TORPEDO_SCALE, im.height * TORPEDO_SCALE), Image.BICUBIC)
         glow = Image.new("L", rgb.size, 0)
         c = (rgb.width - 1) / 2
         glow.putdata([max(0, min(255, round(255 * (radius - ((x - c) ** 2 + (y - c) ** 2) ** 0.5) / 3)))
