@@ -82,8 +82,6 @@ static short const ExitPyle[] = {XYCELL(1, 2),
                                  XYCELL(-1, 1),
                                  REFRESH_EOL};
 
-// TS Barracks: the entrance steps come down the east column's south face, so a soldier
-// walks straight out into the cell two rows down before trying the neighbours.
 // The Hand of Nod's exits, nearest its doorway first: south of the east column and the south-east corner, as TS's.
 static short const ExitTsNHand[] = {XYCELL(2, 2),
                                     XYCELL(3, 2),
@@ -99,6 +97,8 @@ static short const ExitTsNHand[] = {XYCELL(2, 2),
                                     XYCELL(0, -1),
                                     REFRESH_EOL};
 
+// TS Barracks: the entrance steps come down the east column's south face, so a soldier
+// walks straight out into the cell two rows down before trying the neighbours.
 static short const ExitTsPile[] = {XYCELL(1, 2),
                                    XYCELL(0, 2),
                                    XYCELL(2, 2),
@@ -6144,7 +6144,7 @@ void BuildingTypeClass::One_Time(void)
         {STRUCT_TSWEAP, BSTATE_IDLE, 0, 32, 3},  // GAWEAP _A/_B (Rate 400) + _C (Rate 800) baked at 32 steps  // GAWEAP halved windows _A(8)+_B(4)+_C(2) -> LCM 8, swept fwd+back (ping-pong, packer order)
         {STRUCT_TSRADR, BSTATE_IDLE, 0, 28, 3},  // GARADR _A dish: 15-frame half-sweep baked as fwd+reverse ping-pong (28); damaged = torn-dish run at +28
         {STRUCT_TSHPAD, BSTATE_IDLE, 0, 8, 3},   // GAHPAD _A halved (8 healthy + 8 damaged)
-        // TS Nod (ts_pack_hd_buildings.py): each idle run healthy, then the same run damaged.
+        // TS Nod (ts_pack_hd_buildings.py): healthy runs, then their damaged copies after the last run.
         {STRUCT_TSNFACT, BSTATE_IDLE, 0, 30, 4},
         {STRUCT_TSNFACT, BSTATE_ACTIVE, 30, 20, 3},
         {STRUCT_TSNPOWR, BSTATE_IDLE, 0, 9, 4},

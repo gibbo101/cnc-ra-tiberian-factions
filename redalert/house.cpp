@@ -948,7 +948,7 @@ static BuildingClass* TF_Hunter_Seeker_Host(HouseClass const* house)
 }
 
 // True when Prerequisite= names a TS-tree building: the TS yard, the TS power plant or the TS enum block.
-// Can_Build's faction-yard gate skips these types (the TS yard gates them) and the sidebar badges them TS GDI.
+// Can_Build's faction-yard gate skips these types (a TS yard gates them) and the sidebar badges them by TS side.
 bool TF_Is_TS_Tree_Type(TechnoTypeClass const* type)
 {
     if (type == NULL) {
