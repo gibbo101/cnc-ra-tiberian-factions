@@ -1568,6 +1568,17 @@ bool TechnoClass::Unlimbo(COORDINATE coord, DirType dir)
     return (false);
 }
 
+// TF: whether a building's target lies inside its weapon's minimum range, which TS counts as out of range.
+static bool TF_Building_Too_Close(TechnoClass const* techno, COORDINATE coord, int which)
+{
+    if (techno->What_Am_I() != RTTI_BUILDING) {
+        return (false);
+    }
+    TechnoTypeClass const* type = techno->Techno_Type_Class();
+    WeaponTypeClass const* weapon = (which == 0) ? type->PrimaryWeapon : type->SecondaryWeapon;
+    return (weapon != NULL && weapon->MinRange > 0 && ::Distance(techno->Center_Coord(), coord) < weapon->MinRange);
+}
+
 /***********************************************************************************************
  * TechnoClass::In_Range -- Determines if specified target is within weapon range.             *
  *                                                                                             *
@@ -1590,6 +1601,10 @@ bool TechnoClass::In_Range(TARGET target, int which, bool reciprocal_check) cons
     assert(IsActive);
 
     if (IsLocked && Target_Legal(target)) {
+        // TF: a building can't fire inside its weapon's minimum range, as in TS.
+        if (TF_Building_Too_Close(this, As_Coord(target), which)) {
+            return (false);
+        }
         int range = Weapon_Range(which);
         BuildingClass const* building = As_Building(target);
         if (building != NULL) {
@@ -1649,6 +1664,10 @@ bool TechnoClass::In_Range(ObjectClass const* target, int which, bool reciprocal
     assert(IsActive);
 
     if (IsLocked && target) {
+        // TF: a building can't fire inside its weapon's minimum range, as in TS.
+        if (TF_Building_Too_Close(this, target->Center_Coord(), which)) {
+            return (false);
+        }
         int range = Weapon_Range(which);
         if (target->What_Am_I() == RTTI_BUILDING) {
             BuildingClass const* building = (BuildingClass const*)target;
@@ -1705,7 +1724,9 @@ bool TechnoClass::In_Range(COORDINATE coord, int which) const
 {
     assert(IsActive);
 
-    return (IsLocked && ::Distance(Fire_Coord(which), coord) <= Weapon_Range(which));
+    // TF: a building can't fire inside its weapon's minimum range, as in TS.
+    return (IsLocked && ::Distance(Fire_Coord(which), coord) <= Weapon_Range(which)
+            && !TF_Building_Too_Close(this, coord, which));
 }
 
 /***********************************************************************************************
