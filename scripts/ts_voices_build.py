@@ -35,8 +35,7 @@ import asset_packs
 import steam_library
 
 ROOT = Path(__file__).resolve().parent.parent
-WORKSPACE = ROOT.parent
-TS_EXTRACT = WORKSPACE / "tools/ts_extract.py"
+TS_EXTRACT = asset_packs.workspace_tool("tools/ts_extract.py", required=True)
 AUD_DECODE = ROOT / "scripts/ts_aud_decode.py"
 DEFAULT_TS = steam_library.path("common/Command & Conquer Tiberian Sun")
 

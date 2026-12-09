@@ -51,10 +51,10 @@ A pack's XML files are never loaded; the build merges them into the mod's. See t
   Generator, drawn from TS art). The `_<n>`, `_G`/`_GN`/`_GB` (TS badge) and `_LK`
   variants and the `SW_`/`SG_` superweapon cameos drive the mod's sidebar and stay in
   `resources/`.
-- Sounds: `TS_SFX_EVA_*` EVA, `TS_SFX_UNT_*` voices, other `TS*` effects; RA2 and C&C3 crew lines
-  (`SE`/`MO`/`AT` takes) apart from their weapon and engine sounds. `TF_MBX_*` (the EVA mailbox)
-  and `TSLACHG2R` stay. Every TS sound ships under its own `TS*` name, so its file and events go to
-  the TS pack.
+- Sounds: `TS_SFX_EVA_*` EVA, `TS_SFX_CABAL_*` CABAL, `TS_SFX_UNT_*` voices, other `TS*` effects;
+  RA2 and C&C3 crew lines (`SE`/`MO`/`AT` takes) apart from their weapon and engine sounds.
+  `TF_MBX_*` (the EVA mailbox) and `TSLACHG2R` stay. Every TS sound ships under its own `TS*` name,
+  so its file and events go to the TS pack.
 - XML entries follow their object, cameo or samples. A sound event goes to a pack only when every
   sample it plays is in that pack.
 

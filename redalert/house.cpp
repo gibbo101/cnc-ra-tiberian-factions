@@ -796,9 +796,10 @@ HouseClass::HouseClass(HousesType house)
     new (&SuperWeapon[SPC_TS_FIRESTORM])
         SuperClass(TICKS_PER_MINUTE * 3, true, VOX_NONE, VOX_TS_FIRESTORM_READY, VOX_NONE, VOX_NONE);
 
-    // TF: TS Multi-Missile (TS Missile Silo). TS [MultiSpecial] RechargeTime=10, IsPowered=true.
+    // TF: TS Multi-Missile (TS Missile Silo). TS [MultiSpecial] RechargeTime=10, IsPowered=true,
+    // RechargeVoice=00-I154 and no other voice.
     new (&SuperWeapon[SPC_TS_MULTIMISSILE])
-        SuperClass(TICKS_PER_MINUTE * 10, true, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_INSUFFICIENT_POWER);
+        SuperClass(TICKS_PER_MINUTE * 10, true, VOX_NONE, VOX_TS_MULTI_MISSILE_READY, VOX_NONE, VOX_NONE);
 
     // TF: Nod Nuclear Strike. TD's 14-minute recharge (NUKE_GONE_TIME); TD has no charging line for the nuke,
     // so only the ready line plays.

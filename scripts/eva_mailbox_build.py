@@ -41,20 +41,21 @@ import msadpcm  # noqa: E402
 import steam_library  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-# The workspace holding tools/: the repo's parent, or further up from a worktree.
-WORKSPACE = next((p for p in ROOT.parents if (p / "tools/ts_extract.py").exists()), ROOT.parent)
 # The RA and TD recordings come from a frozen snapshot, never from the mod's
 # Data/AUDIO/EN-US: the files there are this script's own output, so reading them back
 # would add one more ADPCM generation on every run. See scripts/eva_work/README.md.
 SRC = ROOT / "scripts/eva_work/src"
 HEADER = ROOT / "redalert/tf_eva_mailbox.h"
-TS_EXTRACT = WORKSPACE / "tools/ts_extract.py"
+TS_EXTRACT = asset_packs.workspace_tool("tools/ts_extract.py", required=True)
 AUD_DECODE = ROOT / "scripts/ts_aud_decode.py"
 DEFAULT_TS = steam_library.path("common/Command & Conquer Tiberian Sun")
 
-# The eras, in the order the generated table indexes them. Adding one (TS Nod's
-# CABAL, RA2's announcers) means adding it here with its sources and re-running.
-ERAS = ["RA", "TD", "TS"]
+# The eras, in the order the generated table indexes them. Adding one (RA2's
+# announcers) means adding it here with its sources and re-running.
+ERAS = ["RA", "TD", "TS", "TSN"]
+
+# The Tiberian Sun eras' announcers, by MIX inside TIBSUN.MIX: GDI's EVA and Nod's CABAL.
+TS_SPEECH_MIX = {"TS": "SPEECH01.MIX", "TSN": "SPEECH02.MIX"}
 
 # tag -> (launcher sample name for the classic channel, for the remastered channel)
 LINES = {
@@ -73,10 +74,10 @@ LINES = {
 # saved"). Their payload is inaudible noise rather than digital silence, seeded per era,
 # because the cache overwrite finds each era's copy by a byte pattern unique to it.
 SILENT = {
-    "SAVE": {"TD", "TS"},
+    "SAVE": {"TD", "TS", "TSN"},
 }
 
-# Tiberian Sun's recording of each line, by .AUD name in SPEECH01.MIX (GDI's EVA).
+# Tiberian Sun's recording of each line, by .AUD name in either announcer's MIX.
 # The numbers are OpenTS's Speech[] table, i.e. EA's own VOX_ ordering.
 TS_AUD = {
     "NODEPLY": "00-I016",   # cannot deploy here
@@ -122,14 +123,17 @@ def trim_tail(pcm, floor=48):
     return pcm[:end]
 
 
-def ts_pcm(tmp, tag, rate, ts_dir):
-    """The Tiberian Sun recording for a line, as mono PCM at `rate`."""
+def ts_pcm(tmp, tag, rate, ts_dir, era):
+    """A Tiberian Sun era's recording for a line, as mono PCM at `rate`."""
     aud = TS_AUD[tag]
     mix = Path(ts_dir) / "TIBSUN.MIX"
-    out = subprocess.run([sys.executable, str(TS_EXTRACT), str(mix), "SPEECH01.MIX",
+    speech = TS_SPEECH_MIX[era]
+    tmp = tmp / era
+    tmp.mkdir(exist_ok=True)
+    out = subprocess.run([sys.executable, str(TS_EXTRACT), str(mix), speech,
                           "extract", str(tmp), "%s.AUD" % aud], capture_output=True, text=True)
     if out.returncode != 0 or not (tmp / ("%s.AUD" % aud)).exists():
-        sys.exit("could not extract %s from SPEECH01.MIX:\n%s" % (aud, out.stderr))
+        sys.exit("could not extract %s from %s:\n%s" % (aud, speech, out.stderr))
     wav = tmp / ("%s.wav" % aud)
     subprocess.run([sys.executable, str(AUD_DECODE), str(tmp / ("%s.AUD" % aud)), str(wav)],
                    check=True, capture_output=True)
@@ -177,8 +181,8 @@ def build(ts_dir, out_dir):
             for era in ERAS:
                 if era in SILENT.get(tag, ()):
                     continue
-                if era == "TS":
-                    pcm[era] = ts_pcm(out_dir, tag, rate, ts_dir)
+                if era in TS_SPEECH_MIX:
+                    pcm[era] = ts_pcm(out_dir, tag, rate, ts_dir, era)
                 else:
                     old = SRC / ("TF_MBX_%s_%s_%s.WAV" % (era, tag, chan))
                     if not old.exists():

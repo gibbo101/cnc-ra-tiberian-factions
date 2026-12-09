@@ -862,6 +862,8 @@ int Sound_Effect(VocType voc, fixed volume, int variation, signed short pan_valu
     "TSSUBDET",   // VOX_TS_SUBTERRANEAN_DETECTED (TS "subterranean unit detected")
     "TSFSREADY",  // VOX_TS_FIRESTORM_READY (TS "Firestorm defense ready")
     "TSFSOFFLN",  // VOX_TS_FIRESTORM_OFFLINE (TS "Firestorm defense offline")
+    "TSMLTREADY", // VOX_TS_MULTI_MISSILE_READY (TS "cluster missile ready")
+    "TSMISLDET",  // VOX_TS_MISSILE_LAUNCH_DETECTED (TS "missile launch detected")
 };
 
 static VoxType CurrentVoice = VOX_NONE;
@@ -955,6 +957,30 @@ void Init_SpeechTS(void)
     SpeechTS[VOX_TS_SUBTERRANEAN_DETECTED] = "TSSUBDET";
     SpeechTS[VOX_TS_FIRESTORM_READY] = "TSFSREADY";
     SpeechTS[VOX_TS_FIRESTORM_OFFLINE] = "TSFSOFFLN";
+    SpeechTS[VOX_TS_MULTI_MISSILE_READY] = "TSMLTREADY";
+    SpeechTS[VOX_TS_MISSILE_LAUNCH_DETECTED] = "TSMISLDET";
+}
+
+// TF: TS Nod's CABAL for each VoxType: the same lines as SpeechTS[] in CABAL's recordings, named CBL<line>
+// (scripts/ts_eva_build.py); a NULL slot is silence.
+char const* SpeechCABAL[VOX_COUNT] = {NULL};
+
+// Names each CABAL slot CBL plus its SpeechTS[] name after the TS prefix that every SpeechTS[] name carries.
+void Init_SpeechCABAL(void)
+{
+    static char names[VOX_COUNT][16];
+    static bool inited = false;
+    if (inited)
+        return;
+    inited = true;
+
+    Init_SpeechTS();
+    for (int i = 0; i < VOX_COUNT; i++) {
+        if (SpeechTS[i] != NULL) {
+            snprintf(names[i], sizeof(names[i]), "CBL%s", SpeechTS[i] + 2);
+            SpeechCABAL[i] = names[i];
+        }
+    }
 }
 
 // TF: Allied and Soviet names for RA EVA lines whose stock sample is a silent stub, muting the launcher's own

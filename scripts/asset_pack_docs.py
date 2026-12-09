@@ -66,7 +66,7 @@ ABOUT = {
                            "art, with Tiberian Sun's effects",
     "TS-Nod-Graphics-Pack": "Tiberian Sun Nod units, walls and gates, rebuilt as HD art",
     "TS-SFX-Pack": "Tiberian Sun weapon, unit and structure sound effects",
-    "TS-EVA-eng": "Tiberian Sun EVA announcer lines (English)",
+    "TS-EVA-eng": "Tiberian Sun EVA and CABAL announcer lines (English)",
     "TS-Voices-eng": "Tiberian Sun unit voice lines (English)",
     "RA2-Graphics-Pack": "Red Alert 2 units and sidebar cameos as HD sprites",
     "RA2-SFX-Pack": "Red Alert 2 weapon and engine sound effects",

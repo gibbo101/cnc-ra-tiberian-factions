@@ -1,8 +1,7 @@
 # Tiberian Sun Nod, the sixth faction
 
 **Status:** Design, in 6.0.0: the house, every building and the units are signed off in game.
-**Open:** the Cyborgs' new models, the Mobile Stealth Generator's sign-off, CABAL's voice, the AI, TS Nod's own
-crest.
+**Open:** the Cyborgs' new models, the Mobile Stealth Generator's sign-off, the AI, TS Nod's own crest.
 
 TS Nod joins the lobby as the sixth faction, on France, the way TS GDI joined on Germany
 (`ts-gdi-faction.md`): its own yard and tree, Tiberian Sun's Nod army in HD, CABAL's EVA and a crest. Its art
@@ -45,7 +44,8 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
 3. **Units and aircraft,** then **infantry.** The new mechanics: the Devil's Tongue and Subterranean APC
    (177 frames and their 177 trims), cloaking (Stealth Tank, both Stealth Generators), the Weed Eater, the
    Mobile Repair Vehicle, the Cyborg Reaper's net, the Mutant Hijacker, the Laser Fence.
-4. **Voices:** CABAL from `SPEECH02.MIX` as another `ERAS` entry (`eva_mailbox_build.py`), Nod's unit voice sets.
+4. **Voices:** CABAL from `SPEECH02.MIX` as TS Nod's EVA (`SpeechCABAL`, `ts_eva_build.py`) and as
+   another `ERAS` entry for the launcher's lines (`eva_mailbox_build.py`), Nod's unit voice sets.
 5. **AI:** the TS tree mirroring TS GDI's (`TF_TS_Equivalent`). The full AI pass follows later.
 
 ## Buildings

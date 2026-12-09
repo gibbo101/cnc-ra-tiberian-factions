@@ -17,8 +17,9 @@ paths and a new TS, RA2 or C&C3 asset lands in its pack without a list to mainta
              replaces the classic one in the same file (save_classic_cameo). Badged, locked and faction-mask
              variants, and the superweapon icons, drive Tiberian Factions' sidebar and
              stay with the mod.
-  sounds     TS_SFX_EVA_* EVA, TS_SFX_UNT_* unit voices, other TS* effects; RA2 and C&C3 crew
-             lines (select, move, attack takes) apart from their weapon and engine sounds.
+  sounds     TS_SFX_EVA_* EVA and TS_SFX_CABAL_* CABAL, TS_SFX_UNT_* unit voices, other TS* effects;
+             RA2 and C&C3 crew lines (select, move, attack takes) apart from their weapon and engine
+             sounds.
              TSLACHG2R is RA's Tesla charge and TF_MBX_* is the EVA mailbox: both stay.
 
 Pack XML files mirror the mod's own: TILESETS/<PREFIX>_<KIND>.XML for RA_<KIND>.XML,
@@ -31,8 +32,11 @@ License: GPL v3.
 """
 import os
 import re
+import subprocess
+import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
 MOD = os.path.join(REPO, "resources", "remaster_mods", "Vanilla_RA")
 PACKS_DIR = os.path.join(REPO, "asset-packs")
 
@@ -149,6 +153,21 @@ HOSTS = {
            "buildables": "CNCBUILDABLES", "theatres": {"TEMPERATE": "TEMPERATE", "SNOW": "WINTER"},
            "loose_terrain": True},
 }
+
+
+def workspace_tool(rel, required=False):
+    """A file of the workspace beside the main checkout, such as tools/ts_extract.py, from it or any worktree.
+
+    None when it isn't there, or an exit naming it when required.
+    """
+    common = subprocess.run(["git", "-C", REPO, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            capture_output=True, text=True).stdout.strip()
+    for folder in (os.path.dirname(REPO), os.path.dirname(os.path.dirname(common))):
+        if folder and os.path.exists(os.path.join(folder, rel)):
+            return os.path.join(folder, rel)
+    if required:
+        sys.exit("%s not found beside the main checkout" % rel)
+    return None
 
 
 def mod_list_text(text):
@@ -314,7 +333,7 @@ def sound_pack(sample):
     s = re.sub(r"\.(WAV|MP3)$", "", os.path.basename(sample).upper())
     if s.startswith("TF_MBX_") or s == "TSLACHG2R":
         return None
-    if s.startswith("TS_SFX_EVA_"):
+    if s.startswith("TS_SFX_EVA_") or s.startswith("TS_SFX_CABAL_"):
         return "TS-EVA-eng"
     if s.startswith("TS_SFX_UNT_"):
         return "TS-Voices-eng"
