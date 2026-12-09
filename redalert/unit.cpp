@@ -757,7 +757,8 @@ void UnitClass::AI(void)
  *=============================================================================================*/
 void UnitClass::Rotation_AI(void)
 {
-    if (Target_Legal(TarCom) && !IsRotating) {
+    // TF: no turn toward the target while setting down into a building.
+    if (Target_Legal(TarCom) && !IsRotating && !TF_Is_Setting_Down()) {
         DirType dir = Direction(TarCom);
 
         if (Class->IsTurretEquipped) {
@@ -987,7 +988,7 @@ void UnitClass::Firing_AI(void)
     }
     // TF: a vehicle setting down into a building stops aiming, so its turn to the deploy facing isn't undone; the
     // building takes the target over.
-    if (TF_Deploys_Into() != STRUCT_NONE && (IsDeploying || Mission == MISSION_UNLOAD)) {
+    if (TF_Is_Setting_Down()) {
         return;
     }
     if (Target_Legal(TarCom) && Class->PrimaryWeapon != NULL) {
@@ -7713,6 +7714,12 @@ StructType UnitClass::TF_Deploys_Into(void) const
 bool UnitClass::TF_Sets_Down_To_Fire(void) const
 {
     return (*this == UNIT_TSART2);
+}
+
+// Whether the vehicle is turning to its deploy facing or settling into the building it deploys into.
+bool UnitClass::TF_Is_Setting_Down(void) const
+{
+    return (TF_Deploys_Into() != STRUCT_NONE && (IsDeploying || Mission == MISSION_UNLOAD));
 }
 
 // False where a mobile deploy-to-fire unit may not set down to fire, as TS's CellClass::Can_Build_Here: ground
