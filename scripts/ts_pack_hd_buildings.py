@@ -499,6 +499,9 @@ UNITS = {
     "TSWEED": _voxel_unit("tsweed", 32, contact_shadow=True),
     "TSSGEN": _voxel_unit("tssgen", 32, contact_shadow=True),
     "TSAPACHE": _voxel_unit("tsapache", 32, barrel_muzzle=dict(table="gun.txt", sets=((0, 32),))),
+    # The Harpy's main rotor (facing x 8 + blade step), each blade frame placed on that facing's hub (rotor.txt).
+    "TSAPACHER": dict(root=UNITS_SRC, src="tsapache", rotor=("rotor/tsapache-rotor", 8, "rotor.txt"), digits=4,
+                      centred=True),
     # The Banshee's body centred at the Harpy's mean height on the canvas, so it sits on the Nod pad as the Harpy does;
     # its engine glow and lift jets (facing x 4 + flicker step) move with each facing's body.
     "TSSCRIN": _voxel_unit("tsscrin", 32, recolour_each=with_body("tsscrin", 32, 167)),
@@ -734,11 +737,37 @@ def pack(name, tiles, make, size):
         patch_in_place(f"{name}MAKE", len(make), asset_packs.tileset_xml(f"{name}MAKE", "STRUCTURES"))
 
 
+def rotor_tiles(src, path, steps, table, digits):
+    """A rotor layer: for each body frame in the table (frame, hub x, hub y), every blade step drawn with its
+    canvas centre on that frame's hub."""
+    blades = [Image.open(os.path.join(src, f"{path}-{i:0{digits}d}.png")).convert("RGBA") for i in range(steps)]
+    hubs = {}
+    with open(os.path.join(src, table)) as f:
+        for line in f:
+            parts = line.split()
+            if len(parts) == 3 and not line.startswith("#"):
+                hubs[int(parts[0])] = (float(parts[1]), float(parts[2]))
+    assert sorted(hubs) == list(range(len(hubs))), f"{table}: frames out of order"
+    tiles = []
+    for frame in range(len(hubs)):
+        hx, hy = hubs[frame]
+        for blade in blades:
+            tile = Image.new("RGBA", blade.size, (0, 0, 0, 0))
+            tile.alpha_composite(blade, (round(hx - blade.width / 2), round(hy - blade.height / 2)))
+            tiles.append(tile)
+    return tiles
+
+
 def pack_unit(name, spec):
-    path, count = spec["frames"]
     src = os.path.join(spec.get("root", SRC), spec["src"])
     digits = spec.get("digits", 2)
-    tiles = [Image.open(os.path.join(src, f"{path}-{i:0{digits}d}.png")).convert("RGBA") for i in range(count)]
+    if spec.get("rotor"):
+        path, steps, table = spec["rotor"]
+        tiles = rotor_tiles(src, path, steps, table, digits)
+    else:
+        path, count = spec["frames"]
+        tiles = [Image.open(os.path.join(src, f"{path}-{i:0{digits}d}.png")).convert("RGBA") for i in range(count)]
+    count = len(tiles)
     if spec.get("contact_shadow"):
         tiles = [contact_shadow(i) for i in tiles]
     if spec.get("recolour"):
