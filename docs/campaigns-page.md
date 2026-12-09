@@ -3,7 +3,7 @@
 **Status:** Reference. Ships in 5.5.0: Mission Select becomes the CAMPAIGNS page, with a tab per
 faction and every faction tab reading COMING SOON until its campaign lands.
 **Open:** the mission carrier (dev builds only), Continue and Start over in the bottom bar, greying
-Start on an empty tab, the TS Nod tab, a New Game campaign-select screen.
+Start on an empty tab, a ClientG category of TS Nod's own, a New Game campaign-select screen.
 
 The stock Mission Select screen, rebuilt in data and steered by the DLL. ClientG still runs the
 screen; the mod moves its widgets, repaints its art and hooks the few decisions that assume RA's
@@ -15,7 +15,7 @@ two sides. Addresses are ClientG.exe 1.153.745903 (`redalert/tf_launcher.cpp`).
 - Two columns in TD's green-on-gunmetal look: the campaign title and mission list on the left;
   the mission's name, label, briefing, Introduction / Completion and difficulty on the right.
 - A tab row with game banners: **RED ALERT** over Allies and Soviets, **TIBERIAN DAWN** over GDI
-  and Nod, **TIBERIAN SUN** over TS GDI, and Custom on its own.
+  and Nod, **TIBERIAN SUN** over TS GDI and TS Nod, and Custom on its own.
 - Each mission row carries its faction's crest, and its label reads the faction and number
   (`GDI 1`, `Nod 1`, `TS GDI 1`; RA missions keep their stock labels).
 - A faction tab with no missions shows **COMING SOON**. Custom never does.
@@ -32,6 +32,7 @@ expansion and Ant tabs as the TD and TS factions.
 | GDI | 8 | Allied expansions | RA, Counterstrike or Aftermath base, Allied house **or GDI** |
 | Nod | 9 | Soviet expansions | RA, Counterstrike or Aftermath base, Soviet house **or NOD** |
 | TS GDI | 10 | Ant | RA, Ant base, any house |
+| TS Nod | 10, borrowed | none: the mod's own button | never: it reads COMING SOON while TS GDI's list is empty |
 | Custom | 11 | Custom | the player's own maps |
 
 The bold parts are the mod's: stock ClientG drops a GDI or Nod mission from every RA tab. The
@@ -123,8 +124,12 @@ The instance server only launches instances it knew at startup, so a new instanc
 A crest group is a hidden clone of the GDI group in the row file. One more needs:
 `MOD_GROUPS` in `scripts/campaigns_rows.py` (group and button names fit 15 characters),
 `ROWS` in `scripts/campaigns_row_art.py`, `ROW_SETS` in `scripts/gui_texturesets_build.py`, and
-an `ExtraRowStyles` entry in `redalert/tf_launcher.cpp` naming the house and tab. A sixth tab
-(TS Nod) also needs a new tab button bound by the DLL and a category it borrows.
+an `ExtraRowStyles` entry in `redalert/tf_launcher.cpp` naming the house and tab.
+
+The TS Nod tab is a clone of the TS GDI tab (`campaigns_screen.py`) on TD's Save Game tab art, repainted with the
+hexagon (`campaigns_atlas.py`). ClientG has no category left for it, so the DLL binds it (`TS_Nod_Tab_Click`): it
+opens TS GDI's category and shows itself as the open tab under TS Nod's title. TS Nod missions need a category of
+their own first.
 
 ## Building it
 

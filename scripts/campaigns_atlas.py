@@ -17,7 +17,9 @@ EMBLEMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tab_emblems'
 
 # Tab icons: TD tab regions only TD's own Mission Select draws, repainted with the RA and TS crests.
 TAB_STATES = ('OFF', 'ON', 'OVER', 'PRESSED', 'DISABLED')
-TAB_TARGETS = [('COVERTOPS', 'allied.png'), ('CONTROLLER', 'soviet.png'), ('DINO', 'tsgdi.png')]
+# Each emblem's brightness curve: the TS Nod hexagon is mostly deep red, so it is lifted to read as bright as the rest.
+TAB_TARGETS = [('COVERTOPS', 'allied.png', 1.4), ('CONTROLLER', 'soviet.png', 1.4), ('DINO', 'tsgdi.png', 1.4),
+               ('SAVEGAME', 'tsnod.png', 0.5)]
 INSET = (12, 12, 166, 66)
 CLEAN_STRIP = (14, 40)
 EMBLEM_BOX = (62, 17, 116, 60)
@@ -37,6 +39,9 @@ class Atlas:
         self.data = bytearray(open(path, 'rb').read())
         assert len(self.data) == HDR + W * H * 4
         self.mtd = open(mtd_path, 'rb').read()
+
+    def has(self, name):
+        return (name + '.TGA').encode() in self.mtd
 
     def region(self, name):
         nb = (name + '.TGA').encode()
@@ -93,7 +98,7 @@ def ramp(tab, clean):
     return [px[min(len(px) - 1, i * len(px) // 256)] for i in range(256)]
 
 
-def recolour(emblem_path, colours, size):
+def recolour(emblem_path, colours, size, gamma=1.4):
     """The emblem fitted to `size`, its brightness mapped through `colours`, with a dark outline."""
     src = Image.open(emblem_path).convert('RGBA')
     src = src.crop(src.getbbox())
@@ -107,7 +112,7 @@ def recolour(emblem_path, colours, size):
     lp, fp = lum.load(), fill.load()
     for y in range(src.height):
         for x in range(src.width):
-            v = int(20 + 235 * ((lp[x, y] - lo) / float(span)) ** 1.4)
+            v = int(20 + 235 * ((lp[x, y] - lo) / float(span)) ** gamma)
             fp[x, y] = colours[min(255, v)] + (255,)
     fill.putalpha(alpha)
     pad = 4
@@ -158,13 +163,15 @@ def crest_row(row, emblem):
 
 
 def paint_tabs(atlas):
-    for target, emblem in TAB_TARGETS:
+    for target, emblem, gamma in TAB_TARGETS:
         for state in TAB_STATES:
+            if not atlas.has('UI_MISSIONSELECT_TABICON_%s_%s' % (target, state)):
+                continue
             template = atlas.crop(atlas.region('UI_MISSIONSELECT_TABICON_GDI_%s' % state))
             clean = erase_emblem(template)
             colours = ramp(template, clean)
             ex0, ey0, ex1, ey1 = EMBLEM_BOX
-            icon = recolour(os.path.join(EMBLEMS, emblem), colours, (ex1 - ex0, ey1 - ey0))
+            icon = recolour(os.path.join(EMBLEMS, emblem), colours, (ex1 - ex0, ey1 - ey0), gamma)
             tab = clean.copy()
             tab.alpha_composite(icon, ((tab.width - icon.width) // 2, (tab.height - icon.height) // 2))
             r = atlas.region('UI_MISSIONSELECT_TABICON_%s_%s' % (target, state))

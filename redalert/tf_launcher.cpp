@@ -345,6 +345,8 @@ typedef void(__thiscall* TabSwitchFn)(void* screen, int tab);
 typedef void*(__thiscall* TabRecordFn)(void* records, const int* tab);
 typedef int(__thiscall* ListCountFn)(void* list);
 
+void TS_Nod_Tab_Switched(void* screen);
+
 /*
 **	Campaign page tab switch: the stock switch, then COMING SOON over the list while the open
 **	campaign tab has no missions. The Custom tab holds players' own missions and never shows it.
@@ -352,6 +354,7 @@ typedef int(__thiscall* ListCountFn)(void* list);
 void __fastcall Tab_Switch(void* screen, void*, int tab)
 {
     ((TabSwitchFn)TAB_CAVE)(screen, tab);
+    TS_Nod_Tab_Switched(screen);
     char* base = (char*)screen;
     int current = *(const int*)(base + SCREEN_CURRENT_TAB);
     int count = 0;
@@ -2411,6 +2414,44 @@ void Bind_Click(void* screen, void* button, void* handler, int data)
     }
 }
 
+const char* const TS_NOD_TAB = "CampaignSelect_TSNod_Button";
+const char* const TS_GDI_TAB = "CampaignSelect_Ant_Button";
+const int ANT_CATEGORY = 10;
+void* TsNodTabScreen = NULL;
+bool TsNodTabOpening = false;
+
+/*
+**	The CAMPAIGNS page's TS Nod tab, which has no ClientG category: it opens TS GDI's and shows itself as the open tab
+**	with TS Nod's title, so it reads COMING SOON while TS GDI's campaign is empty.
+*/
+void __fastcall TS_Nod_Tab_Click(void* screen, void*, void*)
+{
+    TsNodTabOpening = true;
+    Tab_Switch(screen, NULL, ANT_CATEGORY);
+    TsNodTabOpening = false;
+    ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, TS_GDI_TAB), false, 0, 1);
+    ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, TS_NOD_TAB), true, 0, 1);
+    Show_Text(screen, "UI_CampaignSelect_Header_Text", L"Tiberian Sun Nod Campaign");
+}
+
+/*
+**	After any CAMPAIGNS tab switch: binds the TS Nod tab once per screen, and untoggles it unless it is the one opening.
+*/
+void TS_Nod_Tab_Switched(void* screen)
+{
+    void* button = Find_Button(screen, TS_NOD_TAB);
+    if (button == NULL) {
+        return;
+    }
+    if (screen != TsNodTabScreen) {
+        TsNodTabScreen = screen;
+        Bind_Click(screen, button, (void*)&TS_Nod_Tab_Click, 0);
+    }
+    if (!TsNodTabOpening) {
+        ((SetToggledFn)SET_TOGGLED)(button, false, 0, 1);
+    }
+}
+
 /*
 **	Opens the ADD-ONS screen over the main menu with `pack` selected on its tab; -1 selects the first add-on that is
 **	off and can be got. Only the add-ons that are on start ticked: the player ticks the rest.
@@ -2498,7 +2539,7 @@ const int DESC_BELOW = 3;  // and under it: DESC_BELOW
 const int DESC_RIGHT_CHARS = 33;
 const int DESC_BELOW_CHARS = 59;
 const int STAT_SLOTS = 12; // two columns of STAT_ROWS
-const int ENC_TABS = 5;
+const int ENC_TABS = 5 + TF_TS_NOD_FACTION;
 
 typedef void(__thiscall* ListClearFn)(void* list);
 typedef void*(__thiscall* ListAddRowFn)(void* list);
@@ -2527,6 +2568,10 @@ const EncTabInfo ENC_TABS_INFO[ENC_TABS] = {
      "UI_MissionSelect_TabIcon_NOD_On"},
     {"CampaignSelect_Ant_Button", TF_FACTION_TSGDI, L"TIBERIAN SUN GDI", "TSGDI",
      "UI_MissionSelect_TabIcon_Dino_On"},
+#if TF_TS_NOD_FACTION
+    {"CampaignSelect_TSNod_Button", TF_FACTION_TSNOD, L"TIBERIAN SUN NOD", "TSNOD",
+     "UI_MissionSelect_TabIcon_SaveGame_On"},
+#endif
 };
 
 const wchar_t* const GROUP_NAMES[TF_ENC_GROUP_COUNT] = {L"INFANTRY", L"UNITS", L"AIRCRAFT", L"NAVAL", L"STRUCTURES"};
@@ -2730,11 +2775,12 @@ const char* About_Picture(void)
 }
 
 /*
-**	True when the open tab is TS GDI's and the TS-HD add-on isn't loaded, so its art is missing.
+**	True when the open tab is a Tiberian Sun faction's and the TS-HD add-on isn't loaded, so its art is missing.
 */
 bool Enc_Tab_Needs_Pack(void)
 {
-    return ENC_TABS_INFO[EncTab].Faction == TF_FACTION_TSGDI && !Pack_Loaded(Pack_State(TS_HD_PACK));
+    return (ENC_TABS_INFO[EncTab].Faction & (TF_FACTION_TSGDI | TF_FACTION_TSNOD)) != 0
+           && !Pack_Loaded(Pack_State(TS_HD_PACK));
 }
 
 /*
@@ -2858,9 +2904,13 @@ void Enc_Fill_List(void)
     bool gate = Enc_Tab_Needs_Pack();
     void* list = Find_Widget(screen, "MissionList_Box", AS_LISTBOX);
     Set_Hidden(list, gate);
-    Show_Text(screen,
-              "TF_EN_GateNote",
-              gate ? L"Tiberian Sun GDI's units need the Tiberian Sun HD Assets add-on." : NULL);
+    const wchar_t* note = NULL;
+    if (gate) {
+        note = ENC_TABS_INFO[EncTab].Faction == TF_FACTION_TSNOD
+                   ? L"Tiberian Sun Nod's units need the Tiberian Sun HD Assets add-on."
+                   : L"Tiberian Sun GDI's units need the Tiberian Sun HD Assets add-on.";
+    }
+    Show_Text(screen, "TF_EN_GateNote", note);
     Set_Hidden(Find_Button(screen, "TF_EN_Gate"), !gate);
     Set_Hidden(Find_Widget(screen, "TF_EN_GateText", AS_TEXT), !gate);
     EncRowCount = 0;
