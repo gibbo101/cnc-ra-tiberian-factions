@@ -965,6 +965,7 @@ void Init_SpeechTS(void)
 // (scripts/ts_eva_build.py); a NULL slot is silence.
 char const* SpeechCABAL[VOX_COUNT] = {NULL};
 
+// Names each CABAL slot CBL plus its SpeechTS[] name after the TS prefix that every SpeechTS[] name carries.
 void Init_SpeechCABAL(void)
 {
     static char names[VOX_COUNT][16];

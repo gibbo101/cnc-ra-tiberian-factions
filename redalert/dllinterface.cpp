@@ -103,7 +103,7 @@ extern void Init_SpeechTD(void);
 #include "tf_settings.h"
 #include "tf_megamap.h"
 #include "tf_grid.h"
-// Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). NULL slots fall back to SpeechTD[].
+// Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). A NULL slot is silence.
 extern char const* SpeechTS[VOX_COUNT];
 extern void Init_SpeechTS(void);
 // Tiberian Sun Nod's CABAL (audio.cpp Init_SpeechCABAL): SpeechTS[]'s lines in CABAL's voice.
