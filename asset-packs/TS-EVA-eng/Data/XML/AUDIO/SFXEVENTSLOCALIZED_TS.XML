@@ -358,6 +358,30 @@
       <Priority> 2 </Priority>
       <QueueIfCantPlay> True </QueueIfCantPlay>
    </LocalizedSFXEvent>
+   <!-- "missile launch detected" -->
+   <LocalizedSFXEvent Name="RAC_SFX_TSMISLDET" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_EVA_MISLDET_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "missile launch detected" -->
+   <LocalizedSFXEvent Name="RAR_SFX_TSMISLDET" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_EVA_MISLDET_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
    <!-- "you have lost" -->
    <LocalizedSFXEvent Name="RAC_SFX_TSMISNLST" Preset="_PRESET_HUD">
       <SampleNamesList>
@@ -398,6 +422,30 @@
    <LocalizedSFXEvent Name="RAR_SFX_TSMISNWON" Preset="_PRESET_HUD">
       <SampleNamesList>
          <entry> TS_SFX_EVA_MISNWON_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "cluster missile ready" -->
+   <LocalizedSFXEvent Name="RAC_SFX_TSMLTREADY" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_EVA_MLTREADY_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "cluster missile ready" -->
+   <LocalizedSFXEvent Name="RAR_SFX_TSMLTREADY" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_EVA_MLTREADY_EN-US.MP3 </entry>
       </SampleNamesList>
       <LocalizedTextIDs>
       </LocalizedTextIDs>

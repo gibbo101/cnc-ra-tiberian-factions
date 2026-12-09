@@ -35,8 +35,7 @@ import asset_packs
 import steam_library
 
 ROOT = Path(__file__).resolve().parent.parent
-WORKSPACE = ROOT.parent
-TS_EXTRACT = WORKSPACE / "tools/ts_extract.py"
+TS_EXTRACT = asset_packs.workspace_tool("tools/ts_extract.py")
 AUD_DECODE = ROOT / "scripts/ts_aud_decode.py"
 DEFAULT_TS = steam_library.path("common/Command & Conquer Tiberian Sun")
 
@@ -78,6 +77,8 @@ LINES = {
     "EMPREADY": ("00-I158", None,                         "E.M. pulse cannon ready"),
     "FSREADY":  ("00-I162", None,                         "Firestorm defense ready"),
     "FSOFFLN":  ("00-I170", None,                         "Firestorm defense offline"),
+    "MLTREADY": ("00-I154", None,                         "cluster missile ready"),
+    "MISLDET":  ("00-I150", None,                         "missile launch detected"),
     "CLOAKDET": ("00-I172", None,                         "cloaked unit detected"),
     "SUBDET":   ("00-I174", None,                         "subterranean unit detected"),
     "MISNWON":  ("00-I284", None,                         "you are victorious"),

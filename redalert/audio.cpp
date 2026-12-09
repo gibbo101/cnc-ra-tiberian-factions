@@ -862,6 +862,8 @@ int Sound_Effect(VocType voc, fixed volume, int variation, signed short pan_valu
     "TSSUBDET",   // VOX_TS_SUBTERRANEAN_DETECTED (TS "subterranean unit detected")
     "TSFSREADY",  // VOX_TS_FIRESTORM_READY (TS "Firestorm defense ready")
     "TSFSOFFLN",  // VOX_TS_FIRESTORM_OFFLINE (TS "Firestorm defense offline")
+    "TSMLTREADY", // VOX_TS_MULTI_MISSILE_READY (TS "cluster missile ready")
+    "TSMISLDET",  // VOX_TS_MISSILE_LAUNCH_DETECTED (TS "missile launch detected")
 };
 
 static VoxType CurrentVoice = VOX_NONE;
@@ -955,6 +957,8 @@ void Init_SpeechTS(void)
     SpeechTS[VOX_TS_SUBTERRANEAN_DETECTED] = "TSSUBDET";
     SpeechTS[VOX_TS_FIRESTORM_READY] = "TSFSREADY";
     SpeechTS[VOX_TS_FIRESTORM_OFFLINE] = "TSFSOFFLN";
+    SpeechTS[VOX_TS_MULTI_MISSILE_READY] = "TSMLTREADY";
+    SpeechTS[VOX_TS_MISSILE_LAUNCH_DETECTED] = "TSMISLDET";
 }
 
 // TF: Allied and Soviet names for RA EVA lines whose stock sample is a silent stub, muting the launcher's own
