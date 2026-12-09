@@ -558,18 +558,23 @@ FireDataType TechnoClass::Fire_Data(int which) const
 
 // TF: how far scripts/unit_centring.py moved a unit's art down to centre its hull, in leptons south; zero
 // for anything it left in place.
-static int TF_Art_Drop(TechnoClass const* techno)
+static int TF_Unit_Art_Drop(UnitType type)
 {
-    if (techno->What_Am_I() != RTTI_UNIT) {
-        return (0);
-    }
-    UnitType type = ((UnitClass const*)techno)->Class->Type;
     for (int i = 0; i < (int)ARRAY_SIZE(_unit_art_drop); i++) {
         if (_unit_art_drop[i].Type == type) {
             return (_unit_art_drop[i].Drop);
         }
     }
     return (0);
+}
+
+// The art drop of a unit object; zero for anything else.
+static int TF_Art_Drop(TechnoClass const* techno)
+{
+    if (techno->What_Am_I() != RTTI_UNIT) {
+        return (0);
+    }
+    return (TF_Unit_Art_Drop(((UnitClass const*)techno)->Class->Type));
 }
 
 // Which of its two pods a twin-pod unit (the Mammoth Mk. II, the Attack Cycle) fires its next shot from; it
@@ -717,10 +722,12 @@ COORDINATE TechnoClass::Fire_Coord(int which) const
         return XY_Coord((int)Coord_X(Center_Coord()) + m[0], (int)Coord_Y(Center_Coord()) + m[1]);
     }
 
-    // TF: the deployed Artillery fires from its raised gun's tip in the turret frame drawn (tsart2d_muzzle.h).
+    // TF: the deployed Artillery fires from its raised gun's tip in the turret frame drawn (tsart2d_muzzle.h), its
+    // art moved down with its vehicle's.
     if (What_Am_I() == RTTI_BUILDING && ((BuildingClass const*)this)->Class->Type == STRUCT_TSART2D) {
         short const* m = _tsart2d_muzzle[TechnoClass::BodyShape[Dir_To_32(dir)]];
-        return XY_Coord((int)Coord_X(Center_Coord()) + m[0], (int)Coord_Y(Center_Coord()) + m[1]);
+        return XY_Coord((int)Coord_X(Center_Coord()) + m[0],
+                        (int)Coord_Y(Center_Coord()) + m[1] + TF_Unit_Art_Drop(UNIT_TSART2));
     }
 
     // TF: TS Nod's Laser Turret and SAM Site fire from the gun's tip and the launch face in the turret frame drawn,
