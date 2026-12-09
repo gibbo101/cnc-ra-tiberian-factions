@@ -2429,8 +2429,14 @@ void __fastcall TS_Nod_Tab_Click(void* screen, void*, void*)
     TsNodTabOpening = true;
     Tab_Switch(screen, NULL, ANT_CATEGORY);
     TsNodTabOpening = false;
-    ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, TS_GDI_TAB), false, 0, 1);
-    ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, TS_NOD_TAB), true, 0, 1);
+    void* gdi_tab = Find_Button(screen, TS_GDI_TAB);
+    if (gdi_tab != NULL) {
+        ((SetToggledFn)SET_TOGGLED)(gdi_tab, false, 0, 1);
+    }
+    void* nod_tab = Find_Button(screen, TS_NOD_TAB);
+    if (nod_tab != NULL) {
+        ((SetToggledFn)SET_TOGGLED)(nod_tab, true, 0, 1);
+    }
     Show_Text(screen, "UI_CampaignSelect_Header_Text", L"Tiberian Sun Nod Campaign");
 }
 
