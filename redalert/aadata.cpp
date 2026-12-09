@@ -275,7 +275,8 @@ static AircraftTypeClass const TsHunt(AIRCRAFT_TSHUNT,  // What kind of aircraft
                                       MISSION_ATTACK    // Default mission for aircraft.
 );
 
-// TS Harpy ([APACHE]): Nod's attack helicopter, built and rearmed at the TS Nod Helipad; its rotor is not drawn yet.
+// TS Harpy ([APACHE]): Nod's attack helicopter, built and rearmed at the TS Nod Helipad; AircraftClass::Draw_It
+// draws its rotor.
 static AircraftTypeClass const TsApache(AIRCRAFT_TSAPACHE,
                                       TXT_ORCA,         // placeholder: the HD name comes from rules.ini Name=.
                                       "TSAPACHE",

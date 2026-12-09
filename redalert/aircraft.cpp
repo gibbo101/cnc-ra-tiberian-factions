@@ -514,6 +514,14 @@ void AircraftClass::Draw_It(int x, int y, WindowNumberType window) const
         Techno_Draw_Object_Virtual(shapefile, layer, x, y + jitter, window, rotation, 0x0100, jets);
     }
 
+    // TF: the Harpy's main rotor is a layer of its own (TSAPACHER, facing x 8 + blade step), turning in flight and
+    // idling at half speed on the ground (HD only).
+    if (*this == AIRCRAFT_TSAPACHE && window == WINDOW_VIRTUAL) {
+        int const step = (int)((Height > 0 ? ::Frame : ::Frame / 2) % 8);
+        Techno_Draw_Object_Virtual(
+            shapefile, shapenum * 8 + step, x, y + jitter, window, rotation, 0x0100, "TSAPACHER");
+    }
+
     /*
     **	If this aircraft is equipped with rotor blades, then draw them at this time.
     */
