@@ -2854,13 +2854,13 @@ void UnitTypeClass::Dimensions(int& width, int& height) const
         {UNIT_TSMWAR, 33, 28},
         {UNIT_TSNMCV, 35, 23},
         {UNIT_TSFIST, 33, 28},
-        {UNIT_TSBGGY, 26, 19},
-        {UNIT_TSBIKE, 22, 16},
-        {UNIT_TSART2, 30, 22},
+        {UNIT_TSBGGY, 27, 21},
+        {UNIT_TSBIKE, 21, 20},
+        {UNIT_TSART2, 32, 27},
         {UNIT_TSSTNK, 28, 20},
-        {UNIT_TSREPAIR, 28, 20},
-        {UNIT_TSWEED, 30, 24},
-        {UNIT_TSSGEN, 32, 24},
+        {UNIT_TSREPAIR, 25, 22},
+        {UNIT_TSWEED, 28, 20},
+        {UNIT_TSSGEN, 34, 20},
     };
     for (int i = 0; i < (int)ARRAY_SIZE(_art_boxes); i++) {
         if (_art_boxes[i].type == Type) {
