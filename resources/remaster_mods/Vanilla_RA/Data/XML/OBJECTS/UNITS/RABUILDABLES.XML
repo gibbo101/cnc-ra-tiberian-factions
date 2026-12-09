@@ -818,13 +818,6 @@
 			<BuildIcon>BuildIcon_SG_TSEMP</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
-	<ObjectTypeClass Name="RA_SGN_TSEMP" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_SW_TSEMP</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_SW_TSEMP_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_SGN_TSEMP</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_SGB_TSEMP" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_SW_TSEMP</ObjectNameTextID>
@@ -2407,13 +2400,6 @@
 			<ObjectNameTextID>TEXT_UNIT_TITLE_GDI_MRLS</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TITLE_GDI_MRLS</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_SG_TSHUNT</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
-	<ObjectTypeClass Name="RA_SGN_TSHUNT" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_UNIT_TITLE_GDI_MRLS</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_UNIT_TITLE_GDI_MRLS</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_SGN_TSHUNT</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_SGB_TSHUNT" Classification="CNCBuildableObject" CanInstantiate="False">

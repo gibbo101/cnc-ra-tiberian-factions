@@ -8029,7 +8029,7 @@ static int TF_Special_Display_Mask(SpecialWeaponType id, HouseClass* house)
 }
 
 // Rewrites a special's "SW_" key to "S<badge code>_" (TF_Badge_Code) once the house's specials span two or more
-// factions, unless its player's badges switch is off.
+// factions, unless its player's badges switch is off. Specials both TS sides fire carry both TS emblems.
 static void TF_Apply_Special_Badge(char* asset_name, SpecialWeaponType id, HouseClass* house)
 {
     if (asset_name == NULL || strncmp(asset_name, "SW_", 3) != 0 || house == NULL
@@ -8054,6 +8054,9 @@ static void TF_Apply_Special_Badge(char* asset_name, SpecialWeaponType id, House
     }
 
     int badge = TF_Special_Display_Mask(id, house);
+    if (id == SPC_TS_EMP || id == SPC_TS_HUNTSEEK) {
+        badge = TF_FACTION_TSGDI | TF_FACTION_TSNOD;
+    }
     if (badge == 0) {
         return;
     }
