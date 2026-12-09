@@ -1683,6 +1683,8 @@ typedef enum StructType : short
     STRUCT_TSTICK,   // TS Tick Tank dug in "TSTICK" ([GATICK], 1x1): UNIT_TSTTNK deployed, a turret building; the deploy order packs it back. Art: ts_pack_hd_buildings.py.
     STRUCT_RA2CIV,   // A converted RA2 map's civilian or tech building "RA2CIV" (1x1 plot), drawn by its map's art (tf_ts_maps.cpp).
     STRUCT_RA2TECH,  // A converted RA2 map's tech building "RA2TECH": RA2CIV that engineers capture, with RA2's bonus (tf_ts_maps.cpp).
+    STRUCT_TSART2D,  // TS Artillery deployed "TSART2D" ([GAARTY], 1x1): UNIT_TSART2 set down, a turret building; the deploy order packs it back.
+    STRUCT_TSSGEND,  // TS Mobile Stealth Generator deployed "TSSGEND" (Firestorm [MSTL], 1x1): cloaks its side within 6 cells; packs back into UNIT_TSSGEN.
     STRUCT_COUNT,
     STRUCT_FIRST = 0,
 
@@ -1982,11 +1984,11 @@ typedef enum UnitType : char
     UNIT_TSNMCV,            // TS Nod MCV "TSNMCV" (deploys to STRUCT_TSNFACT); the TS MCV's art.
     UNIT_TSBGGY,            // TS Attack Buggy ([BGGY]).
     UNIT_TSBIKE,            // TS Attack Cycle ([BIKE]).
-    UNIT_TSART2,            // TS Artillery ([ART2]).
+    UNIT_TSART2,            // TS Artillery ([ART2]): turns east and deploys into STRUCT_TSART2D.
     UNIT_TSSTNK,            // TS Stealth Tank ([STNK]).
     UNIT_TSREPAIR,          // TS Mobile Repair Vehicle ([REPAIR]).
     UNIT_TSWEED,            // TS Weed Eater ([WEED]).
-    UNIT_TSSGEN,            // TS Mobile Stealth Generator ([SGEN]).
+    UNIT_TSSGEN,            // TS Mobile Stealth Generator ([SGEN]): turns east and deploys into STRUCT_TSSGEND.
     UNIT_TSFIST,            // Fist of Nod (Firestorm [MOBWARN]); the Mobile War Factory's art.
 
     UNIT_COUNT,
