@@ -1447,6 +1447,11 @@ bool BulletClass::Unlimbo(COORDINATE coord, DirType dir)
             dir = Direction(tcoord);
         }
 
+        // TF: the Banshee fires on its pass, often facing away, so its torpedo leaves aimed at the target.
+        if (*this == BULLET_TSPROTONTORPEDO) {
+            dir = Direction(tcoord);
+        }
+
         // TF: the Juggernaut's shell lands within TS_JUGG_SCATTER of its aim point, rolled afresh each shot. The
         // smaller of two rolls keeps the cluster tight, so a fair share of shells land dead on.
         if (*this == BULLET_TSBALLISTIC2) {
