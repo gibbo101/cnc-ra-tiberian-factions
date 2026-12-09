@@ -1834,8 +1834,8 @@ void BuildingClass::AI(void)
     }
 }
 
-// The Nod Stealth Generator's cloak field: covered objects are made cloakable and Cloaking_AI hides them;
-// the driver never cloaks, it only reveals and restores. docs/stealth-generator-spec.md.
+// The Nod Stealth Generator's cloak field: covered objects, the generator too, are made cloakable and Cloaking_AI
+// hides them. docs/stealth-generator-spec.md.
 enum
 {
     TF_STEALTH_RADIUS_CELLS = 10, // coverage radius around the generator
