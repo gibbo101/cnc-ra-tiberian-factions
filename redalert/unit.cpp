@@ -956,8 +956,8 @@ static void TF_Art2_Attack_Log(UnitClass const* unit, char const* what, int valu
 void UnitClass::Firing_AI(void)
 {
 #if TF_DEV_BUILD
-    if (Mission == MISSION_ATTACK || MissionQueue == MISSION_ATTACK) {
-        TF_Art2_Attack_Log(this, "firing_ai", 0);
+    if (Mission == MISSION_ATTACK || MissionQueue == MISSION_ATTACK || Mission == MISSION_UNLOAD) {
+        TF_Art2_Attack_Log(this, "firing_ai", (int)Status);
     }
 #endif
     // TF: a deploy-to-fire unit sets down only to make an ordered attack or take an attack-move target in reach,
@@ -2249,6 +2249,10 @@ bool UnitClass::Try_To_Deploy(void)
                                                                                                              : DIR_SE;
             Mark(MARK_UP);
             CELL cell = TF_Deploy_Origin();
+#if TF_DEV_BUILD
+            TF_Art2_Attack_Log(this, "deploy_legal", (int)BuildingTypeClass::As_Reference(into).Legal_Placement(cell));
+            TF_Art2_Attack_Log(this, "deploy_facing", (int)PrimaryFacing.Current());
+#endif
             if (!BuildingTypeClass::As_Reference(into).Legal_Placement(cell)) {
                 if (PlayerPtr == House) {
                     Speak(VOX_DEPLOY);
