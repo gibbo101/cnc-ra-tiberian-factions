@@ -17,7 +17,7 @@ every cameo path: a plain cameo to its pack, the badged variants to the mod's ow
 
 Naming, kept inside AssetName[16]:
   buildables    <IniName>_<mask>     e.g. TDNUKE_C
-  superweapons  S<mask>_<rest>       e.g. SC_TDNUKE   (prefix swap, same length)
+  superweapons  S<mask>_<rest>       e.g. SC_TDNUKE   (prefix swap)
 where <mask> is badge_code(): a base-32 digit of the faction bits below, either TS side setting the TS bit
 ('G'), then N for TS Nod alone or B for both TS sides (TS GDI = G, TS Nod = GN). The unbadged case is not
 generated: those entries point straight at the base atlas region, which costs

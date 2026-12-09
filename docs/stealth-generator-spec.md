@@ -1,6 +1,6 @@
 # Nod Stealth Generator
 
-**Status:** Reference; shipped in 4.0.0, TS art in 4.1.0.
+**Status:** Reference; shipped in 4.0.0, TS art in 4.1.0, TS Nod's generator (TSNSTLH) in 6.0.0.
 
 The TS Nod Stealth Generator (`STRUCT_TSNSTLH`, `[TSNSTLH]`) is the one players build; TD Nod's
 `STRUCT_TDSTEALTH` (`[TDSTEAL]`) is off the sidebar (`TechLevel=-1`) and shares its rules. Each cloaks friendly

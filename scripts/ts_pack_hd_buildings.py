@@ -500,7 +500,7 @@ UNITS = {
     "TSCYBORG": _voxel_unit("tscyborg", 292),
     "TSCYC2": _voxel_unit("tscyc2", 308),
     "TSMHIJACK": _voxel_unit("tsmhijack", 292),
-    # TS Nod's vehicles and aircraft: 32 facings each; the aircraft's rotor and engines are not packed yet.
+    # TS Nod's vehicles and aircraft: 32 facings each.
     "TSBGGY": _voxel_unit("tsbggy", 32, contact_shadow=True),
     "TSBIKE": _voxel_unit("tsbike", 32, contact_shadow=True, barrel_muzzle=dict(table="muzzle.txt", sets=((0, 32),))),
     "TSART2": _voxel_unit("tsart2", 32, contact_shadow=True),

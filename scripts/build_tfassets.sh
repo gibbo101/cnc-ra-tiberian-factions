@@ -326,8 +326,8 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/tssgend_stub.shp" 72 48 20
 PACK_ARGS+=("$TMPDIR/tssgend_stub.shp:TSSGEND.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tssgendmk_stub.shp" 72 48 20
 PACK_ARGS+=("$TMPDIR/tssgendmk_stub.shp:TSSGENDMAKE.SHP")
-# Subterranean pair (Devil's Tongue / Sub APC) -- 112 shapes each: 32 driving
-# + 40 dive + 40 emerge pitch-ladder frames (docs/subterranean-design.md).
+# Subterranean pair (Devil's Tongue / Sub APC) -- 177 shapes each: 32 driving + 40 dive + 40 emerge
+# pitch-ladder frames + a 64-frame track loop (docs/subterranean-design.md).
 python3 scripts/gen_stub_shp.py "$TMPDIR/tssubtank_stub.shp" 48 48 177
 PACK_ARGS+=("$TMPDIR/tssubtank_stub.shp:TSSUBTANK.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tssapc_stub.shp" 48 48 177

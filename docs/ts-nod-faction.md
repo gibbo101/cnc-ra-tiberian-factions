@@ -1,7 +1,8 @@
 # Tiberian Sun Nod, the sixth faction
 
-**Status:** Design, being built on the ts-nod branch: the house and every building are signed off in game.
-**Open:** the units' and aircraft's sign-off, the Banshee's flight, CABAL's voice, the AI, TS Nod's own crest.
+**Status:** Design, in 6.0.0: the house, every building and the units are signed off in game.
+**Open:** the Cyborgs' new models, the Mobile Stealth Generator's sign-off, CABAL's voice, the AI, TS Nod's own
+crest.
 
 TS Nod joins the lobby as the sixth faction, on France, the way TS GDI joined on Germany
 (`ts-gdi-faction.md`): its own yard and tree, Tiberian Sun's Nod army in HD, CABAL's EVA and a crest. Its art
@@ -32,7 +33,7 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
   TD's Obelisk beam, as the Hover MLRS's missiles do. `scripts/ts_pack_nod_weapons.py` packs the reports
   the TS GDI weapons don't already ship.
 - **Fire points follow the art:** the Laser Turret, SAM Site and Obelisk fire from their tips
-  (`scripts/ts_nod_turret_muzzle.py`), the Devil's Tongue from its side cannons (its art's own `muzzle.txt`) and the
+  (`scripts/ts_nod_turret_muzzle.py`; the Artillery's barrel from `scripts/ts_art2d_muzzle.py`), the Devil's Tongue from its side cannons (its art's own `muzzle.txt`) and the
   Harpy from its chin gun (`scripts/ts_glb_muzzle.py`, from its HD model).
 
 ## Phases
@@ -42,7 +43,7 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
    (the atlas grows, `ui-atlas-modding.md`), a starting roster and MCV.
 2. **Buildings,** in batches, each signed off in game before the next.
 3. **Units and aircraft,** then **infantry.** The new mechanics: the Devil's Tongue and Subterranean APC
-   (354-frame art, the layout to map), cloaking (Stealth Tank, both Stealth Generators), the Weed Eater, the
+   (177 frames and their 177 trims), cloaking (Stealth Tank, both Stealth Generators), the Weed Eater, the
    Mobile Repair Vehicle, the Cyborg Reaper's net, the Mutant Hijacker, the Laser Fence.
 4. **Voices:** CABAL from `SPEECH02.MIX` as another `ERAS` entry (`eva_mailbox_build.py`), Nod's unit voice sets.
 5. **AI:** the TS tree mirroring TS GDI's (`TF_TS_Equivalent`). The full AI pass follows later.
@@ -99,7 +100,6 @@ The Nod Radar's HD cameo is its in-game frame with the dish on the cameo backdro
 | E3 | TSE3 | in, dormant | |
 | shared | TSHARV, TSE1, TSENGINEER, TSLPST, TSLIMP | TS GDI's | |
 
-The names in Ours are proposed until each lands.
 
 ## Sidebar badges
 

@@ -88,7 +88,7 @@ def main(argv):
     pts = points(unit, glb)
     table = write_table(unit, pts)
     packer.write_barrel_muzzle(unit.upper(), table, (384, 384), ((0, 32),))
-    if "--check" in argv:
+    if "--check" in argv[2:-1]:
         check(unit, pts, argv[argv.index("--check") + 1])
 
 
