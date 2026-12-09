@@ -5259,6 +5259,60 @@ bool UnitClass::Start_Driver(COORDINATE& headto)
     return (false);
 }
 
+#if TF_DEV_BUILD
+// Logs the Artillery's hover action over a unit to Documents/CnCRemastered/tf_art2_action.log, for a force-fire
+// on a unit getting no attack cursor. Repeats are dropped; capped at 2000 lines.
+static void TF_Art2_Action_Log(UnitClass const* unit, ObjectClass const* object, int techno, int drive, int final)
+{
+    static FILE* log = NULL;
+    static bool tried = false;
+    static int lines = 0;
+    static char last[256] = "";
+    if (*unit != UNIT_TSART2 || object == NULL || object->What_Am_I() != RTTI_UNIT) {
+        return;
+    }
+    if (!tried) {
+        tried = true;
+        char const* h = getenv("USERPROFILE");
+        if (h == NULL) {
+            h = getenv("HOME");
+        }
+        if (h != NULL) {
+            char p[512];
+            snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/tf_art2_action.log", h);
+            log = fopen(p, "a");
+            if (log != NULL) {
+                fprintf(log, "--- session\n");
+            }
+        }
+    }
+    if (log == NULL || lines >= 2000) {
+        return;
+    }
+    char now[256];
+    snprintf(now,
+             sizeof(now),
+             "unit#%d over %s#%d ally=%d ctrl=%d techno=%d drive=%d final=%d dist=%d move=%d",
+             unit->ID,
+             object->Class_Of().IniName,
+             object->As_Target(),
+             (int)unit->House->Is_Ally(object),
+             (int)DLL_Export_Get_Input_Key_State(KN_LCTRL),
+             techno,
+             drive,
+             final,
+             unit->Distance(object->As_Target()),
+             (int)unit->Can_Player_Move());
+    if (strcmp(now, last) == 0) {
+        return;
+    }
+    strcpy(last, now);
+    lines++;
+    fprintf(log, "f=%d %s\n", (int)Frame, now);
+    fflush(log);
+}
+#endif
+
 /***********************************************************************************************
  * UnitClass::What_Action -- Determines what action would occur if clicked on object.          *
  *                                                                                             *
@@ -5282,6 +5336,9 @@ ActionType UnitClass::What_Action(ObjectClass const* object) const
     assert(IsActive);
 
     ActionType action = DriveClass::What_Action(object);
+#if TF_DEV_BUILD
+    ActionType const tf_drive_action = action;
+#endif
 
     // TF: a unit with a healing weapon (the TS Mobile Repair Vehicle) repairs a damaged friendly unit its warhead
     // affects, as the mechanic does.
@@ -5475,6 +5532,9 @@ ActionType UnitClass::What_Action(ObjectClass const* object) const
         action = ACTION_ATTACKMOVE;
     }
 
+#if TF_DEV_BUILD
+    TF_Art2_Action_Log(this, object, (int)TechnoClass::What_Action(object), (int)tf_drive_action, (int)action);
+#endif
     return (action);
 }
 
