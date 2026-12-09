@@ -166,9 +166,9 @@ the era-correct recording over each seed at match start, then over ClientG's cac
 recorded a line gets inaudible noise (`SILENT` in the builder).
 
 It is a table with one payload per era per line, generated whole by
-`scripts/eva_mailbox_build.py` into `redalert/tf_eva_mailbox.h`. **Adding TS Nod's CABAL or RA2's
-announcers is one entry in that script's `ERAS` plus its recordings** — no new branch in the DLL,
-which asks `TF_Eva_Era()` for an index and looks the row up.
+`scripts/eva_mailbox_build.py` into `redalert/tf_eva_mailbox.h`. **Another announcer (TS Nod's CABAL is
+one; RA2's would be another) is one entry in that script's `ERAS` plus its recordings** — no new branch in
+the DLL, which asks `TF_Eva_Era()` for an index and looks the row up.
 
 What a table of eras takes (the rules are the manual's, part two and traps):
 
@@ -199,7 +199,7 @@ if it reads as quiet in play.
 ## TS Nod, the sixth faction
 
 The same recipe on France: `HOUSEF_TSNOD (HOUSEF_FRANCE)`, `Faction9`, the CABAL announcer from
-`SPEECH02.MIX` as one more `ERAS` entry in `scripts/eva_mailbox_build.py`, the emblem at
+`SPEECH02.MIX` (`SpeechCABAL`, and one more `ERAS` entry in `scripts/eva_mailbox_build.py`), the emblem at
 `scripts/tab_emblems/tsnod.png`, and a crest (a grown atlas, or another sacrificed region). The TS
 Nod wall and gates are already in, dormant (`ts-gdi-tree-plan.md`). Relabelled side names fit
 exactly: "Allies" (6 characters) → "TS GDI", and "TS Nod" likewise.

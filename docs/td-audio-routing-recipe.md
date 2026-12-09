@@ -86,6 +86,7 @@ TF's `VoxType` is `: short` (`redalert/defines.h`), for its `VOX_TD_*` and `VOX_
 
 The DLL picks the name in `On_Speech` (`redalert/dllinterface.cpp`) by the player's `ActLike`:
 - **TS GDI** sends `SpeechTS[X]` (`Init_SpeechTS`, `redalert/audio.cpp`), or nothing if that slot is NULL.
+- **TS Nod** sends `SpeechCABAL[X]` (`Init_SpeechCABAL`): the same line as `CBL<name>`, in CABAL's voice.
 - **GDI and Nod** (`HOUSE_GOOD`, `HOUSE_BAD`) send `SpeechTD[X]` (`Init_SpeechTD`, such as `TDACCOM1`) when it is set,
   `Speech[X]` when that name already starts with `TD`, and nothing otherwise.
 - **Allies and Soviets** send `Speech[X]`, or `SpeechRAO[X]` (`Init_SpeechRAO`, such as `RAOSTRUSLD1`): the name of an
