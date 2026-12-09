@@ -7913,8 +7913,10 @@ static TF_ProducerMasks TF_Compute_Producer_Masks(HouseClass const* house)
         if (makes > RTTI_NONE && makes < RTTI_COUNT) {
             bool const ts = (building->Class->Type == STRUCT_TSFACT
                              || (building->Class->Type >= STRUCT_TS_TREE_FIRST && building->Class->Type <= STRUCT_TS_TREE_LAST));
-            int const ts_side =
-                TF_Is_TS_Nod_Building(building->Class->Type) ? TF_FACTION_TSNOD : TF_FACTION_TSGDI;
+            // The deployed war factory is both sides' (Mobile War Factory or Fist of Nod): it counts as its owner's.
+            bool const nod = (building->Class->Type == STRUCT_TSDWEAP) ? Is_TS_Nod(house->ActLike)
+                                                                       : TF_Is_TS_Nod_Building(building->Class->Type);
+            int const ts_side = nod ? TF_FACTION_TSNOD : TF_FACTION_TSGDI;
             masks.by_rtti[makes] |= ts ? ts_side : TF_Faction_Mask_From_Ownable(building->Class->Get_Ownable());
         }
     }
