@@ -3402,6 +3402,7 @@ typedef enum WarheadType : char
     WARHEAD_R2COMET,  // YR [CometWH], the Prism Tank beam's. Registered "R2Comet".
     WARHEAD_TSAP,     // TS [AP] armour piercing, the Tick Tank's. Registered "TSAP".
     WARHEAD_TSPLASMAWH, // TS [PlasmaWH], the Cyborg Commando's plasma cannon. Registered "TSPlasmaWH".
+    WARHEAD_TSMECHANICAL, // TS [Mechanical], the Mobile Repair Vehicle's: repairs armoured units only. "TSMechanical".
 
     WARHEAD_COUNT,
     WARHEAD_FIRST = 0
@@ -3535,6 +3536,7 @@ typedef enum WeaponType : char
     WEAPON_TSPROTON,       // TS [Proton], the Banshee's plasma torpedoes. Registered "TSProton".
     WEAPON_TSVULCAN3,      // TS [Vulcan3], the Cyborg's gun. Registered "TSVulcan3".
     WEAPON_TSCYCANNON,     // TS [CyCannon], the Cyborg Commando's plasma cannon. Registered "TSCyCannon".
+    WEAPON_TSREPAIRBULLET, // TS [RepairBullet], the Mobile Repair Vehicle's repair. Registered "TSRepairBullet".
 
     WEAPON_COUNT,
     WEAPON_FIRST = 0
