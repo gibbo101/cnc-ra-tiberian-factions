@@ -1125,7 +1125,7 @@
       "flags": []
     },
     {
-      "id": 162,
+      "id": 182,
       "name": "tstick",
       "display_name": "Deployed Tick Tank",
       "power_production": 0,
@@ -1145,7 +1145,7 @@
       ]
     },
     {
-      "id": 163,
+      "id": 183,
       "name": "ra2civ",
       "display_name": "RA2 Building (converted maps)",
       "power_production": 0,
@@ -1165,7 +1165,7 @@
       ]
     },
     {
-      "id": 164,
+      "id": 184,
       "name": "ra2tech",
       "display_name": "RA2 Tech Building (converted maps)",
       "power_production": 0,
@@ -1238,6 +1238,407 @@
       "frame_offset": 0,
       "graphics_source": null,
       "z_order": "paved",
+      "flags": []
+    },
+    {
+      "id": 154,
+      "name": "tsnfact",
+      "display_name": "Construction Yard",
+      "power_production": 0,
+      "power_usage": 0,
+      "storage": 0,
+      "capturable": true,
+      "width": 3,
+      "height": 2,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Factory",
+        "Bib"
+      ]
+    },
+    {
+      "id": 155,
+      "name": "tsnpowr",
+      "display_name": "Nod Power Plant",
+      "power_production": 100,
+      "power_usage": 0,
+      "storage": 0,
+      "capturable": true,
+      "width": 2,
+      "height": 2,
+      "occupy_mask": "00 11",
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Bib"
+      ]
+    },
+    {
+      "id": 156,
+      "name": "tsnapwr",
+      "display_name": "Advanced Power Plant",
+      "power_production": 200,
+      "power_usage": 0,
+      "storage": 0,
+      "capturable": true,
+      "width": 3,
+      "height": 2,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Bib"
+      ]
+    },
+    {
+      "id": 157,
+      "name": "tsnhand",
+      "display_name": "Hand of Nod",
+      "power_production": 0,
+      "power_usage": 20,
+      "storage": 0,
+      "capturable": true,
+      "width": 3,
+      "height": 2,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Bib"
+      ]
+    },
+    {
+      "id": 158,
+      "name": "tsnweap",
+      "display_name": "Nod War Factory",
+      "power_production": 0,
+      "power_usage": 30,
+      "storage": 0,
+      "capturable": true,
+      "width": 3,
+      "height": 3,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": []
+    },
+    {
+      "id": 159,
+      "name": "tsnradr",
+      "display_name": "Nod Radar",
+      "power_production": 0,
+      "power_usage": 40,
+      "storage": 0,
+      "capturable": true,
+      "width": 2,
+      "height": 4,
+      "occupy_mask": "00 00 00 11",
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Bib"
+      ]
+    },
+    {
+      "id": 160,
+      "name": "tsnhpad",
+      "display_name": "Nod Helipad",
+      "power_production": 0,
+      "power_usage": 10,
+      "storage": 0,
+      "capturable": true,
+      "width": 2,
+      "height": 2,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": []
+    },
+    {
+      "id": 161,
+      "name": "tsntech",
+      "display_name": "Nod Tech Center",
+      "power_production": 0,
+      "power_usage": 100,
+      "storage": 0,
+      "capturable": true,
+      "width": 2,
+      "height": 1,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Bib"
+      ]
+    },
+    {
+      "id": 162,
+      "name": "tsnstlh",
+      "display_name": "Stealth Generator",
+      "power_production": 0,
+      "power_usage": 350,
+      "storage": 0,
+      "capturable": true,
+      "width": 3,
+      "height": 2,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": []
+    },
+    {
+      "id": 163,
+      "name": "tsntmpl",
+      "display_name": "Temple of Nod",
+      "power_production": 0,
+      "power_usage": 200,
+      "storage": 0,
+      "capturable": true,
+      "width": 3,
+      "height": 3,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Bib"
+      ]
+    },
+    {
+      "id": 164,
+      "name": "tsnwast",
+      "display_name": "Tiberium Waste Facility",
+      "power_production": 0,
+      "power_usage": 40,
+      "storage": 0,
+      "capturable": true,
+      "width": 3,
+      "height": 3,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": []
+    },
+    {
+      "id": 165,
+      "name": "tsnmisl",
+      "display_name": "Missile Silo",
+      "power_production": 0,
+      "power_usage": 50,
+      "storage": 0,
+      "capturable": true,
+      "width": 2,
+      "height": 1,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Bib"
+      ]
+    },
+    {
+      "id": 166,
+      "name": "tsnobel",
+      "display_name": "Obelisk of Light (South)",
+      "power_production": 0,
+      "power_usage": 150,
+      "storage": 0,
+      "capturable": true,
+      "width": 2,
+      "height": 2,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": []
+    },
+    {
+      "id": 170,
+      "name": "tsnobeln",
+      "display_name": "Obelisk of Light (North)",
+      "power_production": 0,
+      "power_usage": 150,
+      "storage": 0,
+      "capturable": true,
+      "width": 2,
+      "height": 2,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": []
+    },
+    {
+      "id": 171,
+      "name": "tsnobele",
+      "display_name": "Obelisk of Light (East)",
+      "power_production": 0,
+      "power_usage": 150,
+      "storage": 0,
+      "capturable": true,
+      "width": 2,
+      "height": 2,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": []
+    },
+    {
+      "id": 172,
+      "name": "tsnobelw",
+      "display_name": "Obelisk of Light (West)",
+      "power_production": 0,
+      "power_usage": 150,
+      "storage": 0,
+      "capturable": true,
+      "width": 2,
+      "height": 2,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": []
+    },
+    {
+      "id": 167,
+      "name": "tsnlasr",
+      "display_name": "Laser Turret",
+      "power_production": 0,
+      "power_usage": 40,
+      "storage": 0,
+      "capturable": true,
+      "width": 1,
+      "height": 1,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Turret"
+      ]
+    },
+    {
+      "id": 168,
+      "name": "tsnsam",
+      "display_name": "SAM Site",
+      "power_production": 0,
+      "power_usage": 30,
+      "storage": 0,
+      "capturable": true,
+      "width": 1,
+      "height": 1,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Turret"
+      ]
+    },
+    {
+      "id": 169,
+      "name": "tsnpost",
+      "display_name": "Laser Fence Post",
+      "power_production": 0,
+      "power_usage": 25,
+      "storage": 0,
+      "capturable": true,
+      "width": 1,
+      "height": 1,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": []
+    },
+    {
+      "id": 185,
+      "name": "tsart2d",
+      "display_name": "Deployed Artillery",
+      "power_production": 0,
+      "power_usage": 0,
+      "storage": 0,
+      "capturable": false,
+      "width": 1,
+      "height": 1,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Turret"
+      ]
+    },
+    {
+      "id": 186,
+      "name": "tssgend",
+      "display_name": "Deployed Stealth Generator",
+      "power_production": 0,
+      "power_usage": 0,
+      "storage": 0,
+      "capturable": false,
+      "width": 1,
+      "height": 1,
+      "occupy_mask": null,
+      "owner": "France",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
       "flags": []
     }
   ],
@@ -2328,6 +2729,198 @@
       "flags": [
         "Armed"
       ]
+    },
+    {
+      "id": 64,
+      "kind": "vehicle",
+      "name": "tsnmcv",
+      "display_name": "Mobile Construction Vehicle",
+      "owner": "France",
+      "body_frames": [
+        "Frames32Full"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "BuildingRemap"
+      ]
+    },
+    {
+      "id": 65,
+      "kind": "vehicle",
+      "name": "tsbggy",
+      "display_name": "Attack Buggy",
+      "owner": "France",
+      "body_frames": [
+        "Frames32Full"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "Armed"
+      ]
+    },
+    {
+      "id": 66,
+      "kind": "vehicle",
+      "name": "tsbike",
+      "display_name": "Attack Cycle",
+      "owner": "France",
+      "body_frames": [
+        "Frames32Full"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "Armed"
+      ]
+    },
+    {
+      "id": 67,
+      "kind": "vehicle",
+      "name": "tsart2",
+      "display_name": "Artillery",
+      "owner": "France",
+      "body_frames": [
+        "Frames32Full"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "Armed"
+      ]
+    },
+    {
+      "id": 68,
+      "kind": "vehicle",
+      "name": "tsstnk",
+      "display_name": "Stealth Tank",
+      "owner": "France",
+      "body_frames": [
+        "Frames32Full"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "Armed"
+      ]
+    },
+    {
+      "id": 69,
+      "kind": "vehicle",
+      "name": "tsrepair",
+      "display_name": "Mobile Repair Vehicle",
+      "owner": "France",
+      "body_frames": [
+        "Frames32Full"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": []
+    },
+    {
+      "id": 70,
+      "kind": "vehicle",
+      "name": "tsweed",
+      "display_name": "Weed Eater",
+      "owner": "France",
+      "body_frames": [
+        "Frames32Full"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "Harvester"
+      ]
+    },
+    {
+      "id": 71,
+      "kind": "vehicle",
+      "name": "tssgen",
+      "display_name": "Mobile Stealth Generator",
+      "owner": "France",
+      "body_frames": [
+        "Frames32Full"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": []
+    },
+    {
+      "id": 72,
+      "kind": "vehicle",
+      "name": "tsfist",
+      "display_name": "Fist of Nod",
+      "owner": "France",
+      "body_frames": [
+        "Frames32Full"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": []
+    },
+    {
+      "id": 17,
+      "kind": "aircraft",
+      "name": "tsapache",
+      "display_name": "Harpy",
+      "owner": "France",
+      "body_frames": [
+        "Frames32Full"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "Armed"
+      ]
+    },
+    {
+      "id": 18,
+      "kind": "aircraft",
+      "name": "tsscrin",
+      "display_name": "Banshee",
+      "owner": "France",
+      "body_frames": [
+        "Frames32Full"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "Armed"
+      ]
     }
   ],
   "infantry": [
@@ -2450,6 +3043,31 @@
       "flags": [
         "Armed"
       ]
+    },
+    {
+      "id": 40,
+      "name": "tscyborg",
+      "display_name": "Cyborg",
+      "owner": "France",
+      "flags": [
+        "Armed"
+      ]
+    },
+    {
+      "id": 41,
+      "name": "tscyc2",
+      "display_name": "Cyborg Commando",
+      "owner": "France",
+      "flags": [
+        "Armed"
+      ]
+    },
+    {
+      "id": 42,
+      "name": "tsmhijack",
+      "display_name": "Mutant Hijacker",
+      "owner": "France",
+      "flags": []
     }
   ],
   "templates": [
