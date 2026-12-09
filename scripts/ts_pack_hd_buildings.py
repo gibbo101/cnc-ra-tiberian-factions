@@ -31,7 +31,7 @@ keep their art's own shadows.
 Usage: ts_pack_hd_buildings.py [INI ...]   (buildings, units and aprons by ini; none = all)
 License: GPL v3.
 """
-import io, json, math, os, re, sys, zipfile
+import functools, io, json, math, os, re, sys, zipfile
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -64,6 +64,45 @@ TIBERIUM_RAMP = np.array([[93.0, 134.0, 28.0], [161.0, 213.0, 53.0], [190.0, 239
 # build-up that shows the same lane are all burnt to the gold the launcher makes of that green ramp,
 # (v, 0.82v, 0), and the two meet without a seam. Hazard markings are yellow in TS whoever owns them.
 WEAP_LANE = (160, 370, 316, 416)
+
+
+@functools.lru_cache(None)
+def body_shifts(src, count, cy):
+    """Per unit frame, the (dx, dy) that centres its opaque body (alpha 200 and up) across the canvas and at height
+    cy: a model whose origin sits off its body then turns, and lands, about its middle."""
+    out = []
+    for i in range(count):
+        a = np.asarray(Image.open(os.path.join(UNITS_SRC, src, "frames", f"{src}-{i:04d}.png")))[..., 3]
+        ys, xs = np.where(a >= 200)
+        out.append((round(a.shape[1] / 2 - (xs.min() + xs.max() + 1) / 2), round(cy - (ys.min() + ys.max() + 1) / 2)))
+    return out
+
+
+def with_body(src, count, cy, per=1):
+    """A per-frame recolour moving frame n as body_shifts moves body frame n // per: the body itself, or a layer
+    drawn over it with per frames to each facing."""
+    return lambda n, img: shift_by(*body_shifts(src, count, cy)[n // per])(img)
+
+
+def shift_by(dx, dy):
+    """A recolour that moves a frame's art dx px right and dy px down on the same canvas."""
+    def shift(img):
+        out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        out.alpha_composite(img, (dx, dy))
+        return out
+    return shift
+
+
+def shrink_about(scale, anchor):
+    """A recolour that shrinks a frame by scale about anchor (canvas px), on the same canvas: art made wider than
+    its plot fits it, the anchor (its foundation's front middle) staying put."""
+    def shrink(img):
+        w, h = round(img.width * scale), round(img.height * scale)
+        small = img.convert("RGBa").resize((w, h), Image.LANCZOS).convert("RGBA")
+        out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        out.alpha_composite(small, (round(anchor[0] * (1 - scale)), round(anchor[1] * (1 - scale))))
+        return out
+    return shrink
 
 
 def lane_gold(img):
@@ -154,7 +193,8 @@ def tiberium(img):
 # box, so the canvas is the box; it may run past the source's edges, and only cast shadow and the art's 2 px
 # antialiased rim may fall outside it. cells=(w, h) ships every frame on w x h whole cells centred on the plot,
 # under the same rule; east=px keeps art that sat half a classic px east on an odd-width stub where it was.
-# strip=(x0, x1) keeps only the opaque px between those canvas columns, a copy of part of a layer to sort apart.
+# strip=(x0, x1) keeps only the opaque px between those canvas columns, a copy of part of a layer to sort apart;
+# strip=(x0, x1, y1) also drops the rows from y1 down.
 # make_pick takes those build-up frames, in that order, instead of all of them.
 # then=(path prefix, count) appends those frames after the tileset; then_over=(path prefix, frame) draws that
 # one frame over each of them.
@@ -286,6 +326,16 @@ BUILDINGS = {
     "TSTICK": dict(src="tstick", make=("build-up/tick-tank-dug-in-build", 25), frames=("building/tick-tank-dug-in", 2),
                    pick=[0] * 64 + [1] * 64),
     "TSTICKT": dict(src="tstick", make=None, frames=("turret/tick-tank-dug-in-turret", 32), pick=list(range(32)) * 4),
+    # The Artillery deployed, broadside on its 1x1 plot: the base in the turret layout, the pedestal and raised gun
+    # its own layer (TSART2DT) at 32 facings. The build-up is the outriggers dropping and the gun rising.
+    "TSART2D": dict(src="tsart2d", make=("build-up/artillery-deployed-build", 16),
+                    frames=("building/artillery-deployed", 2), pick=[0] * 64 + [1] * 64, cells=(4, 4)),
+    "TSART2DT": dict(src="tsart2d", make=None, frames=("turret/artillery-deployed-turret", 32),
+                     pick=list(range(32)) * 4, cells=(4, 4)),
+    # The Mobile Stealth Generator deployed, broadside on its 1x1 plot. Idle: the ball's panels pulse (10), healthy
+    # then damaged. The build-up is the legs dropping and the solar panels rising.
+    "TSSGEND": dict(src="tssgend", make=("build-up/stealth-generator-deployed-build", 20),
+                    frames=("idle/stealth-generator-deployed-idle", 20), cells=(3, 2)),
     # The EMP cannon's mound on its 2x2 plot, healthy and damaged, with the head as its own layer. The
     # build-up is every other frame of the 24 delivered, ending on the finished mound: 13 frames, the last
     # three of which carry the head (building.cpp seats it from build-up stage 10).
@@ -308,6 +358,92 @@ BUILDINGS = {
     # all 42 of TS's DLIMPMK frames, the drone landing and digging in.
     "TSDLIMP": dict(src="tsdlimp", make=("build-up/limpet-mine-build", 42), frames=("loop/limpet-mine-loop", 20)),
 }
+
+# The Temple, turned 25 degrees, spans 236 px either side of its foundation's front middle (288, 608) on the delivered
+# canvas: 0.80 brings it inside its 3-wide plot (x 96-480).
+TEMPLE_FIT = shrink_about(0.80, (288, 608))
+# The turned Stealth Generator's damaged rubble reaches 6 px past its plot's west edge: 0.96 about its front middle
+# (224, 320) fits it.
+STEALTH_FIT = shrink_about(0.96, (224, 320))
+# The Missile Silo stands on its south row and bib: 40 px down brings its top from the headroom row onto its plot.
+SILO_FIT = shift_by(0, 40)
+# The Tech Center's slab reaches 8 px past its plot's east edge: 0.93 about its front middle (160, 320) fits it.
+TECH_FIT = shrink_about(0.93, (160, 320))
+
+# TS Nod's buildings (TSN*), each on its delivered canvas grown to whole cells, the plot still centred. Each overlay
+# runs its healthy frames then the same number damaged; under= is a ground layer drawn beneath the building.
+def _nod(src, name, build, cells, runs, **extra):
+    return dict(dict(src=src, make=(f"build-up/{name}-build", build), base=f"building/{name}", runs=runs, cells=cells),
+                **extra)
+
+
+def _halves(path, n):
+    return (path, range(0, n), range(n, 2 * n))
+
+
+BUILDINGS.update({
+    "TSNPOWR": _nod("tsnpowr", "nod-power-plant", 19, (3, 3),
+                    [(9, [_halves("A-lights/nod-power-plant-lights", 9)])]),
+    "TSNAPWR": _nod("tsnapwr", "nod-advanced-power-plant", 19, (4, 3),
+                    [(9, [_halves("A-lights/nod-advanced-power-plant-lights", 9)])]),
+    "TSNHAND": _nod("tsnhand", "hand-of-nod", 20, (4, 3),
+                    [(60, [_halves("A-sparkle/hand-of-nod-sparkle", 10), _halves("B-lamps/hand-of-nod-lamps", 12)])]),
+    "TSNRADR": _nod("tsnradr", "nod-radar", 20, (4, 3), [(24, [_halves("A-dish/nod-radar-dish", 24)])]),
+    "TSNHPAD": _nod("tsnhpad", "helipad", 20, (3, 3), [(46, [_halves("A-lights/helipad-lights", 46)])],
+                    under="bib/helipad-bib"),
+    "TSNTECH": _nod("tsntech", "tech-center", 18, (3, 3), [(10, [_halves("A-lights/tech-center-lights", 10)])],
+                    recolour=TECH_FIT, make_recolour=TECH_FIT, pad_bottom=128),
+    "TSNSTLH": _nod("tsnstlh", "stealth-generator", 20, (4, 3),
+                    [(4, [_halves("A-traces/stealth-generator-A", 4)])], recolour=STEALTH_FIT, make_recolour=STEALTH_FIT),
+    # The temple's 3x4 plot on a 3x3 box with a walk-behind row: 128 px under it raise the art half a cell.
+    "TSNTMPL": _nod("tsntmpl", "temple", 18, (5, 7), [(16, [_halves("A-scanner/temple-A", 16)])], pad_bottom=128,
+                    recolour=TEMPLE_FIT, make_recolour=TEMPLE_FIT),
+    "TSNWAST": _nod("tsnwast", "waste", 20, (3, 4),
+                    [(40, [_halves("A-waste/waste-A", 20), _halves("B-lamps/waste-B", 8)])], under="bib/waste-bib"),
+    # Idle: the lamps (10); active: the launch (11), the flaps opening, the missile rising and the flaps closing.
+    "TSNMISL": _nod("tsnmisl", "silo", 19, (3, 3), [(10, [_halves("B-lamps/silo-B", 10)]),
+                                                    (11, [_halves("A-launch/silo-A", 11)])],
+                    recolour=SILO_FIT, make_recolour=SILO_FIT, pad_bottom=128),
+    "TSNOBEL": _nod("tsnobel", "obelisk", 20, (2, 3), [(12, [_halves("A-glow/obelisk-A", 12)])]),
+    # A laser fence section, its frames in NTFNCE's order: east-west with end glows (none, west, east, both), then
+    # north-south (none, south, north, both), then the beams-off and damaged strips.
+    "TSNFNCE": dict(src="tsnpost", make=None, frames=("fence/laser-fence", 16), cells=(2, 3)),
+    # The crystal's charge, drawn over the Obelisk as it charges: 12 stages healthy, then damaged.
+    "TSNOBELB": dict(src="tsnobel", make=None, frames=("B-charge/obelisk-B", 24), cells=(2, 3)),
+    "TSNPOST": _nod("tsnpost", "laser-post", 13, (2, 3), [(84, [_halves("A-crackle/laser-post-A", 12),
+                                                               _halves("B-sparks/laser-post-B", 14)])]),
+    # The laser turret and SAM site in the Tick Tank's turret layout: the body one frame per state, the gun or
+    # launcher its own layer (TSNLASRT, TSNSAMT) at 32 facings x {idle, recoil, damaged idle, damaged recoil}.
+    "TSNLASR": dict(src="tsnlasr", make=("build-up/laser-turret-build", 21), frames=("building/laser-turret", 2),
+                    pick=[0] * 64 + [1] * 64, cells=(2, 3)),
+    "TSNLASRT": dict(src="tsnlasr", make=None, frames=("gun/laser-turret-gun", 32), pick=list(range(32)) * 4,
+                     cells=(2, 3)),
+    "TSNSAM": dict(src="tsnsam", make=("build-up/sam-site-build", 16), frames=("building/sam-site", 2),
+                   pick=[0] * 64 + [1] * 64, cells=(2, 3)),
+    "TSNSAMT": dict(src="tsnsam", make=None, cells=(2, 3),
+                    sequence=[("launcher/sam-site-launcher", 32)] * 2 + [("launcher/sam-site-launcher-damaged", 32)] * 2),
+    # The war factory in TSWEAP's layers: the bay (pads on the floor, the apron beneath) under units, the near face and
+    # the door over them; the door's 10 stages healthy then damaged.
+    # Its 3x4 plot on TSWEAP's 3x3 box with the empty row behind: 128 px under it raise the art half a cell.
+    "TSNWEAP": _nod("tsnweap", "nod-war-factory", 22, (4, 6), [(32, [_halves("A-pads/nod-war-factory-pads", 16)])],
+                    base="building-bay/nod-war-factory-bay", under="bib/nod-war-factory-bib", pad_bottom=128),
+    "TSNWEAPNF": dict(src="tsnweap", make=None, base="2-over-units/nod-war-factory-over", runs=[(32, [])],
+                      pad_bottom=128, cells=(4, 6)),
+    "TSNWEAPDR": dict(src="tsnweap", make=None, frames=("B-door/nod-war-factory-door", 20), pad_bottom=128,
+                      cells=(4, 6)),
+    "TSNWEAPUD": dict(src="tsnweap", make=None, frames=("1-under-door/nod-war-factory-under", 2), repeat=2,
+                      pad_bottom=128, cells=(4, 6)),
+})
+BUILDINGS["TSNWEAPNU"] = BUILDINGS["TSNWEAPNF"]
+# The Obelisk facing north, east and west: TSNOBEL's layers from its turned renders.
+# Facing east or west its tower leans across the plot, so those renders are 64 px wider each side, on 3 cells, moved
+# 28 px towards the plate so the whole tower, crystal included, is centred on its plot.
+for _way, _cells, _dx in (("N", (2, 3), 0), ("E", (3, 3), 28), ("W", (3, 3), -28)):
+    _move = dict(recolour=shift_by(_dx, 0), make_recolour=shift_by(_dx, 0)) if _dx else {}
+    BUILDINGS[f"TSNOBEL{_way}"] = dict(BUILDINGS["TSNOBEL"], src=f"tsnobel{_way.lower()}", cells=_cells, **_move)
+    BUILDINGS[f"TSNOBEL{_way}B"] = dict(BUILDINGS["TSNOBELB"], src=f"tsnobel{_way.lower()}", cells=_cells, **_move)
+# The Nod door frame stops above the doorway's sill (rows 461-464), which would draw across a vehicle driving out.
+BUILDINGS["TSNWEAPNP"] = dict(BUILDINGS["TSNWEAPNF"], strip=(144, 368, 461))
 # The open-door near face is the same layer: the door is its own layer here.
 BUILDINGS["TSWEAPNU"] = BUILDINGS["TSWEAPNF"]
 BUILDINGS["TSDWEAPNU"] = BUILDINGS["TSDWEAPNF"]
@@ -320,7 +456,7 @@ BUILDINGS["TSDWEAPNP"] = dict(BUILDINGS["TSDWEAPNF"], strip=(144, 368))
 # overrides the folder the source sits in, digits the frame number's width, and muzzle names the
 # art's table of barrel tips (frame, facing, canvas x, canvas y) for the generated header. kind is
 # the art folder (UNITS unless named); centred crops every frame about the canvas centre;
-# contact_shadow swaps the art's cast shadow for EA's vehicle shadow.
+# contact_shadow swaps the art's cast shadow for EA's vehicle shadow; recolour_each(n, img) adjusts frame n.
 def _voxel_unit(src, count, **extra):
     return dict(root=UNITS_SRC, src=src, frames=(f"frames/{src}", count), digits=4, centred=True, **extra)
 
@@ -344,9 +480,10 @@ UNITS = {
     "TSORCA": _voxel_unit("tsorca", 32),
     "TSORCAB": _voxel_unit("tsorcab", 32),
     "TSORCATRAN": _voxel_unit("tsorcatran", 32),
-    "TSSAPC": _voxel_unit("tssapc", 113),
+    "TSSAPC": _voxel_unit("tssapc", 177),
     "TSSONIC": _voxel_unit("tssonic", 64, contact_shadow=True),
-    "TSSUBTANK": _voxel_unit("tssubtank", 113, contact_shadow=True),
+    "TSSUBTANK": _voxel_unit("tssubtank", 177, contact_shadow=True,
+                              barrel_muzzle=dict(table="muzzle.txt", sets=((0, 32),))),
     "TSTTNK": _voxel_unit("tsttnk", 64, contact_shadow=True),
     "TSDSHP": dict(root=UNITS_SRC, src="tsdshp", frames=("frames/tsdshp", 4), digits=4, kind="VFX"),
     "TSHUNT": _voxel_unit("tshunt", 8),
@@ -360,6 +497,28 @@ UNITS = {
     "TSMEDIC": _voxel_unit("tsmedic", 307),
     "TSJUMPJET": _voxel_unit("tsjumpjet", 451),
     "TSE3": _voxel_unit("tse3", 292),
+    "TSCYBORG": _voxel_unit("tscyborg", 292),
+    "TSCYC2": _voxel_unit("tscyc2", 308),
+    "TSMHIJACK": _voxel_unit("tsmhijack", 292),
+    # TS Nod's vehicles and aircraft: 32 facings each.
+    "TSBGGY": _voxel_unit("tsbggy", 32, contact_shadow=True),
+    "TSBIKE": _voxel_unit("tsbike", 32, contact_shadow=True, barrel_muzzle=dict(table="muzzle.txt", sets=((0, 32),))),
+    "TSART2": _voxel_unit("tsart2", 32, contact_shadow=True),
+    "TSSTNK": _voxel_unit("tsstnk", 32, contact_shadow=True),
+    "TSREPAIR": _voxel_unit("tsrepair", 32, contact_shadow=True),
+    "TSWEED": _voxel_unit("tsweed", 32, contact_shadow=True),
+    "TSSGEN": _voxel_unit("tssgen", 32, contact_shadow=True),
+    "TSAPACHE": _voxel_unit("tsapache", 32, barrel_muzzle=dict(table="gun.txt", sets=((0, 32),))),
+    # The Harpy's main rotor (facing x 8 + blade step), each blade frame placed on that facing's hub (rotor.txt).
+    "TSAPACHER": dict(root=UNITS_SRC, src="tsapache", rotor=("rotor/tsapache-rotor", 8, "rotor.txt"), digits=4,
+                      centred=True),
+    # The Banshee's body centred at the Harpy's mean height on the canvas, so it sits on the Nod pad as the Harpy does;
+    # its engine glow and lift jets (facing x 4 + flicker step) move with each facing's body.
+    "TSSCRIN": _voxel_unit("tsscrin", 32, recolour_each=with_body("tsscrin", 32, 167)),
+    "TSSCRINENG": dict(root=UNITS_SRC, src="tsscrin", frames=("engine/tsscrin-engine", 128), digits=4, centred=True,
+                       recolour_each=with_body("tsscrin", 32, 167, per=4)),
+    "TSSCRINLIFT": dict(root=UNITS_SRC, src="tsscrin", frames=("lift/tsscrin-lift", 128), digits=4, centred=True,
+                        recolour_each=with_body("tsscrin", 32, 167, per=4)),
     "R2APOC": _voxel_unit("r2apoc", 64, contact_shadow=True),
     "R2PRIS": _voxel_unit("r2pris", 64, contact_shadow=True),
 }
@@ -447,6 +606,8 @@ def to_strip(img, strip):
     a = np.asarray(img).copy()
     keep = np.zeros(a.shape[:2], bool)
     keep[:, strip[0]:strip[1]] = a[:, strip[0]:strip[1], 3] >= OPAQUE_ALPHA
+    if len(strip) > 2:
+        keep[strip[2]:, :] = False
     a[~keep] = 0
     return Image.fromarray(a, "RGBA")
 
@@ -484,6 +645,10 @@ def frames(src, spec):
         for block in spec.get("blocks", [[]]):
             for state in (0, 1):
                 base = load(spec["base"], state)
+                if spec.get("under"):
+                    floor = load(spec["under"], state)
+                    floor.alpha_composite(base)
+                    base = floor
                 for count, overlays in spec["runs"]:
                     for i in range(count):
                         img = base.copy()
@@ -582,13 +747,43 @@ def pack(name, tiles, make, size):
         patch_in_place(f"{name}MAKE", len(make), asset_packs.tileset_xml(f"{name}MAKE", "STRUCTURES"))
 
 
+def rotor_tiles(src, path, steps, table, digits):
+    """A rotor layer: for each body frame in the table (frame, hub x, hub y), every blade step drawn with its
+    canvas centre on that frame's hub."""
+    blades = [Image.open(os.path.join(src, f"{path}-{i:0{digits}d}.png")).convert("RGBA") for i in range(steps)]
+    hubs = {}
+    with open(os.path.join(src, table)) as f:
+        for line in f:
+            parts = line.split()
+            if len(parts) == 3 and not line.startswith("#"):
+                hubs[int(parts[0])] = (float(parts[1]), float(parts[2]))
+    assert sorted(hubs) == list(range(len(hubs))), f"{table}: frames out of order"
+    tiles = []
+    for frame in range(len(hubs)):
+        hx, hy = hubs[frame]
+        for blade in blades:
+            tile = Image.new("RGBA", blade.size, (0, 0, 0, 0))
+            tile.alpha_composite(blade, (round(hx - blade.width / 2), round(hy - blade.height / 2)))
+            tiles.append(tile)
+    return tiles
+
+
 def pack_unit(name, spec):
-    path, count = spec["frames"]
     src = os.path.join(spec.get("root", SRC), spec["src"])
     digits = spec.get("digits", 2)
-    tiles = [Image.open(os.path.join(src, f"{path}-{i:0{digits}d}.png")).convert("RGBA") for i in range(count)]
+    if spec.get("rotor"):
+        path, steps, table = spec["rotor"]
+        tiles = rotor_tiles(src, path, steps, table, digits)
+    else:
+        path, count = spec["frames"]
+        tiles = [Image.open(os.path.join(src, f"{path}-{i:0{digits}d}.png")).convert("RGBA") for i in range(count)]
+    count = len(tiles)
     if spec.get("contact_shadow"):
         tiles = [contact_shadow(i) for i in tiles]
+    if spec.get("recolour"):
+        tiles = [spec["recolour"](i) for i in tiles]
+    if spec.get("recolour_each"):
+        tiles = [spec["recolour_each"](n, i) for n, i in enumerate(tiles)]
     kind = spec.get("kind", "UNITS")
     write_zip(asset_packs.art_zip(name, kind), name.lower(), [clean(i) for i in tiles], spec.get("centred", False))
     patch_in_place(name, count, asset_packs.tileset_xml(name, kind))
@@ -626,15 +821,15 @@ def write_muzzle(name, table, size):
 
 def write_barrel_muzzle(name, table, size, sets):
     """Each barrel's tip per facing for each set of frames (first frame, count), from the art's table of
-    barrel tips (frame, then x y for each barrel, then their mean), the mean left out: a salvo fires one
-    shell per barrel. Leptons east and south of the unit's position, the canvas centre, at 4/3 lepton per
+    barrel tips (frame, an optional compass label, then x y for each barrel, then a last pair left out: their
+    mean, or TS's FLH). Leptons east and south of the unit's position, the canvas centre, at 4/3 lepton per
     canvas px."""
     tips = {}
     with open(table) as f:
         for line in f:
             parts = line.split()
             if len(parts) >= 5 and parts[0].isdigit():
-                v = [float(p) for p in parts[1:]]
+                v = [float(p) for p in parts[1:] if re.fullmatch(r"-?\d+(\.\d+)?", p)]
                 tips[int(parts[0])] = [(v[i], v[i + 1]) for i in range(0, len(v) - 2, 2)]
     cx, cy = size[0] / 2, size[1] / 2
     blocks = []
@@ -644,7 +839,7 @@ def write_barrel_muzzle(name, table, size, sets):
                         for facing in range(count)] for b in range(barrels)])
     var = f"_{name.lower()}_muzzle"
     out = [f"// GENERATED by scripts/ts_pack_hd_buildings.py from {os.path.relpath(table, os.path.join(SCRIPTS, '..'))}; do not hand-edit.",
-           "// Barrel tips (leptons from the unit centre): per frame set, per barrel (right, middle, left as they face),",
+           "// Barrel tips (leptons from the unit centre): per frame set, per barrel (right to left as they face),",
            "// per CCW facing.",
            f"static const short {var}[{len(blocks)}][{len(blocks[0])}][{len(blocks[0][0])}][2] = {{"]
     for barrels in blocks:

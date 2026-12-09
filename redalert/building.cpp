@@ -106,6 +106,7 @@
 
 #include "function.h"
 #include "tf_settings.h"
+#include "tf_laserfence.h"
 #include "tf_grid.h"
 #include "tf_garrison.h"
 #include "tf_ts_maps.h"
@@ -134,10 +135,16 @@ static UnitType TF_Packs_Into(BuildingClass const* building)
         return (UNIT_TSLPST);
     }
     if (*building == STRUCT_TSDWEAP) {
-        return (UNIT_TSMWAR);
+        return (Is_TS_Nod(building->House->ActLike) ? UNIT_TSFIST : UNIT_TSMWAR);
     }
     if (*building == STRUCT_TSTICK) {
         return (UNIT_TSTTNK);
+    }
+    if (*building == STRUCT_TSART2D) {
+        return (UNIT_TSART2);
+    }
+    if (*building == STRUCT_TSSGEND) {
+        return (UNIT_TSSGEN);
     }
     return (UNIT_NONE);
 }
@@ -308,6 +315,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
         case STRUCT_TDGHPAD:
         case STRUCT_TDNHPAD:
         case STRUCT_TSHPAD:    // TS Helipad -- same rotary-aircraft dock semantics.
+        case STRUCT_TSNHPAD:
             if (from->What_Am_I() == RTTI_AIRCRAFT && !((AircraftClass const*)from)->Class->IsFixedWing) {
                 return (RADIO_ROGER);
             }
@@ -376,6 +384,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
         case STRUCT_TDGHPAD:
         case STRUCT_TDNHPAD:
         case STRUCT_TSHPAD:    // TS Helipad -- repair-on-dock.
+        case STRUCT_TSNHPAD:
             Assign_Mission(MISSION_REPAIR);
             from->Assign_Mission(MISSION_SLEEP);
             return (RADIO_ROGER);
@@ -488,6 +497,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
             case STRUCT_TDGHPAD:
             case STRUCT_TDNHPAD:
             case STRUCT_TSHPAD:    // TS Helipad -- dock target is the building itself.
+            case STRUCT_TSNHPAD:
                 param = As_Target();
                 break;
 
@@ -827,9 +837,25 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             }
         }
 
-        // TF: the dug-in Tick Tank draws its turret over the body, from the frame its turret facing picks (TSTICKT).
-        if (*this == STRUCT_TSTICK && Strength > 0 && BState != BSTATE_CONSTRUCTION) {
-            Techno_Draw_Object_Virtual(Get_Image_Data(), Shape_Number(), x, y, window, DIR_N, 0x0100, "TSTICKT");
+        // TF: the dug-in Tick Tank, deployed Artillery, TS Nod laser turret and SAM site draw their turret over the
+        // body, from the frame its facing picks (<INI>T: TSTICKT, TSART2DT, TSNLASRT, TSNSAMT).
+        if ((Is_Dug_In_Tank() || *this == STRUCT_TSNLASR || *this == STRUCT_TSNSAM) && Strength > 0
+            && BState != BSTATE_CONSTRUCTION) {
+            char turret[16];
+            snprintf(turret, sizeof(turret), "%sT", Class->IniName);
+            Techno_Draw_Object_Virtual(Get_Image_Data(), Shape_Number(), x, y, window, DIR_N, 0x0100, turret);
+        }
+
+        // TF: the TS Obelisk's crystal lights over its charge (<INI>B: 12 stages healthy, then 12 damaged).
+        if (TF_Is_TS_Obelisk(Class->Type) && (IsCharging || IsCharged) && Strength > 0
+            && BState != BSTATE_CONSTRUCTION) {
+            int stage = IsCharged ? 11 : TsChargeStage;
+            if (Health_Ratio() <= Rule.ConditionYellow) {
+                stage += 12;
+            }
+            char charge[16];
+            snprintf(charge, sizeof(charge), "%sB", Class->IniName);
+            Techno_Draw_Object_Virtual(Get_Image_Data(), stage, x, y, window, DIR_N, 0x0100, charge);
         }
 
         // TF: a component tower draws its wall ends, links, connectors and couplings over the body, then its
@@ -933,11 +959,19 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
         // its door frame in front of a vehicle in the bay, then the shutter.
         if (Is_TS_War_Factory() && Strength > 1) {
             bool mobile = (*this == STRUCT_TSDWEAP);
+            bool nod = (*this == STRUCT_TSNWEAP);
+            void const* under = nod ? Class->TsNweapUnderDoor : (mobile ? Class->TsDweapUnderDoor : Class->TsWeapUnderDoor);
+            void const* front_open = nod ? Class->TsNweapFrontOpen : (mobile ? Class->TsDweapFrontOpen : Class->TsWeapFrontOpen);
+            void const* front = nod ? Class->TsNweapFront : (mobile ? Class->TsDweapFront : Class->TsWeapFront);
+            void const* door_frame = nod ? Class->TsNweapDoorFrame : (mobile ? Class->TsDweapDoorFrame : Class->TsWeapDoorFrame);
+            void const* shutter = nod ? Class->TsNweapShutter : (mobile ? Class->TsDweapShutter : Class->TsWeapShutter);
+            char const* pre = nod ? "TSNWEAP" : (mobile ? "TSDWEAP" : "TSWEAP");
+            char layer[16];
             int stages = TS_Door_Stages();
             int dmg = (Health_Ratio() <= Rule.ConditionYellow) ? 1 : 0;
             if (Mission == MISSION_UNLOAD) {
-                Techno_Draw_Object_Virtual(mobile ? Class->TsDweapUnderDoor : Class->TsWeapUnderDoor, dmg, x, y, window,
-                                           DIR_N, 0x0100, mobile ? "TSDWEAPUD" : "TSWEAPUD");
+                sprintf(layer, "%sUD", pre);
+                Techno_Draw_Object_Virtual(under, dmg, x, y, window, DIR_N, 0x0100, layer);
             }
             int stage = Door_Stage();
             if (stage < 0) {
@@ -947,16 +981,16 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
                 stage = stages - 1;
             }
             if (Mission == MISSION_UNLOAD) {
-                Techno_Draw_Object_Virtual(mobile ? Class->TsDweapFrontOpen : Class->TsWeapFrontOpen, Shape_Number(), x, y,
-                                           window, DIR_N, 0x0100, mobile ? "TSDWEAPNU" : "TSWEAPNU");
+                sprintf(layer, "%sNU", pre);
+                Techno_Draw_Object_Virtual(front_open, Shape_Number(), x, y, window, DIR_N, 0x0100, layer);
             } else {
-                Techno_Draw_Object_Virtual(mobile ? Class->TsDweapFront : Class->TsWeapFront, Shape_Number(), x, y, window,
-                                           DIR_N, 0x0100, mobile ? "TSDWEAPNF" : "TSWEAPNF");
+                sprintf(layer, "%sNF", pre);
+                Techno_Draw_Object_Virtual(front, Shape_Number(), x, y, window, DIR_N, 0x0100, layer);
             }
-            Techno_Draw_Object_Virtual(mobile ? Class->TsDweapDoorFrame : Class->TsWeapDoorFrame, Shape_Number(), x, y,
-                                       window, DIR_N, 0x0100, mobile ? "TSDWEAPNP" : "TSWEAPNP");
-            Techno_Draw_Object_Virtual(mobile ? Class->TsDweapShutter : Class->TsWeapShutter, stage + dmg * stages, x, y,
-                                       window, DIR_N, 0x0100, mobile ? "TSDWEAPDR" : "TSWEAPDR");
+            sprintf(layer, "%sNP", pre);
+            Techno_Draw_Object_Virtual(door_frame, Shape_Number(), x, y, window, DIR_N, 0x0100, layer);
+            sprintf(layer, "%sDR", pre);
+            Techno_Draw_Object_Virtual(shutter, stage + dmg * stages, x, y, window, DIR_N, 0x0100, layer);
         }
 
         // TF: the faction war factories draw their own AWEAP2 / SWEAP2 door overlays, which the launcher resolves
@@ -1166,6 +1200,12 @@ int BuildingClass::Shape_Number(void) const
         return (96 + ((Health_Ratio() <= Rule.ConditionYellow) ? 1 : 0));
     }
 
+    // TF: a powered TS building's idle animation rests on its first frame on low power, as TS's do.
+    if (Class->IsPowered && Class->Is_TS_Era() && !Class->IsTurretEquipped && BState == BSTATE_IDLE
+        && House->Power_Fraction() < 1) {
+        return ((Health_Ratio() <= Rule.ConditionYellow) ? Class->Anims[BSTATE_IDLE].Count : 0);
+    }
+
     // TF: the EMP cannon's body is a static mound, healthy or damaged; Draw_It draws the cannon over it.
     if (*this == STRUCT_TSPULS && BState != BSTATE_CONSTRUCTION) {
         return ((Health_Ratio() <= Rule.ConditionYellow) ? 1 : 0);
@@ -1182,6 +1222,11 @@ int BuildingClass::Shape_Number(void) const
             }
         }
         return (Door_Position() + damaged * gate->Stages);
+    }
+
+    // TF: a laser fence section runs along its link and lights the ends that meet a post.
+    if (*this == STRUCT_TSNFNCE) {
+        return (TF_Laser_Fence_Frame(this));
     }
 
     // TF: a Firestorm wall section's rail reaches towards each neighbouring section of its house
@@ -1727,8 +1772,7 @@ void BuildingClass::AI(void)
     ** radar jammer.
     */
     // TF: the TD and TS radars and the TD SAM site are jammed by the same rules.
-    if ((*this == STRUCT_RADAR || *this == STRUCT_TDHQ || *this == STRUCT_TDEYE || *this == STRUCT_TSRADR
-         || *this == STRUCT_SAM || *this == STRUCT_TDSAM)
+    if ((TF_Is_Radar(*this) || *this == STRUCT_SAM || *this == STRUCT_TDSAM)
         && (Frame % TICKS_PER_SECOND) == 0) {
         IsJammed = false;
         for (int index = 0; index < Units.Count(); index++) {
@@ -1796,13 +1840,14 @@ void BuildingClass::AI(void)
     }
 }
 
-// The Nod Stealth Generator's cloak field: covered objects are made cloakable and Cloaking_AI hides them;
-// the driver never cloaks, it only reveals and restores. docs/stealth-generator-spec.md.
+// The Nod Stealth Generator's cloak field: covered objects, the generator too, are made cloakable and Cloaking_AI
+// hides them. docs/stealth-generator-spec.md.
 enum
 {
-    TF_STEALTH_RADIUS_CELLS = 10, // coverage radius around the generator
-    TF_STEALTH_DETECT_CELLS = 3, // how close an enemy detector must be to reveal a covered object
-    TF_STEALTH_REVEAL_HOLD = 15  // frames a forced reveal is held before Cloaking_AI may recloak
+    TF_STEALTH_RADIUS_CELLS = 10,       // coverage radius around the generator
+    TF_MOBILE_STEALTH_RADIUS_CELLS = 6, // Firestorm [MSTL] CloakRadiusInCells=6
+    TF_STEALTH_DETECT_CELLS = 3,        // how close an enemy detector must be to reveal a covered object
+    TF_STEALTH_REVEAL_HOLD = 15         // frames a forced reveal is held before Cloaking_AI may recloak
 };
 
 // True when a working Sensor Array of this house or an ally covers the coordinate: cloaked and buried
@@ -1942,7 +1987,12 @@ static bool TF_Stealth_Detector_In_Range(TechnoClass const* obj, int range)
 
 // Hides or reveals one object for the stealth generators. Returns true while it still carries cloak state
 // we gave it, so the restore pass keeps running until its multi-frame uncloak finishes.
-static bool TF_Stealth_Drive(TechnoClass* obj, COORDINATE const* gcoord, HouseClass* const* ghouse, int gcount, int radius, int detect)
+static bool TF_Stealth_Drive(TechnoClass* obj,
+                             COORDINATE const* gcoord,
+                             HouseClass* const* ghouse,
+                             int const* gradius,
+                             int gcount,
+                             int detect)
 {
     if (obj == NULL || !obj->IsActive || obj->IsInLimbo || obj->Strength <= 0) {
         return false;
@@ -1951,14 +2001,11 @@ static bool TF_Stealth_Drive(TechnoClass* obj, COORDINATE const* gcoord, HouseCl
     if (obj->Techno_Type_Class()->IsCloakable) {
         return false;
     }
-    if (obj->What_Am_I() == RTTI_BUILDING && *(BuildingClass*)obj == STRUCT_TDSTEALTH) {
-        return false;
-    }
 
     bool covered = false;
     COORDINATE oc = obj->Center_Coord();
     for (int g = 0; g < gcount; g++) {
-        if (ghouse[g]->Is_Ally(obj->House) && ::Distance(gcoord[g], oc) <= radius) {
+        if (ghouse[g]->Is_Ally(obj->House) && ::Distance(gcoord[g], oc) <= gradius[g]) {
             covered = true;
             break;
         }
@@ -2022,14 +2069,21 @@ void BuildingClass::Process_Stealth_Generators(void)
     };
     COORDINATE gcoord[MAX_GENS];
     HouseClass* ghouse[MAX_GENS];
+    int gradius[MAX_GENS];
     int gcount = 0;
 
     for (int i = 0; i < Buildings.Count() && gcount < MAX_GENS; i++) {
         BuildingClass* gen = Buildings.Ptr(i);
-        if (gen != NULL && gen->IsActive && !gen->IsInLimbo && *gen == STRUCT_TDSTEALTH
-            && gen->House->Power_Fraction() >= 1 && !gen->Is_Immobilized()) {
+        if (gen == NULL || !gen->IsActive || gen->IsInLimbo || gen->Is_Immobilized()) {
+            continue;
+        }
+        bool base_gen = (*gen == STRUCT_TDSTEALTH || *gen == STRUCT_TSNSTLH) && gen->House->Power_Fraction() >= 1;
+        bool mobile_gen =
+            *gen == STRUCT_TSSGEND && gen->BState != BSTATE_CONSTRUCTION && gen->Mission != MISSION_UNLOAD;
+        if (base_gen || mobile_gen) {
             gcoord[gcount] = gen->Center_Coord();
             ghouse[gcount] = gen->House;
+            gradius[gcount] = (mobile_gen ? TF_MOBILE_STEALTH_RADIUS_CELLS : TF_STEALTH_RADIUS_CELLS) * CELL_LEPTON_W;
             gcount++;
         }
     }
@@ -2042,21 +2096,20 @@ void BuildingClass::Process_Stealth_Generators(void)
         return;
     }
 
-    int radius = TF_STEALTH_RADIUS_CELLS * CELL_LEPTON_W;
     int detect = TF_STEALTH_DETECT_CELLS * CELL_LEPTON_W;
 
     bool remaining = false;
     for (int i = 0; i < Buildings.Count(); i++) {
-        remaining |= TF_Stealth_Drive(Buildings.Ptr(i), gcoord, ghouse, gcount, radius, detect);
+        remaining |= TF_Stealth_Drive(Buildings.Ptr(i), gcoord, ghouse, gradius, gcount, detect);
     }
     for (int i = 0; i < Units.Count(); i++) {
-        remaining |= TF_Stealth_Drive(Units.Ptr(i), gcoord, ghouse, gcount, radius, detect);
+        remaining |= TF_Stealth_Drive(Units.Ptr(i), gcoord, ghouse, gradius, gcount, detect);
     }
     for (int i = 0; i < Infantry.Count(); i++) {
-        remaining |= TF_Stealth_Drive(Infantry.Ptr(i), gcoord, ghouse, gcount, radius, detect);
+        remaining |= TF_Stealth_Drive(Infantry.Ptr(i), gcoord, ghouse, gradius, gcount, detect);
     }
     for (int i = 0; i < Aircraft.Count(); i++) {
-        remaining |= TF_Stealth_Drive(Aircraft.Ptr(i), gcoord, ghouse, gcount, radius, detect);
+        remaining |= TF_Stealth_Drive(Aircraft.Ptr(i), gcoord, ghouse, gradius, gcount, detect);
     }
 
     if (!have_gens && !remaining) {
@@ -2501,7 +2554,7 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
             if (SpiedBy) {
                 SpiedBy = 0;
                 StructType struc = *this;
-                if (struc == STRUCT_RADAR || struc == STRUCT_TDHQ || struc == STRUCT_TDEYE || struc == STRUCT_TSRADR) {
+                if (TF_Is_Radar(struc)) {
                     Update_Radar_Spied();
                 }
             }
@@ -2808,6 +2861,8 @@ BuildingClass::BuildingClass(BuildingTypeClass const* typeptr, HousesType house)
     , TsFlameStage(-1)
     , TsFlameTick(0)
     , TsFlameTimer(30)
+    , TsChargeStage(0)
+    , TsChargeTick(0)
     , UpgradeLevel(0)
     , IsCaptured(false)
     , IsJamming(false)
@@ -3473,6 +3528,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
 
         case STRUCT_TSWEAP:
         case STRUCT_TSDWEAP:
+        case STRUCT_TSNWEAP:
             if (Mission == MISSION_UNLOAD) {
 #if TF_DEV_BUILD
                 TF_WF_Log(this, "exit %s#%d: busy, 1", base->Class_Of().IniName, base->ID);
@@ -3495,7 +3551,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                     is_titan = (ut == UNIT_TSTITN);
                 }
                 COORDINATE seat;
-                if (*this == STRUCT_TSWEAP) {
+                if (*this == STRUCT_TSWEAP || *this == STRUCT_TSNWEAP) {
                     seat = Coord_Add(Coord, is_mech ? TSWEAP3_SEAT_MECH : TSWEAP3_SEAT);
                 } else {
                     seat = Coord_Add(Coord, is_mech ? TSDWEAP_SEAT_MECH : TSDWEAP_SEAT);
@@ -3514,6 +3570,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                     switch (((UnitClass*)base)->Class->Type) {
                     case UNIT_TSHARV:
                     case UNIT_TSMWAR:
+                    case UNIT_TSFIST:
                         pull = 48;
                         break;
                     case UNIT_TSTITN:
@@ -3607,6 +3664,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
         case STRUCT_TDPYLE:     // TD GDI Barracks — same exit-cell pattern, as in TD.
         case STRUCT_TDHAND:     // TD Hand of Nod — same exit-cell pattern, as in TD.
         case STRUCT_TSPILE:     // TS Barracks: same exit-cell pattern, spawned at its doorway pixel.
+        case STRUCT_TSNHAND:
 
             cell = Find_Exit_Cell(base);
             if (cell != 0) {
@@ -3616,9 +3674,9 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                 ScenarioInit++;
                 if (base->Unlimbo(start, dir)) {
 
-                    // TF: a TS Barracks soldier steps out of the door's middle, not the standing spot Unlimbo snapped
-                    // it to beside the door.
-                    if (*this == STRUCT_TSPILE) {
+                    // TF: a TS Barracks or Hand of Nod soldier steps out of the door's middle, not the standing spot
+                    // Unlimbo snapped it to beside the door.
+                    if (*this == STRUCT_TSPILE || *this == STRUCT_TSNHAND) {
                         base->Mark(MARK_UP);
                         base->Coord = start;
                         base->Mark(MARK_DOWN);
@@ -4303,6 +4361,7 @@ void BuildingClass::Grand_Opening(bool captured)
                                         House->Class->House);
                 break;
             case STRUCT_TSHPAD:
+            case STRUCT_TSNHPAD:
                 air = NULL;
                 break;
             default:
@@ -4746,6 +4805,10 @@ COORDINATE BuildingClass::Docking_Coord(void) const
         */
         return (Coord_Add(Coord, XY_Coord(256, 192)));
     }
+    // TF: the TS Nod pad's landing circle sits half a cell below its 2x2 plot's centre.
+    if (*this == STRUCT_TSNHPAD) {
+        return (Coord_Add(Coord, XYP_COORD(24, 36)));
+    }
     if (Class->Is_Helipad()) {
         return (Coord_Add(Coord, XYP_COORD(24, 18)));
     }
@@ -4956,7 +5019,7 @@ bool BuildingClass::Captured(HouseClass* newowner)
         */
         if (SpiedBy & (1 << (newowner->Class->House))) {
             SpiedBy -= (1 << (newowner->Class->House));
-            if (*this == STRUCT_RADAR || *this == STRUCT_TDHQ || *this == STRUCT_TDEYE || *this == STRUCT_TSRADR) {
+            if (TF_Is_Radar(*this)) {
                 Update_Radar_Spied();
             }
         }
@@ -5513,6 +5576,9 @@ bool Is_TS_Apron_Cell(CELL cell)
         {STRUCT_TSDWEAP, MAP_CELL_W - 1},
         {STRUCT_TSDWEAP, MAP_CELL_W},
         {STRUCT_TSDWEAP, MAP_CELL_W + 1},
+        {STRUCT_TSNWEAP, MAP_CELL_W - 1},
+        {STRUCT_TSNWEAP, MAP_CELL_W},
+        {STRUCT_TSNWEAP, MAP_CELL_W + 1},
     };
 
     for (int i = 0; i < (int)(sizeof(_to_centre) / sizeof(_to_centre[0])); i++) {
@@ -5717,6 +5783,12 @@ int BuildingClass::Mission_Guard(void)
         if (Target_Legal(TarCom)) {
             Assign_Mission(MISSION_ATTACK);
             Commence();
+            return (1);
+        }
+
+        // TF: a computer's set-down Artillery packs up once nothing is in range, so its hunt can go on.
+        if (!House->IsHuman && *this == STRUCT_TSART2D) {
+            Assign_Mission(MISSION_UNLOAD);
             return (1);
         }
     } else {
@@ -6039,6 +6111,9 @@ int BuildingClass::Mission_Deconstruction(void)
                     break;
                 case STRUCT_TSFACT:
                     mcv_type = UNIT_TSMCV;
+                    break;
+                case STRUCT_TSNFACT:
+                    mcv_type = UNIT_TSNMCV;
                     break;
                 default:
                     break;
@@ -6986,6 +7061,70 @@ int BuildingClass::Mission_Missile(void)
         }
     }
 
+    // TF: the TS Missile Silo's launch: the flaps open and the missile leaves at the launch flash, then once they
+    // close the Multi-Missile falls on House->NukeDest and bursts over it (bullet.cpp).
+    if (*this == STRUCT_TSNMISL) {
+        enum
+        {
+            INITIAL,
+            OPENING,
+            CLOSING,
+            DROPPING,
+            DONE_LAUNCH
+        };
+        enum
+        {
+            FLASH_FRAME = 5,
+            FLIGHT_CELLS = 12
+        };
+
+        switch (Status) {
+        case INITIAL:
+            IsReadyToCommence = false;
+            Begin_Mode(BSTATE_ACTIVE);
+            Status = OPENING;
+            return (1);
+
+        case OPENING:
+            if (Fetch_Stage() >= Fetch_Anim_Control()->Start + FLASH_FRAME) {
+                CELL centre = Coord_Cell(Center_Coord());
+                CELL sky = XY_Cell(Cell_X(centre), max(1, Cell_Y(centre) - FLIGHT_CELLS));
+                BulletClass* up =
+                    new BulletClass(BULLET_TSMULTIMISSILE, ::As_Target(sky), this, 1, WARHEAD_NONE, MPH_VERY_FAST);
+                if (up != NULL && !up->Unlimbo(Coord_Move(Center_Coord(), DIR_N, 0x80), DIR_N)) {
+                    delete up;
+                }
+                Sound_Effect(VOC_TS_SAMSHOT1, Center_Coord()); // TS [MultiLauncher] Report=SAMSHOT1
+                Status = CLOSING;
+            }
+            return (1);
+
+        case CLOSING:
+            if (IsReadyToCommence) {
+                Begin_Mode(BSTATE_IDLE);
+                Status = DROPPING;
+                return (2 * TICKS_PER_SECOND);
+            }
+            return (1);
+
+        case DROPPING: {
+            COORDINATE burst = Coord_Move(Cell_Coord(House->NukeDest), DIR_N, TF_MULTI_BURST_RISE);
+            CELL above = XY_Cell(Cell_X(House->NukeDest), max(1, Cell_Y(Coord_Cell(burst)) - FLIGHT_CELLS));
+            BulletClass* down = new BulletClass(
+                BULLET_TSMULTIMISSILE, ::As_Target(burst), this, 1, WARHEAD_HE, MPH_VERY_FAST);
+            if (down != NULL && !down->Unlimbo(Cell_Coord(above), DIR_S)) {
+                delete down;
+            }
+            Status = DONE_LAUNCH;
+            return (1);
+        }
+
+        case DONE_LAUNCH:
+            Assign_Mission(MISSION_GUARD);
+            return (1);
+        }
+    }
+
     // TF: the Temple of Nod's launch: one ACTIVE animation opens the roof and raises the missile, then after a
     // pause BULLET_NUKE_DOWN falls on House->NukeDest, with no source so the Temple can hit itself.
     if (*this == STRUCT_TDTMPL) {
@@ -7500,10 +7639,10 @@ static bool TF_Pack_Up(BuildingClass* mine)
     if (unit == NULL) {
         return (false);
     }
-    DirType facing = (type == UNIT_TSLPST)   ? DIR_E
-                     : (type == UNIT_TSMWAR) ? DIR_SW
-                     : (type == UNIT_TSTTNK) ? DIR_S
-                                             : DIR_N;
+    DirType facing = (type == UNIT_TSLPST || type == UNIT_TSART2 || type == UNIT_TSSGEN) ? DIR_E
+                     : TF_Is_Mobile_War_Factory(type)                                    ? DIR_SW
+                     : (type == UNIT_TSTTNK)                                             ? DIR_S
+                                                                                         : DIR_N;
     mine->Limbo();
     if (unit->Unlimbo(Cell_Coord(cell), facing)) {
         unit->Strength = max(1, (int)(unit->Class->MaxStrength * ratio));
@@ -8350,7 +8489,7 @@ void BuildingClass::Update_Radar_Spied(void)
     for (int index = 0; index < Buildings.Count(); index++) {
         BuildingClass* obj = Buildings.Ptr(index);
         if (obj && !obj->IsInLimbo && obj->House == House) {
-            if (*obj == STRUCT_RADAR || *obj == STRUCT_TDHQ || *obj == STRUCT_TDEYE || *obj == STRUCT_TSRADR) {
+            if (TF_Is_Radar(*obj)) {
                 House->RadarSpied |= obj->Spied_By();
             }
         }
@@ -8559,8 +8698,7 @@ COORDINATE BuildingClass::Target_Coord(void) const
         // The occupied cell west of the dock pad (column 1, row 1).
         return XY_Coord(Coord_X(coord) - CELL_LEPTON_W, Coord_Y(coord));
     }
-    if (*this == STRUCT_TSPOWR || *this == STRUCT_TSRADR || *this == STRUCT_TSTECH || *this == STRUCT_TSFGEN
-        || TF_Is_Wall_Tower(Class->Type)) {
+    if (Class->Is_Tall() || TF_Is_Wall_Tower(Class->Type)) {
         // The south row is the only real footprint.
         return XY_Coord(Coord_X(coord),
                         Coord_Y(Cell_Coord((CELL)(Coord_Cell(Coord) + (Class->Height() - 1) * MAP_CELL_W))));
@@ -8850,8 +8988,35 @@ void BuildingClass::Rotation_AI(void)
  * HISTORY:                                                                                    *
  *   07/29/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
+// TF: the TS Obelisk's 12 crystal stages at this many ticks each, about two and a half seconds of charge.
+static int const TS_OBELISK_CHARGE_TICKS = 3;
+
 void BuildingClass::Charging_AI(void)
 {
+    // TF: the TS Obelisk charges its crystal on its own counter and leaves the building's stage to the sweeping eye.
+    if (TF_Is_TS_Obelisk(Class->Type) && Class->PrimaryWeapon != NULL && Class->PrimaryWeapon->IsElectric
+        && BState != BSTATE_CONSTRUCTION) {
+        if (Target_Legal(TarCom) && House->Power_Fraction() >= 1) {
+            if (IsCharging && ++TsChargeTick >= TS_OBELISK_CHARGE_TICKS) {
+                TsChargeTick = 0;
+                Mark(MARK_CHANGE);
+                if (++TsChargeStage >= 11) {
+                    IsCharged = true;
+                    IsCharging = false;
+                }
+            } else if (!IsCharging && !IsCharged && !Arm) {
+                IsCharging = true;
+                TsChargeStage = 0;
+                TsChargeTick = 0;
+                Sound_Effect(VOC_TS_OBELPOWR, Coord);
+            }
+        } else if (IsCharging || IsCharged) {
+            Mark(MARK_CHANGE);
+            IsCharging = false;
+            IsCharged = false;
+        }
+        return;
+    }
     if (Class->PrimaryWeapon != NULL && Class->PrimaryWeapon->IsElectric && BState != BSTATE_CONSTRUCTION) {
         if (Target_Legal(TarCom) && House->Power_Fraction() >= 1) {
             if (!IsCharged) {

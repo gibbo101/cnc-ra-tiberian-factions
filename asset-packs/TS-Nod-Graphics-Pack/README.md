@@ -4,11 +4,11 @@ Tiberian Sun Nod units, walls and gates, rebuilt as HD art, for Command & Conque
 
 ## Contents
 
-**Units** (4): TSE3, TSSAPC, TSSUBTANK, TSTTNK
+**Units** (19): TSAPACHE, TSAPACHER, TSART2, TSBGGY, TSBIKE, TSCYBORG, TSCYC2, TSE3, TSMHIJACK, TSREPAIR, TSSAPC, TSSCRIN, TSSCRINENG, TSSCRINLIFT, TSSGEN, TSSTNK, TSSUBTANK, TSTTNK, TSWEED
 
-**Structures** (12): TSNGATEH, TSNGATEHL, TSNGATEHMAKE, TSNGATEHX, TSNGATEV, TSNGATEVL, TSNGATEVMAKE, TSNGATEVX, TSNWALL, TSTICK, TSTICKMAKE, TSTICKT
+**Structures** (65): TSART2D, TSART2DMAKE, TSART2DT, TSNAPWR, TSNAPWRMAKE, TSNFNCE, TSNGATEH, TSNGATEHL, TSNGATEHMAKE, TSNGATEHX, TSNGATEV, TSNGATEVL, TSNGATEVMAKE, TSNGATEVX, TSNHAND, TSNHANDMAKE, TSNHPAD, TSNHPADMAKE, TSNLASR, TSNLASRMAKE, TSNLASRT, TSNMISL, TSNMISLMAKE, TSNOBEL, TSNOBELB, TSNOBELE, TSNOBELEB, TSNOBELEMAKE, TSNOBELMAKE, TSNOBELN, TSNOBELNB, TSNOBELNMAKE, TSNOBELW, TSNOBELWB, TSNOBELWMAKE, TSNPOST, TSNPOSTMAKE, TSNPOWR, TSNPOWRMAKE, TSNRADR, TSNRADRMAKE, TSNSAM, TSNSAMMAKE, TSNSAMT, TSNSTLH, TSNSTLHMAKE, TSNTECH, TSNTECHMAKE, TSNTMPL, TSNTMPLMAKE, TSNWALL, TSNWAST, TSNWASTMAKE, TSNWEAP, TSNWEAPDR, TSNWEAPMAKE, TSNWEAPNF, TSNWEAPNP, TSNWEAPNU, TSNWEAPUD, TSSGEND, TSSGENDMAKE, TSTICK, TSTICKMAKE, TSTICKT
 
-**Sidebar cameos** (7): BuildIcon_TSNGATEH, BuildIcon_TSNGATEV, BuildIcon_TS_DevilsTongue, BuildIcon_TS_NWall, BuildIcon_TS_RocketInfantry, BuildIcon_TS_SubAPC, BuildIcon_TS_TickTank
+**Sidebar cameos** (45): BuildIcon_TSNGATEH, BuildIcon_TSNGATEV, BuildIcon_TS_DevilsTongue, BuildIcon_TS_NWall, BuildIcon_TS_NodAdvPowerPlant, BuildIcon_TS_NodArtillery, BuildIcon_TS_NodBanshee, BuildIcon_TS_NodBike, BuildIcon_TS_NodBuggy, BuildIcon_TS_NodCyborg, BuildIcon_TS_NodCyborgCommando, BuildIcon_TS_NodEMPCannon, BuildIcon_TS_NodFist, BuildIcon_TS_NodHand, BuildIcon_TS_NodHarpy, BuildIcon_TS_NodHarvester, BuildIcon_TS_NodHelipad, BuildIcon_TS_NodHijacker, BuildIcon_TS_NodLaserPost, BuildIcon_TS_NodLaserTurret, BuildIcon_TS_NodLimpetDrone, BuildIcon_TS_NodMcv, BuildIcon_TS_NodMissileSilo, BuildIcon_TS_NodMobileStealth, BuildIcon_TS_NodObeliskEast, BuildIcon_TS_NodObeliskNorth, BuildIcon_TS_NodObeliskSouth, BuildIcon_TS_NodObeliskWest, BuildIcon_TS_NodPowerPlant, BuildIcon_TS_NodRadar, BuildIcon_TS_NodRefinery, BuildIcon_TS_NodRepair, BuildIcon_TS_NodSamSite, BuildIcon_TS_NodSensorArray, BuildIcon_TS_NodSilo, BuildIcon_TS_NodStealthGen, BuildIcon_TS_NodStealthTank, BuildIcon_TS_NodTechCenter, BuildIcon_TS_NodTemple, BuildIcon_TS_NodWarFactory, BuildIcon_TS_NodWasteFacility, BuildIcon_TS_NodWeedEater, BuildIcon_TS_RocketInfantry, BuildIcon_TS_SubAPC, BuildIcon_TS_TickTank
 
 ## Using it
 
@@ -37,7 +37,6 @@ Original Tiberian Sun assets: Electronic Arts. Prepared for Remastered by gibbo1
 ## My other C&C projects
 
 - **Tiberian Factions** adds GDI and Nod as playable factions to Red Alert Remastered: [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3729834253), [ModDB](https://www.moddb.com/mods/tiberian-factions-for-red-alert), [GitHub](https://github.com/gibbo101/cnc-ra-tiberian-factions)
-- **Tiberian Sun HD Assets**: Tiberian Sun units, buildings, effects, sounds and EVA for Red Alert and Tiberian Dawn, in HD. [Steam Workshop, Red Alert](https://steamcommunity.com/sharedfiles/filedetails/?id=3819642604), [Steam Workshop, Tiberian Dawn](https://steamcommunity.com/sharedfiles/filedetails/?id=3819642832)
 - **Red Alert 2 HD Assets**: Red Alert 2 units, sounds and voices for Red Alert and Tiberian Dawn, in HD. [Steam Workshop, Red Alert](https://steamcommunity.com/sharedfiles/filedetails/?id=3819308290), [Steam Workshop, Tiberian Dawn](https://steamcommunity.com/sharedfiles/filedetails/?id=3819308459)
 - **C&C3 Tiberium Wars Assets**: Command & Conquer 3 units, effects, sounds and voices for Red Alert and Tiberian Dawn, in HD. [Steam Workshop, Red Alert](https://steamcommunity.com/sharedfiles/filedetails/?id=3819308545), [Steam Workshop, Tiberian Dawn](https://steamcommunity.com/sharedfiles/filedetails/?id=3819308668)
 - **Red Alert Remastered Modding Field Manual** is what building Tiberian Factions taught us, written up for anyone modding C&C Remastered: [Read it](https://gibbo101.github.io/remastered-modding-field-manual/)

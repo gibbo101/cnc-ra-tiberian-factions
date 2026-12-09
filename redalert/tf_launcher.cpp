@@ -345,6 +345,8 @@ typedef void(__thiscall* TabSwitchFn)(void* screen, int tab);
 typedef void*(__thiscall* TabRecordFn)(void* records, const int* tab);
 typedef int(__thiscall* ListCountFn)(void* list);
 
+void TS_Nod_Tab_Switched(void* screen);
+
 /*
 **	Campaign page tab switch: the stock switch, then COMING SOON over the list while the open
 **	campaign tab has no missions. The Custom tab holds players' own missions and never shows it.
@@ -352,6 +354,7 @@ typedef int(__thiscall* ListCountFn)(void* list);
 void __fastcall Tab_Switch(void* screen, void*, int tab)
 {
     ((TabSwitchFn)TAB_CAVE)(screen, tab);
+    TS_Nod_Tab_Switched(screen);
     char* base = (char*)screen;
     int current = *(const int*)(base + SCREEN_CURRENT_TAB);
     int count = 0;
@@ -984,7 +987,19 @@ const FactionRow FACTION_ROWS[] = {{LOBBY_GDI, "TEXT_FACTION_BONUS_SPAIN"},
                                    {LOBBY_NOD, "TEXT_FACTION_BONUS_GREECE"},
                                    {LOBBY_ALLIES, "TEXT_FACTION_BONUS_ENGLAND"},
                                    {LOBBY_SOVIET, "TEXT_FACTION_BONUS_RUSSIA"},
-                                   {LOBBY_TS_GDI, "TEXT_FACTION_BONUS_GERMANY"}};
+                                   {LOBBY_TS_GDI, "TEXT_FACTION_BONUS_GERMANY"},
+#if TF_TS_NOD_FACTION
+                                   {LOBBY_FRANCE, "TEXT_FACTION_BONUS_FRANCE"},
+#endif
+};
+
+/*
+**	True for a Tiberian Sun faction's lobby value: its row is listed only while the TS-HD pack is loaded.
+*/
+bool Is_TS_Lobby_Faction(int value)
+{
+    return value == LOBBY_TS_GDI || (TF_TS_NOD_FACTION && value == LOBBY_FRANCE);
+}
 
 typedef void(__thiscall* ComboFn)(void* combo);
 typedef unsigned(__thiscall* ComboCountFn)(void* combo);
@@ -1034,7 +1049,7 @@ void Client_String(MsvcString* s, const char* text)
 
 /*
 **	Refills a slot's stock Red Alert faction list with one row per faction: GDI, Nod, Allies, Soviet, Tiberian Sun
-**	GDI while its pack is loaded, then Random. Each row keeps the launcher's icon, tooltip and faction value.
+**	GDI and Nod while their pack is loaded, then Random. Each row keeps the launcher's icon, tooltip and faction value.
 */
 void Trim_Faction_List(void* slot)
 {
@@ -1049,10 +1064,10 @@ void Trim_Faction_List(void* slot)
     }
     ((ComboFn)COMBO_CLEAR)(combo);
     void* list = *(void**)(combo + COMBO_LIST);
-    bool ts_gdi = Pack_Loaded(Pack_State(TS_HD_PACK));
+    bool ts_pack = Pack_Loaded(Pack_State(TS_HD_PACK));
     int row = 0;
     for (size_t i = 0; i < sizeof(FACTION_ROWS) / sizeof(FACTION_ROWS[0]); i++) {
-        if (FACTION_ROWS[i].Value == LOBBY_TS_GDI && !ts_gdi) {
+        if (Is_TS_Lobby_Faction(FACTION_ROWS[i].Value) && !ts_pack) {
             continue;
         }
         MsvcString text;
@@ -1078,14 +1093,19 @@ void Trim_Faction_List(void* slot)
 
 /*
 **	The faction a slot shows for `faction`: the stock country variants as the side they play, and in skirmish
-**	Tiberian Sun GDI as GDI while its pack isn't loaded, so every slot shows a row its list holds.
+**	Tiberian Sun GDI and Nod as GDI and Nod while their pack isn't loaded, so every slot shows a row its list holds.
 */
 int Listed_Faction(int faction)
 {
     switch (faction) {
     case LOBBY_UKRAINE:
         return LOBBY_SOVIET;
+#if TF_TS_NOD_FACTION
     case LOBBY_FRANCE:
+        return Lan_Lobby() == NULL && !Pack_Loaded(Pack_State(TS_HD_PACK)) ? LOBBY_NOD : faction;
+#else
+    case LOBBY_FRANCE:
+#endif
     case LOBBY_TURKEY:
         return LOBBY_ALLIES;
     case LOBBY_TS_GDI:
@@ -2394,6 +2414,50 @@ void Bind_Click(void* screen, void* button, void* handler, int data)
     }
 }
 
+const char* const TS_NOD_TAB = "CampaignSelect_TSNod_Button";
+const char* const TS_GDI_TAB = "CampaignSelect_Ant_Button";
+const int ANT_CATEGORY = 10;
+void* TsNodTabScreen = NULL;
+bool TsNodTabOpening = false;
+
+/*
+**	The CAMPAIGNS page's TS Nod tab, which has no ClientG category: it opens TS GDI's and shows itself as the open tab
+**	with TS Nod's title, so it reads COMING SOON while TS GDI's campaign is empty.
+*/
+void __fastcall TS_Nod_Tab_Click(void* screen, void*, void*)
+{
+    TsNodTabOpening = true;
+    Tab_Switch(screen, NULL, ANT_CATEGORY);
+    TsNodTabOpening = false;
+    void* gdi_tab = Find_Button(screen, TS_GDI_TAB);
+    if (gdi_tab != NULL) {
+        ((SetToggledFn)SET_TOGGLED)(gdi_tab, false, 0, 1);
+    }
+    void* nod_tab = Find_Button(screen, TS_NOD_TAB);
+    if (nod_tab != NULL) {
+        ((SetToggledFn)SET_TOGGLED)(nod_tab, true, 0, 1);
+    }
+    Show_Text(screen, "UI_CampaignSelect_Header_Text", L"Tiberian Sun Nod Campaign");
+}
+
+/*
+**	After any CAMPAIGNS tab switch: binds the TS Nod tab once per screen, and untoggles it unless it is the one opening.
+*/
+void TS_Nod_Tab_Switched(void* screen)
+{
+    void* button = Find_Button(screen, TS_NOD_TAB);
+    if (button == NULL) {
+        return;
+    }
+    if (screen != TsNodTabScreen) {
+        TsNodTabScreen = screen;
+        Bind_Click(screen, button, (void*)&TS_Nod_Tab_Click, 0);
+    }
+    if (!TsNodTabOpening) {
+        ((SetToggledFn)SET_TOGGLED)(button, false, 0, 1);
+    }
+}
+
 /*
 **	Opens the ADD-ONS screen over the main menu with `pack` selected on its tab; -1 selects the first add-on that is
 **	off and can be got. Only the add-ons that are on start ticked: the player ticks the rest.
@@ -2481,7 +2545,7 @@ const int DESC_BELOW = 3;  // and under it: DESC_BELOW
 const int DESC_RIGHT_CHARS = 33;
 const int DESC_BELOW_CHARS = 59;
 const int STAT_SLOTS = 12; // two columns of STAT_ROWS
-const int ENC_TABS = 5;
+const int ENC_TABS = 5 + TF_TS_NOD_FACTION;
 
 typedef void(__thiscall* ListClearFn)(void* list);
 typedef void*(__thiscall* ListAddRowFn)(void* list);
@@ -2510,6 +2574,10 @@ const EncTabInfo ENC_TABS_INFO[ENC_TABS] = {
      "UI_MissionSelect_TabIcon_NOD_On"},
     {"CampaignSelect_Ant_Button", TF_FACTION_TSGDI, L"TIBERIAN SUN GDI", "TSGDI",
      "UI_MissionSelect_TabIcon_Dino_On"},
+#if TF_TS_NOD_FACTION
+    {"CampaignSelect_TSNod_Button", TF_FACTION_TSNOD, L"TIBERIAN SUN NOD", "TSNOD",
+     "UI_MissionSelect_TabIcon_SaveGame_On"},
+#endif
 };
 
 const wchar_t* const GROUP_NAMES[TF_ENC_GROUP_COUNT] = {L"INFANTRY", L"UNITS", L"AIRCRAFT", L"NAVAL", L"STRUCTURES"};
@@ -2713,11 +2781,12 @@ const char* About_Picture(void)
 }
 
 /*
-**	True when the open tab is TS GDI's and the TS-HD add-on isn't loaded, so its art is missing.
+**	True when the open tab is a Tiberian Sun faction's and the TS-HD add-on isn't loaded, so its art is missing.
 */
 bool Enc_Tab_Needs_Pack(void)
 {
-    return ENC_TABS_INFO[EncTab].Faction == TF_FACTION_TSGDI && !Pack_Loaded(Pack_State(TS_HD_PACK));
+    return (ENC_TABS_INFO[EncTab].Faction & (TF_FACTION_TSGDI | TF_FACTION_TSNOD)) != 0
+           && !Pack_Loaded(Pack_State(TS_HD_PACK));
 }
 
 /*
@@ -2841,9 +2910,13 @@ void Enc_Fill_List(void)
     bool gate = Enc_Tab_Needs_Pack();
     void* list = Find_Widget(screen, "MissionList_Box", AS_LISTBOX);
     Set_Hidden(list, gate);
-    Show_Text(screen,
-              "TF_EN_GateNote",
-              gate ? L"Tiberian Sun GDI's units need the Tiberian Sun HD Assets add-on." : NULL);
+    const wchar_t* note = NULL;
+    if (gate) {
+        note = ENC_TABS_INFO[EncTab].Faction == TF_FACTION_TSNOD
+                   ? L"Tiberian Sun Nod's units need the Tiberian Sun HD Assets add-on."
+                   : L"Tiberian Sun GDI's units need the Tiberian Sun HD Assets add-on.";
+    }
+    Show_Text(screen, "TF_EN_GateNote", note);
     Set_Hidden(Find_Button(screen, "TF_EN_Gate"), !gate);
     Set_Hidden(Find_Widget(screen, "TF_EN_GateText", AS_TEXT), !gate);
     EncRowCount = 0;

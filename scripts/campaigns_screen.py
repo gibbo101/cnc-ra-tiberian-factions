@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bui_tree import (load, headers, string_value, string_body, micro, chain_to, last_id,  # noqa: E402
-                      swap_strings, write_loose)
+                      swap_strings, write_loose, renumber, rename_widget, replace_named_micro)
 
 TEX_W, TEX_H = 2123.0, 1531.0
 CAMPAIGN_GROUP = (58, 188, 2004, 1188)
@@ -23,6 +23,7 @@ BANNERS = [(b'TF_Banner_RA', b'RED ALERT', 0), (b'TF_Banner_TD', b'TIBERIAN DAWN
            (b'TF_Banner_TS', b'TIBERIAN SUN', 4)]
 BANNER_Y, BANNER_H = 300, 66
 COMING_SOON = (b'TF_Coming_Soon', b'COMING SOON', (81, 950, 938, 80))
+TS_NOD_TAB = (b'CampaignSelect_TSNod_Button', 5)
 TITLE = b'UI_CampaignSelect_Header_Text'
 
 TD_ART = {
@@ -154,6 +155,33 @@ def add_label(roots, name, label, px, hidden):
     group[1].append(clone)
 
 
+def add_ts_nod_tab(roots):
+    """Clone the TS GDI tab as TS Nod's at its slot, on TD's Save Game tab art (campaigns_atlas.py paints it)."""
+    name, slot = TS_NOD_TAB
+    chain = next(c for c in (chain_to(r, b'CampaignSelect_Ant_Button') for r in roots) if c)
+    entry = next(chain[i] for i in range(len(chain) - 1, 0, -1) if chain[i][0] == 1 and chain[i - 1][0] == 0)
+    parent = chain[chain.index(entry) - 1]
+    clone = copy.deepcopy(entry)
+    assert rename_widget(clone, b'CampaignSelect_Ant_Button', name) == 1
+    swapped = [0]
+
+    def retexture(node):
+        nid, body = node
+        if isinstance(body, list):
+            for c in body:
+                retexture(c)
+        else:
+            swapped[0] += replace_named_micro(body, b'Mission_Select_Dino_Button', b'Mission_Select_SaveGame_Button')
+
+    retexture(clone)
+    assert swapped[0] == 1, swapped[0]
+    renumber(clone, last_id(roots))
+    w = chain_to(clone, name)[-1][1][0][1]
+    at, size = micro(w, 0x02)
+    struct.pack_into('<4f', w, at, tab_x(slot) / float(TAB_ROW[2]), 0.0, TAB_W / float(TAB_ROW[2]), 1.0)
+    parent[1].insert(parent[1].index(entry) + 1, clone)
+
+
 def main(src, td_screen, out):
     base, roots = load(src)
     set_rect(roots, 'UI_CampaignSelect_Group', in_texture(CAMPAIGN_GROUP))
@@ -197,6 +225,7 @@ def main(src, td_screen, out):
     missing = [k.decode() for k in TD_ART if k not in counts]
     assert not missing, 'stock screen changed, TD art names not found: %s' % missing
     add_label(roots, *COMING_SOON, True)
+    add_ts_nod_tab(roots)
     write_loose(base, roots, out)
     print('wrote', out)
 

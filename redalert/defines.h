@@ -779,6 +779,7 @@ typedef enum SpecialWeaponType : char
     SPC_TS_HUNTSEEK,      // TS Hunter Seeker droid (a self-targeting kamikaze flyer, sourced from the TSSEEK plug)
     SPC_TS_EMP,           // TS E.M. Pulse, fired by the nearest powered EMP Cannon (STRUCT_TSPULS) in range
     SPC_TS_FIRESTORM,     // TS Firestorm Defense: raises the house's Firestorm walls while a powered TSFGEN stands
+    SPC_TS_MULTIMISSILE,  // TS Multi-Missile, launched by the TS Missile Silo (STRUCT_TSNMISL): bursts into ten rockets
 
     SPC_COUNT,
     SPC_FIRST = 0,
@@ -1188,6 +1189,10 @@ inline HousesType operator++(HousesType& ht)
 #ifndef TF_TS_GDI_FACTION
 #define TF_TS_GDI_FACTION 1
 #endif
+// TF_TS_NOD_FACTION 0 builds without the sixth faction: France is Allied again, Is_TS_Nod() is false.
+#ifndef TF_TS_NOD_FACTION
+#define TF_TS_NOD_FACTION 1
+#endif
 
 // TF_THEATRES 0 builds the DLL as if the TS and RA2 Theatres add-ons didn't exist: their maps aren't listed,
 // launched or mounted, and ADD-ONS doesn't offer them (docs/theatres-ra-style.md).
@@ -1197,13 +1202,18 @@ inline HousesType operator++(HousesType& ht)
 
 
 #if TF_TS_GDI_FACTION
-#define HOUSEF_ALLIES (HOUSEF_ENGLAND | HOUSEF_SPAIN | HOUSEF_GREECE | HOUSEF_FRANCE | HOUSEF_TURKEY)
-#define HOUSEF_TSGDI  (HOUSEF_GERMANY)
+#define HOUSEF_TSGDI (HOUSEF_GERMANY)
 #else
-#define HOUSEF_ALLIES                                                                                                  \
-    (HOUSEF_ENGLAND | HOUSEF_SPAIN | HOUSEF_GREECE | HOUSEF_GERMANY | HOUSEF_FRANCE | HOUSEF_TURKEY)
-#define HOUSEF_TSGDI  (HOUSEF_NONE)
+#define HOUSEF_TSGDI (HOUSEF_NONE)
 #endif
+#if TF_TS_NOD_FACTION
+#define HOUSEF_TSNOD (HOUSEF_FRANCE)
+#else
+#define HOUSEF_TSNOD (HOUSEF_NONE)
+#endif
+#define HOUSEF_ALLIES                                                                                                  \
+    ((HOUSEF_ENGLAND | HOUSEF_SPAIN | HOUSEF_GREECE | HOUSEF_GERMANY | HOUSEF_FRANCE | HOUSEF_TURKEY)                \
+     & ~(HOUSEF_TSGDI | HOUSEF_TSNOD))
 #define HOUSEF_SOVIET (HOUSEF_USSR | HOUSEF_UKRAINE)
 #define HOUSEF_GDI    (HOUSEF_GOOD)
 #define HOUSEF_NOD    (HOUSEF_BAD)
@@ -1222,6 +1232,23 @@ inline bool Is_TS_GDI(HousesType house)
     (void)house;
     return (false);
 #endif
+}
+
+// True when this house plays as TS Nod, which rides the France country house.
+inline bool Is_TS_Nod(HousesType house)
+{
+#if TF_TS_NOD_FACTION
+    return (house == HOUSE_FRANCE);
+#else
+    (void)house;
+    return (false);
+#endif
+}
+
+// True for either Tiberian Sun side: the branches both share (TS EVA, voices, sounds, the TS pack).
+inline bool Is_TS_Era(HousesType house)
+{
+    return (Is_TS_GDI(house) || Is_TS_Nod(house));
 }
 
 #define HOUSEF_ENGLAND (1L << HOUSE_ENGLAND)
@@ -1413,6 +1440,11 @@ typedef enum BulletType : char
     BULLET_TSBALLISTIC2,    // Firestorm [Ballistic2]: the Juggernaut's arcing, inaccurate 120MM shell.
     BULLET_TSPULSBALL,      // TS [PulsPr]: the EMP Cannon's pulse ball. It lands as an E.M. Pulse, doing no damage.
     BULLET_TSCANNON,        // TS [Cannon]: the Tick Tank's arcing 120MM shell.
+    BULLET_TSPROTONTORPEDO, // TS [ProtonTorpedo]: the Banshee's homing plasma torpedo (TSTORPED).
+    BULLET_TSPROTONBLAST,   // TS [ProtonBlast]: the Cyborg Commando's plasma shot (TSTORPED), ground only.
+    BULLET_TSMULTIMISSILE,  // TS [MultiMissile]: the Missile Silo's missile, rising, then falling to burst (bullet.cpp).
+    BULLET_TSHEATSEEKER,    // TS [HeatSeeker]: AAHeatSeeker2 against the ground only, the Attack Cycle's missile.
+    BULLET_TSBALLISTIC,     // TS [Ballistic]: the Artillery's accurate arcing 155mm shell.
 
     BULLET_COUNT,
     BULLET_FIRST = 0
@@ -1621,6 +1653,25 @@ typedef enum StructType : short
     STRUCT_TSGATEV, // TS GDI Gate, north-south "TSGATEV" (GAGATE_B, 1x3): TSGATEH turned.
     STRUCT_TSNGATEH, // TS Nod Gate, east-west "TSNGATEH" (3x1): a gate like TSGATEH, its own art and door timing.
     STRUCT_TSNGATEV, // TS Nod Gate, north-south "TSNGATEV" (1x3).
+    STRUCT_TSNFACT,  // TS Nod Construction Yard "TSNFACT" (Nod's GACNST, TSFACT's art): deployed from UNIT_TSNMCV, the gate on TS Nod's tree.
+    STRUCT_TSNPOWR,  // TS Nod Power Plant "TSNPOWR" (NAPOWR, 2x2).
+    STRUCT_TSNAPWR,  // TS Nod Advanced Power Plant "TSNAPWR" (NAAPWR, 3x2).
+    STRUCT_TSNHAND,  // TS Hand of Nod "TSNHAND" (NAHAND, 3x2): infantry factory.
+    STRUCT_TSNWEAP,  // TS Nod War Factory "TSNWEAP" (NAWEAP): TSWEAP's 3x3 box and layers (Is_TS_War_Factory).
+    STRUCT_TSNRADR,  // TS Nod Radar "TSNRADR" (NARADR, 2x2).
+    STRUCT_TSNHPAD,  // TS Nod Helipad "TSNHPAD" (NAHPAD, 2x2): aircraft factory.
+    STRUCT_TSNTECH,  // TS Nod Tech Center "TSNTECH" (NATECH, 2x2).
+    STRUCT_TSNSTLH,  // TS Nod Stealth Generator "TSNSTLH" (NASTLH, 3x2).
+    STRUCT_TSNTMPL,  // TS Temple of Nod "TSNTMPL" (NATMPL): a 3x4 plot on a 3x3 box, the north row walk-behind.
+    STRUCT_TSNWAST,  // TS Tiberium Waste Facility "TSNWAST" (NAWAST, 3x3).
+    STRUCT_TSNMISL,  // TS Nod Missile Silo "TSNMISL" (NAMISL, 2x2).
+    STRUCT_TSNOBEL,  // TS Obelisk of Light "TSNOBEL" (NAOBEL, 2x1 under a 2x2 box), facing south.
+    STRUCT_TSNLASR,  // TS Nod Laser Turret "TSNLASR" (NALASR, 1x1).
+    STRUCT_TSNSAM,   // TS Nod SAM Site "TSNSAM" (NASAM, 1x1).
+    STRUCT_TSNPOST,  // TS Nod Laser Fence Post "TSNPOST" (NAPOST, 1x1).
+    STRUCT_TSNOBELN, // TS Obelisk of Light facing north "TSNOBELN": TSNOBEL turned, the player's pick of facing.
+    STRUCT_TSNOBELE, // TS Obelisk of Light facing east "TSNOBELE".
+    STRUCT_TSNOBELW, // TS Obelisk of Light facing west "TSNOBELW".
     STRUCT_ALGATEH, // Allied Gate, east-west "ALGATEH" (3x1): a gate like TSGATEH, its own art and door timing.
     STRUCT_ALGATEV, // Allied Gate, north-south "ALGATEV" (1x3).
     STRUCT_SVGATEH, // Soviet Tesla Gate, east-west "SVGATEH" (3x1): a gate like TSGATEH, its own art and door timing.
@@ -1629,9 +1680,12 @@ typedef enum StructType : short
     STRUCT_TDGGATEV, // TD GDI Gate, north-south "TDGGATEV" (1x3).
     STRUCT_TDNGATEH, // TD Nod Laser Gate, east-west "TDNGATEH" (3x1): a gate like TSGATEH, its own art and door timing.
     STRUCT_TDNGATEV, // TD Nod Laser Gate, north-south "TDNGATEV" (1x3).
+    STRUCT_TSNFNCE,  // TS Nod Laser Fence section "TSNFNCE" (NAFNCE, 1x1): raised between linked posts, never built.
     STRUCT_TSTICK,   // TS Tick Tank dug in "TSTICK" ([GATICK], 1x1): UNIT_TSTTNK deployed, a turret building; the deploy order packs it back. Art: ts_pack_hd_buildings.py.
     STRUCT_RA2CIV,   // A converted RA2 map's civilian or tech building "RA2CIV" (1x1 plot), drawn by its map's art (tf_ts_maps.cpp).
     STRUCT_RA2TECH,  // A converted RA2 map's tech building "RA2TECH": RA2CIV that engineers capture, with RA2's bonus (tf_ts_maps.cpp).
+    STRUCT_TSART2D,  // TS Artillery deployed "TSART2D" ([GAARTY], 1x1): UNIT_TSART2 set down, a turret building; the deploy order packs it back.
+    STRUCT_TSSGEND,  // TS Mobile Stealth Generator deployed "TSSGEND" (Firestorm [MSTL], 1x1): cloaks its side within 6 cells; packs back into UNIT_TSSGEN.
     STRUCT_COUNT,
     STRUCT_FIRST = 0,
 
@@ -1639,16 +1693,19 @@ typedef enum StructType : short
     // place-down audio (Is_Tiberian_Era). RA buildings appended past it keep RA's.
     STRUCT_TIBERIAN_LAST = STRUCT_TDNHPAD,
 
-    // TF: the TS-tree block (see STRUCT_TSFACT), Is_Tiberian_Era's second range. It ends at the TS gates; the
+    // TF: the TS-tree block (see STRUCT_TSFACT), Is_Tiberian_Era's second range. It ends at TS Nod's buildings; the
     // Allied, Soviet, GDI and Nod gates after it belong to their own factions' yards.
     STRUCT_TS_TREE_FIRST = STRUCT_TSFACT,
-    STRUCT_TS_TREE_LAST = STRUCT_TSNGATEV
+    STRUCT_TS_TREE_LAST = STRUCT_TSNOBELW
 } StructType;
 
 /*
 **	The Sensor Array's reach (TS [GADPSA] CloakRadiusInCells=25).
 */
 #define TF_SENSOR_RADIUS_CELLS 25
+
+// The Multi-Missile's burst height, drawn as leptons north of its target: the falling missile bursts there.
+#define TF_MULTI_BURST_RISE 0x200
 
 // BuildingTypes heap size: the enum plus 50 spare slots. HouseClass sizes its per-type counts by it.
 #define MAX_BUILDING_TYPES (STRUCT_COUNT + 50)
@@ -1826,7 +1883,10 @@ typedef enum InfantryType : char
     INFANTRY_TSMEDIC,    // TS Medic: heals friendly infantry with TSHeal.
     INFANTRY_TSGHOST,    // TS Ghost Stalker: TSLtRail railgun and C4, healed by Tiberium, one per house.
     INFANTRY_TSJUMPJET,  // TS Jumpjet Infantry: flies (InfantryClass::Jumpjet_AI), fires TSJumpCannon.
-    INFANTRY_TSE3,       // TS Rocket Infantry (E3): TS Nod's, fires TSBazooka. Not buildable until TS Nod is in.
+    INFANTRY_TSE3,       // TS Rocket Infantry (E3): TS Nod's, fires TSBazooka.
+    INFANTRY_TSCYBORG,   // TS Cyborg (CYBORG): Nod's armoured infantry.
+    INFANTRY_TSCYC2,     // TS Cyborg Commando (CYC2).
+    INFANTRY_TSMHIJACK,  // TS Mutant Hijacker (MHIJACK).
 
     INFANTRY_COUNT,
     INFANTRY_FIRST = 0
@@ -1922,6 +1982,15 @@ typedef enum UnitType : char
     UNIT_C3PRED,            // C&C3 Predator Tank (Tiberium Wars GDIPredator): single cannon, turret seated aft of the hull centre. Art = GUPREDTANK, same layout as UNIT_C3MK3.
     UNIT_TSTTNK,            // TS Tick Tank ([TTNK]): Nod's turret tank, found only in crates; turns south and digs in as STRUCT_TSTICK. Art: ts_pack_hd_buildings.py.
     UNIT_TS4PAIR,           // Mk. I Reserve: a dropship-bay group order; the pod lands two UNIT_TS4TNK.
+    UNIT_TSNMCV,            // TS Nod MCV "TSNMCV" (deploys to STRUCT_TSNFACT); the TS MCV's art.
+    UNIT_TSBGGY,            // TS Attack Buggy ([BGGY]).
+    UNIT_TSBIKE,            // TS Attack Cycle ([BIKE]).
+    UNIT_TSART2,            // TS Artillery ([ART2]): turns east and deploys into STRUCT_TSART2D.
+    UNIT_TSSTNK,            // TS Stealth Tank ([STNK]).
+    UNIT_TSREPAIR,          // TS Mobile Repair Vehicle ([REPAIR]).
+    UNIT_TSWEED,            // TS Weed Eater ([WEED]).
+    UNIT_TSSGEN,            // TS Mobile Stealth Generator ([SGEN]): turns east and deploys into STRUCT_TSSGEND.
+    UNIT_TSFIST,            // Fist of Nod (Firestorm [MOBWARN]); the Mobile War Factory's art.
 
     UNIT_COUNT,
     UNIT_FIRST = 0
@@ -2014,6 +2083,8 @@ typedef enum AircraftType : char
     AIRCRAFT_TSORCAB,    // TS Orca Bomber (ORCAB): VTOL, drops TSBomb over the target. aadata.cpp TsOrcaB.
     AIRCRAFT_TSCARRY,    // TS Carryall (TRNSPORT): unarmed VTOL that lifts and carries one vehicle. aadata.cpp TsCarry.
     AIRCRAFT_TSORCATRAN, // TS Orca Transport (ORCATRAN): unarmed VTOL that carries five infantry, as the Chinook. aadata.cpp TsOrcaTran.
+    AIRCRAFT_TSAPACHE,   // TS Harpy (APACHE): Nod's attack helicopter, rearms at the TS Nod Helipad. aadata.cpp TsApache.
+    AIRCRAFT_TSSCRIN,    // TS Banshee (SCRIN): Nod's fighter, rearms at the TS Nod Helipad. aadata.cpp TsScrin.
 
     AIRCRAFT_COUNT,
     AIRCRAFT_NONE = -1,
@@ -3334,6 +3405,8 @@ typedef enum WarheadType : char
     WARHEAD_R2APOCAP, // YR [ApocAP], the Apocalypse cannon's. Registered "R2ApocAP".
     WARHEAD_R2COMET,  // YR [CometWH], the Prism Tank beam's. Registered "R2Comet".
     WARHEAD_TSAP,     // TS [AP] armour piercing, the Tick Tank's. Registered "TSAP".
+    WARHEAD_TSPLASMAWH, // TS [PlasmaWH], the Cyborg Commando's plasma cannon. Registered "TSPlasmaWH".
+    WARHEAD_TSMECHANICAL, // TS [Mechanical], the Mobile Repair Vehicle's: repairs armoured units only. "TSMechanical".
 
     WARHEAD_COUNT,
     WARHEAD_FIRST = 0
@@ -3457,6 +3530,17 @@ typedef enum WeaponType : char
     WEAPON_C3PREDCANNON,   // C&C3 Predator cannon (GDIPredatorTankCannon) at RA scale. Registered "C3PredCannon".
     WEAPON_TS90MM,         // TS [90mm], the Tick Tank's gun, dug in or not. Registered "TS90mm".
     WEAPON_TSBAZOOKA,      // TS [Bazooka], the Rocket Infantry's launcher, air and ground. Registered "TSBazooka".
+    WEAPON_TSLASERFIRE2,   // TS [LaserFire2], the Nod Laser Turret's. Registered "TSLaserFire2".
+    WEAPON_TSLASERFIRE,    // TS [LaserFire], the TS Obelisk's charged beam. Registered "TSLaserFire".
+    WEAPON_TSRAIDERCANNON, // TS [RaiderCannon], the Attack Buggy's gun. Registered "TSRaiderCannon".
+    WEAPON_TSBIKEMISSILE,  // TS [BikeMissile], the Attack Cycle's missiles. Registered "TSBikeMissile".
+    WEAPON_TS155MM,        // TS [155mm], the TS Artillery's shell. Registered "TS155mm".
+    WEAPON_TSDRAGON,       // TS [Dragon], the TS Stealth Tank's missiles. Registered "TSDragon".
+    WEAPON_TSHARPYCLAW,    // TS [HarpyClaw], the Harpy's chain gun. Registered "TSHarpyClaw".
+    WEAPON_TSPROTON,       // TS [Proton], the Banshee's plasma torpedoes. Registered "TSProton".
+    WEAPON_TSVULCAN3,      // TS [Vulcan3], the Cyborg's gun. Registered "TSVulcan3".
+    WEAPON_TSCYCANNON,     // TS [CyCannon], the Cyborg Commando's plasma cannon. Registered "TSCyCannon".
+    WEAPON_TSREPAIRBULLET, // TS [RepairBullet], the Mobile Repair Vehicle's repair. Registered "TSRepairBullet".
 
     WEAPON_COUNT,
     WEAPON_FIRST = 0
@@ -4315,6 +4399,13 @@ typedef enum VocType : short
     VOC_TS_GATEUP1,  // TS gate rising (GATEUP1, [General] GateUp=). Bundled TSGATEUP1.WAV.
     VOC_TSLACHG2R,   // The Tesla Coil charge-up (TSLACHG2) reversed: the Tesla gate's arcs winding down. TSLACHG2R.WAV.
     VOC_TS_RKETINF1, // TS Rocket Infantry's bazooka (RKETINF1, [Bazooka] Report=). Bundled TSRKETINF1.WAV.
+    VOC_TS_LASTUR1,  // TS Laser Turret (LASTUR1, [LaserFire2] Report=). Bundled TSLASTUR1.WAV.
+    VOC_TS_OBELRAY1, // TS Obelisk (OBELRAY1, [LaserFire] Report=). Bundled TSOBELRAY1.WAV.
+    VOC_TS_CYGUN1,   // TS Cyborg and Harpy guns (CYGUN1, [Vulcan3] and [HarpyClaw] Report=). Bundled TSCYGUN1.WAV.
+    VOC_TS_SCRIN5B,  // TS plasma shot (SCRIN5B, [Proton] and [CyCannon] Report=). Bundled TSSCRIN5B.WAV.
+    VOC_TS_OBELPOWR, // TS Obelisk charging (OBELPOWR, [AudioVisual] TeslaCharge=). Bundled TSOBELPOWR.WAV.
+    VOC_TS_CLOAK5,   // TS cloaking and uncloaking (CLOAK5, [AudioVisual] CloakSound=). Bundled TSCLOAK5.WAV.
+    VOC_TS_REPAIR11, // TS Repair Vehicle welding (REPAIR11, [RepairBullet] Report=). Bundled TSREPAIR11.WAV.
     VOC_R2_BAOCATT,  // RA2 garrison fire (AlliedOccupiedAttack / SovietOccupiedAttack, random take). TFBAOCATT*.WAV.
 
     VOC_COUNT,

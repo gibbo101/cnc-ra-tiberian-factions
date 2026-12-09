@@ -1,9 +1,10 @@
 # Nod Stealth Generator
 
-**Status:** Reference; shipped in 4.0.0, TS art in 4.1.0.
+**Status:** Reference; shipped in 4.0.0, TS art in 4.1.0, TS Nod's generator (TSNSTLH) in 6.0.0.
 
-`STRUCT_TDSTEALTH` (`[TDSTEAL]`, behind the Temple of Nod) cloaks friendly buildings and units
-within 10 cells (`TF_STEALTH_RADIUS_CELLS` in `building.cpp`). Detectors (`IsScanner`) within 3
+The TS Nod Stealth Generator (`STRUCT_TSNSTLH`, `[TSNSTLH]`) is the one players build; TD Nod's
+`STRUCT_TDSTEALTH` (`[TDSTEAL]`) is off the sidebar (`TechLevel=-1`) and shares its rules. Each cloaks friendly
+buildings and units within 10 cells (`TF_STEALTH_RADIUS_CELLS` in `building.cpp`). Detectors (`IsScanner`) within 3
 cells reveal them, armed defences ambush, and bibs hide at render time. The TS Mobile Sensor Array
 also shows cloaked units to its owner (`emp-cannon-design.md`). The driver is
 `BuildingClass::Process_Stealth_Generators` / `TF_Stealth_Drive` (`building.cpp`), called once a
@@ -16,8 +17,8 @@ frame from `LogicClass::AI`.
 - **AI superweapons:** discovery is sticky (remembered intel) and the cloak is live cover over it, so
   a Stealth Generator field shields buildings from AI superweapons until a detector breaks the cloak
   (`Special_Weapon_AI`).
-- **Balance:** `Strength=200`, doubled to 400 by the TD-prefix rule: an always-visible weak point
-  (600 read as 1200 and took four Apaches to halve). Power −100.
+- **Balance:** `Strength=200`, doubled to 400 by the TD-prefix rule (600 read as 1200 and took four Apaches to
+  halve). Power −100.
 
 ---
 
@@ -26,15 +27,15 @@ frame from `LogicClass::AI`.
 | # | Behaviour | Nature of work |
 |---|-----------|----------------|
 | 1 | Cloak friendly **buildings + units** inside the coverage radius | free — drive the existing `TechnoClass` cloak system |
-| 2 | **Generator itself stays visible** (never cloaks); native cloakers (Stealth Tank) keep vanilla rules | 2 guards in the driver |
+| 2 | **The generator cloaks itself**, as TS's does: its own field covers it; native cloakers (Stealth Tank) keep vanilla rules | 1 guard in the driver |
 | 3 | Hidden from **everyone incl. the AI** | free (`Is_Cloaked` hides from non-allies) |
 | 4 | **No generic auto-reveal.** Reveal on **fire** and on **taking damage** | free (`FIRE_CLOAKED`, units and buildings alike; `Take_Damage`→`Do_Shimmer`) |
 | 5 | **Detector reveal**: any enemy techno with `IsScanner` within reveal range of a stealthed object → `Do_Shimmer` it | small custom scan (see Engine facts) + 1 INI line for the Jammer |
 | 6 | **Building bibs hide with their building** (enemy sees no telltale bib) | custom cell-redraw (bibs are stamped into cells, not the sprite) |
 | 7 | **Owner** sees the warped **"un-stealthing"** look (transparent→colour, distorted), not the clean ghost | one branch in `Visual_Character`, exact stage tuned in-game |
 | 8 | **Unstealth/restore** on: low power / destroyed / sold / unit-leaves-radius | free — all collapse to the "not covered → restore" branch |
-| 9 | Enemy sees the gen building but nothing else friendly-to-it in range (incl. no bibs) | free (gen never cloaks) |
-| 10 | Generator **power cost = 100**, as the balance concession for being an always-visible target | data (bdata.cpp + rules.ini) |
+| 9 | Enemy sees nothing friendly to the gen in range, the gen included (no bibs or aprons either); a TS apron (the refinery's pad) hides from its owner too, since ground art can't be drawn as a ghost | free |
+| 10 | Generator **power cost**: TS's 350 for TS Nod's, 100 for TD Nod's (off the sidebar) | data (bdata.cpp + rules.ini) |
 | 11 | **Armed defensive buildings** (Obelisk/SAM/AGT/towers): **ambush** — cloak normally, but **uncloak when they acquire an in-range target**, fire, then re-cloak once the threat leaves | building-side uncloak-on-target hook (see below) |
 
 ### Detector set (resolved via `IsScanner`, no hardcoded list)

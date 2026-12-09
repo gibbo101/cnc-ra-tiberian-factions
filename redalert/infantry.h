@@ -306,4 +306,7 @@ private:
     */
 };
 
+// TF: blows a standing cyborg's legs off instead of killing it, and says whether it did.
+bool TF_Cyborg_Loses_Legs(InfantryClass* infantry);
+
 #endif

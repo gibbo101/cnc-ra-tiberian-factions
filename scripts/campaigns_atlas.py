@@ -17,7 +17,12 @@ EMBLEMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tab_emblems'
 
 # Tab icons: TD tab regions only TD's own Mission Select draws, repainted with the RA and TS crests.
 TAB_STATES = ('OFF', 'ON', 'OVER', 'PRESSED', 'DISABLED')
-TAB_TARGETS = [('COVERTOPS', 'allied.png'), ('CONTROLLER', 'soviet.png'), ('DINO', 'tsgdi.png')]
+# Each emblem as drawn: shaded from its brightness, or as line art (TD Nod's tab style: a bright outer stroke, a dark
+# field and the bright scorpion), for the TS Nod hexagon, whose thick silver rim swamps the shaded version.
+TAB_TARGETS = [('COVERTOPS', 'allied.png', 'shaded'), ('CONTROLLER', 'soviet.png', 'shaded'),
+               ('DINO', 'tsgdi.png', 'shaded'), ('SAVEGAME', 'tsnod.png', 'line')]
+LINE_STROKE = 24  # the outer stroke's width, in the emblem's own px
+LINE_RIM = 48     # the rim's width: anything nearer the edge than this is rim, not scorpion
 INSET = (12, 12, 166, 66)
 CLEAN_STRIP = (14, 40)
 EMBLEM_BOX = (62, 17, 116, 60)
@@ -37,6 +42,9 @@ class Atlas:
         self.data = bytearray(open(path, 'rb').read())
         assert len(self.data) == HDR + W * H * 4
         self.mtd = open(mtd_path, 'rb').read()
+
+    def has(self, name):
+        return (name + '.TGA').encode() in self.mtd
 
     def region(self, name):
         nb = (name + '.TGA').encode()
@@ -93,9 +101,59 @@ def ramp(tab, clean):
     return [px[min(len(px) - 1, i * len(px) // 256)] for i in range(256)]
 
 
-def recolour(emblem_path, colours, size):
-    """The emblem fitted to `size`, its brightness mapped through `colours`, with a dark outline."""
+def largest_region(mask):
+    """The largest 4-connected region of a boolean mask."""
+    seen = np.zeros(mask.shape, bool)
+    best = []
+    height, width = mask.shape
+    for y0, x0 in zip(*np.nonzero(mask)):
+        if seen[y0, x0]:
+            continue
+        region, stack = [], [(y0, x0)]
+        seen[y0, x0] = True
+        while stack:
+            y, x = stack.pop()
+            region.append((y, x))
+            for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= yy < height and 0 <= xx < width and mask[yy, xx] and not seen[yy, xx]:
+                    seen[yy, xx] = True
+                    stack.append((yy, xx))
+        if len(region) > len(best):
+            best = region
+    out = np.zeros(mask.shape, bool)
+    for y, x in best:
+        out[y, x] = True
+    return out
+
+
+def line_art(emblem_path):
+    """A greyscale line-art copy of a rimmed emblem: its outer stroke and its unsaturated dark figure bright, the rest
+    of the rim and the coloured field dark."""
     src = Image.open(emblem_path).convert('RGBA')
+    a = np.asarray(src).astype(float)
+    r, g, b, alpha = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+    top = np.maximum(np.maximum(r, g), b)
+    sat = (top - np.minimum(np.minimum(r, g), b)) / np.maximum(top, 1)
+    lum = 0.3 * r + 0.59 * g + 0.11 * b
+    solid = Image.fromarray(((alpha > 128) * 255).astype(np.uint8))
+
+    def inside(width):
+        img = solid
+        for _ in range(width // 2):
+            img = img.filter(ImageFilter.MinFilter(3))
+        return np.asarray(img) > 128
+
+    tone = np.full(lum.shape, 40.0)
+    tone[(alpha > 128) & ~inside(LINE_STROKE)] = 235
+    figure = largest_region(inside(LINE_RIM) & (sat <= 0.45) & (lum < 110))
+    tone[figure] = 255 - lum[figure] * 0.5
+    return Image.fromarray(np.dstack([tone, tone, tone, alpha]).clip(0, 255).astype(np.uint8), 'RGBA')
+
+
+def recolour(emblem, colours, size, gamma=1.4):
+    """The emblem (a path or an image) fitted to `size`, its brightness mapped through `colours`, with a dark
+    outline."""
+    src = emblem if isinstance(emblem, Image.Image) else Image.open(emblem).convert('RGBA')
     src = src.crop(src.getbbox())
     scale = min(size[0] / src.width, size[1] / src.height)
     src = src.resize((max(1, int(src.width * scale)), max(1, int(src.height * scale))), Image.LANCZOS)
@@ -107,7 +165,7 @@ def recolour(emblem_path, colours, size):
     lp, fp = lum.load(), fill.load()
     for y in range(src.height):
         for x in range(src.width):
-            v = int(20 + 235 * ((lp[x, y] - lo) / float(span)) ** 1.4)
+            v = int(20 + 235 * ((lp[x, y] - lo) / float(span)) ** gamma)
             fp[x, y] = colours[min(255, v)] + (255,)
     fill.putalpha(alpha)
     pad = 4
@@ -158,13 +216,17 @@ def crest_row(row, emblem):
 
 
 def paint_tabs(atlas):
-    for target, emblem in TAB_TARGETS:
+    for target, emblem, style in TAB_TARGETS:
+        path = os.path.join(EMBLEMS, emblem)
+        source, gamma = (line_art(path), 1.0) if style == 'line' else (path, 1.4)
         for state in TAB_STATES:
+            if not atlas.has('UI_MISSIONSELECT_TABICON_%s_%s' % (target, state)):
+                continue
             template = atlas.crop(atlas.region('UI_MISSIONSELECT_TABICON_GDI_%s' % state))
             clean = erase_emblem(template)
             colours = ramp(template, clean)
             ex0, ey0, ex1, ey1 = EMBLEM_BOX
-            icon = recolour(os.path.join(EMBLEMS, emblem), colours, (ex1 - ex0, ey1 - ey0))
+            icon = recolour(source, colours, (ex1 - ex0, ey1 - ey0), gamma)
             tab = clean.copy()
             tab.alpha_composite(icon, ((tab.width - icon.width) // 2, (tab.height - icon.height) // 2))
             r = atlas.region('UI_MISSIONSELECT_TABICON_%s_%s' % (target, state))

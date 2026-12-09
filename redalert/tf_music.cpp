@@ -41,10 +41,15 @@ typedef void(__cdecl* ClientFreeFn)(void* block);
 
 /*
 **	Each lobby faction value's key in tf_music.ini: the lobby value is the country row plus two (GDI,
-**	Nod, Soviets, Allies, then the duplicate rows, TS GDI on Germany's).
+**	Nod, Soviets, Allies, then the duplicate rows, TS GDI on Germany's and TS Nod on France's).
 */
-const char* const FACTION_KEYS[] =
-    {NULL, NULL, "GDI", "NOD", "SOVIETS", "ALLIES", "SOVIETS", "TSGDI", "ALLIES", "ALLIES"};
+const char* const FACTION_KEYS[] = {NULL, NULL, "GDI", "NOD", "SOVIETS", "ALLIES", "SOVIETS", "TSGDI",
+#if TF_TS_NOD_FACTION
+                                    "TSNOD",
+#else
+                                    "ALLIES",
+#endif
+                                    "ALLIES"};
 
 /*
 **	The full path of Documents/CnCRemastered/tf_music.ini; false without a user profile.

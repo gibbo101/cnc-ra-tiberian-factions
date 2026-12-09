@@ -35,8 +35,6 @@ def emblem(name):
     e = logo_art.load(name, EMBLEM_H)
     if name == 'tsgdi.png':
         e = logo_art.tame(e, 0.80, 0.90)
-    if name == 'tsnod.png':
-        e = logo_art.blackout(e)
     return e
 
 

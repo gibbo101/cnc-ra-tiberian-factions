@@ -17,8 +17,9 @@ every cameo path: a plain cameo to its pack, the badged variants to the mod's ow
 
 Naming, kept inside AssetName[16]:
   buildables    <IniName>_<mask>     e.g. TDNUKE_C
-  superweapons  S<mask>_<rest>       e.g. SC_TDNUKE   (prefix swap, same length)
-where <mask> is a base-32 digit of the five faction bits below (TS alone = 'G'). The unbadged case is not
+  superweapons  S<mask>_<rest>       e.g. SC_TDNUKE   (prefix swap)
+where <mask> is badge_code(): a base-32 digit of the faction bits below, either TS side setting the TS bit
+('G'), then N for TS Nod alone or B for both TS sides (TS GDI = G, TS Nod = GN). The unbadged case is not
 generated: those entries point straight at the base atlas region, which costs
 no disk at all.
 
@@ -59,9 +60,12 @@ FACTIONS = [
     (0x2, "soviet", "soviet.png"),
     (0x4, "GoodGuy", "gdi.png"),
     (0x8, "BadGuy", "nod.png"),
-    (0x10, "TS", "tsgdi.png"),  # the TS tree, badged as its own faction
+    (0x10, "Germany", "tsgdi.png"),  # TS GDI's tree
+    (0x20, "France", "tsnod.png"),  # TS Nod's tree
 ]
-DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUV"  # base-32 mask digit; TS alone = 'G'
+DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUV"
+TS_BITS = 0x30
+KEEP_ASPECT = {"tsnod.png"}  # drawn at its own proportions; the older emblems are squared, as shipped
 
 # Measured from the shipped badged cameos against their pristine atlas crops.
 # EMBLEM_SIZE / EMBLEM_SPACING fit up to three emblems; more scale down
@@ -147,12 +151,50 @@ def pristine_sources(plain):
     return out
 
 
+def badge_code(mask):
+    """The key text for a set of faction bits, as the DLL's TF_Badge_Code writes it."""
+    code = DIGITS[(mask & 0xF) | (0x10 if mask & TS_BITS else 0)]
+    if mask & 0x20:
+        code += "B" if mask & 0x10 else "N"
+    return code
+
+
 def variant_key(asset, mask):
     """The AssetName the DLL writes to request this emblem combination."""
-    digit = DIGITS[mask]
     if asset.startswith("SW_"):
-        return "S" + digit + "_" + asset[3:]
-    return asset + "_" + digit
+        return "S" + badge_code(mask) + "_" + asset[3:]
+    return asset + "_" + badge_code(mask)
+
+
+_emblems = {}
+
+
+def emblem(bit, size):
+    """The faction's emblem at size x size: squared, or fitted at its own proportions (KEEP_ASPECT)."""
+    key = (bit, size)
+    if key not in _emblems:
+        filename = next(f for b, _, f in FACTIONS if b == bit)
+        src = Image.open(EMBLEMS / filename).convert("RGBA")
+        if filename in KEEP_ASPECT:
+            k = size / max(src.size)
+            fitted = src.resize((round(src.width * k), round(src.height * k)), Image.LANCZOS)
+            _emblems[key] = Image.new("RGBA", (size, size))
+            _emblems[key].alpha_composite(fitted, ((size - fitted.width) // 2, (size - fitted.height) // 2))
+        else:
+            _emblems[key] = src.resize((size, size), Image.LANCZOS)
+    return _emblems[key]
+
+
+def badged(pristine, mask):
+    """The cameo with the emblems of mask's factions in a row along its top left."""
+    cameo = pristine.copy()
+    size, spacing = emblem_layout(bin(mask).count("1"), cameo.width)
+    slot = 0
+    for bit, _, _ in FACTIONS:
+        if mask & bit:
+            cameo.alpha_composite(emblem(bit, size), (EMBLEM_ORIGIN[0] + slot * spacing, EMBLEM_ORIGIN[1]))
+            slot += 1
+    return cameo
 
 
 def subsets(mask):
@@ -181,15 +223,6 @@ def main(argv):
     plain = json.loads(ICON_MAP.read_text(encoding="utf-8"))
     atlas = Image.open(ATLAS)
     sources = pristine_sources(plain)
-
-    emblem_src = {bit: Image.open(EMBLEMS / filename).convert("RGBA") for bit, _, filename in FACTIONS}
-    resized = {}
-
-    def emblem(bit, size):
-        key = (bit, size)
-        if key not in resized:
-            resized[key] = emblem_src[bit].resize((size, size), Image.LANCZOS)
-        return resized[key]
 
     written = skipped = 0
     for entry_name, region_name in sorted(sources.items()):
@@ -221,19 +254,8 @@ def main(argv):
             if len(key) > 15:
                 print(f"  WARN {asset}: key '{key}' exceeds AssetName[16], skipped")
                 continue
-            cameo = pristine.copy()
-            count = bin(combo).count("1")
-            size, spacing = emblem_layout(count, cameo.width)
-            slot = 0
-            for bit, _, _ in FACTIONS:
-                if combo & bit:
-                    cameo.alpha_composite(
-                        emblem(bit, size),
-                        (EMBLEM_ORIGIN[0] + slot * spacing, EMBLEM_ORIGIN[1]),
-                    )
-                    slot += 1
             if not dry_run:
-                cameo.save(asset_packs.cameo_tga(f"BuildIcon_{key}"))
+                badged(pristine, combo).save(asset_packs.cameo_tga(f"BuildIcon_{key}"))
             written += 1
 
     verb = "would write" if dry_run else "wrote"

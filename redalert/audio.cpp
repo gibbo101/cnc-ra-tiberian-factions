@@ -454,6 +454,13 @@ struct SoundEffectNameStruct
     {"TSGATEUP1", 5, IN_NOVAR},   // VOC_TS_GATEUP1 -- TS gate rising
     {"TSLACHG2R", 5, IN_NOVAR},   // VOC_TSLACHG2R -- Tesla gate arcs winding down
     {"TSRKETINF1", 1, IN_NOVAR},  // VOC_TS_RKETINF1 -- TS Rocket Infantry bazooka
+    {"TSLASTUR1", 1, IN_NOVAR},   // VOC_TS_LASTUR1 -- TS Laser Turret
+    {"TSOBELRAY1", 1, IN_NOVAR},  // VOC_TS_OBELRAY1 -- TS Obelisk
+    {"TSCYGUN1", 1, IN_NOVAR},    // VOC_TS_CYGUN1 -- TS Cyborg and Harpy guns
+    {"TSSCRIN5B", 1, IN_NOVAR},   // VOC_TS_SCRIN5B -- TS Banshee and Cyborg Commando plasma
+    {"TSOBELPOWR", 1, IN_NOVAR},  // VOC_TS_OBELPOWR -- TS Obelisk charging
+    {"TSCLOAK5", 1, IN_NOVAR},    // VOC_TS_CLOAK5 -- TS cloak and uncloak
+    {"TSREPAIR11", 1, IN_NOVAR},  // VOC_TS_REPAIR11 -- TS Repair Vehicle welding
     {"TFBAOCATT", 1, IN_NOVAR},   // VOC_R2_BAOCATT -- RA2 garrison fire (random take)
 };
 

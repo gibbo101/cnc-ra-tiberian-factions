@@ -874,6 +874,9 @@ public:
     virtual ObjectClass* Create_One_Of(HouseClass* house) const;
     virtual short const* Occupy_List(bool placement = false) const;
     int Placement_Ghost_Rows_Above(void) const;
+    // TF: a TS building whose box rows above the south row are walk-behind art headroom, its bib the plot's front.
+    bool Is_Tall(void) const;
+    int Headroom_Rows(void) const;
     virtual short const* Overlap_List(void) const;
     virtual void const* Get_Buildup_Data(void) const
     {
@@ -909,6 +912,11 @@ public:
     static void const* TsDweapFront;
     static void const* TsDweapFrontOpen;
     static void const* TsDweapDoorFrame;
+    static void const* TsNweapShutter; // the Nod war factory's TSNWEAPDR/UD/NF/NU/NP layers
+    static void const* TsNweapUnderDoor;
+    static void const* TsNweapFront;
+    static void const* TsNweapFrontOpen;
+    static void const* TsNweapDoorFrame;
     static void const* TsRefineryFlame;
     static void const* TsPulseTurret; // TS EMP cannon PULSCAN layer (TSPULST.SHP stub, 32 facings)
     static void const* TsRefineryFront;
@@ -1028,6 +1036,9 @@ public:
     **	can fire.
     */
     unsigned IsNoFireWhileMoving : 1;
+
+    // TF: a turretless unit that lines up fully on its target before firing a homing weapon (FaceToFire=).
+    unsigned IsFaceToFire : 1;
 
     /*
     **	This value represents the unit class. It can serve as a unique
@@ -1277,6 +1288,13 @@ public:
     // TF: a fearless soldier is never frightened by damage, so never goes prone (TS Fearless=).
     unsigned IsFearless : 1;
 
+    // TF: a cyborg loses its legs instead of dying the first time, then crawls (TS Cyborg=).
+    unsigned IsCyborg : 1;
+
+    // TF: heals in Tiberium and spills it when killed (TS TiberiumHeal=); never hurt by it (TS TiberiumProof=).
+    unsigned IsTiberiumHeal : 1;
+    unsigned IsTiberiumProof : 1;
+
     /*
     **	This flags whether this infantry is actually a civilian. A
     **	civilian uses different voice responses, has less ammunition,
@@ -1345,6 +1363,9 @@ public:
     ** primarily used for the civilians.
     */
     unsigned char const* OverrideRemap;
+
+    // TF: game ticks per walk frame (WalkRate=); 0 keeps the walk rate every soldier shares.
+    int WalkRate;
 
     /*
     **	This is the explicit unit class constructor.

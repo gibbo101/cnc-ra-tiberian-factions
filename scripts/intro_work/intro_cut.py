@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the Tiberian Factions intro montage from a shot list, cut to the Remastered Hell March.
 
-It opens in place of Red Alert's logo animation, with Hell March from its first note: the fire
+It opens in place of Red Alert's logo animation, with Hell March from its first note (its opening
+march phrase played twice, REPEAT, to fit two more shots): the fire
 Tiberian Factions title slams in on the opening hit and the six faction emblems pop in one per
 beat. Two bars in, on the first big accent, a flash cuts to the montage. Each shot fills a
 steel-bezelled window over
@@ -51,8 +52,10 @@ WINDOW = (240, 135, 1440, 810)             # x, y, w, h of the video window
 VIDEO_LEVELS = (1.08, -9.0)
 HELL_MARCH_HIT = 0.279                     # the opening hit, which the title slams in on (s)
 OPENING_FRAMES = 128                       # two bars later, the first big accent: the montage (4.267 s)
-BAND_ENTRY = 32.276                        # the band comes in (s); a cut falls on it
-FINALE = 40.281                            # the phrase the finale, the last shot, comes in on (s)
+REPEAT = (4.279, 4.0)                      # bars 2-3, the opening march's phrase, play twice: room for two shots
+SEAM_LEAD, SEAM_FADE = 0.03, 0.015         # the repeat joins, crossfaded, just ahead of its downbeat's hit
+BAND_ENTRY = 32.276 + REPEAT[1]            # the band comes in (s); a cut falls on it
+FINALE = 40.281 + REPEAT[1]                # the phrase the finale, the last shot, comes in on (s)
 FADE_START = FINALE + 2.0                  # the next bar, where the finale's flames hit: Hell March fades
 TITLE_HOLD = 75                            # the title and emblems hold after the finale, to the next bar
 FADE_OUT = 30                              # then fade out
@@ -165,8 +168,6 @@ def emblem(name, h):
     e = logo_art.load(name, h)
     if name == 'tsgdi.png':
         e = logo_art.tame(e, 0.80, 0.90)
-    if name == 'tsnod.png':
-        e = logo_art.blackout(e)
     return e
 
 
@@ -257,11 +258,18 @@ def load_wav(path):
 
 
 def music(seconds):
-    """Hell March from its first note, fading out from the bar where the finale's flames hit (the
-    menu's own music, the Retaliation remix, fades in after it)."""
+    """Hell March from its first note with the REPEAT phrase played twice, fading out from the bar where the
+    finale's flames hit (the menu's own music, the Retaliation remix, fades in after it)."""
     rate = 44100
     total = int(seconds * rate)
-    tune = load_wav(MUSIC)[:total].copy()
+    tune = load_wav(MUSIC)
+    start = int((REPEAT[0] - SEAM_LEAD) * rate)
+    end = start + int(REPEAT[1] * rate)
+    again = tune[start:end].copy()
+    n = int(SEAM_FADE * rate)
+    ramp = np.linspace(0, 1, n)[:, None]
+    again[:n] = again[:n] * ramp + tune[end:end + n] * (1 - ramp)
+    tune = np.concatenate([tune[:end], again, tune[end:]])[:total].copy()
     at = int(FADE_START * rate)
     tune[at:] *= (np.cos(np.linspace(0, np.pi / 2, total - at)) ** 2)[:, None]
     return np.clip(tune, -32768, 32767).astype(np.int16)

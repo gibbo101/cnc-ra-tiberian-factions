@@ -230,5 +230,141 @@
  "TSDWEAPNP": [
   96,
   72
+ ],
+ "TSNPOWR": [
+  72,
+  72
+ ],
+ "TSNAPWR": [
+  96,
+  72
+ ],
+ "TSNHAND": [
+  96,
+  72
+ ],
+ "TSNRADR": [
+  96,
+  72
+ ],
+ "TSNHPAD": [
+  72,
+  72
+ ],
+ "TSNTECH": [
+  72,
+  72
+ ],
+ "TSNSTLH": [
+  96,
+  72
+ ],
+ "TSNTMPL": [
+  120,
+  168
+ ],
+ "TSNWAST": [
+  72,
+  96
+ ],
+ "TSNMISL": [
+  72,
+  72
+ ],
+ "TSNOBEL": [
+  48,
+  72
+ ],
+ "TSNPOST": [
+  48,
+  72
+ ],
+ "TSNLASR": [
+  48,
+  72
+ ],
+ "TSNSAM": [
+  48,
+  72
+ ],
+ "TSNWEAP": [
+  96,
+  144
+ ],
+ "TSNWEAPNF": [
+  96,
+  144
+ ],
+ "TSNWEAPDR": [
+  96,
+  144
+ ],
+ "TSNWEAPUD": [
+  96,
+  144
+ ],
+ "TSNWEAPNU": [
+  96,
+  144
+ ],
+ "TSNWEAPNP": [
+  96,
+  144
+ ],
+ "TSNFACT": [
+  72,
+  72
+ ],
+ "TSNLASRT": [
+  48,
+  72
+ ],
+ "TSNSAMT": [
+  48,
+  72
+ ],
+ "TSNOBELB": [
+  48,
+  72
+ ],
+ "TSNFNCE": [
+  48,
+  72
+ ],
+ "TSNOBELN": [
+  48,
+  72
+ ],
+ "TSNOBELNB": [
+  48,
+  72
+ ],
+ "TSNOBELE": [
+  72,
+  72
+ ],
+ "TSNOBELEB": [
+  72,
+  72
+ ],
+ "TSNOBELW": [
+  72,
+  72
+ ],
+ "TSNOBELWB": [
+  72,
+  72
+ ],
+ "TSART2D": [
+  96,
+  96
+ ],
+ "TSART2DT": [
+  96,
+  96
+ ],
+ "TSSGEND": [
+  72,
+  48
  ]
 }

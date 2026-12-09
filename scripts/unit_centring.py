@@ -85,6 +85,13 @@ UNITS = {
     "TSMCV": (32, 1, None, None, ()),
     "TSLPST": (32, 1, None, None, (("TSDPSA", "STRUCTURES", BUILDING_DENSITY),
                                    ("TSDPSAMAKE", "STRUCTURES", BUILDING_DENSITY))),
+    "TSBGGY": (32, 1, None, None, ()),
+    "TSBIKE": (32, 1, None, None, ()),
+    "TSREPAIR": (32, 1, None, None, ()),
+    "TSWEED": (32, 1, None, None, ()),
+    "TSART2": (32, 1, None, None, tuple((n, "STRUCTURES", BUILDING_DENSITY) for n in ("TSART2D", "TSART2DMAKE", "TSART2DT"))),
+    "TSSGEN": (32, 1, None, None, (("TSSGEND", "STRUCTURES", BUILDING_DENSITY),
+                                   ("TSSGENDMAKE", "STRUCTURES", BUILDING_DENSITY))),
 }
 
 

@@ -39,6 +39,7 @@
 #include "factory.h"
 #include "logic.h"
 #include "vortex.h"
+#include "tf_laserfence.h"
 #include "tf_ts_maps.h"
 
 static unsigned FramesPerSecond = 0;
@@ -397,6 +398,9 @@ void LogicClass::AI(void)
     // TF: the Nod Stealth Generator field runs after all per-object AI, so it has the last word on each covered
     // object's cloak.
     BuildingClass::Process_Stealth_Generators();
+
+    // TF: laser fence sections rise and fall here, where no object loop is running.
+    TF_Laser_Fence_AI();
 
     /*
     **	Map related logic is performed.

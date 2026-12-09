@@ -650,6 +650,11 @@ The classic shape's frame size sizes the HD art; the ZIP's frame size changes no
 `Techno_Draw_Object` (8.8 fixed: `0x0100` = 1.0x, `0x0180` = 1.5x) also resizes, but slides a turret off its hull and
 leaves the selection box and health bar alone. See the field manual's [HD tilesets and ZIPs](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/hd-tilesets-and-zips.md#size-comes-from-the-classic-shape), Size comes from the classic shape, and [How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#rules), Rules. Either way the footprint stays one cell, so a scaled-up sprite makes other units appear to overlap it. Keep vessel scale about 1.0x and size on-hull overlays to the native beam.
 
+### 3.42 — TS drive vehicles copied at TS's Speed= crawl, and TS's crushers need tracks
+TS's drive locomotor spends 7 speed points a track step to RA's 10, and TS's clear ground costs 70% for tracks and
+wheels against our 80% and 60%. Copy a TS drive vehicle's `Speed=` x1.25 tracked or x5/3 wheeled, and give TS
+crushers `Tracked=yes`. Hover, walkers, infantry, aircraft and projectiles copy raw.
+
 ---
 
 ## 4. Templates to copy

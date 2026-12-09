@@ -1,0 +1,14 @@
+Cyborg Reaper (TSREAPER): where its missiles leave, on the 384 x 384 canvas, for each facing (canvas px), standing
+(frames 96-103; walking, the body bobs by under a px).  'right tube' and 'left tube' are the mouths of the twin
+missile pod on top of the mast (TS's T), on their centre lines.
+
+facing        frame     right tube           left tube
+                         x        y          x        y
+0 north         96    195.5     57.8      188.5     57.8
+1 northwest     97    204.6     54.2      199.6     56.9
+2 west          98    206.3     48.3      206.3     52.0
+3 southwest     99    199.6     43.5      204.6     46.1
+4 south        100    188.5     42.6      195.5     42.6
+5 southeast    101    179.4     46.1      184.4     43.5
+6 east         102    177.7     52.0      177.7     48.3
+7 northeast    103    184.4     56.9      179.4     54.2

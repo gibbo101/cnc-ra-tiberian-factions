@@ -220,6 +220,7 @@ if(BUILD_REMASTERRA)
         tf_hpath.cpp
         puff.c
         tf_railgun.cpp
+        tf_laserfence.cpp
         sidebarglyphx.cpp
         ${REDALERT_SRC}
         ${REDALERT_HEADERS}

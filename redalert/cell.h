@@ -61,6 +61,18 @@ inline bool TF_Is_Wall_Tower(StructType t)
     return (t == STRUCT_TSCTWR || t == STRUCT_TSVULC || t == STRUCT_TSROCK || t == STRUCT_TSCSAM);
 }
 
+// The TS Obelisk of Light, whichever way the player placed it facing.
+inline bool TF_Is_TS_Obelisk(StructType t)
+{
+    return (t == STRUCT_TSNOBEL || t == STRUCT_TSNOBELN || t == STRUCT_TSNOBELE || t == STRUCT_TSNOBELW);
+}
+
+// The buildings that give their house the radar map, and so can be jammed or spied on: RA's, TD's and TS's.
+inline bool TF_Is_Radar(StructType t)
+{
+    return (t == STRUCT_RADAR || t == STRUCT_TDHQ || t == STRUCT_TDEYE || t == STRUCT_TSRADR || t == STRUCT_TSNRADR);
+}
+
 /*
 **	Gates: one entry per gate type. Stages = door frames from shut to open; Rate = game ticks
 **	per door frame, so the energy gates (laser, Tesla) switch faster than the sliding ones.

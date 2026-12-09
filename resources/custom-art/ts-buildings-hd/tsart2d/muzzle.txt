@@ -1,0 +1,38 @@
+Deployed Artillery (TSGAARTY): the barrel's tip for each turret frame on the 480 x 480 canvas (canvas px), and
+from the cell's centre in leptons (256 a cell: x east, y south on the ground, z up), for techno.cpp Fire_Coord.
+The hull faces east (the mod's facing 24); turret frame f is the gun at mod facing f (00 north, anticlockwise).
+The tip is the muzzle brake's mouth at the deployed gun's elevation (65 degrees).
+
+frame  canvas x  canvas y     lep x    lep y    lep z
+    0     203.9      13.8       -72     -115      460
+    1     192.8      14.4       -94     -113      460
+    2     182.2      16.1      -116     -107      460
+    3     172.4      18.9      -135      -96      460
+    4     163.8      22.6      -152      -82      460
+    5     156.8      27.2      -166      -65      460
+    6     151.5      32.3      -177      -45      460
+    7     148.3      38.0      -183      -24      460
+    8     147.2      43.8      -186       -2      460
+    9     148.3      49.7      -183       20      460
+   10     151.5      55.3      -177       41      460
+   11     156.8      60.5      -166       61      460
+   12     163.8      65.1      -152       78      460
+   13     172.4      68.8      -135       92      460
+   14     182.2      71.6      -116      103      460
+   15     192.8      73.3       -94      109      460
+   16     203.9      73.8       -72      111      460
+   17     214.9      73.3       -50      109      460
+   18     225.6      71.6       -29      103      460
+   19     235.3      68.8        -9       92      460
+   20     243.9      65.1         8       78      460
+   21     251.0      60.5        22       61      460
+   22     256.2      55.3        32       41      460
+   23     259.4      49.7        39       20      460
+   24     260.5      43.8        41       -2      460
+   25     259.4      38.0        39      -24      460
+   26     256.2      32.3        32      -45      460
+   27     251.0      27.2        22      -65      460
+   28     243.9      22.6         8      -82      460
+   29     235.3      18.9        -9      -96      460
+   30     225.6      16.1       -29     -107      460
+   31     214.9      14.4       -50     -113      460

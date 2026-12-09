@@ -676,6 +676,8 @@ bool RulesClass::Heap_Maximums(CCINIClass& ini)
     new WarheadTypeClass("R2ApocAP");     // WARHEAD_R2APOCAP (YR [ApocAP] -- the Apocalypse cannon)
     new WarheadTypeClass("R2Comet");      // WARHEAD_R2COMET (YR [CometWH] -- the Prism Tank beam)
     new WarheadTypeClass("TSAP");         // WARHEAD_TSAP (TS [AP] -- the Tick Tank's gun)
+    new WarheadTypeClass("TSPlasmaWH");   // WARHEAD_TSPLASMAWH (TS [PlasmaWH] -- the Cyborg Commando's cannon)
+    new WarheadTypeClass("TSMechanical"); // WARHEAD_TSMECHANICAL (TS [Mechanical] -- the Mobile Repair Vehicle's)
 
     Weapons.Set_Heap(WeaponMax);
     new WeaponTypeClass("Colt45");
@@ -787,6 +789,17 @@ bool RulesClass::Heap_Maximums(CCINIClass& ini)
     new WeaponTypeClass("C3PredCannon");   // WEAPON_C3PREDCANNON (C&C3 GDIPredatorTankCannon)
     new WeaponTypeClass("TS90mm");         // WEAPON_TS90MM (TS [90mm] -- the Tick Tank's gun)
     new WeaponTypeClass("TSBazooka");      // WEAPON_TSBAZOOKA (TS [Bazooka] -- the Rocket Infantry's launcher)
+    new WeaponTypeClass("TSLaserFire2");   // WEAPON_TSLASERFIRE2 (TS [LaserFire2] -- the Laser Turret)
+    new WeaponTypeClass("TSLaserFire");    // WEAPON_TSLASERFIRE (TS [LaserFire] -- the TS Obelisk)
+    new WeaponTypeClass("TSRaiderCannon"); // WEAPON_TSRAIDERCANNON (TS [RaiderCannon] -- the Attack Buggy)
+    new WeaponTypeClass("TSBikeMissile");  // WEAPON_TSBIKEMISSILE (TS [BikeMissile] -- the Attack Cycle)
+    new WeaponTypeClass("TS155mm");        // WEAPON_TS155MM (TS [155mm] -- the Artillery)
+    new WeaponTypeClass("TSDragon");       // WEAPON_TSDRAGON (TS [Dragon] -- the Stealth Tank)
+    new WeaponTypeClass("TSHarpyClaw");    // WEAPON_TSHARPYCLAW (TS [HarpyClaw] -- the Harpy)
+    new WeaponTypeClass("TSProton");       // WEAPON_TSPROTON (TS [Proton] -- the Banshee)
+    new WeaponTypeClass("TSVulcan3");      // WEAPON_TSVULCAN3 (TS [Vulcan3] -- the Cyborg)
+    new WeaponTypeClass("TSCyCannon");     // WEAPON_TSCYCANNON (TS [CyCannon] -- the Cyborg Commando)
+    new WeaponTypeClass("TSRepairBullet"); // WEAPON_TSREPAIRBULLET (TS [RepairBullet] -- the Mobile Repair Vehicle)
 
     // TF: TD-port weapons read Speed= as TD's raw MPHType and fire at TD's cadence (docs/td-port-playbook.md).
     // Unflagged, Speed=100 reads as light speed, which a visible TD bullet treats as immobile.

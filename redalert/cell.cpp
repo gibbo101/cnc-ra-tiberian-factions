@@ -2645,6 +2645,9 @@ bool CellClass::Goodie_Check(FootClass* object)
                     if (Is_TS_GDI(object->House->ActLike)) {
                         mcv_type = UNIT_TSMCV;
                     }
+                    if (Is_TS_Nod(object->House->ActLike)) {
+                        mcv_type = UNIT_TSNMCV;
+                    }
                 }
                 utp = &UnitTypeClass::As_Reference(mcv_type);
             }

@@ -10,7 +10,7 @@ change size (offsets resolve against the base archive):
     the 66x56 _00 / _01 icons, so all picker rows share one size. scripts/picker_emblems_paint.py paints the plates.
   * TD_HUD: every entry names both tactical scenes, TD's Tactical_UI.bui in TopLevelGUIList and
     RA's RA_Tactical_UI.bui in TopLevelGUIListAlt; the launcher picks one list per game. In the
-    GDI (Faction3), Nod (Faction4) and TS GDI (Faction8) entries the two scene names are
+    GDI (Faction3), Nod (Faction4), TS GDI (Faction8) and TS Nod (Faction9) entries the two scene names are
     swapped, so those factions
     load TD's HUD scene (wide sell/repair/map bar, TD power meter, no side label) while the RA
     sides keep RA's. Same bytes, just exchanged.
@@ -33,6 +33,9 @@ TD_HUD = ['Faction3', 'Faction4']
 # TF_TS_GDI_FACTION=0 the row is an Allied duplicate and keeps RA's HUD scene.
 if os.environ.get('TF_TS_GDI_FACTION', '1') != '0':
     TD_HUD.append('Faction8')
+# Faction9 = France = TS Nod, likewise with TF_TS_NOD_FACTION.
+if os.environ.get('TF_TS_NOD_FACTION', '1') != '0':
+    TD_HUD.append('Faction9')
 FRONT_END = {'Faction5': [(b'<Value>RA/RA_UI_%s</Value>' % s, b'<Value>UI_%s</Value>' % s)
                           for s in (b'Skirmish_GameLobby', b'LAN_GameLobby', b'LAN_MultiplayerMenu',
                                     b'WorkshopMap_Browse')]}

@@ -152,15 +152,11 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   Titan 6, against an RA heavy tank at 4.75 and a TD medium at about 4. Range first, then damage,
   ROF, HP, cost, speed and the Devil's Tongue stream. Known deviation: the Mk. II AA tusks carry RA
   MammothTusk stats (7.5 range) instead of TS's 6.
-- **TS Nod, the sixth faction:** France as `HOUSEF_TSNOD`, `Faction9`, CABAL from `SPEECH02.MIX`, one more `ERAS`
-  entry in `scripts/eva_mailbox_build.py`, an emblem at `scripts/tab_emblems/tsnod.png`, and a crest region. The
-  atlas can grow to 8192x8192 for it (`ui-atlas-modding.md`). Recipe: `ts-gdi-faction.md`. Its HD art is done, to be
-  handed over. The TS Nod wall is already in, dormant, and so is the Rocket Infantry (`TSE3`, `TechLevel=-1`, TS
-  GDI's owners and barracks): give it TS Nod's owner, Hand of Nod and TechLevel 2 then. The other Nod infantry cameos
-  wait in `ts-hd-cameos/waiting-for-units/`. Check the Tick Tank's shot in play then: `tsttnk_muzzle.h` is measured
-  from the unit's position, but `Fire_Coord` adds it to the art-dropped centre, which may start the shot 29 leptons
-  south. Listen too to the Devil's Tongue flame (`TSFLAMTNK1`) and the Subterranean APC's dig (`TSSUBDRIL1`) from the
-  TS pack.
+- **TS Nod: the Cyborg and Cyborg Commando.** Their models and animations change, with a legless crawl
+  for TS's leg loss (`Cyborg=` in rules.ini), which is in the code. Their art, `.glb` models and sources are
+  the `ts-cyborg-hd-all` and `ts-cyc2-hd-all` hand-offs. Play-test the leg loss and the Tiberium healing then.
+- **TS Nod: the Mobile Stealth Generator,** not signed off in play: deploying it, cloaking what is near
+  it, and packing it up.
 - **ModDB blogs, each once its work is done:** Bringing Nod to HD (TS beside HD), big maps, TS theatres.
 - **TS Pavement (GAPAVE), alongside TS Nod.** It turns cells into pavement: it keeps Tiberium off
   build space and blocks subterranean units. Costs: placement logic like the wall divert (the

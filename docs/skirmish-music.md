@@ -57,6 +57,7 @@ SOVIETS=RA
 GDI=TD
 NOD=TD
 TSGDI=TS
+TSNOD=TS
 ```
 
 An unset faction plays MIX, and an inline `;` comment after a value is ignored.

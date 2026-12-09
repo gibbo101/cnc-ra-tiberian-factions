@@ -109,7 +109,7 @@ public:
     }
     int Shape_Number(void) const;
     bool TF_Carryall_Pickup_Pending(void) const;
-    unsigned char TFBombsThisRun; // Orca Bomber: bombs dropped on the current run (TS drops a stick per pass)
+    unsigned char TFBombsThisRun; // the Orca Bomber's bombs or the Banshee's torpedoes on the current run
     TARGET TFCarryPickup;         // Carryall: the vehicle to lift, kept once landing clears NavCom
     UnitClass* TF_Pickup_Unit(void) const;
     bool TF_Carryall_Exchange(void);

@@ -153,6 +153,8 @@ extern bool TF_Dev_Cheats(void); // TF dev-cheats runtime gate (see defines.h TF
 extern bool TF_Dev_Reveal(void); // full-map reveal on its own (tf_dev_reveal.flag) even when the other cheats are off
 extern long TF_Building_Scan_Bit(int btype); // building Type -> its BScan/ActiveBScan/OldBScan bit
 extern bool TF_Is_TS_Tree_Type(TechnoTypeClass const* type); // Prerequisite= names a TS-tree building (house.cpp)
+extern StructType TF_TS_Nod_Equivalent(StructType ts_gdi); // TS Nod's building in a TS GDI role (house.cpp)
+extern bool TF_Is_TS_Nod_Building(StructType type); // TS Nod's yard, tree, wall and gates (house.cpp)
 extern bool TF_Factory_Fits(BuildingClass const* factory, TechnoTypeClass const* type); // side and era (object.cpp)
 extern void TF_Sound_Effect_For(HouseClass const* player, VocType voc, COORDINATE coord); // (dllinterface.cpp)
 // Faction bits; a sidebar cameo's AssetName suffix names the factions that make it (cameo_variants_build.py).
@@ -160,7 +162,8 @@ extern void TF_Sound_Effect_For(HouseClass const* player, VocType voc, COORDINAT
 #define TF_FACTION_SOVIET 0x2
 #define TF_FACTION_GDI    0x4
 #define TF_FACTION_NOD    0x8
-#define TF_FACTION_TSGDI  0x10 /* the TS tree; badge digit 'G' */
+#define TF_FACTION_TSGDI  0x10 /* TS GDI's tree; badge code G */
+#define TF_FACTION_TSNOD  0x20 /* TS Nod's tree; badge code GN, both TS sides GB */
 extern int TF_Entry_Faction_Mask(TechnoTypeClass const* type); // the TF_FACTION_ bits a type is badged with (dllinterface.cpp)
 extern int TF_Plug_Layer_Frame(StructType type, int socket, bool damaged); // an Upgrade Centre plug's TSPLUGP frame (building.cpp)
 extern unsigned TF_Save_Version(void); // the save version this build writes and loads (saveload.cpp)
@@ -184,6 +187,7 @@ extern bool TF_DeployKeyBatch; // the deploy key is running its selected-object 
 extern bool TF_Limpet_Attach(TechnoClass* mine, int which); // a limpet mine's shot attaches its drone to the vehicle it targets (techno.cpp)
 extern bool TF_Heal_Affects(TechnoClass const* healer, ObjectClass const* target); // the healer's heal changes the target's strength (techno.cpp)
 extern bool TF_Mwar_At_Cap(HouseClass const* house); // House already fields its Mobile War Factory (house.cpp; heap-counted)
+extern bool TF_Is_Mobile_War_Factory(UnitType type); // TS GDI's Mobile War Factory or Nod's Fist of Nod (house.cpp)
 extern bool TF_Plug_At_Cap(HouseClass const* house); // House already has its Upgrade Center standing (house.cpp)
 extern bool TF_Ghost_At_Cap(HouseClass const* house); // House already fields its Ghost Stalker (house.cpp; heap-counted)
 // Begin_Production would turn this order away (bay reloading, or the Mk. II, Ghost Stalker or Mobile War

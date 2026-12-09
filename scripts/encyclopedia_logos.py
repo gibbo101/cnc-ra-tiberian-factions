@@ -14,7 +14,8 @@ from PIL import Image
 import logo_art
 
 SIZE = (256, 192)   # LIVE_WIDTH, LIVE_HEIGHT in redalert/tf_launcher.cpp
-LOGOS = {'ALLIES': 'allied.png', 'SOVIETS': 'soviet.png', 'GDI': 'gdi.png', 'NOD': 'nod.png', 'TSGDI': 'tsgdi.png'}
+LOGOS = {'ALLIES': 'allied.png', 'SOVIETS': 'soviet.png', 'GDI': 'gdi.png', 'NOD': 'nod.png', 'TSGDI': 'tsgdi.png',
+         'TSNOD': 'tsnod.png'}
 LOGO_HEIGHT = 160
 
 

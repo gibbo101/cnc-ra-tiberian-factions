@@ -25,12 +25,18 @@
   "R2PRIS": 30,
   "TS4TNK": 28,
   "TSAPC": 36,
+  "TSART2": 47,
+  "TSBGGY": 32,
+  "TSBIKE": 48,
   "TSLPST": 42,
   "TSMCV": 21,
   "TSMEMP": 26,
   "TSMWAR": 56,
-  "TSSAPC": 34,
+  "TSREPAIR": 48,
+  "TSSAPC": 32,
+  "TSSGEN": 32,
   "TSSONIC": 22,
-  "TSSUBTANK": 34,
-  "TSTTNK": 22
+  "TSSUBTANK": 32,
+  "TSTTNK": 22,
+  "TSWEED": 30
 }

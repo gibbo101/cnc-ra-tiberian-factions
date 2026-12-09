@@ -85,6 +85,9 @@ int Modify_Damage(int damage, WarheadType warhead, ArmorType armor, int distance
     if (damage < 0) {
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
         if (distance < 0x008) {
+            // TF: TS's Mechanical repairs only what its armour table lets it, as in TS.
+            if (warhead == WARHEAD_TSMECHANICAL)
+                return (WarheadTypeClass::As_Pointer(warhead)->Modifier[armor] != 0 ? damage : 0);
             if (warhead != WARHEAD_MECHANICAL && armor == ARMOR_NONE)
                 return (damage);
             if (warhead == WARHEAD_MECHANICAL && armor != ARMOR_NONE)

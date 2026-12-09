@@ -56,4 +56,242 @@
 			<BuildIcon>BuildIcon_TS_TickTank</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNPOWR" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNPOWR</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNPOWR_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodPowerPlant</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNAPWR" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNAPWR</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNAPWR_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodAdvPowerPlant</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNHAND" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNHAND</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNHAND_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodHand</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNWEAP" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNWEAP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNWEAP_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodWarFactory</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNRADR" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNRADR</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNRADR_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodRadar</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNHPAD" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNHPAD</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNHPAD_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodHelipad</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNTECH" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNTECH</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNTECH_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodTechCenter</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNSTLH" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNSTLH</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNSTLH_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodStealthGen</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNTMPL" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNTMPL</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNTMPL_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodTemple</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNWAST" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNWAST</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNWAST_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodWasteFacility</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNMISL" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNMISL</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNMISL_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodMissileSilo</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNOBEL" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBEL</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBEL_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodObeliskSouth</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNLASR" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNLASR</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNLASR_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodLaserTurret</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNSAM" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNSAM</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNSAM_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodSamSite</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNPOST" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNPOST</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNPOST_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodLaserPost</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNMCV" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSNMCV</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSNMCV_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodMcv</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSBGGY" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSBGGY</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSBGGY_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodBuggy</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSBIKE" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSBIKE</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSBIKE_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodBike</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSART2" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSART2</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSART2_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodArtillery</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSSTNK" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSSTNK</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSSTNK_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodStealthTank</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSREPAIR" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSREPAIR</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSREPAIR_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodRepair</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSWEED" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSWEED</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSWEED_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodWeedEater</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSSGEN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSSGEN</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSSGEN_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodMobileStealth</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSFIST" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSFIST</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSFIST_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodFist</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSAPACHE" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSAPACHE</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSAPACHE_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodHarpy</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSSCRIN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSSCRIN</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSSCRIN_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodBanshee</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSCYBORG" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSCYBORG</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSCYBORG_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodCyborg</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSCYC2" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSCYC2</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSCYC2_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodCyborgCommando</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSMHIJACK" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSMHIJACK</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSMHIJACK_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodHijacker</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNOBELN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBELN</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBELN_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodObeliskNorth</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNOBELE" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBELE</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBELE_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodObeliskEast</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSNOBELW" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBELW</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBELW_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodObeliskWest</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSART2D" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSART2D</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSART2D_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodArtillery</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSSGEND" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TSSGEND</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSSGEND_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodMobileStealth</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
 </ObjectTypeList>

@@ -303,6 +303,20 @@ void InfantryClass::operator delete(void* ptr)
     Infantry.Free((InfantryClass*)ptr);
 }
 
+// Blows a standing cyborg's legs off with a burst, leaving it a quarter of its strength, prone and crawling for good
+// (TS ObjectClass::Take_Damage). Returns false for anything else.
+bool TF_Cyborg_Loses_Legs(InfantryClass* infantry)
+{
+    if (!infantry->Class->IsCyborg || infantry->IsProne) {
+        return (false);
+    }
+    new AnimClass(ANIM_TS_SBANG34, infantry->Coord);
+    infantry->Strength = max(1, (int)infantry->Class->MaxStrength / 4);
+    infantry->IsProne = true;
+    infantry->Do_Action(DO_CRAWL, true);
+    return (true);
+}
+
 /***********************************************************************************************
  * InfantryClass::Take_Damage -- Applies damage to the infantry unit.                          *
  *                                                                                             *
@@ -377,8 +391,8 @@ ResultType InfantryClass::Take_Damage(int& damage, int distance, WarheadType war
         Assign_Mission(MISSION_GUARD);
         Commence();
 
-        // TF: a dying Ghost Stalker spews Tiberium into its cell and the four beside it (TS TechnoClass::Take_Damage).
-        if (*this == INFANTRY_TSGHOST) {
+        // TF: a dying Tiberium healer spews Tiberium into its cell and the four beside it (TS TechnoClass::Take_Damage).
+        if (Class->IsTiberiumHeal) {
             static FacingType const _spew[] = {FACING_N, FACING_E, FACING_S, FACING_W};
             CellClass* center = &Map[Coord_Cell(Center_Coord())];
             OverlayType kind = TF_Tiberium_To_Plant(Coord_Cell(Center_Coord()));
@@ -396,6 +410,13 @@ ResultType InfantryClass::Take_Damage(int& damage, int distance, WarheadType war
                     cellptr->OverlayData = Random_Pick(0, 2);
                 }
             }
+        }
+
+        // TF: a legless cyborg bursts when it is killed (TS InfantryClass::Take_Damage).
+        if (Class->IsCyborg && IsProne) {
+            new AnimClass(ANIM_TS_SBANG34, Coord);
+            delete this;
+            return (res);
         }
 
         // TF: a jumpjet shot down in the air bursts (TS InfantryExplode=S_BANG34) where it flew, drawn north by its
@@ -803,8 +824,7 @@ void InfantryClass::Per_Cell_Process(PCPType why)
                         tech->Mark(MARK_OVERLAP_DOWN);
                         if (tech->What_Am_I() == RTTI_BUILDING) {
                             StructType build = *(BuildingClass*)tech;
-                            if (build == STRUCT_RADAR || build == STRUCT_TDHQ || build == STRUCT_TDEYE
-                                || build == STRUCT_TSRADR) {
+                            if (TF_Is_Radar(build)) {
                                 tech->House->RadarSpied |= housespy;
                             }
 #ifdef REMASTER_BUILD
@@ -1243,7 +1263,9 @@ void InfantryClass::Assign_Destination(TARGET target)
     **	When telling an infantry soldier to move to a location twice, then this
     **	means that movement is more important than safety. Get up and run!
     */
-    if (House->IsHuman && Target_Legal(target) && NavCom == target && IsProne && !Class->IsFraidyCat && !Class->IsDog) {
+    // TF: a legless cyborg can't get up (TS excludes cyborgs here).
+    if (House->IsHuman && Target_Legal(target) && NavCom == target && IsProne && !Class->IsFraidyCat && !Class->IsDog
+        && !Class->IsCyborg) {
         Do_Action(DO_GET_UP);
     }
 
@@ -1398,11 +1420,11 @@ void InfantryClass::AI(void)
         return;
     }
 
-    // TF: the Ghost Stalker heals in Tiberium (TS TiberiumHeal=.010 minutes): a point every 9 frames below green
-    // health, snapping to full once past it. Tiberium never hurts him.
-    if (*this == INFANTRY_TSGHOST && In_Which_Layer() == LAYER_GROUND && !IsInLimbo
-        && TF_Is_Tiberium(Map[Coord_Cell(Coord)].Overlay) && Strength > 0
-        && Health_Ratio() < Rule.ConditionGreen && ((Frame + ID) % 9) == 0) {
+    // TF: a Tiberium healer heals in Tiberium (TS TiberiumHeal=, Rules TiberiumHeal=.010 minutes): a point every 9
+    // frames below green health, snapping to full once past it.
+    if (Class->IsTiberiumHeal && In_Which_Layer() == LAYER_GROUND && !IsInLimbo
+        && TF_Is_Tiberium(Map[Coord_Cell(Coord)].Overlay) && Strength > 0 && Health_Ratio() < Rule.ConditionGreen
+        && ((Frame + ID) % 9) == 0) {
         Strength++;
         if (Health_Ratio() > Rule.ConditionGreen) {
             Strength = Class->MaxStrength;
@@ -1412,7 +1434,7 @@ void InfantryClass::AI(void)
 
     // TF: TD's Tiberium (TIB01; ore and gems stay harmless) poisons infantry every 50 frames, staggered by ID.
     // One in a hundred it kills rises as a Visceroid hostile to all (docs/tiberium-ecosystem.md).
-    if (In_Which_Layer() == LAYER_GROUND && !IsInLimbo && *this != INFANTRY_TSGHOST
+    if (In_Which_Layer() == LAYER_GROUND && !IsInLimbo && !Class->IsTiberiumProof
         && TF_Is_Tiberium(Map[Coord_Cell(Coord)].Overlay)) {
         if (((Frame + ID) % 50) == 0) {
             CELL deathcell = Coord_Cell(Coord);
@@ -2371,6 +2393,8 @@ bool InfantryClass::Do_Action(DoType todo, bool force)
         Mark(MARK_OVERLAP_DOWN);
         if (todo == DO_IDLE1 || todo == DO_IDLE2) {
             Set_Rate(Options.Normalize_Delay(MasterDoControls[Doing].Rate));
+        } else if (todo == DO_WALK && Class->WalkRate > 0) {
+            Set_Rate(Class->WalkRate); // TF: a soldier with its own WalkRate= keeps its own gait.
         } else {
             Set_Rate(MasterDoControls[Doing].Rate);
         }
@@ -4635,8 +4659,16 @@ void InfantryClass::Movement_AI(void)
         Enter_Idle_Mode();
     }
 
-    // TF: a jumpjet's flight takes over its movement while airborne, or once sent where it would rather fly.
+    // TF: a jumpjet's flight takes over its movement while airborne, or once sent where it would rather fly. In
+    // flight it shimmers whatever enemy is cloaked in the cell below it, as TS's (CloakDetectionRadius 0).
     if (Is_Jumpjet() && Jumpjet_AI()) {
+        if (JumpjetState != JJ_GROUNDED) {
+            for (ObjectClass* obj = Map[Coord_Cell(Coord)].Cell_Occupier(); obj != NULL; obj = obj->Next) {
+                if (!House->Is_Ally(obj)) {
+                    obj->Do_Shimmer();
+                }
+            }
+        }
         return;
     }
 

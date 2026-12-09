@@ -609,6 +609,7 @@ const int TSPULS_TURRET_Y = 10;   // classic px: the EMP cannon's seat on its do
 const int ROTOR_LANDED = 4;       // the first landed-blade frame (AircraftClass::Draw_Rotors)
 const int ROTOR_LIFT = 2;         // classic px Draw_Rotors lifts the blades by
 const int CHINOOK_STRETCH = 8;    // Draw_Rotors' rotor spacing facing north (its _stretch)
+const int HARPY_ROTOR_STEPS = 8;  // TSAPACHER's blade steps per facing (AircraftClass::Draw_It)
 const int DISH_FRAME = 32;        // a vehicle's first radar dish or Tesla coil frame (UnitClass::Draw_It)
 const int DISH_LIFT = 5;          // classic px Draw_It lifts a radar dish by
 
@@ -670,6 +671,11 @@ bool TF_Encyclopedia_Sprite(const char* ini, int faction, TFEncSprite* out)
         if (building->Type == STRUCT_TSPULS) {
             Add_Layer(out, "TSPULST", facing, 0, TSPULS_TURRET_Y);
         }
+        if (building->Type == STRUCT_TSNLASR || building->Type == STRUCT_TSNSAM) {
+            char gun[16];
+            snprintf(gun, sizeof(gun), "%sT", building->IniName);
+            Add_Layer(out, gun, facing, 0, 0);
+        }
         int plug = TF_Plug_Layer_Frame(building->Type, 0, false);
         if (plug >= 0) {
             snprintf(out->Art, sizeof(out->Art), "TSPLUG");
@@ -686,6 +692,9 @@ bool TF_Encyclopedia_Sprite(const char* ini, int faction, TFEncSprite* out)
         } else {
             Add_Layer(out, "RROTOR", ROTOR_LANDED, 0, -ROTOR_LIFT);
         }
+    } else if (rtti == RTTI_AIRCRAFTTYPE && ((AircraftTypeClass const*)type)->Type == AIRCRAFT_TSAPACHE) {
+        out->Body = facing;
+        Add_Layer(out, "TSAPACHER", facing * HARPY_ROTOR_STEPS, 0, 0);
     } else if (rtti == RTTI_UNITTYPE) {
         UnitTypeClass const* unit = (UnitTypeClass const*)type;
         nod_red = unit->IsToHarvest || unit->Is_MCV();
@@ -711,9 +720,10 @@ bool TF_Encyclopedia_Sprite(const char* ini, int faction, TFEncSprite* out)
             Add_Layer(out, type->Graphic_Name(), DISH_FRAME + (unit->Type == UNIT_MGG ? 0 : facing), x, y);
         }
     }
-    out->Team = faction == TF_FACTION_ALLIES  ? TF_ENC_TEAM_GREECE
+    out->Team = faction == TF_FACTION_ALLIES   ? TF_ENC_TEAM_GREECE
                 : faction == TF_FACTION_SOVIET ? TF_ENC_TEAM_USSR
                 : faction == TF_FACTION_NOD    ? (nod_red ? TF_ENC_TEAM_TD_BAD_STRUCTURE : TF_ENC_TEAM_TD_BAD_UNIT)
+                : faction == TF_FACTION_TSNOD  ? TF_ENC_TEAM_TD_BAD_STRUCTURE
                                                : TF_ENC_TEAM_TD_GOOD;
     return true;
 }

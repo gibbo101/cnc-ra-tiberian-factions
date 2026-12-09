@@ -28,6 +28,8 @@ BAY_DELIVERED = {"BuildIcon_TS_MammothMk2", "BuildIcon_TS_MechDivision", "BuildI
 BAY_ICON = "BuildIcon_TS_Drop"
 NAME_BAND_TOP = 195  # the launcher's name band covers the cameo below this row (UI_SIDEBAR_CONSTRUCTIONENTRY.BUI)
 INSET = (100, 75)
+# Superweapons both TS sides fire: their sidebar badge carries both TS emblems (TF_Apply_Special_Badge).
+SPECIAL_TS_BADGES = {"TSEMP": (0x10, 0x30), "TSHUNT": (0x10, 0x30)}
 
 
 def users(icons):
@@ -49,17 +51,14 @@ def bay_badge(img):
     return img
 
 
-def ts_badge(img, icon):
-    """Rebake a superweapon's TS GDI badge copy (the emblem as cameo_badge_build lays one out), if it has one."""
-    out = asset_packs.cameo_tga(icon)
-    if not os.path.exists(out):
-        return
-    bit, _, emblem_file = next(f for f in cameo_badge_build.FACTIONS if f[0] == 0x10)
-    size, _ = cameo_badge_build.emblem_layout(1, img.width)
-    emblem = Image.open(cameo_badge_build.EMBLEMS / emblem_file).convert("RGBA").resize((size, size), Image.LANCZOS)
-    badged = img.copy()
-    badged.alpha_composite(emblem, cameo_badge_build.EMBLEM_ORIGIN)
-    badged.save(out)
+def ts_badge(img, stem):
+    """Rebake a superweapon's TS badge copies: S<code>_ for each TS badge it takes (SPECIAL_TS_BADGES), else the
+    TS GDI copy if it has one."""
+    rest = stem[len("BuildIcon_SW_"):]
+    for mask in SPECIAL_TS_BADGES.get(rest, (0x10,)):
+        out = asset_packs.cameo_tga(f"BuildIcon_S{cameo_badge_build.badge_code(mask)}_{rest}")
+        if rest in SPECIAL_TS_BADGES or os.path.exists(out):
+            cameo_badge_build.badged(img, mask).save(out)
 
 
 def main():
@@ -73,7 +72,7 @@ def main():
             img = bay_badge(img)
         img.save(asset_packs.cameo_tga(stem))
         if stem.startswith("BuildIcon_SW_"):
-            ts_badge(img, stem.replace("BuildIcon_SW_", "BuildIcon_SG_"))
+            ts_badge(img, stem)
         icons.add(stem)
     print(f"installed {len(icons)} HD cameos")
     inis = users(icons)

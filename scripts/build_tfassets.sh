@@ -284,6 +284,30 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/tslpst_stub.shp" 48 48 32
 PACK_ARGS+=("$TMPDIR/tslpst_stub.shp:TSLPST.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsmwar_stub.shp" 48 48 32
 PACK_ARGS+=("$TMPDIR/tsmwar_stub.shp:TSMWAR.SHP")
+# TS Nod's vehicles and aircraft (ts_pack_hd_buildings.py): 32 facings, each stub its canvas / 8 = its ShapeSize;
+# the Nod MCV and the Fist of Nod share the TS MCV's and the Mobile War Factory's art.
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsnmcv_stub.shp" 48 48 32
+PACK_ARGS+=("$TMPDIR/tsnmcv_stub.shp:TSNMCV.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsbggy_stub.shp" 48 48 32
+PACK_ARGS+=("$TMPDIR/tsbggy_stub.shp:TSBGGY.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsbike_stub.shp" 48 48 32
+PACK_ARGS+=("$TMPDIR/tsbike_stub.shp:TSBIKE.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsart2_stub.shp" 52 52 32
+PACK_ARGS+=("$TMPDIR/tsart2_stub.shp:TSART2.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsstnk_stub.shp" 48 48 32
+PACK_ARGS+=("$TMPDIR/tsstnk_stub.shp:TSSTNK.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsrepair_stub.shp" 48 48 32
+PACK_ARGS+=("$TMPDIR/tsrepair_stub.shp:TSREPAIR.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsweed_stub.shp" 48 48 32
+PACK_ARGS+=("$TMPDIR/tsweed_stub.shp:TSWEED.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tssgen_stub.shp" 56 56 32
+PACK_ARGS+=("$TMPDIR/tssgen_stub.shp:TSSGEN.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsfist_stub.shp" 48 48 32
+PACK_ARGS+=("$TMPDIR/tsfist_stub.shp:TSFIST.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsapache_stub.shp" 48 48 32
+PACK_ARGS+=("$TMPDIR/tsapache_stub.shp:TSAPACHE.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsscrin_stub.shp" 48 48 32
+PACK_ARGS+=("$TMPDIR/tsscrin_stub.shp:TSSCRIN.SHP")
 # TS Tick Tank -- 64 shapes: hull 0-31 + turret 32-63 on the 384 canvas (48x48 = ShapeSize). Dug in (TSTICK):
 # 128 shapes in the turret layout on the 256 canvas of its 1x1 plot, and the 25-frame dig-in.
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsttnk_stub.shp" 48 48 64
@@ -292,11 +316,21 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/tstick_stub.shp" 48 48 128
 PACK_ARGS+=("$TMPDIR/tstick_stub.shp:TSTICK.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tstickmk_stub.shp" 48 48 25
 PACK_ARGS+=("$TMPDIR/tstickmk_stub.shp:TSTICKMAKE.SHP")
-# Subterranean pair (Devil's Tongue / Sub APC) -- 112 shapes each: 32 driving
-# + 40 dive + 40 emerge pitch-ladder frames (docs/subterranean-design.md).
-python3 scripts/gen_stub_shp.py "$TMPDIR/tssubtank_stub.shp" 48 48 113
+# The Artillery deployed (TSART2D): 128 shapes in the turret layout on its 512 canvas, and its 16-frame deploy.
+# The Stealth Generator deployed (TSSGEND): its idle loop, healthy then damaged, and its 20-frame deploy.
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsart2d_stub.shp" 96 96 128
+PACK_ARGS+=("$TMPDIR/tsart2d_stub.shp:TSART2D.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsart2dmk_stub.shp" 96 96 16
+PACK_ARGS+=("$TMPDIR/tsart2dmk_stub.shp:TSART2DMAKE.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tssgend_stub.shp" 72 48 20
+PACK_ARGS+=("$TMPDIR/tssgend_stub.shp:TSSGEND.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tssgendmk_stub.shp" 72 48 20
+PACK_ARGS+=("$TMPDIR/tssgendmk_stub.shp:TSSGENDMAKE.SHP")
+# Subterranean pair (Devil's Tongue / Sub APC) -- 177 shapes each: 32 driving + 40 dive + 40 emerge
+# pitch-ladder frames + a 64-frame track loop (docs/subterranean-design.md).
+python3 scripts/gen_stub_shp.py "$TMPDIR/tssubtank_stub.shp" 48 48 177
 PACK_ARGS+=("$TMPDIR/tssubtank_stub.shp:TSSUBTANK.SHP")
-python3 scripts/gen_stub_shp.py "$TMPDIR/tssapc_stub.shp" 48 48 113
+python3 scripts/gen_stub_shp.py "$TMPDIR/tssapc_stub.shp" 48 48 177
 PACK_ARGS+=("$TMPDIR/tssapc_stub.shp:TSSAPC.SHP")
 # TS-tree buildings with TS-authentic footprints (docs/ts-gdi-tree-plan.md):
 # classic stubs declare each one's canvas dims (dims x5.33 = HD canvas); the
@@ -540,6 +574,109 @@ ts_stub TSTECH "$TMPDIR/tstech_stub.shp" 72 72 2
 PACK_ARGS+=("$TMPDIR/tstech_stub.shp:TSTECH.SHP")
 ts_stub TSTECH "$TMPDIR/tstechmk_stub.shp" 72 72 24
 PACK_ARGS+=("$TMPDIR/tstechmk_stub.shp:TSTECHMAKE.SHP")
+# TS Nod's buildings (ts_pack_hd_buildings.py): each stub its packed canvas / 16 x 3, with its frame counts;
+# the TS Nod yard shares the TS yard's art and stub.
+ts_stub TSNFACT "$TMPDIR/tsnfact_stub.shp" 72 72 2
+PACK_ARGS+=("$TMPDIR/tsnfact_stub.shp:TSNFACT.SHP")
+ts_stub TSNFACT "$TMPDIR/tsnfactmk_stub.shp" 72 72 32
+PACK_ARGS+=("$TMPDIR/tsnfactmk_stub.shp:TSNFACTMAKE.SHP")
+ts_stub TSNPOWR "$TMPDIR/tsnpowr_stub.shp" 72 72 18
+PACK_ARGS+=("$TMPDIR/tsnpowr_stub.shp:TSNPOWR.SHP")
+ts_stub TSNPOWR "$TMPDIR/tsnpowrmk_stub.shp" 72 72 19
+PACK_ARGS+=("$TMPDIR/tsnpowrmk_stub.shp:TSNPOWRMAKE.SHP")
+ts_stub TSNAPWR "$TMPDIR/tsnapwr_stub.shp" 96 72 18
+PACK_ARGS+=("$TMPDIR/tsnapwr_stub.shp:TSNAPWR.SHP")
+ts_stub TSNAPWR "$TMPDIR/tsnapwrmk_stub.shp" 96 72 19
+PACK_ARGS+=("$TMPDIR/tsnapwrmk_stub.shp:TSNAPWRMAKE.SHP")
+ts_stub TSNHAND "$TMPDIR/tsnhand_stub.shp" 96 72 120
+PACK_ARGS+=("$TMPDIR/tsnhand_stub.shp:TSNHAND.SHP")
+ts_stub TSNHAND "$TMPDIR/tsnhandmk_stub.shp" 96 72 20
+PACK_ARGS+=("$TMPDIR/tsnhandmk_stub.shp:TSNHANDMAKE.SHP")
+ts_stub TSNRADR "$TMPDIR/tsnradr_stub.shp" 96 72 48
+PACK_ARGS+=("$TMPDIR/tsnradr_stub.shp:TSNRADR.SHP")
+ts_stub TSNRADR "$TMPDIR/tsnradrmk_stub.shp" 96 72 20
+PACK_ARGS+=("$TMPDIR/tsnradrmk_stub.shp:TSNRADRMAKE.SHP")
+ts_stub TSNHPAD "$TMPDIR/tsnhpad_stub.shp" 72 72 92
+PACK_ARGS+=("$TMPDIR/tsnhpad_stub.shp:TSNHPAD.SHP")
+ts_stub TSNHPAD "$TMPDIR/tsnhpadmk_stub.shp" 72 72 20
+PACK_ARGS+=("$TMPDIR/tsnhpadmk_stub.shp:TSNHPADMAKE.SHP")
+ts_stub TSNTECH "$TMPDIR/tsntech_stub.shp" 72 72 20
+PACK_ARGS+=("$TMPDIR/tsntech_stub.shp:TSNTECH.SHP")
+ts_stub TSNTECH "$TMPDIR/tsntechmk_stub.shp" 72 72 18
+PACK_ARGS+=("$TMPDIR/tsntechmk_stub.shp:TSNTECHMAKE.SHP")
+ts_stub TSNSTLH "$TMPDIR/tsnstlh_stub.shp" 96 72 8
+PACK_ARGS+=("$TMPDIR/tsnstlh_stub.shp:TSNSTLH.SHP")
+ts_stub TSNSTLH "$TMPDIR/tsnstlhmk_stub.shp" 96 72 20
+PACK_ARGS+=("$TMPDIR/tsnstlhmk_stub.shp:TSNSTLHMAKE.SHP")
+ts_stub TSNTMPL "$TMPDIR/tsntmpl_stub.shp" 120 168 32
+PACK_ARGS+=("$TMPDIR/tsntmpl_stub.shp:TSNTMPL.SHP")
+ts_stub TSNTMPL "$TMPDIR/tsntmplmk_stub.shp" 120 168 18
+PACK_ARGS+=("$TMPDIR/tsntmplmk_stub.shp:TSNTMPLMAKE.SHP")
+ts_stub TSNWAST "$TMPDIR/tsnwast_stub.shp" 72 96 80
+PACK_ARGS+=("$TMPDIR/tsnwast_stub.shp:TSNWAST.SHP")
+ts_stub TSNWAST "$TMPDIR/tsnwastmk_stub.shp" 72 96 20
+PACK_ARGS+=("$TMPDIR/tsnwastmk_stub.shp:TSNWASTMAKE.SHP")
+ts_stub TSNMISL "$TMPDIR/tsnmisl_stub.shp" 72 72 42
+PACK_ARGS+=("$TMPDIR/tsnmisl_stub.shp:TSNMISL.SHP")
+ts_stub TSNMISL "$TMPDIR/tsnmislmk_stub.shp" 72 72 19
+PACK_ARGS+=("$TMPDIR/tsnmislmk_stub.shp:TSNMISLMAKE.SHP")
+ts_stub TSNOBEL "$TMPDIR/tsnobel_stub.shp" 48 72 24
+PACK_ARGS+=("$TMPDIR/tsnobel_stub.shp:TSNOBEL.SHP")
+ts_stub TSNOBEL "$TMPDIR/tsnobelmk_stub.shp" 48 72 20
+PACK_ARGS+=("$TMPDIR/tsnobelmk_stub.shp:TSNOBELMAKE.SHP")
+ts_stub TSNOBELB "$TMPDIR/tsnobelb_stub.shp" 48 72 24
+ts_stub TSNFNCE "$TMPDIR/tsnfnce_stub.shp" 48 72 16
+PACK_ARGS+=("$TMPDIR/tsnfnce_stub.shp:TSNFNCE.SHP")
+PACK_ARGS+=("$TMPDIR/tsnobelb_stub.shp:TSNOBELB.SHP")
+ts_stub TSNOBELN "$TMPDIR/tsnobeln_stub.shp" 48 72 24
+PACK_ARGS+=("$TMPDIR/tsnobeln_stub.shp:TSNOBELN.SHP")
+ts_stub TSNOBELN "$TMPDIR/tsnobelnmk_stub.shp" 48 72 20
+PACK_ARGS+=("$TMPDIR/tsnobelnmk_stub.shp:TSNOBELNMAKE.SHP")
+ts_stub TSNOBELNB "$TMPDIR/tsnobelnb_stub.shp" 48 72 24
+PACK_ARGS+=("$TMPDIR/tsnobelnb_stub.shp:TSNOBELNB.SHP")
+ts_stub TSNOBELE "$TMPDIR/tsnobele_stub.shp" 72 72 24
+PACK_ARGS+=("$TMPDIR/tsnobele_stub.shp:TSNOBELE.SHP")
+ts_stub TSNOBELE "$TMPDIR/tsnobelemk_stub.shp" 72 72 20
+PACK_ARGS+=("$TMPDIR/tsnobelemk_stub.shp:TSNOBELEMAKE.SHP")
+ts_stub TSNOBELEB "$TMPDIR/tsnobeleb_stub.shp" 72 72 24
+PACK_ARGS+=("$TMPDIR/tsnobeleb_stub.shp:TSNOBELEB.SHP")
+ts_stub TSNOBELW "$TMPDIR/tsnobelw_stub.shp" 72 72 24
+PACK_ARGS+=("$TMPDIR/tsnobelw_stub.shp:TSNOBELW.SHP")
+ts_stub TSNOBELW "$TMPDIR/tsnobelwmk_stub.shp" 72 72 20
+PACK_ARGS+=("$TMPDIR/tsnobelwmk_stub.shp:TSNOBELWMAKE.SHP")
+ts_stub TSNOBELWB "$TMPDIR/tsnobelwb_stub.shp" 72 72 24
+PACK_ARGS+=("$TMPDIR/tsnobelwb_stub.shp:TSNOBELWB.SHP")
+ts_stub TSNPOST "$TMPDIR/tsnpost_stub.shp" 48 72 168
+PACK_ARGS+=("$TMPDIR/tsnpost_stub.shp:TSNPOST.SHP")
+ts_stub TSNPOST "$TMPDIR/tsnpostmk_stub.shp" 48 72 13
+PACK_ARGS+=("$TMPDIR/tsnpostmk_stub.shp:TSNPOSTMAKE.SHP")
+# The laser turret and SAM site: 128 shapes in the turret layout, the gun or launcher its own layer.
+ts_stub TSNLASR "$TMPDIR/tsnlasr_stub.shp" 48 72 128
+PACK_ARGS+=("$TMPDIR/tsnlasr_stub.shp:TSNLASR.SHP")
+ts_stub TSNLASRT "$TMPDIR/tsnlasrt_stub.shp" 48 72 128
+PACK_ARGS+=("$TMPDIR/tsnlasrt_stub.shp:TSNLASRT.SHP")
+ts_stub TSNLASR "$TMPDIR/tsnlasrmk_stub.shp" 48 72 21
+PACK_ARGS+=("$TMPDIR/tsnlasrmk_stub.shp:TSNLASRMAKE.SHP")
+ts_stub TSNSAM "$TMPDIR/tsnsam_stub.shp" 48 72 128
+PACK_ARGS+=("$TMPDIR/tsnsam_stub.shp:TSNSAM.SHP")
+ts_stub TSNSAMT "$TMPDIR/tsnsamt_stub.shp" 48 72 128
+PACK_ARGS+=("$TMPDIR/tsnsamt_stub.shp:TSNSAMT.SHP")
+ts_stub TSNSAM "$TMPDIR/tsnsammk_stub.shp" 48 72 16
+PACK_ARGS+=("$TMPDIR/tsnsammk_stub.shp:TSNSAMMAKE.SHP")
+ts_stub TSNWEAP "$TMPDIR/tsnweap_stub.shp" 96 144 64
+PACK_ARGS+=("$TMPDIR/tsnweap_stub.shp:TSNWEAP.SHP")
+ts_stub TSNWEAP "$TMPDIR/tsnweapmk_stub.shp" 96 144 22
+PACK_ARGS+=("$TMPDIR/tsnweapmk_stub.shp:TSNWEAPMAKE.SHP")
+ts_stub TSNWEAPNF "$TMPDIR/tsnweapnf_stub.shp" 96 144 64
+PACK_ARGS+=("$TMPDIR/tsnweapnf_stub.shp:TSNWEAPNF.SHP")
+ts_stub TSNWEAPNU "$TMPDIR/tsnweapnu_stub.shp" 96 144 64
+PACK_ARGS+=("$TMPDIR/tsnweapnu_stub.shp:TSNWEAPNU.SHP")
+ts_stub TSNWEAPNP "$TMPDIR/tsnweapnp_stub.shp" 96 144 64
+PACK_ARGS+=("$TMPDIR/tsnweapnp_stub.shp:TSNWEAPNP.SHP")
+ts_stub TSNWEAPDR "$TMPDIR/tsnweapdr_stub.shp" 96 144 20
+PACK_ARGS+=("$TMPDIR/tsnweapdr_stub.shp:TSNWEAPDR.SHP")
+ts_stub TSNWEAPUD "$TMPDIR/tsnweapud_stub.shp" 96 144 4
+PACK_ARGS+=("$TMPDIR/tsnweapud_stub.shp:TSNWEAPUD.SHP")
 # TSFGEN 72x72: the Firestorm Generator on the Tech Center's 3x2 plot and square canvas.
 ts_stub TSFGEN "$TMPDIR/tsfgen_stub.shp" 72 72 2
 PACK_ARGS+=("$TMPDIR/tsfgen_stub.shp:TSFGEN.SHP")
@@ -678,6 +815,8 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/tscanist_stub.shp" 4 3 32
 PACK_ARGS+=("$TMPDIR/tscanist_stub.shp:TSCANIST.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsdiscus_stub.shp" 4 2 32
 PACK_ARGS+=("$TMPDIR/tsdiscus_stub.shp:TSDISCUS.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tstorped_stub.shp" 9 9 3
+PACK_ARGS+=("$TMPDIR/tstorped_stub.shp:TSTORPED.SHP")
 
 # Repack into TFASSETS.MIX with TD-prefix renames.
 python3 scripts/mix_tools.py pack "$OUTMIX" "${PACK_ARGS[@]}"

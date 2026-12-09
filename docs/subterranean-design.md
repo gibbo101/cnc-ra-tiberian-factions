@@ -87,7 +87,7 @@ anim). `[DIG]` art: `Surface=yes`. FireballLauncher is Damage=0 + fire particles
   [Porting art from other C&C games](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/porting-art-from-other-games.md#tiberian-sun)).
   TF bakes the rebuilt model pitched, 8 facings each: the dive -8/-16/-24/-32/-40 (shapes 32-71) and the emerge
   nose-up +40/+32/+24/+16/+8 (shapes 72-111, its own frames, not the dive played back); each ladder's 0-pitch step is
-  the driving frame; shape 112 is the earth marker (`UnitClass::Shape_Number`, `unit.cpp`). The DLL adds the sink
+  the driving frame; shape 112 is the earth marker, and 113-176 the 64-frame track loop for driving (`UnitClass::Shape_Number`, `unit.cpp`). The DLL adds the sink
   offset and plays DIG over the top during DIGGING_IN/EMERGING.
 - `DIRTEXPL.SHP` is extracted but unused. Cameos `SUBTICON.SHP` / `SAPCICON.SHP`. SUBDRIL1 (dig)
   and FLAMTNK1 (flame) ship as MS-ADPCM WAVs (`td-audio-routing-recipe.md`).

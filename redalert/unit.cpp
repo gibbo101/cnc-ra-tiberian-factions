@@ -134,6 +134,8 @@ static StructType MCV_Deploy_Building(UnitClass const* unit)
             return STRUCT_TDFACT;
         case UNIT_TSMCV:
             return STRUCT_TSFACT;
+        case UNIT_TSNMCV:
+            return STRUCT_TSNFACT;
         default:
             break;
         }
@@ -755,7 +757,8 @@ void UnitClass::AI(void)
  *=============================================================================================*/
 void UnitClass::Rotation_AI(void)
 {
-    if (Target_Legal(TarCom) && !IsRotating) {
+    // TF: no turn toward the target while setting down into a building.
+    if (Target_Legal(TarCom) && !IsRotating && !TF_Is_Setting_Down()) {
         DirType dir = Direction(TarCom);
 
         if (Class->IsTurretEquipped) {
@@ -895,8 +898,8 @@ void UnitClass::Firing_AI(void)
 {
     // TF: a deploy-to-fire unit sets down only to make an ordered attack or take an attack-move target in reach,
     // never for one noticed on guard, and not with the target inside its weapon's minimum range.
-    if (Class->IsDeployToFire && DeployState == DEPLOY_MOBILE && AttackMove && Mission == MISSION_MOVE
-        && Target_Legal(TarCom) && Class->PrimaryWeapon != NULL) {
+    bool sets_down = (Class->IsDeployToFire && DeployState == DEPLOY_MOBILE) || TF_Sets_Down_To_Fire();
+    if (sets_down && AttackMove && Mission == MISSION_MOVE && Target_Legal(TarCom) && Class->PrimaryWeapon != NULL) {
         int which = What_Weapon_Should_I_Use(TarCom);
         WeaponTypeClass const* weapon = (which == 1) ? Class->SecondaryWeapon : Class->PrimaryWeapon;
         bool too_close = (weapon != NULL && Distance(TarCom) < weapon->TF_Standoff());
@@ -904,16 +907,24 @@ void UnitClass::Firing_AI(void)
             AttackMoveEnterAttackMode();
         }
     }
-    if (Class->IsDeployToFire && DeployState == DEPLOY_MOBILE && Target_Legal(TarCom) && !IsDriving
-        && !Target_Legal(NavCom) && Class->PrimaryWeapon != NULL
+    if (sets_down && Target_Legal(TarCom) && !IsDriving && !Target_Legal(NavCom) && Class->PrimaryWeapon != NULL
         && (Mission == MISSION_ATTACK || Mission == MISSION_HUNT)) {
         int which = What_Weapon_Should_I_Use(TarCom);
         WeaponTypeClass const* weapon = (which == 1) ? Class->SecondaryWeapon : Class->PrimaryWeapon;
         bool too_close = (weapon != NULL && Distance(TarCom) < weapon->TF_Standoff());
-        if (In_Range(TarCom, which) && !too_close) {
-            Deploy_Begin(true);
+        if (In_Range(TarCom, which) && !too_close && TF_Can_Set_Down_On(Coord_Cell(Center_Coord()))) {
+            if (TF_Sets_Down_To_Fire()) {
+                Assign_Mission(MISSION_UNLOAD);
+            } else {
+                Deploy_Begin(true);
+            }
             return;
         }
+    }
+    // TF: a vehicle setting down into a building stops aiming, so its turn to the deploy facing isn't undone; the
+    // building takes the target over.
+    if (TF_Is_Setting_Down()) {
+        return;
     }
     if (Target_Legal(TarCom) && Class->PrimaryWeapon != NULL) {
 
@@ -922,6 +933,14 @@ void UnitClass::Firing_AI(void)
         **	cannot fire, then check any secondary weapon. If neither weapon can fire, then the
         **	failure code returned is that from the primary weapon.
         */
+        // TF: a healing weapon drops a target it has repaired or can't repair, as the medic does.
+        if (Combat_Damage() < 0) {
+            TechnoClass* patient = As_Techno(TarCom);
+            if (patient == NULL || patient->Health_Ratio() >= Rule.ConditionGreen || !TF_Heal_Affects(this, patient)) {
+                Assign_Target(TARGET_NONE);
+                return;
+            }
+        }
         int primary = What_Weapon_Should_I_Use(TarCom);
         FireErrorType ok = Can_Fire(TarCom, primary);
         switch (ok) {
@@ -1845,6 +1864,10 @@ void UnitClass::Active_Click_With(ActionType action, ObjectClass* object)
             break;
         }
     }
+    // TF: a repair order is an attack with the healing weapon, as the medic's is.
+    if (action == ACTION_HEAL) {
+        action = ACTION_ATTACK;
+    }
 
     /*
     **	Short circuit out if trying to tell a unit to "nomove" to itself. This bypass of the
@@ -2147,17 +2170,18 @@ bool UnitClass::Try_To_Deploy(void)
     if (!Target_Legal(NavCom) && !IsRotating) {
         /*
         **	TS Limpet Drone: settles into a mine on the cell it stands on. TS Mobile Sensor
-        **	Array: turns east, broadside to the camera as its build-up starts, and settles into the sensor.
+        **	Array, Artillery and Mobile Stealth Generator: turn east, broadside to the camera as the build-up
+        **	starts, and settle in.
         **	TS Mobile War Factory: turns south-west and unfolds into the war factory round
         **	it, the vehicle's cell the plot's centre (TS DeploysInto, Deploy_Facing). TS Tick
         **	Tank: turns south, nose to the camera, and digs in.
         */
-        if (*this == UNIT_TSLIMP || *this == UNIT_TSLPST || *this == UNIT_TSMWAR || *this == UNIT_TSTTNK) {
+        if (TF_Deploys_Into() != STRUCT_NONE) {
             StructType into = TF_Deploys_Into();
-            DirType deploy_facing = (*this == UNIT_TSMWAR)   ? DIR_SW
-                                    : (*this == UNIT_TSLPST) ? DIR_E
-                                    : (*this == UNIT_TSTTNK) ? DIR_S
-                                                             : DIR_SE;
+            DirType deploy_facing = TF_Is_Mobile_War_Factory(Class->Type)                                    ? DIR_SW
+                                    : (*this == UNIT_TSLPST || *this == UNIT_TSART2 || *this == UNIT_TSSGEN) ? DIR_E
+                                    : (*this == UNIT_TSTTNK)                                                 ? DIR_S
+                                                                                                             : DIR_SE;
             Mark(MARK_UP);
             CELL cell = TF_Deploy_Origin();
             if (!BuildingTypeClass::As_Reference(into).Legal_Placement(cell)) {
@@ -2188,6 +2212,9 @@ bool UnitClass::Try_To_Deploy(void)
                 }
                 building->Revealed(House);
                 building->Strength = max(1, (int)(Health_Ratio() * (int)building->Class->MaxStrength));
+                if (Target_Legal(TarCom) && building->Is_Weapon_Equipped()) {
+                    building->Assign_Target(TarCom);
+                }
                 Stun();
                 delete this;
                 return (true);
@@ -2723,6 +2750,13 @@ int UnitClass::Shape_Number(void) const
             if (TunnelState == TUNNEL_EMERGING) {
                 return (72 + TunnelFacing * 5 + (TunnelStep - 1));
             }
+        }
+        // TF: driving on the surface, its tracks run a 3-step loop: the driving frame, then 113 + 2 x facing and
+        // 114 + 2 x facing.
+        if (Is_Subterranean() && TunnelState == TUNNEL_IDLE && IsDriving) {
+            int const step = ((::Frame + ID) / 2) % 3;
+            int const body = UnitClass::BodyShape[facing];
+            return ((step == 0) ? body : 113 + body * 2 + (step - 1));
         }
 
         // TF: a TS walker's tileset: walk blocks, firing blocks, then a DeployToFire walker's 64 set-down facings
@@ -4171,10 +4205,14 @@ int UnitClass::Mission_Unload(void)
     case UNIT_TDGMCV:
     case UNIT_TDNMCV:
     case UNIT_TSMCV:    // TS MCV — deploys STRUCT_TSFACT (the TS-tree gate).
+    case UNIT_TSNMCV:   // TS Nod MCV — deploys STRUCT_TSNFACT.
     case UNIT_TSLIMP:   // TS Limpet Drone — settles into STRUCT_TSDLIMP on its own cell.
     case UNIT_TSLPST:   // TS Mobile Sensor Array — settles into STRUCT_TSDPSA on its own cell.
     case UNIT_TSMWAR:   // TS Mobile War Factory — unfolds into STRUCT_TSDWEAP round its cell.
+    case UNIT_TSFIST:   // TS Fist of Nod — unfolds into STRUCT_TSDWEAP too.
     case UNIT_TSTTNK:   // TS Tick Tank — digs in as STRUCT_TSTICK on its own cell.
+    case UNIT_TSART2:   // TS Artillery — sets down as STRUCT_TSART2D on its own cell.
+    case UNIT_TSSGEN:   // TS Mobile Stealth Generator — sets down as STRUCT_TSSGEND on its own cell.
         switch (Status) {
         case 0:
             Path[0] = FACING_NONE;
@@ -5251,6 +5289,14 @@ ActionType UnitClass::What_Action(ObjectClass const* object) const
 
     ActionType action = DriveClass::What_Action(object);
 
+    // TF: a unit with a healing weapon (the TS Mobile Repair Vehicle) repairs a damaged friendly unit its warhead
+    // affects, as the mechanic does.
+    if (Combat_Damage() < 0 && House->IsPlayerControl && object != this && object->Is_Techno()
+        && object->What_Am_I() != RTTI_BUILDING && House->Is_Ally(object)
+        && object->Health_Ratio() < Rule.ConditionGreen && TF_Heal_Affects(this, object)) {
+        return (ACTION_HEAL);
+    }
+
     /*
     ** Allow units to move onto land mines.
     */
@@ -6063,7 +6109,7 @@ bool UnitClass::Ok_To_Move(DirType dir) const
  *=============================================================================================*/
 FireErrorType UnitClass::Can_Fire(TARGET target, int which) const
 {
-    if (Class->IsDeployToFire && DeployState != DEPLOY_DEPLOYED) {
+    if ((Class->IsDeployToFire && DeployState != DEPLOY_DEPLOYED) || TF_Sets_Down_To_Fire()) {
         return (FIRE_CANT);
     }
     assert(Units.ID(this) == ID);
@@ -6108,7 +6154,7 @@ FireErrorType UnitClass::Can_Fire(TARGET target, int which) const
         }
         diff = ABS(diff);
 
-        if (weapon->Bullet->ROT != 0) {
+        if (weapon->Bullet->ROT != 0 && !Class->IsFaceToFire) { // TF: FaceToFire= keeps the full line-up.
             diff >>= 2;
         }
         if (diff < 8) {
@@ -6950,6 +6996,11 @@ void UnitClass::Assign_Destination(TARGET target)
 TARGET UnitClass::Greatest_Threat(ThreatType threat) const
 {
     assert(IsActive);
+
+    // TF: a player's vehicle that sets down to fire picks no target of its own, as in TS (UnitClass::Greatest_Threat).
+    if (TF_Sets_Down_To_Fire() && House->IsHuman) {
+        return (TARGET_NONE);
+    }
     if (Class->PrimaryWeapon != NULL) {
         threat = threat | Class->PrimaryWeapon->Allowed_Threats();
     }
@@ -7504,13 +7555,56 @@ StructType UnitClass::TF_Deploys_Into(void) const
     if (*this == UNIT_TSLPST) {
         return (STRUCT_TSDPSA);
     }
-    if (*this == UNIT_TSMWAR) {
+    if (TF_Is_Mobile_War_Factory(Class->Type)) {
         return (STRUCT_TSDWEAP);
     }
     if (*this == UNIT_TSTTNK) {
         return (STRUCT_TSTICK);
     }
+    if (*this == UNIT_TSART2) {
+        return (STRUCT_TSART2D);
+    }
+    if (*this == UNIT_TSSGEN) {
+        return (STRUCT_TSSGEND);
+    }
     return (STRUCT_NONE);
+}
+
+// TS DeployToFire on a vehicle that deploys into a building (TS [ART2]): it fires only from that building.
+bool UnitClass::TF_Sets_Down_To_Fire(void) const
+{
+    return (*this == UNIT_TSART2);
+}
+
+// Whether the vehicle is turning to its deploy facing or settling into the building it deploys into.
+bool UnitClass::TF_Is_Setting_Down(void) const
+{
+    return (TF_Deploys_Into() != STRUCT_NONE && (IsDeploying || Mission == MISSION_UNLOAD));
+}
+
+// False where a mobile deploy-to-fire unit may not set down to fire: where its building could not be placed
+// (CellClass::Is_Clear_To_Build), the unit itself aside. True for every other unit.
+bool UnitClass::TF_Can_Set_Down_On(CELL cell) const
+{
+    if (!TF_Sets_Down_To_Fire() && !(Class->IsDeployToFire && DeployState == DEPLOY_MOBILE)) {
+        return (true);
+    }
+    if (!Map.In_Radar(cell) || Is_TS_Apron_Cell(cell)) {
+        return (false);
+    }
+    CellClass const& c = Map[cell];
+    for (ObjectClass const* obj = c.Cell_Occupier(); obj != NULL; obj = obj->Next) {
+        if (obj != this) {
+            return (false);
+        }
+    }
+    if (c.Overlay != OVERLAY_NONE || c.Is_Bridge_Here()) {
+        return (false);
+    }
+    if (c.Smudge != SMUDGE_NONE && SmudgeTypeClass::As_Reference(c.Smudge).IsBib && !Is_TS_Apron_Smudge(c.Smudge)) {
+        return (false);
+    }
+    return (::Ground[c.Land_Type()].Build);
 }
 
 // The cell the deployed building's plot starts at: the vehicle's own cell, or for the Mobile War Factory one
@@ -7518,7 +7612,7 @@ StructType UnitClass::TF_Deploys_Into(void) const
 CELL UnitClass::TF_Deploy_Origin(void) const
 {
     CELL cell = Coord_Cell(Center_Coord());
-    if (*this == UNIT_TSMWAR) {
+    if (TF_Is_Mobile_War_Factory(Class->Type)) {
         return (cell - MAP_CELL_W - 1);
     }
     return (cell);

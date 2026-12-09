@@ -23,8 +23,8 @@ Workshop map browser at TD's, whose green panels match the mod's menu.
                                square icons; RA's picker emblems are 150x80 plates, so it takes the
                                on-screen size RA's own slot gives them, about its centre. Its
                                drop-down list (Combo_Listbox) is three rows tall for TD's factions,
-                               with a blank scroll bar; it is made tall enough for the mod's six rows
-                               (GDI, Nod, Allies, Soviet, TS GDI, Random): 5.53 of TD's row heights.
+                               with a blank scroll bar; it is made tall enough for the mod's seven rows
+                               (GDI, Nod, Allies, Soviet, TS GDI, TS Nod, Random): 6.45 of TD's row heights.
   UI_GAMELOBBY_PLAYERSLOT.BUI  the list answers the mouse only inside the slot's faction group, so the group
                                takes the whole slot content area, grown to hold the list, with every
                                widget in the slot kept at its on-screen place and size. The combo box's
@@ -49,7 +49,7 @@ STOCK_QUAD = (0.266, 0.029, 0.4787, 0.1484)
 RA_SIZED_QUAD = (0.1332, 0.0417, 0.7442, 0.1231)
 FACTION_LIST = b'Combo_Listbox'
 STOCK_LIST = (0.0426, 0.2097, 0.7234, 0.5774)
-LIST_ROWS = (3, 5.53)
+LIST_ROWS = (3, 6.45)
 SLOT_CONTENT = b'Slot_Content_Group'
 CONTENT_H = (6.8966, 8.4)
 FACTION_GROUP = b'PlayerFactionGroup'

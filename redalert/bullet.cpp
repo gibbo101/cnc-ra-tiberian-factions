@@ -613,6 +613,14 @@ bool BulletClass::TS_Disc_Launch(COORDINATE coord)
     return (true);
 }
 
+// TF: TS's lobbed shells (the Artillery's, the Juggernaut's, the Tick Tank's) and the EMP pulse ball: no proximity
+// fuse, a flight of whole frames to the aim point, and a burst on it.
+static bool TF_Is_TS_Lobbed_Shell(BulletType type)
+{
+    return (type == BULLET_TSBALLISTIC || type == BULLET_TSBALLISTIC2 || type == BULLET_TSCANNON
+            || type == BULLET_TSPULSBALL);
+}
+
 // Flies the Disc Thrower's disc on TS's ballistic step for a Bouncy Floater (OpenTS BulletClass::AI). It bounces at
 // three quarters speed and goes off on an enemy, water, a cliff, its third touchdown, or once it slows to a crawl.
 void BulletClass::TS_Disc_AI(void)
@@ -731,6 +739,14 @@ void BulletClass::TS_Disc_AI(void)
         Bullet_Explodes(true);
         delete this;
     }
+}
+
+// TS's plasma shots: gaining TS's default projectile Acceleration=3 a frame up to the weapon's speed, and bursting
+// on the target once within half a frame's travel (OpenTS BulletClass::AI).
+static int const TF_TS_PLASMA_ACCELERATION = 3;
+static bool TF_Is_TS_Plasma(BulletType type)
+{
+    return (type == BULLET_TSPROTONBLAST || type == BULLET_TSPROTONTORPEDO);
 }
 
 /***********************************************************************************************
@@ -1008,6 +1024,11 @@ void BulletClass::AI(void)
         PrimaryFacing.Set_Desired(Direction256(Coord, ::As_Coord(TarCom)));
     }
 
+    // TF: a TS plasma shot works up to speed as in TS.
+    if (TF_Is_TS_Plasma(Class->Type) && Get_Speed() < MaxSpeed) {
+        Fly_Speed(256, (MPHType)min((int)Get_Speed() + TF_TS_PLASMA_ACCELERATION, (int)MaxSpeed));
+    }
+
     /*
     **	Move the projectile forward according to its speed
     **	and direction.
@@ -1119,16 +1140,20 @@ void BulletClass::AI(void)
             forced = Is_Forced_To_Explode(Coord);
         }
 
+        // TF: a TS plasma shot bursts on its target once within half a frame's travel, as in TS.
+        if (!forced && TF_Is_TS_Plasma(Class->Type) && Target_Legal(TarCom)
+            && Distance(TarCom) <= max(1, (int)Get_Speed() / 2)) {
+            Coord = ::As_Coord(TarCom);
+            forced = true;
+        }
+
         /*
         **	If the bullet is not to explode, then perform normal flight
         **	maintenance (usually nothing). Otherwise, explode and then
         **	delete the bullet.
         */
-        // TF: the TS shells (Juggernaut, Tick Tank) and the EMP pulse ball have no proximity fuse: only the arc's end
-        // brings them down.
-        if (!forced
-            && (Class->IsDropping || *this == BULLET_TSBALLISTIC2 || *this == BULLET_TSCANNON || *this == BULLET_TSPULSBALL
-                || !Fuse_Checkup(Coord))) {
+        // TF: TS's lobbed shells have no proximity fuse: only the arc's end brings them down.
+        if (!forced && (Class->IsDropping || TF_Is_TS_Lobbed_Shell(Class->Type) || !Fuse_Checkup(Coord))) {
             /*
             **	Certain projectiles lose strength when they travel.
             */
@@ -1422,6 +1447,11 @@ bool BulletClass::Unlimbo(COORDINATE coord, DirType dir)
             dir = Direction(tcoord);
         }
 
+        // TF: the Banshee fires on its pass, often facing away, so its torpedo leaves aimed at the target.
+        if (*this == BULLET_TSPROTONTORPEDO) {
+            dir = Direction(tcoord);
+        }
+
         // TF: the Juggernaut's shell lands within TS_JUGG_SCATTER of its aim point, rolled afresh each shot. The
         // smaller of two rolls keeps the cluster tight, so a fair share of shells land dead on.
         if (*this == BULLET_TSBALLISTIC2) {
@@ -1498,6 +1528,13 @@ bool BulletClass::Unlimbo(COORDINATE coord, DirType dir)
             Fly_Speed(255, (MPHType)speed);
         }
 
+        // TF: the Commando's plasma leaves at speed 1, its timer doubled plus the climb to speed for its curl onto the
+        // target; the Banshee's leaves at full speed so the aircraft doesn't outfly it.
+        if (*this == BULLET_TSPROTONBLAST) {
+            Fly_Speed(256, (MPHType)1);
+            range = min(0xFF, 2 * range + (int)MaxSpeed / TF_TS_PLASMA_ACCELERATION);
+        }
+
         /*
         **	Arm the fuse.
         */
@@ -1520,9 +1557,9 @@ bool BulletClass::Unlimbo(COORDINATE coord, DirType dir)
             Riser = ((Distance(tcoord) / 2) / (speed + 1)) * Rule.Gravity;
             Riser = max(Riser, 10);
 
-            // TF: the TS shells (Juggernaut, Tick Tank) and the EMP pulse ball fly the true distance to their aim in
-            // whole frames and land on the last. The stock arithmetic and ::Distance's diagonal overstatement land wide.
-            if (*this == BULLET_TSBALLISTIC2 || *this == BULLET_TSCANNON || *this == BULLET_TSPULSBALL) {
+            // TF: TS's lobbed shells fly the true distance to their aim in whole frames and land on the last. The stock
+            // arithmetic and ::Distance's diagonal overstatement land wide.
+            if (TF_Is_TS_Lobbed_Shell(Class->Type)) {
                 double adx = (double)((int)Coord_X(tcoord) - (int)Coord_X(Coord));
                 double ady = (double)((int)Coord_Y(tcoord) - (int)Coord_Y(Coord));
                 int dist = (int)(sqrt(adx * adx + ady * ady) + 0.5);
@@ -1929,6 +1966,89 @@ bool BulletClass::Is_Forced_To_Explode(COORDINATE& coord) const
     return (false);
 }
 
+// The Multi-Missile's airburst (OpenTS BulletClass::Detonate, TS [MultiMissile] Cluster=10): ten [MultiCluster]
+// rockets from the burst point, at the objects within 5 cells of the target, then at random cells within 3.
+static void TF_Multi_Missile_Burst(COORDINATE burst, COORDINATE target, TechnoClass* payback)
+{
+    enum
+    {
+        CLUSTER = 10,
+        CLUSTER_DAMAGE = 650, // TS [MultiCluster] Damage=65, which TS fires at x10 (OpenTS BulletClass::Detonate)
+        SEEK_CELLS = 5,
+        SCATTER_CELLS = 3,
+        MAX_PICKS = 40
+    };
+
+    new AnimClass(ANIM_FBALL1, burst);
+    Sound_Effect(VOC_TS_MISL1, burst);
+
+    TARGET picks[MAX_PICKS];
+    int count = 0;
+    CELL centre = Coord_Cell(target);
+    for (int y = -SEEK_CELLS; y <= SEEK_CELLS && count < MAX_PICKS; y++) {
+        for (int x = -SEEK_CELLS; x <= SEEK_CELLS && count < MAX_PICKS; x++) {
+            CELL cell = XY_Cell(Cell_X(centre) + x, Cell_Y(centre) + y);
+            if (!Map.In_Radar(cell)) {
+                continue;
+            }
+            for (ObjectClass* obj = Map[cell].Cell_Occupier(); obj != NULL && count < MAX_PICKS; obj = obj->Next) {
+                if (!obj->Is_Techno() || obj->Strength <= 0
+                    || ::Distance(target, obj->Center_Coord()) >= SEEK_CELLS * CELL_LEPTON_W) {
+                    continue;
+                }
+                TARGET t = obj->As_Target();
+                bool listed = false;
+                for (int i = 0; i < count && !listed; i++) {
+                    listed = (picks[i] == t);
+                }
+                if (!listed) {
+                    picks[count++] = t;
+                }
+            }
+        }
+    }
+    while (count < CLUSTER) {
+        CELL cell = XY_Cell(Cell_X(centre) + Random_Pick(-SCATTER_CELLS, (int)SCATTER_CELLS),
+                            Cell_Y(centre) + Random_Pick(-SCATTER_CELLS, (int)SCATTER_CELLS));
+        picks[count++] = ::As_Target(Map.In_Radar(cell) ? cell : centre);
+    }
+
+    for (int i = 0; i < CLUSTER; i++) {
+        int pick = Random_Pick(0, count - 1);
+        TARGET t = picks[pick];
+        picks[pick] = picks[--count];
+        BulletClass* rocket = new BulletClass(BULLET_TDSSM2, t, payback, CLUSTER_DAMAGE, WARHEAD_HE, MPH_ROCKET);
+        if (rocket != NULL && !rocket->Unlimbo(burst, Direction256(burst, As_Coord(t)))) {
+            delete rocket;
+        }
+    }
+}
+
+static int const TF_TS_SHOT_SNAP = 42; // TS: leptons from a ground target within which a shot hits its centre
+
+// TF: whether a projectile is one of TS's, which TS sets off on a ground target it comes within
+// TF_TS_SHOT_SNAP leptons of.
+static bool TF_Is_TS_Shot(BulletType type)
+{
+    switch (type) {
+    case BULLET_TSLOBBED2:
+    case BULLET_TSAAHEATSEEKER:
+    case BULLET_TSLOBBED:
+    case BULLET_TSINVISIBLE3:
+    case BULLET_TSHELLFIRE:
+    case BULLET_TSBOMBSHELL:
+    case BULLET_TSBALLISTIC2:
+    case BULLET_TSCANNON:
+    case BULLET_TSPROTONTORPEDO:
+    case BULLET_TSPROTONBLAST:
+    case BULLET_TSHEATSEEKER:
+    case BULLET_TSBALLISTIC:
+        return (true);
+    default:
+        return (false);
+    }
+}
+
 /***********************************************************************************************
  * BulletClass::Bullet_Explodes -- Performs bullet explosion logic.                            *
  *                                                                                             *
@@ -1946,10 +2066,9 @@ bool BulletClass::Is_Forced_To_Explode(COORDINATE& coord) const
  *=============================================================================================*/
 void BulletClass::Bullet_Explodes(bool forced)
 {
-    // TF: the TS shells (Juggernaut, Tick Tank) and the EMP pulse ball burst on their aim point when the arc ends within
-    // a cell of it, so the flight's rounding never moves the burst (for the Juggernaut, the point its scatter rolled).
-    if ((*this == BULLET_TSBALLISTIC2 || *this == BULLET_TSCANNON || *this == BULLET_TSPULSBALL) && forced
-        && Fuse_Target() != 0
+    // TF: TS's lobbed shells burst on their aim point when the arc ends within a cell of it, so the flight's rounding
+    // never moves the burst (for the Juggernaut, the point its scatter rolled).
+    if (TF_Is_TS_Lobbed_Shell(Class->Type) && forced && Fuse_Target() != 0
         && ::Distance(Coord, Fuse_Target()) < CELL_LEPTON_W) {
         Coord = Fuse_Target();
     }
@@ -1980,6 +2099,15 @@ void BulletClass::Bullet_Explodes(bool forced)
         Coord = Fuse_Target();
     }
 
+    // TF: the Multi-Missile bursts over its target, the target lying TF_MULTI_BURST_RISE south of its aim point; the
+    // rising missile (no warhead) just leaves.
+    if (*this == BULLET_TSMULTIMISSILE) {
+        if (Warhead != WARHEAD_NONE) {
+            TF_Multi_Missile_Burst(Coord, Coord_Move(Coord, DIR_S, TF_MULTI_BURST_RISE), Payback);
+        }
+        return;
+    }
+
     // TF: the RPG tower's canister goes off on its target's centre when it lands near it, by TS's rule: a third of
     // the landing distance within the greater of half a cell and two frames' flight.
     if (*this == BULLET_TSLOBBED2) {
@@ -1989,6 +2117,16 @@ void BulletClass::Bullet_Explodes(bool forced)
             if (::Distance(Coord, vcoord) / 3 <= max(CELL_LEPTON_W / 2, (int)MaxSpeed * 2)) {
                 Coord = vcoord;
             }
+        }
+    }
+
+    // TF: a TS projectile that goes off within TS's 42 leptons of its ground target goes off on the target's centre,
+    // as TS's do (OpenTS bullet.cpp), so homing missiles aren't cut by the warhead's spread.
+    if (TF_Is_TS_Shot(Class->Type)) {
+        TechnoClass* victim = As_Techno(TarCom);
+        if (victim != NULL && victim->IsActive && !victim->IsInLimbo && victim->In_Which_Layer() == LAYER_GROUND
+            && ::Distance(Coord, victim->Center_Coord()) < TF_TS_SHOT_SNAP) {
+            Coord = victim->Center_Coord();
         }
     }
 
