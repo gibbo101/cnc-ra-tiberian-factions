@@ -984,7 +984,19 @@ const FactionRow FACTION_ROWS[] = {{LOBBY_GDI, "TEXT_FACTION_BONUS_SPAIN"},
                                    {LOBBY_NOD, "TEXT_FACTION_BONUS_GREECE"},
                                    {LOBBY_ALLIES, "TEXT_FACTION_BONUS_ENGLAND"},
                                    {LOBBY_SOVIET, "TEXT_FACTION_BONUS_RUSSIA"},
-                                   {LOBBY_TS_GDI, "TEXT_FACTION_BONUS_GERMANY"}};
+                                   {LOBBY_TS_GDI, "TEXT_FACTION_BONUS_GERMANY"},
+#if TF_TS_NOD_FACTION
+                                   {LOBBY_FRANCE, "TEXT_FACTION_BONUS_FRANCE"},
+#endif
+};
+
+/*
+**	True for a Tiberian Sun faction's lobby value: its row is listed only while the TS-HD pack is loaded.
+*/
+bool Is_TS_Lobby_Faction(int value)
+{
+    return value == LOBBY_TS_GDI || (TF_TS_NOD_FACTION && value == LOBBY_FRANCE);
+}
 
 typedef void(__thiscall* ComboFn)(void* combo);
 typedef unsigned(__thiscall* ComboCountFn)(void* combo);
@@ -1034,7 +1046,7 @@ void Client_String(MsvcString* s, const char* text)
 
 /*
 **	Refills a slot's stock Red Alert faction list with one row per faction: GDI, Nod, Allies, Soviet, Tiberian Sun
-**	GDI while its pack is loaded, then Random. Each row keeps the launcher's icon, tooltip and faction value.
+**	GDI and Nod while their pack is loaded, then Random. Each row keeps the launcher's icon, tooltip and faction value.
 */
 void Trim_Faction_List(void* slot)
 {
@@ -1049,10 +1061,10 @@ void Trim_Faction_List(void* slot)
     }
     ((ComboFn)COMBO_CLEAR)(combo);
     void* list = *(void**)(combo + COMBO_LIST);
-    bool ts_gdi = Pack_Loaded(Pack_State(TS_HD_PACK));
+    bool ts_pack = Pack_Loaded(Pack_State(TS_HD_PACK));
     int row = 0;
     for (size_t i = 0; i < sizeof(FACTION_ROWS) / sizeof(FACTION_ROWS[0]); i++) {
-        if (FACTION_ROWS[i].Value == LOBBY_TS_GDI && !ts_gdi) {
+        if (Is_TS_Lobby_Faction(FACTION_ROWS[i].Value) && !ts_pack) {
             continue;
         }
         MsvcString text;
@@ -1078,14 +1090,19 @@ void Trim_Faction_List(void* slot)
 
 /*
 **	The faction a slot shows for `faction`: the stock country variants as the side they play, and in skirmish
-**	Tiberian Sun GDI as GDI while its pack isn't loaded, so every slot shows a row its list holds.
+**	Tiberian Sun GDI and Nod as GDI and Nod while their pack isn't loaded, so every slot shows a row its list holds.
 */
 int Listed_Faction(int faction)
 {
     switch (faction) {
     case LOBBY_UKRAINE:
         return LOBBY_SOVIET;
+#if TF_TS_NOD_FACTION
     case LOBBY_FRANCE:
+        return Lan_Lobby() == NULL && !Pack_Loaded(Pack_State(TS_HD_PACK)) ? LOBBY_NOD : faction;
+#else
+    case LOBBY_FRANCE:
+#endif
     case LOBBY_TURKEY:
         return LOBBY_ALLIES;
     case LOBBY_TS_GDI:

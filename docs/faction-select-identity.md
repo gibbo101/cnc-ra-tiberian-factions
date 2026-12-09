@@ -3,8 +3,8 @@
 **Status:** Reference. The lobby picker's names, icons and HUD scenes, and the mod's
 `ModText.csv` names.
 
-The lobby picker, map markers and loading badges show five factions: Spain plays GDI, Greece Nod,
-Germany TS GDI, England Allies and USSR Soviet. The picker lists each once; the other countries are not listed. Names
+The lobby picker, map markers and loading badges show six factions: Spain plays GDI, Greece Nod,
+Germany TS GDI, France TS Nod, England Allies and USSR Soviet. The picker lists each once; the other countries are not listed. Names
 come from `scripts/loc_relabel.py` (`scripts/loc_work/mastertext.edits.txt`), entries and HUD
 scenes from `scripts/factions_build.py`, both built into the mod's `Data/CONFIG.MEG` by
 `build_config_meg.sh`; the crests are painted into the loose UI atlas by
@@ -56,13 +56,13 @@ covers English installs).
 The launcher lists every Red Alert country in its own order, whatever the data says (the manual's
 [Traps](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/engine/adding-a-faction.md#traps)).
 The DLL refills each slot's list before the slot shows its faction (`Trim_Faction_List`, `tf_launcher.cpp`): GDI,
-Nod, Allies, Soviet, TS GDI while the TS-HD pack is loaded, then Random. The launcher fills a slot's combo box once,
+Nod, Allies, Soviet, TS GDI and TS Nod while the TS-HD pack is loaded, then Random. The launcher fills a slot's combo box once,
 in `0x677C80`, one row at a time: the row's icon from the faction (`0x1555F00`), the row added (`0xF9FB70`), its
 tooltip (`TEXT_FACTION_BONUS_<COUNTRY>`, `0xF92BC0` then `0xFA0720`) and its faction value on the combo's list at
 `+0x1C` (`0xF74A60`); the slot then selects the row holding its faction (`0x677950`). The refill clears the list
 (`0x675920`) and adds its rows the same way, so picks, AI slots and the lobby's settings keep working by value. A
-saved faction the list doesn't hold shows as the side it plays (`Listed_Faction`): Ukraine as Soviet, France and
-Turkey as Allies, and in skirmish TS GDI as GDI while the pack isn't loaded. The drop-down is sized for six rows
+saved faction the list doesn't hold shows as the side it plays (`Listed_Faction`): Ukraine as Soviet, Turkey as Allies,
+and in skirmish TS GDI and TS Nod as GDI and Nod while the pack isn't loaded. The drop-down is sized for seven rows
 (`LIST_ROWS`, `bui_lobby_build.py`).
 
 The countries play as below (DLL remap in `CNC_Set_Multiplayer_Data`, names in
@@ -77,10 +77,11 @@ in the data and are never listed:
 | 5 | England | Allies | `_06` Allied crest |
 | 6 | Ukraine | Soviet duplicate, not listed | `_07` Soviet crest |
 | 7 | Germany | TS GDI (`HOUSEF_TSGDI`), listed with the pack | `_08` TS GDI crest |
-| 8-9 | France / Turkey | Allied duplicates, not listed | `_09` / `_10` Allied crest |
+| 8 | France | TS Nod (`HOUSEF_TSNOD`), listed with the pack | `_09` TS Nod hexagon |
+| 9 | Turkey | Allied duplicate, not listed | `_10` Allied crest |
 | 42 | Random | | |
 
-All three hijacked countries are Allied-side to the launcher. Every row uses its country's own 150x80 plate, never
+All four hijacked countries are Allied-side to the launcher. Every row uses its country's own 150x80 plate, never
 TD's 66x56 `_00`/`_01` icons, so every row is the same size: `scripts/factions_build.py` (`ICONS`, run by
 `build_config_meg.sh`) sets Spain's and Turkey's `SmallIconName`s to `_03` and `_10` over the build's base copy,
 which gives them `_00`/`_01`. Plates are the metallic radar crests alone on a transparent region, slightly softened
