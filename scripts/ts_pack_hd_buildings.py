@@ -390,7 +390,9 @@ BUILDINGS.update({
                     recolour=TEMPLE_FIT, make_recolour=TEMPLE_FIT),
     "TSNWAST": _nod("tsnwast", "waste", 20, (3, 4),
                     [(40, [_halves("A-waste/waste-A", 20), _halves("B-lamps/waste-B", 8)])], under="bib/waste-bib"),
-    "TSNMISL": _nod("tsnmisl", "silo", 19, (3, 3), [(10, [_halves("B-lamps/silo-B", 10)])],
+    # Idle: the lamps (10); active: the launch (11), the flaps opening, the missile rising and the flaps closing.
+    "TSNMISL": _nod("tsnmisl", "silo", 19, (3, 3), [(10, [_halves("B-lamps/silo-B", 10)]),
+                                                    (11, [_halves("A-launch/silo-A", 11)])],
                     recolour=SILO_FIT, make_recolour=SILO_FIT, pad_bottom=128),
     "TSNOBEL": _nod("tsnobel", "obelisk", 20, (2, 3), [(12, [_halves("A-glow/obelisk-A", 12)])]),
     # A laser fence section, its frames in NTFNCE's order: east-west with end glows (none, west, east, both), then

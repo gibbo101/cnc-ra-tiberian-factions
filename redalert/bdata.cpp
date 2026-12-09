@@ -6096,6 +6096,7 @@ void BuildingTypeClass::One_Time(void)
         {STRUCT_TSNTMPL, BSTATE_IDLE, 0, 16, 4},
         {STRUCT_TSNWAST, BSTATE_IDLE, 0, 40, 3},
         {STRUCT_TSNMISL, BSTATE_IDLE, 0, 10, 4},
+        {STRUCT_TSNMISL, BSTATE_ACTIVE, 10, 11, 3}, // the launch: the flaps open, the missile rises, they close
         {STRUCT_TSNOBEL, BSTATE_IDLE, 0, 12, 4},
         {STRUCT_TSNOBELN, BSTATE_IDLE, 0, 12, 4},
         {STRUCT_TSNOBELE, BSTATE_IDLE, 0, 12, 4},

@@ -606,7 +606,7 @@ ts_stub TSNWAST "$TMPDIR/tsnwast_stub.shp" 72 96 80
 PACK_ARGS+=("$TMPDIR/tsnwast_stub.shp:TSNWAST.SHP")
 ts_stub TSNWAST "$TMPDIR/tsnwastmk_stub.shp" 72 96 20
 PACK_ARGS+=("$TMPDIR/tsnwastmk_stub.shp:TSNWASTMAKE.SHP")
-ts_stub TSNMISL "$TMPDIR/tsnmisl_stub.shp" 72 72 20
+ts_stub TSNMISL "$TMPDIR/tsnmisl_stub.shp" 72 72 42
 PACK_ARGS+=("$TMPDIR/tsnmisl_stub.shp:TSNMISL.SHP")
 ts_stub TSNMISL "$TMPDIR/tsnmislmk_stub.shp" 72 72 19
 PACK_ARGS+=("$TMPDIR/tsnmislmk_stub.shp:TSNMISLMAKE.SHP")
