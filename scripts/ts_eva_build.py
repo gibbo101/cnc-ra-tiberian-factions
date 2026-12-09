@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Build Tiberian Sun GDI's EVA voice set for the mod.
+"""Build Tiberian Sun's two announcers for the mod: GDI's EVA and Nod's CABAL.
 
-Extracts the GDI announcer's lines from the Tiberian Sun install (TIBSUN.MIX ->
-SPEECH01.MIX -> 00-Ixxx.AUD), re-encodes each to the MS-ADPCM WAV shape the
-launcher's localized audio channel accepts, ships them loose under the
-TS-EVA-eng pack's Data/AUDIO/EN-US, and registers one event per line in that
+Extracts each announcer's lines from the Tiberian Sun install (TIBSUN.MIX ->
+SPEECH01.MIX for EVA, SPEECH02.MIX for CABAL -> 00-Ixxx.AUD), re-encodes each to the
+MS-ADPCM WAV shape the launcher's localized audio channel accepts, ships them loose
+under the TS-EVA-eng pack's Data/AUDIO/EN-US, and registers one event per line in that
 pack's SFXEVENTSLOCALIZED_TS.XML (scripts/asset_packs.py routes both by sample
 name; the build merges the pack into the mod).
 
-The DLL hands the launcher the bare event name (SpeechTS[] in audio.cpp); the
+The DLL hands the launcher the bare event name (SpeechTS[] and SpeechCABAL[] in audio.cpp); the
 launcher prefixes RAC_ or RAR_ for classic and remastered audio. Only one
 recording exists per line, so both prefixes resolve to the same file -- the
 same compromise the TD voice set ships with.
@@ -38,6 +38,12 @@ ROOT = Path(__file__).resolve().parent.parent
 TS_EXTRACT = asset_packs.workspace_tool("tools/ts_extract.py")
 AUD_DECODE = ROOT / "scripts/ts_aud_decode.py"
 DEFAULT_TS = steam_library.path("common/Command & Conquer Tiberian Sun")
+
+# announcer -> (its MIX inside TIBSUN.MIX, event name prefix, sample name prefix)
+VOICES = {
+    "EVA": ("SPEECH01.MIX", "TS", "TS_SFX_EVA_"),
+    "CABAL": ("SPEECH02.MIX", "CBL", "TS_SFX_CABAL_"),
+}
 
 BEGIN = "   <!-- BEGIN generated TS GDI EVA events (scripts/ts_eva_build.py) -->"
 END = "   <!-- END generated TS GDI EVA events -->"
@@ -89,28 +95,28 @@ LINES = {
 RATE = 44077
 
 
-def extract(ts_dir, tmp):
+def extract(ts_dir, tmp, mix_name):
     mix = Path(ts_dir) / "TIBSUN.MIX"
     if not mix.exists():
         sys.exit("no TIBSUN.MIX under %s" % ts_dir)
     names = sorted({aud for aud, _, _ in LINES.values()})
-    cmd = [sys.executable, str(TS_EXTRACT), str(mix), "SPEECH01.MIX", "extract", str(tmp)]
+    cmd = [sys.executable, str(TS_EXTRACT), str(mix), mix_name, "extract", str(tmp)]
     cmd += ["%s.AUD" % n for n in names]
     out = subprocess.run(cmd, capture_output=True, text=True)
     if out.returncode != 0:
         sys.exit("extract failed:\n" + out.stderr)
     missing = [n for n in names if not (tmp / ("%s.AUD" % n)).exists()]
     if missing:
-        sys.exit("lines not in SPEECH01.MIX: %s" % missing)
+        sys.exit("lines not in %s: %s" % (mix_name, missing))
     return len(names)
 
 
-def encode(tmp, key, aud):
+def encode(tmp, key, aud, sample_prefix):
     """AUD -> PCM WAV -> the launcher's MS-ADPCM shape."""
     pcm = tmp / ("%s.pcm.wav" % key)
     subprocess.run([sys.executable, str(AUD_DECODE), str(tmp / ("%s.AUD" % aud)), str(pcm)],
                    check=True, capture_output=True)
-    dst = Path(asset_packs.sound_wav("TS_SFX_EVA_%s_EN-US.WAV" % key, localized=True))
+    dst = Path(asset_packs.sound_wav("%s%s_EN-US.WAV" % (sample_prefix, key), localized=True))
     dst.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(pcm),
                     "-ac", "2", "-ar", str(RATE), "-c:a", "adpcm_ms", str(dst)], check=True)
@@ -144,11 +150,12 @@ def write_xml():
     xml = events_xml()
     text = xml.read_text(encoding="utf-8", errors="surrogateescape")
     body = [BEGIN + "\n"]
-    for key in sorted(LINES):
-        _, text_id, says = LINES[key]
-        sample = "TS_SFX_EVA_%s_EN-US.MP3" % key
-        for prefix in ("RAC", "RAR"):
-            body.append(event("%s_SFX_TS%s" % (prefix, key), sample, text_id, says))
+    for _, event_prefix, sample_prefix in VOICES.values():
+        for key in sorted(LINES):
+            _, text_id, says = LINES[key]
+            sample = "%s%s_EN-US.MP3" % (sample_prefix, key)
+            for prefix in ("RAC", "RAR"):
+                body.append(event("%s_SFX_%s%s" % (prefix, event_prefix, key), sample, text_id, says))
     body.append(END + "\n")
     block = "".join(body)
 
@@ -160,7 +167,7 @@ def write_xml():
         close = text.rfind("</LocalizedSFXEvents>")
         text = text[:close] + "\n" + block + "\n" + text[close:]
     xml.write_text(text, encoding="utf-8", errors="surrogateescape")
-    return len(LINES) * 2
+    return len(LINES) * len(VOICES) * 2
 
 
 def main():
@@ -168,13 +175,14 @@ def main():
     ap.add_argument("--ts-dir", default=str(DEFAULT_TS))
     args = ap.parse_args()
 
-    with tempfile.TemporaryDirectory() as td:
-        tmp = Path(td)
-        print("extracted %d lines from SPEECH01.MIX" % extract(args.ts_dir, tmp))
-        for key in sorted(LINES):
-            aud = LINES[key][0]
-            dst = encode(tmp, key, aud)
-            print("  %-9s %s -> %s (%d bytes)" % (key, aud, dst.name, dst.stat().st_size))
+    for voice, (mix_name, _, sample_prefix) in VOICES.items():
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            print("%s: extracted %d lines from %s" % (voice, extract(args.ts_dir, tmp, mix_name), mix_name))
+            for key in sorted(LINES):
+                aud = LINES[key][0]
+                dst = encode(tmp, key, aud, sample_prefix)
+                print("  %-9s %s -> %s (%d bytes)" % (key, aud, dst.name, dst.stat().st_size))
     print("registered %d events in %s" % (write_xml(), events_xml().name))
 
 

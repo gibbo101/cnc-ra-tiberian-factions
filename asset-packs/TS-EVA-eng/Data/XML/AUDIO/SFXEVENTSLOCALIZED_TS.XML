@@ -864,5 +864,865 @@
       <Priority> 2 </Priority>
       <QueueIfCantPlay> True </QueueIfCantPlay>
    </LocalizedSFXEvent>
+   <!-- "mission accomplished" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLACCOM1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_ACCOM1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_ACCOM1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "mission accomplished" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLACCOM1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_ACCOM1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_ACCOM1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "our base is under attack" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLBASEATK1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_BASEATK1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_BASEATK1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "our base is under attack" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLBASEATK1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_BASEATK1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_BASEATK1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "battle control terminated" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLBATLCON1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_BATLCON1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_BATLCON1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "battle control terminated" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLBATLCON1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_BATLCON1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_BATLCON1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "building" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLBLDGING1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_BLDGING1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_BLDGING1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "building" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLBLDGING1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_BLDGING1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_BLDGING1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "canceled" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLCANCEL1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_CANCEL1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_CANCEL1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "canceled" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLCANCEL1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_CANCEL1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_CANCEL1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "cloaked unit detected" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLCLOAKDET" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_CLOAKDET_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "cloaked unit detected" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLCLOAKDET" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_CLOAKDET_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "construction complete" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLCONSTRU1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_CONSTRU1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_CONSTRU1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "construction complete" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLCONSTRU1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_CONSTRU1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_CONSTRU1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "cannot deploy here" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLDEPLOY1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_DEPLOY1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_DEPLOY1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "cannot deploy here" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLDEPLOY1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_DEPLOY1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_DEPLOY1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "E.M. pulse cannon ready" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLEMPREADY" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_EMPREADY_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "E.M. pulse cannon ready" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLEMPREADY" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_EMPREADY_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "your mission has failed" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLFAIL1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_FAIL1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_FAIL1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "your mission has failed" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLFAIL1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_FAIL1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_FAIL1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "Firestorm defense offline" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLFSOFFLN" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_FSOFFLN_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "Firestorm defense offline" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLFSOFFLN" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_FSOFFLN_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "Firestorm defense ready" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLFSREADY" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_FSREADY_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "Firestorm defense ready" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLFSREADY" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_FSREADY_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "ion cannon ready" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLIONREADY" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_IONREADY_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "ion cannon ready" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLIONREADY" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_IONREADY_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "low power" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLLOPOWER1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_LOPOWER1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_LOPOWER1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "low power" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLLOPOWER1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_LOPOWER1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_LOPOWER1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "missile launch detected" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLMISLDET" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_MISLDET_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "missile launch detected" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLMISLDET" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_MISLDET_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "you have lost" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLMISNLST" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_MISNLST_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "you have lost" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLMISNLST" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_MISNLST_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "you are victorious" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLMISNWON" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_MISNWON_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "you are victorious" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLMISNWON" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_MISNWON_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "cluster missile ready" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLMLTREADY" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_MLTREADY_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "cluster missile ready" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLMLTREADY" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_MLTREADY_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "new construction options" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLNEWOPT1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_NEWOPT1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_NEWOPT1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "new construction options" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLNEWOPT1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_NEWOPT1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_NEWOPT1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "insufficient funds" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLNOCASH1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_NOCASH1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_NOCASH1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "insufficient funds" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLNOCASH1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_NOCASH1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_NOCASH1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "unable to comply, building in progress" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLNOFACT1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_NOFACT1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_BLDG1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "unable to comply, building in progress" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLNOFACT1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_NOFACT1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_BLDG1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "on hold" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLONHOLD1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_ONHOLD1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_ONHOLD1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "on hold" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLONHOLD1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_ONHOLD1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_ONHOLD1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "primary building selected" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLPRIBLDG1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_PRIBLDG1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_PRIBLDG1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "primary building selected" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLPRIBLDG1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_PRIBLDG1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_PRIBLDG1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "reinforcements have arrived" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLREINFOR1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_REINFOR1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_REINFOR1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "reinforcements have arrived" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLREINFOR1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_REINFOR1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_REINFOR1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "repairing" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLREPAIR1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_REPAIR1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_REPAIR1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "repairing" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLREPAIR1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_REPAIR1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_REPAIR1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "select target" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLSELECT1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_SELECT1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_SELECT1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "select target" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLSELECT1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_SELECT1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_SELECT1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "silos needed" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLSILOS1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_SILOS1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_SILOS1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "silos needed" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLSILOS1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_SILOS1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_SILOS1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "structure lost" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLSTRCLOST" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_STRCLOST_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_STRCLOST </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "structure lost" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLSTRCLOST" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_STRCLOST_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_STRCLOST </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "structure sold" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLSTRUSLD1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_STRUSLD1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_STRUSLD1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "structure sold" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLSTRUSLD1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_STRUSLD1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_STRUSLD1 </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "subterranean unit detected" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLSUBDET" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_SUBDET_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "subterranean unit detected" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLSUBDET" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_SUBDET_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "training" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLTRAIN1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_TRAIN1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "training" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLTRAIN1" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_TRAIN1_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "unit lost" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLUNITLOST" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_UNITLOST_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_UNITLOST </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "unit lost" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLUNITLOST" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_UNITLOST_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_UNITLOST </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "unit ready" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLUNITREDY" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_UNITREDY_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_UNITREDY </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "unit ready" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLUNITREDY" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_UNITREDY_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+         <entry> TEXT_SFX_TDC_SFX_UNITREDY </entry>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "unit repaired" -->
+   <LocalizedSFXEvent Name="RAC_SFX_CBLUNITREPD" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_UNITREPD_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
+   <!-- "unit repaired" -->
+   <LocalizedSFXEvent Name="RAR_SFX_CBLUNITREPD" Preset="_PRESET_HUD">
+      <SampleNamesList>
+         <entry> TS_SFX_CABAL_UNITREPD_EN-US.MP3 </entry>
+      </SampleNamesList>
+      <LocalizedTextIDs>
+      </LocalizedTextIDs>
+      <MinVolume> 100 </MinVolume>
+      <MaxVolume> 100 </MaxVolume>
+      <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
+   </LocalizedSFXEvent>
    <!-- END generated TS GDI EVA events -->
 </LocalizedSFXEvents>
