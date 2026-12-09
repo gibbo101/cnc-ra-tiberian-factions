@@ -136,6 +136,7 @@
 #include "tstitn_muzzle.h"
 #include "ts4tnk_muzzle.h"
 #include "tsttnk_muzzle.h"
+#include "tsart2d_muzzle.h"
 #include "tshmec_muzzle.h"
 #include "r2tanks_muzzle.h"
 #include "unit_art_drop.h"
@@ -713,6 +714,12 @@ COORDINATE TechnoClass::Fire_Coord(int which) const
     }
     if (What_Am_I() == RTTI_BUILDING && ((BuildingClass const*)this)->Class->Type == STRUCT_TSTICK) {
         short const* m = _tstick_muzzle[TechnoClass::BodyShape[Dir_To_32(dir)]];
+        return XY_Coord((int)Coord_X(Center_Coord()) + m[0], (int)Coord_Y(Center_Coord()) + m[1]);
+    }
+
+    // TF: the deployed Artillery fires from its raised gun's tip in the turret frame drawn (tsart2d_muzzle.h).
+    if (What_Am_I() == RTTI_BUILDING && ((BuildingClass const*)this)->Class->Type == STRUCT_TSART2D) {
+        short const* m = _tsart2d_muzzle[TechnoClass::BodyShape[Dir_To_32(dir)]];
         return XY_Coord((int)Coord_X(Center_Coord()) + m[0], (int)Coord_Y(Center_Coord()) + m[1]);
     }
 

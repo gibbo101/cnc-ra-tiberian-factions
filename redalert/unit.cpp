@@ -2161,17 +2161,18 @@ bool UnitClass::Try_To_Deploy(void)
     if (!Target_Legal(NavCom) && !IsRotating) {
         /*
         **	TS Limpet Drone: settles into a mine on the cell it stands on. TS Mobile Sensor
-        **	Array: turns east, broadside to the camera as its build-up starts, and settles into the sensor.
+        **	Array, Artillery and Mobile Stealth Generator: turn east, broadside to the camera as the build-up
+        **	starts, and settle in.
         **	TS Mobile War Factory: turns south-west and unfolds into the war factory round
         **	it, the vehicle's cell the plot's centre (TS DeploysInto, Deploy_Facing). TS Tick
         **	Tank: turns south, nose to the camera, and digs in.
         */
         if (TF_Deploys_Into() != STRUCT_NONE) {
             StructType into = TF_Deploys_Into();
-            DirType deploy_facing = TF_Is_Mobile_War_Factory(Class->Type) ? DIR_SW
-                                    : (*this == UNIT_TSLPST)              ? DIR_E
-                                    : (*this == UNIT_TSTTNK)              ? DIR_S
-                                                                          : DIR_SE;
+            DirType deploy_facing = TF_Is_Mobile_War_Factory(Class->Type)                                    ? DIR_SW
+                                    : (*this == UNIT_TSLPST || *this == UNIT_TSART2 || *this == UNIT_TSSGEN) ? DIR_E
+                                    : (*this == UNIT_TSTTNK)                                                 ? DIR_S
+                                                                                                             : DIR_SE;
             Mark(MARK_UP);
             CELL cell = TF_Deploy_Origin();
             if (!BuildingTypeClass::As_Reference(into).Legal_Placement(cell)) {
@@ -4198,6 +4199,8 @@ int UnitClass::Mission_Unload(void)
     case UNIT_TSMWAR:   // TS Mobile War Factory — unfolds into STRUCT_TSDWEAP round its cell.
     case UNIT_TSFIST:   // TS Fist of Nod — unfolds into STRUCT_TSDWEAP too.
     case UNIT_TSTTNK:   // TS Tick Tank — digs in as STRUCT_TSTICK on its own cell.
+    case UNIT_TSART2:   // TS Artillery — sets down as STRUCT_TSART2D on its own cell.
+    case UNIT_TSSGEN:   // TS Mobile Stealth Generator — sets down as STRUCT_TSSGEND on its own cell.
         switch (Status) {
         case 0:
             Path[0] = FACING_NONE;
@@ -7540,6 +7543,12 @@ StructType UnitClass::TF_Deploys_Into(void) const
     }
     if (*this == UNIT_TSTTNK) {
         return (STRUCT_TSTICK);
+    }
+    if (*this == UNIT_TSART2) {
+        return (STRUCT_TSART2D);
+    }
+    if (*this == UNIT_TSSGEN) {
+        return (STRUCT_TSSGEND);
     }
     return (STRUCT_NONE);
 }

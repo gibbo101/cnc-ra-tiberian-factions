@@ -140,6 +140,12 @@ static UnitType TF_Packs_Into(BuildingClass const* building)
     if (*building == STRUCT_TSTICK) {
         return (UNIT_TSTTNK);
     }
+    if (*building == STRUCT_TSART2D) {
+        return (UNIT_TSART2);
+    }
+    if (*building == STRUCT_TSSGEND) {
+        return (UNIT_TSSGEN);
+    }
     return (UNIT_NONE);
 }
 
@@ -831,9 +837,9 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             }
         }
 
-        // TF: the dug-in Tick Tank, TS Nod laser turret and SAM site draw their turret over the body, from the frame
-        // its facing picks (<INI>T: TSTICKT, TSNLASRT, TSNSAMT).
-        if ((*this == STRUCT_TSTICK || *this == STRUCT_TSNLASR || *this == STRUCT_TSNSAM) && Strength > 0
+        // TF: the dug-in Tick Tank, deployed Artillery, TS Nod laser turret and SAM site draw their turret over the
+        // body, from the frame its facing picks (<INI>T: TSTICKT, TSART2DT, TSNLASRT, TSNSAMT).
+        if ((Is_Dug_In_Tank() || *this == STRUCT_TSNLASR || *this == STRUCT_TSNSAM) && Strength > 0
             && BState != BSTATE_CONSTRUCTION) {
             char turret[16];
             snprintf(turret, sizeof(turret), "%sT", Class->IniName);
@@ -1838,9 +1844,10 @@ void BuildingClass::AI(void)
 // hides them. docs/stealth-generator-spec.md.
 enum
 {
-    TF_STEALTH_RADIUS_CELLS = 10, // coverage radius around the generator
-    TF_STEALTH_DETECT_CELLS = 3, // how close an enemy detector must be to reveal a covered object
-    TF_STEALTH_REVEAL_HOLD = 15  // frames a forced reveal is held before Cloaking_AI may recloak
+    TF_STEALTH_RADIUS_CELLS = 10,       // coverage radius around the generator
+    TF_MOBILE_STEALTH_RADIUS_CELLS = 6, // Firestorm [MSTL] CloakRadiusInCells=6
+    TF_STEALTH_DETECT_CELLS = 3,        // how close an enemy detector must be to reveal a covered object
+    TF_STEALTH_REVEAL_HOLD = 15         // frames a forced reveal is held before Cloaking_AI may recloak
 };
 
 // True when a working Sensor Array of this house or an ally covers the coordinate: cloaked and buried
@@ -1980,7 +1987,12 @@ static bool TF_Stealth_Detector_In_Range(TechnoClass const* obj, int range)
 
 // Hides or reveals one object for the stealth generators. Returns true while it still carries cloak state
 // we gave it, so the restore pass keeps running until its multi-frame uncloak finishes.
-static bool TF_Stealth_Drive(TechnoClass* obj, COORDINATE const* gcoord, HouseClass* const* ghouse, int gcount, int radius, int detect)
+static bool TF_Stealth_Drive(TechnoClass* obj,
+                             COORDINATE const* gcoord,
+                             HouseClass* const* ghouse,
+                             int const* gradius,
+                             int gcount,
+                             int detect)
 {
     if (obj == NULL || !obj->IsActive || obj->IsInLimbo || obj->Strength <= 0) {
         return false;
@@ -1993,7 +2005,7 @@ static bool TF_Stealth_Drive(TechnoClass* obj, COORDINATE const* gcoord, HouseCl
     bool covered = false;
     COORDINATE oc = obj->Center_Coord();
     for (int g = 0; g < gcount; g++) {
-        if (ghouse[g]->Is_Ally(obj->House) && ::Distance(gcoord[g], oc) <= radius) {
+        if (ghouse[g]->Is_Ally(obj->House) && ::Distance(gcoord[g], oc) <= gradius[g]) {
             covered = true;
             break;
         }
@@ -2057,14 +2069,21 @@ void BuildingClass::Process_Stealth_Generators(void)
     };
     COORDINATE gcoord[MAX_GENS];
     HouseClass* ghouse[MAX_GENS];
+    int gradius[MAX_GENS];
     int gcount = 0;
 
     for (int i = 0; i < Buildings.Count() && gcount < MAX_GENS; i++) {
         BuildingClass* gen = Buildings.Ptr(i);
-        if (gen != NULL && gen->IsActive && !gen->IsInLimbo && (*gen == STRUCT_TDSTEALTH || *gen == STRUCT_TSNSTLH)
-            && gen->House->Power_Fraction() >= 1 && !gen->Is_Immobilized()) {
+        if (gen == NULL || !gen->IsActive || gen->IsInLimbo || gen->Is_Immobilized()) {
+            continue;
+        }
+        bool base_gen = (*gen == STRUCT_TDSTEALTH || *gen == STRUCT_TSNSTLH) && gen->House->Power_Fraction() >= 1;
+        bool mobile_gen =
+            *gen == STRUCT_TSSGEND && gen->BState != BSTATE_CONSTRUCTION && gen->Mission != MISSION_UNLOAD;
+        if (base_gen || mobile_gen) {
             gcoord[gcount] = gen->Center_Coord();
             ghouse[gcount] = gen->House;
+            gradius[gcount] = (mobile_gen ? TF_MOBILE_STEALTH_RADIUS_CELLS : TF_STEALTH_RADIUS_CELLS) * CELL_LEPTON_W;
             gcount++;
         }
     }
@@ -2077,21 +2096,20 @@ void BuildingClass::Process_Stealth_Generators(void)
         return;
     }
 
-    int radius = TF_STEALTH_RADIUS_CELLS * CELL_LEPTON_W;
     int detect = TF_STEALTH_DETECT_CELLS * CELL_LEPTON_W;
 
     bool remaining = false;
     for (int i = 0; i < Buildings.Count(); i++) {
-        remaining |= TF_Stealth_Drive(Buildings.Ptr(i), gcoord, ghouse, gcount, radius, detect);
+        remaining |= TF_Stealth_Drive(Buildings.Ptr(i), gcoord, ghouse, gradius, gcount, detect);
     }
     for (int i = 0; i < Units.Count(); i++) {
-        remaining |= TF_Stealth_Drive(Units.Ptr(i), gcoord, ghouse, gcount, radius, detect);
+        remaining |= TF_Stealth_Drive(Units.Ptr(i), gcoord, ghouse, gradius, gcount, detect);
     }
     for (int i = 0; i < Infantry.Count(); i++) {
-        remaining |= TF_Stealth_Drive(Infantry.Ptr(i), gcoord, ghouse, gcount, radius, detect);
+        remaining |= TF_Stealth_Drive(Infantry.Ptr(i), gcoord, ghouse, gradius, gcount, detect);
     }
     for (int i = 0; i < Aircraft.Count(); i++) {
-        remaining |= TF_Stealth_Drive(Aircraft.Ptr(i), gcoord, ghouse, gcount, radius, detect);
+        remaining |= TF_Stealth_Drive(Aircraft.Ptr(i), gcoord, ghouse, gradius, gcount, detect);
     }
 
     if (!have_gens && !remaining) {
@@ -7616,10 +7634,10 @@ static bool TF_Pack_Up(BuildingClass* mine)
     if (unit == NULL) {
         return (false);
     }
-    DirType facing = (type == UNIT_TSLPST)            ? DIR_E
-                     : TF_Is_Mobile_War_Factory(type) ? DIR_SW
-                     : (type == UNIT_TSTTNK)          ? DIR_S
-                                                      : DIR_N;
+    DirType facing = (type == UNIT_TSLPST || type == UNIT_TSART2 || type == UNIT_TSSGEN) ? DIR_E
+                     : TF_Is_Mobile_War_Factory(type)                                    ? DIR_SW
+                     : (type == UNIT_TSTTNK)                                             ? DIR_S
+                                                                                         : DIR_N;
     mine->Limbo();
     if (unit->Unlimbo(Cell_Coord(cell), facing)) {
         unit->Strength = max(1, (int)(unit->Class->MaxStrength * ratio));

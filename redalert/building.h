@@ -453,10 +453,11 @@ public:
     {
         return (*this == STRUCT_TSWEAP || *this == STRUCT_TSDWEAP || *this == STRUCT_TSNWEAP);
     }
-    // The dug-in Tick Tank: a tank set down, which takes a tank's stop and force-fire orders.
+    // The dug-in Tick Tank and the deployed Artillery: a vehicle set down, which takes a tank's stop and force-fire
+    // orders.
     bool Is_Dug_In_Tank(void) const
     {
-        return (*this == STRUCT_TSTICK);
+        return (*this == STRUCT_TSTICK || *this == STRUCT_TSART2D);
     }
     int TS_Door_Stages(void) const
     {
