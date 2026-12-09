@@ -89,6 +89,9 @@ int Modify_Damage(int damage, WarheadType warhead, ArmorType armor, int distance
                 return (damage);
             if (warhead == WARHEAD_MECHANICAL && armor != ARMOR_NONE)
                 return (damage);
+            // TF: TS's Mechanical repairs whatever its armour table lets it, as in TS.
+            if (warhead == WARHEAD_TSMECHANICAL && WarheadTypeClass::As_Pointer(warhead)->Modifier[armor] != 0)
+                return (damage);
         }
 #else
         if (distance < 0x008 && armor == ARMOR_NONE)
