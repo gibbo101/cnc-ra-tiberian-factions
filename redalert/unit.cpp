@@ -879,65 +879,6 @@ void UnitClass::Reload_AI(void)
     }
 }
 
-#if TF_DEV_BUILD
-// Logs a set-down-to-fire unit's deploy decision to Documents/CnCRemastered/tf_setdown.log each time one of its
-// inputs changes, for the Artillery not setting down on a force-fire order. Capped at 2000 lines.
-static void TF_Set_Down_Log(UnitClass const* unit)
-{
-    static FILE* log = NULL;
-    static bool tried = false;
-    static int lines = 0;
-    static char last[256] = "";
-    if (!unit->TF_Sets_Down_To_Fire()) {
-        return;
-    }
-    if (!tried) {
-        tried = true;
-        char const* h = getenv("USERPROFILE");
-        if (h == NULL) {
-            h = getenv("HOME");
-        }
-        if (h != NULL) {
-            char p[512];
-            snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/tf_setdown.log", h);
-            log = fopen(p, "a");
-            if (log != NULL) {
-                fprintf(log, "--- session\n");
-            }
-        }
-    }
-    if (log == NULL || lines >= 2000) {
-        return;
-    }
-    TARGET tar = unit->TarCom;
-    bool legal = Target_Legal(tar);
-    int which = legal ? unit->What_Weapon_Should_I_Use(tar) : 0;
-    WeaponTypeClass const* weapon = (which == 1) ? unit->Class->SecondaryWeapon : unit->Class->PrimaryWeapon;
-    ObjectClass const* obj = As_Object(tar);
-    char now[256];
-    snprintf(now,
-             sizeof(now),
-             "unit#%d mission=%s tar=%s ally=%d dist=%d standoff=%d inrange=%d driving=%d navcom=%d ground=%d",
-             unit->ID,
-             MissionClass::Mission_Name(unit->Mission),
-             legal ? ((obj != NULL) ? obj->Class_Of().IniName : "cell") : "none",
-             (obj != NULL) ? (int)unit->House->Is_Ally(obj) : -1,
-             legal ? unit->Distance(tar) : -1,
-             (weapon != NULL) ? weapon->TF_Standoff() : -1,
-             legal ? (int)unit->In_Range(tar, which) : -1,
-             (int)unit->IsDriving,
-             (int)Target_Legal(unit->NavCom),
-             (int)unit->TF_Can_Set_Down_On(Coord_Cell(unit->Center_Coord())));
-    if (strcmp(now, last) == 0) {
-        return;
-    }
-    strcpy(last, now);
-    lines++;
-    fprintf(log, "f=%d %s\n", (int)Frame, now);
-    fflush(log);
-}
-#endif
-
 /***********************************************************************************************
  * UnitClass::Firing_AI -- Handle firing logic for this unit.                                  *
  *                                                                                             *
@@ -957,9 +898,6 @@ void UnitClass::Firing_AI(void)
     // TF: a deploy-to-fire unit sets down only to make an ordered attack or take an attack-move target in reach,
     // never for one noticed on guard, and not with the target inside its weapon's minimum range.
     bool sets_down = (Class->IsDeployToFire && DeployState == DEPLOY_MOBILE) || TF_Sets_Down_To_Fire();
-#if TF_DEV_BUILD
-    TF_Set_Down_Log(this);
-#endif
     if (sets_down && AttackMove && Mission == MISSION_MOVE && Target_Legal(TarCom) && Class->PrimaryWeapon != NULL) {
         int which = What_Weapon_Should_I_Use(TarCom);
         WeaponTypeClass const* weapon = (which == 1) ? Class->SecondaryWeapon : Class->PrimaryWeapon;
