@@ -1014,7 +1014,9 @@ void FootClass::Approach_Target(void)
                 for (int index = 0; index < (sizeof(_angles) / sizeof(_angles[0])); index++) {
                     trycoord = Coord_Move(tcoord, (DirType)(dir + _angles[index]), range);
 
-                    if (::Distance(trycoord, tcoord) < range && ::Distance(trycoord, tcoord) >= minrange) {
+                    // TF: the unit stops on the cell's centre, so that is what must clear the minimum range.
+                    if (::Distance(trycoord, tcoord) < range
+                        && ::Distance(Cell_Coord(Coord_Cell(trycoord)), tcoord) >= minrange) {
                         trycell = Coord_Cell(trycoord);
                         if (Map.In_Radar(trycell) && (setter == NULL || setter->TF_Can_Set_Down_On(trycell))
                             && Map[trycell].Is_Clear_To_Move(Techno_Type_Class()->Speed,
