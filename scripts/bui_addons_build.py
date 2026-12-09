@@ -10,8 +10,10 @@ over two lines of text (the pending changes, or how to use the screen); on the l
 ROW_SLOTS rows, each with TD's checkbox from Bonus Gallery, a logo per pack in pack_panel_art.PACK_LOGOS, the
 pack's name and state, the Bonus Gallery glow when selected and, under the checkbox, the menu's invisible credits
 hot spot to select the row; on the right the selected pack's name, logo, description, what it needs or what needs
-it, its status and a 20-segment progress bar. Start becomes APPLY AND RESTART, with UNDO CHANGES (a clone of Back)
-beside it. Rects are pixels of a 1280x800 Deck screenshot of the screen. License: GPL v3.
+it, its status and a 20-segment progress bar, with BROWSE and LOOK AGAIN (clones of Back) in the bar's place for a
+music row whose game wasn't found, and DISMISS there for an add-on the menu's notice counts. Start becomes APPLY
+AND RESTART, with UNDO CHANGES (a clone of Back) beside it. Rects are pixels of a 1280x800 Deck screenshot of the
+screen. License: GPL v3.
 """
 import copy
 import struct
@@ -29,14 +31,16 @@ HIDE = (b'UI_CampaignSelect_Group', b'MissionList_Box', b'MissionList_Box_SOVIET
         b'BackButtonDisabled_Quad', b'StartButtonDisabled_Quad')
 BIG_TEXT, SMALL_TEXT = b'UI_MissionName_Text', b'UI_MissionNumber_Text'
 WHITE, GREEN, BRIGHT, AMBER = (0.81, 0.81, 0.81, 1), (0.21, 0.75, 0, 1), (0.59, 1, 0.43, 1), (0.94, 0.69, 0.16, 1)
-GREY = (0.42, 0.47, 0.42, 1)
 LEFT, CENTRE = 0, 1
 ROW_TOP, ROW_STEP, ROW_HEIGHT = 353, 70, 64
 ROW_SLOTS = 4                                    # rows per tab: ADDON_ROWS in redalert/tf_launcher.cpp
-TABS = (b'ASSETS', b'THEATRES', b'CAMPAIGNS')    # KIND_NAMES in redalert/tf_launcher.cpp
-TAB_LEFT, TAB_STEP, TAB_WIDTH, TAB_TOP, TAB_HEIGHT = 222, 218, 200, 168, 35
+TABS = (b'ASSETS', b'MUSIC', b'THEATRES', b'CAMPAIGNS')    # KIND_NAMES in redalert/tf_launcher.cpp
+TAB_LEFT, TAB_STEP, TAB_WIDTH, TAB_TOP, TAB_HEIGHT = 222, 212, 196, 168, 35
 DETAIL_LINES = 4
 BAR_SEGMENTS, BAR_LEFT, BAR_STEP = 20, 703, 16
+PICK_BUTTONS = ((b'TF_AO_Browse', b'BROWSE', 690), (b'TF_AO_Look', b'LOOK AGAIN', 870))
+DISMISS_BUTTON = (b'TF_AO_Dismiss', b'DISMISS', 780)
+PICK_TOP, PICK_WIDTH, PICK_HEIGHT = 620, 170, 35
 GET_RECT = (0.656, 0.0, 0.344, 1.0)              # in BottomNavButtons_Group, right-aligned like Start
 UNDO_RECT = (0.445, 0.0, 0.2, 1.0)               # in BottomNavButtons_Group, left of GET_RECT
 
@@ -72,8 +76,14 @@ def text(roots, source, name, rect, label, colour, alignment, hidden=True):
 
 
 def quad(roots, source, name, rect, texture, hidden=True):
+    """A copy of a picture widget at `rect` in screenshot pixels, showing `texture`."""
+    return quad_at(roots, source, name, fit(*rect), texture, hidden)
+
+
+def quad_at(roots, source, name, rect, texture, hidden=True):
+    """A copy of a picture widget at `rect` in its new parent's units, showing `texture`."""
     element = copy.deepcopy(element_in(roots, source))
-    set_header(element, source, name, fit(*rect), hidden)
+    set_header(element, source, name, rect, hidden)
     if texture is not None:
         set_texture(element, texture)
     return element
@@ -90,7 +100,7 @@ def widgets(roots, bonus, menu):
         button = copy.deepcopy(element_in(roots, b'Back_Button'))
         set_header(button, b'Back_Button', b'TF_AO_Tab%d' % tab, fit(x, TAB_TOP, TAB_WIDTH, TAB_HEIGHT), hidden=False)
         out.append(button)
-        out.append(text(roots, SMALL_TEXT, b'TF_AO_TabText%d' % tab, (x, TAB_TOP + 7, TAB_WIDTH, 22), label, GREY,
+        out.append(text(roots, SMALL_TEXT, b'TF_AO_TabText%d' % tab, (x, TAB_TOP + 7, TAB_WIDTH, 22), label, GREEN,
                         CENTRE, hidden=False))
         out.append(text(roots, SMALL_TEXT, b'TF_AO_TabOn%d' % tab, (x, TAB_TOP + 7, TAB_WIDTH, 22), label, BRIGHT,
                         CENTRE))
@@ -127,6 +137,11 @@ def widgets(roots, bonus, menu):
     for i in range(BAR_SEGMENTS):
         out.append(quad(menu, b'Button_BG', b'TF_AO_Bar%d' % i, (BAR_LEFT + i * BAR_STEP, 622, 15, 9),
                         b'tf_ui_addons_bar'))
+    for name, label, x in PICK_BUTTONS + (DISMISS_BUTTON,):
+        button = copy.deepcopy(element_in(roots, b'Back_Button'))
+        set_header(button, b'Back_Button', name, fit(x, PICK_TOP, PICK_WIDTH, PICK_HEIGHT), hidden=True)
+        out.append(button)
+        out.append(text(roots, SMALL_TEXT, name + b'Text', (x, PICK_TOP + 7, PICK_WIDTH, 22), label, GREEN, CENTRE))
     return out
 
 

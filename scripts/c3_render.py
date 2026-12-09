@@ -24,8 +24,9 @@ the body. --glow adds a self-lit term on the painted blue conduit, our own touch
 
 Parts: 0 hull, 1 turret, 2 treads, 3 fixtures (an upgrade's hull-mounted pieces), drawn with the hull but left
 out of its footprint so the variant keeps its base tank's centre.
-Sheets: a body mesh painted from another unit's texture sheet (the Pitbull's spotlight and mortar, on the Rig's)
-carries sheet 1 and draws from body2, house2 and normal2, its house colour normalised on its own.
+Sheets: a body mesh painted from another texture sheet (the Pitbull's spotlight and mortar, on the Rig's; a Nod
+rider, on the Militant's) carries sheet n and draws from body<n+1>, house<n+1> and normal<n+1>, its house colour
+normalised on its own.
 
 Usage:
   c3_render.py <model.npz> <out_dir> --part hull|turret [--frames 32] [--tread-steps 3]
@@ -107,13 +108,22 @@ class Model:
             self.rail_body = load_rgba(os.path.join(base, tex["rail_body"]))
             self.rail_normal = load_rgba(os.path.join(base, tex["rail_normal"]))
         self.sheets = [(self.body, self.house, self.normal)]
-        if "body2" in tex:
-            self.sheets.append(tuple(load_rgba(os.path.join(base, tex[k])) for k in ("body2", "house2", "normal2")))
+        while f"body{len(self.sheets) + 1}" in tex:
+            n = len(self.sheets) + 1
+            self.sheets.append(tuple(load_rgba(os.path.join(base, tex[f"{k}{n}"]))
+                                     for k in ("body", "house", "normal")))
         if self.sheet.max(initial=0) >= len(self.sheets):
             raise SystemExit(f"{path}: a mesh is tagged texture sheet {self.sheet.max()}, but the model has "
                              f"{len(self.sheets)}")
         self.link_pitch = self._link_pitch()
         self.team_means = [self._team_mean(b, h) for b, h, _ in self.sheets]
+
+    def set_body(self, body, team_boost=1.0):
+        """Replace the first sheet's diffuse texture, its house colour renormalised to it and raised by
+        team_boost."""
+        self.body = body
+        self.sheets[0] = (body, self.sheets[0][1], self.sheets[0][2])
+        self.team_means[0] = self._team_mean(body, self.sheets[0][1]) / team_boost
 
     @staticmethod
     def _team_mean(body, house):
@@ -137,6 +147,14 @@ class Model:
             if ac[k] >= ac[k - 1] and ac[k] >= ac[k + 1] and ac[k] > 0.8 * best:
                 return k / w
         return (4 + int(np.argmax(ac[4:]))) / w
+
+
+def unclipped(im, path):
+    """The render, refused if the model reaches its edge (the canvas cut it off); RuntimeError so a pool reports it."""
+    a = np.asarray(im.getchannel("A"))
+    if max(a[0].max(), a[-1].max(), a[:, 0].max(), a[:, -1].max()):
+        raise RuntimeError(f"{path}: the model reaches the {im.width} px render's edge -- grow its canvas")
+    return im
 
 
 def render(m, yaw_deg, part, ppu, canvas, elev_deg, tread_phase=0.0, ss=3, turret_on_hull_origin=False,

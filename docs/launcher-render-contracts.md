@@ -3,23 +3,13 @@
 **Status:** Reference. How the launcher draws unit, building, anim and beam art, and the house
 rules for TS-sourced art. Check it before shipping any new unit art, anim or beam weapon.
 
-Each contract cost a build-test cycle to find, most of them while porting the TS walkers.
-
 ## 1. Sprites anchor by the VIRTUAL CANVAS CENTER — place content accordingly
 
-The launcher anchors the meta `size` canvas's CENTER at the object's draw
-position; the meta `crop` only places the TGA on that canvas. So a unit's
-visual mass must be composed CENTERED on the canvas — content placed low
-draws low:
-
-- the Titan's feet-at-174-of-192 placement drew the mech ~45px below its cell
-  (selection box floating above it, "med tank shells missing" — they hit the
-  real, undrawn spot). The fix was placement (assembly centered), not crops.
-- ⚠️ A "crop-rect-center anchoring" theory was briefly believed (it fits the
-  Titan evidence equally — for tight crops, crop center == content center) and
-  was FALSIFIED by the Hover MLRS remake: content-centering its high-riding
-  rocket rack sank the rack into the platform; restoring model-space
-  (canvas-center) placement fixed it. Don't re-adopt that theory.
+The launcher anchors the canvas centre, not the crop: see the field manual's
+[How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#the-frame-and-its-meta),
+the frame and its `.meta`. The Titan's feet at 174 of 192 drew it about 45 px below its cell. The crop-centre
+theory fits that equally (for a tight crop, the crop centre is the content centre); the Hover MLRS rack is the
+test that ruled it out.
 
 **Rule:** compose every frame with its visual center (for voxel renders: the
 render canvas = model origin) at the tileset canvas center. `write_zip` in
@@ -28,109 +18,68 @@ which is kept as insurance — it makes both anchoring interpretations coincide.
 
 ## 2. Sub-object draws drop shape indexes ≥ 128
 
-A second draw call on the same object (turrets; also radar dishes, harvester
-stage overlays) silently renders NOTHING for shape numbers ≥ 128 ("cannon
-missing" #2 — the walk-layout turret block sat at 120–151). Base-object draws
-are NOT capped (the Mk. II body uses shapes up to 255 fine).
-
-**Rule:** any tileset whose shapes are drawn as a second draw on the object
-must keep those indexes ≤ 127. The Titan ships 8 facings × 12 walk frames
-(96) + 32 turret = exactly 128 shapes for this reason.
+Turrets, radar dishes and harvester overlays are second draws, and draw nothing from shape 128 up: see the
+field manual's [How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#rules),
+rules. The Titan ships exactly 128 shapes for this (8 facings × 12 walk frames + 32 turret), and the Mk. II
+body uses shapes up to 255.
 
 ## 3. The line renderer supports animation frames 0–4 only
 
-`CC_Draw_Line`'s Frame param (fed from `TechnoClass::LineFrame`) indexes a
-5-entry launcher table. Frames ≥ 5 render as GIANT squares at the line's two
-endpoints, in the line's own color — the railgun "white boxes" saga (they
-turned red when the beam did, which was the giveaway). The Obelisk never hit
-it because TD's `LineMaxFrames = 5` sends 0–4.
-
-**Rule:** `LineMaxFrames <= 5` for anything using the `Lines[]` beam path.
-Related: `MAX_OBJECT_LINES = 3` (dllinterface.h ABI — cannot grow).
+TF ports TD's line path (`CC_Draw_Line`, `TechnoClass::LineFrame`), and its limits are in the field manual's
+[How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#beams),
+beams: frames 0 to 4, three lines an object. The railgun's beam drew giant squares (red when the beam was) until
+its frame count dropped, so keep `LineMaxFrames <= 5` on the `Lines[]` path.
 
 ## 4. Custom anim types render; a stage without a tile draws the white box
 
 A DLL-added `AnimType` with mod-shipped art and a tileset entry renders like any other: the Ion Cannon's
-`TDIONSFX.ZIP`, the C&C3 railgun shot. The launcher draws its white placeholder box for any anim stage
-that has no tile in the tileset XML, wherever the anim sits. The export loop draws every layer object,
-anims included, as its own root (`dllinterface.cpp`, `CurrentDrawCount = 0` per object), so a free anim
-never becomes a sub-object by position. Avoid the `AnimClass` ctor's `timedelay` param: vanilla never
-uses it, and delayed anims export in a pre-start state.
+`TDIONSFX.ZIP`, the C&C3 railgun shot. The tile-per-stage, free-anim, `timedelay` and straight-alpha rules are in
+the field manual's [How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#rules),
+rules. Vanilla passes a `timedelay` only for a few fades and fires (`bullet.cpp`, `terrain.cpp`). Have the
+generator patch the tile count into the XML, as `ts_gen_sonicwave.py` does.
 
-**Rule:** custom-art anims are viable anywhere. Declare exactly as many tiles
-as the anim has stages (have the generator patch the XML, as
-`ts_gen_sonicwave.py` does), and write STRAIGHT alpha: PIL `paste(colour,
-mask)` onto a transparent canvas darkens the RGB toward black and the launcher
-draws the darkened sprite faithfully (read as grey/gold before it was caught).
+## 5. Untracked hull-fixed direct-fire units need `IsLockTurret = true`
 
-## 5. Hull-fixed direct-fire units need `IsLockTurret = true`
-
-`unit.cpp`'s FIRE_FACING handler only rotates the BODY toward the target when
-`IsLockTurret` is set (the ARTY/V2 convention — the flag doubles as "turn the
-hull to aim"). Without it, a turretless unit aims its nonexistent turret
-forever and never fires ("won't turn to shoot", the Mk. II).
+See the field manual's [Turrets](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/units/turrets.md#a-turretless-unit-that-fires-forward-may-need-islockturret),
+a turretless unit that fires forward. Stock RA sets the flag on no unit; the Mk. II needs it.
 
 ## 6. Pillow `paste` with an RGBA mask corrupts at negative offsets
 
-Pillow 10.2: pasting with a negative position and a mask produces
-interleaved-strip garbage, not a clean clip — this silently shredded the
-Titan's turret frames for several builds (only the thin antenna survived,
-"cannon missing" #0). Use `safe_paste()` (pre-crops the source) everywhere in
-the art pipeline.
+Pillow 10.2: pasting with a negative position and a mask produces interleaved-strip garbage, not a clean clip,
+and it does so silently (on the Titan's turret frames only the thin antenna survived). Crop the source to the
+destination first, then paste at a non-negative position.
 
 ## 7. Building selection boxes: the launcher owns POSITION, we own only SIZE
 
-Proven over five probe rounds (2026-08-13, ~one build-test cycle each — never
-spend another): the launcher centres a building's selection box on the
-building's plot by its own internal reckoning and takes ONLY `DimensionX/Y`
-(the box size, classic px) from the DLL's object export. Every position
-candidate was falsified live:
-
-- `CenterCoordY` bias — ignored (two bias-only moves, zero pixels).
-- Dimension-change "anchoring" — height changes grow the box symmetrically
-  around the plot centre; there is no fixed-edge growth.
-- `CellY` bias — ignored.
-- A doctored render-side `OccupyList` (bounding-box centring theory) — ignored.
-- `PositionY` bias — moves the SPRITE, not the box: the exported draw rect is
-  the art's anchor (the probe visibly detached the refinery from its
-  building-derived apron). Art and box cannot be decoupled by any export field.
-
-Corollaries: a box reads wrong exactly when the ART is seated off its plot
-centre (the TSFACT slab reseat is what "broke" its box — the box never moved).
-TDFACT (correct box, same 3x3 plot, same pipeline) vs TSFACT (box a tile high)
-is the standing control pair for the one unexplored lever: classic stub /
-canvas geometry. Open boxes: TSFACT (1 tile high), TSDROP
+The launcher centres the box on the plot and takes only `DimensionX/Y`; no position field moves the box
+(`PositionY` moves the sprite). See the field manual's [Building selection boxes](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/building-selection-boxes.md).
+The TSFACT slab reseat is what moved its art off the box. TDFACT (correct box) and TSFACT (a tile high) are TF's
+control pair for the unexplored stub and canvas lever. Open boxes: TSFACT (1 tile high), TSDROP
 (1 tile low), TSPROC (wants 2 tiles more headroom than a plot-centred box
 can give). Fix path: diff TDFACT's stub/canvas content geometry against
 TSFACT's and transplant the relationship, art compensated to stay put.
 
 ## 8. The launcher draws every exported sprite unrotated
 
-`CNCObjectStruct::Rotation` is ignored on exports: an anim, a unit-typed export, and either with `SHAPE_FADING`,
-all drew flat with a logged `Rotation` of 158. Art that must follow an angle is built from round pieces laid along
-the line (the railgun shot's dots, `cnc3-railgun-beam.md`), or drawn by the launcher's beam line (`Lines[]`, any
-angle).
+See the field manual's [How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#rules),
+rules (the logged `Rotation` was 158). TF's railgun shot is built from dots along the line
+(`cnc3-railgun-beam.md`).
 
 ## 9. Overlapping-sprite chains can never give a hard edge or keep a texture
 
-Measured offline against the TS Disruptor footage before the strip attempt: a chain of
-discs overlapping 6-7 deep (a) ramps its alpha at the strip edge whatever the disc edge
-does, because chord coverage falls off toward the edge (35-75 px ramps for every variant),
-and (b) smears any per-disc mottle along the chain (best interior std 7 vs TS's 19.5). If
-a hard edge or a preserved texture is the requirement, the primitive must be a single
-rotated sprite per span (§8), not a chain.
+See the field manual's [How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#worked-example-a-beam-the-launcher-cant-draw),
+the worked example. Measured offline against the TS Disruptor footage: discs overlapping 6-7 deep ramp their alpha
+over 35-75 px at the strip edge for every variant (chord coverage falls off toward the edge), and the best interior
+mottle was std 7 against TS's 19.5.
 
 ## 10. The chronal vortex is a launcher-drawn screen warp the DLL can position — but nothing else
 
-Proven 2026-08-27 (Disruptor ripple spike): `Get_Dynamic_Map_State` exports
-`VortexActive/X/Y/Width/Height` every frame, and the launcher will render its vortex
-distortion wherever the DLL points it — the ONLY true per-pixel warp the Remastered renderer
-offers a mod. The catches, all observed in play: the launcher IGNORES the exported
-Width/Height (our 64 px request drew a ~350 px whirlpool), anchors the effect at the
-coordinate's top-left rather than its centre, always draws the full chrono whirlpool styling
-(heavy swirl, not a subtle haze), and keeps churning for as long as the flag stays true.
-Useless for a beam ripple; potentially useful for a deliberate large one-off screen warp.
-The real `ChronalVortex` always owns the slot when active.
+What the vortex does when the DLL places it (whole whirlpool, top-left anchor, churns while on, the real
+`ChronalVortex` owns the fields) is in the field manual's
+[How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#worked-example-a-beam-the-launcher-cant-draw),
+the worked example, with the 64 px request that drew a ~350 px whirlpool; TF treats the size as ignored. TF's
+Disruptor ripple spike placed it through `Get_Dynamic_Map_State`. Useless for a beam ripple; potentially useful for a deliberate large one-off screen
+warp.
 
 ## 11. Voxel units are lit the way Tiberian Sun lights them, and a relight never re-places a sprite
 
@@ -139,9 +88,9 @@ The real `ChronalVortex` always owns the slot when active.
   **1.5** (`voxlib.cpp Precalculate_Normal_Lookup`). Per voxel, `n·L` is truncated to a table index
   (`int(n·L × 16)`, negative → 0, so 16 = neutral, 24 = fully lit) into **VOXELS.VPL** (TIBSUN.MIX,
   `tools/ts_extract.py`). Each VPL table is a fixed brightness scale of the palette; the 32 measured
-  luminance ratios are `TS_VPL_SCALE`: **0.62 (facing away) → 1.26 (neutral) → 1.70 (lit)**. The old
-  ambient-plus-Lambert blend ran 0.35 → 1.0 — a 1.6–1.8× gap across the whole curve, which was every
-  "too dark" report since the units wave. `--shade legacy --ambient N` reproduces old renders.
+  luminance ratios are `TS_VPL_SCALE`: **0.62 (facing away) → 1.26 (neutral) → 1.70 (lit)**. An
+  ambient-plus-Lambert blend (0.35 → 1.0) is 1.6–1.8× too dark across the whole curve; `--shade legacy
+  --ambient N` keeps it for reproducing older renders.
 - Normals: **the VXL's own per-voxel normal index**, resolved through TS's tables
   (`scripts/ts_vxl_normals.py` = OpenTS `VoxelNormals1..4`, chosen by the section's normal mode byte).
   Geometry-derived normals (`--normals geo`) quantise to 26 directions; under TS's stepped table that
@@ -150,11 +99,11 @@ The real `ChronalVortex` always owns the slot when active.
   preserves luminance, and remap-heavy hulls (APC, Disruptor, harvester) read dark without it.
 - Shaded RGB is clipped at 255 before the uint8 cast, or bright channels wrap into green fringe pixels.
 
-**The placement rule (the part that "butchered the turrets"):** the pack scripts **do not reproduce
-where the shipped zips put things** — the Disruptor hull and the MLRS rack were moved at zip level in
-later sessions, and a re-render's crop can grow (the rack's antenna pole no longer cut by the pack
-canvas, a shadow one pass taller). The launcher anchors on the crop centre, so a grown crop or a
-bbox-centred paste **moves the sprite** even when every body pixel is in the same place. So:
+**The placement rule:** the pack scripts **do not reproduce where the shipped zips put things**: the
+Disruptor hull and the MLRS rack were moved at zip level, and a re-render's crop can grow (the rack's antenna pole no longer cut by the pack
+canvas, a shadow one pass taller). The launcher anchors on the canvas centre (§1), so a grown crop re-cut
+asymmetrically, or a bbox-centred paste, moves the pixels on the canvas and **moves the sprite** even when every
+body pixel is in the same place. So:
 - **A relight goes through `scripts/ts_recrop_to_shipped.py <rev> NAME…`** after packing and
   reshadowing: it slides each new canvas onto the shipped frame's alpha mask (FFT cross-correlation)
   and cuts the shipped crop rect. Verify: overlap ≈ old pixel count, 0 residual shift.
@@ -167,64 +116,61 @@ bbox-centred paste **moves the sprite** even when every body pixel is in the sam
 - Every TS unit and the RA2 tanks are HD rebuilds, rendered from 3D models with one light for every
   facing (`scripts/ts_pack_hd_buildings.py` UNITS; the models are in the TS-HD pack's `3d/`). The
   relight rules above don't apply to them.
-- **Voxel-mesh upscale: tried and rejected (harvester A/B in game).** `scripts/vxl_mesh_render.py`
-  (marching cubes + Taubin smoothing + denoised vertex colours, TS lighting) renders a smoother hull,
-  but at game sprite scale the 1-voxel ribs and panel lines ARE the detail, and any smoothing that
-  rounds the staircase rounds them away (the side panelling went). The voxel render with real normals stays. Script kept for reference only (needs a
-  scikit-image venv). Don't re-chase unless units are drawn larger than the game does.
+- **No voxel-mesh upscale.** `scripts/vxl_mesh_render.py` (marching cubes + Taubin smoothing + denoised
+  vertex colours, TS lighting) renders a smoother hull, but at game sprite scale the 1-voxel ribs and panel
+  lines are the detail, and any smoothing that rounds the staircase rounds them away (a harvester A/B in game
+  lost its side panelling). The voxel render with real normals stays; the script is kept for reference (needs a
+  scikit-image venv) and is worth reopening only if units are drawn larger than the game draws them.
 
 ## 12. A new stub line does nothing until TFASSETS.MIX is rebuilt and committed
 
 Adding a stub line to `scripts/build_tfassets.sh` does nothing until the script is run and
-`CCDATA/TFASSETS.MIX` is committed. A new HD bullet with no classic stub draws at a fallback
-size, as a large blocky square: the Disc Thrower's TSDISCUS flew as a ~70x80 px block of its own
-colours until the rebuild. The rebuilt archive lists new entries by CRC, not name, so check the
+`CCDATA/TFASSETS.MIX` is committed. Until then a new HD bullet draws at its `bbdata.cpp` donor's size (see the
+field manual's [HD tilesets and ZIPs](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/hd-tilesets-and-zips.md#size-comes-from-the-classic-shape),
+size comes from the classic shape): the Disc Thrower's TSDISCUS flew at ~70x80 px on the Heat Seeker's
+`ImageData`. The rebuilt archive lists new entries by CRC, not name, so check the
 entry count against the committed copy (`mix_tools.py list`) rather than grepping for the name.
 
 ## 13. Art px to leptons is canvas px x 4/3
 
-A packed unit ships at 8x-classic density (canvas = ShapeSize x 8), so one canvas pixel is
-4/3 leptons and one TS SHP pixel at x6.4 is 8.53. Fire points, muzzle tables and any offset
-measured off packed art convert at that rate. Derive them in the packer and emit a table
+A packed unit ships at 8x-classic density (canvas = ShapeSize x 8), so one canvas pixel is 4/3 leptons (the
+field manual's [HD tilesets and ZIPs](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/hd-tilesets-and-zips.md#size-comes-from-the-classic-shape)
+has the conversion), and one TS SHP pixel at x6.4 is 8.53. Derive fire points and muzzle offsets in the packer and emit a table
 (`tstitn_muzzle.h`, `ts4tnk_muzzle.h`, `tsjugg_muzzle.h`, and `tshmec_muzzle.h` from
 `scripts/ts_hmec_muzzle.py`, read off the Mk. II's 3D model) so the art and the offset cannot
 drift; a hand-dialled constant will read right beside the unit and miss by cells at range.
 
-The Juggernaut's first fire point was a trig formula built on "1 TS px = 2 leptons", a quarter
-of the real rate: its shells left from near the hull centre in every pose, which looks close
-enough on screen at point-blank and is a cell and a half out at range 18.
+A formula built on "1 TS px = 2 leptons" is a quarter of the real rate: on the Juggernaut it put the shells near
+the hull centre in every pose, close enough on screen at point-blank and a cell and a half out at range 18.
 
 ## 14. A unit and the building it deploys into must share a ground line
 
-The launcher centres a selection box on the object and draws its health bar above that box, and
-a unit's art anchors on its canvas centre. So where the art's lowest pixels sit relative to that
-centre is the unit's ground line, and it decides three things at once: whether the box brackets
-the feet, whether the bar clears the hull, and whether the sprite appears to jump when the object
-is replaced by another one on the same cell.
+The ground line, and why two stances of one object or a deployable and its building must share it, is in the
+field manual's
+[How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#the-frame-and-its-meta).
+The launcher draws the health bar above the selection box, so the ground line also decides whether the bar clears
+the hull.
 
-Two stances of one entity, or a deployable and the building it becomes, must therefore agree:
-
-- The Juggernaut's walk frames sat 10 classic px north of its deployed frames, which read as a
-  gap under the box, a bar across the hull, and a hop north on pack-up. Fixed by dropping the
-  walk frames onto the deployed ground line (`WALK_DROP` in `scripts/ts_pack_jugg.py`).
+- The Juggernaut's walk frames share its deployed frames' ground line (its HD rebuild, packed by
+  `scripts/ts_pack_hd_buildings.py`); walk frames 10 classic px north of it read as a gap under the box, a bar
+  across the hull, and a hop north on pack-up.
 - The Limpet Mine sits on the drone's shadow line, 11.6 classic px below the cell centre: a mine
   higher than that hops north the moment the drone deploys.
 
-Measure, do not eyeball: read the lowest opaque pixel per frame in full canvas space (add the
-meta `crop` offset) and divide by the density. For reference, TS's 1x1 buildings sit about +10 to
+Measure, do not eyeball. For reference, TS's 1x1 buildings sit about +10 to
 +12 classic px below the cell centre, and unit shadows sit further out again the taller the unit
 (Wolverine +13.9, Juggernaut deployed +18, Titan +22.8).
 
 ## 15. Vehicle hulls are centred on the unit
 
-EA's HD vehicles centre the hull's opaque pixels on the unit to within 1.5 classic px (21 RA and
-TD vehicles measured; the Mammoths sit 2.6 high). Turrets and barrels stick up past it, and art
-bottoms vary from +6 to +14 classic px with size. The launcher centres the box on the unit, so a
-centred hull gets a box that hugs it. Our voxel packers put the model's ground point at the canvas
+EA's HD vehicles centre their hulls on the unit, the Mammoths a little high, as measured in the field manual's
+[How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#the-frame-and-its-meta);
+the launcher centres the box on the unit, so a centred hull gets a box that hugs it. TF's own count (21 vehicles,
+the Mammoths 2.6 px high) gave the same picture. Our voxel packers put the model's ground point at the canvas
 centre, which drew hulls 3 to 7 px high: above EA's vehicles in the same row, with the box's slack
 below. `scripts/unit_centring.py` centres them after packing and records the drop for
 `Fire_Coord`. Size boxes from its printout (width = art width, height = 2 × the art's reach from
-centre). Measuring only the two Mammoths gives a misleading ground-line rule. The
+centre). The
 `unit-art-placement` skill (`.claude/skills/`) walks through a new or re-packed unit.
 
 The launcher places a unit's box at the unit's centre and ignores
@@ -259,22 +205,21 @@ highest quality the pipeline can produce.** Concretely:
   actual barrel-tip pixels) and `Fire_Coord` reads it. Re-tuning anchors =
   repack **then rebuild the DLL** (the table is compiled in).
 
-- **TS art palettes:** units/buildings decode with `UNITTEM.PAL`; cameos with
-  `CAMEO.PAL`; `ISOTEM`/`TEMPERAT` are terrain-only and produce noise.
+- **TS art palettes:** the terrain palettes that give noise are `ISOTEM` and `TEMPERAT`; see the field manual's
+  [Porting art from other C&C games](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/porting-art-from-other-games.md#tiberian-sun).
 - **TS walker anatomy:** the SHP "turret" frames are the whole upper torso;
   the Titan's cannon is a separate voxel (`MMCHBARL.VXL`) composited at
   runtime (`art.ini` PBarrelLength) — it is NOT in the SHP.
 - **MMCH.SHP facing order is CLOCKWISE**; the engine's frame space
   (`BodyShape[]`) is CCW 0=N. Voxel renders via `vxl_render.py --yaw0 90` are
   already CCW.
-- **Launcher alpha cutoff ~128:** sprite pixels below roughly half alpha are
-  discarded — soft low-alpha shadows render as nothing; bake shadows
-  mostly-solid (~135+).
-- **THE SHADOW CONVENTION (measured off EA's art, `ts_reshadow.py`).**
-  Ground units get NO engine shadow — the DLL only shadows things in the air
-  (`bullet.cpp:848`, `IsShadow` → `DisplayClass::UnitShadow`). Every ground
-  shadow is baked into the sprite, EA's included, as an offset copy of the
-  silhouette: pure black, alpha 191, soft-edged. On what the launcher draws
+- **Launcher alpha cutoff ~128** (the field manual's
+  [How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#rules)):
+  bake shadows mostly-solid (~135+).
+- **THE SHADOW CONVENTION (measured off EA's art, `ts_reshadow.py`).** Only things in the air get an engine
+  shadow (`bullet.cpp:848`, `IsShadow` → `DisplayClass::UnitShadow`); ground shadows are baked, as the field
+  manual's [How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#shadows-are-baked-in)
+  says, soft-edged. On what the launcher draws
   (alpha 128 and up) EA's Mammoths throw about 3.8 classic px down and 4.8
   across, 19% of the hull; the medium tanks about two thirds as far. Our vehicles
   are Mammoth-sized, so `drop_shadow` is fitted to the Mammoths: offset
@@ -289,21 +234,15 @@ highest quality the pipeline can produce.** Concretely:
   and a blur's faint fringe never shows: measure shadows on the pixels at 128
   and up. Turret frames carry no shadow, which is what keeps TSHVR's rack
   seat out of its reach.
-- **Baked shadows: always the offset-silhouette (`drop_shadow`), never a
-  bottom-anchored shape.** Both bottom-anchored recipes tried on the Hover
-  MLRS (whole-hull squash at the bbox bottom, then the Mk. II bottom-slice)
-  collapse into a detached floating nub at diagonal facings — a diagonal
-  hull's bbox bottom is one pointy corner, so anything anchored there
-  concentrates at the corner instead of following the skirt. The full
-  silhouette offset down-right and composited UNDER the sprite hugs the whole
-  lower edge at every facing; scale the walker offset (14,18 @ 448 canvas) to
-  the unit's canvas. (The Mk. II bottom-slice works there only because a
-  mech's FEET genuinely span its bbox bottom.)
+- **Baked shadows: always the offset silhouette (`drop_shadow`), never a
+  bottom-anchored shape** (why: the field manual's shadows section above). On the
+  Hover MLRS a whole-hull squash at the bbox bottom and the Mk. II bottom-slice both
+  gather at the diagonal facings' corner instead of following the skirt. Scale the
+  walker offset (14,18 @ 448 canvas) to the unit's canvas. The Mk. II bottom-slice
+  works on the Mk. II only because a mech's feet genuinely span its bbox bottom.
 - **Walker gait system:** `WalkFrames=` / `WalkFacings=` / `WalkRate=` unit
   keys, walker branch in `UnitClass::Shape_Number`, turret block at
-  `WalkFacings × WalkFrames`. Per-unit camera elevation is a legitimate dial
-  (`vxl_render.py --elev` — the Mk. II renders at 35° for its TS stance vs the
-  54° house camera).
+  `WalkFacings × WalkFrames`.
 - **Voxel turreted units** lay out hull frames 0-31 and turret 32-63 (TS4TNK, R2APOC, R2PRIS,
   TSSONIC); the layout lives in their pack scripts.
 - **Voxel renders.** RA/TD Remastered HD unit sprites match a **~32° camera** (the 54°

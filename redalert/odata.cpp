@@ -296,6 +296,40 @@ static OverlayTypeClass const Tib01(OVERLAY_TIB01, // Overlay type number.
                                     false          // Is this a crate?
 );
 
+// TS's green and blue Tiberium (OVERLAY_TSTIB, OVERLAY_TSTIBB): Tiberium in every rule, drawn by AssetName from TS's
+// art; classic draws borrow TIB01's frames.
+static OverlayTypeClass const TsTib(OVERLAY_TSTIB, "TIBTS", TXT_GOLD, LAND_TIBERIUM, 0, 0, true, false, false, false,
+                                    true, false, false, false, false);
+static OverlayTypeClass const TsTibBlue(OVERLAY_TSTIBB, "TIBTSBLUE", TXT_GEMS, LAND_TIBERIUM, 0, 0, true, false, false,
+                                        false, true, false, false, false, false);
+
+// RA2's ore and gems (OVERLAY_RA2ORE, OVERLAY_RA2GEMS): TS's green and blue Tiberium with RA2's art.
+static OverlayTypeClass const Ra2Ore(OVERLAY_RA2ORE, "RA2ORE", TXT_GOLD, LAND_TIBERIUM, 0, 0, true, false, false, false,
+                                     true, false, false, false, false);
+static OverlayTypeClass const Ra2Gems(OVERLAY_RA2GEMS, "RA2GEMS", TXT_GEMS, LAND_TIBERIUM, 0, 0, true, false, false,
+                                      false, true, false, false, false, false);
+
+// A fallen TS bridge's cell (OVERLAY_TSSPANW over water, OVERLAY_TSSPANR over a drop, OVERLAY_TSSPANC over land): the
+// launcher draws the map's own art by AssetName (tf_ts_maps.cpp), so classic draws borrow Brick's frames.
+static OverlayTypeClass const TsSpanWater(OVERLAY_TSSPANW, "TSSPANW", TXT_BRICK_WALL, LAND_WATER, 0, 0, false, false,
+                                          false, false, false, false, false, false, false);
+static OverlayTypeClass const TsSpanRock(OVERLAY_TSSPANR, "TSSPANR", TXT_BRICK_WALL, LAND_ROCK, 0, 0, false, false,
+                                         false, false, false, false, false, false, false);
+static OverlayTypeClass const TsSpanClear(OVERLAY_TSSPANC, "TSSPANC", TXT_BRICK_WALL, LAND_CLEAR, 0, 0, false, false,
+                                          false, false, false, false, false, false, false);
+// TS ice cracked (OVERLAY_TSICEC, still ground) and broken (OVERLAY_TSICEB, water), drawn by the map's art like spans.
+static OverlayTypeClass const TsIceCracked(OVERLAY_TSICEC, "TSICEC", TXT_BRICK_WALL, LAND_CLEAR, 0, 0, false, false,
+                                           false, false, false, false, false, false, false);
+static OverlayTypeClass const TsIceBroken(OVERLAY_TSICEB, "TSICEB", TXT_BRICK_WALL, LAND_WATER, 0, 0, false, false,
+                                          false, false, false, false, false, false, false);
+// A converted RA2 map's wall cell (OVERLAY_RA2WALL): a brick wall the map's picture draws, so the launcher draws it
+// only once a neighbouring wall has fallen (tf_ts_maps.cpp).
+static OverlayTypeClass const Ra2Wall(OVERLAY_RA2WALL, "RA2WALL", TXT_BRICK_WALL, LAND_WALL, 3, 70, false, false, true,
+                                      false, false, true, false, true, false);
+// A collapsed TS destroyable cliff's cell that became a slope (OVERLAY_TSCLIFF): passable over the rock template.
+static OverlayTypeClass const TsCliff(OVERLAY_TSCLIFF, "TSCLIFF", TXT_BRICK_WALL, LAND_ROUGH, 0, 0, false, false, false,
+                                      false, false, false, false, false, false);
+
 // TS GDI concrete wall (OVERLAY_TSWALL), TS [GAWALL] Strength=150: built like Brick, 3 damage levels of 50 points,
 // cross-theatre art. It reuses TXT_BRICK_WALL, as overlays are never selected.
 static OverlayTypeClass const Tswall(OVERLAY_TSWALL, // Overlay type number.
@@ -655,6 +689,17 @@ void OverlayTypeClass::Init_Heap(void)
     new OverlayTypeClass(Tib01);      // OVERLAY_TIB01
     new OverlayTypeClass(Tswall);     // OVERLAY_TSWALL (TS GDI wall)
     new OverlayTypeClass(Tsnwall);    // OVERLAY_TSNWALL (TS Nod wall)
+    new OverlayTypeClass(TsTib);      // OVERLAY_TSTIB
+    new OverlayTypeClass(TsTibBlue);  // OVERLAY_TSTIBB
+    new OverlayTypeClass(TsSpanWater); // OVERLAY_TSSPANW
+    new OverlayTypeClass(TsSpanRock);  // OVERLAY_TSSPANR
+    new OverlayTypeClass(TsSpanClear); // OVERLAY_TSSPANC
+    new OverlayTypeClass(TsIceCracked); // OVERLAY_TSICEC
+    new OverlayTypeClass(TsIceBroken);  // OVERLAY_TSICEB
+    new OverlayTypeClass(TsCliff);      // OVERLAY_TSCLIFF
+    new OverlayTypeClass(Ra2Ore);       // OVERLAY_RA2ORE
+    new OverlayTypeClass(Ra2Gems);      // OVERLAY_RA2GEMS
+    new OverlayTypeClass(Ra2Wall);      // OVERLAY_RA2WALL
 }
 
 /***********************************************************************************************
@@ -928,7 +973,13 @@ void OverlayTypeClass::Init(TheaterType theater)
             if (index == OVERLAY_TIB01 && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_GOLD1).Get_Image_Data();
             }
-            if ((index == OVERLAY_TSWALL || index == OVERLAY_TSNWALL) && overlay.ImageData == NULL) {
+            if (TF_Is_Laid_Tiberium(index) && overlay.ImageData == NULL) {
+                overlay.ImageData = As_Reference(OVERLAY_TIB01).Get_Image_Data();
+            }
+            if ((index == OVERLAY_TSWALL || index == OVERLAY_TSNWALL || index == OVERLAY_TSSPANW
+                 || index == OVERLAY_TSSPANR || index == OVERLAY_TSSPANC || index == OVERLAY_TSICEC
+                 || index == OVERLAY_TSICEB || index == OVERLAY_TSCLIFF || index == OVERLAY_RA2WALL)
+                && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_BRICK_WALL).Get_Image_Data();
             }
 
@@ -980,4 +1031,21 @@ OverlayTypeClass& OverlayTypeClass::As_Reference(OverlayType type)
 COORDINATE OverlayTypeClass::Coord_Fixup(COORDINATE coord) const
 {
     return Coord_Whole(coord);
+}
+
+/*
+**	True for the overlays that act as Tiberium: TD's TIB01, TS's green and blue and RA2's ore and gems.
+*/
+bool TF_Is_Tiberium(OverlayType overlay)
+{
+    return overlay == OVERLAY_TIB01 || TF_Is_Laid_Tiberium(overlay);
+}
+
+/*
+**	True for the Tiberium, ore and gems of converted TS and RA2 maps, drawn in layouts across a larger canvas.
+*/
+bool TF_Is_Laid_Tiberium(OverlayType overlay)
+{
+    return overlay == OVERLAY_TSTIB || overlay == OVERLAY_TSTIBB || overlay == OVERLAY_RA2ORE
+           || overlay == OVERLAY_RA2GEMS;
 }

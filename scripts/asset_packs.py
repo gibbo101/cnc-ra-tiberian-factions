@@ -49,7 +49,6 @@ PACKS = {
     "CNC3-Graphics-Pack": "CNC3",
     "CNC3-SFX-Pack": "CNC3",
     "CNC3-Voices-eng": "CNC3",
-    "TS-Music": "TS",
 }
 
 # The Workshop asset-pack mods, data only, each built from these source packs (scripts/workshop_packs.py).
@@ -94,16 +93,32 @@ WORKSHOP = {
     },
     "CNC3-Assets": {
         "packs": ("CNC3-Graphics-Pack", "CNC3-SFX-Pack", "CNC3-Voices-eng"),
-        "required": False, "xml_id": "CNC3Assets", "version": (1, 3), "game": "CNC3", "prefix": "C3",
+        "required": False, "xml_id": "CNC3Assets", "version": (1, 5), "game": "CNC3", "prefix": "C3",
         "hosts": ("RA", "TD"), "workshop_ids": {"RA": "3819308545", "TD": "3819308668"},
         "name": "C&C3 Tiberium Wars Assets",
         "description": "Command & Conquer 3 units, effects, sounds and voices for {host}, in HD.",
         "contents": ["**GDI:** Mammoth Tank Mk. III (C3MK3), Predator Tank (C3PRED), and both with the railgun "
                      "upgrade (C3MK3RAIL, C3PREDRAIL); Pitbull (C3PITB) and with the Mortar upgrade (C3PITBMOR), "
-                     "Guardian APC (C3APC)",
+                     "Guardian APC (C3APC); Rig (C3RIG) and the Battle Base it deploys into (C3BBASE, its guns "
+                     "C3BBASET and the deploy C3BBASEMAKE, played backwards to pack up)",
+                     "**Infantry** (Tiberian Sun's light-infantry layout), each as one soldier and, where C&C3 fields "
+                     "a squad, as a squad: GDI Rifleman (C3RIFLE, C3RIFLESQ), Missile Soldier (C3MISSL, C3MISSLSQ), "
+                     "Grenadier (C3GREN, C3GRENSQ), Engineer (C3ENGI), Sniper (C3SNIPE), Zone Trooper (C3ZONE, "
+                     "C3ZONESQ), Commando (C3GCMDO); Nod Rocket Militant (C3ROCKT, C3ROCKTSQ), Fanatic (C3FANAT, "
+                     "C3FANATSQ), Black Hand (C3BHAND, C3BHANDSQ), Shadow (C3SHADW, C3SHADWSQ), Saboteur (C3SABOT), "
+                     "Commando (C3NCMDO); from Kane's Wrath, Nod Militant (C3MILIT, C3MILITSQ) and Cyborg (C3CYBORG, "
+                     "C3CYBORGSQ)",
+                     "**GDI aircraft:** Orca (C3ORCA) and with its Sensor Pod (C3ORCAPOD), Firehawk (C3FHAWK), V-35 "
+                     "Ox transport (C3OX)",
                      "**Nod:** Scorpion Tank (C3SCORP), with Laser Capacitors (C3SCORPLAS), Dozer Blades "
                      "(C3SCORPDZR) and both (C3SCORPLASDZR); Flame Tank (C3FLAME), Stealth Tank (C3STNK), "
-                     "Beam Cannon (C3BEAM)",
+                     "Beam Cannon (C3BEAM); Raider Buggy (C3BUGGY) and with its EMP coil (C3BUGGYEMP), Attack Bike "
+                     "(C3BIKE)",
+                     "**Walkers:** GDI Juggernaut (C3JUGG); Nod Avatar (C3AVATAR) and with each piece it "
+                     "commandeers: beam cannon (C3AVATARBM), stealth detector (C3AVATARSD), stealth generator "
+                     "(C3AVATARSG), flamethrower (C3AVATARFL)",
+                     "**Nod aircraft:** Venom (C3VENOM) and with its Signature Generator (C3VENOMSG), Vertigo bomber "
+                     "(C3VERT), Carryall transport (C3CARRY)",
                      "**Effects:** the railgun shot, in blue (C3RAILGLOW, C3RAILMZ, C3RAILHIT) and in orange "
                      "(C3RAILGLOWO, C3RAILMZO, C3RAILHITO)",
                      "**Flame Tank effects:** the flame stream in 8 directions (C3FLMN, C3FLMNE, C3FLME, C3FLMSE, "
@@ -117,27 +132,13 @@ WORKSHOP = {
                      "Tank's), the mortar shell (C3PBSHL) and its blast (C3MEDEXP)",
                      "**Guardian APC effects:** the autocannon's muzzle flash in 8 directions (C3APCMZN ... "
                      "C3APCMZNW)",
-                     "A sidebar cameo for each tank", "Each tank's voices and weapon sounds"],
-    },
-    "TS-Music": {
-        "packs": ("TS-Music",),
-        "required": False, "used": False, "withdrawn": True, "kind": "music", "marker": "TSMUSIC.INI",
-        "xml_id": "TSMusic",
-        "version": (1, 0), "md5": os.path.join("scripts", "ts_music_work", "music.md5"),
-        "game": "TS", "prefix": "TS", "hosts": ("RA",), "workshop_ids": {"RA": "3822605221"},
-        "name": "Tiberian Sun Music",
-        "description": "Tiberian Sun and Firestorm's soundtrack for {host}.",
-        "contents": ["**Tiberian Sun:** the 18 in-game themes, from Valves to Pharotek",
-                     "**Firestorm:** the 8 in-game themes, from Elusive to Deploy Machines",
-                     "Each as a Remastered music WAV (TS_MUS_<TITLE>.WAV)"],
+                     "A sidebar cameo for each unit", "Each unit's voices and weapon sounds"],
     },
 }
 REQUIRED = [mod for mod, w in WORKSHOP.items() if w["required"]]
 # The Workshop mods Tiberian Factions uses as their own folders beside it: the required ones, and the optional ones
 # whose content it plays when they are enabled.
 USED = [mod for mod, w in WORKSHOP.items() if w["required"] or w.get("used")]
-# The packs of a withdrawn Workshop mod: staged nowhere, neither into the mod nor beside it.
-WITHDRAWN = {pack for w in WORKSHOP.values() if w.get("withdrawn") for pack in w["packs"]}
 
 # The game a Workshop item is for: its game_type, its own art folder (the only one it reads), its XML and buildable
 # prefix, its terrain theatres by RA theatre, and whether terrain must be loose files (TD's never reads a ZIP).
@@ -169,19 +170,56 @@ DIRECTIONS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
 
 # Objects only the Workshop packs carry: art for other mods that no Tiberian Factions type draws, so its build leaves
 # out their ZIPs, tiles, cameos and sidebar entries (scripts/stage_asset_packs.py).
-PACK_ONLY = ("C3MK3RAIL", "C3PREDRAIL", "C3SCORP", "C3SCORPLAS", "C3SCORPDZR", "C3SCORPLASDZR",
-             "C3FLAME", "C3STNK", "C3BEAM", "C3FLMHIT", "C3FLMPIL", "C3STMIS", "C3STTRL", "C3STMZ", "C3STHIT",
-             "C3BMCHG", "C3BMGLOW", "C3BMMZ", "C3BMHIT", "C3PITB", "C3PITBMOR", "C3APC", "C3PBMZ",
-             "C3PBSHL", "C3MEDEXP") + tuple(f"C3{fx}{d}" for fx in ("FLM", "APCMZ")
-                                            for d in DIRECTIONS)
+PACK_ONLY = ("C3MK3RAIL", "C3PREDRAIL", "C3SCORP", "C3SCORPLAS", "C3SCORPDZR", "C3SCORPLASDZR", "C3FLAME", "C3STNK",
+             "C3BEAM", "C3FLMHIT", "C3FLMPIL", "C3STMIS", "C3STTRL", "C3STMZ", "C3STHIT", "C3BMCHG", "C3BMGLOW",
+             "C3BMMZ", "C3BMHIT", "C3PITB", "C3PITBMOR", "C3APC", "C3RIG", "C3PBMZ", "C3PBSHL", "C3MEDEXP", "C3ORCA",
+             "C3ORCAPOD", "C3FHAWK", "C3OX", "C3VENOM", "C3VENOMSG", "C3VERT", "C3CARRY", "C3BBASE", "C3BBASET",
+             "C3BBASEMAKE", "C3RIFLE", "C3RIFLESQ", "C3CYBORG", "C3CYBORGSQ", "C3MILIT", "C3MILITSQ", "C3BUGGY",
+             "C3BUGGYEMP", "C3BIKE", "C3JUGG", "C3AVATAR", "C3AVATARBM", "C3AVATARSD", "C3AVATARSG", "C3AVATARFL",
+             "C3MISSL", "C3MISSLSQ", "C3GREN", "C3GRENSQ", "C3ENGI", "C3SNIPE", "C3ZONE", "C3ZONESQ", "C3GCMDO",
+             "C3ROCKT", "C3ROCKTSQ", "C3FANAT", "C3FANATSQ", "C3BHAND", "C3BHANDSQ", "C3SHADW", "C3SHADWSQ", "C3SABOT",
+             "C3NCMDO") + tuple(f"C3{fx}{d}" for fx in ("FLM", "APCMZ") for d in DIRECTIONS)
 # Sound stems (sample names less their take number) only the packs carry, left out with their sound events.
 PACK_ONLY_SOUNDS = (tuple(f"C3{tank}{kind}{take}" for tank, takes in (("S", "ABCDEF"), ("F", "ABCDEFGHIJ"),
                                                                      ("T", "ABCDEFG"), ("B", "ABCDEF"),
-                                                                     ("U", "ABCDEFGHIJ"), ("A", "ABCDEF"))
+                                                                     ("U", "ABCDEFGHIJ"), ("A", "ABCDEF"),
+                                                                     ("R", "ABCDEFG"))
                           for kind in ("SE", "MO", "AT") for take in takes)
-                    + tuple(f"C3UAM{take}" for take in "ABCD")
+                    + tuple(f"C3UAM{take}" for take in "ABCD") + ("C3RPKA",)
+                    + tuple(f"C3GAE{take}" for take in "ABCDEF")
                     + ("C3SGUN", "C3SLAS", "C3FGUN", "C3TGUN", "C3THIT", "C3TCLK", "C3TUNC", "C3BGUN", "C3BCHG",
-                       "C3UGUN", "C3UMOR", "C3UHIT", "C3AGUN"))
+                       "C3UGUN", "C3UMOR", "C3UHIT", "C3AGUN", "C3GGUN", "C3GLAS", "C3GEMP", "C3KGUN", "C3KHIT",
+                       "C3JGUN", "C3QGUN", "C3QBEAM", "C3QSTEP", "C3DMGUN", "C3DSGUN", "C3DZGUN", "C3DCGUN",
+                       "C3EFHIT", "C3EBGUN", "C3ESGUN", "C3ECGUN")
+                    + tuple(f"C3{craft}{kind}{take}" for craft, kind, takes in (
+                        ("O", "SE", "ABCDEFGHI"), ("O", "MO", "ABCDEFGHIJKL"), ("O", "AT", "ABCDE"),
+                        ("H", "SE", "ABCDEF"), ("H", "MO", "ABCDEFG"), ("H", "AT", "ABCDEFGHI"),
+                        ("V", "SE", "ABCDEF"), ("V", "MO", "ABCDEFGHI"), ("V", "AT", "ABCDEF"),
+                        ("W", "SE", "ABCDEF"), ("W", "MO", "ABCDEF"), ("W", "AT", "ABCDEF"),
+                        ("X", "SE", "ABCDEFG"), ("X", "MO", "ABCDEFG"), ("X", "PK", "ABCDEFGH"), ("X", "DO", "ABCDE"),
+                        ("C", "SE", "ABCDE"), ("C", "MO", "ABCDEFG"), ("C", "PK", "ABCD"),
+                        ("L", "SE", "ABCDEF"), ("L", "MO", "ABCDEFGHI"), ("L", "AT", "ABCDEFGH"),
+                        ("Y", "SE", "ABCDEFGHIJ"), ("Y", "MO", "ABCDEFGHI"), ("Y", "AT", "ABCDEFGHI"),
+                        ("N", "SE", "ABCDEFG"), ("N", "MO", "ABCDEFGHIJK"), ("N", "AT", "ABCDEFG"),
+                        ("G", "SE", "ABCDEFG"), ("G", "MO", "ABCDEFG"), ("G", "AT", "ABCDEF"),
+                        ("K", "SE", "ABCDEFGH"), ("K", "MO", "ABCDEF"), ("K", "AT", "ABCDEF"),
+                        ("J", "SE", "ABCDEFG"), ("J", "MO", "ABCDEFG"), ("J", "AT", "ABCDEFGHIJ"),
+                        ("Q", "SE", "ABCDE"), ("Q", "MO", "ABCDEFG"), ("Q", "AT", "ABCDEF"),
+                        ("DM", "SE", "ABCDEF"), ("DM", "MO", "ABCDEF"), ("DM", "AT", "ABCDEFG"),
+                        ("DG", "SE", "ABCDEF"), ("DG", "MO", "ABCDEF"), ("DG", "AT", "ABCDEFG"),
+                        ("DE", "SE", "ABCDEFG"), ("DE", "MO", "ABCDEFG"),
+                        ("DS", "SE", "ABCDEFG"), ("DS", "MO", "ABCDEFG"), ("DS", "AT", "ABCDEFGH"),
+                        ("DZ", "SE", "ABCDE"), ("DZ", "MO", "ABCDEFGH"), ("DZ", "AT", "ABCDEFG"),
+                        ("DC", "SE", "ABCDEFGH"), ("DC", "MO", "ABCDEFGH"), ("DC", "AT", "ABCDEFGHIJK"),
+                        ("ER", "SE", "ABCDEF"), ("ER", "MO", "ABCDEFG"), ("ER", "AT", "ABCDEF"),
+                        ("EF", "SE", "ABCDEFG"), ("EF", "MO", "ABCDEF"), ("EF", "AT", "ABCDEFGHIJK"),
+                        ("EB", "SE", "ABCDEF"), ("EB", "MO", "ABCDE"), ("EB", "AT", "ABCDE"),
+                        ("ES", "SE", "ABCDEFG"), ("ES", "MO", "ABCDEFG"), ("ES", "AT", "ABCDEF"),
+                        ("EA", "SE", "ABCDEFGHI"), ("EA", "MO", "ABCDEFGH"),
+                        ("EC", "SE", "ABCDEFGHIJKL"), ("EC", "MO", "ABCD"), ("EC", "AT", "ABCDEF"))
+                      for take in takes)
+                    + ("C3OGUN", "C3OHIT", "C3HGUN", "C3HBMB", "C3VGUN", "C3VLAS", "C3WBMB", "C3WHIT", "C3LGUN",
+                       "C3YGUN", "C3NGUN"))
 
 
 def drop_pack_only(text):
@@ -285,7 +323,7 @@ def sound_pack(sample):
     if s.startswith("R2V"):
         return "RA2-Voices-eng" if re.match(r"R2V(APO|PRI)(SE|MO|AT)[A-F]$", s) else "RA2-SFX-Pack"
     if s.startswith("C3"):
-        return "CNC3-Voices-eng" if re.match(r"C3[MPSFTBUA](SE|MO|AT|AM)[A-J]$", s) else "CNC3-SFX-Pack"
+        return "CNC3-Voices-eng" if re.match(r"C3[A-Z]{1,2}(SE|MO|AT|AM|PK|DO|AE)[A-L]$", s) else "CNC3-SFX-Pack"
     return None
 
 

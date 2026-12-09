@@ -55,6 +55,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include "keyframe.h"
 #include "terrain.h"
 
@@ -503,7 +504,7 @@ void TerrainClass::AI(void)
         int tibcount = 0;
         for (FacingType i = FACING_N; i < FACING_COUNT; i++) {
             CellClass* nc = Map[center].Adjacent_Cell(i);
-            if (nc != NULL && nc->Overlay == OVERLAY_TIB01) {
+            if (nc != NULL && TF_Is_Tiberium(nc->Overlay)) {
                 tibcount++;
             }
         }
@@ -755,7 +756,7 @@ void TerrainClass::Read_INI(CCINIClass& ini)
     for (int index = 0; index < len; index++) {
         char const* entry = ini.Get_Entry(INI_Name(), index);
         TerrainType terrain = ini.Get_TerrainType(INI_Name(), entry, TERRAIN_NONE);
-        CELL cell = atoi(entry);
+        CELL cell = TF_File_Cell(atoi(entry)); // TF: the file numbers cells on its own grid width
 
         if (terrain != TERRAIN_NONE) {
             tptr = new TerrainClass(terrain, cell);

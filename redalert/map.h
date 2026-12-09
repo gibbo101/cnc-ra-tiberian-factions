@@ -40,7 +40,7 @@
 
 // TF: cell count of each water zone, indexed by Zones[MZONE_WATER] (0 = not water), for the naval AI.
 // MapClass::Zone_Reset fills it with the water zones, so it is rebuilt on load and never saved.
-extern int TF_WaterZoneSize[256];
+extern int TF_WaterZoneSize[4096];
 extern int TF_WaterZoneCount;
 
 class MapClass : public GScreenClass

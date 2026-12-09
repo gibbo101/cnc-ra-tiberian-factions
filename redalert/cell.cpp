@@ -77,6 +77,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include "vortex.h"
 
 /*
@@ -85,6 +86,7 @@
 #include "sidebarglyphx.h"
 #include "utracker.h"
 #include "tf_asset_pack.h"
+#include "tf_ts_maps.h"
 
 /***********************************************************************************************
  * CellClass::CellClass -- Constructor for cell objects.                                       *
@@ -1823,6 +1825,7 @@ int CellClass::Reduce_Tiberium(int levels)
             Overlay = OVERLAY_NONE;
             reducer = OverlayData;
             OverlayData = 0;
+            TF_Ts_Wall_Uncovered(Cell_Number()); // TF: harvested ore uncovers a fallen RA2 wall's art
             Recalc_Attributes();
         }
     }
@@ -1894,6 +1897,7 @@ int CellClass::Reduce_Wall(int damage)
                     if (ecell)
                         ecell->Wall_Update();
                     Detach_This_From_All(As_Target());
+                    TF_Ts_Wall_Fallen(Cell_Number()); // TF: a converted RA2 map's wall falls with its group
 
                     /*
                     **	The zone calculation changes now for non-crushable zone sensitive
@@ -2237,9 +2241,16 @@ int CellClass::Tiberium_Adjust(bool pregame)
                     Overlay = Random_Pick(OVERLAY_GEMS1, OVERLAY_GEMS4);
                     break;
 
-                // TF: Tiberium is worth the Ore value and uses the same 12-step density model.
+                // TF: Tiberium is worth the Ore value and uses the same 12-step density model; TS's blue and RA2's
+                // gems, the Gem value.
                 case OVERLAY_TIB01:
+                case OVERLAY_TSTIB:
+                case OVERLAY_RA2ORE:
                     value = Rule.GoldValue;
+                    break;
+                case OVERLAY_TSTIBB:
+                case OVERLAY_RA2GEMS:
+                    value = Rule.GemValue;
                     break;
 
                 default:
@@ -2593,7 +2604,8 @@ bool CellClass::Goodie_Check(FootClass* object)
             */
             object->House->IsVisionary = true;
             if (object->House->IsHuman) {
-                for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+                // TF: scans only the square holding the map
+                for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
                     Map.Map_Cell(cell, object->House);
                 }
                 Map.Flag_To_Redraw(true);
@@ -3243,7 +3255,7 @@ bool CellClass::Can_Tiberium_Grow(void) const
 
     // TF: Tiberium grows like Gold; gems stay static.
     if (Overlay != OVERLAY_GOLD1 && Overlay != OVERLAY_GOLD2 && Overlay != OVERLAY_GOLD3 && Overlay != OVERLAY_GOLD4
-        && Overlay != OVERLAY_TIB01)
+        && !TF_Is_Tiberium(Overlay))
         return (false);
 
     return (true);
@@ -3284,7 +3296,7 @@ bool CellClass::Can_Tiberium_Spread(void) const
 
     // TF: Tiberium spreads like Gold once dense.
     if (Overlay != OVERLAY_GOLD1 && Overlay != OVERLAY_GOLD2 && Overlay != OVERLAY_GOLD3 && Overlay != OVERLAY_GOLD4
-        && Overlay != OVERLAY_TIB01)
+        && !TF_Is_Tiberium(Overlay))
         return (false);
 
     return (true);
@@ -3342,8 +3354,7 @@ bool CellClass::Spread_Tiberium(bool forced)
 
         if (newcell != NULL && newcell->Can_Tiberium_Germinate()) {
             // TF: a field spreads as its own resource, so Tiberium and Ore never mix.
-            OverlayType spawn =
-                (Overlay == OVERLAY_TIB01) ? OVERLAY_TIB01 : Random_Pick(OVERLAY_GOLD1, OVERLAY_GOLD4);
+            OverlayType spawn = TF_Is_Tiberium(Overlay) ? Overlay : Random_Pick(OVERLAY_GOLD1, OVERLAY_GOLD4);
             new OverlayClass(spawn, newcell->Cell_Number());
             newcell->OverlayData = 0;
             return (true);

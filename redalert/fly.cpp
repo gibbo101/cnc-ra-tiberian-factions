@@ -35,6 +35,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 
 /***********************************************************************************************
  * FlyClass::Physics -- Performs vector physics (movement).                                    *
@@ -89,7 +90,8 @@ ImpactType FlyClass::Physics(COORDINATE& coord, DirType facing)
             **	If the new coordinate is off the edge of the world, then report
             **	this.
             */
-            if (newcoord & HIGH_COORD_MASK /*|| !Map.In_Radar(Coord_Cell(newcoord))*/) {
+            // TF: the 256-cell grid has no spare coordinate bit, so running off the world shows as a wrap.
+            if (TF_Coord_Wrapped(old, newcoord) /*|| !Map.In_Radar(Coord_Cell(newcoord))*/) {
                 //			if (!Map.In_Radar(Coord_Cell(newcoord))) {
                 coord = old;
                 return (IMPACT_EDGE);

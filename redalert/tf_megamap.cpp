@@ -1,0 +1,154 @@
+#include "function.h"
+#include "tf_megamap.h"
+#include "tf_grid.h"
+
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+namespace {
+
+// InstanceServerG 1.153.745903: `lea edi,[ebp-0x90294]`, the StaticCells base of the static-map copy loop.
+const SIZE_T SERVER_CELLS_LEA = 0x59235A;
+const unsigned char SERVER_CELLS_STOCK[6] = {0x8D, 0xBD, 0x6C, 0xFD, 0xF6, 0xFF};
+// InstanceServerG 1.153.745903: `lea ecx,[edi+0x1ed]`, the ActionWithSelected base handed to the player-info copy.
+const SIZE_T SERVER_ACTIONS_LEA = 0x5982A4;
+const unsigned char SERVER_ACTIONS_STOCK[6] = {0x8D, 0x8F, 0xED, 0x01, 0x00, 0x00};
+
+CNCStaticCellStruct Cells[MAP_CELL_TOTAL];
+DllActionTypeEnum Actions[MAP_CELL_TOTAL];
+bool CellsPatched = false;
+bool ActionsPatched = false;
+
+#if TF_DEV_BUILD
+void Log(const char* fmt, ...)
+{
+    static int lines = 0;
+    const char* home = getenv("USERPROFILE");
+    if (home == NULL || lines >= 2000) {
+        return;
+    }
+    char path[512];
+    snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_megamap.log", home);
+    FILE* f = fopen(path, "a");
+    if (f == NULL) {
+        return;
+    }
+    lines++;
+    va_list args;
+    va_start(args, fmt);
+    vfprintf(f, fmt, args);
+    va_end(args);
+    fputc('\n', f);
+    fclose(f);
+}
+#else
+void Log(const char*, ...)
+{
+}
+#endif
+
+bool In_Process(const char* exe_name)
+{
+    char exe[MAX_PATH] = "";
+    GetModuleFileNameA(NULL, exe, sizeof(exe));
+    const char* name = strrchr(exe, '\\');
+    name = (name != NULL) ? name + 1 : exe;
+    return _stricmp(name, exe_name) == 0;
+}
+
+// Writes 6 bytes of code at address.
+bool Write_Code(SIZE_T address, const unsigned char (&bytes)[6])
+{
+    unsigned char* at = (unsigned char*)address;
+    DWORD old_protect = 0;
+    if (!VirtualProtect(at, sizeof(bytes), PAGE_EXECUTE_READWRITE, &old_protect)) {
+        return false;
+    }
+    memcpy(at, bytes, sizeof(bytes));
+    DWORD tmp = 0;
+    VirtualProtect(at, sizeof(bytes), old_protect, &tmp);
+    FlushInstructionCache(GetCurrentProcess(), at, sizeof(bytes));
+    return true;
+}
+
+// Rewrites a 6-byte `lea reg,[...]` at the given address to `mov reg,target; nop`, if the bytes are stock or an
+// earlier load's patch.
+bool Patch_Lea(const char* name, SIZE_T address, const unsigned char (&stock)[6], unsigned char mov_opcode, void* target)
+{
+    unsigned char* at = (unsigned char*)address;
+    unsigned char ours[6] = {mov_opcode, 0, 0, 0, 0, 0x90};
+    DWORD value = (DWORD)(SIZE_T)target;
+    memcpy(ours + 1, &value, 4);
+
+    if (IsBadReadPtr(at, sizeof(ours))) {
+        Log("server: %s site unreadable", name);
+        return false;
+    }
+    if (memcmp(at, ours, sizeof(ours)) == 0) {
+        return true;
+    }
+    bool earlier_load = at[0] == mov_opcode && at[5] == 0x90;
+    if (memcmp(at, stock, sizeof(stock)) != 0 && !earlier_load) {
+        Log("server: unknown bytes at %08X (%s), left alone", (unsigned)address, name);
+        return false;
+    }
+    if (!Write_Code(address, ours)) {
+        Log("server: VirtualProtect failed (%s)", name);
+        return false;
+    }
+    Log("server: patched %s to %08X", name, value);
+    return true;
+}
+
+} // namespace
+
+void TF_Megamap_Patch_Server(void)
+{
+    if (!In_Process("InstanceServerG.exe")) {
+        return;
+    }
+    CellsPatched = Patch_Lea("cells", SERVER_CELLS_LEA, SERVER_CELLS_STOCK, 0xBF, Cells);
+    ActionsPatched = Patch_Lea("actions", SERVER_ACTIONS_LEA, SERVER_ACTIONS_STOCK, 0xB9, Actions);
+}
+
+void TF_Megamap_Unpatch_Server(void)
+{
+    if (CellsPatched) {
+        Write_Code(SERVER_CELLS_LEA, SERVER_CELLS_STOCK);
+        CellsPatched = false;
+    }
+    if (ActionsPatched) {
+        Write_Code(SERVER_ACTIONS_LEA, SERVER_ACTIONS_STOCK);
+        ActionsPatched = false;
+    }
+}
+
+CNCStaticCellStruct* TF_Megamap_Static_Cells(CNCMapDataStruct* map_data, int width, int& height)
+{
+    if (CellsPatched) {
+        return Cells;
+    }
+    if (width > 0 && width * height > MAX_EXPORT_CELLS) {
+        Log("static map: %dx%d does not fit an unpatched server, cut to %dx%d", width, height, width, MAX_EXPORT_CELLS / width);
+        height = MAX_EXPORT_CELLS / width;
+    }
+    return map_data->StaticCells;
+}
+
+short TF_Megamap_Launcher_Offset(int offset)
+{
+    int dy = (offset + MAP_CELL_W / 2) >= 0 ? (offset + MAP_CELL_W / 2) / MAP_CELL_W
+                                             : -((MAP_CELL_W / 2 - 1 - offset) / MAP_CELL_W);
+    int dx = offset - dy * MAP_CELL_W;
+    return (short)(dy * 128 + dx);
+}
+
+DllActionTypeEnum* TF_Megamap_Actions(CNCPlayerInfoStruct* player_info, int count)
+{
+    if (ActionsPatched) {
+        return Actions;
+    }
+    return (count <= MAX_EXPORT_CELLS) ? player_info->ActionWithSelected : NULL;
+}

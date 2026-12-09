@@ -6569,6 +6569,28 @@ WARNING: This file was written by [PETROGLYPH\Mike_Legg] using the Petroglyph SF
   <!-- asset-pack: RA2-SFX-Pack -->
   <!-- asset-pack: CNC3-Voices-eng -->
   <!-- asset-pack: CNC3-SFX-Pack -->
+  <!-- TF_RA2_ADDON BEGIN -->
+  <SFXEvent Name="RAC_SFX_TFBAOCATT" Preset="_PRESET_MD_MOBIUS_2D">
+    <IsPreset> False </IsPreset>
+    <MinPitch>95</MinPitch>
+    <MaxPitch>105</MaxPitch>
+    <SampleNamesList>
+      <entry> TFBAOCATTA.WAV </entry>
+      <entry> TFBAOCATTB.WAV </entry>
+      <entry> TFBAOCATTC.WAV </entry>
+    </SampleNamesList>
+  </SFXEvent>
+  <SFXEvent Name="RAR_SFX_TFBAOCATT" Preset="_PRESET_MD_MOBIUS_2D">
+    <IsPreset> False </IsPreset>
+    <MinPitch>95</MinPitch>
+    <MaxPitch>105</MaxPitch>
+    <SampleNamesList>
+      <entry> TFBAOCATTA.WAV </entry>
+      <entry> TFBAOCATTB.WAV </entry>
+      <entry> TFBAOCATTC.WAV </entry>
+    </SampleNamesList>
+  </SFXEvent>
+  <!-- TF_RA2_ADDON END -->
 </SFXEvents>
 
 

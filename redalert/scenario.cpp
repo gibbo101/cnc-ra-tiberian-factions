@@ -60,6 +60,8 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
+#include "tf_ts_maps.h"
 #include "msgbox.h"
 #include "textbtn.h"
 #include "factory.h"
@@ -84,6 +86,23 @@ static bool TF_Dev_Flag_Exists(const char* name)
     }
     fclose(f);
     return true;
+}
+
+// Empties the dev log Documents/CnCRemastered/<name>; writers that hold it open in append mode carry on from the top.
+static void TF_Dev_Log_Reset(const char* name)
+{
+    const char* h = getenv("USERPROFILE");
+    if (h == NULL)
+        h = getenv("HOME");
+    if (h == NULL) {
+        return;
+    }
+    char p[512];
+    snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/%s", h, name);
+    FILE* f = fopen(p, "w");
+    if (f != NULL) {
+        fclose(f);
+    }
 }
 #endif
 
@@ -690,9 +709,11 @@ bool Read_Scenario(char* name)
     // TF: dev cheats outside the campaigns: the map reveal (TF_Dev_Reveal) and the human player's starting
     // credits (a million from TF_Dev_Rich_Start, 100,000 from TF_Dev_Cheats). Release builds compile them out.
 #if TF_DEV_BUILD
+    TF_Dev_Log_Reset("tf_astar.log"); // TF: each match's pathfinding log starts empty
     if (TF_Dev_Reveal() && Session.Type != GAME_NORMAL && PlayerPtr != NULL && !PlayerPtr->IsVisionary) {
         PlayerPtr->IsVisionary = true;
-        for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+        // TF: scans only the square holding the map
+        for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
             Map.Map_Cell(cell, PlayerPtr);
         }
     }
@@ -910,6 +931,7 @@ void Post_Load_Game(int load_multi)
  *=============================================================================================*/
 void Clear_Scenario(void)
 {
+    TF_Ts_Maps_Clear(); // TF: nothing of the last TS map carries into the next scenario
     // TCTCTC -- possibly just use in-place new of scenario object?
     ChronalVortex.Stop();
 
@@ -2526,6 +2548,7 @@ bool Read_Scenario_INI(char* fname, bool)
     **	as well as theater information.
     */
     Map.Read_INI(ini);
+    TF_Ts_Maps_Read(ini); // TF: a TS map's tunnels, bridges, huts, cliffs and ice
     Call_Back();
 
     /*
@@ -2863,7 +2886,7 @@ void Write_Scenario_INI(char* fname)
     ini.Put_Bool(BASIC, "ToInherit", Scen.IsToInherit);
     ini.Put_Bool(BASIC, "TimerInherit", Scen.IsInheritTimer);
     ini.Put_Bool(BASIC, "CivEvac", Scen.IsTanyaEvac);
-    ini.Put_Int(BASIC, "NewINIFormat", 3);
+    ini.Put_Int(BASIC, "NewINIFormat", TF_GRID_INI_FORMAT); // TF: cells are numbered on the 256-wide grid
     ini.Put_Int(BASIC, "CarryOverCap", Scen.CarryOverCap / 100);
     ini.Put_Bool(BASIC, "EndOfGame", Scen.IsEndOfGame);
     ini.Put_Bool(BASIC, "NoSpyPlane", Scen.IsNoSpyPlane);

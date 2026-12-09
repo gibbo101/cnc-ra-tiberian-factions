@@ -1,13 +1,15 @@
 # C&C3 units to C&C Remastered sprites: a working recipe
 
 **Status:** Reference. Pulling a C&C3 unit into HD Remastered sprites, as done for GDI's Mammoth
-Mk. III, Predator, Pitbull and Guardian APC, and Nod's Scorpion, Flame Tank, Stealth Tank and Beam Cannon.
-**Open:** the Rig, which ships with its deploy sequence once C&C3's skeletal animations are decoded.
+Mk. III, Predator, Pitbull, Guardian APC, Rig (with its Battle Base and the deploy between them), Juggernaut, Orca,
+Firehawk, V-35 Ox and every Tiberium Wars infantryman, and Nod's Scorpion, Flame Tank, Stealth Tank, Beam Cannon,
+Raider Buggy, Attack Bike, Avatar, Venom, Vertigo, Carryall, every Tiberium Wars infantryman but the Militant, and
+Kane's Wrath's Militant and Cyborg.
 
 How to pull a unit out of Command & Conquer 3: Tiberium Wars (models, textures, audio,
 stats) and turn it into HD sprites for a C&C Remastered Collection mod. Written for an AI
 coding agent to follow. Every fact here was verified on the GDI Mammoth Tank and Predator
-Tank (Steam release, patch 1.9, 2026) and the Scorpion Tank, except where a line says it is unverified. No
+Tank (Steam release, patch 1.9) and the Scorpion Tank, except where a line says it is unverified. No
 external modding tools are needed: Python 3 with numpy and Pillow, plus ffmpeg for audio.
 
 **Legal:** EA's assets come from your own install. Ship them in your mod on the same terms as
@@ -26,10 +28,14 @@ In the C&C3 install:
 | `Core/1.0/GlobalStream.big` | `global_common`: sound effect payloads |
 | `EnglishAudio/1.0/EnglishAudio.big` | `global_english`: unit voice payloads |
 
+Kane's Wrath is its own install (Steam app 24810) with the same layout: `Core/1.0/StaticStream.big` patched by
+`Core/1.1/patch1.big` and `Core/1.2/patch2.big` (`static_common_1`, `_2`), and its audio chained the same way.
+It adds its own units (the Cyborg, `NUSILENT`) and remakes some of Tiberium Wars' under the same asset names: its
+Militant (`NUMILTNB_SKN`) has a new mesh and texture, so take a unit from the game whose version you want.
+
 There are no W3X or DDS files on disk. EA's asset builder compiled everything into binary
 "asset streams" packed inside the `.big` archives. (Audio has patch streams too, in
-`Core/1.5`, `Core/1.7`, `EnglishAudio/1.5` and `EnglishAudio/1.7`; the 1.0 audio was enough
-for these two units, and the audio patch chain was not checked.)
+`Core/1.5`, `Core/1.7`, `EnglishAudio/1.5` and `EnglishAudio/1.7`: see Audio in section 5.)
 
 ## 2. Reading the archives
 
@@ -99,7 +105,14 @@ the Mammoth `GUMAMM`):
   from the unit's: the Scorpion is `GameObject:NODRaiderTank` (from patch 7), model `NURADR` (meshes under
   `NURADR_SKN`), while `NODScorpionBuggy` is the Raider Buggy. Containers are not always `_SKN`: the Flame
   Tank's is `NUFLAMETANK` (skeleton `NUFLAMETANK_SKL`) and the Rig's `GURIG` (skeleton `GURIG`). The others:
-  Stealth Tank `NUSTLTHTNK_SKN`, Beam Cannon `NUBEAM_SKN`, Pitbull `GUPITBULL_SKN`, Guardian APC `GUAPC_SKN`.
+  Stealth Tank `NUSTLTHTNK_SKN`, Beam Cannon `NUBEAM_SKN`, Pitbull `GUPITBULL_SKN`, Guardian APC `GUAPC_SKN`,
+  Raider Buggy `NU_BUGGY_SKN`, Attack Bike `NUATKBIKE_SKN`, Juggernaut `GUJUGG_SKN`, Avatar `NUMECH_SKN`.
+- `PackedTextureImage` portraits are named loosely (`Portrait_GDISniperTeam`, `PORTRAIT_NODSaboteur`,
+  `Portrait_NODMilitantMissile` for the Rocket Militant): search them case-insensitively.
+- A squad's soldiers are not asset references. Each payload entry in the squad's GameObject holds the soldier
+  GameObject's instance ID (the manifest's `instanceId`) then a u32 count, and some squads carry two entries:
+  Riflemen 3 + 3, Militants 4 + 5, Grenadiers 2 + 2, Fanatics 1 + 4, Black Hand 3 + 3, Shadows 2 + 2; Missile
+  Soldiers 2, Zone Troopers 4, Rocket Militants 2, the Sniper 1. Patches 5 to 9 leave these unchanged.
 - Every unit's construct command (`LogicCommand:Command_Construct<GameObject>`) references its GameObject: the
   quickest roster of what a side can build.
 - `PackedTextureImage:PORTRAIT_GDIPredatorTank` / `Portrait_GDIMammothTank`: the sidebar
@@ -162,8 +175,10 @@ u32 namePtr, u32 index}`, mapping sub-mesh name to the pivot it is bound to.
 > **TRAP 3: textures are per mesh.** The tread belts UV into their own tread texture. Painting
 > them with the hull diffuse gives pale garbage stripes that are worst at the north facing.
 > A body mesh can use another unit's sheet too: the Pitbull's spotlight and Mortar tube are painted on
-> the Rig's (`GURig`, `HC_GURig`). The extractor tags such a mesh sheet 1, and the renderer draws it from
-> `body2`, `house2` and `normal2`, with its own house-colour level.
+> the Rig's (`GURig`, `HC_GURig`), the Raider Buggy's and Attack Bike's riders on the Militant's (`NUMiltnB`), the
+> Avatar's commandeered beam cannon and flamethrower on the Beam Cannon's and Flame Tank's. The extractor tags such
+> a mesh sheet n, and the renderer draws it from `body<n+1>`, `house<n+1>` and `normal<n+1>`, each sheet with its
+> own house-colour level.
 
 > The railgun-upgrade meshes (`UGRAIL_*`) decode with the same code (their bounding boxes
 > match) but use `ObjectsNOD.fx` with a scrolling mask texture; they were never rendered.
@@ -191,8 +206,9 @@ part it joins:
 - the Pitbull's Mortar (`Upgrade_GDIArmoryPitbullMortar`, at the Armory) shows `MORTORTUBE`, bound to its own
   pivot off the root, so it rides the hull, not the rocket pod.
 
-The Flame Tank, Stealth Tank, Beam Cannon, Guardian APC and Rig have no Tiberium Wars upgrade (the Flame
-Tank's Purifying Flame is Kane's Wrath).
+The Flame Tank, Stealth Tank, Beam Cannon, Guardian APC, Rig and Attack Bike have no Tiberium Wars upgrade (the
+Flame Tank's Purifying Flame is Kane's Wrath). The Raider Buggy's EMP coil (`Upgrade_NODEmpBurst`) shows `EMP`,
+on its own pivot off the chassis: a hull fixture. Its Laser Capacitors change only the weapon.
 
 Hull-mounted upgrade pieces (the fixed body, the tail mount, the blade on the laser tank, the Mortar tube) are
 "fixtures": drawn with the hull but kept out of the hull's footprint, so every variant keeps its base
@@ -217,6 +233,24 @@ mesh and scroll its U coordinate yourself:
 > 14 px.) The code searches from lag 4 and takes the first local maximum above 0.8 x the
 > best peak.
 
+### Animations (W3DAnimation)
+`tools/cnc3/w3danim.py` (workspace) decodes them; its docstring holds the layout. Header: frame count at +0x08,
+frames per second at +0x0c, channel count at +0x10, pointer to the channel pointers at +0x14. Each channel is
+`{typeHash, kind, ...}`: kinds 0-2 translate X, Y, Z, 3 is a quaternion, 4 visibility, and the channel names its
+pivot by W3DHierarchy index (TRAP 2's name shift does not apply). Two encodings: time-coded keys (hash
+`0x60d8cf69`, floats then u16 frame times, interpolate linearly) and adaptive delta (hash `0x77f97305`, an initial
+vector then 16-frame blocks of 4- or 8-bit deltas scaled by W3D's filter table, low nibble first). Channels hold
+offsets from the bind pose: `world = parent * bind * T(anim) * R(anim)`, so frame 0 is the bind pose.
+
+> **TRAP 5: a clip can hold several cycles.** The Rifleman's 73-frame run is three strides. Sampling six poses
+> across the clip lands on two poses that alternate; find the period (the first frame whose pose returns near
+> frame 0's) and sample that.
+
+> **TRAP 6: a dropped weapon stretches.** An infantryman's gun hangs on a `PROPS` pivot that falls away in the
+> death clips, but some of its vertices are bound to the hand, so its triangles stretch from the floor to the hand.
+> Bind each connected piece that is mostly on a `PROPS` pivot wholly to it (`tools/cnc3/c3_extract_infantry.py`,
+> workspace).
+
 ### House colour
 The `HC_*` texture's **alpha** is the recolour mask (about 5% of the sheet). Its RGB is not
 the colour. See step 7 for how to paint it for Remastered.
@@ -226,6 +260,9 @@ spec map's **blue** channel, which covers exactly the red markings on the diffus
 (`c3_extract_model.py` `house_from_spec`). In C&C3 those strips glow: the shader adds spec blue x a
 scrolling mask x house colour x 3 as light. Painted by step 7's formula alone they read dim on the
 Scorpion's dark panels (median G 96, luminance 64, under the target below).
+A mask that sits part way (the Attack Bike's fairing at spec blue 93) blends the house green half into red and reads
+orange; C&C3's x 3 glow paints it fully, so that model raises its mask (`house_gain`). The Rocket Militant's robe
+trims are the same case in an `HC_` mask.
 
 ### Audio
 `.cdata` audio is EA SNR/SNS (EA-XAS ADPCM). **ffmpeg has a built-in demuxer for exactly
@@ -354,18 +391,18 @@ rather than using Blender: you need exact control of camera, light and colour.
   Leave near-white, low-saturation texels white (unit numbers, the GDI eagle): the mask is
   scaled by `1 - clip((lum - 170)/40, 0, 1) * clip(1 - 3*sat, 0, 1)`, `sat = (max-min)/max`.
 - **Sprite ZIP:** `ART/TEXTURES/SRGB/RED_ALERT/UNITS/<NAME>.ZIP` holding one
-  `<name>-NNNN.tga` + `<name>-NNNN.meta` per frame. The meta is
-  `{"size": [W, H], "crop": [x0, y0, x1, y1]}`. The launcher anchors the **canvas centre**
-  on the unit, so compose each frame centred on the canvas; the crops are also made
-  centre-symmetric (the crop centre equals the canvas centre) as insurance.
+  `<name>-NNNN.tga` + `<name>-NNNN.meta` per frame, in the form and with the **canvas-centre**
+  anchor of the field manual's
+  [How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#the-frame-and-its-meta);
+  the crops are also made centre-symmetric (the crop centre equals the canvas centre) as insurance.
   Canvas = ShapeSize x 8 (8x classic density) keeps real pixels for the zoom levels. Ours:
   Mammoth ShapeSize 64 (512 canvas), Predator 48 (384).
 - **Tileset XML:** one `<Tile>` per shape number in `RA_UNITS.XML` (`<Key><Name>C3MK3</Name>
   <Shape>N</Shape></Key>`, frame `c3mk3\c3mk3-NNNN.tga`). Adding frames later does not add
   their tiles; missing tiles draw as white boxes.
 - **Shadow:** ground units get no engine shadow. Bake EA's: every pixel with any alpha
-  becomes a black silhouette at alpha 191, offset (2, 6) packed px (right, down), composited
-  under the frame. Turret frames get none. Leave that margin inside the canvas.
+  becomes a black silhouette at alpha 191, offset (4, 22) packed px (right, down), blurred by 3 and
+  composited under the frame (`ts_reshadow.py`'s `drop_shadow`, which `c3_pack_tanks.py` calls). Turret frames get none. Leave that margin inside the canvas.
 - **Cameo:** `ART/TEXTURES/SRGB/BuildIcon_<NAME>.tga`, 341x256 and **fully opaque** (noise
   shows through transparent pixels): composite the portrait onto opaque black. C&C3
   portraits are square: crop the centre 4:3 band, then resize.
@@ -375,15 +412,18 @@ rather than using Blender: you need exact control of camera, light and colour.
   measured offset so the hull sits centred on the unit as EA's vehicles do, records the drop
   (`unit_art_drop.json`, `redalert/unit_art_drop.h`, which the fire points add) and prints the
   selection box. Ours: C3PRED 24 canvas px, C3MK3 32, C3SCORP 14 (its hull sat 1.81 classic px high), C3FLAME 11,
-  C3STNK 7, C3BEAM 24, C3PITB 40, C3APC 26.
-  Upgrade variants move with their base tank.
-- **Wheels:** a wheeled vehicle (the Beam Cannon, Pitbull, Guardian APC) has no tread mesh, so it
-  renders one hull frame per facing (`--tread-steps 1`) and its three step tiles name that one member.
+  C3STNK 7, C3BEAM 24, C3PITB 40, C3APC 26, C3BUGGY 19, C3BIKE 20, and the walkers C3JUGG 71 and C3AVATAR 116.
+  Upgrade variants move with their base unit.
+- **Wheels:** a wheeled vehicle (the Beam Cannon, Pitbull, Guardian APC, Raider Buggy, Attack Bike) has no tread
+  mesh, so it renders one hull frame per facing (`--tread-steps 1`) and its three step tiles name that one member.
 - **Weapon effects:** `scripts/c3_tank_fx.py` builds each unit's firing effects (flame stream, rockets, beam
   charge, muzzle flashes, impacts) from the textures its weapon's FX lists name (`FXFireScroll`,
   `FXFireball4x4`, `FXLenzFlare*`, `FXMuzzle` and others, in `resources/custom-art/c3-tank-fx/`). Particle-system
   layouts are not decoded, so the timing is by eye. Projectiles (`NPMISSILE`'s `PMHELLMIS`, the Mortar's
   `NBRDEFMIS`) render through `c3_render.py` like a hull, 32 facings, at the effects' 4 px per C&C3 unit.
+- **Packing one tank:** `c3_pack_tanks.py <NAME>` writes the tank's ZIP and tiles, then rebuilds `c3tanks.h`
+  from every tank's model, so `C3_ART_DIR` must hold `model/<model>.npz` for all of them; with one missing, the
+  packer names it and stops before writing anything.
 - **Variants:** an upgrade that changes only one part packs only that part's frames; its other
   tiles name the base tank's ZIP members (`VARIANTS` in `c3_pack_tanks.py`). C3SCORPDZR owns turret
   frames only, C3SCORPLASDZR hull frames only. C3SCORPLAS owns both, as the laser changes the hull.
@@ -394,6 +434,39 @@ rather than using Blender: you need exact control of camera, light and colour.
   rail tank's ZIP with only those 32 turret frames (`pack`). Its hull tiles (0-95) name the plain tank's
   ZIP members, which the launcher has open because the plain tank's own tiles are in the same pack. The glow
   on the blue conduit is ours: C&C3's spec map leaves the rails unlit. Only the C&C3 pack carries them.
+
+- **Aircraft:** one frame per facing, 32 facings, no baked shadow (the engine shadows aircraft in the air), centred
+  on the model's own middle rather than its ground point, at the tanks' scale (`scripts/c3_pack_air.py`). At that
+  one scale the Orca (35 C&C3 units long) is shorter than the Predator (44).
+- **Deploying vehicles:** the Rig deploys with `GURIGUPAK_AN` (101 frames at 30 fps) on its own skeleton
+  (`GURIGUPAK_SK`, meshes `GURIGUPAK_SN.*`); packing up plays it backwards, and the deployed base holds the last
+  frame. `scripts/c3_pack_battlebase.py` packs the Battle Base as a turret building in the dug-in Tick Tank's
+  layout (body, both guns in 32 facings turned about their own yaw pivots, 32 deploy frames: at 2 game ticks a
+  frame they run C&C3's 3.37 s at the speed TF is played at, about 19 ticks a second), hull facing south,
+  on a canvas centred on the Rig's ground point at 128 px a cell. Its three sets move with the Rig's art drop
+  (`unit_centring.py` partners), so the deploy starts where the Rig's sprite stands. The pads start underground;
+  geometry below the ground plane is cut away, as C&C3's terrain hides it.
+- **Walkers:** `tools/cnc3/c3_extract_walker.py` (workspace) poses a walker through one cycle of its walk clip and
+  `scripts/c3_pack_walkers.py` packs it in TF's TS walker layouts. The Juggernaut has a turret bone, so it takes the
+  TS Titan's: 8 facings x 12 stages, the turret at 96-127; its turret bobs 2.5 units in the walk and is drawn at the
+  cycle's mean height. The Avatar has none: its torso turns only in its clips, so it turns to fire, 32 facings x 8
+  stages as the TS Mammoth Mk. II. Its commandeered pieces (`NUBEAM`, `S_DETECTOR`, `S_GENERATOR`, `FLAMETANK`) hang
+  off the root and every clip carries them, so each is a whole variant of the walk. Each walk frame casts its own
+  shadow from the walk part along the light. At the tanks' scale the Juggernaut is 48 units tall and its barrels
+  reach 55 units up the screen facing north: it needs a 768 px canvas, the Avatar 640. `unit_centring.py` then
+  centres each walker's walk frames on the unit as it does a vehicle's hull (the Juggernaut's turret sticking up):
+  with its feet at the canvas centre instead, a walker's selection box, twice its reach, is twice its height.
+- **Infantry:** `scripts/c3_pack_infantry.py` poses each soldier into Tiberian Sun's light-infantry layout (292
+  tiles) from its run, fire, idle and death clips, on the TS infantry's 267 x 208 canvas with the feet on its line.
+  C&C3 infantry never go prone: the suppressed clips (crawl, prone fire, dive) stand in, and units
+  without them stand. A squad is its soldiers in a wedge of up to six, each a few poses out of step; the squads
+  after the first three are at C&C3's full payload (section 4), C3RIFLESQ and C3MILITSQ at their first entry's count
+  and C3CYBORGSQ at three. A soldier whose poses overflow the TS infantry canvas (the Zone Trooper's antenna and his
+  fall, the Black Hand's flamer deaths, the wide squads) gets a bigger one, a multiple of 16 with the feet at the same
+  place from its centre, and a classic size of canvas x 3/16 in place of E1's. The Zone Trooper dies in DIEA only:
+  his other deaths throw him two cells. A weapon can be a limb: the Cyborg's body mesh has no left arm, and his two
+  weapon meshes (the EMP cannon and the particle-beam gauntlet) are his arms. Check a soldier against his portrait
+  before leaving a mesh out.
 
 ## 8. DLL side (needs a Vanilla Conquer based DLL)
 
@@ -407,24 +480,22 @@ rather than using Blender: you need exact control of camera, light and colour.
   and pick `facing * steps + ((frame + unitID) / rate) % steps` while the unit is driving and
   not rotating in place (step 0 otherwise). Size the rate so a link travels about as fast as
   the ground (1 canvas px = 4/3 leptons). Unverified: no rate has been tuned in play yet.
-- **Shape cap:** a second draw on an object (the turret) renders NOTHING for shape numbers
-  128 and above. Keep turret frames below 128: 32 facings x 3 tread steps = 0-95, turret
-  96-127.
+- **Shape cap:** a second draw (the turret) renders nothing from shape 128 up (the field manual's
+  [How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#rules)).
+  Keep turret frames below 128: 32 facings x 3 tread steps = 0-95, turret 96-127.
 - **Fire points:** project each muzzle bone through the render camera per turret facing and
   emit leptons (1 packed canvas px = 4/3 leptons), measured from the turret's ground point
   (the muzzle's height folds into the north-south offset, as the camera draws it). Fire
   coordinate = unit centre + seat (in leptons, indexed by `Dir_To_32` of the hull facing) +
   muzzle offset (indexed by `Dir_To_32` of the turret facing).
-- **Audio:** loose WAVs under their own (new) sample names resolve; the WAV must be
-  MS-ADPCM, because plain PCM crashes the Remastered client. ffmpeg's cdata output is PCM, so
-  re-encode: `ffmpeg -i in.wav -c:a adpcm_ms -ar 22050 -ac 1 out.wav` matches the weapon-SFX
-  channel. Check the format against a stock sample on the same channel before shipping.
-  New names are proven in play for other games' units (the RA2 tanks' voices and weapons
-  ship as `R2*.WAV` in `Data/AUDIO/`). Each sound needs `RAC_SFX_<NAME>` and `RAR_SFX_<NAME>`
-  events in `SFXEVENTSNONLOCALIZED.XML`; an event listing several `<entry>` WAVs plays one of
-  them per trigger, which suits C&C3's many cannon takes. The DLL side is a VOC enum value
-  plus a row in `audio.cpp`'s sound table, and the two are ORDER-COUPLED: append to both in
-  the same order or every later sound shifts.
+- **Audio:** ffmpeg's cdata output is PCM, which crashes the Remastered client, so re-encode it
+  and route it as the field manual's
+  [TD sounds from the base game](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/using-what-the-player-owns/td-sounds-from-the-base-game.md#samples-of-your-own)
+  sets out: the MS-ADPCM format and its ffmpeg line, the `RAC_SFX_`/`RAR_SFX_` events, and the VOC enum value
+  and `audio.cpp` table row kept in the same order ([the method](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/using-what-the-player-owns/td-sounds-from-the-base-game.md#the-method)).
+  Check the format against a stock sample on the same channel before shipping. An event listing several
+  `<entry>` WAVs plays one of them per trigger, which suits C&C3's many cannon takes. The RA2 tanks' voices
+  and weapons ship this way as `R2*.WAV` in `Data/AUDIO/`.
 
 ## 9. Converting stats to RA scale
 

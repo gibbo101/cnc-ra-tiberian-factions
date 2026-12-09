@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ts_shp
 import asset_packs
-from ts_pack_pods import RAW
+from ts_pack_pods import RAW, require_art
 
 CSV = f"{asset_packs.MOD}/Data/ModText.csv"
 TEXT = (
@@ -74,6 +74,7 @@ def text_rows():
 
 
 def main():
+    require_art()
     cameo()
     sidebar_entry()
     text_rows()

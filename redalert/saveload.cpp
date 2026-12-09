@@ -53,6 +53,7 @@
 #include "lcwstraw.h"
 #include "vortex.h"
 #include "carry.h"
+#include "tf_ts_maps.h"
 
 #ifdef REMASTER_BUILD
 extern bool DLLSave(Pipe& file);
@@ -1040,6 +1041,8 @@ bool Load_Game(const char* file_name)
         Rule.IsSmartDefense = true;
     }
 
+    TF_Ts_Maps_Reload(); // TF: a TS map's tunnels, bridges, cliffs and ice come back from its scenario file
+
     return (true);
 }
 
@@ -1105,6 +1108,8 @@ bool Save_Misc_Values(Pipe& file)
     file.Put(&IsTanyaDead, sizeof(IsTanyaDead));
     file.Put(&SaveTanya, sizeof(SaveTanya));
 
+    TF_Ts_Maps_Save(file); // TF: units inside a TS map's tunnels and its cracked ice
+
     return (true);
 }
 
@@ -1166,6 +1171,8 @@ bool Load_Misc_Values(Straw& file)
     */
     file.Get(&IsTanyaDead, sizeof(IsTanyaDead));
     file.Get(&SaveTanya, sizeof(SaveTanya));
+
+    TF_Ts_Maps_Load(file); // TF: units inside a TS map's tunnels and its cracked ice
 
     return (true);
 }

@@ -136,7 +136,7 @@ bool FormMove;
 SpeedType FormSpeed;
 MPHType FormMaxSpeed;
 
-char _staging_buffer[32000];
+char _staging_buffer[256 * 1024]; // TF: holds a 256x256 MapPack
 
 /*
 ** Global flag for the life of Tanya.  If this flag is set, she is

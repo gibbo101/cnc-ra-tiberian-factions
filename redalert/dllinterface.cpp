@@ -94,11 +94,15 @@ extern char const* Speech[VOX_COUNT];
 // Init_SpeechTD (audio.cpp). NULL slots fall back to Speech[].
 extern char const* SpeechTD[VOX_COUNT];
 extern void Init_SpeechTD(void);
+#include "tf_ts_maps.h"
+#include "tf_garrison.h"
 #include "tf_eva_mailbox.h"
 #include "tf_asset_pack.h"
 #include "tf_launcher.h"
 #include "tf_encyclopedia.h"
 #include "tf_settings.h"
+#include "tf_megamap.h"
+#include "tf_grid.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). NULL slots fall back to SpeechTD[].
 extern char const* SpeechTS[VOX_COUNT];
 extern void Init_SpeechTS(void);
@@ -3884,7 +3888,7 @@ static int TF_Eva_Era(HousesType act_like)
 }
 
 // Copies the local side's era recordings over the launcher-fired EVA samples in <mod>\Data\AUDIO\EN-US and
-// over ClientG's cached copies, so the launcher speaks the picked side's voice (docs/eva-ram-patch-spike.md).
+// over ClientG's cached copies, so the launcher speaks the picked side's voice.
 static void TF_Mailbox_Write_EVA_Voice(void)
 {
     if (TF_ModRootPath[0] == 0) {
@@ -4654,6 +4658,8 @@ void TF_Patch_Launcher_At_Load(void)
         TF_Launcher_Resident_Install();
         TF_Patch_Launcher_Keys_In();
         TF_Launcher_Install();
+    } else {
+        TF_Megamap_Patch_Server();
     }
 }
 
@@ -5256,8 +5262,9 @@ void DLLExportClass::On_Sound_Effect(const HouseClass* player_ptr,
         new_event.SoundEffect.PixelY = -1;
     } else {
         // Use world pixel coordinates
-        new_event.SoundEffect.PixelX = Lepton_To_Pixel(Coord_X(coord));
-        new_event.SoundEffect.PixelY = Lepton_To_Pixel(Coord_Y(coord));
+        // TF: Lepton_To_Pixel's signed cast turns cell 128 and beyond negative.
+        new_event.SoundEffect.PixelX = Coord_X(coord) * ICON_PIXEL_W / ICON_LEPTON_W;
+        new_event.SoundEffect.PixelY = Coord_Y(coord) * ICON_PIXEL_W / ICON_LEPTON_W;
     }
 
     if (sound_effect_index >= VOC_FIRST && sound_effect_index < VOC_COUNT) {
@@ -6186,6 +6193,9 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
             map_cell_height++;
         }
 
+        // TF: past 128x128 cells the struct's array is too small; the patched server reads ours.
+        CNCStaticCellStruct* static_cells = TF_Megamap_Static_Cells(map_data, map_cell_width, map_cell_height);
+
         map_data->MapCellX = map_cell_x;
         map_data->MapCellY = map_cell_y;
         map_data->MapCellWidth = map_cell_width;
@@ -6216,7 +6226,7 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Get_Game_State(GameStateReques
                     strncat(cell_name, icon_number, 32);
                     strncat(cell_name, ".tga", 32);
 
-                    CNCStaticCellStruct& cell_info = map_data->StaticCells[cell_index++];
+                    CNCStaticCellStruct& cell_info = static_cells[cell_index++];
                     strncpy(cell_info.TemplateTypeName, cell_name, 32);
                     cell_info.IconNumber = icon;
                 }
@@ -6322,6 +6332,24 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
         }
     }
 
+    // TF: a converted RA2 map's civilian building draws its map's art over the rectangle the map gives, a tech
+    // building its object art.
+    bool ra2_object_art = false;
+    if (TF_Is_Ra2_Building(object)) {
+        BuildingClass const* building = (BuildingClass const*)object;
+        int held = TF_Garrison_Held(building) ? std::max(0, (int)building->House->RemapColor) : -1;
+        TF_Ra2_Civilian_Draw(Coord_Cell(object->Coord),
+                             shape_number > 0,
+                             held,
+                             x,
+                             y,
+                             width,
+                             height,
+                             shape_number,
+                             shape_file_name,
+                             ra2_object_art);
+    }
+
     CNCObjectStruct& new_object = ObjectList->Objects[TotalObjectCount + CurrentDrawCount];
     memset(&new_object, 0, sizeof(new_object));
     Convert_Type(object, new_object);
@@ -6351,6 +6379,13 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
     }
 
     strncpy(new_object.TypeName, object->Class_Of().IniName, CNC_OBJECT_ASSET_NAME_LENGTH);
+    // TF: a converted RA2 map's building goes out under its RA2 type's name, so its tooltip names it.
+    if (TF_Is_Ra2_Building(object)) {
+        char const* civilian_name = TF_Ra2_Civilian_Name(Coord_Cell(object->Coord));
+        if (civilian_name != NULL) {
+            strncpy(new_object.TypeName, civilian_name, CNC_OBJECT_ASSET_NAME_LENGTH);
+        }
+    }
 
     if (shape_file_name != NULL) {
         strncpy(new_object.AssetName, shape_file_name, CNC_OBJECT_ASSET_NAME_LENGTH);
@@ -6490,6 +6525,11 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
 
     new_object.Owner = (base_object != NULL) ? ((override_owner != HOUSE_NONE) ? override_owner : base_object->Owner)
                                              : (char)object->Owner();
+    // TF: the launcher leaves a neutral object's house green unpainted; an RA2 tech building goes out as the Special
+    // house, which the mod's CNCRATEAMCOLORS.XML paints grey.
+    if (ra2_object_art && new_object.Owner == HOUSE_NEUTRAL) {
+        new_object.Owner = HOUSE_JP;
+    }
     // TF: the dropship is a bullet, which has no house; it takes the bay's, so its trim takes the house colour.
     if (base_object == NULL && object->What_Am_I() == RTTI_BULLET && *(BulletClass const*)object == BULLET_TSDROPPOD
         && ((BulletClass const*)object)->TFPodHouse != HOUSE_NONE) {
@@ -6527,11 +6567,14 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
             */
             static short const _ts_proc_render[] = {
                 0, 1, 2, 3, MAP_CELL_W, MAP_CELL_W + 1, MAP_CELL_W * 2, MAP_CELL_W * 2 + 1, REFRESH_EOL};
-            short const* occupy_list =
-                (building_type->Type == STRUCT_TSPROC) ? _ts_proc_render : building_type->Occupy_List();
+            // TF: a converted RA2 map's building hands the cells under its RA2 foundation and its art.
+            short const* occupy_list = (building_type->Type == STRUCT_TSPROC) ? _ts_proc_render
+                                       : TF_Is_Ra2_Building(building)        ? building->Occupy_List()
+                                                                             : building_type->Occupy_List();
             if (occupy_list) {
                 while (*occupy_list != REFRESH_EOL && new_object.OccupyListLength < MAX_OCCUPY_CELLS) {
-                    new_object.OccupyList[new_object.OccupyListLength] = *occupy_list;
+                    // TF: the launcher decodes offsets on a 128-wide grid.
+                    new_object.OccupyList[new_object.OccupyListLength] = TF_Megamap_Launcher_Offset(*occupy_list);
                     new_object.OccupyListLength++;
                     occupy_list++;
                 }
@@ -6551,7 +6594,7 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
         new_object.DrawFlags = flags;
         new_object.SubObject = 0;
         new_object.ShapeIndex = (unsigned short)shape_number;
-        new_object.IsTheaterSpecific = IsTheaterShape;
+        new_object.IsTheaterSpecific = IsTheaterShape && !ra2_object_art; // TF: a tech building's art is an object's.
         new_object.Rotation = (unsigned char)rotation;
         new_object.Scale = scale;
         new_object.FlashingFlags = 0;
@@ -6660,6 +6703,10 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
             default:
                 break;
             }
+            // TF: a converted RA2 map's building boxes its art.
+            if (TF_Is_Ra2_Building(object)) {
+                TF_Ra2_Dimensions(Coord_Cell(object->Coord), dimx, dimy);
+            }
         }
         new_object.DimensionX = dimx;
         new_object.DimensionY = dimy;
@@ -6744,7 +6791,7 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
 
             int full_name = techno_object->Full_Name();
             if (full_name < 0) {
-                // TF: the launcher copies OverrideDisplayName straight into a std::string, so a NULL crashes it:
+                // TF: InstanceServerG copies OverrideDisplayName straight into a std::string, so a NULL crashes it:
                 // override only when Text_String resolved.
                 const char* override_name = Text_String(full_name);
                 if (override_name != NULL) {
@@ -8321,8 +8368,9 @@ bool DLLExportClass::Get_Sidebar_State(uint64 player_id, unsigned char* buffer_i
                                         while (*occupy_list != REFRESH_EOL
                                                && sidebar_entry.PlacementListLength < MAX_OCCUPY_CELLS) {
                                             if (*occupy_list >= ghost_shift) {
+                                                // TF: the launcher decodes offsets on a 128-wide grid.
                                                 sidebar_entry.PlacementList[sidebar_entry.PlacementListLength] =
-                                                    (short)(*occupy_list - ghost_shift);
+                                                    TF_Megamap_Launcher_Offset(*occupy_list - ghost_shift);
                                                 sidebar_entry.PlacementListLength++;
                                             }
                                             occupy_list++;
@@ -8527,8 +8575,9 @@ bool DLLExportClass::Get_Sidebar_State(uint64 player_id, unsigned char* buffer_i
                                             while (*occupy_list != REFRESH_EOL
                                                    && sidebar_entry.PlacementListLength < MAX_OCCUPY_CELLS) {
                                                 if (*occupy_list >= ghost_shift) {
+                                                    // TF: the launcher decodes offsets on a 128-wide grid.
                                                     sidebar_entry.PlacementList[sidebar_entry.PlacementListLength] =
-                                                        (short)(*occupy_list - ghost_shift);
+                                                        TF_Megamap_Launcher_Offset(*occupy_list - ghost_shift);
                                                     sidebar_entry.PlacementListLength++;
                                                 }
                                                 occupy_list++;
@@ -8571,8 +8620,9 @@ void DLLExportClass::Convert_Action_Type(ActionType type,
         dll_type = DAT_SELF;
         break;
     case ACTION_ATTACK:
+        // TF: a garrison's attack action is only offered in its soldiers' reach.
         if (Target_Legal(target) && (object != NULL) && object->Is_Techno()
-            && ((TechnoClass*)object)->In_Range(target, 0)) {
+            && (((TechnoClass*)object)->In_Range(target, 0) || TF_Garrison_Armed(object))) {
             dll_type = DAT_ATTACK;
         } else {
             dll_type = DAT_ATTACK_OUT_OF_RANGE;
@@ -8786,7 +8836,7 @@ void DLLExportClass::Fill_Sidebar_Entry_From_Special_Weapon(CNCSidebarEntryStruc
     super_weapon_out = &(PlayerPtr->SuperWeapon[weapon_type]);
 }
 
-static const int _map_width_shift_bits = 7;
+static const int _map_width_shift_bits = 8; // TF: log2 of MAP_CELL_W
 
 void DLLExportClass::Calculate_Placement_Distances(BuildingTypeClass* placement_type, unsigned char* placement_distance)
 {
@@ -9622,7 +9672,7 @@ bool DLLExportClass::Place(uint64 player_id, int buildable_type, int buildable_i
         return false;
     }
 
-    static const int _map_width_shift_bits = 7;
+    static const int _map_width_shift_bits = 8; // TF: log2 of MAP_CELL_W
 
     BuildingClass* building = Get_Pending_Placement_Object(player_id, buildable_type, buildable_id);
 
@@ -10054,11 +10104,7 @@ bool DLLExportClass::Get_Shroud_State(uint64 player_id, unsigned char* buffer_in
                 return false;
             }
 
-            int xpixel;
-            int ypixel;
-
-            Map.Coord_To_Pixel(coord, xpixel, ypixel);
-
+            // TF: no pixel position is computed: the shroud entry carries none, and on a 256x256 map the call costs.
             CellClass* cellptr = &Map[Coord_Cell(coord)];
 
             CNCShroudEntryStruct& shroud_entry = shroud->Entries[entry_index];
@@ -10276,6 +10322,9 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
         const int top = Map.MapCellY;
         const int bottom = Map.MapCellY + Map.MapCellHeight - 1;
 
+        // TF: past 128x128 cells the struct's array is too small; the patched server reads ours.
+        DllActionTypeEnum* actions = TF_Megamap_Actions(player_info, Map.MapCellWidth * Map.MapCellHeight);
+
         // Use first object with a weapon, or first object if none
         ObjectClass* action_object = nullptr;
         for (int i = 0; i < CurrentObject.Count(); ++i) {
@@ -10306,7 +10355,7 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
         }
 
         int index = 0;
-        for (int y = top; y <= bottom; ++y) {
+        for (int y = top; actions != NULL && y <= bottom; ++y) {
             for (int x = left; x <= right; ++x, ++index) {
                 // TF: a cloaked enemy the player's Sensor Array shows is a ghost the launcher won't target, so the
                 // cell carries the action against that enemy rather than the ground.
@@ -10327,17 +10376,17 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
                     Convert_Action_Type(action_object->What_Action(sensed),
                                         (CurrentObject.Count() == 1) ? action_object : NULL,
                                         sensed->As_Target(),
-                                        player_info->ActionWithSelected[index]);
+                                        actions[index]);
                     continue;
                 }
                 Convert_Action_Type(action_object->What_Action(XY_Cell(x, y)),
                                     (CurrentObject.Count() == 1) ? action_object : NULL,
                                     As_Target(XY_Cell(x, y)),
-                                    player_info->ActionWithSelected[index]);
+                                    actions[index]);
             }
         }
 
-        player_info->ActionWithSelectedCount = Map.MapCellWidth * Map.MapCellHeight;
+        player_info->ActionWithSelectedCount = (actions != NULL) ? Map.MapCellWidth * Map.MapCellHeight : 0U;
     } else {
         player_info->SelectedID = -1;
         player_info->SelectedType = UNKNOWN;
@@ -10710,7 +10759,8 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
 
         const OverlayTypeClass& overlay_type = OverlayTypeClass::As_Reference(cell_ptr->Overlay);
 
-        if (overlay_type.Get_Image_Data() != NULL) {
+        // TF: a standing RA2 wall the map's picture draws whole goes out as nothing.
+        if (overlay_type.Get_Image_Data() != NULL && !TF_Ts_Wall_Hidden(cell)) {
 
             CNCDynamicMapEntryStruct& overlay_entry = dynamic_map->Entries[entry_index++];
 
@@ -10721,9 +10771,13 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             }
 
             strncpy(overlay_entry.AssetName, overlay_type.IniName, CNC_OBJECT_ASSET_NAME_LENGTH);
-            // TF: Tiberium goes out as GEMS3, whose radar pip is green, and TS walls as BRIK for the launcher's
-            // wall and sell rules. AssetName still draws their own art, and the cell keeps its real overlay.
-            overlay_entry.Type = (cell_ptr->Overlay == OVERLAY_TIB01)
+            // TF: Tiberium goes out as GEMS3, whose radar pip is green (TS's blue and RA2's gems as GEMS1, RA2's ore
+            // as GOLD1), and TS walls as BRIK for the launcher's wall and sell rules. AssetName draws the real art.
+            overlay_entry.Type = (cell_ptr->Overlay == OVERLAY_TSTIBB || cell_ptr->Overlay == OVERLAY_RA2GEMS)
+                                     ? (short)OVERLAY_GEMS1
+                                     : (cell_ptr->Overlay == OVERLAY_RA2ORE)
+                                     ? (short)OVERLAY_GOLD1
+                                     : TF_Is_Tiberium(cell_ptr->Overlay)
                                      ? (short)OVERLAY_GEMS3
                                      : (cell_ptr->Overlay == OVERLAY_TSWALL || cell_ptr->Overlay == OVERLAY_TSNWALL)
                                      ? (short)OVERLAY_BRICK_WALL
@@ -10735,9 +10789,32 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             overlay_entry.PositionY = ypixel + (CELL_PIXEL_H >> 1);
             overlay_entry.Width = Get_Build_Frame_Width(overlay_type.Get_Image_Data());
             overlay_entry.Height = Get_Build_Frame_Height(overlay_type.Get_Image_Data());
+            // TF: the launcher scales an overlay's art to this size; TS Tiberium's and RA2 ore's spill over its cell.
+            if (TF_Is_Laid_Tiberium(cell_ptr->Overlay)) {
+                overlay_entry.Width = overlay_entry.Height = TF_TS_TIBERIUM_CANVAS;
+            }
+            // TF: a fallen TS bridge's or collapsed cliff's cell, cracked or broken TS ice, or a cell a fallen RA2 wall
+            // covered, draws its map's art as a one-cell overlay.
+            char const* span_art = NULL;
+            int span_frame = 0;
+            bool span = ((cell_ptr->Overlay == OVERLAY_TSSPANW || cell_ptr->Overlay == OVERLAY_TSSPANR
+                          || cell_ptr->Overlay == OVERLAY_TSSPANC || cell_ptr->Overlay == OVERLAY_TSCLIFF)
+                         && TF_Ts_Span_Art(cell, span_art, span_frame))
+                        || TF_Ts_Ice_Art(cell, span_art, span_frame)
+                        || (cell_ptr->Overlay == OVERLAY_TSSPANC && TF_Ts_Wall_Art(cell, span_art, span_frame));
+            if (span) {
+                span_art = TF_Art_Bank(span_art, span_frame);
+                strncpy(overlay_entry.AssetName, span_art, CNC_OBJECT_ASSET_NAME_LENGTH);
+                overlay_entry.Type = (short)OVERLAY_V12;
+                overlay_entry.Width = overlay_entry.Height = ICON_PIXEL_W;
+            }
             overlay_entry.CellX = Cell_X(cell);
             overlay_entry.CellY = Cell_Y(cell);
-            overlay_entry.ShapeIndex = cell_ptr->OverlayData;
+            // TF: TS Tiberium and RA2 ore draw one of several layouts per cell; a fallen span, its cell's frame.
+            overlay_entry.ShapeIndex = span ? span_frame
+                                       : TF_Is_Laid_Tiberium(cell_ptr->Overlay)
+                                           ? TF_Ts_Tiberium_Frame(cell, cell_ptr->OverlayData)
+                                           : cell_ptr->OverlayData;
             overlay_entry.IsSmudge = false;
             overlay_entry.IsOverlay = true;
             // TF: OVERLAY_TIB01 lies outside the vanilla ore and gem range. Its entry already goes out as
@@ -12552,6 +12629,12 @@ void DLLExportClass::Debug_Heal_Unit(int x, int y)
  **************************************************************************************************/
 bool DLLExportClass::Legacy_Render_Enabled(void)
 {
+    // TF: a map bigger than the 128-cell legacy render buffer can't be drawn into it, so it takes the path EA uses
+    // for multiplayer: no legacy render, unconstrained view.
+    if (TF_Map_Past_Internal_View()) {
+        return false;
+    }
+
     if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
         unsigned int num_humans = 0U;
         for (int i = 0; i < MULTIPLAYER_COUNT; ++i) {

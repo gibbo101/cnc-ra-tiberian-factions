@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Stage the asset packs into a built mod folder.
 
-Usage:  stage_asset_packs.py <mod dir> [--full] [--strict]
+Usage:  stage_asset_packs.py <mod dir> [--full]
 
 Copies every pack's Data/ART and Data/AUDIO into <mod dir>/Data, except the PACK_ONLY objects and sounds and the
 packs a Workshop mod in asset_packs.USED carries: that mod is built whole in the folder beside it
-(scripts/workshop_packs.py). A withdrawn mod's packs (asset_packs.WITHDRAWN) are not staged at all. Then
-writes each of the mod's XML files that packs contribute to: the mod's own file from resources/,
+(scripts/workshop_packs.py). Then writes each of the mod's XML files that packs contribute to: the mod's own file from resources/,
 with every pack's entries in place of that pack's marker (before the closing tag when the file has
 no marker).
 A file two packs carry is copied from the later pack only, a tileset
@@ -17,8 +16,6 @@ The XML always starts from the source tree, so staging twice gives the same resu
 --full first copies the mod's own tree (resources/remaster_mods/Vanilla_RA) over <mod dir>: a
 data-only change is restaged without relinking the DLL. The CMake build runs this script after
 its own copy of that tree.
---strict stops when a Workshop mod in asset_packs.USED lacks a gitignored file; without it that mod is skipped
-with a warning, so a checkout without the files still builds. deploy.sh and the packager pass it.
 
 License: GPL v3.
 """
@@ -71,7 +68,7 @@ def merged(rel, pack_file, root):
     return text
 
 
-def stage(mod_dir, full=False, strict=False):
+def stage(mod_dir, full=False):
     stray = A.split(dry_run=True)
     if stray:
         raise SystemExit("asset-pack files or XML entries are in resources/remaster_mods/Vanilla_RA: "
@@ -92,7 +89,7 @@ def stage(mod_dir, full=False, strict=False):
     for i, pack in enumerate(packs):
         for sub in ("ART", "AUDIO"):
             src = os.path.join(A.pack_data(pack), sub)
-            if A.used_mod(pack) or pack in A.WITHDRAWN:
+            if A.used_mod(pack):
                 for d, _, fs in os.walk(src):
                     for f in fs:
                         stale = os.path.join(data, sub, os.path.relpath(os.path.join(d, f), src))
@@ -102,11 +99,11 @@ def stage(mod_dir, full=False, strict=False):
             later = set().union(*(pack_files(p, sub) for p in packs[i + 1:]))
             skip = later | {os.path.relpath(rel, sub.upper()) for rel in shared if rel.startswith(sub.upper() + os.sep)}
             skip |= {os.path.relpath(A.art_zip(name, kind), src).upper() for name in A.PACK_ONLY
-                     for kind in ("UNITS", "VFX")}
+                     for kind in ("UNITS", "STRUCTURES", "VFX")}
             skip |= {rel for rel in pack_files(pack, sub) if A.pack_only_file(rel)}
             copy_tree(src, os.path.join(data, sub), skip)
     for mod in A.USED:
-        workshop_packs.build(mod, os.path.join(os.path.dirname(os.path.normpath(mod_dir)), mod), strict=strict)
+        workshop_packs.build(mod, os.path.join(os.path.dirname(os.path.normpath(mod_dir)), mod))
     for rel, text in texts.items():
         dst = os.path.join(data, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -120,4 +117,4 @@ if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(args) != 1:
         raise SystemExit(__doc__)
-    stage(os.path.abspath(args[0]), full="--full" in sys.argv, strict="--strict" in sys.argv)
+    stage(os.path.abspath(args[0]), full="--full" in sys.argv)

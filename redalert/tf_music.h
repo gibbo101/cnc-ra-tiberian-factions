@@ -10,7 +10,7 @@
 const char* TF_Music_Install(void);
 
 /*
-**	A faction's music choice (MIX, RA, TD or TS) from tf_music.ini, MIX when unset; `faction` is its key there:
+**	A faction's music choice (MIX, RA, TD, TS or RA2) from tf_music.ini, MIX when unset; `faction` is its key there:
 **	ALLIES, SOVIETS, GDI, NOD or TSGDI.
 */
 void TF_Music_Choice(const char* faction, char* value, DWORD size);
@@ -21,8 +21,14 @@ void TF_Music_Choice(const char* faction, char* value, DWORD size);
 void TF_Music_Set_Choice(const char* faction, const char* choice);
 
 /*
-**	True when an enabled mod supplies the TS-Music pack's tracks, so the launcher can play them.
+**	True when the launcher can play the family's tracks: TF's import was in place as the game started
+**	(tf_music_import.h), or another loaded mod's music folder holds them.
 */
-bool TF_TS_Music_Present(void);
+bool TF_Music_Present(int family);
+
+/*
+**	True when the launcher can play every track of the family's expansion, the same two ways.
+*/
+bool TF_Music_Expansion_Present(int family);
 
 #endif

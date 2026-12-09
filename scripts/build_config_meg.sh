@@ -114,10 +114,16 @@ python3 scripts/bui_loadingscreen_build.py "$BASE_LOAD" "$EDIT_LOAD"
 
 echo "==> Rebuilding edited UI_SKIRMISH_GAMELOBBY.BUI from base (TD lobby, RA backdrop)"
 python3 scripts/bui_lobby_build.py "$BASE_LOBBY" "$EDIT_LOBBY"
+python3 scripts/bui_skirmish_tabs.py "$EDIT_LOBBY" "$DATA_DIR/ART/GUI/UI_SKIRMISH_GAMELOBBY.BUI"
 python3 scripts/bui_lobby_build.py "$BASE_FCOMBO" "$EDIT_FCOMBO"
 for n in $TD_SCREENS UI_CUSTOM_MAP_FILE_ENTRY; do
     python3 scripts/bui_lobby_build.py "scripts/bui_work/$n.base.BUI" "scripts/bui_work/$n.edited.BUI"
 done
+echo "==> Writing the loose TIBERIAN FACTIONS ONLINE page from the LAN Join screen"
+python3 scripts/bui_online_build.py scripts/bui_work/UI_LAN_MULTIPLAYERMENU.edited.BUI \
+    "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" "$EDIT_BUI" scripts/bui_work/UI_MENU_MINIMAP.base.BUI \
+    scripts/bui_work/UI_LAN_GAMELOBBY.edited.BUI scripts/bui_work/UI_GAMELOBBY.base.BUI \
+    scripts/bui_work/UI_PRIVATEGAME_DIALOG.base.BUI "$DATA_DIR/ART/GUI"
 
 echo "==> Rebuilding FONTLIBRARY.BFD from base (the mod's green text styles)"
 python3 scripts/fontlib_build.py "$BASE_FONT" "$EDIT_FONT"
@@ -127,10 +133,10 @@ python3 scripts/bui_work/hud_label_hide_build.py "$BASE_HUD" "$EDIT_HUD"
 
 echo "==> Rebuilding edited MUSICEVENTS.XML from base (skirmish playlist)"
 python3 scripts/musicevents_build.py "$BASE_MUS" "$MUS_LIST" "$EDIT_MUS"
-echo "==> Writing the loose music files: the TF playlists and the TS-Music jukebox entries"
-TS_TRACKS="asset-packs/TS-Music/tracks.json"
-python3 scripts/musicevents_build.py loose "$EDIT_MUS" "$TS_TRACKS" "$DATA_DIR/XML/AUDIO/MUSICEVENTS.XML"
-python3 scripts/music_jukebox_build.py scripts/music_work/AUDIO_SYSTEM_CONSTANTS.base.XML "$TS_TRACKS" \
+echo "==> Writing the loose music files: the TF playlists and the imported tracks' jukebox entries"
+IMPORT_TRACKS="scripts/music_import/tracks.json"
+python3 scripts/musicevents_build.py loose "$EDIT_MUS" "$IMPORT_TRACKS" "$DATA_DIR/XML/AUDIO/MUSICEVENTS.XML"
+python3 scripts/music_jukebox_build.py scripts/music_work/AUDIO_SYSTEM_CONSTANTS.base.XML "$IMPORT_TRACKS" \
     "$DATA_DIR/XML/AUDIO/AUDIO_SYSTEM_CONSTANTS.XML" "$DATA_DIR/ModText.csv"
 
 echo "==> Rebuilding edited MASTERTEXTFILE_EN-US.LOC from base (Unholy Alliance checkbox)"

@@ -4,20 +4,21 @@
 
 How to publish or update `cnc-ra-tiberian-factions` on the Steam Workshop (App `1213210`).
 
-The canonical tool is our own Linux-native uploader at `tools/workshop-uploader/`. No Wine, no Windows, no Deck needed.
+The canonical tool is TF's own Linux-native uploader at `tools/workshop-uploader/`. No Wine, no Windows, no Deck needed.
+It follows the SteamUGC sequence of EA's map editor (`SOURCECODE/CnCTDRAMapEditor/Utility/SteamworksUGC.cs` in the
+game install), the one official publisher for this app that works.
+
+The friends-only beta item is packaged with `./package-for-workshop.sh --beta` and published the same way with its
+own manifest (`beta-channel.md`).
 
 ---
 
 ## Step 0 — RESTART STEAM (don't skip)
 
-**This is the rule that took 4 hours to find.** If Steam has been running for a while, the standalone-uploader path silently hangs at "preparing config" — Steam logs `Upload starting` but never progresses. A fresh Steam process clears whatever stale per-app UGC cache causes it.
+A Steam client that has been running a while hangs the upload silently at "preparing config" (Steam logs `Upload starting`, then nothing): see the field manual's [Publishing to the Workshop from Linux](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/getting-started/publishing-to-the-workshop-from-linux.md#traps), Traps.
 
-1. In Steam's menu bar: `Steam → Exit` (full exit, not just close window).
-2. Wait ~10 seconds for background helpers to die.
-3. Relaunch Steam, log in if prompted.
-4. Confirm Steam is up before continuing.
-
-Don't try to skip this. The symptom is silent — no error, just an indefinite hang.
+`Steam → Exit` (a full exit, not closing the window), wait about 10 seconds for the background helpers to end,
+relaunch and log in, and confirm Steam is up before continuing.
 
 ---
 
@@ -41,11 +42,9 @@ Check anything new in the release, a pack, a feature or a page, against EA's C&C
 promotion. The packagers run `scripts/ea_guidelines_check.py` and refuse a release that fails it.
 
 Ask explicitly whether anything should stay **unannounced**. That is not derivable from the
-CHANGELOG: easter eggs are meant to stay quiet, and some fixed surfaces are ones he would rather
-not draw attention to. The changelog is the engineering record; the listing is the shopfront.
-
-Publishing first and correcting after means editing live on a public page. It happened on 4.1.0
-and cost six edits across five re-uploads.
+CHANGELOG: easter eggs are meant to stay quiet, and some fixed surfaces are better left unmentioned.
+The changelog is the engineering record; the listing is the shopfront. Publishing first and
+correcting after means editing a live public page, one re-upload per fix.
 
 ### 1. Prepare the release on main, in the main checkout
 
@@ -73,10 +72,12 @@ main checkout is guaranteed to hold the current ones.
   the text describes what ships and the status line names this release; finished work leaves
   `todo.md` and fixed bugs leave `known-issues.md`. `python3 scripts/docs_check.py` must pass; the
   packager runs it and stops on a failure (`docs/README.md` has the rules).
+- **Field Manual:** for each line in this release's `CHANGELOG.md` entry, grep the Red Alert Remastered Modding
+  Field Manual for the feature's name and update the "In Tiberian Factions" box on each page that mentions it.
 
 ### 2. Build and stage the release: `./package-for-workshop.sh`
 
-The Workshop scanner for App 1213210 requires the mod to live in a NAMED SUBFOLDER inside the uploaded content (i.e. `<workshop-item>/Vanilla_RA/ccmod.json`, not `<workshop-item>/ccmod.json`). Subscribers who pull a mod with `ccmod.json` at the root will never see it in the in-game mod list, even though the content downloads correctly.
+The upload needs the mod in a named subfolder, `<workshop-item>/Vanilla_RA/ccmod.json`: see the field manual's [Publishing to the Workshop from Linux](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/getting-started/publishing-to-the-workshop-from-linux.md#traps), Upload a named subfolder.
 
 ```bash
 ./package-for-workshop.sh
@@ -84,9 +85,10 @@ The Workshop scanner for App 1213210 requires the mod to live in a NAMED SUBFOLD
 
 It makes the release build itself (`TF_DEV_BUILD=0`: dev cheats compiled out; the fifth
 faction ships), stages the mod folder from scratch (the mod's own tree, the asset packs, the DLL)
-so files left in `build/` by earlier work cannot ship, mirrors it into
-`dist/workshop-content/Vanilla_RA` as a **real folder** (a symlink there broke installs on
-2026-05-20: SteamUGC uploads symlinks as symlinks), checks the intro and strips the DLL.
+so files left in `build/` by earlier work cannot ship, builds the compressed sprite pack from the staged mod and
+its required asset packs (`sprite-memory.md`), mirrors it into
+`dist/workshop-content/Vanilla_RA` as a **real folder** (why: the field manual's Traps, Upload real files),
+checks the intro and strips the DLL.
 
 Check the staged package before going further:
 
@@ -111,7 +113,7 @@ Schema (matches EA's original `.workshop.json` format so existing tutorials rema
 | `visibility` | `0`=Public, `1`=Friends Only, `2`=Private, `3`=Unlisted. The mod's item is Public, so updates keep `0`. A **new** item (an asset pack) is created at `2` and promoted after a self-test. |
 | `title` | Display title — keep consistent across versions. |
 | `description` | Steam BBCode supported: `[b]…[/b]`, `[h2]…[/h2]`, `[list][*]…[/list]`, `[url=…]…[/url]`. |
-| `tags` | Array. Valid for App 1213210: `RA`, `RedAlertMod`, `TD`, `TiberianDawnMod`, `FFA`, `1v1`, `2v2`. |
+| `tags` | Array. TF's are `RA`, `RedAlertMod`; the tags mods and maps use: the field manual's [Publishing to the Workshop from Linux](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/getting-started/publishing-to-the-workshop-from-linux.md#the-manifest), The manifest. |
 | `metadata` | Leave `""`. |
 
 Change note is NOT persisted in JSON — passed on the command line per submission.
@@ -120,17 +122,14 @@ Change note is NOT persisted in JSON — passed on the command line per submissi
 `[b][u]Version 4.0.0[/u][/b]` for a major, `[b]Version 4.1.0[/b]` for a minor or patch. Getting
 this wrong makes a point release read as a milestone in the listing.
 
-**⚠️ The `description` field has a hard 8000-character limit.** Exceed it and the submission
-uploads content and preview normally, then fails at the commit step with
-`EResult.k_EResultInvalidParam (8)` — the error names no field, so it reads like a content
-problem. Steam rejects the whole update rather than truncating. Check before publishing:
+**⚠️ The `description` field is capped at 8000 characters** (the field manual's
+[Publishing to the Workshop from Linux](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/getting-started/publishing-to-the-workshop-from-linux.md#traps), Traps). Check before publishing:
 
 ```bash
 python3 -c "import json;print(len(json.load(open('tools/workshop-uploader/workshop.json'))['description']))"
 ```
 
-Hit 2026-07-22 on the 4.1.0 publish at 8660 characters. When a new version block pushes it over,
-collapse the oldest per-version changelog blocks to a one-line summary each; the listing already
+When a new version block pushes it over, collapse the oldest per-version changelog blocks to a one-line summary each; the listing already
 links the full changelog on GitHub.
 
 ### 3b. (Optional) Refresh preview screenshot
@@ -138,7 +137,7 @@ links the full changelog on GitHub.
 Pull a fresh in-game shot from the Deck:
 
 ```bash
-ssh deck@steamdeck "ls -t /home/deck/.steam/steam/userdata/42346487/760/remote/1213210/screenshots/*.jpg | head -1" \
+ssh deck@steamdeck "ls -t /home/deck/.steam/steam/userdata/*/760/remote/1213210/screenshots/*.jpg | head -1" \
   | xargs -I{} scp deck@steamdeck:{} tools/workshop-uploader/preview.jpg
 ```
 
@@ -173,7 +172,7 @@ Time scales with upload bandwidth. 89 MB takes ~21s on a ~50 Mbit upstream.
 3. Subscribe via Steam and let it sync. Verify the mod folder appears at:
    - **Deck:** `/home/deck/.steam/steam/steamapps/compatdata/1213210/pfx/drive_c/users/steamuser/Documents/CnCRemastered/Mods/Red_Alert/<itemid>/`
 4. Launch the game (on the Deck), enable the mod, smoke-test the headline feature.
-5. If self-test passes: promote visibility to Public via the Workshop website's Owner Controls panel (no need to re-run the uploader for visibility-only changes).
+5. For a new item, once the self-test passes: make it Public from the item's Owner Controls on the Workshop page (no need to re-run the uploader for a visibility-only change).
 
 ### 6. Tag, GitHub release, post-release bump
 
@@ -189,6 +188,9 @@ The zip has `Vanilla_RA/` at its root (ModDB links to it). Then bump the local `
 ---
 
 ## Asset packs
+
+When a required pack's art changed, publish it with the same release: the mod's compressed sprite pack is
+built from the staged pack, and a frame whose ZIP differs from it loads uncompressed (`sprite-memory.md`).
 
 Each Workshop pack in `asset_packs.WORKSHOP` goes up as one item per game it is built for:
 `<mod>` for Red Alert and `<mod>-TD` for Tiberian Dawn, because each game reads art only from its
@@ -220,6 +222,18 @@ The first publish creates the item and writes its `publishedfileid` back into th
 commit that. Self-test on the Deck (subscribe, check the files land), then make it Public from
 the item's Owner Controls. A pack's own `ccmod.json` version follows the pack, not the mod.
 
+The TS and RA2 Theatres add-ons go up the same way, from their builds (`ts-theatres.md`, `ra2-theatres.md`):
+
+```bash
+python3 scripts/theatres_workshop.py     # uploads, manifests and previews (one item: name it)
+```
+
+It refuses an add-on that isn't built or is older than its build scripts, stages it into
+`dist/theatres-uploads/<Item>/<Item>/`, and writes the manifest and preview as above, the preview from
+`resources/workshop-previews/<Item>.jpg`. Once an item is published, its `publishedfileid` also goes into
+`PACKS` in `redalert/tf_launcher.cpp`, so the ADD-ONS screen can download it, and `TF_THEATRES` in
+`redalert/defines.h` turns to 1, so the mod sees the add-ons at all.
+
 ---
 
 ## Troubleshooting
@@ -228,7 +242,7 @@ the item's Owner Controls. A pack's own `ccmod.json` version follows the pack, n
 
 Did you restart Steam? Restart Steam.
 
-If you definitely restarted Steam and still hang: kill the uploader (`pkill -9 -f WorkshopUploader`), tail `~/.local/share/Steam/logs/workshop_log.txt` to see what Steam saw, and check whether your Steam account is currently "playing" the game on another device (Family Sharing / Remote Play / Steam Deck). Exit any such session and retry.
+If you definitely restarted Steam and still hang: kill the uploader (`pkill -9 -f WorkshopUploader`), then read Steam's log (`~/.local/share/Steam/logs/workshop_log.txt`) and check for a session on another device, as the field manual's [Publishing to the Workshop from Linux](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/getting-started/publishing-to-the-workshop-from-linux.md#traps), Read Steam's own log, describes.
 
 ### `Unable to load shared library 'steam_api'`
 
@@ -240,23 +254,20 @@ Managed/native ABI mismatch. Make sure `tools/workshop-uploader/lib/Steamworks.N
 
 ### `m_bUserNeedsToAcceptWorkshopLegalAgreement` flag set on result
 
-Visit the item URL in a browser (logged in), accept the Workshop Contributor Agreement banner, retry the upload.
+Accept the Workshop agreement: see the field manual's [Publishing to the Workshop from Linux](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/getting-started/publishing-to-the-workshop-from-linux.md#traps), Traps.
 
 ---
 
 ## Player crash reports
 
-- **Ask for `<game install>/log/CrashLog.txt`.** It has one line per crash naming the faulting
-  process and address, which separates the renderer (`ClientG.exe`) from the sim
-  (`InstanceServerG.exe`).
+- **Triage as the field manual's [Crash triage](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/troubleshooting/crash-triage.md)
+  describes:** ask for `<game install>/log/CrashLog.txt`.
 - **A sim crash with a minidump:** `tools/dumpwalk.py <dmp> <RedAlert.dll>` prints the exception and
   the DLL return addresses on the faulting thread's stack.
-- **A ClientG crash can still be ours.** The DLL imports no d3d11, dxgi or gdi32, so it cannot
-  reach the GPU, but it patches ClientG's memory and code, and mod data has crashed ClientG
-  before: a wrong-size CONFIG.MEG member, an unreadable WAV, and the EVA cache patch writing over
-  heap headers on skirmish load (fixed in 5.0.0). "Video Card Driver Crash Detected!" and
-  `DXGI_ERROR_DEVICE_REMOVED` are EA's own dialog text, so a player quoting them has lost the
-  D3D11 device; that alone does not clear the mod.
+- **A ClientG crash can still be ours** (the manual's Traps list the causes, and why a DLL reaches Direct3D only
+  through the launcher). TF's does, through ClientG's own texture (`tf_launcher.cpp`: `GetDevice`,
+  `UpdateSubresource`), and it patches ClientG's memory and code: the EVA cache patch writes into
+  ClientG's heap (`td-audio-routing-recipe.md`).
 - **There is no graphics or VRAM setting to offer.** `GAMECONSTANTS.XML` has none, and the
   mod's UI atlas is the same size as EA's (about 184 MB).
 - **Workshop comments are capped at 1,000 characters.** Draft replies to fit.
@@ -266,11 +277,6 @@ Visit the item URL in a browser (logged in), accept the Workshop Contributor Agr
 ## Don't-dos
 
 - Don't re-create the item shell for an existing release — `publishedfileid` is allocated once per item.
-- Don't pursue EA's `Uploader.exe` — confirmed bitrotted on Linux (Wine/Proton) AND on Windows. Same hang as our tool was hitting pre-restart, but our tool is now easier to diagnose.
+- Don't pursue EA's `Uploader.exe` (the field manual's [Publishing to the Workshop from Linux](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/getting-started/publishing-to-the-workshop-from-linux.md#routes-that-dont-work), Routes that don't work). TF's tool is easier to diagnose.
 - Don't commit `tools/workshop-uploader/preview.jpg` or per-release `workshop.json` if they contain machine-absolute paths or release-specific descriptions; prefer relative paths so the JSON is portable.
 
----
-
-## Historical context
-
-- 2026-05-20: First Workshop publish for this mod (v0.3.0). EA's `Uploader.exe` ruled out as bitrotted across Windows / Wine / Proton. Built our own C# uploader using `Steamworks.NET`, mirroring the SteamUGC sequence in `<Steam library>/steamapps/common/CnCRemastered/SOURCECODE/CnCTDRAMapEditor/Utility/SteamworksUGC.cs` (EA's MapEditor — the only working official Workshop publisher for this app). The uploader hung on the same "preparing config" symptom EA's tool produces until a Steam restart cleared it, hence Step 0.

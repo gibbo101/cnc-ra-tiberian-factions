@@ -48,6 +48,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include "common/miscasm.h"
 
 /***********************************************************************************************
@@ -400,7 +401,8 @@ COORDINATE Coord_Scatter(COORDINATE coord, unsigned distance, bool lock)
 
     newcoord = Coord_Move(coord, Random_Pick(DIR_N, DIR_MAX), distance);
 
-    if (newcoord & HIGH_COORD_MASK)
+    // TF: the 256-cell grid has no spare coordinate bit, so running off the world shows as a wrap.
+    if (TF_Coord_Wrapped(coord, newcoord))
         newcoord = coord;
 
     if (lock) {

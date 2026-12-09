@@ -9,8 +9,14 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 
 ## Next version: first jobs
 
-Order: TS Nod, the match warm-up (`sprite-memory.md`), maps past 128x128, TS theatres, AI pass, campaigns.
+Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
+- **TS and RA2 Theatres: rebuild RA style** (`theatres-ra-style.md`), mockup first.
+- **RA2 buildings, each proved in game before it counts as fixed:** a garrison's attack order is cleared by
+  `BuildingClass::Assign_Target`'s range check; a unit within 0xC0 of a click on an RA2 building's art wins the click
+  (`MapClass::Close_Object`), so force-fire hits it; a held Machine Shop or Hospital shows no spanner or heart pip.
+  Never proved in play: captured tech colour, garrison against garrison, the red-health exit, the paradrop, the Tech
+  Power Plant and Outpost, ore under fallen walls, the AI's garrison count.
 - **Pack updates in ADD-ONS:** keep the hard minimum per pack (`PACK_NEEDS_*`, 1.0) and add the current
   version (TS-HD 1.2). An older installed pack shows its version and UPDATE AVAILABLE, and ADD-ONS asks Steam to
   download it at high priority; if it is still old once that finishes, unsubscribe and resubscribe it. Steam can
@@ -18,16 +24,16 @@ Order: TS Nod, the match warm-up (`sprite-memory.md`), maps past 128x128, TS the
 - **The map editor on TD theatres,** after maps past 128x128. `cnc-map-editor` knows RA's three theatres only: it needs
   `Desert`, `TDTemperate` and `Winter` with TD's tilesets, and the desert terrain types (`T04`,
   `T09`, `T18`, `ROCK1` to `ROCK7`) in `mapeditor.json` (`td-base-art.md`).
-- **Tiberian Sun music from the player's own copy** (`ts-music-import.md`). Then the Random lobby pick plays Mix
-  whatever the faction's choice, as its faction is known only after the host's `@@TFL` (`skirmish-music.md`).
+- **TS and RA2 music from the player's own copies** (`music-import.md`), on `music-import`, reviewed and play-tested, Deck Game Mode included: to merge. Then the Random
+  lobby pick plays Mix whatever the faction's choice, its faction known only after the host's `@@TFL`.
 - **Tech Center wedge shadow** (the `ts-to-ra-hd-art` canvas rule): whether it may be cut so the canvas fits
   the box. Every other TS HD building is on whole cells; Helipad, Silo, Firestorm Generator and section, Limpet
   Mine, Tick Tank and the big six are larger than their boxes, which keep today's placement grids.
 - **Check `asset-packs/` for unused files.** The rest of the checkout has been through it: every
   tracked script and art source is named by a build step, script or doc. The asset-pack instance
   owns `asset-packs/`, so it checks that folder.
-- **Shrink the package.** Players with 4 to 6 GB cards lag (`known-issues.md`: about 4.4 GB of video memory in TF
-  against 2.3 GB in vanilla); the warm-up comes first. Other leads: `TSWEAP2.ZIP` (2.5 MB), the war factory overlay
+- **Shrink the package.** Players with 4 to 6 GB cards lag (`known-issues.md`: about 4.7 GB of video memory at the menu
+  in TF against 2.3 GB in vanilla); compressed sprites (`sprite-memory.md`, shipped) took about 2 GB off. Other leads: `TSWEAP2.ZIP` (2.5 MB), the war factory overlay
   the game never draws, once the map editor's factory overlay (`editor_manifest.py`) reads the current layers.
   Movies (67 MB), lobby thumbnails (51 MB) and CONFIG.MEG (43 MB) are EA's sizes. Restage clean
   (`stage_asset_packs.py --full`) before measuring.
@@ -44,11 +50,10 @@ Order: TS Nod, the match warm-up (`sprite-memory.md`), maps past 128x128, TS the
   `mastertext.edits.txt` names and `picker_emblems_paint.py` plates move with it.
 - **Nod's cargo plane circles the airstrip** (`known-issues.md`): find why the TDC17 sometimes
   misses its landing on `TDAFLD` and fix it, with a play test of several deliveries.
-- **C3PRED turret seats:** the README's tables now run clockwise. If a modder still finds the Predator off,
-  compare its draw with ours in play and refine `_c3pred_seat_px` (`c3tanks.h`).
-- **Save compatibility, before campaigns ship.** Flag saves that need the TS-HD-Assets pack when it is missing,
-  and autosave at every campaign mission start, so a layout-changing update costs at most the mission in
-  progress. A reorder of equal length still passes the save version. Campaigns wait for a stable roster.
+- **Save compatibility, before campaigns ship.** Autosave at every campaign mission start, so a layout-changing
+  update costs at most the mission in progress (Load Game already greys out a save that needs the TS-HD-Assets pack
+  while it is off, `pack-panel.md`). A reorder of equal length still passes the save version. Campaigns wait for a
+  stable roster.
 - **Map editor loads the TS-HD-Assets pack with Tiberian Factions,** after maps past 128x128. The pack carries
   the TS art TF's XML points at, so the editor must load it whenever TF is active (from the Mods folder or the
   Workshop cache) and look up art across every active mod. `cnc-map-editor` already merges several mods' manifests.
@@ -76,10 +81,6 @@ Order: TS Nod, the match warm-up (`sprite-memory.md`), maps past 128x128, TS the
 - **TS Service Depot seat:** the drive-on to the pad's centre catches only some approaches. When
   the HD depot's pad ring is centred on the middle cell, `TS_DEPOT_SEAT_EAST_PX`/`SOUTH_PX` go to
   0 and the drive-on rail comes out (`firestorm-design.md`).
-- **Shared rail table:** `DriveClass::Track21` (ROLL_OFF_DOCK_SEAT) is one static table used by
-  the war factory exit, the TS refinery dock and the depot. Two rails running at once make one
-  unit follow the other's offsets and jump (it still ends on its own destination). Per-unit rail
-  data would fix it.
 - **Wall line-fill placement preview:** can the DLL see the cursor cell while a wall is placed?
   `INPUT_REQUEST_MOUSE_MOVE` returns early without legacy rendering.
 - **EMP Cannon layer pops on** about a second after the build-up ends: it is gated on
@@ -100,11 +101,14 @@ Order: TS Nod, the match warm-up (`sprite-memory.md`), maps past 128x128, TS the
 - **Component tower:** animations and weapon geometry for the Vulcan, RPG and SAM plugs. Confirm
   what is still wanted now the HD tower is in.
 - **Mk. II cap:** `TF_MK2_CAP` is 1; it goes to 3 on the maintainer's word.
-- **Code tidy:** the dead-code pass (needs calls first), the comments left inside the
+- **Code tidy:** the rest of the dead-code pass, the comments left inside the
   ts-buildings-hd branch's ranges, and phase 2: `code-tidy.md`. Also `defines.h:589` rounds
   `MAP_REGION_HEIGHT` with `REGION_WIDTH` (harmless while both are equal).
 
 ## Investigate before touching
+
+- **Zoomed-out art looks rough (after the next release):** compare one spot at full zoom-out on 5.7.2 and on a
+  compressed-pack build (one mip, `sprite-memory.md`); rough only with the pack calls for mips in `TFBC7.PAK`.
 
 - **The Nod SAM's missile flies at all:** `[TDNike]` `Speed=100` reads as light speed
   (`_Scale_To_256`), and `Unlimbo_TD` makes a visible light-speed missile immobile, yet play
@@ -162,13 +166,6 @@ Order: TS Nod, the match warm-up (`sprite-memory.md`), maps past 128x128, TS the
   build space and blocks subterranean units. Costs: placement logic like the wall divert (the
   building becomes ground) and square-grid ground art, since TS's is isometric (as the HD Firestorm
   sections are, `scripts/ts_pack_hd_buildings.py`).
-- **TS theatres and TS maps (parked):** branch `ts-theatres`, worktree `../worktrees/tf-ts-theatres`, design
-  doc on that branch. First job: its tileset video-memory test, which picks TS's own tiles or an autotile set.
-  TS maps then want TS's civilian buildings and terrain objects: art-chat hand-offs on the Desktop, rebuilt then.
-- **Big units show through a TS war factory's shut door (fix in test):** the HD harvester, Mobile War Factory,
-  Titan and Juggernaut reached past the door from the shared bay seats, so they now wait deeper (`building.cpp`,
-  the bay seat). The depths come from `scripts/probes/wf_bay_sim.py`, which composites a unit behind the near
-  face and door; the Juggernaut, taller than the bay, shows its antenna tip over the roof.
 - **The deployed Mobile War Factory loses units:** of three APCs ordered one after another, only the third
   rolled out; Titans have teleported or never arrived, and a finished unit can wait seconds for the doors.
   The exit runs on the per-unit rail (`drive.cpp`) and the doorstep table in `building.cpp`; log each
@@ -192,6 +189,9 @@ Order: TS Nod, the match warm-up (`sprite-memory.md`), maps past 128x128, TS the
 
 ## Features and ideas
 
+- **Players online on the TF Online page** (`tf-online.md`): a count of players with the page open or in a game,
+  no names. Steam's own player count covers all of Remastered, not TF, so it needs our own count, for example a
+  hidden lobby each player on the page joins, summed with the members of the listed games. Probe it first.
 - **Game rules editor** (`game-rules.md`): every faction's unit values and a short list of match
   rules (a Settings page tab), DEFAULT / CUSTOM and reset always shown. First: a
   hand-written `tf_rules.ini` changing one value in a skirmish, then the slider probe.
@@ -240,8 +240,9 @@ Order: TS Nod, the match warm-up (`sprite-memory.md`), maps past 128x128, TS the
   harvester's load can't be told apart. A per-harvester Tiberium counter (one member, Save/Load,
   two reset sites) would allow cargo-coloured dock smoke: green for Tiberium, grey for Ore, maybe
   blue for gems. New HD anim names ship as loose VFX ZIPs registered in `RA_VFX.XML`.
+- **Observer mode:** a skirmish seat that only watches the AIs fight, map revealed; AI stress runs (`megamaps.md`).
 - **Chimney smoke** on power plants and refineries: `ANIM_SMOKE_M` spawned from `BuildingClass::AI` at a per-type
-  stack offset, off while building, selling or unpowered, deterministic for lockstep.
+  stack offset, off while building, selling or unpowered, deterministic.
 
 ## AI milestone (plan: `ai-upgrade-plan.md`)
 
@@ -281,12 +282,11 @@ Order: TS Nod, the match warm-up (`sprite-memory.md`), maps past 128x128, TS the
   a hijacked Aftermath slot given `<House>GDI</House>`, then GDI mission 1 for real on the GDI tab, with a map,
   briefing and win/lose conditions, before committing to all nine. With it, flatten the difficulty stat
   multipliers: `CCDATA/rules.ini` `[Easy]`/`[Difficult]` still carry the stock spread (Easy Firepower 1.2 / Armor
-  1.2 / ROF .8 / Cost .8), and difficulty is meant to be behavioural only. Check whether `Scen.CDifficulty` feeds
-  `Rule.Diff[]` in skirmish.
+  1.2 / ROF .8 / Cost .8), and difficulty is meant to be behavioural only. Skirmish never reads them: every house
+  gets `Assign_Handicap(Scen.Difficulty)`, Normal, and `CNC_Set_Difficulty` acts only in `GAME_NORMAL`.
 - **Co-op missions** (`coop-missions-design.md`).
-- **Maps past 128x128,** up to 253x253: branch `megamaps-spike`, worktree `../worktrees/tf-megamaps`, its doc
-  megamaps.md. After 5.6.0: rebase onto main, a 253x253 stress run of its sector routing, LAN with a joiner,
-  format 4 in `cnc-map-editor`, the lobby's start markers, then its diagnostics out and the branch review.
+- **Maps past 128x128,** up to 253x253: built on branch `ts-maps` with the TS maps, its doc megamaps.md. Left: a
+  253x253 AI match to measure its sector routing, LAN with a joiner, and format 4 in `cnc-map-editor`.
 
 ## Decided: not doing
 

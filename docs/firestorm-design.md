@@ -12,8 +12,10 @@ left. Engine reference: OpenTS (`reference/OpenTS/code/`); data: TS's own `RULES
 ## What ships
 
 - **The generator** (`TSFGEN`; `TSFIRE` is the Devil's Tongue fire-stream particle's art name): TS
-  stats, prerequisite TSTECH, power −200, grants `SPC_TS_FIRESTORM`. Idle anims at TS's speeds (TS
-  `Rate=` is frames per minute: OpenTS `animtype.cpp` delay = TICKS_PER_MINUTE / Rate). The AI
+  stats, prerequisite TSTECH, power −200, grants `SPC_TS_FIRESTORM`. Idle anims at TS's speeds (`Rate=`
+  read as the field manual's
+  [Porting art from other C&C games](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/porting-art-from-other-games.md#tiberian-sun)
+  says). The AI
   doesn't build it (TS's AI never raises the field either).
 - **Sections** (`TSFSDF`): 1x1, not selectable, insignificant, no build-up, $250, power −2, 200 HP
   concrete, prerequisite TSFGEN, `BaseNormal=no`, `Adjacent=3`. HD art from
@@ -29,7 +31,7 @@ left. Engine reference: OpenTS (`reference/OpenTS/code/`); data: TS's own `RULES
   wall within 5 cells in a straight line of another of the house's walls of the same type fills the
   gap when every cell between is clear, charging each section; it stops when the money runs out.
   Sandbags, concrete, barbed wire, wood, chain link, fence, the TS wall and the Firestorm sections.
-  The launcher owns the placement ghost, so the line appears on placing the second end.
+  For the placement ghost, see the field manual's [Firestorm Defense](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/behaviours/firestorm-defense.md#line-fill-for-every-wall), line fill.
 - **The superweapon** (`SPC_TS_FIRESTORM`, the targeted `SW_ION_CANNON` route, AssetName
   `SW_TSFire`, TS's FSTDICON cameo) runs on a charge-drain `SuperClass`: a full charge buys a minute
   of field; the sidebar clock runs back down while draining. The field drops when the drain runs out,
@@ -43,7 +45,8 @@ left. Engine reference: OpenTS (`reference/OpenTS/code/`); data: TS's own `RULES
   superweapon tab.
 - **The field** (`TF_Firestorm_Burn` in `house.cpp`, every frame): anything on the house's live
   sections dies (own units too, `WARHEAD_TSFLAMEHIT`, forced), and any aircraft over one, the Hunter
-  Seeker excepted. Airborne damage is doubled because `AircraftClass::Take_Damage` halves it. A live
+  Seeker excepted. Airborne damage is doubled (see the field manual's
+  [Firestorm Defense](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/behaviours/firestorm-defense.md#traps), traps). A live
   section takes no damage; each hit drains damage/10 frames. Live sections block everyone
   (`Is_Open_Firestorm_Section`).
 - **Shots:** `BulletClass::AI` deletes any projectile in a hostile live cell with a spark; instant
@@ -63,19 +66,20 @@ left. Engine reference: OpenTS (`reference/OpenTS/code/`); data: TS's own `RULES
 - **Pad art is TS's pixels rebuilt for RA's grid:** a square 64 px hub centred in the cell with TS's
   dish in it, rails 64 px thick both ways with rungs 21 px apart, TS's beam on both sides of every
   rail, chamfered hub corners where no rail joins, one outline round the shape, no support legs.
-  Dead ends: rotating TS's sprite as it is (lopsided lighting, dish off-centre), the 32° squash of the
+  Rejected: rotating TS's sprite as it is (lopsided lighting, dish off-centre), the 32° squash of the
   hub and east-west rails, a generated flat rim, Blender geometry.
 - **No screen-position click readers:** the click comes through the patched launcher handler.
 
 ## Traps
 
-- **Wall-section seam:** the launcher places a sprite half its classic stub width from its centre,
-  so an odd stub width lands ~2.7 HD px east of its neighbours. Wall pieces keep even stubs: sections
+- **Wall-section seam:** an odd classic stub width lands a piece ~2.7 HD px east of its neighbours (why: the field
+  manual's [Gates](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/behaviours/gates.md#joining-walls),
+  joining walls). Wall pieces keep even stubs: sections
   256x256 (stub 48, `build_tfassets.sh`), TS walls 128x128 (stub 24), towers 256x384 (stub 48).
-- **TS Service Depot pad seat** (built in this arc): the depot's 3x3 is solid, so a vehicle on it may
+- **TS Service Depot pad seat:** the depot's 3x3 is solid, so a vehicle on it may
   cross its cells to leave; the gantry cells (west column, top two: `TF_Depot_Is_Gantry`) stay
   closed to every vehicle; exits are two cells out. The pad glow is `TSDEPTRP` (GTDEPT_D frames
-  0-13, drawn while BSTATE_ACTIVE; GADEPT_C1-C3 exist in no TS mix). The pad ring's centre is 6 px
+  0-13, drawn while BSTATE_ACTIVE; GADEPT_C1-C3 are ART.INI sections that draw the one `GADEPT_C` SHP). The pad ring's centre is 6 px
   east and 9 px south of the middle cell, and `DriveClass::Start_Of_Move` drives the last step onto
   it (`Rail_To`), but only some approaches get there. Once the HD depot's ring is centred on the
   middle cell, `TS_DEPOT_SEAT_EAST_PX` / `_SOUTH_PX` (`building.h`) go to 0 and the drive-on rail
@@ -95,50 +99,44 @@ left. Engine reference: OpenTS (`reference/OpenTS/code/`); data: TS's own `RULES
 | `[AudioVisual]` | FirestormActiveAnim=GAFSDF_A, FirestormIdleAnim=FSIDLE, FirestormGroundAnim=FSGRND, FirestormAirAnim=FSAIR |
 | `IgnoresFirestorm=yes` | the two hunter seekers |
 
-### Mechanics (OpenTS; file:line in `reference/OpenTS/code/`)
+### Mechanics (OpenTS, `reference/OpenTS/code/`)
 
-**Charge-drain superweapon** (super.cpp, super.h:119-125). States SUSPENDED / CHARGING / READY /
-FIRESTORM_ON; placeable in any state but CHARGING (super.cpp:582).
-- READY -> ON: drain time = current charge x ChargeToDrainRatio (:335); TS's rules set it to .333, so a full 3-minute charge buys 1 minute of field (OpenTS's default of 3 is overridden); `House->Activate_Firestorm()`.
-- ON -> off early (click again): leftover drain turns back into charge (:328-330).
-- READY keeps charging, so a partial charge can be used (:389).
-- Drain runs out: wall drops, state CHARGING from zero (:397-401).
-- Low power or generator switched off: SUSPENDED, wall drops; power back = charge from zero
-  (house.cpp:8688-8750, super.cpp:168-186).
-- Generator destroyed/sold/limbo'd with no other generator standing: wall drops
-  (house.cpp:6586-6603). Capture: nothing special.
-- Computer houses toggle without drain (only map triggers raise it; the AI never does).
+See the field manual's [Firestorm Defense](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/behaviours/firestorm-defense.md#how-tiberian-sun-does-it)
+for TS's model: the four charge-drain states, computer houses, the live field and the 5x5 kill, jumpjets, eaten
+shots, the drain on hits, the spark bursts, the frames, `GAFSDF_A` and `FSIDLE`, the sounds, the EVA lines, the free
+line fill, switching generators off, and selling sections. Beyond it:
 
-**The field** (house.cpp:6535-6577; building.cpp:9336-9433). House flag
-`FirestormDefenseActivated`. Every section the house owns goes live, anywhere on the map (no link
-to the generator, no range).
-- Active section = impassable to everyone, own units included (PASSABLE_NO + zone reset).
-  Inactive = passable to everyone (unit.cpp:3881, infantry.cpp:1695, cell.cpp:4516).
-- On activation: anything standing on a section dies (full-Strength FirestormWarhead, forced, no
-  friend/foe test), except `IgnoresFirestorm`. Anything moving INTO a section in the 5x5 around it
-  dies too (C4 warhead).
-- Aircraft (and jumpjets) whose cell is a live section die, at any altitude (fly.cpp:767).
-- Projectiles entering a live cell are deleted with a flare unless fired by the wall's owner or
-  `IgnoresFirestorm` (bullet.cpp:800-813; allies' shots are eaten too); instant weapons stop at
-  the first hostile live cell (map.cpp:12335).
-- A live section takes no damage; each hit drains the field instead: charge -= damage x 0.1
-  (building.cpp:2261-2268).
-- Firestorm deaths spawn 7-9 FirestormSparkSys bursts instead of the normal explosion.
+- READY -> ON calls `House->Activate_Firestorm()`; TS's rules set `ChargeToDrainRatio` to .333, overriding
+  OpenTS's default of 3 (`rules.cpp`).
+- Capturing a generator does nothing special.
+- The field is the house flag `FirestormDefenseActivated`. A live section is `PASSABLE_NO` plus a zone reset. The
+  standing kill is a full-strength `FirestormWarhead`, forced, with no friend-or-foe test.
+- An eaten shot is deleted with a flare (`Crossing_Firestorm`, then `Delete_Me`), and `FSGRND` / `FSAIR` play on
+  every crossing, not only on a death. A projectile whose own type has `IgnoresFirestorm` passes (the test is
+  `Class_Of()->IsIgnoresFirestorm`, the bullet's type, not the firer's).
 
-**Visuals.** Section frame = neighbour bits N1 E2 S4 W8, +32 while live (building.cpp:9314-9346).
-GAFSDF_A (8 frames) plays on live non-straight sections. FSIDLE: every 8 frames each live
-non-straight section with no column showing has a 1-in-16 chance to spawn one, a one-shot,
-50% translucent (building.cpp:1756-1762) -- the field is flickering columns, not a steady wall.
-FSGRND at the wall / FSAIR at the victim (height > 100) on every crossing.
+Line refs, by claim:
 
-**Audio/EVA.** 00-I162 "Firestorm defense ready" (RechargeVoice), 00-I170 "Firestorm defense
-offline" on deactivation. No hardcoded sounds; the anims' Report= carry any.
-
-**Sections as buildings.** Placed like a building; TS also fills the gap to another own section
-up to 5 cells away in a straight line if every cell between is clear (map.cpp:12419-12446), fill
-sections free. Neighbours refresh on Unlimbo/Limbo. Sell only while inactive, no refund.
-Power up/down ignores sections. OpenTS hardcodes the section's cost to 250 (techtype.cpp:553)
-against the rules' 50; ours charges 250.
+| Claim | OpenTS |
+|---|---|
+| The four states | `super.h` 119-125 |
+| Placeable in any state but CHARGING | `super.cpp` 582 |
+| Drain time = charge x ratio | `super.cpp` 335 |
+| Off early: leftover drain back to charge | `super.cpp` 328-330 |
+| READY keeps charging | `super.cpp` 389 |
+| Drain runs out: CHARGING from zero | `super.cpp` 397-401 |
+| Low power or switched off: SUSPENDED | `house.cpp` 8688-8750, `super.cpp` 168-186 |
+| Last generator gone: field drops | `house.cpp` 6586-6603 |
+| The field going live | `house.cpp` 6535-6577, `building.cpp` 9336-9433 |
+| Passable while inactive | `unit.cpp` 3881, `infantry.cpp` 1695, `cell.cpp` 4516 |
+| Aircraft and jumpjets die at any altitude | `fly.cpp` 767 |
+| Shots eaten | `bullet.cpp` 800-813 |
+| Instant weapons stop at the first hostile live cell | `map.cpp` 12335 |
+| Hits drain damage x 0.1 | `building.cpp` 2261-2268 |
+| Frame = neighbour bits, +32 live | `building.cpp` 9314-9346 |
+| `FSIDLE` spawn rule | `building.cpp` 1756-1762 |
+| Free line fill | `map.cpp` 12419-12446 |
+| The $250 section | `techtype.cpp` 553 |
 
 **Not in TS:** subterranean units ignore the field; EMP has no special case (it can knock power
 out, which suspends the field and resets its charge).

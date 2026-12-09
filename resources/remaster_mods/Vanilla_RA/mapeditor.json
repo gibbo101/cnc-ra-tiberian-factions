@@ -1,6 +1,10 @@
 {
   "format": 1,
   "game_type": "RA",
+  "map": {
+    "grid": 256,
+    "ini_format": 4
+  },
   "buildings": [
     {
       "id": 87,
@@ -1138,6 +1142,46 @@
       "z_order": "default",
       "flags": [
         "Turret"
+      ]
+    },
+    {
+      "id": 163,
+      "name": "ra2civ",
+      "display_name": "RA2 Building (converted maps)",
+      "power_production": 0,
+      "power_usage": 0,
+      "storage": 0,
+      "capturable": false,
+      "width": 1,
+      "height": 1,
+      "occupy_mask": null,
+      "owner": "Neutral",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Unplaceable"
+      ]
+    },
+    {
+      "id": 164,
+      "name": "ra2tech",
+      "display_name": "RA2 Tech Building (converted maps)",
+      "power_production": 0,
+      "power_usage": 0,
+      "storage": 0,
+      "capturable": true,
+      "width": 1,
+      "height": 1,
+      "occupy_mask": null,
+      "owner": "Neutral",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": [
+        "Unplaceable"
       ]
     },
     {
@@ -4088,6 +4132,69 @@
       "height": 1,
       "lands": "WWWW",
       "mask": null
+    }
+  ],
+  "overlays": [
+    {
+      "id": 26,
+      "name": "tswall",
+      "display_name": "GDI Wall (TS)",
+      "flags": [
+        "Wall"
+      ]
+    },
+    {
+      "id": 27,
+      "name": "tsnwall",
+      "display_name": "Nod Wall (TS)",
+      "flags": [
+        "Wall"
+      ]
+    },
+    {
+      "id": 28,
+      "name": "tibts",
+      "display_name": "TS Tiberium",
+      "flags": [
+        "Tiberium"
+      ],
+      "canvas": 320,
+      "layouts": 8
+    },
+    {
+      "id": 29,
+      "name": "tibtsblue",
+      "display_name": "TS Blue Tiberium",
+      "flags": [
+        "Tiberium"
+      ],
+      "canvas": 320,
+      "layouts": 8
+    },
+    {
+      "id": 36,
+      "name": "ra2ore",
+      "display_name": "RA2 Ore",
+      "flags": [
+        "Tiberium"
+      ],
+      "canvas": 320,
+      "layouts": 8
+    },
+    {
+      "id": 37,
+      "name": "ra2gems",
+      "display_name": "RA2 Gems",
+      "flags": [
+        "Tiberium"
+      ],
+      "canvas": 320,
+      "layouts": 8
+    },
+    {
+      "id": 38,
+      "name": "ra2wall",
+      "display_name": "RA2 Wall (converted maps)"
     }
   ],
   "resources": [

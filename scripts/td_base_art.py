@@ -83,9 +83,20 @@ def loose_folders():
     return out
 
 
-def mod_folder(stem, sources, ra_vfx, loose):
+def addon_stems(text):
+    """Upper-case frame folders of the map add-ons' own VFX art, listed between the TF_<ADD-ON>_ADDON markers: the
+    add-on, not the mod, ships those ZIPs (ts_official_maps.write_ra2_extras_lists)."""
+    out = set()
+    for block in re.findall(r"<!-- TF_\w+_ADDON BEGIN -->(.*?)<!-- TF_\w+_ADDON END -->", text, re.S):
+        out.update(s.upper() for s in re.findall(r"<Frame>\s*([^<\s\\]+)\\", block))
+    return out
+
+
+def mod_folder(stem, sources, ra_vfx, loose, addon=()):
     """The path from the texture root of the ZIP or loose folder a frame folder names, and whether it is a ZIP:
-    the mod's own, else RA's base VFX one."""
+    the mod's own, a map add-on's, else RA's base VFX one."""
+    if stem.upper() in addon and stem.upper() not in sources:
+        return "Red_Alert\\VFX\\" + stem, True
     if stem.upper() in loose and stem.upper() not in sources:
         return loose[stem.upper()], False
     if stem.upper() in sources:
@@ -149,10 +160,11 @@ def reroute(texts, sources):
     ra_vfx = member_index(RA_MEG)
     loose = loose_folders()
     host = next(rel for rel in tilesets if os.path.basename(rel).upper() == "RA_VFX.XML")
+    addon = addon_stems(out[host])
     folders = {}
 
     def reroot(m):
-        folder, is_zip = mod_folder(m.group(1), sources, ra_vfx, loose)
+        folder, is_zip = mod_folder(m.group(1), sources, ra_vfx, loose, addon)
         if is_zip:
             folders.setdefault(folder, m.group(2))
         return "<Frame>%s\\%s</Frame>" % (folder, m.group(2))

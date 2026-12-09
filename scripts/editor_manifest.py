@@ -98,6 +98,8 @@ BUILDINGS = [
     {'id': 144, 'name': 'tspuls', 'display_name': 'EMP Cannon', 'power_production': 0, 'power_usage': 150, 'storage': 0, 'capturable': True, 'width': 2, 'height': 2, 'occupy_mask': None, 'owner': 'Germany', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': []},
     {'id': 145, 'name': 'tsdpsa', 'display_name': 'Sensor Array', 'power_production': 0, 'power_usage': 0, 'storage': 0, 'capturable': False, 'width': 1, 'height': 1, 'occupy_mask': None, 'owner': 'Germany', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': []},
     {'id': 162, 'name': 'tstick', 'display_name': 'Deployed Tick Tank', 'power_production': 0, 'power_usage': 0, 'storage': 0, 'capturable': False, 'width': 1, 'height': 1, 'occupy_mask': None, 'owner': 'BadGuy', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': ['Turret']},
+    {'id': 163, 'name': 'ra2civ', 'display_name': 'RA2 Building (converted maps)', 'power_production': 0, 'power_usage': 0, 'storage': 0, 'capturable': False, 'width': 1, 'height': 1, 'occupy_mask': None, 'owner': 'Neutral', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': ['Unplaceable']},
+    {'id': 164, 'name': 'ra2tech', 'display_name': 'RA2 Tech Building (converted maps)', 'power_production': 0, 'power_usage': 0, 'storage': 0, 'capturable': True, 'width': 1, 'height': 1, 'occupy_mask': None, 'owner': 'Neutral', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': ['Unplaceable']},
     {'id': 146, 'name': 'tsdweap', 'display_name': 'Mobile War Factory', 'power_production': 0, 'power_usage': 0, 'storage': 0, 'capturable': True, 'width': 5, 'height': 3, 'occupy_mask': None, 'owner': 'Germany', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': []},
     {'id': 147, 'name': 'tsfgen', 'display_name': 'Firestorm Generator', 'power_production': 0, 'power_usage': 200, 'storage': 0, 'capturable': True, 'width': 3, 'height': 2, 'occupy_mask': None, 'owner': 'Germany', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': ['Bib']},
     {'id': 148, 'name': 'tsfsdf', 'display_name': 'Firestorm Wall Section', 'power_production': 0, 'power_usage': 2, 'storage': 0, 'capturable': False, 'width': 1, 'height': 1, 'occupy_mask': None, 'owner': 'Germany', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'paved', 'flags': []},
@@ -227,9 +229,28 @@ RESOURCES = [
 ]
 
 
+# The overlays TF adds (redalert/defines.h): TS's walls, TS's Tiberium and RA2's ore and gems, whose art spills over
+# its cell (canvas, HD pixels) in several layouts (TF_Ts_Tiberium_Frame), and a converted RA2 map's wall cell, which
+# the map's picture draws and its [TFWalls] group (redalert/tf_ts_maps.cpp).
+OVERLAYS = [
+    {"id": 26, "name": "tswall", "display_name": "GDI Wall (TS)", "flags": ["Wall"]},
+    {"id": 27, "name": "tsnwall", "display_name": "Nod Wall (TS)", "flags": ["Wall"]},
+    {"id": 28, "name": "tibts", "display_name": "TS Tiberium", "flags": ["Tiberium"], "canvas": 320, "layouts": 8},
+    {"id": 29, "name": "tibtsblue", "display_name": "TS Blue Tiberium", "flags": ["Tiberium"], "canvas": 320,
+     "layouts": 8},
+    {"id": 36, "name": "ra2ore", "display_name": "RA2 Ore", "flags": ["Tiberium"], "canvas": 320, "layouts": 8},
+    {"id": 37, "name": "ra2gems", "display_name": "RA2 Gems", "flags": ["Tiberium"], "canvas": 320, "layouts": 8},
+    {"id": 38, "name": "ra2wall", "display_name": "RA2 Wall (converted maps)"},
+]
+
+
+# TF's DLL reads maps on the 256 grid, written as NewINIFormat 4 (docs/megamaps.md).
+MAP = {"grid": 256, "ini_format": 4}
+
+
 def manifest():
-    return {"format": 1, "game_type": "RA", "buildings": BUILDINGS, "units": UNITS,
-            "infantry": INFANTRY, "templates": templates(), "resources": RESOURCES}
+    return {"format": 1, "game_type": "RA", "map": MAP, "buildings": BUILDINGS, "units": UNITS,
+            "infantry": INFANTRY, "templates": templates(), "overlays": OVERLAYS, "resources": RESOURCES}
 
 
 def normalized(m):

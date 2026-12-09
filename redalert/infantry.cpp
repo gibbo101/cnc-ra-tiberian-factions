@@ -82,6 +82,9 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
+#include "tf_garrison.h"
+#include "tf_ts_maps.h"
 #include "tsghost_muzzle.h"
 #include <math.h>
 
@@ -378,17 +381,18 @@ ResultType InfantryClass::Take_Damage(int& damage, int distance, WarheadType war
         if (*this == INFANTRY_TSGHOST) {
             static FacingType const _spew[] = {FACING_N, FACING_E, FACING_S, FACING_W};
             CellClass* center = &Map[Coord_Cell(Center_Coord())];
+            OverlayType kind = TF_Tiberium_To_Plant(Coord_Cell(Center_Coord()));
             for (int index = -1; index < (int)(sizeof(_spew) / sizeof(_spew[0])); index++) {
                 CellClass* cellptr = (index < 0) ? center : center->Adjacent_Cell(_spew[index]);
                 if (cellptr == NULL) {
                     continue;
                 }
-                if (cellptr->Overlay == OVERLAY_TIB01) {
+                if (TF_Is_Tiberium(cellptr->Overlay)) {
                     cellptr->OverlayData = min((int)cellptr->OverlayData + Random_Pick(0, 2), 11);
                     cellptr->Recalc_Attributes();
                     cellptr->Redraw_Objects();
                 } else if (cellptr->Can_Tiberium_Germinate()) {
-                    new OverlayClass(OVERLAY_TIB01, cellptr->Cell_Number());
+                    new OverlayClass(kind, cellptr->Cell_Number());
                     cellptr->OverlayData = Random_Pick(0, 2);
                 }
             }
@@ -668,11 +672,18 @@ void InfantryClass::Draw_It(int x, int y, WindowNumberType window) const
 extern bool MPSuperWeaponDisable;
 
 
-// Whether this engineer captures in one use at any health: a GDI or Nod house's engineers and the TS Engineer.
-// Allied and Soviet engineers keep RA's capture below the health threshold.
-static bool TF_Captures_Outright(InfantryClass const* inf)
+// Whether this engineer captures target in one use at any health: a GDI or Nod house's engineers, the TS Engineer,
+// and any engineer at an RA2 tech building. Allied and Soviet engineers keep RA's capture below the threshold.
+static bool TF_Captures_Outright(InfantryClass const* inf, ObjectClass const* target)
 {
-    return (inf->House->ActLike == HOUSE_GOOD || inf->House->ActLike == HOUSE_BAD || *inf == INFANTRY_TSENGINEER);
+    return (inf->House->ActLike == HOUSE_GOOD || inf->House->ActLike == HOUSE_BAD || *inf == INFANTRY_TSENGINEER
+            || TF_Is_Ra2_Tech(target));
+}
+
+// True for an RA2 tech building Neutral still owns: every house is Neutral's ally, yet any engineer captures it.
+static bool TF_Is_Unclaimed_Ra2_Tech(ObjectClass const* target)
+{
+    return TF_Is_Ra2_Tech(target) && target->Owner() == HOUSE_NEUTRAL;
 }
 
 /***********************************************************************************************
@@ -727,10 +738,11 @@ void InfantryClass::Per_Cell_Process(PCPType why)
                     **	it damages or captures depends on how badly damaged the
                     **	enemy building is.
                     */
+                    // TF: an unclaimed RA2 tech building is captured, not restored, though Neutral is everyone's ally.
 #ifdef FIXIT_ENGINEER_CAPTURE
-                    if (House->Is_Ally(tech)) {
+                    if (House->Is_Ally(tech) && !TF_Is_Unclaimed_Ra2_Tech(tech)) {
 #else
-                    if (tech->House->Is_Ally(House)) {
+                    if (tech->House->Is_Ally(House) && !TF_Is_Unclaimed_Ra2_Tech(tech)) {
 #endif
                         // TF: the TD engineer only captures; RA's and the TS engineer also restore a friendly building.
                         if (*this == INFANTRY_RENOVATOR || *this == INFANTRY_TSENGINEER) {
@@ -745,7 +757,7 @@ void InfantryClass::Per_Cell_Process(PCPType why)
                             iscapturable = tech->Can_Capture();
                         }
                         // TF: some engineers capture outright, whatever the health (TF_Captures_Outright).
-                        bool td_single = TF_Captures_Outright(this);
+                        bool td_single = TF_Captures_Outright(this, tech);
 #ifdef FIXIT_ENGINEER //	checked - ajw 9/28/98
                         if ((td_single || tech->Health_Ratio() <= EngineerCaptureLevel) && iscapturable) {
 #else
@@ -1234,6 +1246,11 @@ void InfantryClass::Assign_Destination(TARGET target)
         Do_Action(DO_GET_UP);
     }
 
+    // TF: a rifleman sent into a converted RA2 map's building it can garrison walks to the open cell beside it.
+    if ((Mission == MISSION_CAPTURE || MissionQueue == MISSION_CAPTURE) && TF_Garrison_Redirect(this, target)) {
+        return;
+    }
+
     /*
     ** If telling a dog to attack a human, start the dog running
     */
@@ -1383,7 +1400,7 @@ void InfantryClass::AI(void)
     // TF: the Ghost Stalker heals in Tiberium (TS TiberiumHeal=.010 minutes): a point every 9 frames below green
     // health, snapping to full once past it. Tiberium never hurts him.
     if (*this == INFANTRY_TSGHOST && In_Which_Layer() == LAYER_GROUND && !IsInLimbo
-        && Map[Coord_Cell(Coord)].Overlay == OVERLAY_TIB01 && Strength > 0
+        && TF_Is_Tiberium(Map[Coord_Cell(Coord)].Overlay) && Strength > 0
         && Health_Ratio() < Rule.ConditionGreen && ((Frame + ID) % 9) == 0) {
         Strength++;
         if (Health_Ratio() > Rule.ConditionGreen) {
@@ -1395,7 +1412,7 @@ void InfantryClass::AI(void)
     // TF: TD's Tiberium (TIB01; ore and gems stay harmless) poisons infantry every 50 frames, staggered by ID.
     // One in a hundred it kills rises as a Visceroid hostile to all (docs/tiberium-ecosystem.md).
     if (In_Which_Layer() == LAYER_GROUND && !IsInLimbo && *this != INFANTRY_TSGHOST
-        && Map[Coord_Cell(Coord)].Overlay == OVERLAY_TIB01) {
+        && TF_Is_Tiberium(Map[Coord_Cell(Coord)].Overlay)) {
         if (((Frame + ID) % 50) == 0) {
             CELL deathcell = Coord_Cell(Coord);
             int damage = 2;
@@ -3243,6 +3260,14 @@ ActionType InfantryClass::What_Action(ObjectClass const* object) const
 
     ActionType action = FootClass::What_Action(object);
 
+    // TF: a basic soldier over a converted RA2 map's building it can garrison is sent in (tf_garrison.cpp), unless
+    // a force key is down.
+    bool forced = Keyboard->Down(Options.KeyForceAttack1) || Keyboard->Down(Options.KeyForceAttack2)
+                  || Keyboard->Down(Options.KeyForceMove1) || Keyboard->Down(Options.KeyForceMove2);
+    if (House->IsPlayerControl && !forced && TF_Can_Garrison(this, object)) {
+        return (ACTION_CAPTURE);
+    }
+
     /*
     ** If this is an engineer/renovator, we have to make some adjustments.
     ** If the cursor is over an enemy building, return action-none.  If it's
@@ -3254,7 +3279,8 @@ ActionType InfantryClass::What_Action(ObjectClass const* object) const
         && object->What_Am_I() == RTTI_BUILDING && House->IsPlayerControl) {
         BuildingClass const* bldg = (BuildingClass*)object;
         if (bldg->Class->IsRepairable) {
-            if (House->Is_Ally(bldg)) {
+            // TF: an unclaimed RA2 tech building shows the capture cursor, though Neutral is everyone's ally.
+            if (House->Is_Ally(bldg) && !TF_Is_Unclaimed_Ra2_Tech(bldg)) {
                 // TF: the TD engineer only captures, so over a friendly building it keeps the default action.
                 if (*this == INFANTRY_RENOVATOR || *this == INFANTRY_TSENGINEER) {
                     if (bldg->Health_Ratio() == 1) {
@@ -3266,7 +3292,7 @@ ActionType InfantryClass::What_Action(ObjectClass const* object) const
 
                 if (bldg->Can_Capture()) {
                     // TF: an engineer that captures outright always shows the capture cursor.
-                    bool td_single = TF_Captures_Outright(this);
+                    bool td_single = TF_Captures_Outright(this, bldg);
 #ifdef FIXIT_ENGINEER //	checked - ajw 9/28/98
                     if (td_single || bldg->Health_Ratio() <= EngineerCaptureLevel) {
 #else
@@ -3686,6 +3712,7 @@ ActionType InfantryClass::What_Action(CELL cell) const
     assert(IsActive);
 
     ActionType action = FootClass::What_Action(cell);
+    action = TF_Ts_Tube_Action(this, cell, action); // TF: a TS map's tunnel mouth takes the enter cursor
 
     /*
     ** Dogs can only attack infantrymen
@@ -3863,7 +3890,7 @@ void InfantryClass::Read_INI(CCINIClass& ini)
                         /*
                         **	4th token: cell #.
                         */
-                        CELL cell = atoi(strtok(NULL, ",\n\r"));
+                        CELL cell = TF_File_Cell(atoi(strtok(NULL, ",\n\r"))); // TF: the file numbers cells on its own grid width
                         COORDINATE coord = Cell_Coord(cell);
 
                         /*
@@ -4642,9 +4669,11 @@ void InfantryClass::Movement_AI(void)
             **	that it can't travel to. In such a case, abort the movement process by clearing
             **	the navigation computer.
             */
+            // TF: a dest a TS map's tunnel reaches counts as reachable.
             if ((!IsZoneCheat || Can_Enter_Cell(Coord_Cell(Coord)) != MOVE_NO) && !IsDriving && !IsTethered
                 && Target_Legal(NavCom) && IsLocked
-                && Map[Coord].Zones[Class->MZone] != Map[As_Cell(NavCom)].Zones[Class->MZone]) {
+                && Map[Coord].Zones[Class->MZone] != Map[As_Cell(NavCom)].Zones[Class->MZone]
+                && !TF_Ts_Tube_Reaches(Class->MZone, Coord_Cell(Coord), As_Cell(NavCom))) {
                 // hack: if it's tanya, spy, or engineer, let 'em move there anyway.
                 if (!Class->IsCapture && Mission != MISSION_ENTER) {
                     //				if (*this != INFANTRY_TANYA && *this != INFANTRY_SPY && *this != INFANTRY_RENOVATOR)
@@ -4754,13 +4783,16 @@ void InfantryClass::Movement_AI(void)
                                     **	or else the game will bog down with repeated path failures.
                                     **	Only perform the abort of the target is in a different zone.
                                     */
+                                    // TF: a dest or target a TS map's tunnel reaches counts as reachable.
                                     if ((!IsZoneCheat || Can_Enter_Cell(Coord_Cell(Coord)) != MOVE_NO) && IsLocked
                                         && Target_Legal(NavCom)
-                                        && Map[As_Cell(NavCom)].Zones[Class->MZone] != Map[Coord].Zones[Class->MZone]) {
+                                        && Map[As_Cell(NavCom)].Zones[Class->MZone] != Map[Coord].Zones[Class->MZone]
+                                        && !TF_Ts_Tube_Reaches(Class->MZone, Coord_Cell(Coord), As_Cell(NavCom))) {
                                         Assign_Destination(TARGET_NONE);
                                     }
                                     if (IsLocked && Target_Legal(TarCom)
-                                        && Map[As_Cell(TarCom)].Zones[Class->MZone] != Map[Coord].Zones[Class->MZone]) {
+                                        && Map[As_Cell(TarCom)].Zones[Class->MZone] != Map[Coord].Zones[Class->MZone]
+                                        && !TF_Ts_Tube_Reaches(Class->MZone, Coord_Cell(Coord), As_Cell(TarCom))) {
                                         Assign_Target(TARGET_NONE);
                                     }
 

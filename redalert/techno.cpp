@@ -131,6 +131,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_garrison.h"
 #include <math.h>
 #include "tstitn_muzzle.h"
 #include "ts4tnk_muzzle.h"
@@ -147,6 +148,7 @@
 #include "tsctwr_muzzle.h"
 #include "utracker.h"
 #include "tf_settings.h"
+#include "tf_ts_maps.h"
 
 /***************************************************************************
 **	Cloaking control values.
@@ -1511,8 +1513,11 @@ void TechnoClass::Draw_It(int x, int y, WindowNumberType window) const
     bool selected = Is_Selected_By_Player() || Rule.ResourceBarDisplayMode == RulesClass::RB_ALWAYS;
     // if ((window == WINDOW_VIRTUAL) || (Is_Selected_By_Player() && (House->Is_Ally(PlayerPtr) || (Spied_By() & (1 <<
     // (PlayerPtr->Class->House))))))
+    // TF: every player sees a garrison's pips.
     if ((window == WINDOW_VIRTUAL)
-        || (selected && (House->Is_Ally(PlayerPtr) || (Spied_By() & (1 << (PlayerPtr->Class->House)))))) {
+        || (selected
+            && (House->Is_Ally(PlayerPtr) || (Spied_By() & (1 << (PlayerPtr->Class->House)))
+                || TF_Garrison_Capacity(this) > 0))) {
         Draw_Pips((x - lx) + 5, y + ly - 3, window);
     }
 }
@@ -1577,7 +1582,9 @@ bool TechnoClass::In_Range(TARGET target, int which, bool reciprocal_check) cons
             range += ((building->Class->Width() + building->Class->Height()) * (ICON_LEPTON_W / 4));
         }
         FireDataType data = Fire_Data(which);
-        if (MAX(0, ::Distance(data.Center, As_Coord(target)) - data.Distance) <= range) {
+        // TF: an RA2 map's building is measured to its nearest cell, not its plot.
+        if (MAX(0, ::Distance(data.Center, TF_Ra2_Range_Coord(building, data.Center, As_Coord(target))) - data.Distance)
+            <= range) {
             return (true);
         }
 
@@ -1634,7 +1641,10 @@ bool TechnoClass::In_Range(ObjectClass const* target, int which, bool reciprocal
             range += ((building->Class->Width() + building->Class->Height()) * (ICON_LEPTON_W / 4));
         }
         FireDataType data = Fire_Data(which);
-        if (MAX(0, ::Distance(data.Center, target->Center_Coord()) - data.Distance) <= range) {
+        // TF: an RA2 map's building is measured to its nearest cell, not its plot.
+        if (MAX(0,
+                ::Distance(data.Center, TF_Ra2_Range_Coord(target, data.Center, target->Center_Coord())) - data.Distance)
+            <= range) {
             return (true);
         }
 
@@ -2015,7 +2025,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         && (House->IsHuman || (House->IsPlayerControl && Session.Type == GAME_NORMAL)) && otype == RTTI_BUILDING
         && tclass->PrimaryWeapon == NULL
         // TF: on attack-move's passive pass a weaponless building is a valid target.
-        && !(AttackMove && _AttackMoveIncludePassiveBuildings)) {
+        && !(AttackMove && _AttackMoveIncludePassiveBuildings)
+        // TF: a garrisoned building fires through its soldiers, so it counts as armed.
+        && !TF_Garrison_Armed(object)) {
 #ifdef OBSOLETE
         if ((!Is_Foot() || ((FootClass*)this)->Team.Is_Valid()) && House->IsHuman && otype == RTTI_BUILDING
             && tclass->PrimaryWeapon == NULL) {
@@ -2139,7 +2151,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         **	don't consider an unarmed building to be a threat.
         */
         if ((method & THREAT_BASE_DEFENSE) /*&& otype == RTTI_BUILDING*/) {
-            if (tclass->PrimaryWeapon == NULL) {
+            // TF: a garrisoned building counts as armed.
+            if (tclass->PrimaryWeapon == NULL && !TF_Garrison_Armed(object)) {
                 value = 0;
             }
         }
@@ -3023,9 +3036,10 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         **	Perform a maintenance check to see that if somehow this object is trying to fire
         **	upon an object it can never hit (because it can't reach it), then abort the tarcom
         */
-        // TF: a jumpjet flies across zones like an aircraft, so it keeps its target, as in TS.
+        // TF: a jumpjet flies across zones like an aircraft, so it keeps its target, as in TS. A garrison keeps an
+        // ordered target until its soldiers take it.
         if (What_Am_I() != RTTI_AIRCRAFT && !(What_Am_I() == RTTI_INFANTRY && ((InfantryClass*)this)->Is_Jumpjet())
-            && Target_Legal(TarCom) && (!Is_Foot() || !((FootClass*)this)->Team.Is_Valid())
+            && !TF_Garrison_Armed(this) && Target_Legal(TarCom) && (!Is_Foot() || !((FootClass*)this)->Team.Is_Valid())
             && (!Is_Foot() || !Is_In_Same_Zone(As_Cell(TarCom)))) {
             int primary = What_Weapon_Should_I_Use(TarCom);
             if (!In_Range(TarCom, primary)) {
@@ -5999,7 +6013,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         **	In early missions, contents of transports are not figured
         **	into the total value.
         */
-        if (Rule.Diff[House->Difficulty].IsContentScan || House->IQ >= Rule.IQContentScan) {
+        // TF: a garrison is worth its soldiers on every difficulty.
+        if (Rule.Diff[House->Difficulty].IsContentScan || House->IQ >= Rule.IQContentScan || TF_Garrison_Armed(this)) {
             if (Is_Something_Attached()) {
                 FootClass* object = Attached_Object();
 
@@ -6105,7 +6120,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
     bool TechnoClass::Is_In_Same_Zone(CELL cell) const
     {
         MZoneType zone = Techno_Type_Class()->MZone;
-        return (Map[cell].Zones[zone] == Map[Center_Coord()].Zones[zone]);
+        // TF: on a TS map, a zone its tunnels lead to counts as reachable.
+        return (Map[cell].Zones[zone] == Map[Center_Coord()].Zones[zone])
+               || TF_Ts_Tube_Reaches(zone, Coord_Cell(Center_Coord()), cell);
     }
 
     /***********************************************************************************************
@@ -6160,7 +6177,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         ** If the enemy is not an infantry or a unit there is not much we can
         ** do about it.
         */
-        if (enemy->What_Am_I() != RTTI_INFANTRY && enemy->What_Am_I() != RTTI_UNIT) {
+        // TF: a garrisoned building is fought like the soldiers inside it.
+        if (enemy->What_Am_I() != RTTI_INFANTRY && enemy->What_Am_I() != RTTI_UNIT && !TF_Garrison_Armed(enemy)) {
             return;
         }
 
@@ -6583,6 +6601,10 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
     {
         assert(IsActive);
 
+        int garrison = TF_Garrison_Risk(this); // TF: a garrison is as dangerous as its soldiers.
+        if (garrison >= 0) {
+            return (garrison);
+        }
         return (Techno_Type_Class()->Risk);
     }
 
@@ -6913,6 +6935,21 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
     void TechnoClass::Draw_Pips(int x, int y, WindowNumberType window) const
     {
         assert(IsActive);
+
+        // TF: a converted RA2 map's building shows a pip for each place in its garrison, filled by each soldier inside.
+        int garrison = TF_Garrison_Capacity(this);
+        if (garrison > 0) {
+            ObjectClass const* object = Attached_Object();
+            for (int index = 0; index < garrison; index++) {
+                PipEnum pip = PIP_EMPTY;
+                if (object != NULL) {
+                    pip = ((InfantryClass const*)object)->Class->Pip;
+                    object = object->Next;
+                }
+                CC_Draw_Pip(this, Class_Of().PipShapes, pip, x + index * 3, y, window, SHAPE_CENTER | SHAPE_WIN_REL);
+            }
+            return;
+        }
 
         /*
         **	Transporter type objects have a different graphic representation for the pips. The

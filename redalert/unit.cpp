@@ -99,6 +99,8 @@
 
 #include "function.h"
 #include "tf_settings.h"
+#include "tf_grid.h"
+#include "tf_ts_maps.h"
 
 // TF: attack-move (CFE port) -- launcher-side Shift state, per local player.
 extern bool DLL_Export_Get_Input_Key_State(KeyNumType key);
@@ -509,7 +511,7 @@ void UnitClass::AI(void)
     }
 
     // TF: the Visceroid regenerates on Tiberium, as in TD.
-    if (*this == UNIT_TDVICE && (Frame % 16) == 0 && Health_Ratio() < 0x0100
+    if (*this == UNIT_TDVICE && (Frame % 16) == 0 && Health_Ratio() < 1
         && Map[Coord_Cell(Coord)].Land_Type() == LAND_TIBERIUM) {
         Strength++;
         Mark(MARK_CHANGE);
@@ -3103,9 +3105,13 @@ int UnitClass::Tiberium_Check(CELL& center, int x, int y)
             case OVERLAY_GOLD2:
             case OVERLAY_GOLD3:
             case OVERLAY_GOLD4:
-            case OVERLAY_TIB01: // TF: Tiberium is worth the same as Ore.
+            case OVERLAY_TIB01: // TF: Tiberium and RA2 ore are worth the same as Ore, TS's blue and RA2 gems as Gems.
+            case OVERLAY_TSTIB:
+            case OVERLAY_RA2ORE:
                 value = Rule.GoldValue;
                 break;
+            case OVERLAY_TSTIBB:
+            case OVERLAY_RA2GEMS:
             case OVERLAY_GEMS1:
             case OVERLAY_GEMS2:
             case OVERLAY_GEMS3:
@@ -3158,8 +3164,12 @@ int UnitClass::Field_Tiberium_Value(CELL seed, int cap) const
         case OVERLAY_GOLD3:
         case OVERLAY_GOLD4:
         case OVERLAY_TIB01:
+        case OVERLAY_TSTIB: // TF: TS's green Tiberium and RA2 ore are worth Ore, TS's blue and RA2 gems Gems.
+        case OVERLAY_RA2ORE:
             value = Rule.GoldValue;
             break;
+        case OVERLAY_TSTIBB:
+        case OVERLAY_RA2GEMS:
         case OVERLAY_GEMS1:
         case OVERLAY_GEMS2:
         case OVERLAY_GEMS3:
@@ -3607,10 +3617,14 @@ bool UnitClass::Harvesting(void)
         case OVERLAY_GOLD2:
         case OVERLAY_GOLD3:
         case OVERLAY_GOLD4:
-        case OVERLAY_TIB01: // TF: Tiberium banks as Ore.
+        case OVERLAY_TIB01: // TF: Tiberium and RA2 ore bank as Ore, TS's blue and RA2 gems as Gems.
+        case OVERLAY_TSTIB:
+        case OVERLAY_RA2ORE:
             Gold += reducer;
             break;
 
+        case OVERLAY_TSTIBB:
+        case OVERLAY_RA2GEMS:
         case OVERLAY_GEMS1:
         case OVERLAY_GEMS2:
         case OVERLAY_GEMS3:
@@ -5460,6 +5474,7 @@ ActionType UnitClass::What_Action(CELL cell) const
     if (action == ACTION_MOVE && Map[cell].Land_Type() == LAND_TIBERIUM && Class->IsToHarvest) {
         return (ACTION_HARVEST);
     }
+    action = TF_Ts_Tube_Action(this, cell, action); // TF: a TS map's tunnel mouth takes the enter cursor
     // TF: a subterranean vehicle may be ordered onto any cell and surfaces at the nearest it can stand on.
     // This runs every frame for the hovered cell, so it must not search; Tunnel_AI finds that cell on arrival.
     if (action == ACTION_NOMOVE && Is_Subterranean() && House->IsPlayerControl && Map.In_Radar(cell)) {
@@ -7009,7 +7024,7 @@ void UnitClass::Read_INI(CCINIClass& ini)
                         */
                         int strength = atoi(strtok(NULL, ",\r\n"));
 
-                        CELL cell = atoi(strtok(NULL, ",\r\n"));
+                        CELL cell = TF_File_Cell(atoi(strtok(NULL, ",\r\n"))); // TF: the file numbers cells on its own grid width
 
                         COORDINATE coord = Cell_Coord(cell);
 

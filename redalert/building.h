@@ -325,6 +325,8 @@ public:
     };
     virtual DirType Fire_Direction(void) const;
     virtual short const* Overlap_List(bool redraw = false) const;
+    // TF: a converted RA2 map's building occupies the cells under its RA2 foundation.
+    virtual short const* Occupy_List(bool placement = false) const;
     int Shape_Number(void) const;
     int Power_Output(void) const;
     virtual int Refund_Amount(void) const;

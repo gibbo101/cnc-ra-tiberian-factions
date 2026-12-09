@@ -1,13 +1,13 @@
 # Asset packs
 
-**Status:** Reference. The TS, RA2 and C&C3 asset packs and the TS-Music pack: layout, routing by name,
-staging into the build, and publishing. TS-Music is withdrawn from the Workshop (`ts-music-import.md`).
+**Status:** Reference. The TS, RA2 and C&C3 asset packs: layout, routing by name, staging into the build, and
+publishing.
 
 The mod's Tiberian Sun, Red Alert 2 and C&C3 assets live in `asset-packs/`, one source folder per pack.
 `asset_packs.WORKSHOP` builds the Workshop items from them (`scripts/workshop_packs.py`): TS-HD-Assets,
-RA2-HD-Assets and CNC3-Assets, each as a Red Alert item and a Tiberian Dawn one, and TS-Music for Red Alert, which
-stays Private: EA's C&C modding guidelines don't allow a mod to include C&C music files. Tiberian Factions' own files stay
-in `resources/remaster_mods/Vanilla_RA/`.
+RA2-HD-Assets and CNC3-Assets, each as a Red Alert item and a Tiberian Dawn one. No pack holds C&C music: EA's C&C
+modding guidelines don't allow it, and players import it from their own games instead (`music-import.md`). Tiberian
+Factions' own files stay in `resources/remaster_mods/Vanilla_RA/`.
 
 ## Layout
 
@@ -37,8 +37,8 @@ A Tiberian Dawn item's terrain ships as loose files, one folder per ZIP: TD's te
 | RA2-Graphics-Pack, RA2-SFX-Pack, RA2-Voices-eng | RA2 tanks, their weapon and engine sounds, their crews |
 | CNC3-Graphics-Pack, CNC3-SFX-Pack, CNC3-Voices-eng | C&C3 tanks, their weapon takes, their crews |
 
-The launcher never loads a pack's XML files: its tileset list (`TILESETS.XML` in CONFIG.MEG) names
-only the `RA_` files. A pack's XML files are what a modder copies, and what the build merges.
+A pack's XML files are never loaded; the build merges them into the mod's. See the field manual's
+[Asset packs](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/structuring/asset-packs.md#a-packs-xml-is-never-loaded).
 
 ## What belongs where
 
@@ -63,10 +63,9 @@ only the `RA_` files. A pack's XML files are what a modder copies, and what the 
 - **Pack scripts** take every output and input path from `asset_packs` by name (`art_zip`,
   `tileset_xml`, `cameo_tga`, `buildables_xml`, `sound_wav`, `sfx_xml`). A new TS unit's art lands
   in TS-HD-Graphics-Pack with no other change; a new TS Nod object needs its name in `TS_NOD`.
-- **One copy of each frame:** in an object tileset (structures, units, effects), a shape whose image
-  matches an earlier one in its ZIP names that one in the tileset XML, and the copy leaves the ZIP.
-  TERRAIN tiles (bibs, smudges) stay one file per shape: the launcher draws a cell only from the frame
-  its own shape names, and shows its placeholder for a shared one. Run `scripts/dedupe_tileset_frames.py` after any
+- **One copy of each frame** in object tilesets; terrain tiles (bibs, smudges) keep one file per shape. See
+  the field manual's [Asset packs](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/structuring/asset-packs.md#keeping-packs-small),
+  keeping packs small. Run `scripts/dedupe_tileset_frames.py` after any
   packer that writes a ZIP; the packager refuses a build that still holds duplicates.
 - **Shared copies:** a type whose ZIP copies another's (the tower plugs, the faction yards, gates and
   MCVs) keeps its own ZIP in the source tree, so a reskin touches one type. Staging draws its frames
@@ -74,8 +73,8 @@ only the `RA_` files. A pack's XML files are what a modder copies, and what the 
   run it alone to list what it would leave out).
 - **Pack-only objects:** `asset_packs.PACK_ONLY` names art only the Workshop pack carries (the C&C3
   railgun tanks): staging leaves out their ZIPs and tiles, so the mod ships no art it never draws.
-- **Cameos** stay uncompressed in the source; staging writes each `BuildIcon_*` TGA run-length
-  encoded, the same pixels at about four fifths the size.
+- **Cameos** stay uncompressed in the source; staging writes each `BuildIcon_*` TGA as a DXT1 DDS,
+  except a name in the launcher's atlas, which stays a run-length encoded TGA (`cameo-dds.md`).
 - **Build:** the CMake post-build step copies `resources/remaster_mods/Vanilla_RA`, then
   `scripts/stage_asset_packs.py` copies every pack's art and audio and writes the merged XML: each
   pack's entries replace the `<!-- asset-pack: <Pack> -->` marker in the mod's file. Staging always
@@ -90,7 +89,7 @@ only the `RA_` files. A pack's XML files are what a modder copies, and what the 
   ccmod.json.
 - **Publishing:** `python3 scripts/asset_pack_workshop.py` stages each Workshop item (a pack for
   Red Alert, or `<mod>-TD` for Tiberian Dawn) and writes its manifest and preview; the steps are in
-  `docs/workshop-publish-runbook.md` (Asset packs).
+  `workshop-publish-runbook.md` (Asset packs).
 
 ## Required packs
 
@@ -100,9 +99,10 @@ The mod keeps only their XML entries; their art and audio ship in the item.
 - **Build and deploy:** staging builds each required item whole in the folder beside the mod
   (`build/remaster/TS-HD-Assets`), and `deploy.sh` mirrors both folders. `deploy.sh --mod-only` mirrors the mod
   alone, for testing the item subscribed from the Workshop.
-- **Detection:** the item carries `CCDATA/TSHDPACK.INI` with its version. The DLL reads it from each enabled mod's
-  CCDATA path (`tf_asset_pack.cpp`): without it, a TS GDI pick plays another side and crates skip TS units. The
-  launcher finds the marker in its mod list for the main menu's add-ons notice and the lobby popup
+- **Detection:** the item carries `CCDATA/TSHDPACK.INI` with its version, found as the field manual's
+  [Asset packs](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/structuring/asset-packs.md#telling-whether-a-pack-is-on)
+  describes (`tf_asset_pack.cpp`): without it, a TS GDI pick plays another side and crates skip TS units. The
+  launcher finds the marker in its mod list for the main menu's add-ons notice and the lobby's faction picker
   (`pack-panel.md`), and saves record whether the pack was on.
 - **TS Nod:** TS-Nod-Graphics-Pack holds TS Nod's HD art (`asset_packs.TS_NOD`). It is in no Workshop item yet:
   staging copies it into the mod for the crate units, until TS Nod ships and joins TS-HD-Assets.
@@ -111,12 +111,9 @@ The mod keeps only their XML entries; their art and audio ship in the item.
 
 ## Used packs
 
-`asset_packs.USED` adds the optional items the mod plays from when they are enabled: TS-Music, Tiberian Sun and
-Firestorm's 26 in-game themes for Red Alert. Like a required item it stays its own folder beside the mod, so
-staging builds it there (`build/remaster/TS-Music`) and `deploy.sh` mirrors it; unlike one, the mod runs without
-it. Its WAVs are gitignored and rebuilt from an installed Tiberian Sun by `scripts/ts_music_build.py`; the
-item carries `CCDATA/TSMUSIC.INI`. How the mod uses it is in `skirmish-music.md`. It is not published; players
-will build the same folder from their own Tiberian Sun (`ts-music-import.md`).
+`asset_packs.USED` holds the required items and any optional item marked `used`, one the mod plays from when it
+is enabled. Each stays its own folder beside the mod: staging builds it there and `deploy.sh` mirrors it. The mod
+runs without an optional one; none is marked `used`.
 
 ## Not yet in the packs
 

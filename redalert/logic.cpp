@@ -40,6 +40,7 @@
 #include "logic.h"
 #include "vortex.h"
 #include "tf_laserfence.h"
+#include "tf_ts_maps.h"
 
 static unsigned FramesPerSecond = 0;
 
@@ -341,6 +342,7 @@ void LogicClass::AI(void)
     }
 
     ChronalVortex.AI();
+    TF_Ts_Maps_AI(); // TF: a TS map's tunnels, ice and bridges move on
     /*
     **	AI for all sentient objects is processed.
     */

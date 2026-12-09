@@ -1,49 +1,49 @@
-# CONFIG.MEG mod delivery — front-end launcher data IS moddable + shippable
+# CONFIG.MEG mod delivery
 
 **Status:** Reference. A mod ships its own `Data/CONFIG.MEG` and the launcher loads it over the
 base; every front-end data edit in the mod rides on it.
 
-Proven on the Steam Deck: all CONFIG.MEG-resident front-end data is moddable and ships on the
-Workshop, with no edit to the base install.
+The routes (a replacement archive, loose files, `GameConstants_Mod.xml`), the same-size rule and what none of them
+reach are game-level: see the field manual's
+[Overriding the launcher's data](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/launcher-data/overriding-launcher-data.md#three-ways-in)
+(Three ways in, [A replacement `CONFIG.MEG`](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/launcher-data/overriding-launcher-data.md#a-replacement-configmeg)
+and [Traps](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/launcher-data/overriding-launcher-data.md#traps)), and [MEG and MIX archives](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/formats/meg-and-mix-archives.md#meg).
+Before calling a launcher feature locked, follow
+[What the launcher owns](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/engine/what-the-launcher-owns.md#search-in-this-order),
+Search in this order. This doc is TF's data-delivery lever; `launcher-vs-dll-ownership.md` is TF's code-ownership
+map, and `config-meg-lever-audit.md` lists the levers.
 
----
+## What TF ships
 
-## TL;DR — the governing principle
+TF ships the full archive (44,201,888 bytes) in every release, at `resources/remaster_mods/Vanilla_RA/Data/CONFIG.MEG`,
+and loose files beside it (`campaigns-page.md` ships its screens loose). `scripts/build_config_meg.sh` rebuilds every
+edit in it idempotently from the pristine base, each by its own script (the `python3` calls in the script's body):
+- **Inside CONFIG.MEG:** the main menu (`RA_MAIN_MENU.BUI`), the HUD's side label hidden (`RA_TACTICAL_UI.BUI`,
+  `hud_label_hide_build.py`), the confirmation box, the loading screen, the lobbies, the faction combo box and the
+  custom-map entry, the font styles (`FONTLIBRARY.BFD`), the music events (`MUSICEVENTS.XML`), the master text
+  (`MASTERTEXTFILE_EN-US.LOC`, `loc_relabel.py`), `FACTIONS.XML`, and `GUITEXTURESETS.XML`
+  (`gui_texturesets_build.py`).
+- **Loose beside it:** the main menu with its added rows, the ADD-ONS screen and its art, the Settings page, the TF
+  playlists (`MUSICEVENTS.XML`), the jukebox list (`AUDIO_SYSTEM_CONSTANTS.XML`) and its titles in `ModText.csv`.
 
-**A mod can ship its own `Data/CONFIG.MEG`, and the launcher loads it over the base copy.**
+The script's header comment leaves out the HUD label, the music, the master text and `GUITEXTURESETS.XML`, and
+still describes a `GAMECONSTANTS.XML` bake: its `GAMECONSTANTS` and `INPUTTRANSLATORCONFIGURATIONS` variables are set
+but unused, and no loose copy of either ships. `TF_MEG_TARGET` points it at the packager's staged copy. TF pads each edited member back to size from
+its XML comments, then checks the member and the archive total against the base. A repack can't corrupt the base
+install or trip Steam's file check, since it ships in the mod folder; one that changes any member's size crashes
+the launcher at boot under the mod
+([Crash triage](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/troubleshooting/crash-triage.md#4-a-clientg-crash-at-rva-0x56a539-is-an-assert)
+reads that crash).
 
-So the real question for *any* launcher-locked feature becomes:
-
-> Is the lock enforced by **CONFIG.MEG data** (an XML/`.LOC`/table the launcher reads) —
-> or by **`ClientG.exe` code** (a hardcoded branch / hashed asset lookup)?
-
-- **CONFIG.MEG data → now moddable + shippable** via this mechanism.
-- **`ClientG.exe` code → still not mod-controllable** (would need binary patching; not Workshop-clean, breaks EAC/online). See `launcher-vs-dll-ownership.md` for the code-side boundary.
-
-This doc is the **data-delivery** lever. `launcher-vs-dll-ownership.md` is the **code-ownership** map. They are complementary: the launcher's *autonomous behaviour* isn't ours, but the *data it reads* is.
-
----
-
-## The proof (so we never re-litigate it)
-
-1. Extracted `DATA/TEXT/MASTERTEXTFILE_EN-US.LOC` from base `CONFIG.MEG` (`meg_extract.py`).
-2. Same-length byte edit: the country-name value `Turkey` → `Nod   ` (UTF-16LE, 12 bytes → 12 bytes, so the inner string-table offsets cannot shift).
-3. Repacked with `scripts/meg_pack.py` → output was **44,201,888 bytes, identical to base** (1 file swapped, everything else byte-clean — the MEG format has no checksum/signature/encryption).
-4. Shipped the repacked file as `<mod>/Data/CONFIG.MEG` (the **mod folder**, base install untouched), deployed to the Deck, relaunched.
-5. **Result:** the skirmish lobby country picker showed **"Nod : No bonus"** and the in-game sidebar label read **"Nod"** — the mod's CONFIG.MEG was loaded.
-
----
-
-## The recipe
+## The recipe for a one-off edit
 
 ```bash
 # 1. extract the inner file you want to change
 python3 scripts/meg_extract.py extract <base CONFIG.MEG> <innerPathFragment> /tmp/out/
 
-# 2. edit it. For binary inner files (.LOC string tables) keep edits BYTE-LENGTH-IDENTICAL
-#    (pad with spaces / same-width chars) so the inner format's offsets stay valid. Plain
-#    XML inner files (FACTIONS.XML, INSTANCES.XML) can change length freely — meg_pack
-#    recomputes the OUTER offsets; only the inner file's own internal offsets matter.
+# 2. edit it, keeping every member at its exact base size.
+#    XML: pad back to size from comments. .LOC: the file total is fixed, but a string may
+#    grow if it takes bytes from another (byte-neutral redistribution, scripts/loc_relabel.py).
 
 # 3. repack (replaces the inner file whose stored path ENDS WITH the given suffix)
 python3 scripts/meg_pack.py repack <base CONFIG.MEG> /tmp/CONFIG.MEG \
@@ -54,72 +54,38 @@ cp /tmp/CONFIG.MEG build/remaster/Vanilla_RA/Data/CONFIG.MEG
 ./deploy.sh --no-build --yes
 ```
 
-`meg_pack.py verify a.meg b.meg` confirms identical file tables (name/size) — use it to sanity-check a repack.
+`meg_pack.py verify a.meg b.meg` confirms identical file tables (name and size); use it to check a repack. List
+what the archive holds with `meg_extract.py list <CONFIG.MEG> | grep -i <feature>`. Not in CONFIG.MEG isn't locked:
+check the UI atlas too (`ui-atlas-modding.md`), where the radar crest is `UI_SIDEBAR_FACTIONLOGO_ALLIES`/`_SOVIET`.
 
----
+**How it was verified:** `MASTERTEXTFILE_EN-US.LOC` extracted from the base archive, the country name `Turkey`
+changed to `Nod   ` (UTF-16LE, 12 bytes for 12, so no string-table offset moves), repacked to the base's exact
+size, shipped as `<mod>/Data/CONFIG.MEG` with the base install untouched. On the Steam Deck the lobby's country
+picker showed "Nod : No bonus" and the in-game sidebar read "Nod".
 
-## Facts & caveats
+## What it reaches
 
-- **No integrity check.** The MEG reader (`Megafile.cs`) validates nothing — looks files up by path string, returns raw bytes. A faithful repack always loads.
-- **Mod CONFIG.MEG SHADOWS the base** — it is *replaced*, not merged. So you ship the **full** repacked archive (~44 MB) with your one change, not a delta. Budget ~44 MB per release. (EA stopped patching the Collection, so base-drift/staleness is a non-issue.)
-- **Mod-scoped.** The override only applies while the mod is active — the player's vanilla TD/RA front-end is untouched. This removes the "editing shared FACTIONS.XML breaks the user's TD" worry: it only breaks nothing, because it's only live under the mod.
-- **Loose files reach front-end data too.** A file at its archive path under the mod's `Data/` (a `.BUI`, `MASTERTEXTFILE_*.LOC`, `INSTANCES.XML`, `GUITEXTURESETS.XML`) overrides the CONFIG.MEG member, at any size; the same-size rule binds only members inside a CONFIG.MEG (`campaigns-page.md` ships its screens this way).
-- **Safe to test.** Because you ship into the mod folder and never touch the base install, a bad repack at worst does nothing (launcher ignores it) — it can't corrupt the base or trip Steam "verify."
+- **Faction display names:** `MASTERTEXTFILE` `TEXT_FACTION_NAME_FACTION_*` (`faction-select-identity.md`).
+- **Faction colours and lobby icons:** `FACTIONS.XML`, whose entries are laid out on the field manual's
+  [Adding a faction](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/engine/adding-a-faction.md).
+  Each entry's `FactionObjects` is empty (EA ties it to the structure breakdown screen), and its `CampaignType` is
+  the TD/RA gate.
+- **The Mission Select roster:** `INSTANCES.XML` (`campaign-tabs-research.md`).
+- **Any other CONFIG.MEG XML or table:** theatres and tilesets, audio-faction maps, GUI scene lists. If the data is
+  in CONFIG.MEG, this reaches it.
 
----
-
-## What this unlocks (CONFIG.MEG-resident, therefore now moddable)
-
-- **Faction display names** — `MASTERTEXTFILE` `TEXT_FACTION_NAME_FACTION_*` (proven: Turkey→Nod).
-- **Faction colours / lobby icons / buildable grid** — `FACTIONS.XML` (`Faction1=GDI`, `Faction2=Nod`, `Faction3–10`=RA countries; per-faction `UIColor`, `DefaultIcons`, `FactionObjects`, and the TD/RA gate `CampaignType`).
-- **Mission Select roster** — `INSTANCES.XML` (`ShowOnMissionSelect`, `IsUnlockedAtStart`, `ExternalGameID`) — see `campaign-tabs-research.md`.
-- **Any other CONFIG.MEG XML/table** — theatres/tilesets, audio-faction maps, GUI scene lists, etc. *If the data is in CONFIG.MEG, this mechanism reaches it.*
-
-**For a "launcher-locked" feature investigation (e.g. theatres):** first locate where the limit/enum lives — there are **three** buckets, not two: (a) a **CONFIG.MEG XML** → moddable by this recipe (`meg_extract.py list <CONFIG.MEG> | grep -i <feature>`); (b) a **texture-atlas image** (e.g. a region in `MT_COMMANDBAR_COMMON.TGA`) → moddable via the loose-atlas override, see **`ui-atlas-modding.md`**; (c) **hardcoded in `ClientG.exe`** (`strings ClientG.exe`) → a true code lock, not reachable. ⚠️ The in-game sidebar **emblem** was first mis-filed as (c) — it's actually (b): `UI_SIDEBAR_FACTIONLOGO_ALLIES`/`_SOVIET` in the atlas, **moddable** (proven 2026-05-29). So "not in CONFIG.MEG" ≠ "locked" — check the atlas before concluding code-lock.
-
----
-
-## ⚠️ THE SAME-SIZE RULE (read before ANY edit — proven 2026-05-30, re-proven the hard way 2026-06-09)
-
-**Every inner file in the mod's CONFIG.MEG must keep its EXACT original byte size.**
-Mechanism: the launcher reads the mod MEG's file *data* at the **base archive's offsets**,
-ignoring the mod MEG's own (correct) offset table. Grow or shrink any member and every file
-after it shifts → the launcher reads some *downstream* file at a stale offset → garbage →
-**crash at boot**. Diagnostics for this failure mode:
-
-- ClientG dies at RVA `0x56A539` with `EXCEPTION_ACCESS_VIOLATION`. That address is the
-  **generic fatal-assert path**, not a specific subsystem — extract the crash-thread stack
-  strings from the minidump (`AppData/Roaming/CnCRemastered/*.dmp`) and you'll find the real
-  assert, e.g. `pglib\xml.cpp(1227): error reading xml header from .\Data\XML\GameConstants.xml`.
-  The file it names is the innocent *downstream* victim, not the file you edited.
-- Recipe: edit in place, then pad back to the exact original size by cannibalizing bytes from
-  XML comments (or padding inside one). Verify member size == original AND total MEG == base.
-- Consequence: a mod CONFIG.MEG can only **override existing files at their exact size** —
-  never grow, shrink, add, or remove members.
-
-## Scope limit: mod CONFIG.MEG feeds the ClientG FRONT-END only (2026-06-09)
-
-`InstanceServerG` (the match-host process) resolves instance definitions, map files, and the
-lobby preview content from **base game data**, not the mod's CONFIG.MEG:
-
-- A renamed/new `<Instance>` **lists** in the skirmish lobby (display name, players, size all
-  come from the mod MEG) but **asserts at match start** — `serveripcmessagehandler.cpp(268)
-  "Creating instance <NAME>"` — because the server can't find the instance name in base data.
-- A same-size in-place edit of an existing instance's `<OverrideMapName>` changes nothing:
-  the map content still resolves base-side (hijacked `Community_2` loaded `SCMC1EA` regardless).
-- The launcher reads `Data/CNCDATA/...` map INIs via CWD-relative paths = **base install
-  only**; a mod's `Data/CNCDATA/` is never searched.
-
-Net: **a Workshop mod cannot add new official-skirmish-list maps.** Converted-map delivery
-options are Workshop *map items* (custom-maps tab, native pipeline, previews from the shipped
-TGA) or a DLL-side content swap (hacky, preview stays wrong). `CNCMAPPREVIEWDATA.XML` (also in
-CONFIG.MEG) is the per-instance preview cache — `INIData` blocks keyed by UPPERCASE instance
-name with bounds/theater/waypoints.
-
----
+It feeds the ClientG front end only. `InstanceServerG` resolves instances, map files and the lobby preview from the
+base game's data; why a new entry lists but won't start, the carrier that starts it, and where map INIs are read
+from (a mod's `CCDATA/`, never its own `Data/CNCDATA/`) are on the field manual's
+[New maps in the skirmish Official list](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/maps-and-lobby/new-maps-in-the-skirmish-list.md#why-a-listed-map-wont-start),
+Why a listed map won't start, and its [Converting the map](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/maps-and-lobby/new-maps-in-the-skirmish-list.md#converting-the-map) (the `CCDATA/` rule).
+TF's own tests: the assert at `serveripcmessagehandler.cpp(268)`, and a hijacked `Community_2` that still loaded
+`SCMC1EA`. TF launches its new entries through Hastings' `D6` (`td-base-art.md`, "TD maps in the Official list");
+`campaign-tabs-research.md` covers TF's campaign maps. Workshop map items (the custom-maps tab, the native pipeline,
+previews from the shipped TGA) remain the plain route.
 
 ## Related
 
-- `campaign-tabs-research.md` — Mission Select display model (its "Open issue #1: Distribution" is **resolved by this doc**).
-- `mix-file-format.md` — `meg_extract.py` / `meg_pack.py` tooling + MEG/MIX format detail.
-- `launcher-vs-dll-ownership.md` — the **code**-side boundary (what the launcher does autonomously, which this does *not* change).
+- `campaign-tabs-research.md`: the Mission Select display model, distributed through this archive.
+- `mix-file-format.md`: the `meg_extract.py` and `meg_pack.py` tooling and the format detail.
+- `launcher-vs-dll-ownership.md`: the code-side boundary, which this does not change.

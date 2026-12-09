@@ -15,7 +15,6 @@ scripts/stage_asset_packs.py builds the required packs beside the staged mod the
 
 License: GPL v3.
 """
-import hashlib
 import json
 import os
 import re
@@ -36,12 +35,24 @@ TS_SEATS = os.path.join(A.REPO, "redalert", "udata.cpp")
 # Scorpions and the other Nod tanks, which TF has no stub for, share the Predator's 48 x 48, 128-frame layout
 SHAPE_LIKE = {"C3MK3RAIL": "C3MK3", "C3PREDRAIL": "C3PRED", "C3SCORP": "C3PRED", "C3SCORPLAS": "C3PRED",
               "C3SCORPDZR": "C3PRED", "C3SCORPLASDZR": "C3PRED", "C3FLAME": "C3PRED", "C3STNK": "C3PRED",
-              "C3BEAM": "C3PRED", "C3PITB": "C3PRED", "C3PITBMOR": "C3PRED", "C3APC": "C3PRED"}
+              "C3BEAM": "C3PRED", "C3PITB": "C3PRED", "C3PITBMOR": "C3PRED", "C3APC": "C3PRED", "C3RIG": "C3PRED",
+              "C3BUGGY": "C3PRED", "C3BUGGYEMP": "C3PRED", "C3BIKE": "C3PRED",
+              "C3ORCA": "TSORCA", "C3ORCAPOD": "TSORCA", "C3FHAWK": "TSORCA", "C3VENOM": "TSORCA",
+              "C3VENOMSG": "TSORCA", "C3VERT": "TSORCA"}
 # Units with no classic stub that take a stock image's (idata.cpp, udata.cpp), and those images' classic sizes as
 # Red Alert's own MIX files hold them (E1.SHP in REDALERT.MIX/HIRES.MIX, MCV.SHP in MAIN.MIX/CONQUER.MIX)
 STOCK_IMAGE = {"TSE1": "E1", "TSE2": "E1", "TSE3": "E1", "TSENGINEER": "E1", "TSGHOST": "E1", "TSMEDIC": "E1",
-               "TSMCV": "MCV"}
+               "TSMCV": "MCV", "C3RIFLE": "E1", "C3RIFLESQ": "E1", "C3MILIT": "E1", "C3MILITSQ": "E1",
+               "C3CYBORG": "E1", "C3CYBORGSQ": "E1", "C3MISSL": "E1", "C3MISSLSQ": "E1", "C3GREN": "E1",
+               "C3GRENSQ": "E1", "C3ENGI": "E1", "C3SNIPE": "E1", "C3GCMDO": "E1",
+               **{n: "E1" for n in ("C3ROCKT", "C3ROCKTSQ", "C3SABOT", "C3NCMDO")}}
 STOCK_SIZE = {"E1": (50, 39), "MCV": (48, 48)}
+# Objects with no stub to share, and the classic size their canvas maps to (units canvas / 8, buildings canvas x 3/16)
+OWN_SIZE = {"C3OX": (80, 80), "C3CARRY": (80, 80), "C3BBASE": (102, 78), "C3BBASEMAKE": (102, 78), "C3JUGG": (96, 96),
+            **{n: (80, 80) for n in ("C3AVATAR", "C3AVATARBM", "C3AVATARSD", "C3AVATARSG", "C3AVATARFL")},
+            # infantry on canvases bigger than E1's (scripts/c3_pack_infantry.py BIG), at canvas x 3/16
+            "C3ZONE": (69, 63), "C3ZONESQ": (69, 63), "C3BHAND": (72, 57), "C3BHANDSQ": (72, 57),
+            "C3FANAT": (57, 42), "C3FANATSQ": (57, 42), "C3SHADW": (60, 42), "C3SHADWSQ": (60, 42)}
 SHAPE_SECTION = {"UNITS": "Units", "STRUCTURES": "Structures", "VFX": "Animations"}
 
 # Launcher XML -> (folder under Data/XML, the file name for a pack)
@@ -246,37 +257,9 @@ def host_section(title, host):
     return f"Terrain ({theatre.lower()})" if theatre else None
 
 
-def music_readme(mod, host):
-    """A music pack's README.md: what it is, how Tiberian Factions and other mods play it, and credits."""
-    w = A.WORKSHOP[mod]
-    h = A.HOSTS[host]
-    lines = [f"# {w['name']}", "", f"**{DISCLAIMER}**", "", w["description"].format(host=h["name"]) +
-             " Built for Command & Conquer Remastered Collection.", "",
-             "This is an asset pack: on its own it adds nothing to the game. A mod has to use it.", "",
-             "## Playing Tiberian Factions", "",
-             f"With this pack enabled beside [Tiberian Factions]({TF_URL}), its tracks join the skirmish music and "
-             "the jukebox. Without it, Tiberian Factions plays its usual music.", "",
-             "## Using the music in your own mod", "",
-             "Enable this pack beside your mod: the game finds its WAVs in any enabled mod. Name them in your mod's "
-             "`Data/XML/AUDIO/MUSICEVENTS.XML` playlists, and for the jukebox add an entry per track to "
-             "`<MusicJukeboxTracksList>` in `AUDIO_SYSTEM_CONSTANTS.XML`, with its title in your `ModText.csv`.", ""]
-    if w.get("contents"):
-        lines += ["## Contents", ""] + [f"- {line}" for line in w["contents"]] + [""]
-    lines += ["## Files", ""]
-    for title, names in contents(mod).items():
-        lines += [f"**{title}** ({len(names)}): " + ", ".join(names), ""]
-    lines += ["## AI disclosure", "", "No AI made or changed the music: these are the original tracks, converted. "
-              "The scripts that build this pack were written with AI assistance.", "",
-              "## Credits", "", f"Original {GAME[w['game']]} and Firestorm music: Westwood Studios and Electronic Arts.",
-              "Converted for Remastered by gibbo101.", "", "## My other C&C projects", ""] + [f"- {m}" for m in D.more_mods(mod)] + [""]
-    return "\n".join(lines)
-
-
 def readme(mod, listed, host):
     """The pack's README.md: what it is, how players and modders use it, contents and credits."""
     w = A.WORKSHOP[mod]
-    if w.get("kind") == "music":
-        return music_readme(mod, host)
     h = A.HOSTS[host]
     game = GAME[w["game"]]
     lines = [f"# {w['name']}", "", f"**{DISCLAIMER}**", "", w["description"].format(host=h["name"]) +
@@ -379,11 +362,11 @@ def layout(mod):
         return []
     lines = ["## Frame layout", "",
              "Every C&C3 tank and vehicle (C3MK3, C3PRED, C3SCORP and their upgrades, C3FLAME, C3STNK, C3BEAM, "
-             "C3PITB, C3PITBMOR, C3APC): frames 0-95 are "
+             "C3PITB, C3PITBMOR, C3APC, C3RIG, C3BUGGY, C3BUGGYEMP, C3BIKE): frames 0-95 are "
              "the hull, 32 facings counter-clockwise from "
              "north with 3 tread steps each (frame = 3 x facing + step; step the treads while the tank drives; "
-             "C3BEAM, C3PITB and C3APC run on wheels, so their three steps are one frame), "
-             "and 96-127 the turret, 32 facings. "
+             "C3BEAM, C3PITB, C3APC, C3BUGGY and C3BIKE run on wheels, so their three steps are one frame), "
+             "and 96-127 the turret, 32 facings (C3RIG and C3BIKE have no turret, so their frames end at 95). "
              "The turret frames are centred on the canvas and look right drawn "
              "centred on the hull, except the Scorpions': C3SCORP's upper body sits up to 6 classic px off centre "
              "and C3SCORPLAS's laser on the tail mount, so both need their seats. For a "
@@ -391,10 +374,14 @@ def layout(mod):
              "in classic pixels (x east, y south), clockwise from north as EA's turret tables run, so index "
              "it with `Dir_To_32(PrimaryFacing)`:",
              ""]
+    lines += ["The walkers walk in place, one cycle of their stride, facings counter-clockwise from north, each walk "
+               "frame with its own shadow. C3JUGG: frames 0-95 are 8 facings x 12 stages (frame = 12 x facing + "
+               "stage) and 96-127 the turret, 32 facings, seated as below. C3AVATAR and its variants: 256 frames, 32 "
+               "facings x 8 stages (frame = 8 x facing + stage); the Avatar has no turret and turns to fire.", ""]
     text = open(C3_SEATS, encoding="utf-8").read()
     for tank, also in (("C3MK3", "C3MK3RAIL"), ("C3PRED", "C3PREDRAIL"), ("C3SCORP", "C3SCORPDZR"),
                        ("C3SCORPLAS", "C3SCORPLASDZR"), ("C3FLAME", None), ("C3STNK", None), ("C3BEAM", None),
-                       ("C3PITB", "C3PITBMOR"), ("C3APC", None)):
+                       ("C3PITB", "C3PITBMOR"), ("C3APC", None), ("C3BUGGY", "C3BUGGYEMP"), ("C3JUGG", None)):
         seats = re.search(r"_%s_seat_px\[32\]\[2\] = \{(.*?)\};" % tank.lower(), text).group(1)
         pairs = " ".join(f"{x},{y}" for x, y in re.findall(r"\{(-?\d+), (-?\d+)\}", seats))
         lines += [f"{tank} (and {also}): `{pairs}`" if also else f"{tank}: `{pairs}`", ""]
@@ -419,7 +406,10 @@ def shape_data(mod):
             rows = out.setdefault(section, [])
             for name, frames in counts.items():
                 offset = stubs.get(mix_tools.ww_crc(SHAPE_LIKE.get(name, name) + ".SHP"))
-                if name in STOCK_IMAGE:
+                if name in OWN_SIZE:
+                    width, height = OWN_SIZE[name]
+                    row = f"{name} width={width} height={height} frames={frames}"
+                elif name in STOCK_IMAGE:
                     width, height = STOCK_SIZE[STOCK_IMAGE[name]]
                     row = f"{name} width={width} height={height} frames={frames} (stock {STOCK_IMAGE[name]} image)"
                 elif offset is None:
@@ -458,36 +448,10 @@ def prune(folder, sub, keep):
             os.rmdir(d)
 
 
-def check_md5(mod, folder):
-    """What is wrong when a file the mod's md5 list names is missing from the built folder or differs, else "";
-    a pack whose files are gitignored would otherwise ship empty."""
-    listing = A.WORKSHOP[mod].get("md5")
-    if not listing:
-        return ""
-    music = os.path.join(folder, "Data", "AUDIO", "MUSIC")
-    bad = []
-    for line in open(os.path.join(A.REPO, listing)):
-        digest, name = line.split()
-        path = os.path.join(music, name)
-        if not os.path.exists(path) or hashlib.md5(open(path, "rb").read()).hexdigest() != digest:
-            bad.append(name)
-    if not bad:
-        return ""
-    return (f"{folder}: {len(bad)} file(s) missing or not as {listing} lists them, e.g. {bad[0]}. "
-            "Build them first (scripts/ts_music_build.py).")
-
-
-def build(mod, folder, host="RA", strict=True):
-    """The whole Workshop folder for one asset-pack mod, for one game, and nothing an earlier build left. A file
-    missing from the md5 list stops it, or with strict off skips the mod with a warning."""
+def build(mod, folder, host="RA"):
+    """The whole Workshop folder for one asset-pack mod, for one game, and nothing an earlier build left."""
     marker = write_manifest(mod, folder, host)
     copy_binaries(mod, folder, host)
-    problem = check_md5(mod, folder)
-    if problem and strict:
-        raise SystemExit(problem)
-    if problem:
-        print("WARNING: skipped", mod, "--", problem, file=sys.stderr)
-        return
     sprite_dds.drop_frames(folder)
     listed, written = write_xml(mod, folder, host)
     prune(folder, os.path.join("Data", "XML"), written)

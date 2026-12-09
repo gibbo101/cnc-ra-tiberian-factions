@@ -32,6 +32,11 @@ const char* TF_String_Chars(const MsvcString* s);
 int TF_Mod_Roots(const MsvcString** first);
 
 /*
+**	This mod's own folder, from the DLL's path; empty when unreadable.
+*/
+void TF_Own_Mod_Folder(char* out, size_t size);
+
+/*
 **	True when the `call` at `site` in ClientG targets `stock_target`; TF_Redirect_Call then points it
 **	at `hook`.
 */
@@ -46,7 +51,7 @@ const char* TF_Launcher_Install(void);
 
 /*
 **	Takes, and consumes, the map a carrier launch asked for (under a minute old) when this launch is
-**	a carrier's, named by its instance map and game type; false otherwise.
+**	a carrier's, named by its instance map and game type; false otherwise, or when the map isn't there.
 */
 bool TF_Launcher_Take_Carrier_Map(char* map, size_t size, const char* launched_map, bool campaign);
 

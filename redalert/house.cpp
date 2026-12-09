@@ -131,6 +131,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 #include "vortex.h"
 #include "rules.h"
 #include "utracker.h"
@@ -142,6 +143,7 @@
 */
 #include "sidebarglyphx.h"
 #include "tf_settings.h"
+#include "tf_ts_maps.h"
 
 TFixedIHeapClass<HouseClass::BuildChoiceClass> HouseClass::BuildChoice;
 
@@ -3258,9 +3260,11 @@ void HouseClass::Super_Weapon_Handler(void)
     }
 
     // TF: paratroops are per era: the Soviet airfield grants the RA drop, the Nod airstrip and Hand of Nod the TD
-    // drop. Both test the real buildings, since the TD airfields shadow STRUCTF_AIRSTRIP in the scan.
+    // drop. Both test the real buildings, since the TD airfields shadow STRUCTF_AIRSTRIP in the scan. An RA2 map's
+    // captured Tech Airport grants the RA drop too.
+    bool airfield = Has_Building_Active(STRUCT_AIRSTRIP) || TF_Ra2_Owns_Tech_Airport(this);
     if (SuperWeapon[SPC_PARA_INFANTRY].Is_Present()) {
-        if (!Has_Building_Active(STRUCT_AIRSTRIP)) {
+        if (!airfield) {
             if (SuperWeapon[SPC_PARA_INFANTRY].Remove()) {
                 if (this == PlayerPtr)
                     Map.Column[1].Flag_To_Redraw();
@@ -3272,7 +3276,7 @@ void HouseClass::Super_Weapon_Handler(void)
             }
         }
     } else {
-        if (Has_Building_Active(STRUCT_AIRSTRIP) && Control.TechLevel >= Rule.ParaInfantryTechLevel) {
+        if (airfield && Control.TechLevel >= Rule.ParaInfantryTechLevel) {
             SuperWeapon[SPC_PARA_INFANTRY].Enable(false, this == PlayerPtr, false);
             // Add to Glyphx multiplayer sidebar. ST - 8/7/2019 10:13AM
             if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
@@ -9259,7 +9263,8 @@ static CELL TF_Ferry_Shore_Cell(int wzone, int landzone, COORDINATE nearto, CELL
 
     CELL best = 0;
     int bestd = INT_MAX;
-    for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         if (!Map.In_Radar(cell) || Map[cell].Zones[MZONE_WATER] != wzone) {
             continue;
         }
@@ -12951,7 +12956,8 @@ CELL HouseClass::Find_Cell_In_Zone(TechnoClass const* techno, ZoneType zone) con
     **	Find a legal placement position as close as possible to the picked location while still
     **	remaining within the zone.
     */
-    for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         //		if (Map.In_Radar(cell)) {
         if (!Map.In_Radar(cell)) {
 #if TF_DEV_BUILD
@@ -13039,7 +13045,8 @@ CELL HouseClass::TF_Find_Naval_Cell(BuildingClass const* building) const
     CELL bestcell = 0;
     int bestval = -1;
     bool bestontarget = false;
-    for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         if (!Map.In_Radar(cell)) {
 #if TF_DEV_BUILD
             TF_PlaceScan.Radar++;
@@ -13103,7 +13110,8 @@ CELL HouseClass::TF_Naval_Patrol_Cell(int wzone) const
     }
     int count = 0;
     CELL cell;
-    for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         if (Map.In_Radar(cell) && Map[cell].Zones[MZONE_WATER] == wzone) {
             count++;
         }
@@ -13112,7 +13120,8 @@ CELL HouseClass::TF_Naval_Patrol_Cell(int wzone) const
         return (0);
     }
     int want = Random_Pick(0, count - 1);
-    for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         if (Map.In_Radar(cell) && Map[cell].Zones[MZONE_WATER] == wzone) {
             if (want-- == 0) {
                 return (cell);
@@ -13313,7 +13322,8 @@ void HouseClass::Check_Pertinent_Structures(void)
             UnitClass* unit = Units.Ptr(index);
 
             if (unit && unit->IsActive && unit->Class->Is_MCV() && unit->House == this) {
-                if (!unit->IsInLimbo && unit->Strength > 0) {
+                // TF: an MCV inside a TS map tunnel still counts.
+                if ((!unit->IsInLimbo || TF_Ts_In_Tube(unit)) && unit->Strength > 0) {
                     any_good_buildings = true;
                     break;
                 }

@@ -6,7 +6,8 @@ Writes into resources/remaster_mods/Vanilla_RA/, from TD's own instances, previe
   - Data/XML/INSTANCES.XML: an entry Mobius_Red_Alert_Multiplayer_<n>_Map per TD map (TD's multiplayer map
     m is 9mm, community map k is 979+k) and Hastings' own entry 999, between TF_TD_MAPS markers; Hastings'
     D6 entry, the carrier, is removed so the lobby doesn't list it twice;
-  - Data/XML/CNCMAPPREVIEWDATA.XML: the base game's, with each entry's bounds, climate and starts on RA's grid;
+  - Data/XML/CNCMAPPREVIEWDATA.XML: the base game's, with each entry's bounds, climate and starts on RA's grid, and the
+    TS and RA2 maps' blocks (ts_official_maps.py) carried over;
   - CCDATA/TFTD<n>.INI: each map converted by td_map_to_ra.py, played in its TD theatre.
 The DLL's carrier (tf_launcher.cpp) launches an entry from 900 up and hands its map file over.
 """
@@ -149,7 +150,13 @@ def main():
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(inst)
     pv = splice(pv_base, "".join(previews), PREVIEW_BEGIN, PREVIEW_END, "\t\t</CNCMapPreviewData>")
-    with open(os.path.join(MOD, "Data/XML/CNCMAPPREVIEWDATA.XML"), "w", encoding="latin-1", newline="") as f:
+    pv_path = os.path.join(MOD, "Data/XML/CNCMAPPREVIEWDATA.XML")
+    with open(pv_path, encoding="latin-1", newline="") as f:
+        old = f.read()
+    for block in re.finditer(r"\t\t\t<!-- TF_(TS|RA2)_MAPS BEGIN -->.*?<!-- TF_\1_MAPS END -->\r?\n", old, re.S):
+        at = pv.index("\t\t</CNCMapPreviewData>")
+        pv = pv[:at] + block.group(0) + pv[at:]
+    with open(pv_path, "w", encoding="latin-1", newline="") as f:
         f.write(pv)
     print("%d entries, Hastings at %d" % (len(entries), HASTINGS))
 

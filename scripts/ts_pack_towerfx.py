@@ -32,7 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ts_shp
 import asset_packs
-from ts_pack_pods import RAW, write_zip, patch_tileset
+from ts_pack_pods import RAW, require_art, write_zip, patch_tileset
 
 
 def hq4x(im):
@@ -71,6 +71,7 @@ def pack(shp, name, pal, drop_empty=False, order=None, count=None):
 
 
 def main():
+    require_art()
     anim = ts_shp.load_pal(f"{RAW}/ANIM.PAL")
     unit = ts_shp.load_pal(f"{RAW}/UNITTEM.PAL")
 

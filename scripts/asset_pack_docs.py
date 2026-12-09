@@ -26,10 +26,14 @@ MORE_MODS = {
           "[Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3729834253), "
           "[ModDB](https://www.moddb.com/mods/tiberian-factions-for-red-alert), "
           f"[GitHub]({REPO_URL})",
+    "Field Manual": "**Red Alert Remastered Modding Field Manual** is what building Tiberian Factions taught us, "
+                    "written up for anyone modding C&C Remastered: [Read it](https://gibbo101.github.io/remastered-modding-field-manual/)",
     "OpenTS Pad": "**OpenTS Pad** ports the OpenTS rebuild of Tiberian Sun to Linux and the Steam Deck, with "
                   "controller play: [GitHub](https://github.com/gibbo101/opents-pad)",
     "Renegade Pad": "**Renegade Pad** brings controller play to C&C Renegade (an OpenW3D fork, built for the Steam "
                     "Deck): [GitHub](https://github.com/gibbo101/renegade-pad)",
+    "RA2 Decomp": "**ra2-decomp** is a matching decompilation of Red Alert 2: Yuri's Revenge, C++ that builds back "
+                  "into the original game: [GitHub](https://github.com/gibbo101/ra2-decomp)",
     "Map Editor": "**C&C Map Editor** is a Linux-native, mod-aware map editor for C&C Remastered (Red Alert and "
                   "Tiberian Dawn): [GitHub](https://github.com/gibbo101/cnc-map-editor)",
     "PS1 Link": "**PS1 Link Cable** plays two-player link-cable PS1 games such as C&C Retaliation between two "
@@ -39,8 +43,6 @@ MORE_MODS = {
 }
 _packs = {}
 for _mod, _w in A.WORKSHOP.items():
-    if _w.get("withdrawn"):
-        continue
     _ids = _w.get("workshop_ids", {})
     _links = ", ".join(f"[Steam Workshop, {A.HOSTS[h]['name']}]({WORKSHOP_URL}{_ids[h]})" for h in _w["hosts"] if h in _ids)
     _hosts = " and ".join(A.HOSTS[h]["name"] for h in _w["hosts"])
@@ -72,11 +74,7 @@ ABOUT = {
     "CNC3-Graphics-Pack": "Command & Conquer 3 units and sidebar cameos as HD sprites",
     "CNC3-SFX-Pack": "Command & Conquer 3 weapon sound effects",
     "CNC3-Voices-eng": "Command & Conquer 3 unit voice lines (English)",
-    "TS-Music": "Tiberian Sun and Firestorm's in-game music",
 }
-
-# The source packs of the music Workshop packs, whose README explains playing music rather than placing art.
-MUSIC_PACKS = {p for w in A.WORKSHOP.values() if w.get("kind") == "music" for p in w["packs"]}
 
 CREDIT = {
     "TS-HD-Graphics-Pack": "Built from Tiberian Sun's designs by gibbo101 for Tiberian Factions.",
@@ -148,21 +146,13 @@ def readme(pack):
         lines.append(f"**3D models** ({len(models)}): " + ", ".join(models) + ". The HD rebuilds as glTF models, "
                      "in `3d/`; `3d/README.md` lists their parts and conventions. The game does not use them.")
         lines.append("")
-    if pack in MUSIC_PACKS:
-        lines += ["## Using it", "",
-                  "1. Enable the Workshop pack beside your mod: the game finds music in any enabled mod. The tracks "
-                  "are not in git; `scripts/ts_music_build.py` builds them from your own Tiberian Sun.",
-                  "2. Name the tracks in your mod's `Data/XML/AUDIO/MUSICEVENTS.XML` playlists.",
-                  "3. For the jukebox, add an entry per track to `<MusicJukeboxTracksList>` in "
-                  "`AUDIO_SYSTEM_CONSTANTS.XML`, with its title in your `ModText.csv`.", ""]
-    else:
-        lines += ["## Using it", "",
-                  "1. Copy the files under this pack's `Data/` folder into your mod's `Data/` folder, keeping the paths.",
-                  "2. Copy the entries you need from this pack's XML files into your mod's own XML files:", ""]
-        lines += [f"   - `{src}` into `{dst}`" for src, dst in xml_targets(pack)]
-        lines += ["",
-                  "   The launcher only reads the mod files on the right. This pack's own XML files are there to copy "
-                  "from, so enabling the pack by itself changes nothing in game.", ""]
+    lines += ["## Using it", "",
+              "1. Copy the files under this pack's `Data/` folder into your mod's `Data/` folder, keeping the paths.",
+              "2. Copy the entries you need from this pack's XML files into your mod's own XML files:", ""]
+    lines += [f"   - `{src}` into `{dst}`" for src, dst in xml_targets(pack)]
+    lines += ["",
+              "   The launcher only reads the mod files on the right. This pack's own XML files are there to copy "
+              "from, so enabling the pack by itself changes nothing in game.", ""]
     if "Graphics" in pack:
         lines += ["3. The game also needs a classic-mode SHP for every sprite, with the same frame count. A transparent stub "
                   f"is enough: Tiberian Factions makes its stubs with `scripts/gen_stub_shp.py` ([repo]({REPO_URL})).",

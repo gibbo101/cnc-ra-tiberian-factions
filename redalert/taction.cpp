@@ -43,6 +43,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_grid.h"
 
 /*
 ** New sidebar for GlyphX multiplayer. ST - 8/7/2019 10:10AM
@@ -435,7 +436,8 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
         if (!PlayerPtr->IsVisionary) {
             int zone = Map[Scen.Waypoint[Data.Value]].Zones[MZONE_CRUSHER];
 
-            for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+            // TF: scans only the square holding the map
+            for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
                 if (Map[cell].Zones[MZONE_CRUSHER] == zone) {
                     Map.Map_Cell(cell, PlayerPtr);
                 }
@@ -449,7 +451,8 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     case TACTION_REVEAL_ALL:
         if (!PlayerPtr->IsVisionary) {
             PlayerPtr->IsVisionary = true;
-            for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+            // TF: scans only the square holding the map
+            for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
                 Map.Map_Cell(cell, PlayerPtr);
             }
         }

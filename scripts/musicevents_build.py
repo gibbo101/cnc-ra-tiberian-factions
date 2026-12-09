@@ -167,17 +167,31 @@ def main(base_path, listing_path, out_path):
     print(f"OK: {len(tracks)} tracks, {len(final)} bytes (matches base exactly)")
 
 
-# The playlists the faction-music hook asks for (redalert/tf_music.cpp), per audio prefix. Each copies the
-# prefix's skirmish rotation settings; RA and TD take that rotation's own tracks of their game.
-TF_PLAYLISTS = ("RA", "TD", "TS", "MIX")
+# The playlists the faction-music hook asks for (redalert/tf_music.cpp), per audio prefix, with the imported
+# families each plays. Each copies the prefix's skirmish rotation settings.
+TF_PLAYLISTS = {"RA": (), "TD": (), "TS": ("TS",), "RA2": ("RA2",), "MIX": ("TS",), "MIXRA2": ("RA2",),
+                "MIXALL": ("TS", "RA2")}
 AUDIO_PREFIXES = ("RAR", "RAC", "RAB")
+# A family imported without its expansion plays a variant named with this suffix: BASE_SUFFIXES in tf_music.cpp.
+BASE_SUFFIXES = {"TS": "_TSB", "RA2": "_RA2B"}
+BASE_GAMES = {"TS": "TS", "RA2": "RA2"}
+
+
+def variants(families):
+    """Each (suffix, base-only families) a playlist playing `families` is built as."""
+    out = [("", ())]
+    for family in families:
+        out += [(suffix + BASE_SUFFIXES[family], base + (family,)) for suffix, base in out]
+    return out
 
 
 def tf_playlists(edited, tracks_json):
-    """Text of the <prefix>_TF_MUS_<LIST> events, built from the edited skirmish rotations and the TS-Music
-    pack's track list."""
+    """Text of the <prefix>_TF_MUS_<LIST> events, built from the edited skirmish rotations and the music
+    import's track list (scripts/music_import/tracks.json)."""
     import json
-    ts = [t["name"] for t in json.load(open(tracks_json))]
+    imported = json.load(open(tracks_json))
+    family_tracks = {f: [t["name"] for t in imported if t["name"].startswith(f + "_MUS_")] for f in BASE_GAMES}
+    base_tracks = {f: [t["name"] for t in imported if t["game"] == g] for f, g in BASE_GAMES.items()}
     eol = "\r\n" if "\r\n" in edited else "\n"
     out = []
     for prefix in AUDIO_PREFIXES:
@@ -186,13 +200,15 @@ def tf_playlists(edited, tracks_json):
             sys.exit(f"ERROR: {prefix}_MUS_RA_MULTIPLAYER_MODE block not found")
         block = m.group(1)
         rotation = [e.rsplit(".", 1)[0] for e in re.findall(r"<Entry>\s*(\S+)\s*</Entry>", block)]
-        lists = {"RA": [t for t in rotation if t.upper().startswith("RA")],
-                 "TD": [t for t in rotation if t.upper().startswith("TD")],
-                 "TS": ts,
-                 "MIX": rotation + ts}
-        for name in TF_PLAYLISTS:
-            event = render_block(block, lists[name], eol)
-            out.append(event.replace(f'"{prefix}_MUS_RA_MULTIPLAYER_MODE"', f'"{prefix}_TF_MUS_{name}"', 1) + eol + eol)
+        own = {"RA": [t for t in rotation if t.upper().startswith("RA")],
+               "TD": [t for t in rotation if t.upper().startswith("TD")],
+               "TS": [], "RA2": [], "MIX": rotation, "MIXRA2": rotation, "MIXALL": rotation}
+        for name, families in TF_PLAYLISTS.items():
+            for suffix, base in variants(families):
+                tracks = own[name] + [t for f in families for t in (base_tracks if f in base else family_tracks)[f]]
+                event = render_block(block, tracks, eol)
+                out.append(event.replace(f'"{prefix}_MUS_RA_MULTIPLAYER_MODE"', f'"{prefix}_TF_MUS_{name}{suffix}"', 1)
+                           + eol + eol)
     return "".join(out)
 
 
@@ -205,7 +221,8 @@ def loose(edited_path, tracks_json, out_path):
     text = raw[:end] + tf_playlists(raw, tracks_json) + raw[end:]
     with open(out_path, "wb") as fh:
         fh.write(text.encode("utf-8", "surrogateescape"))
-    print(f"OK: loose {out_path}, {len(TF_PLAYLISTS) * len(AUDIO_PREFIXES)} TF playlists")
+    count = sum(len(variants(families)) for families in TF_PLAYLISTS.values()) * len(AUDIO_PREFIXES)
+    print(f"OK: loose {out_path}, {count} TF playlists")
 
 
 if __name__ == "__main__":

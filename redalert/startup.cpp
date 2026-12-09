@@ -126,6 +126,7 @@ void Set_Resfactor_Globals(int resfactor)
 
 #if defined REMASTER_BUILD && defined _WIN32
 void TF_Patch_Launcher_At_Load(void);
+void TF_Megamap_Unpatch_Server(void);
 
 BOOL WINAPI DllMain(HINSTANCE instance, unsigned int fdwReason, void* lpvReserved)
 {
@@ -139,6 +140,9 @@ BOOL WINAPI DllMain(HINSTANCE instance, unsigned int fdwReason, void* lpvReserve
         break;
 
     case DLL_PROCESS_DETACH:
+        // TF: the server process outlives this DLL, so its code must stop pointing into our arrays.
+        TF_Megamap_Unpatch_Server();
+
         /*
         ** Red Alert doesn't clean up memory. Do some of that here.
         */

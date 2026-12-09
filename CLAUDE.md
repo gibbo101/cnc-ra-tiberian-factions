@@ -63,7 +63,8 @@ packs against the rest before building them.
   `scripts/`, data or docs.
 
 ## Diagnostics
-- A diagnostic (log, probe, counter) compiles only under `#if TF_DEV_BUILD`, so the
+- A diagnostic (log, probe, counter) compiles only under `#if TF_DEV_BUILD`, or
+  `TF_BETA_BUILD` while its feature is in the beta (`docs/beta-channel.md`), so the public
   Workshop build has none.
 - `#if TF_DEV_BUILD` above `#include "function.h"` is always false: `defines.h` sets it. Put
   dev-only includes after it.
@@ -85,6 +86,7 @@ packs against the rest before building them.
 ## Docs
 `docs/README.md` is the index and the rules: a status line under every title, what ships rather
 than how it got there, no names or dated decisions. `scripts/docs_check.py` checks them.
+Game-level findings go into the Field Manual first (`docs/README.md`, rule 7); TF's docs link to it.
 
 ## Review and testing
 - `tests/` holds Vanilla Conquer's renderer tests. Game logic is verified by a build and a

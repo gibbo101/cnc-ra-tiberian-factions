@@ -1,24 +1,29 @@
 # Player settings
 
-**Status:** Design. Built, unreleased: `tf_settings.ini`, the GENERAL page (AUDIO and SIDEBAR) with sidebar sorting
+**Status:** Design; shipped in 5.7.0: `tf_settings.ini`, the GENERAL page (AUDIO and SIDEBAR) with sidebar sorting
 and faction badges, and the GAMEPLAY page's Classic AI, TF AI and UNITS switches. The remaining switch sites come
 from reading the source, unproven in play.
 **Open:** the LAN lobby line; the remaining units switches and the controls switches; the decisions at the end.
 
 Every behaviour the mod changes from vanilla Red Alert, other than balance, becomes a switch on the TIBERIAN
 FACTIONS SETTINGS page. Every switch is on by default, so a player who never opens the page plays the mod as it
-ships; a player who prefers vanilla behaviour, the sidebar's arrival order among them, turns it off.
+ships; a player who prefers vanilla behaviour, the sidebar's arrival order among them, turns it off. The general
+pattern (off means vanilla's own code path, the file in `Documents`, read once per match, whose file a LAN game
+follows) is the field manual's [A player settings page](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/structuring/player-settings-page.md#the-rule-off-means-exactly-vanilla).
 
 ## The file
 
 - `Documents/CnCRemastered/tf_settings.ini`, one section per group (`[Sidebar] SortByPrice=0`). It holds only the
-  keys the player changed; a missing key is on.
+  keys the player changed; a missing key is on. `[AddOns]` isn't a switch: it holds the add-ons the player
+  dismissed from the main menu's notice (`pack-panel.md`).
 - `tf_settings.cpp` reads a key with `GetPrivateProfileIntA` (anything but 0 is on) and writes one with
   `WritePrivateProfileStringA`, deleting a key set back to on. It shares the Documents path with `tf_music.ini`.
 - Workshop updates never touch `Documents`, so the choices survive mod updates.
 - **The DLL reads the file once, at match start** (`TF_Settings_Load`), and every site asks `tf_settings.h`.
   Pathfinding, the sidebar export and the AI run every frame and never read the file. A loaded save takes the
   file as it stands at load: the switches change behaviour, not stored state.
+- **A campaign mission ignores the AI switches:** `TF_Settings_Load(campaign)` turns Classic AI off and fair fog,
+  attack waves, naval and radar on. The units and sidebar switches still apply.
 
 ## LAN: sidebar per player, the rest from the host
 
@@ -44,11 +49,13 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 - **Bug fixes stay on, as balance does:** a refinery takes docking only from its own customer, a stale refinery
   booking is dropped, and a cameo leaves the sidebar when its prerequisite goes (the `Who_Can_Build_Me` check in
   `sidebarglyphx.cpp`, which closes a build exploit).
+- **Compressed sprites stay on** (`sprite-memory.md`): they change how the art reaches the graphics card, not what
+  the player sees, and a card that refuses them gets the launcher's own loading without a switch.
 - **Content stays on:** any faction's harvester docks at any refinery; the faction EVA, voices and build sounds.
 - **The AI's anti-air response** is vanilla Red Alert's (`HouseClass::AI_Building`: build AA when an enemy has
   aircraft). Ours only teaches it the GDI, Nod and TS SAMs and radars, so it has no switch.
 - **The AI's build order, unit picks and economy gate** replaced vanilla's code rather than branching from it, so
-  the TF AI switches with every one off still leave our AI. The Classic AI switch below is the way back.
+  the TF AI switches with every one off still leave TF's AI. The Classic AI switch below is the way back.
 
 ## The switches
 
@@ -57,6 +64,7 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 | Sidebar | Sorting: Cost / Vanilla | vanilla: a new cameo joins the end of its strip | `TF_Sidebar_Order`, `dllinterface.cpp` | built |
 | Sidebar | Faction badges | plain cameos | `TF_Apply_Cameo_Badge` and `TF_Apply_Special_Badge`, `dllinterface.cpp` | built |
 | Sidebar | Faction crest and tab icons (per machine) | RA's crest and icons | `TF_Patch_ClientG_Crest`, `TF_Patch_ClientG_Tab_Prefix` | small |
+| LAN | Friends elsewhere (per machine) | the launcher's LAN lobby as stock: no copies to `tf_lan_peers.txt`, no hellos (`lan-over-internet.md`) | `tf_lan_bridge.cpp` | built |
 | Controls | Select-all skips harvesters and MCVs | vanilla select-all | `dllinterface.cpp` | small |
 | Controls | Band-select skips MCVs | harvesters only, as vanilla | `display.cpp` | one branch |
 | Controls | Group moves spread infantry | vanilla's shared cells | `display.cpp` | one branch |
@@ -80,7 +88,7 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 - **Naval off** also stops the ferry: it needs the transports only a naval yard builds.
 - **Radar** matters only to Allies and Soviets. Vanilla's builder asks for a radar only when an enemy has aircraft,
   and RA's helipad, airfield and tech centres need one. GDI, Nod and TS GDI build theirs early either way.
-- **Base placement and sell logic are not switches.** They are bug fixes and support for our base builder (the
+- **Base placement and sell logic are not switches.** They are bug fixes and support for TF's base builder (the
   naval and expansion-yard placement, the sell priorities of what it rebuilds), so Classic AI is their way back.
 - **The unit switches** come from the host's file too. A* and give way are independent: give way works on either
   pathfinder's route.
@@ -102,14 +110,14 @@ The GAMEPLAY page's CLASSIC AI category holds the master switch, **TF AI** (the 
   with each RA building routed to the faction's own and counted with it (`TF_Classic_Count`). TS GDI's addons
   use the TF AI's guards: a component tower is laid bare and armed on a later pass (`TF_AI_Tower_Step`), and a
   turbine goes only on a free power plant (`TF_AI_Plug_Fits`).
-- **Units, infantry, aircraft and ships** keep our pickers, which are vanilla's plus the mapping: with Classic
+- **Units, infantry, aircraft and ships** keep TF's pickers, which are vanilla's plus the mapping: with Classic
   picked they skip the economy hold and build one harvester a refinery, as vanilla did. Naval is off, so no ships.
 - **Attacks** are vanilla's (`TF_Classic_AI_Attack`), and fair fog is off.
 - **Selling** uses vanilla's urgencies (the Classic column of the `AI_Raise_Power` and `AI_Raise_Money` tables).
 - **Difficulty** is vanilla's one for the match: every computer house gets `Rule.MaxIQ`
   (`TF_AI_IQ_From_Difficulty`), and the lobby's per-slot picks are not read.
 - Stock RA's AI attacks sooner than ours (`todo.md`, the AI milestone), so Classic plays differently, and it is
-  the baseline our AI is tuned against.
+  the baseline TF's AI is tuned against.
 - Proven in skirmish against a Soviet, a Nod and a TS GDI computer house: each built vanilla's order with its own
   buildings, TS GDI's armed towers and turbines among them.
 
@@ -128,7 +136,7 @@ GENERAL, GAMEPLAY and GAME RULES. GAME RULES reads COMING SOON. Each page is a c
   the picked one lit and the default on the left (COST / VANILLA, ON / OFF). A choice saves at once and takes
   effect from the next match.
 - **DEFAULTS** resets the open category: every faction's music to MIX, or every switch on.
-- A category holds at most four rows, so a group with more switches splits into categories. A switch's
+- A category holds at most five rows (the music rows' count), so a group with more switches splits into categories. A switch's
   description fits about 26 characters before it runs under its buttons.
 - The page is the CAMPAIGNS page's frame (`RA_MISSIONSELECT.BUI`) run by ClientG's SplashScreen, as the ADD-ONS
   screen is: its faction tabs stay, its era banners and campaign widgets are hidden, and Start becomes DEFAULTS.

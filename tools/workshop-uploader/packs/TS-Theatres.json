@@ -1,0 +1,14 @@
+{
+  "appid": 1213210,
+  "publishedfileid": "",
+  "contentfolder": "../../../dist/theatres-uploads/TS-Theatres",
+  "previewfile": "TS-Theatres.jpg",
+  "visibility": 2,
+  "title": "Tiberian Sun Theatres for Tiberian Factions",
+  "description": "[h1]Tiberian Sun Theatres[/h1]\n\n[b]EA has not endorsed and does not support this product.[/b]\n\nFight the Second Tiberium War on its own ground. All 39 of Tiberian Sun and Firestorm's multiplayer maps, in their own temperate and snow theatres, for Tiberian Factions in Red Alert Remastered.\n\n[b]This is an add-on for the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3729834253]Tiberian Factions[/url] mod. It needs Tiberian Factions and won't work on its own or with any other mod.[/b]\n\n[h2]How to play[/h2]\n\n[olist]\n[*]Subscribe to [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3729834253]Tiberian Factions[/url] and to this add-on, or tick it on Tiberian Factions' ADD-ONS screen.\n[*]In the game's Mods menu, enable both.\n[*]Restart the game: it only picks up a change to enabled mods after a restart.\n[/olist]\nThe maps join skirmish's Official map list. In LAN and online games, every player needs the add-on.\n\n[h2]What's in it[/h2]\n\n[list]\n[*]Every Tiberian Sun and Firestorm multiplayer map, drawn as Tiberian Sun draws it\n[*]Tunnels your units drive through\n[*]Bridges that fall, and repair huts an engineer uses to rebuild them\n[*]Ice that cracks under heavy vehicles, and cliffs that can be blown apart\n[*]Tiberian Sun's green and blue Tiberium\n[/list]\n\n[h2]AI disclosure[/h2]\n\nThe scripts that convert these maps, and Tiberian Factions' code, were written with AI assistance. The maps, their art and their sounds are Westwood's and Electronic Arts'.\n\n[h2]Credits[/h2]\n\nOriginal maps, terrain art and sounds: Westwood Studios and Electronic Arts.\nConversion to Red Alert Remastered: gibbo101.\n",
+  "tags": [
+    "RA",
+    "RedAlertMod"
+  ],
+  "metadata": ""
+}

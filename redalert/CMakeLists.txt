@@ -205,8 +205,19 @@ if(BUILD_REMASTERRA)
         tf_encyclopedia_art.cpp
         tf_asset_pack.cpp
         tf_music.cpp
+        tf_music_codec.cpp
+        tf_music_import.cpp
         tf_settings.cpp
+        tf_compressed_art.cpp
+        tf_lan_bridge.cpp
+        tf_online.cpp
+        tf_bc7.cpp
         tf_ai_classic.cpp
+        tf_megamap.cpp
+        tf_grid.cpp
+        tf_garrison.cpp
+        tf_ts_maps.cpp
+        tf_hpath.cpp
         puff.c
         tf_railgun.cpp
         tf_laserfence.cpp

@@ -9,6 +9,9 @@ goes under it, opening the encyclopedia (scripts/bui_encyclopedia_build.py), and
 GALLERY's row; the gallery's button and its new-content badge, every piece of it, shrink to nothing, as the
 launcher shows them again. TIBERIAN FACTIONS SETTINGS (TF_Settings) goes under REPLAY / OBSERVER,
 opening the Settings page (scripts/bui_settings_build.py), OPTIONS taking HELP's row; HELP shrinks to nothing.
+TIBERIAN FACTIONS ONLINE (TF_Online) goes under LAN MODE, opening the online page (scripts/bui_online_build.py):
+the column and the menu box grow by one row downwards, so every button keeps its size. SKIRMISH & ONLINE reads
+SKIRMISH: with a mod loaded only its skirmish tab works.
 Adds the add-ons notice top right (the Westwood plate's mirror), every piece hidden and placed straight in
 ScreenFitter_Group: the frame (TF_Pack_Frame) and the title-over-ADD-ONS logo (TF_Pack_Logo), images cloned from
 the menu box's Button_BG; the menu box's moving scanline sheen over the frame (TF_Pack_Sheen); two centred lines
@@ -45,8 +48,15 @@ ADDONS_ROW_Y = 0.3978              # LAN MODE's row + one row, in the button col
 ROW_STEP = 0.0995
 # Shrunk to nothing in place, the badge's pieces too, or the launcher stretches the badge back into view.
 HIDDEN = (b'Button_Bonus_Content', b'BonusNotification_Group', b'BonusButtonGlow_Quad',
-          b'BonusNotificationNumberBG_Quad', b'BonusNotificationNumber_Text', b'Button_Help')
+          b'BonusNotificationNumberBG_Quad', b'BonusNotificationNumber_Text', b'Button_Help',
+          b'Multiplayer_Offline_Mods_Text')  # with mods on the launcher shows this; TF has its own online play
 LOWER_ROWS = (b'Button_Replays', b'Button_Video_Options', b'Button_Help', b'Button_Exit')
+COLUMN = b'MainKeyOptions_Group'
+# The column's buttons top to bottom once TIBERIAN FACTIONS ONLINE joins under LAN MODE.
+ROWS = (b'Button_Mission_Select', b'Button_Load_Resume', b'Button_Online', b'Button_Lan', b'TF_Online', b'TF_AddOns',
+        b'TF_Encyclopedia', b'Button_Replays', b'TF_Settings', b'Button_Video_Options', b'Button_Exit')
+BOX = (b'Button_BG', b'Button_Scanlines')     # the menu box's art, grown with the column
+UNDER_BOX = (b'Build', b'Version')            # BUILD and VERSION, moved down with the box's bottom
 
 
 def element_of(node, name):
@@ -150,6 +160,7 @@ def addons_row(roots):
     button = copy.deepcopy(exit_button)
     set_header(button, b'Button_Exit', b'TF_AddOns', (x, ADDONS_ROW_Y, w, h), hidden=False)
     set_label(button, b'TIBERIAN FACTIONS ADD-ONS')
+    set_label(element_in(roots, b'Button_Online'), b'SKIRMISH')
     encyclopedia = copy.deepcopy(exit_button)
     set_header(encyclopedia, b'Button_Exit', b'TF_Encyclopedia', (x, ADDONS_ROW_Y + ROW_STEP, w, h), hidden=False)
     set_label(encyclopedia, b'FACTION ENCYCLOPEDIA')
@@ -166,6 +177,41 @@ def addons_row(roots):
         x, y, _, _ = rect_of(element, name)
         set_header(element, name, name, (x, y, 0.0, 0.0), hidden=True)
     return column, [button, encyclopedia, settings]
+
+
+def online_row(roots, menu_rows):
+    """TIBERIAN FACTIONS ONLINE under LAN MODE: the column and the box grow by one row downwards, every row keeping
+    its size on screen, and BUILD, VERSION and TF_Version move down with the box's bottom."""
+    column = element_in(roots, COLUMN)
+    cx, cy, cw, ch = rect_of(column, COLUMN)
+    grow = ROW_STEP * ch
+    set_header(column, COLUMN, COLUMN, (cx, cy, cw, ch + grow), hidden=False)
+    scale = ch / (ch + grow)
+    exit_button = element_in(roots, b'Button_Exit')
+    x, _, w, h = rect_of(exit_button, b'Button_Exit')
+    online = copy.deepcopy(exit_button)
+    set_header(online, b'Button_Exit', b'TF_Online', (x, 0.0, w, h), hidden=False)
+    set_label(online, b'TIBERIAN FACTIONS ONLINE')
+    ours = {b'TF_Online': online}
+    for row in menu_rows:
+        ours[next(n for n in (b'TF_AddOns', b'TF_Encyclopedia', b'TF_Settings') if chain_to(row, n))] = row
+    for index, name in enumerate(ROWS):
+        element = ours[name] if name in ours else element_in(roots, name)
+        rx, _, rw, rh = rect_of(element, name)
+        set_header(element, name, name, (rx, index * ROW_STEP * scale, rw, rh * scale), hidden=False)
+    for name in HIDDEN:
+        element = element_in(roots, name)
+        rx, ry, rw, rh = rect_of(element, name)
+        set_header(element, name, name, (rx, ry * scale, rw, rh), hidden=True)
+    for name in BOX:
+        element = element_in(roots, name)
+        bx, by, bw, bh = rect_of(element, name)
+        set_header(element, name, name, (bx, by, bw, bh + grow), hidden=False)
+    for name in UNDER_BOX:
+        element = element_in(roots, name)
+        ux, uy, uw, uh = rect_of(element, name)
+        set_header(element, name, name, (ux, uy + grow, uw, uh), hidden=False)
+    return online, grow
 
 
 def panel(roots):
@@ -197,6 +243,8 @@ def panel(roots):
 def main(src, out):
     base, roots = load(src)
     column, menu_rows = addons_row(roots)
+    online, grow = online_row(roots, menu_rows)
+    menu_rows.insert(0, online)
     screen_group = chain_to(next(r for r in roots if chain_to(r, SCREEN_GROUP)), SCREEN_GROUP)[-2]
     fresh = last_id(roots)
     for row in menu_rows:
@@ -206,7 +254,8 @@ def main(src, out):
         fresh = renumber(widget, fresh)
         screen_group[1].append(widget)
     version = copy.deepcopy(element_in(roots, TEXT_SOURCE))
-    set_header(version, TEXT_SOURCE, b'TF_Version', VERSION_RECT, hidden=False)
+    vx, vy, vw, vh = VERSION_RECT
+    set_header(version, TEXT_SOURCE, b'TF_Version', (vx, vy + grow, vw, vh), hidden=False)
     set_label(version, b'TIBERIAN FACTIONS')
     assert centre_text(version) == 1
     fresh = renumber(version, fresh)

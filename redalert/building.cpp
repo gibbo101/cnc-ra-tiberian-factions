@@ -127,6 +127,9 @@ static void TF_Hpad_Repair_Log(BuildingClass const* b, char const* what, int cos
     }
 }
 #endif
+#include "tf_grid.h"
+#include "tf_garrison.h"
+#include "tf_ts_maps.h"
 #include "utracker.h"
 #include "event.h"
 // The TS war factory's door-mouth seats, where a finished vehicle appears.
@@ -771,12 +774,13 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             TechnoClass* contact = Contact_With_Whom();
 
             assert(contact->IsActive);
+            // TF: whole-coordinate pixels, which the signed cast in Lepton_To_Pixel breaks past cell 128.
             int xxx = x
-                      + ((int)Lepton_To_Pixel((int)Coord_X(contact->Render_Coord()))
-                         - (int)Lepton_To_Pixel((int)Coord_X(Render_Coord())));
+                      + (TF_Lepton_To_Pixel_Wide(Coord_X(contact->Render_Coord()))
+                         - TF_Lepton_To_Pixel_Wide(Coord_X(Render_Coord())));
             int yyy = y
-                      + ((int)Lepton_To_Pixel((int)Coord_Y(contact->Render_Coord()))
-                         - (int)Lepton_To_Pixel((int)Coord_Y(Render_Coord())));
+                      + (TF_Lepton_To_Pixel_Wide(Coord_Y(contact->Render_Coord()))
+                         - TF_Lepton_To_Pixel_Wide(Coord_Y(Render_Coord())));
             contact->Draw_It(xxx, yyy, window);
             contact->IsToDisplay = false;
         }
@@ -1831,7 +1835,7 @@ void BuildingClass::AI(void)
             bool spread = false;
             for (FacingType i = FACING_N; i < FACING_COUNT; i++) {
                 CellClass* nc = Map[center].Adjacent_Cell(i);
-                if (nc != NULL && nc->Overlay == OVERLAY_TIB01 && nc->Spread_Tiberium(true)) {
+                if (nc != NULL && TF_Is_Tiberium(nc->Overlay) && nc->Spread_Tiberium(true)) {
                     spread = true;
                     break;
                 }
@@ -1840,7 +1844,7 @@ void BuildingClass::AI(void)
                 for (FacingType i = FACING_N; i < FACING_COUNT; i++) {
                     CellClass* nc = Map[center].Adjacent_Cell(i);
                     if (nc != NULL && nc->Can_Tiberium_Germinate()) {
-                        new OverlayClass(OVERLAY_TIB01, nc->Cell_Number());
+                        new OverlayClass(TF_Tiberium_To_Plant(center), nc->Cell_Number());
                         nc->OverlayData = 0;
                         break;
                     }
@@ -2464,6 +2468,11 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
                 Base.Nodes.Add(BaseNodeClass(Class->Type, Coord_Cell(Coord)));
             }
 
+            // TF: a garrison survives its building and steps out, as in RA2.
+            if (TF_Garrison_Held(this)) {
+                TF_Garrison_Leave(this);
+            }
+
             /*
             **	Destroy all attached objects.
             */
@@ -2961,7 +2970,7 @@ void BuildingClass::Drop_Debris(TARGET source)
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
 
-    CELL const* offset;
+    short const* offset; // TF: offset lists stay short while CELL widens
     CELL cell;
 
     /*
@@ -3089,8 +3098,9 @@ void BuildingClass::Active_Click_With(ActionType action, ObjectClass* object)
         OutList.Add(EventClass(EventClass::PRIMARY, TargetClass(this)));
     }
 
-    // TF: a deployed TS building packs up on a deploy order: a click on itself or the deploy key.
-    if (action == ACTION_SELF && TF_Packs_Into(this) != UNIT_NONE) {
+    // TF: a deployed TS building packs up on a deploy order: a click on itself or the deploy key. A garrisoned
+    // RA2 building sends its soldiers out on the same order.
+    if (action == ACTION_SELF && (TF_Packs_Into(this) != UNIT_NONE || TF_Garrison_Held(this))) {
         Player_Assign_Mission(MISSION_UNLOAD);
     }
 
@@ -3325,7 +3335,8 @@ static CELL TF_Find_Cell_Near_Yard(BuildingClass const* product, BuildingClass c
     COORDINATE anchor = yard->Center_Coord();
     CELL best = 0;
     int bestd = INT_MAX;
-    for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+    // TF: scans only the square holding the map
+    for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
         if (!Map.In_Radar(cell)) {
             continue;
         }
@@ -4623,7 +4634,10 @@ ActionType BuildingClass::What_Action(ObjectClass const* object) const
             }
 
         } else if (TF_Packs_Into(this) == UNIT_NONE) {
-            action = ACTION_NONE;
+            // TF: a garrisoned RA2 building keeps its self-action: the deploy order sends its soldiers out.
+            if (!TF_Garrison_Held(this)) {
+                action = ACTION_NONE;
+            }
         }
     }
 
@@ -4638,6 +4652,11 @@ ActionType BuildingClass::What_Action(ObjectClass const* object) const
                           && !Class->PrimaryWeapon->Bullet->IsAntiGround);
     if (action == ACTION_ATTACK && (*this == STRUCT_SAM || *this == STRUCT_TDSAM || aa_only_aagun || !In_Range(object, 0))) {
         action = ACTION_NONE;
+    }
+
+    // TF: a player's garrison takes an attack order on any enemy its soldiers can reach.
+    if (House->IsPlayerControl && TF_Garrison_Can_Attack(this, object)) {
+        action = ACTION_ATTACK;
     }
 
     if (action == ACTION_MOVE) {
@@ -5997,8 +6016,8 @@ int BuildingClass::Mission_Deconstruction(void)
 
                         /* extra check to prevent building crew for Tesla Coil spawning
                            one cell above building foundation */
-                        // TF: the Obelisk shares the Tesla Coil's 1x2 footprint.
-                        if (*this == STRUCT_TESLA || *this == STRUCT_TDOBLI) {
+                        // TF: the Obelisk and Advanced Guard Tower share the Tesla Coil's 1x2 footprint.
+                        if (*this == STRUCT_TESLA || *this == STRUCT_TDOBLI || *this == STRUCT_TDATWR) {
                             coord = Map[coord].Adjacent_Cell(FACING_S)->Cell_Coord();
                         }
                         coord = Map[coord].Closest_Free_Spot(coord, false);
@@ -6218,6 +6237,12 @@ int BuildingClass::Mission_Attack(void)
 {
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
+
+    // TF: a garrison's attack order goes to the soldiers inside.
+    if (TF_Garrison_Order(this)) {
+        Commence();
+        return (1);
+    }
 
     if (*this == STRUCT_SAM) {
         switch (Status) {
@@ -7578,6 +7603,13 @@ int BuildingClass::Mission_Unload(void)
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
 
+    // TF: a garrisoned RA2 building's soldiers step out.
+    if (TF_Garrison_Held(this)) {
+        TF_Garrison_Leave(this);
+        Assign_Mission(MISSION_GUARD);
+        return (1);
+    }
+
     // TF: a deployed TS building's deploy order runs its build-up backwards, then packs it up. A war factory
     // also unloads the vehicles it builds; those are in radio contact with it, a pack-up order never is.
     if (TF_Packs_Into(this) != UNIT_NONE
@@ -7948,7 +7980,8 @@ int BuildingClass::Power_Output(void) const
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
 
-    int power = Class->Power + Upgrade_Power();
+    // TF: an RA2 Tech Power Plant adds one RA power plant's power to its owner.
+    int power = Class->Power + Upgrade_Power() + TF_Ra2_Tech_Power(this);
     if (power) {
         return (power * fixed(LastStrength, Class->MaxStrength));
     }
@@ -8225,7 +8258,7 @@ CELL BuildingClass::Find_Exit_Cell(TechnoClass const* techno) const
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
 
-    CELL const* ptr;
+    short const* ptr; // TF: offset lists stay short while CELL widens
     CELL origin = Coord_Cell(Coord);
 
     ptr = Class->ExitList;
@@ -8461,7 +8494,7 @@ void BuildingClass::Read_INI(CCINIClass& ini)
             /*
             **	4th token: cell #.
             */
-            cell = atoi(strtok(NULL, ","));
+            cell = TF_File_Cell(atoi(strtok(NULL, ","))); // TF: the file numbers cells on its own grid width
 
             /*
             **	5th token: facing.
@@ -9302,6 +9335,13 @@ short const* BuildingClass::Overlap_List(bool redraw) const
         }
     }
     return (TechnoClass::Overlap_List(redraw));
+}
+
+// TF: the cells this building occupies: its type's, or the cells under a converted RA2 map's building's foundation.
+short const* BuildingClass::Occupy_List(bool placement) const
+{
+    short const* list = (!placement && TF_Is_Ra2_Building(this)) ? TF_Ra2_Occupy_List(Coord_Cell(Coord)) : NULL;
+    return (list != NULL) ? list : TechnoClass::Occupy_List(placement);
 }
 
 unsigned BuildingClass::Spied_By() const

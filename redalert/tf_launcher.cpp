@@ -8,7 +8,11 @@
 #include "tf_encyclopedia.h"
 #include "tf_asset_pack.h"
 #include "tf_music.h"
+#include "tf_music_import.h"
 #include "tf_settings.h"
+#include "tf_compressed_art.h"
+#include "tf_lan_bridge.h"
+#include "tf_online.h"
 
 extern "C" {
 #include "puff.h"
@@ -55,15 +59,23 @@ struct MsvcWString
     unsigned Capacity;
 };
 
+/*
+**	The characters of an MSVC std::wstring, inline or on the heap.
+*/
+const wchar_t* Wide_Chars(const MsvcWString* s)
+{
+    return s->Capacity >= 8 ? s->Pointer : s->Buffer;
+}
+
 typedef void*(__thiscall* WidgetFindFn)(void* scene, const MsvcString* name);
 typedef void*(__thiscall* AsWidgetFn)(void* owner, int zero, void* widget);
 typedef void(__thiscall* SetHiddenFn)(void* widget, int hidden);
 
 /*
-**	A named widget of a screen or list row, through ClientG's own find and type cast; NULL
-**	when absent. A name over 15 characters is lent in place: the find only reads it.
+**	A named widget of a screen or list row as ClientG's find returns it, before any type cast; NULL when absent. A
+**	name over 15 characters is lent in place: the find only reads it.
 */
-void* Find_Widget(void* owner, const char* name, SIZE_T cast)
+void* Find_Raw_Widget(void* owner, const char* name)
 {
     MsvcString text = {};
     size_t length = strlen(name);
@@ -75,8 +87,28 @@ void* Find_Widget(void* owner, const char* name, SIZE_T cast)
         text.capacity = 15;
     }
     text.size = (unsigned)length;
-    void* widget = ((WidgetFindFn)WIDGET_FIND)(*(void**)((char*)owner + 4), &text);
+    return ((WidgetFindFn)WIDGET_FIND)(*(void**)((char*)owner + 4), &text);
+}
+
+/*
+**	A named widget of a screen or list row, through ClientG's own find and type cast; NULL when absent.
+*/
+void* Find_Widget(void* owner, const char* name, SIZE_T cast)
+{
+    void* widget = Find_Raw_Widget(owner, name);
     return widget == NULL ? NULL : ((AsWidgetFn)cast)(owner, 0, widget);
+}
+
+/*
+**	Enables or disables a widget for input through its own virtual call; NULL is ignored.
+*/
+const int WIDGET_SET_ENABLED = 0x6C;
+
+void Set_Enabled(void* widget, bool enabled)
+{
+    if (widget != NULL) {
+        ((SetHiddenFn)(*(SIZE_T**)widget)[WIDGET_SET_ENABLED / 4])(widget, enabled ? 1 : 0);
+    }
 }
 
 /*
@@ -360,7 +392,7 @@ MsvcWString* __fastcall Mission_Label(const void* instance, void*, MsvcWString* 
     }
     ((TextLookupFn)TEXT_LOOKUP)((void*)TEXT_MANAGER, out, key);
     wchar_t text[64];
-    const wchar_t* name = out->Capacity >= 8 ? out->Pointer : out->Buffer;
+    const wchar_t* name = Wide_Chars(out);
     int length = _snwprintf(text, 63, L"%.40ls %lu", name, Instance_Field(instance, INSTANCE_MISSION));
     text[63] = 0;
     if (length < 0) {
@@ -416,6 +448,7 @@ const DWORD MOD_ENABLED = 0xB9;
 enum AddOnKind
 {
     KIND_ASSETS,
+    KIND_MUSIC,
     KIND_THEATRES,
     KIND_CAMPAIGNS,
     KIND_COUNT
@@ -425,16 +458,18 @@ struct PackInfo
 {
     const char* Marker;              // the file every copy of the pack carries, from its folder
     const char* Id;                  // its logo's id (scripts/pack_panel_art.py PACK_LOGOS)
-    const char* WorkshopId;          // its Red Alert Workshop item
+    const char* WorkshopId;          // its Red Alert Workshop item; empty until it is published
     const wchar_t* NeededFor;        // the faction that needs it; NULL when none does
     const wchar_t* Name;             // as the ADD-ONS screen lists it; the font reads & as a shortcut, && as one &
     const wchar_t* Description[2];   // the ADD-ONS screen's two lines on it, & written as &&
     AddOnKind Kind;                  // its tab on the ADD-ONS screen
     const char* Needs[2];            // the Ids of the packs it can't work without
+    int Music;                       // the TfMusicFamily it imports, or NOT_MUSIC for a Workshop pack
 };
+const int NOT_MUSIC = -1;
 
 // One row per pack on the ADD-ONS screen, in PACK_LOGOS order (asset_packs.WORKSHOP); the menu's notice shows while
-// any of them is not on.
+// any of them counts (Pack_Nags) and isn't dismissed.
 const PackInfo PACKS[] = {
     {"CCDATA\\TSHDPACK.INI",
      "TSHD",
@@ -443,7 +478,46 @@ const PackInfo PACKS[] = {
      L"TIBERIAN SUN HD ASSETS",
      {L"Units, buildings, effects, voices and EVA", L"from Tiberian Sun, rebuilt in HD."},
      KIND_ASSETS,
-     {NULL, NULL}},
+     {NULL, NULL},
+     NOT_MUSIC},
+    {NULL,
+     "TSMUSIC",
+     "",
+     NULL,
+     L"TIBERIAN SUN MUSIC",
+     {L"Tiberian Sun and Firestorm's soundtrack, imported", L"from your own copy of the game."},
+     KIND_MUSIC,
+     {NULL, NULL},
+     TF_MUSIC_TS},
+    {NULL,
+     "RA2MUSIC",
+     "",
+     NULL,
+     L"RED ALERT 2 MUSIC",
+     {L"Red Alert 2 and Yuri's Revenge's soundtrack,", L"imported from your own copy of the game."},
+     KIND_MUSIC,
+     {NULL, NULL},
+     TF_MUSIC_RA2},
+#if TF_THEATRES
+    {"CCDATA\\TSTHEATRES.INI",
+     "TSMAPS",
+     "",
+     NULL,
+     L"TIBERIAN SUN THEATRES",
+     {L"Tiberian Sun and Firestorm's maps in skirmish,", L"with their tunnels, bridges, ice and cliffs."},
+     KIND_THEATRES,
+     {NULL, NULL},
+     NOT_MUSIC},
+    {"CCDATA\\RA2THEATRES.INI",
+     "RA2MAPS",
+     "",
+     NULL,
+     L"RED ALERT 2 THEATRES",
+     {L"Red Alert 2's maps in skirmish, with their", L"garrisons and tech buildings."},
+     KIND_THEATRES,
+     {NULL, NULL},
+     NOT_MUSIC},
+#endif
 };
 const int PACK_COUNT = sizeof(PACKS) / sizeof(PACKS[0]);
 const int TS_HD_PACK = 0;
@@ -638,10 +712,34 @@ PackState Listed_State(const char* marker)
 }
 
 /*
+**	An imported music row as a pack's state: found but not imported reads as downloaded, importing as downloading,
+**	and no install, or one whose music isn't recognised, as missing.
+*/
+PackState Music_Pack_State(int family)
+{
+    bool loaded = TF_Music_Loaded(family);
+    switch (TF_Music_State(family)) {
+    case TF_MUSIC_ON:
+        return loaded ? PACK_ENABLED : PACK_ON_NEXT_START;
+    case TF_MUSIC_OFF:
+        return loaded ? PACK_OFF_NEXT_START : PACK_INSTALLED_OFF;
+    case TF_MUSIC_IMPORTING:
+        return PACK_DOWNLOADING;
+    case TF_MUSIC_READY:
+        return PACK_DOWNLOADED;
+    default:
+        return PACK_MISSING;
+    }
+}
+
+/*
 **	A pack's state, from this session's mod roots, the launcher's mod list, its Workshop folder and Steam.
 */
 PackState Pack_State(int pack)
 {
+    if (PACKS[pack].Music != NOT_MUSIC) {
+        return Music_Pack_State(PACKS[pack].Music);
+    }
     const char* marker = PACKS[pack].Marker;
     const MsvcString* roots = NULL;
     int count = TF_Mod_Roots(&roots);
@@ -675,6 +773,46 @@ PackState Pack_State(int pack)
 bool Pack_Loaded(PackState state)
 {
     return state == PACK_ENABLED || state == PACK_OUTDATED || state == PACK_OFF_NEXT_START;
+}
+
+/*
+**	True when the pack has a Workshop item to download it from.
+*/
+bool Pack_Published(int pack)
+{
+    return PACKS[pack].WorkshopId[0] != '\0';
+}
+
+/*
+**	True when the player can't get the pack yet: it isn't installed and has no Workshop item, or it is music and
+**	no importable copy of its game was found.
+*/
+bool Pack_Unobtainable(int pack, PackState state)
+{
+    return state == PACK_MISSING && (!Pack_Published(pack) || PACKS[pack].Music != NOT_MUSIC);
+}
+
+/*
+**	How far a downloading pack has come, or an importing music row, in percent; -1 when neither is under way.
+*/
+int Pack_Percent(int pack)
+{
+    if (PACKS[pack].Music != NOT_MUSIC) {
+        return Pack_State(pack) == PACK_DOWNLOADING ? TF_Music_Import_Percent(PACKS[pack].Music) : -1;
+    }
+    return Pack_Download_Percent(pack);
+}
+
+/*
+**	The music rows, a bit per pack.
+*/
+unsigned Music_Packs(void)
+{
+    unsigned packs = 0;
+    for (int pack = 0; pack < PACK_COUNT; pack++) {
+        packs |= PACKS[pack].Music != NOT_MUSIC ? 1u << pack : 0;
+    }
+    return packs;
 }
 
 /*
@@ -763,110 +901,203 @@ void Show_Message(const wchar_t* body, const wchar_t* action_text = NULL, void (
 }
 
 /*
-**	The message box for a lobby slot playing Tiberian Sun GDI without the pack enabled; one box at
-**	a time, so a lobby full of TS GDI slots, or the slot echoing the player's own pick, shows one.
+**	The shortest gap between two add-on message boxes, so a burst of triggers shows one.
 */
 const DWORD PACK_POPUP_HOLD_MS = 10000;
 
-void Open_AddOns(int pack);
-
 /*
-**	Leaves the skirmish lobby as its Back button does: cancels the game, closes the lobby and returns to the main
-**	menu, which stays alive underneath. True with no lobby open; false when one is but its Back button is unusable.
+**	The launcher's screen holders: each holds its screen at LOBBY_SCREEN, and an open screen its behaviour object
+**	at LOBBY_OBJECT.
 */
-const SIZE_T LOBBY_HOLDER = 0x1FA8050;
-const SIZE_T LOBBY_BACK = 0x71C790;
 const DWORD LOBBY_SCREEN = 0x4;
 const DWORD LOBBY_OBJECT = 0x330;
 const DWORD LOBBY_CLOSED_FLAGS = 0xBF;
-const DWORD LOBBY_BACK_BUTTON = 0x5C;
-const DWORD WIDGET_USABLE = 0x70;
 
-typedef void(__thiscall* LobbyBackFn)(void* lobby, int unused);
-typedef bool(__thiscall* WidgetUsableFn)(void* widget);
-
-bool Leave_Lobby(void)
+/*
+**	The screen held at `holder_at` while it is open; NULL otherwise.
+*/
+unsigned char* Holder_Screen(SIZE_T holder_at)
 {
-    char* holder = *(char**)LOBBY_HOLDER;
+    char* holder = *(char**)holder_at;
     unsigned char* screen = holder != NULL ? *(unsigned char**)(holder + LOBBY_SCREEN) : NULL;
-    if (screen == NULL || (screen[LOBBY_CLOSED_FLAGS] & 8)) {
-        return true;
-    }
-    char* lobby = *(char**)(screen + LOBBY_OBJECT);
-    void* back = lobby != NULL ? *(void**)(lobby + LOBBY_BACK_BUTTON) : NULL;
-    if (back == NULL || !((WidgetUsableFn)(*(SIZE_T**)back)[WIDGET_USABLE / 4])(back)) {
-        return false;
-    }
-    ((LobbyBackFn)LOBBY_BACK)(lobby, 0);
-    return true;
+    return screen != NULL && !(screen[LOBBY_CLOSED_FLAGS] & 8) ? screen : NULL;
 }
 
 /*
-**	The lobby popup's GO TO ADD-ONS: on the next UI tick, outside the message box's own click, back to the main
-**	menu, then the ADD-ONS screen over it with the Tiberian Sun pack selected.
+**	The behaviour object of the screen held at `holder_at` while it is open; NULL otherwise.
+*/
+void* Holder_Object(SIZE_T holder_at)
+{
+    unsigned char* screen = Holder_Screen(holder_at);
+    return screen != NULL ? *(void**)(screen + LOBBY_OBJECT) : NULL;
+}
+
+
+/*
+**	The delay before acting on a message box's button, so the action runs outside the box's own click.
 */
 const UINT LOBBY_LEAVE_DELAY_MS = 50;
 
-void CALLBACK Lobby_AddOns_Tick(HWND, UINT, UINT_PTR timer, DWORD)
-{
-    KillTimer(NULL, timer);
-    if (Leave_Lobby()) {
-        Open_AddOns(TS_HD_PACK);
-    }
-}
 
-void Lobby_AddOns(void)
-{
-    SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Lobby_AddOns_Tick);
-}
-
-void Pack_Popup(void)
-{
-    static DWORD shown = 0;
-    PackState state = Pack_State(TS_HD_PACK);
-    DWORD now = GetTickCount();
-    if (Pack_Loaded(state) || (shown != 0 && now - shown < PACK_POPUP_HOLD_MS)) {
-        return;
-    }
-    shown = now;
-    const wchar_t* body =
-        state == PACK_OUTDATED ? L"Tiberian Sun GDI needs a newer Tiberian Sun HD Assets mod. Let Steam update it, "
-                                 L"then restart the game."
-        : state == PACK_DOWNLOADING ? L"Tiberian Sun GDI needs the Tiberian Sun HD Assets mod, which Steam is still "
-                                      L"downloading."
-        : state == PACK_MISSING ? L"Tiberian Sun GDI needs the Tiberian Sun HD Assets mod, free on the Steam Workshop."
-                                : L"Tiberian Sun GDI needs the Tiberian Sun HD Assets mod, which is installed but not "
-                                  L"loaded.";
-    Show_Message(body, L"GO TO ADD-ONS", &Lobby_AddOns);
-}
-
-/*
-**	The lobby's faction pick, the player's own or for an AI slot: the stock handler, then the pack popup when
-**	the pick turned a slot to Tiberian Sun GDI.
-*/
-const SIZE_T FACTION_PICKED = 0x676760;
-const SIZE_T FACTION_PICKED_CAVE = 0x1BE95C0;
-const SIZE_T LOBBY_FACTION = 0x20E0CF8;
-const DWORD SLOT_FACTION = 0x1DA8;
 const int LOBBY_TS_GDI = 7;
 
-typedef void(__thiscall* FactionPickedFn)(void* slot, int event);
 
-void __fastcall Faction_Picked(void* slot, void*, int event)
+void* Lan_Lobby(void);
+
+/*
+**	A slot's faction list as the launcher fills it for Red Alert (0x677C80): Spain, Greece, Russia, England, Ukraine,
+**	Germany, France and Turkey by value, then Random. TF's list keeps one row per faction (docs/faction-select-identity.md).
+*/
+const SIZE_T COMBO_CLEAR = 0x675920;
+const SIZE_T COMBO_COUNT = 0xF9FDA0;
+const SIZE_T COMBO_ADD_ITEM = 0xF9FB70;
+const SIZE_T COMBO_SET_TOOLTIP = 0xFA0720;
+const SIZE_T LIST_SET_VALUE = 0xF74A60;
+const SIZE_T LIST_ROW_VALUE = 0xF6E4C0;
+const SIZE_T FACTION_ICON_NAME = 0x1555F00;
+const SIZE_T TOOLTIP_TEXT = 0xF92BC0;
+const SIZE_T CLIENT_NEW = 0x9509A0;
+const SIZE_T STRING_ASSIGN = 0x565130;
+const SIZE_T STRING_FREE = 0x558C70;
+const DWORD SLOT_FACTION_COMBO = 0x68;
+const DWORD COMBO_LIST = 0x1C;
+const int STOCK_FACTION_ROWS = 9;
+const int STOCK_UKRAINE_ROW = 4;
+const int LOBBY_GDI = 2;
+const int LOBBY_NOD = 3;
+const int LOBBY_SOVIET = 4;
+const int LOBBY_ALLIES = 5;
+const int LOBBY_UKRAINE = 6;
+const int LOBBY_FRANCE = 8;
+const int LOBBY_TURKEY = 9;
+const int FACTION_RANDOM = 0x2A;
+const size_t TOOLTIP_SIZE = 0x18;
+const char* const RANDOM_ICON = "UI_Multiplayer_PlayerSlot_Faction_Random.tga";
+
+struct FactionRow
 {
-    int before = *(const int*)LOBBY_FACTION;
-    int slot_before = *(const int*)((const char*)slot + SLOT_FACTION);
-    ((FactionPickedFn)FACTION_PICKED_CAVE)(slot, event);
-    int after = *(const int*)LOBBY_FACTION;
-    int slot_after = *(const int*)((const char*)slot + SLOT_FACTION);
-    if ((after != before && after == LOBBY_TS_GDI) || (slot_after != slot_before && slot_after == LOBBY_TS_GDI)) {
-        Pack_Popup();
+    int Value;
+    const char* Tooltip;
+};
+
+const FactionRow FACTION_ROWS[] = {{LOBBY_GDI, "TEXT_FACTION_BONUS_SPAIN"},
+                                   {LOBBY_NOD, "TEXT_FACTION_BONUS_GREECE"},
+                                   {LOBBY_ALLIES, "TEXT_FACTION_BONUS_ENGLAND"},
+                                   {LOBBY_SOVIET, "TEXT_FACTION_BONUS_RUSSIA"},
+                                   {LOBBY_TS_GDI, "TEXT_FACTION_BONUS_GERMANY"}};
+
+typedef void(__thiscall* ComboFn)(void* combo);
+typedef unsigned(__thiscall* ComboCountFn)(void* combo);
+typedef void(__thiscall* ComboAddItemFn)(void* combo, const MsvcString* icon);
+typedef void(__thiscall* ComboSetTooltipFn)(void* combo, int row, void* tooltip);
+typedef void(__thiscall* ListSetValueFn)(void* list, int row, int value);
+typedef bool(__thiscall* ListRowValueFn)(void* list, int row, int* value);
+typedef MsvcString*(__cdecl* FactionIconNameFn)(MsvcString* out, int faction);
+typedef void*(__thiscall* TooltipTextFn)(void* tooltip, const MsvcString* key, int a, int b);
+typedef void*(__cdecl* ClientNewFn)(size_t size);
+typedef void*(__thiscall* StringAssignFn)(void* string, const char* text, size_t length);
+typedef void(__thiscall* StringFreeFn)(MsvcString* s);
+
+/*
+**	True when the faction list calls above still start as this launcher build's do.
+*/
+bool Faction_List_Calls_Match(void)
+{
+    static const unsigned char clear[9] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C, 0xA1, 0x68, 0x80};
+    static const unsigned char count[6] = {0x8B, 0x49, 0x1C, 0x85, 0xC9, 0x0F};
+    static const unsigned char icon[9] = {0x55, 0x8B, 0xEC, 0x56, 0x8B, 0x75, 0x08, 0xFF, 0x75};
+    static const unsigned char tooltip[8] = {0x55, 0x8B, 0xEC, 0x83, 0x7D, 0x10, 0x00, 0x56};
+    static const unsigned char row_value[9] = {0x55, 0x8B, 0xEC, 0x51, 0x56, 0x8B, 0xB1, 0xF0, 0x01};
+    static const unsigned char add_item[9] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x20, 0xA1, 0x68, 0x80};
+    static const unsigned char set_tooltip[9] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C, 0xA1, 0x68, 0x80};
+    static const unsigned char set_value[5] = {0x55, 0x8B, 0xEC, 0x5D, 0xE9};
+    static const unsigned char assign[8] = {0x55, 0x8B, 0xEC, 0x51, 0x53, 0x56, 0x8B, 0xF1};
+    static const unsigned char free_string[7] = {0x56, 0x8B, 0xF1, 0x83, 0x7E, 0x14, 0x10};
+    return memcmp((const void*)COMBO_CLEAR, clear, 9) == 0 && memcmp((const void*)COMBO_COUNT, count, 6) == 0
+           && memcmp((const void*)FACTION_ICON_NAME, icon, 9) == 0 && memcmp((const void*)TOOLTIP_TEXT, tooltip, 8) == 0
+           && memcmp((const void*)LIST_ROW_VALUE, row_value, 9) == 0
+           && memcmp((const void*)COMBO_ADD_ITEM, add_item, 9) == 0
+           && memcmp((const void*)COMBO_SET_TOOLTIP, set_tooltip, 9) == 0
+           && memcmp((const void*)LIST_SET_VALUE, set_value, 5) == 0 && memcmp((const void*)STRING_ASSIGN, assign, 8) == 0
+           && memcmp((const void*)STRING_FREE, free_string, 7) == 0;
+}
+
+/*
+**	A launcher std::string holding `text`, made and later freed by the launcher's own string calls.
+*/
+void Client_String(MsvcString* s, const char* text)
+{
+    memset(s, 0, sizeof(*s));
+    s->capacity = 15;
+    ((StringAssignFn)STRING_ASSIGN)(s, text, strlen(text));
+}
+
+/*
+**	Refills a slot's stock Red Alert faction list with one row per faction: GDI, Nod, Allies, Soviet, Tiberian Sun
+**	GDI while its pack is loaded, then Random. Each row keeps the launcher's icon, tooltip and faction value.
+*/
+void Trim_Faction_List(void* slot)
+{
+    char* combo = *(char**)((char*)slot + SLOT_FACTION_COMBO);
+    if (combo == NULL || !Faction_List_Calls_Match() || ((ComboCountFn)COMBO_COUNT)(combo) != STOCK_FACTION_ROWS) {
+        return;
+    }
+    int value = 0;
+    if (!((ListRowValueFn)LIST_ROW_VALUE)(*(void**)(combo + COMBO_LIST), STOCK_UKRAINE_ROW, &value)
+        || value != LOBBY_UKRAINE) {
+        return;
+    }
+    ((ComboFn)COMBO_CLEAR)(combo);
+    void* list = *(void**)(combo + COMBO_LIST);
+    bool ts_gdi = Pack_Loaded(Pack_State(TS_HD_PACK));
+    int row = 0;
+    for (size_t i = 0; i < sizeof(FACTION_ROWS) / sizeof(FACTION_ROWS[0]); i++) {
+        if (FACTION_ROWS[i].Value == LOBBY_TS_GDI && !ts_gdi) {
+            continue;
+        }
+        MsvcString text;
+        ((FactionIconNameFn)FACTION_ICON_NAME)(&text, FACTION_ROWS[i].Value);
+        ((ComboAddItemFn)COMBO_ADD_ITEM)(combo, &text);
+        ((StringFreeFn)STRING_FREE)(&text);
+        void* tooltip = ((ClientNewFn)CLIENT_NEW)(TOOLTIP_SIZE);
+        if (tooltip != NULL) {
+            Client_String(&text, FACTION_ROWS[i].Tooltip);
+            tooltip = ((TooltipTextFn)TOOLTIP_TEXT)(tooltip, &text, 0, 1);
+            ((StringFreeFn)STRING_FREE)(&text);
+        }
+        ((ComboSetTooltipFn)COMBO_SET_TOOLTIP)(combo, row, tooltip);
+        ((ListSetValueFn)LIST_SET_VALUE)(list, row, FACTION_ROWS[i].Value);
+        row++;
+    }
+    MsvcString random;
+    Client_String(&random, RANDOM_ICON);
+    ((ComboAddItemFn)COMBO_ADD_ITEM)(combo, &random);
+    ((StringFreeFn)STRING_FREE)(&random);
+    ((ListSetValueFn)LIST_SET_VALUE)(list, row, FACTION_RANDOM);
+}
+
+/*
+**	The faction a slot shows for `faction`: the stock country variants as the side they play, and in skirmish
+**	Tiberian Sun GDI as GDI while its pack isn't loaded, so every slot shows a row its list holds.
+*/
+int Listed_Faction(int faction)
+{
+    switch (faction) {
+    case LOBBY_UKRAINE:
+        return LOBBY_SOVIET;
+    case LOBBY_FRANCE:
+    case LOBBY_TURKEY:
+        return LOBBY_ALLIES;
+    case LOBBY_TS_GDI:
+        return Lan_Lobby() == NULL && !Pack_Loaded(Pack_State(TS_HD_PACK)) ? LOBBY_GDI : faction;
+    default:
+        return faction;
     }
 }
 
 /*
-**	A lobby slot taking its faction from the lobby's settings, the player's own or an AI's, as
-**	the lobby opens or updates: the pack popup when a slot turns to Tiberian Sun GDI.
+**	A lobby slot taking its faction from the lobby's settings as the lobby opens or updates: the faction list
+**	trimmed first, then the faction shown as a row the list holds.
 */
 const SIZE_T SLOT_SET_FACTION = 0x677950;
 const SIZE_T SLOT_SET_FACTION_CAVE = 0x1BE9650;
@@ -875,12 +1106,11 @@ typedef void(__thiscall* SlotSetFactionFn)(void* slot, int faction);
 
 void __fastcall Slot_Set_Faction(void* slot, void*, int faction)
 {
-    int before = *(const int*)((const char*)slot + SLOT_FACTION);
-    ((SlotSetFactionFn)SLOT_SET_FACTION_CAVE)(slot, faction);
-    int after = *(const int*)((const char*)slot + SLOT_FACTION);
-    if (after != before && after == LOBBY_TS_GDI) {
-        Pack_Popup();
+    Trim_Faction_List(slot);
+    if (Faction_List_Calls_Match()) {
+        faction = Listed_Faction(faction);
     }
+    ((SlotSetFactionFn)SLOT_SET_FACTION_CAVE)(slot, faction);
 }
 
 /*
@@ -913,10 +1143,8 @@ const SIZE_T LAUNCHER_LINK = 0x1FAD3CC;
 const DWORD RESTART_WAIT_MS = 5000;
 
 const SIZE_T PROFILE_ENABLED_MODS = 0x20E0D88;
-const SIZE_T CLIENT_NEW = 0x9509A0;
 
 typedef void(__thiscall* SetModEnabledFn)(void* mm, DWORD id, int on);
-typedef void*(__cdecl* ClientNewFn)(size_t size);
 
 struct DwordVector
 {
@@ -926,35 +1154,47 @@ struct DwordVector
 };
 
 /*
-**	The launcher's ID for a mod folder: zlib's CRC-32 of its ccmod.json name followed by "high.low"; 0 if unreadable.
+**	A mod folder's ccmod.json name and version_high / version_low; false when unreadable.
 */
-DWORD Mod_Id(const char* folder)
+bool Mod_Name_Version(const char* folder, char* name, size_t size, int* high, int* low)
 {
     char path[MAX_PATH];
     snprintf(path, sizeof(path), "%s\\ccmod.json", folder);
     FILE* f = fopen(path, "r");
     if (f == NULL) {
-        return 0;
+        return false;
     }
     char text[2048];
     size_t length = fread(text, 1, sizeof(text) - 1, f);
     fclose(f);
     text[length] = 0;
-    const char* name = strstr(text, "\"name\"");
-    const char* high = strstr(text, "\"version_high\"");
-    const char* low = strstr(text, "\"version_low\"");
-    const char* colon = name != NULL ? strchr(name + 6, ':') : NULL;
-    name = colon != NULL ? strchr(colon, '"') : NULL;
-    const char* name_end = name != NULL ? strchr(name + 1, '"') : NULL;
-    high = high != NULL ? strchr(high, ':') : NULL;
-    low = low != NULL ? strchr(low, ':') : NULL;
+    const char* key = strstr(text, "\"name\"");
+    const char* h = strstr(text, "\"version_high\"");
+    const char* l = strstr(text, "\"version_low\"");
+    const char* colon = key != NULL ? strchr(key + 6, ':') : NULL;
+    const char* start = colon != NULL ? strchr(colon, '"') : NULL;
+    const char* end = start != NULL ? strchr(start + 1, '"') : NULL;
+    h = h != NULL ? strchr(h, ':') : NULL;
+    l = l != NULL ? strchr(l, ':') : NULL;
+    if (end == NULL || h == NULL || l == NULL || sscanf(h + 1, "%d", high) != 1 || sscanf(l + 1, "%d", low) != 1) {
+        return false;
+    }
+    snprintf(name, size, "%.*s", (int)(end - start - 1), start + 1);
+    return true;
+}
+
+/*
+**	The launcher's ID for a mod folder: zlib's CRC-32 of its ccmod.json name followed by "high.low"; 0 if unreadable.
+*/
+DWORD Mod_Id(const char* folder)
+{
+    char name[200];
     int h = -1, l = -1;
-    if (name_end == NULL || high == NULL || low == NULL || sscanf(high + 1, "%d", &h) != 1
-        || sscanf(low + 1, "%d", &l) != 1) {
+    if (!Mod_Name_Version(folder, name, sizeof(name), &h, &l)) {
         return 0;
     }
     char key[256];
-    int size = snprintf(key, sizeof(key), "%.*s%d.%d", (int)(name_end - name - 1), name + 1, h, l);
+    int size = snprintf(key, sizeof(key), "%s%d.%d", name, h, l);
     if (size <= 0 || size >= (int)sizeof(key)) {
         return 0;
     }
@@ -1136,14 +1376,39 @@ void Set_Text(void* widget, const wchar_t* text)
 bool Pack_On(PackState state);
 
 /*
-**	Shows the notice while any add-on is not on, whether never subscribed to or switched off; its button opens
-**	ADD-ONS at the first such add-on.
+**	True when the menu's notice counts the pack: it is not on and the player can get it, so a music row counts
+**	only once its game is found.
+*/
+bool Pack_Nags(int pack, PackState state)
+{
+    return !Pack_On(state) && !Pack_Unobtainable(pack, state);
+}
+
+/*
+**	True when the player dismissed the pack from the menu's notice on the ADD-ONS screen; a missing key isn't.
+*/
+bool Pack_Dismissed(int pack)
+{
+    return !TF_Setting_On("AddOns", PACKS[pack].Id);
+}
+
+/*
+**	Saves whether the pack is dismissed from the menu's notice: tf_settings.ini [AddOns] <Id>=0 when it is.
+*/
+void Pack_Dismiss(int pack, bool dismissed)
+{
+    TF_Setting_Set("AddOns", PACKS[pack].Id, !dismissed);
+}
+
+/*
+**	Shows the notice while any add-on counts and isn't dismissed; its button opens ADD-ONS at the first such
+**	add-on.
 */
 void Refresh_Panel(void* menu)
 {
     PanelPack = -1;
     for (int pack = 0; pack < PACK_COUNT && PanelPack < 0; pack++) {
-        PanelPack = Pack_On(Pack_State(pack)) ? -1 : pack;
+        PanelPack = Pack_Nags(pack, Pack_State(pack)) && !Pack_Dismissed(pack) ? pack : -1;
     }
     const struct
     {
@@ -1235,7 +1500,7 @@ const DWORD SUBSCRIBE_WAIT_MS = 20000;
 const int BAR_SEGMENTS = 20;
 const int ADDON_ROWS = 4;   // rows per tab: ROW_SLOTS in scripts/bui_addons_build.py
 const int DETAIL_LINES = 4; // DETAIL_LINES in scripts/bui_addons_build.py
-const wchar_t* const KIND_NAMES[KIND_COUNT] = {L"ASSETS", L"THEATRES", L"CAMPAIGNS"};
+const wchar_t* const KIND_NAMES[KIND_COUNT] = {L"ASSETS", L"MUSIC", L"THEATRES", L"CAMPAIGNS"};
 
 typedef void*(__cdecl* GuiManagerFn)(void);
 typedef void**(__thiscall* CreateSceneFn)(void* manager, void** out, const MsvcString* name, int layer);
@@ -1404,12 +1669,24 @@ bool Pack_Needs(int pack, int needed)
 }
 
 /*
-**	The pack on row `row` of the open tab; -1 for an empty row.
+**	Fills `states` with every pack's state.
 */
-int Tab_Pack(int row)
+void Pack_States(PackState* states)
 {
     for (int pack = 0; pack < PACK_COUNT; pack++) {
-        if (PACKS[pack].Kind == AddOnsTab && row-- == 0) {
+        states[pack] = Pack_State(pack);
+    }
+}
+
+/*
+**	The pack on row `row` of the open tab, given every pack's state; -1 for an empty row. A pack the player can't get
+**	yet isn't listed.
+*/
+int Tab_Pack(int row, const PackState* states)
+{
+    for (int pack = 0; pack < PACK_COUNT; pack++) {
+        bool listed = !Pack_Unobtainable(pack, states[pack]) || PACKS[pack].Music != NOT_MUSIC;
+        if (PACKS[pack].Kind == AddOnsTab && listed && row-- == 0) {
             return pack;
         }
     }
@@ -1449,22 +1726,53 @@ int Knock_On_Cause(int pack, const PackState* states)
 }
 
 /*
+**	A music row's text: the change its checkbox asks for, else its state.
+*/
+void Music_State_Text(int pack, PackState state, bool change, int percent, wchar_t* line, size_t size)
+{
+    int family = PACKS[pack].Music;
+    bool unrecognised = state == PACK_MISSING && TF_Music_State(family) == TF_MUSIC_UNRECOGNISED;
+    TfMusicPick picking = state == PACK_MISSING ? TF_Music_Pick_State(family) : TF_MUSIC_PICK_NONE;
+    swprintf(line,
+             size,
+             change && !AddOnsTicked[pack]          ? L"WILL SWITCH OFF"
+             : change && state == PACK_DOWNLOADED     ? L"WILL IMPORT AND SWITCH ON"
+             : change && state == PACK_OFF_NEXT_START ? L"WILL STAY ON"
+             : change                                 ? L"WILL SWITCH ON"
+             : state == PACK_ENABLED                  ? L"LOADED"
+             : state == PACK_OFF_NEXT_START           ? L"SWITCHED OFF: GONE AFTER A RESTART"
+             : state == PACK_ON_NEXT_START            ? L"READY: RESTART TO LOAD IT"
+             : state == PACK_INSTALLED_OFF            ? L"IMPORTED, SWITCHED OFF"
+             : state == PACK_DOWNLOADED               ? L"READY TO IMPORT"
+             : state == PACK_DOWNLOADING              ? L"IMPORTING %d%%"
+             : picking == TF_MUSIC_PICK_OPEN          ? L"WAITING FOR ITS FOLDER..."
+             : picking == TF_MUSIC_PICK_CHECKING      ? L"CHECKING THE FOLDER..."
+             : unrecognised                           ? L"MUSIC NOT RECOGNISED"
+             : family == TF_MUSIC_TS                  ? L"TIBERIAN SUN NOT FOUND"
+                                                      : L"RED ALERT 2 NOT FOUND",
+             percent);
+}
+
+/*
 **	A pack's row text on the ADD-ONS screen: the change its checkbox asks for, else its state; `warn` when it
-**	keeps a faction from playing.
+**	isn't loaded and no change is pending.
 */
 void AddOns_State_Text(int pack, const PackState* states, wchar_t* line, size_t size, bool* warn)
 {
     PackState state = states[pack];
-    int percent = state == PACK_DOWNLOADING ? Pack_Download_Percent(pack) : 0;
+    int percent = state == PACK_DOWNLOADING ? Pack_Percent(pack) : 0;
     bool change = AddOnsWanted == 0 && AddOnsTicked[pack] != Pack_On(state) && state != PACK_DOWNLOADING;
-    *warn = PACKS[pack].NeededFor != NULL && !change && (!Pack_On(state) || state == PACK_OUTDATED)
-            && state != PACK_DOWNLOADING;
+    *warn = !change && (!Pack_On(state) || state == PACK_OUTDATED) && state != PACK_DOWNLOADING;
     int cause = change && AddOnsKnockOn[pack] ? Knock_On_Cause(pack, states) : -1;
     if (cause >= 0) {
         swprintf(line,
                  size,
                  AddOnsTicked[pack] ? L"TICKED: NEEDED BY %ls" : L"WILL SWITCH OFF: NEEDS %ls",
                  PACKS[cause].Name);
+        return;
+    }
+    if (PACKS[pack].Music != NOT_MUSIC) {
+        Music_State_Text(pack, state, change, percent, line, size);
         return;
     }
     swprintf(line,
@@ -1518,7 +1826,10 @@ void Refresh_Changes(void* screen, const PackState* states)
         Append_Name(AddOnsTicked[pack] ? on : off, 256, name);
     }
     bool any_on = wcslen(on) > on_empty, any_off = wcslen(off) > off_empty;
-    if (AddOnsWanted != 0) {
+    if (AddOnsWanted != 0 && (AddOnsWanted & ~Music_Packs()) == 0) {
+        Show_Text(screen, "TF_AO_Intro1", L"Importing the music from your own copy of the game.");
+        Show_Text(screen, "TF_AO_Intro2", L"The game restarts by itself when the import has finished.");
+    } else if (AddOnsWanted != 0) {
         Show_Text(screen, "TF_AO_Intro1", L"Getting your add-ons from the Steam Workshop.");
         Show_Text(screen, "TF_AO_Intro2", L"The game restarts by itself when every download has finished.");
     } else if (any_on || any_off) {
@@ -1530,6 +1841,33 @@ void Refresh_Changes(void* screen, const PackState* states)
                   "TF_AO_Intro2",
                   L"APPLY AND RESTART. Ticking an add-on ticks what it needs; unticking it unticks what needs it.");
     }
+}
+
+/*
+**	True when DISMISS shows for the pack: the notice counts it, its tick is unchanged and nothing is under way.
+*/
+bool Pack_Dismissable(int pack, PackState state)
+{
+    return AddOnsWanted == 0 && Pack_Nags(pack, state) && state != PACK_DOWNLOADING
+           && AddOnsTicked[pack] == Pack_On(state);
+}
+
+/*
+**	The detail panel's lines for a music row whose game wasn't found or whose music wasn't recognised; returns how
+**	many it filled.
+*/
+int Music_Help(int family, wchar_t (*lines)[128])
+{
+    if (TF_Music_State(family) == TF_MUSIC_UNRECOGNISED) {
+        swprintf(lines[0], 128, L"Its music doesn't match a release the mod knows.");
+        swprintf(lines[1], 128, L"Another copy? Press BROWSE and pick its folder.");
+        return 2;
+    }
+    swprintf(lines[0], 128, L"Looked in your Steam libraries and the EA app.");
+    swprintf(lines[1], 128, L"Installed somewhere else? Press BROWSE and pick");
+    swprintf(lines[2], 128, L"its folder, the one that holds %ls.", family == TF_MUSIC_TS ? L"SCORES.MIX" : L"THEME.MIX");
+    swprintf(lines[3], 128, L"Just installed it? Press LOOK AGAIN.");
+    return 4;
 }
 
 /*
@@ -1585,6 +1923,22 @@ void Refresh_Detail(void* screen, const PackState* states)
         }
         count = count == first + 1 ? first : count;
     }
+    int family = pack >= 0 ? PACKS[pack].Music : NOT_MUSIC;
+    bool lost = family != NOT_MUSIC && states[pack] == PACK_MISSING && AddOnsWanted == 0;
+    if (lost) {
+        count = Music_Help(family, lines);
+    }
+    Set_Hidden(Find_Button(screen, "TF_AO_Browse"), !lost);
+    Set_Hidden(Find_Widget(screen, "TF_AO_BrowseText", AS_TEXT), !lost);
+    Set_Hidden(Find_Button(screen, "TF_AO_Look"), !lost);
+    Set_Hidden(Find_Widget(screen, "TF_AO_LookText", AS_TEXT), !lost);
+    bool dismissable = pack >= 0 && Pack_Dismissable(pack, states[pack]);
+    bool dismissed = dismissable && Pack_Dismissed(pack);
+    if (dismissed && count < DETAIL_LINES) {
+        swprintf(lines[count++], 128, L"The main menu won't remind you about it.");
+    }
+    Set_Hidden(Find_Button(screen, "TF_AO_Dismiss"), !dismissable);
+    Show_Text(screen, "TF_AO_DismissText", !dismissable ? NULL : dismissed ? L"REMIND ME" : L"DISMISS");
     for (int line = 0; line < DETAIL_LINES; line++) {
         char green[16], amber[16];
         snprintf(green, sizeof(green), "TF_AO_DLine%d", line);
@@ -1597,7 +1951,7 @@ void Refresh_Detail(void* screen, const PackState* states)
         AddOns_State_Text(pack, states, line, 96, &warn);
     }
     Set_Twin_Text(screen, "TF_AO_Status", "TF_AO_StatusW", pack >= 0 ? line : NULL, warn);
-    int percent = pack >= 0 && states[pack] == PACK_DOWNLOADING ? Pack_Download_Percent(pack) : -1;
+    int percent = pack >= 0 && states[pack] == PACK_DOWNLOADING ? Pack_Percent(pack) : -1;
     for (int i = 0; i < BAR_SEGMENTS; i++) {
         Set_Hidden(Indexed_Widget(screen, "TF_AO_Bar", i, AS_QUAD), percent < 0 || i >= percent * BAR_SEGMENTS / 100);
     }
@@ -1634,9 +1988,9 @@ void Refresh_AddOns(void)
         Set_Hidden(badge, tab_changes[tab] == 0);
     }
     Show_Text(screen, "TF_AO_ListHead", KIND_NAMES[AddOnsTab]);
-    Set_Hidden(Find_Widget(screen, "TF_AO_Soon", AS_TEXT), Tab_Pack(0) >= 0);
+    Set_Hidden(Find_Widget(screen, "TF_AO_Soon", AS_TEXT), Tab_Pack(0, states) >= 0);
     for (int row = 0; row < ADDON_ROWS; row++) {
-        int pack = Tab_Pack(row);
+        int pack = Tab_Pack(row, states);
         Set_Hidden(Indexed_Widget(screen, "TF_AO_Glow", row, AS_QUAD), pack < 0 || pack != AddOnsSelected);
         Set_Hidden(Indexed_Widget(screen, "TF_AO_Row", row, AS_ICON_BUTTON), pack < 0);
         void* check = Indexed_Widget(screen, "TF_AO_Check", row, AS_BUTTON);
@@ -1675,7 +2029,7 @@ void Refresh_AddOns(void)
 }
 
 /*
-**	Closes and releases the ADD-ONS scene; the main menu under it carries on.
+**	Closes and releases the ADD-ONS scene; the main menu under it carries on, its notice refreshed.
 */
 void Close_AddOns(void)
 {
@@ -1684,6 +2038,70 @@ void Close_AddOns(void)
         KillTimer(NULL, AddOnsTimer);
         AddOnsTimer = 0;
     }
+    if (PanelMenu != NULL) {
+        Refresh_Panel(PanelMenu);
+    }
+}
+
+/*
+**	A music row's game as the messages name it.
+*/
+const wchar_t* Music_Game(int family)
+{
+    return family == TF_MUSIC_TS ? L"Tiberian Sun" : L"Red Alert 2";
+}
+
+/*
+**	Tells the player what the folder they picked holds; a found install ticks its row.
+*/
+void Music_Pick_Message(int pack, TfMusicPick pick)
+{
+    int family = PACKS[pack].Music;
+    const wchar_t* game = Music_Game(family);
+    wchar_t body[320];
+    switch (pick) {
+    case TF_MUSIC_PICK_FOUND:
+        Tick_Pack(pack, true, false);
+        AddOnsSelected = pack;
+        swprintf(body, 320, L"Found %ls's music in that folder. Press APPLY AND RESTART to import it.", game);
+        break;
+    case TF_MUSIC_PICK_NO_GAME:
+        swprintf(body,
+                 320,
+                 L"There's no %ls install in that folder. Pick the folder %ls is installed in: the one that holds %ls.",
+                 game,
+                 game,
+                 family == TF_MUSIC_TS ? L"SCORES.MIX" : L"THEME.MIX");
+        break;
+    case TF_MUSIC_PICK_OTHER_GAME:
+        swprintf(body,
+                 320,
+                 L"That folder holds %ls, not %ls. Pick %ls's own folder.",
+                 Music_Game(family == TF_MUSIC_TS ? TF_MUSIC_RA2 : TF_MUSIC_TS),
+                 game,
+                 game);
+        break;
+    case TF_MUSIC_PICK_UNRECOGNISED:
+        swprintf(body,
+                 320,
+                 family == TF_MUSIC_TS ? L"The SCORES.MIX in that folder isn't music from a Tiberian Sun release the mod "
+                                         L"knows. Tiberian Dawn and Red Alert keep a SCORES.MIX too: pick Tiberian "
+                                         L"Sun's own folder, from an unmodified copy."
+                                       : L"The THEME.MIX in that folder isn't music from a Red Alert 2 release the mod "
+                                         L"knows. Pick the folder of an unmodified copy of Red Alert 2.");
+        break;
+    case TF_MUSIC_PICK_FAILED:
+        swprintf(body,
+                 320,
+                 L"BROWSE couldn't finish. Name %ls's folder in Documents\\CnCRemastered\\tf_music.ini instead: "
+                 L"under [Import], add %ls= and the folder.",
+                 game,
+                 family == TF_MUSIC_TS ? L"TSPath" : L"RA2Path");
+        break;
+    default:
+        return;
+    }
+    Show_Message(body);
 }
 
 /*
@@ -1692,6 +2110,11 @@ void Close_AddOns(void)
 */
 void CALLBACK AddOns_Poll(HWND, UINT, UINT_PTR, DWORD)
 {
+    for (int pack = 0; pack < PACK_COUNT; pack++) {
+        if (PACKS[pack].Music != NOT_MUSIC) {
+            Music_Pick_Message(pack, TF_Music_Take_Pick(PACKS[pack].Music));
+        }
+    }
     if (AddOnsWanted != 0) {
         bool waiting = false;
         for (int pack = 0; pack < PACK_COUNT; pack++) {
@@ -1699,6 +2122,15 @@ void CALLBACK AddOns_Poll(HWND, UINT, UINT_PTR, DWORD)
                 continue;
             }
             PackState state = Pack_State(pack);
+            if (PACKS[pack].Music != NOT_MUSIC) {
+                waiting |= state == PACK_DOWNLOADING;
+                if (state != PACK_DOWNLOADING && state != PACK_ON_NEXT_START) {
+                    AddOnsWanted &= ~(1u << pack);
+                    Tick_Pack(pack, false, false);
+                    Show_Message(L"The music couldn't be imported. Check the game's install and try again.");
+                }
+                continue;
+            }
             bool asked = state == PACK_MISSING && GetTickCount() - AddOnsAsked < SUBSCRIBE_WAIT_MS;
             if (state == PACK_DOWNLOADING || asked) {
                 waiting = true;
@@ -1708,7 +2140,7 @@ void CALLBACK AddOns_Poll(HWND, UINT, UINT_PTR, DWORD)
             }
         }
         if (!waiting && AddOnsWanted != 0) {
-            unsigned packs = AddOnsWanted;
+            unsigned packs = AddOnsWanted & ~Music_Packs();
             AddOnsWanted = 0;
             Enable_Packs(packs);
             Refresh_AddOns();
@@ -1721,11 +2153,16 @@ void CALLBACK AddOns_Poll(HWND, UINT, UINT_PTR, DWORD)
 
 /*
 **	BACK closes the screen; while packs are on their way it reads CANCEL and stops waiting for them instead, so
-**	nothing switches on and nothing restarts (Steam still finishes the downloads).
+**	nothing switches on and nothing restarts (Steam still finishes the downloads; music imports stop).
 */
 void __stdcall AddOns_Back_Click(void*)
 {
     if (AddOnsWanted != 0) {
+        for (int pack = 0; pack < PACK_COUNT; pack++) {
+            if ((AddOnsWanted & (1u << pack)) && PACKS[pack].Music != NOT_MUSIC) {
+                TF_Music_Cancel_Import(PACKS[pack].Music);
+            }
+        }
         AddOnsWanted = 0;
         Refresh_AddOns();
         return;
@@ -1741,7 +2178,12 @@ int Clicked_Pack(char* screen_plus_row)
 {
     void* screen = AddOns_Screen();
     int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
-    return row >= 0 && row < ADDON_ROWS ? Tab_Pack(row) : -1;
+    if (row < 0 || row >= ADDON_ROWS) {
+        return -1;
+    }
+    PackState states[PACK_COUNT];
+    Pack_States(states);
+    return Tab_Pack(row, states);
 }
 
 /*
@@ -1760,7 +2202,8 @@ void __fastcall AddOns_Row_Click(char* screen_plus_row, void*, void*)
 void __fastcall AddOns_Check_Click(char* screen_plus_row, void*, void*)
 {
     int pack = Clicked_Pack(screen_plus_row);
-    if (pack >= 0 && AddOnsWanted == 0) {
+    bool importable = pack >= 0 && !Pack_Unobtainable(pack, Pack_State(pack));
+    if (importable && AddOnsWanted == 0) {
         Tick_Pack(pack, !AddOnsTicked[pack], false);
         AddOnsSelected = pack;
     }
@@ -1776,7 +2219,10 @@ void __fastcall AddOns_Tab_Click(char* screen_plus_tab, void*, void*)
     int tab = screen != NULL ? (int)(screen_plus_tab - (char*)screen) : -1;
     if (tab >= 0 && tab < KIND_COUNT) {
         AddOnsTab = tab;
-        AddOnsSelected = Tab_Pack(0) >= 0 ? Tab_Pack(0) : AddOnsSelected;
+        PackState states[PACK_COUNT];
+        Pack_States(states);
+        int first = Tab_Pack(0, states);
+        AddOnsSelected = first >= 0 ? first : AddOnsSelected;
     }
     Refresh_AddOns();
 }
@@ -1794,9 +2240,91 @@ void __stdcall AddOns_Undo_Click(void*)
 }
 
 /*
-**	APPLY AND RESTART: switches off the unticked packs that are on, keeps re-ticked loaded packs on, subscribes to
-**	the ticked missing ones, then the poll switches each on once it has arrived and restarts. With nothing to fetch,
-**	restarts at once if anything changed.
+**	The music row the detail panel shows; NOT_MUSIC when it shows another kind of add-on.
+*/
+int Selected_Music(void)
+{
+    return PACKS[AddOnsSelected].Kind == AddOnsTab ? PACKS[AddOnsSelected].Music : NOT_MUSIC;
+}
+
+/*
+**	BROWSE: opens the folder picker for the selected music row's game, or brings an open one to the front.
+*/
+void __stdcall AddOns_Browse_Click(void*)
+{
+    int family = Selected_Music();
+    if (family != NOT_MUSIC && AddOnsWanted == 0) {
+        TF_Music_Browse(family);
+    }
+    Refresh_AddOns();
+}
+
+/*
+**	LOOK AGAIN: searches for the selected music row's game again and says whether it was found, ticking it if so.
+*/
+void __stdcall AddOns_Look_Click(void*)
+{
+    int family = Selected_Music();
+    if (family == NOT_MUSIC || AddOnsWanted != 0) {
+        return;
+    }
+    const wchar_t* game = Music_Game(family);
+    wchar_t body[256];
+    TfMusicState state = TF_Music_State(family, true);
+    if (state == TF_MUSIC_READY) {
+        Tick_Pack(AddOnsSelected, true, false);
+        swprintf(body, 256, L"Found %ls. Press APPLY AND RESTART to import its music.", game);
+        Show_Message(body);
+    } else if (state == TF_MUSIC_NO_INSTALL) {
+        swprintf(body,
+                 256,
+                 L"%ls still wasn't found in your Steam libraries or the EA app. If it is installed somewhere else, "
+                 L"press BROWSE and pick its folder.",
+                 game);
+        Show_Message(body);
+    } else if (state == TF_MUSIC_UNRECOGNISED) {
+        swprintf(body,
+                 256,
+                 L"Found %ls, but its music isn't from a release the mod knows. If you have an unmodified copy, press "
+                 L"BROWSE and pick its folder.",
+                 game);
+        Show_Message(body);
+    }
+    Refresh_AddOns();
+}
+
+/*
+**	DISMISS: takes the selected add-on out of the main menu's notice; as REMIND ME, puts it back.
+*/
+void __stdcall AddOns_Dismiss_Click(void*)
+{
+    int pack = PACKS[AddOnsSelected].Kind == AddOnsTab ? AddOnsSelected : -1;
+    if (pack >= 0 && Pack_Dismissable(pack, Pack_State(pack))) {
+        Pack_Dismiss(pack, !Pack_Dismissed(pack));
+    }
+    Refresh_AddOns();
+}
+
+/*
+**	Switches a music row on or off to match its checkbox; true when that needs a restart. Importing is left to
+**	the caller.
+*/
+bool Apply_Music(int pack, PackState state)
+{
+    bool ticked = AddOnsTicked[pack];
+    if (ticked == Pack_On(state) && state != PACK_OFF_NEXT_START) {
+        return false;
+    }
+    if (state == PACK_DOWNLOADED || state == PACK_DOWNLOADING || state == PACK_MISSING) {
+        return false;
+    }
+    TF_Music_Set_On(PACKS[pack].Music, ticked);
+    return ticked != TF_Music_Loaded(PACKS[pack].Music);
+}
+
+/*
+**	APPLY AND RESTART: switches off unticked packs, keeps re-ticked ones on, gets ticked ones and clears their
+**	dismissal; the poll switches each on as it arrives and restarts. Nothing to fetch: restarts if anything changed.
 */
 void __stdcall AddOns_Apply_Click(void*)
 {
@@ -1807,8 +2335,18 @@ void __stdcall AddOns_Apply_Click(void*)
     bool restart = false;
     for (int pack = 0; pack < PACK_COUNT; pack++) {
         PackState state = Pack_State(pack);
+        if (AddOnsTicked[pack] && !Pack_On(state)) {
+            Pack_Dismiss(pack, false);
+        }
         bool back_on = AddOnsTicked[pack] && state == PACK_OFF_NEXT_START;
         restart |= state == PACK_ON_NEXT_START || (state == PACK_OFF_NEXT_START && !back_on);
+        if (PACKS[pack].Music != NOT_MUSIC) {
+            restart |= Apply_Music(pack, state);
+            wanted |= state == PACK_DOWNLOADED && AddOnsTicked[pack] && TF_Music_Start_Import(PACKS[pack].Music)
+                          ? 1u << pack
+                          : 0;
+            continue;
+        }
         if (back_on) {
             kept |= 1u << pack;
             continue;
@@ -1858,7 +2396,7 @@ void Bind_Click(void* screen, void* button, void* handler, int data)
 
 /*
 **	Opens the ADD-ONS screen over the main menu with `pack` selected on its tab; -1 selects the first add-on that is
-**	off. Only the add-ons that are on start ticked: the player ticks the rest.
+**	off and can be got. Only the add-ons that are on start ticked: the player ticks the rest.
 */
 void Open_AddOns(int pack)
 {
@@ -1870,6 +2408,9 @@ void Open_AddOns(int pack)
         Bind_Click(screen, Find_Button(screen, "Back_Button"), (void*)&AddOns_Back_Click, 0);
         Bind_Click(screen, Find_Button(screen, "Start_Button"), (void*)&AddOns_Apply_Click, 0);
         Bind_Click(screen, Find_Button(screen, "TF_AO_Undo"), (void*)&AddOns_Undo_Click, 0);
+        Bind_Click(screen, Find_Button(screen, "TF_AO_Browse"), (void*)&AddOns_Browse_Click, 0);
+        Bind_Click(screen, Find_Button(screen, "TF_AO_Look"), (void*)&AddOns_Look_Click, 0);
+        Bind_Click(screen, Find_Button(screen, "TF_AO_Dismiss"), (void*)&AddOns_Dismiss_Click, 0);
         for (int tab = 0; tab < KIND_COUNT; tab++) {
             char name[16];
             snprintf(name, sizeof(name), "TF_AO_Tab%d", tab);
@@ -1884,10 +2425,11 @@ void Open_AddOns(int pack)
         AddOnsWanted = 0;
         AddOnsSelected = 0;
         for (int other = PACK_COUNT - 1; other >= 0; other--) {
-            bool on = Pack_On(Pack_State(other));
+            PackState state = Pack_State(other);
+            bool on = Pack_On(state);
             AddOnsTicked[other] = on;
             AddOnsKnockOn[other] = false;
-            AddOnsSelected = on ? AddOnsSelected : other;
+            AddOnsSelected = on || Pack_Unobtainable(other, state) ? AddOnsSelected : other;
         }
         AddOnsTab = PACKS[AddOnsSelected].Kind;
     }
@@ -2089,7 +2631,7 @@ bool Lookup_Text(const char* key, wchar_t* out, size_t size)
     MsvcWString text = {};
     text.Capacity = 7;
     ((TextLookupFn)TEXT_LOOKUP)((void*)TEXT_MANAGER, &text, key);
-    const wchar_t* chars = text.Capacity >= 8 ? text.Pointer : text.Buffer;
+    const wchar_t* chars = Wide_Chars(&text);
     swprintf(out, size, L"%ls", chars);
     Free_WString(&text);
     wchar_t wide_key[96];
@@ -2134,6 +2676,30 @@ void* Row_Widget(void* row_scene, const char* name, SIZE_T cast)
 {
     void* owner[2] = {NULL, row_scene};
     return Find_Widget(owner, name, cast);
+}
+
+/*
+**	A named widget of a list row or sub-scene, before any type cast; NULL when absent.
+*/
+void* Row_Raw_Widget(void* row_scene, const char* name)
+{
+    void* owner[2] = {NULL, row_scene};
+    return Find_Raw_Widget(owner, name);
+}
+
+const int WIDGET_TYPE = 0x28; // the widget's virtual giving its kind
+const int WIDGET_SCENE = 6;
+
+typedef int(__thiscall* WidgetTypeFn)(void* widget);
+
+/*
+**	The scene inside a screen's named sub-scene widget, for Row_Widget; NULL when it isn't one.
+*/
+void* Sub_Scene(void* owner, const char* name)
+{
+    char* widget = (char*)Find_Raw_Widget(owner, name);
+    bool is_scene = widget != NULL && ((WidgetTypeFn)(*(SIZE_T**)widget)[WIDGET_TYPE / 4])(widget) == WIDGET_SCENE;
+    return is_scene ? *(void**)(widget + ROW_CELL_SCENE) : NULL;
 }
 
 /*
@@ -2417,9 +2983,10 @@ void __stdcall Encyclopedia_Menu_Click(void*)
 */
 const int SETTINGS_PAGES = 3;      // PAGES in scripts/bui_settings_build.py
 const int SETTINGS_CATEGORIES = 3; // CATEGORY_ROWS in scripts/bui_settings_build.py
-const int MUSIC_ROWS = 4;          // MUSIC_ROWS in scripts/bui_settings_build.py
+const int MUSIC_ROWS = 5;          // MUSIC_ROWS in scripts/bui_settings_build.py
 const int MUSIC_MIX_ROW = 0;
 const int MUSIC_TS_ROW = 3;
+const int MUSIC_RA2_ROW = 4;
 
 struct MusicChoiceInfo
 {
@@ -2432,7 +2999,8 @@ const MusicChoiceInfo MUSIC_CHOICES[MUSIC_ROWS] = {
     {"MIX", L"MIX", L"Every soundtrack, shuffled (the default)"},
     {"RA", L"RED ALERT", L"Red Alert's tracks only"},
     {"TD", L"TIBERIAN DAWN", L"Tiberian Dawn's tracks only"},
-    {"TS", L"TIBERIAN SUN", L"Tiberian Sun and Firestorm's tracks only"}};
+    {"TS", L"TIBERIAN SUN", L"Tiberian Sun and Firestorm's tracks only"},
+    {"RA2", L"RED ALERT 2", L"Red Alert 2 and Yuri's Revenge's tracks only"}};
 
 struct ChoiceInfo
 {
@@ -2458,6 +3026,12 @@ const SwitchInfo SIDEBAR_SWITCHES[] = {
      "FactionBadges",
      L"FACTION BADGES",
      {{L"ON", true, L"Marks each cameo's faction"}, {L"OFF", false, L"Plain cameos"}}}};
+
+const SwitchInfo LAN_SWITCHES[] = {
+    {"Lan",
+     "Internet",
+     L"FRIENDS ELSEWHERE",
+     {{L"ON", true, L"Lobby reaches listed friends"}, {L"OFF", false, L"This network only"}}}};
 
 const SwitchInfo CLASSIC_AI_SWITCHES[] = {
     {"AI", "TFAI", L"AI", {{L"TF AI", true, L"Tiberian Factions' AI"}, {L"CLASSIC", false, L"Stock Red Alert's AI"}}}};
@@ -2491,6 +3065,14 @@ const CategoryInfo GENERAL_CATEGORIES[] = {
      SIDEBAR_SWITCHES,
      ARRAY_SIZE(SIDEBAR_SWITCHES),
      {NULL, NULL},
+     NULL,
+     NULL},
+    {L"LAN",
+     L"LAN games over the internet",
+     L"LAN",
+     LAN_SWITCHES,
+     ARRAY_SIZE(LAN_SWITCHES),
+     {L"List friends on other networks", L"in tf_lan_peers.txt."},
      NULL,
      NULL}};
 
@@ -2535,6 +3117,7 @@ const CategoryInfo GAMEPLAY_CATEGORIES[] = {
      NULL}};
 
 static_assert(ARRAY_SIZE(SIDEBAR_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
+static_assert(ARRAY_SIZE(LAN_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(CLASSIC_AI_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(TF_AI_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(UNITS_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
@@ -2598,6 +3181,15 @@ const SwitchInfo* Shown_Switches(int* count)
 }
 
 /*
+**	True when a music row needs an imported soundtrack that isn't in place.
+*/
+bool Music_Row_Missing(int row)
+{
+    return (row == MUSIC_TS_ROW && !TF_Music_Present(TF_MUSIC_TS))
+           || (row == MUSIC_RA2_ROW && !TF_Music_Present(TF_MUSIC_RA2));
+}
+
+/*
 **	The open faction tab's music row: its saved choice, MIX for anything unknown.
 */
 int Music_Row(void)
@@ -2614,7 +3206,7 @@ int Music_Row(void)
 
 /*
 **	Shows the open page: its categories, the picked one lit, and its options: music for the faction tab, switches with
-**	the picked choice lit; amber for missing TS music or a category its master switch turns off. Else COMING SOON.
+**	the picked choice lit; amber for a missing imported soundtrack or a category its master switch turns off. Else COMING SOON.
 */
 void Refresh_Settings(void)
 {
@@ -2658,9 +3250,8 @@ void Refresh_Settings(void)
     Set_Hidden(Find_Widget(screen, "TF_ST_Soon", AS_TEXT), filled);
     Set_Hidden(Find_Widget(screen, "TF_ST_Plate", AS_QUAD), !filled);
     bool mastered = filled && shown->Master != NULL && !TF_Setting_On(shown->Master->Section, shown->Master->Key);
-    bool ts = TF_TS_Music_Present();
     int chosen = Music_Row();
-    chosen = chosen == MUSIC_TS_ROW && !ts ? MUSIC_MIX_ROW : chosen;
+    chosen = Music_Row_Missing(chosen) ? MUSIC_MIX_ROW : chosen;
     for (int row = 0; row < MUSIC_ROWS; row++) {
         const wchar_t* name = NULL;
         const wchar_t* about = NULL;
@@ -2669,9 +3260,9 @@ void Refresh_Settings(void)
         const SwitchInfo* option = audio || row >= switch_count ? NULL : &switches[row];
         int picked = option != NULL ? Picked_Choice(*option) : 0;
         if (audio) {
-            warn = row == MUSIC_TS_ROW && !ts;
+            warn = Music_Row_Missing(row);
             name = MUSIC_CHOICES[row].Name;
-            about = warn ? L"Not installed" : MUSIC_CHOICES[row].About;
+            about = warn ? L"Not imported: see ADD-ONS" : MUSIC_CHOICES[row].About;
             ticked = row == chosen;
         } else if (option != NULL) {
             name = option->Name;
@@ -2767,7 +3358,7 @@ void __fastcall Settings_Row_Click(char* screen_plus_row, void*, void*)
 {
     void* screen = Settings_Screen();
     int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
-    if (Showing_Music() && row >= 0 && row < MUSIC_ROWS && (row != MUSIC_TS_ROW || TF_TS_Music_Present())) {
+    if (Showing_Music() && row >= 0 && row < MUSIC_ROWS && !Music_Row_Missing(row)) {
         TF_Music_Set_Choice(ENC_TABS_INFO[SettingsTab].Suffix, MUSIC_CHOICES[row].Value);
     }
     Refresh_Settings();
@@ -2854,7 +3445,1406 @@ void __stdcall Settings_Menu_Click(void*)
 }
 
 /*
-**	The main menu built: binds ADD-ONS, ENCYCLOPEDIA, SETTINGS and the panel's button, shows the mod's version,
+**	The TIBERIAN FACTIONS ONLINE page (scripts/bui_online_build.py, docs/tf-online.md): games from Steam in the
+**	list on the left, the selected game's map, add-ons and rules on the right; Host and Join hand over to LAN.
+*/
+const int ONLINE_LINES = 8;                    // PANEL_LINES in scripts/bui_online_build.py
+const int ONLINE_ADDON_LINES = ONLINE_LINES - 1; // the last line holds the match note beside GO TO ADD-ONS
+const char* const ONLINE_COLUMN = "Column0"; // the LAN Join list's only column
+
+enum OnlineTab
+{
+    ONLINE_TAB_ADDONS,
+    ONLINE_TAB_RULES
+};
+
+/*
+**	The stock rules panel's value labels and checkboxes, as the host's lobby shows them and the page repeats them;
+**	published after the map's five fields, the checkboxes as one string of 0s and 1s.
+*/
+const char* const RULE_VALUES[] = {"GameSpeed_Value_Text", "StartingUnits_Value_Text", "TechLevel_Value_Text",
+                                   "Credits_Value_Text", "OreRegrows_Value_Text"};
+const char* const RULE_CHECKS[] = {"UI_ShroudRegrows_Checkbox_Button", "UI_ModernBalance_Checkbox_Button",
+                                   "UI_SidebarQueue_Checkbox_Button", "UI_Crates_Checkbox_Button",
+                                   "UI_RedeployableMCV_Checkbox_Button", "UI_SuperWeapons_Checkbox_Button",
+                                   "UI_Visceroid_Checkbox_Button"};
+const char* const RULE_SLIDERS[] = {"GameSpeed_Slider", "StartingUnits_Slider", "TechLevel_Slider", "Credits_Slider",
+                                    "OreRegrows_Slider"};
+const char* const RULE_HIDDEN[] = {"UI_GameMode_ComboBox", "GameMode_Title_Text"};
+const SIZE_T AS_SLIDER = 0x610140;
+const SIZE_T SLIDER_SET_POSITION = 0xF8AC70;
+const DWORD SLIDER_MAXIMUM = 0x200;
+const DWORD SLIDER_POSITION = 0x208;
+
+typedef void(__thiscall* SliderSetFn)(void* slider, int position, bool notify);
+
+/*
+**	True when the slider calls above still start as this launcher build's do.
+*/
+bool Slider_Calls_Match(void)
+{
+    static const unsigned char cast[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x64};
+    static const unsigned char set[9] = {0x55, 0x8B, 0xEC, 0x57, 0x8B, 0xF9, 0x8B, 0x4D, 0x08};
+    return memcmp((const void*)AS_SLIDER, cast, 6) == 0 && memcmp((const void*)SLIDER_SET_POSITION, set, 9) == 0;
+}
+const char* const MAP_DETAILS[] = {"Map_Name_Text", "MapGameMode_Value_Text", "MapPlayers_Value_Text",
+                                   "MapClimate_Value_Text", "MapSize_Value_Text"};
+const int MAP_FIELDS = sizeof(MAP_DETAILS) / sizeof(MAP_DETAILS[0]);
+const int MAP_KEY_FIELD = MAP_FIELDS + 5 + 1; // after the rule values and the checkbox string
+const int SLIDERS_FIELD = MAP_KEY_FIELD + 1;   // each rules slider's "position/maximum", comma-joined
+const int MAP_HASH_FIELD = SLIDERS_FIELD + 1; // a Workshop map's custom_map_hash, which its download checks
+const DWORD BUTTON_TOGGLED = 0x1B4;
+const SIZE_T SESSION_MANAGER = 0x5F7200; // the launcher's LAN session; its current map key below
+const SIZE_T SESSION_MAP_KEY = 0x7BFF10;
+const SIZE_T MAP_LIST = 0x20E8300; // the maps this player has, looked up by key
+const SIZE_T MAP_LIST_FIND = 0x14FE6C0;
+const SIZE_T MINIMAP_SET_MAP = 0x6D09D0; // shows a map's preview and details in the stock minimap
+const SIZE_T MINIMAP_VTABLE = 0x1C19C64;
+
+typedef void*(__cdecl* SessionManagerFn)(void);
+typedef const MsvcString*(__thiscall* SessionMapKeyFn)(void* session);
+typedef void*(__thiscall* MapListFindFn)(void* list, const MsvcString* key);
+typedef void(__thiscall* MinimapSetMapFn)(void* minimap, const MsvcString* key);
+
+/*
+**	True when the map calls above still start as this launcher build's do.
+*/
+bool Map_Calls_Match(void)
+{
+    static const unsigned char session[5] = {0xA1, 0x14, 0x50, 0xFA, 0x01};
+    static const unsigned char key[6] = {0x83, 0x79, 0x08, 0x00, 0x75, 0x0C};
+    static const unsigned char find[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C};
+    static const unsigned char set[9] = {0x55, 0x8B, 0xEC, 0x81, 0xEC, 0xD0, 0x00, 0x00, 0x00};
+    return memcmp((const void*)SESSION_MANAGER, session, 5) == 0 && memcmp((const void*)SESSION_MAP_KEY, key, 6) == 0
+           && memcmp((const void*)MAP_LIST_FIND, find, 6) == 0 && memcmp((const void*)MINIMAP_SET_MAP, set, 9) == 0;
+}
+const UINT ONLINE_POLL_MS = 250;
+const DWORD ONLINE_HANDOFF_MS = 30000;
+const SIZE_T LAN_MODE_CLICK = 0x6B2E60;
+const SIZE_T LAN_HOST_CLICK = 0x691D30;
+const SIZE_T LAN_BACK_CLICK = 0x6916A0;
+const SIZE_T LAN_JOIN_CLICK = 0x693410;
+const SIZE_T LAN_SELECT_GAME = 0x695E00;
+const SIZE_T LAN_ENTRY_FILL_CALL = 0x6947A4;
+const SIZE_T LOBBY_BACK_BIND = 0x689494; // push of the LAN lobby's Back handler as its click is bound
+const SIZE_T LOBBY_BACK_CLICK = 0x686CE0;
+const SIZE_T LAN_ENTRY_FILL = 0x6BBBB0;
+const SIZE_T MULTIPLAYER_HOLDER = 0x1FA8040;
+const SIZE_T LAN_LOBBY_HOLDER = 0x1FA57B0;
+const int LAN_ENTRIES = 16;
+const int LAN_BOUNCE_TICKS = 6;
+const DWORD RETURN_WINDOW_MS = 300000; // how long after its Steam game ends a player can still return to the page
+
+typedef void(__stdcall* MenuClickFn)(void* unused);
+typedef void(__thiscall* LanHostFn)(void* menu, int unused);
+typedef void(__thiscall* LanSelectFn)(void* menu, void* entry);
+typedef void(__thiscall* LanEntryFillFn)(void* entry, void* name, void* a2, void* a3, void* a4, void* a5, void* a6,
+                                         void* a7, void* a8, void* a9, void* a10, void* a11);
+
+enum OnlineHandoff
+{
+    HANDOFF_NONE,
+    HANDOFF_HOST,
+    HANDOFF_JOIN,
+    HANDOFF_PRESS_HOST,
+    HANDOFF_PICK_GAME
+};
+
+/*
+**	A game the LAN screen's Join list has shown, and its host's name, so JOIN GAME can pick the Steam host's.
+*/
+struct LanEntry
+{
+    void* Entry;
+    wchar_t Host[64];
+    DWORD Shown;
+};
+
+void* OnlineScene = NULL;
+UINT_PTR OnlineTimer = 0;
+long OnlineDrawn = -1;
+unsigned long long OnlineSelected = 0;
+OnlineHandoff OnlineWaiting = HANDOFF_NONE;
+DWORD OnlineAsked = 0;
+long OnlineAskedAt = 0;
+TF_Online_Game OnlineGames[TF_ONLINE_MAX_GAMES];
+int OnlineGameCount = 0;
+wchar_t OnlineJoinHost[64];
+LanEntry LanEntries[LAN_ENTRIES];
+int LanEntryNext = 0;
+int OnlineQuietTicks = 0;
+bool OnlineLobbySeen = false;
+TF_Online_Game OnlineListed[TF_ONLINE_MAX_GAMES]; // the list's rows, in order
+int OnlineListedCount = -1;
+void* OnlineHighlights[TF_ONLINE_MAX_GAMES];      // each row's selected quad, shown for the selected game
+OnlineTab OnlinePanel = ONLINE_TAB_ADDONS;
+char OnlineOwnAddons[256] = "";
+
+/*
+**	True when the LAN screen's launcher calls still start as this launcher build's do.
+*/
+bool Lan_Calls_Match(void)
+{
+    static const unsigned char mode[6] = {0xE8, 0xFB, 0xAC, 0xFF, 0xFF, 0x8B};
+    static const unsigned char host[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x34};
+    static const unsigned char back[6] = {0x6A, 0x00, 0xE8, 0x59, 0x5B, 0xF6};
+    static const unsigned char join[9] = {0x55, 0x8B, 0xEC, 0x81, 0xEC, 0xD0, 0x00, 0x00, 0x00};
+    static const unsigned char select[7] = {0x55, 0x8B, 0xEC, 0x56, 0x8B, 0x75, 0x08};
+    return memcmp((const void*)LAN_MODE_CLICK, mode, 6) == 0 && memcmp((const void*)LAN_HOST_CLICK, host, 6) == 0
+           && memcmp((const void*)LAN_BACK_CLICK, back, 6) == 0 && memcmp((const void*)LAN_JOIN_CLICK, join, 9) == 0
+           && memcmp((const void*)LAN_SELECT_GAME, select, 7) == 0;
+}
+
+/*
+**	The LAN screen's behaviour object while it is open; NULL otherwise.
+*/
+void* Lan_Screen(void)
+{
+    return Holder_Object(MULTIPLAYER_HOLDER);
+}
+
+/*
+**	The LAN game lobby while it is open; NULL otherwise.
+*/
+void* Lan_Lobby(void)
+{
+    return Holder_Object(LAN_LOBBY_HOLDER);
+}
+
+/*
+**	The LAN screen filling a Join list entry: the stock fill, then the entry is remembered with its host's name.
+*/
+void __fastcall Lan_Entry_Filled(void* entry, void*, void* name, void* a2, void* a3, void* a4, void* a5, void* a6,
+                                 void* a7, void* a8, void* a9, void* a10, void* a11)
+{
+    ((LanEntryFillFn)LAN_ENTRY_FILL)(entry, name, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11);
+    LanEntry& kept = LanEntries[LanEntryNext];
+    LanEntryNext = (LanEntryNext + 1) % LAN_ENTRIES;
+    const MsvcWString* host = (const MsvcWString*)name;
+    const wchar_t* chars = Wide_Chars(host);
+    kept.Entry = entry;
+    wcsncpy(kept.Host, chars, 63);
+    kept.Host[63] = 0;
+    kept.Shown = GetTickCount();
+}
+
+/*
+**	Hooks the Join list's entry fill once, when the launcher build is the one these addresses are from.
+*/
+void Lan_Entry_Hook(void)
+{
+    static bool tried = false;
+    if (!tried) {
+        tried = true;
+        if (Lan_Calls_Match() && TF_Call_Ready(LAN_ENTRY_FILL_CALL, LAN_ENTRY_FILL)) {
+            TF_Redirect_Call(LAN_ENTRY_FILL_CALL, (SIZE_T)&Lan_Entry_Filled);
+        }
+    }
+}
+
+void Open_Online(void);
+
+/*
+**	The online page on the next UI tick, outside the click that asked for it.
+*/
+void CALLBACK Online_Reopen_Tick(HWND, UINT, UINT_PTR timer, DWORD)
+{
+    KillTimer(NULL, timer);
+    Open_Online();
+}
+
+/*
+**	The LAN lobby's Back: the stock handler, then straight back to the online page in an online game.
+*/
+void __stdcall Lan_Lobby_Back(void* unused)
+{
+    ((MenuClickFn)LOBBY_BACK_CLICK)(unused);
+    if (TF_Online_In_Game()) {
+        SetTimer(NULL, 0, 0, Online_Reopen_Tick);
+    }
+}
+
+/*
+**	Binds the LAN lobby's Back to Lan_Lobby_Back once, when the launcher build is the one these addresses are from.
+*/
+void Lan_Lobby_Back_Hook(void)
+{
+    static bool tried = false;
+    unsigned char stock[5] = {0x68, 0, 0, 0, 0};
+    *(SIZE_T*)(stock + 1) = LOBBY_BACK_CLICK;
+    if (!tried && memcmp((const void*)LOBBY_BACK_BIND, stock, sizeof(stock)) == 0) {
+        unsigned char hooked[5] = {0x68, 0, 0, 0, 0};
+        *(SIZE_T*)(hooked + 1) = (SIZE_T)&Lan_Lobby_Back;
+        TF_Write_Own_Code(LOBBY_BACK_BIND, hooked, sizeof(hooked));
+    }
+    tried = true;
+}
+
+/*
+**	The newest Join list entry since `since` whose host is `host`; NULL for none.
+*/
+void* Lan_Entry_Of(const wchar_t* host, DWORD since)
+{
+    for (int back = 1; back <= LAN_ENTRIES; back++) {
+        const LanEntry& kept = LanEntries[(LanEntryNext - back + LAN_ENTRIES) % LAN_ENTRIES];
+        if (kept.Entry != NULL && (LONG)(kept.Shown - since) >= 0 && wcscmp(kept.Host, host) == 0) {
+            return kept.Entry;
+        }
+    }
+    return NULL;
+}
+
+/*
+**	This mod's own folder, from the DLL's path (…\<mod>\Data\RedAlert.dll).
+*/
+void Own_Mod_Folder(char* out, size_t size)
+{
+    HMODULE self = NULL;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCSTR)&Own_Mod_Folder,
+                       &self);
+    DWORD length = GetModuleFileNameA(self, out, (DWORD)size);
+    out[length < size ? length : 0] = 0;
+    for (int up = 0; up < 2; up++) {
+        char* slash = strrchr(out, '\\');
+        if (slash != NULL) {
+            *slash = 0;
+        }
+    }
+}
+
+/*
+**	qsort's order for the add-on list: plain string order.
+*/
+int Compare_Items(const void* a, const void* b)
+{
+    return strcmp((const char*)a, (const char*)b);
+}
+
+/*
+**	TF's own Workshop packs that carry no add-on marker, by their mod list names (scripts/asset_packs.py WORKSHOP).
+*/
+const char* const LIBRARY_PACKS[] = {"Red Alert 2 HD Assets", "C&&C3 Tiberium Wars Assets"};
+
+/*
+**	True for a mod folder that is one of TF's add-ons or packs.
+*/
+bool Is_TF_Addon(const char* folder, const char* name)
+{
+    for (int pack = 0; pack < PACK_COUNT; pack++) {
+        if (PACKS[pack].Marker != NULL && Has_Pack_Marker(folder, PACKS[pack].Marker)) {
+            return true;
+        }
+    }
+    for (size_t i = 0; i < sizeof(LIBRARY_PACKS) / sizeof(LIBRARY_PACKS[0]); i++) {
+        if (strcmp(name, LIBRARY_PACKS[i]) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+wchar_t OnlineForeign[256]; // the loaded mods that aren't TF's, which keep the player off the online page
+
+void Wide_From_Utf8(const char* text, wchar_t* out, int size);
+
+/*
+**	Tells the relay this player's TF version and add-ons, "Name high.low" sorted and joined by ';', which a game must
+**	match to be joined; lists any other loaded mod in OnlineForeign.
+*/
+void Online_Identity(void)
+{
+    wchar_t wide[64];
+    Mod_Version(wide, 64);
+    const wchar_t* digits = wcsrchr(wide, L' ');
+    char version[32];
+    WideCharToMultiByte(CP_UTF8, 0, digits != NULL ? digits + 1 : wide, -1, version, sizeof(version), NULL, NULL);
+#if TF_BETA_BUILD
+    strncat(version, " beta", sizeof(version) - strlen(version) - 1);
+#endif
+    char own[MAX_PATH];
+    Own_Mod_Folder(own, sizeof(own));
+    const MsvcString* roots = NULL;
+    int count = TF_Mod_Roots(&roots);
+    static char items[16][96];
+    int used = 0;
+    OnlineForeign[0] = 0;
+    for (int i = 0; i < count && used < 16; i++) {
+        const char* folder = TF_String_Chars(&roots[i]);
+        char name[64];
+        int high = 0, low = 0;
+        if (_stricmp(folder, own) == 0 || !Mod_Name_Version(folder, name, sizeof(name), &high, &low)) {
+            continue;
+        }
+        if (Is_TF_Addon(folder, name)) {
+            snprintf(items[used++], sizeof(items[0]), "%s %d.%d", name, high, low);
+        } else {
+            wchar_t wide_name[64];
+            Wide_From_Utf8(name, wide_name, 64);
+            size_t length = wcslen(OnlineForeign);
+            if (length + wcslen(wide_name) + 3 < sizeof(OnlineForeign) / sizeof(OnlineForeign[0])) {
+                swprintf(OnlineForeign + length, 256 - length, L"%ls%ls", length == 0 ? L"" : L", ", wide_name);
+            }
+        }
+    }
+    qsort(items, used, sizeof(items[0]), Compare_Items);
+    char addons[256] = "";
+    for (int i = 0; i < used; i++) {
+        if (strlen(addons) + strlen(items[i]) + 2 < sizeof(addons)) {
+            if (addons[0] != 0) {
+                strcat(addons, ";");
+            }
+            strcat(addons, items[i]);
+        }
+    }
+    TF_Online_Set_Identity(version, addons);
+    memcpy(OnlineOwnAddons, addons, sizeof(OnlineOwnAddons));
+}
+
+/*
+**	The online page's behaviour object while it is open; NULL otherwise.
+*/
+void* Online_Screen(void)
+{
+    return Scene_Impl(OnlineScene);
+}
+
+/*
+**	The selected game, or NULL when none is selected or it has gone from the list.
+*/
+const TF_Online_Game* Online_Selected(void)
+{
+    for (int i = 0; i < OnlineGameCount; i++) {
+        if (OnlineGames[i].Lobby == OnlineSelected) {
+            return &OnlineGames[i];
+        }
+    }
+    return NULL;
+}
+
+/*
+**	Shows or hides a bottom-bar button with its label.
+*/
+void Show_Nav(void* screen, const char* button, const char* label, bool shown)
+{
+    Set_Hidden(Find_Button(screen, button), !shown);
+    Set_Hidden(Find_Widget(screen, label, AS_TEXT), !shown);
+}
+
+/*
+**	Steam's UTF-8 text as the widgets' wide text.
+*/
+void Wide_From_Utf8(const char* text, wchar_t* out, int size)
+{
+    if (MultiByteToWideChar(CP_UTF8, 0, text, -1, out, size) == 0) {
+        out[0] = 0;
+    }
+}
+
+/*
+**	Shows the selected quad on the selected game's row.
+*/
+void Online_Show_Selection(void)
+{
+    for (int i = 0; i < OnlineListedCount; i++) {
+        Set_Hidden(OnlineHighlights[i], OnlineListed[i].Lobby != OnlineSelected);
+    }
+}
+
+void Refresh_Online(void);
+
+/*
+**	A game row; the event's data is the row, so ClientG calls with the screen object plus the row. Selecting a game
+**	opens the ADD-ONS tab.
+*/
+void __fastcall Online_Row_Click(char* screen_plus_row, void*, void*)
+{
+    void* screen = Online_Screen();
+    int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
+    if (row >= 0 && row < OnlineListedCount) {
+        OnlineSelected = OnlineListed[row].Lobby;
+        OnlinePanel = ONLINE_TAB_ADDONS;
+        Refresh_Online();
+    }
+}
+
+/*
+**	The `index`th tab-separated field of `text` into `out`; empty when there are fewer fields.
+*/
+void Field_Of(const char* text, int index, char* out, size_t size)
+{
+    for (int i = 0; i < index && text != NULL; i++) {
+        text = strchr(text, '\t');
+        text = text != NULL ? text + 1 : NULL;
+    }
+    size_t length = text != NULL ? strcspn(text, "\t") : 0;
+    length = length < size - 1 ? length : size - 1;
+    memcpy(out, text != NULL ? text : "", length);
+    out[length] = 0;
+}
+
+/*
+**	Fills the Join list with the games, one stock row each: host, map and players, the padlock on a game this player
+**	can't join. Left as it is while the games are unchanged, so it keeps its scroll.
+*/
+void Online_Fill_List(void* screen)
+{
+    void* list = Find_Widget(screen, "List_Instances", AS_LISTBOX);
+    void* example = Find_Widget(screen, "Instance_List_Example_Item", AS_EXAMPLE);
+    if (list == NULL || example == NULL) {
+        return;
+    }
+    if (OnlineGameCount == OnlineListedCount
+        && memcmp(OnlineGames, OnlineListed, sizeof(OnlineGames[0]) * OnlineGameCount) == 0) {
+        Online_Show_Selection();
+        return;
+    }
+    ((ListClearFn)LIST_CLEAR)(list);
+    memcpy(OnlineListed, OnlineGames, sizeof(OnlineGames[0]) * OnlineGameCount);
+    OnlineListedCount = 0;
+    memset(OnlineHighlights, 0, sizeof(OnlineHighlights));
+    MsvcString column = Lent_String(ONLINE_COLUMN);
+    for (int i = 0; i < OnlineGameCount; i++) {
+        char* row = (char*)((ListAddRowFn)LIST_ADD_ROW)(list);
+        if (row == NULL) {
+            break;
+        }
+        row[ROW_FLAG] = 0;
+        void* cell = ((RowSetItemFn)ROW_SET_ITEM)(row, &column, example, true);
+        if (cell == NULL) {
+            break;
+        }
+        OnlineListedCount = i + 1;
+        Set_Hidden(cell, false);
+        ((SetFlagFn)(*(SIZE_T**)cell)[CELL_LAYOUT / 4])(cell, true);
+        void* row_scene = *(void**)((char*)cell + ROW_CELL_SCENE);
+        ((BindEventFn)BIND_EVENT)(screen, ROW_EVENT_CLICKED, cell, (void*)&Online_Row_Click, i);
+        const TF_Online_Game& game = OnlineListed[i];
+        wchar_t wide[192];
+        Wide_From_Utf8(game.Host, wide, 192);
+        Set_Text(Row_Widget(row_scene, "Game_Name_Text", AS_TEXT), wide);
+        char field[64];
+        Field_Of(game.Map, 0, field, sizeof(field));
+        Wide_From_Utf8(field[0] != 0 ? field : "--", wide, 192);
+        Set_Text(Row_Widget(row_scene, "Map_Name_Text", AS_TEXT), wide);
+        Field_Of(game.Map, 2, field, sizeof(field));
+        wchar_t players[16];
+        swprintf(players, 16, field[0] != 0 ? L"%d/%.8hs" : L"%d", game.PlayerCount, field);
+        Set_Text(Row_Widget(row_scene, "Players_Text", AS_TEXT), players);
+        Set_Hidden(Row_Widget(row_scene, "LockQuad", AS_QUAD), game.Joinable || game.Mine);
+        OnlineHighlights[i] = Row_Widget(row_scene, "Selected_Quad", AS_QUAD);
+    }
+    Online_Show_Selection();
+}
+
+enum OnlineMark
+{
+    MARK_NONE,
+    MARK_TICK,
+    MARK_CROSS
+};
+
+/*
+**	Sets one line of the bottom panel, in green or, when `warn`, amber, with a tick or cross beside it on the add-on
+**	lines; NULL hides it.
+*/
+void Online_Line(void* screen, int line, const wchar_t* text, bool warn, OnlineMark mark)
+{
+    char green[16], amber[16];
+    snprintf(green, sizeof(green), "TF_ON_L%d", line);
+    snprintf(amber, sizeof(amber), "TF_ON_LW%d", line);
+    Set_Twin_Text(screen, green, amber, text, warn);
+    if (line < ONLINE_ADDON_LINES) {
+        Set_Hidden(Indexed_Widget(screen, "TF_ON_Tick", line, AS_QUAD), mark != MARK_TICK);
+        Set_Hidden(Indexed_Widget(screen, "TF_ON_Cross", line, AS_QUAD), mark != MARK_CROSS);
+    }
+}
+
+/*
+**	True when `item` ("Name high.low") is in the ';'-joined `list`.
+*/
+bool Addon_Listed(const char* list, const char* item)
+{
+    for (const char* at = list; at != NULL && *at != 0;) {
+        size_t length = strcspn(at, ";");
+        if (length == strlen(item) && strncmp(at, item, length) == 0) {
+            return true;
+        }
+        at = at[length] == ';' ? at + length + 1 : NULL;
+    }
+    return false;
+}
+
+/*
+**	The ADD-ONS tab: each of the selected host's add-ons with a tick when this player has the same, a cross when not,
+**	then a cross for each the player has that the host doesn't; any cross shows the match note and GO TO ADD-ONS.
+*/
+void Online_Addon_Lines(void* screen, const TF_Online_Game* game)
+{
+    int line = 0;
+    bool crossed = false;
+    if (game == NULL) {
+        Online_Line(screen, line++, L"Select a game to see its add-ons.", false, MARK_NONE);
+    } else {
+        const char* lists[2] = {game->Addons, OnlineOwnAddons};
+        for (int side = 0; side < 2; side++) {
+            const char* other = side == 0 ? OnlineOwnAddons : game->Addons;
+            for (const char* at = lists[side]; at != NULL && *at != 0;) {
+                size_t length = strcspn(at, ";");
+                char item[96];
+                snprintf(item, sizeof(item), "%.*s", (int)length, at);
+                bool has = Addon_Listed(other, item);
+                crossed = crossed || !has;
+                if ((side == 0 || !has) && line < ONLINE_ADDON_LINES) {
+                    wchar_t name[96];
+                    Wide_From_Utf8(item, name, 96);
+                    Online_Line(screen, line++, name, !has, has ? MARK_TICK : MARK_CROSS);
+                }
+                at = at[length] == ';' ? at + length + 1 : NULL;
+            }
+        }
+        if (line == 0) {
+            Online_Line(screen, line++, L"No add-ons: Tiberian Factions alone.", false, MARK_NONE);
+        }
+    }
+    while (line < ONLINE_LINES - 1) {
+        Online_Line(screen, line++, NULL, false, MARK_NONE);
+    }
+    Online_Line(screen, ONLINE_LINES - 1, crossed ? L"All add-ons must match." : NULL, true, MARK_NONE);
+    Set_Hidden(Find_Button(screen, "TF_ON_AddOns"), !crossed);
+}
+
+/*
+**	A Workshop map's file id from its map key, UGC_<owner>_<file id>_MAPDATA in hex; 0 for any other key.
+*/
+unsigned long long Workshop_Map_Id(const char* key)
+{
+    const char* owner_end = strncmp(key, "UGC_", 4) == 0 ? strchr(key + 4, '_') : NULL;
+    if (owner_end == NULL) {
+        return 0;
+    }
+    char* end = NULL;
+    unsigned long long id = strtoull(owner_end + 1, &end, 16);
+    return end != NULL && strcmp(end, "_MAPDATA") == 0 ? id : 0;
+}
+
+/*
+**	The launcher's Workshop downloads: the manager, and the call that fetches a map by file id and checks its hash.
+*/
+const SIZE_T WORKSHOP_MANAGER = 0x5C5310;
+const SIZE_T WORKSHOP_DOWNLOAD = 0x7500F0;
+const SIZE_T WORKSHOP_CLOSE = 0x5C3EC0; // closes the manager's Syncing Map dialog
+const char* const MISSING_MAP = "Mobius_Red_Alert_Multiplayer_Placeholder_Missing_Map";
+
+typedef void*(__cdecl* WorkshopManagerFn)(void);
+typedef void(__thiscall* WorkshopCloseFn)(void* manager);
+typedef void(__thiscall* WorkshopDownloadFn)(void* manager, unsigned id_low, unsigned id_high, const MsvcString* hash,
+                                             int flags);
+
+const DWORD DOWNLOAD_GIVE_UP_MS = 120000;
+char OnlineDownloading[96] = ""; // the map key a Download is fetching
+DWORD OnlineDownloadAt = 0;
+bool OnlineMapMissing = false;    // the selected game's map isn't on this machine
+
+/*
+**	True when the Workshop calls above still start as this launcher build's do.
+*/
+bool Workshop_Calls_Match(void)
+{
+    static const unsigned char manager[7] = {0xA1, 0x08, 0x45, 0xFA, 0x01, 0x85, 0xC0};
+    static const unsigned char download[9] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x34, 0xA1, 0x68, 0x80};
+    static const unsigned char close[7] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C, 0xA1};
+    return memcmp((const void*)WORKSHOP_MANAGER, manager, 7) == 0 && memcmp((const void*)WORKSHOP_DOWNLOAD, download, 9) == 0
+           && memcmp((const void*)WORKSHOP_CLOSE, close, 7) == 0;
+}
+
+/*
+**	Download: fetches the selected game's Workshop map as the stock JOIN MATCH screen does.
+*/
+void __stdcall Online_Download_Click(void*)
+{
+    const TF_Online_Game* game = Online_Selected();
+    char key[96] = "";
+    static char hash[96];
+    if (game == NULL || !Workshop_Calls_Match()) {
+        return;
+    }
+    Field_Of(game->Map, MAP_KEY_FIELD, key, sizeof(key));
+    Field_Of(game->Map, MAP_HASH_FIELD, hash, sizeof(hash));
+    unsigned long long id = Workshop_Map_Id(key);
+    void* manager = ((WorkshopManagerFn)WORKSHOP_MANAGER)();
+    if (id == 0 || hash[0] == 0 || manager == NULL) {
+        return;
+    }
+    MsvcString checked = Lent_String(hash);
+    ((WorkshopDownloadFn)WORKSHOP_DOWNLOAD)(manager, (unsigned)id, (unsigned)(id >> 32), &checked, 0);
+    snprintf(OnlineDownloading, sizeof(OnlineDownloading), "%s", key);
+    OnlineDownloadAt = GetTickCount();
+    Refresh_Online();
+}
+
+/*
+**	The selected game's map details in the preview's own labels; dashes when none is selected. A Workshop map this
+**	player lacks shows the stock missing-map picture and Download, or Download greyed while it is fetched.
+*/
+void Online_Map_Details(void* screen, const TF_Online_Game* game)
+{
+    void* scene = Sub_Scene(screen, "Map_Preview_Scene");
+    if (scene == NULL) {
+        return;
+    }
+    char key[96] = "";
+    if (game != NULL) {
+        Field_Of(game->Map, MAP_KEY_FIELD, key, sizeof(key));
+    }
+    MsvcString lent = Lent_String(key);
+    void* minimap = *(void**)((char*)scene + SCENE_IMPL);
+    bool ready = key[0] != 0 && Map_Calls_Match() && minimap != NULL && *(SIZE_T*)minimap == MINIMAP_VTABLE;
+    bool shown = ready && ((MapListFindFn)MAP_LIST_FIND)((void*)MAP_LIST, &lent) != NULL;
+    MsvcString missing = Lent_String(MISSING_MAP);
+    bool workshop = ready && !shown && Workshop_Map_Id(key) != 0 && Workshop_Calls_Match()
+                    && ((MapListFindFn)MAP_LIST_FIND)((void*)MAP_LIST, &missing) != NULL;
+    const char* drawn_key = shown ? key : (workshop ? MISSING_MAP : "");
+    static char drawn[96] = "";
+    if (drawn_key[0] != 0 && strcmp(drawn, drawn_key) != 0) {
+        ((MinimapSetMapFn)MINIMAP_SET_MAP)(minimap, shown ? &lent : &missing);
+    }
+    snprintf(drawn, sizeof(drawn), "%s", drawn_key);
+    Set_Hidden(Row_Widget(scene, "MapAuthorGroup", AS_GROUP), true);
+    Set_Hidden(Row_Widget(scene, "MapSpawnLocs_Group", AS_GROUP), !shown);
+    Set_Hidden(Row_Raw_Widget(scene, "MapImage_Group"), drawn_key[0] == 0);
+    MsvcString fetched = Lent_String(OnlineDownloading);
+    if (OnlineDownloading[0] != 0
+        && (GetTickCount() - OnlineDownloadAt > DOWNLOAD_GIVE_UP_MS
+            || (ready && ((MapListFindFn)MAP_LIST_FIND)((void*)MAP_LIST, &fetched) != NULL))) {
+        OnlineDownloading[0] = 0;
+        ((WorkshopCloseFn)WORKSHOP_CLOSE)(((WorkshopManagerFn)WORKSHOP_MANAGER)());
+    }
+    bool fetching = workshop && strcmp(OnlineDownloading, key) == 0;
+    OnlineMapMissing = ready && !shown;
+    Set_Hidden(Find_Button(screen, "Icon_Button_DownloadMap"), !workshop || fetching);
+    Set_Hidden(Find_Widget(screen, "Icon_Button_DownloadMap_Disabled_Group", AS_GROUP), !fetching);
+    for (int i = 0; i < MAP_FIELDS; i++) {
+        char value[64] = "";
+        if (game != NULL) {
+            Field_Of(game->Map, (int)i, value, sizeof(value));
+        }
+        wchar_t wide[64];
+        Wide_From_Utf8(value[0] != 0 ? value : "--", wide, 64);
+        Set_Text(Row_Widget(scene, MAP_DETAILS[i], AS_TEXT), wide);
+    }
+}
+
+/*
+**	A button inside a sub-scene, whichever button class it is; NULL when absent.
+*/
+void* Row_Button(void* scene, const char* name)
+{
+    static const SIZE_T casts[] = {AS_BUTTON, AS_ICON_BUTTON, AS_TEXT_BUTTON};
+    for (size_t i = 0; i < sizeof(casts) / sizeof(casts[0]); i++) {
+        void* button = Row_Widget(scene, name, casts[i]);
+        if (button != NULL) {
+            return button;
+        }
+    }
+    return NULL;
+}
+
+/*
+**	The RULES tab: the stock rules panel, read-only, with the selected game's rules; shown only on that tab.
+*/
+void Online_Rules(void* screen, const TF_Online_Game* game)
+{
+    void* panel = Find_Raw_Widget(screen, "MatchDetails_Scene");
+    Set_Hidden(panel, OnlinePanel != ONLINE_TAB_RULES);
+    void* scene = Sub_Scene(screen, "MatchDetails_Scene");
+    if (scene == NULL || OnlinePanel != ONLINE_TAB_RULES) {
+        return;
+    }
+    for (size_t i = 0; i < sizeof(RULE_HIDDEN) / sizeof(RULE_HIDDEN[0]); i++) {
+        Set_Hidden(Row_Raw_Widget(scene, RULE_HIDDEN[i]), true);
+    }
+    char sliders[96] = "";
+    if (game != NULL) {
+        Field_Of(game->Map, SLIDERS_FIELD, sliders, sizeof(sliders));
+    }
+    const char* at = Slider_Calls_Match() ? sliders : NULL;
+    for (size_t i = 0; i < sizeof(RULE_SLIDERS) / sizeof(RULE_SLIDERS[0]); i++) {
+        int position = 0, maximum = 0;
+        bool known = at != NULL && sscanf(at, "%d/%d", &position, &maximum) == 2 && maximum > 0 && maximum <= 100
+                     && position >= 0 && position <= maximum;
+        at = at != NULL ? strchr(at, ',') : NULL;
+        at = at != NULL ? at + 1 : NULL;
+        char* slider = (char*)Row_Widget(scene, RULE_SLIDERS[i], AS_SLIDER);
+        Set_Hidden(slider, !known);
+        if (slider != NULL && known) {
+            *(int*)(slider + SLIDER_MAXIMUM) = maximum;
+            ((SliderSetFn)SLIDER_SET_POSITION)(slider, position, false);
+            Set_Enabled(slider, false);
+        }
+    }
+    for (size_t i = 0; i < sizeof(RULE_VALUES) / sizeof(RULE_VALUES[0]); i++) {
+        char value[64] = "";
+        if (game != NULL) {
+            Field_Of(game->Map, MAP_FIELDS + (int)i, value, sizeof(value));
+        }
+        wchar_t wide[64];
+        Wide_From_Utf8(value[0] != 0 ? value : "--", wide, 64);
+        Set_Text(Row_Widget(scene, RULE_VALUES[i], AS_TEXT), wide);
+    }
+    char flags[16] = "";
+    if (game != NULL) {
+        Field_Of(game->Map, MAP_FIELDS + (int)(sizeof(RULE_VALUES) / sizeof(RULE_VALUES[0])), flags, sizeof(flags));
+    }
+    for (size_t i = 0; i < sizeof(RULE_CHECKS) / sizeof(RULE_CHECKS[0]); i++) {
+        void* box = Row_Button(scene, RULE_CHECKS[i]);
+        if (box != NULL) {
+            ((SetToggledFn)SET_TOGGLED)(box, i < strlen(flags) && flags[i] == '1', 0, 1);
+            Set_Enabled(box, false);
+        }
+    }
+}
+
+/*
+**	Redraws the page from the relay's lists.
+*/
+void Refresh_Online(void)
+{
+    void* screen = Online_Screen();
+    if (screen == NULL) {
+        return;
+    }
+    OnlineDrawn = TF_Online_Generation();
+    OnlineGameCount = TF_Online_Games(OnlineGames, TF_ONLINE_MAX_GAMES);
+    char status[160];
+    TF_Online_Status(status, sizeof(status));
+    wchar_t line[200];
+    Wide_From_Utf8(status, line, 200);
+    Show_Text(screen, "TF_ON_Status", line[0] != 0 ? line : NULL);
+    Online_Fill_List(screen);
+    Set_Hidden(Find_Widget(screen, "No_Matches_Text", AS_TEXT), OnlineGameCount != 0);
+    const TF_Online_Game* selected = Online_Selected();
+    Online_Map_Details(screen, selected);
+    if (OnlinePanel == ONLINE_TAB_ADDONS) {
+        Online_Addon_Lines(screen, selected);
+    } else {
+        for (int line = 0; line < ONLINE_LINES; line++) {
+            Online_Line(screen, line, NULL, false, MARK_NONE);
+        }
+        Set_Hidden(Find_Button(screen, "TF_ON_AddOns"), true);
+    }
+    Online_Rules(screen, selected);
+    ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Official_Button"), OnlinePanel == ONLINE_TAB_ADDONS, 0, 1);
+    ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Details_Button"), OnlinePanel == ONLINE_TAB_RULES, 0, 1);
+    bool busy = OnlineWaiting != HANDOFF_NONE;
+    Show_Nav(screen, "Join_Button", "JoinButton_Text", !busy && selected != NULL && selected->Joinable && !OnlineMapMissing);
+    Set_Hidden(Find_Button(screen, "TF_ON_Code"), busy);
+}
+
+/*
+**	Closes and releases the page; the main menu under it carries on.
+*/
+void Close_Online(void)
+{
+    if (OnlineScene != NULL) {
+        TF_Online_Page_Close();
+    }
+    Scene_Close(&OnlineScene);
+}
+
+/*
+**	A text widget's text as UTF-8 into `out`; empty when the widget is missing.
+*/
+const SIZE_T TEXT_WIDGET_STRING = 0x1B4;
+
+void Widget_Text_Utf8(void* widget, char* out, int size)
+{
+    out[0] = 0;
+    if (widget != NULL) {
+        const MsvcWString* text = (const MsvcWString*)((char*)widget + TEXT_WIDGET_STRING);
+        const wchar_t* chars = Wide_Chars(text);
+        int written = WideCharToMultiByte(CP_UTF8, 0, chars, (int)text->Size, out, size - 1, NULL, NULL);
+        out[written > 0 ? written : 0] = 0;
+        char* end = out + strlen(out);
+        while (end > out && (unsigned char)end[-1] <= ' ') {
+            *--end = 0;
+        }
+    }
+}
+
+/*
+**	The LAN session's game settings, a table of named values such as the custom map's hash.
+*/
+const SIZE_T SESSION_SETTINGS = 0x7C00F0;
+const SIZE_T SETTINGS_STRING = 0x9A4790;
+const DWORD SETTINGS_VALUES = 0xB0;
+const DWORD HASH_RETRY_MS = 2000;
+
+typedef char*(__thiscall* SessionSettingsFn)(void* session);
+typedef bool(__thiscall* SettingsStringFn)(void* values, const MsvcString* name, MsvcString* out);
+
+/*
+**	A text value of the host's game settings into `out`; empty when absent or the calls no longer match.
+*/
+void Session_Setting(const char* name, char* out, size_t size)
+{
+    static const unsigned char settings_start[9] = {0x55, 0x8B, 0xEC, 0x81, 0xEC, 0x40, 0x02, 0x00, 0x00};
+    static const unsigned char string_start[10] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x10, 0x53, 0x8D, 0x45, 0xF0};
+    out[0] = 0;
+    if (!Map_Calls_Match() || memcmp((const void*)SESSION_SETTINGS, settings_start, 9) != 0
+        || memcmp((const void*)SETTINGS_STRING, string_start, 10) != 0) {
+        return;
+    }
+    char* settings = ((SessionSettingsFn)SESSION_SETTINGS)(((SessionManagerFn)SESSION_MANAGER)());
+    if (settings == NULL) {
+        return;
+    }
+    MsvcString key = Lent_String(name);
+    MsvcString value = {};
+    value.capacity = 15;
+    if (((SettingsStringFn)SETTINGS_STRING)(settings + SETTINGS_VALUES, &key, &value)) {
+        snprintf(out, size, "%s", TF_String_Chars(&value));
+    }
+    if (value.capacity >= 16) {
+        ((ClientFreeFn)CLIENT_FREE)(*(char**)value.buf);
+    }
+}
+
+/*
+**	The host's lobby map, mode, players, climate and size, then its rules (RULE_VALUES, then RULE_CHECKS as 0s and
+**	1s), the map key, the sliders and a Workshop map's hash, tab-separated, for the relay to publish.
+*/
+void Publish_Lobby_Map(void* lobby)
+{
+    void* scene = Sub_Scene(lobby, "Map_Preview_Scene");
+    if (scene == NULL) {
+        return;
+    }
+    char info[TF_ONLINE_MAP_SIZE] = "";
+    for (int i = 0; i < MAP_FIELDS; i++) {
+        char value[64];
+        Widget_Text_Utf8(Row_Widget(scene, MAP_DETAILS[i], AS_TEXT), value, sizeof(value));
+        size_t used = strlen(info);
+        snprintf(info + used, sizeof(info) - used, "%s%s", i == 0 ? "" : "\t", value);
+    }
+    void* rules = Sub_Scene(lobby, "MatchDetails_Scene");
+    for (size_t i = 0; i < sizeof(RULE_VALUES) / sizeof(RULE_VALUES[0]); i++) {
+        char value[64] = "";
+        if (rules != NULL) {
+            Widget_Text_Utf8(Row_Widget(rules, RULE_VALUES[i], AS_TEXT), value, sizeof(value));
+        }
+        size_t used = strlen(info);
+        snprintf(info + used, sizeof(info) - used, "\t%s", value);
+    }
+    size_t used = strlen(info);
+    snprintf(info + used, sizeof(info) - used, "\t");
+    for (size_t i = 0; rules != NULL && i < sizeof(RULE_CHECKS) / sizeof(RULE_CHECKS[0]); i++) {
+        char* box = (char*)Row_Button(rules, RULE_CHECKS[i]);
+        used = strlen(info);
+        snprintf(info + used, sizeof(info) - used, "%c", box != NULL && *(int*)(box + BUTTON_TOGGLED) == 1 ? '1' : '0');
+    }
+    const MsvcString* key = Map_Calls_Match() ? ((SessionMapKeyFn)SESSION_MAP_KEY)(((SessionManagerFn)SESSION_MANAGER)())
+                                              : NULL;
+    used = strlen(info);
+    snprintf(info + used, sizeof(info) - used, "\t%s\t", key != NULL ? TF_String_Chars(key) : "");
+    for (size_t i = 0; rules != NULL && Slider_Calls_Match() && i < sizeof(RULE_SLIDERS) / sizeof(RULE_SLIDERS[0]); i++) {
+        char* slider = (char*)Row_Widget(rules, RULE_SLIDERS[i], AS_SLIDER);
+        used = strlen(info);
+        snprintf(info + used, sizeof(info) - used, "%s%d/%d", i == 0 ? "" : ",",
+                 slider != NULL ? *(int*)(slider + SLIDER_POSITION) : 0, slider != NULL ? *(int*)(slider + SLIDER_MAXIMUM) : 0);
+    }
+    static char hashed[96] = "";
+    static char hash[96] = "";
+    static DWORD asked = 0;
+    const char* map = key != NULL ? TF_String_Chars(key) : "";
+    bool retry = hash[0] == 0 && strncmp(map, "UGC_", 4) == 0 && GetTickCount() - asked > HASH_RETRY_MS;
+    if (strcmp(hashed, map) != 0 || retry) {
+        snprintf(hashed, sizeof(hashed), "%s", map);
+        hash[0] = 0;
+        asked = GetTickCount();
+        if (strncmp(map, "UGC_", 4) == 0) {
+            Session_Setting("custom_map_hash", hash, sizeof(hash));
+        }
+    }
+    used = strlen(info);
+    snprintf(info + used, sizeof(info) - used, "\t%s", hash);
+    TF_Online_Set_Map(info);
+}
+
+void Lobby_Private_Box(void* lobby);
+
+/*
+**	From an online game until the page is back: the lobby reads TIBERIAN FACTIONS ONLINE without the LAN tabs or User
+**	Maps. The page returns once the lobby has closed and the LAN screen is back, or the game ended before a match.
+*/
+void Online_Game_Screens(void)
+{
+    void* lobby = Lan_Lobby();
+    if (lobby != NULL) {
+        OnlineLobbySeen = true;
+        Show_Text(lobby, "Title_Text", L"TIBERIAN FACTIONS ONLINE");
+        Set_Hidden(Find_Widget(lobby, "TopTabButtons_Group", AS_GROUP), true);
+        Set_Hidden(Find_Button(lobby, "Icon_Button_BrowseWorkshop"), true);
+        if (TF_Online_Hosting()) {
+            Publish_Lobby_Map(lobby);
+        }
+    }
+    Lobby_Private_Box(lobby);
+    static DWORD left_at = 0;
+    if (TF_Online_In_Game()) {
+        left_at = 0;
+    } else if (left_at == 0) {
+        left_at = GetTickCount() | 1;
+    } else if (GetTickCount() - left_at > RETURN_WINDOW_MS) {
+        OnlineLobbySeen = false;
+        left_at = 0;
+    }
+    bool cancelled = !TF_Online_In_Game() && !TF_Online_Match_Played();
+    bool alone = OnlineLobbySeen && lobby == NULL && (Lan_Screen() != NULL || cancelled)
+                 && OnlineWaiting == HANDOFF_NONE && OnlineScene == NULL;
+    OnlineQuietTicks = alone ? OnlineQuietTicks + 1 : 0;
+    if (OnlineQuietTicks >= LAN_BOUNCE_TICKS && Lan_Calls_Match()) {
+        OnlineQuietTicks = 0;
+        OnlineLobbySeen = false;
+        if (Lan_Screen() != NULL) {
+            ((MenuClickFn)LAN_BACK_CLICK)(NULL);
+        }
+        Open_Online();
+    }
+}
+
+/*
+**	The LAN screen never showed the game in time: back to the page, out of the Steam game, saying so.
+*/
+void Online_Handoff_Failed(void)
+{
+    OnlineWaiting = HANDOFF_NONE;
+    if (Lan_Screen() != NULL) {
+        ((MenuClickFn)LAN_BACK_CLICK)(NULL);
+    }
+    Open_Online();
+    if (OnlineScene != NULL) {
+        Show_Message(L"The game's lobby didn't open in time. Try again from TIBERIAN FACTIONS ONLINE.");
+    }
+}
+
+/*
+**	Four times a second: redraws when the lists change; once the relay has hosted or joined, closes the page and
+**	opens the LAN screen, pressing its Host tab for a host and joining the Steam host's game for a joiner.
+*/
+void CALLBACK Online_Poll(HWND, UINT, UINT_PTR, DWORD)
+{
+    bool worked = false;
+    bool finished = TF_Online_Completed(&worked) != OnlineAskedAt;
+    if (OnlineWaiting == HANDOFF_PICK_GAME) {
+        void* lan = Lan_Screen();
+        void* entry = lan != NULL ? Lan_Entry_Of(OnlineJoinHost, OnlineAsked) : NULL;
+        if (entry != NULL) {
+            OnlineWaiting = HANDOFF_NONE;
+            ((LanSelectFn)LAN_SELECT_GAME)(lan, entry);
+            ((LanHostFn)LAN_JOIN_CLICK)(lan, 0);
+        } else if (GetTickCount() - OnlineAsked > ONLINE_HANDOFF_MS) {
+            Online_Handoff_Failed();
+        }
+    } else if (OnlineWaiting == HANDOFF_PRESS_HOST) {
+        void* lan = Lan_Screen();
+        if (lan != NULL) {
+            ((LanHostFn)LAN_HOST_CLICK)(lan, 0);
+            OnlineWaiting = HANDOFF_NONE;
+        } else if (GetTickCount() - OnlineAsked > ONLINE_HANDOFF_MS) {
+            Online_Handoff_Failed();
+        }
+    } else if (OnlineWaiting != HANDOFF_NONE && finished && !worked) {
+        OnlineWaiting = HANDOFF_NONE;
+        Refresh_Online();
+    } else if (OnlineWaiting != HANDOFF_NONE && finished) {
+        bool host = OnlineWaiting == HANDOFF_HOST;
+        if (!host) {
+            char name[64];
+            TF_Online_Joined_Host(name, sizeof(name));
+            Wide_From_Utf8(name, OnlineJoinHost, 64);
+        }
+        Close_Online();
+        if (Lan_Calls_Match()) {
+            OnlineAsked = GetTickCount();
+            ((MenuClickFn)LAN_MODE_CLICK)(NULL);
+            OnlineWaiting = host ? HANDOFF_PRESS_HOST : HANDOFF_PICK_GAME;
+        } else {
+            OnlineWaiting = HANDOFF_NONE;
+            Show_Message(host ? L"Your game is open on Steam: open LAN MODE and press HOST."
+                              : L"You've joined the game on Steam: open LAN MODE and join it from the list.");
+        }
+    } else if (OnlineWaiting != HANDOFF_NONE && GetTickCount() - OnlineAsked > ONLINE_HANDOFF_MS) {
+        OnlineWaiting = HANDOFF_NONE;
+        Refresh_Online();
+    } else if (OnlineScene != NULL && (TF_Online_Generation() != OnlineDrawn || OnlineDownloading[0] != 0)) {
+        Refresh_Online();
+    }
+    if (TF_Online_In_Game() || OnlineLobbySeen) {
+        Online_Game_Screens();
+    } else {
+        Lobby_Private_Box(NULL);
+    }
+    if (OnlineScene == NULL && OnlineWaiting == HANDOFF_NONE && !TF_Online_In_Game() && !OnlineLobbySeen
+        && OnlineTimer != 0) {
+        KillTimer(NULL, OnlineTimer);
+        OnlineTimer = 0;
+    }
+}
+
+/*
+**	Leaves the page; a Host or Join still waiting on Steam is abandoned, and any game it opens is left.
+*/
+void Online_Abandon(void)
+{
+    if (OnlineWaiting != HANDOFF_NONE) {
+        OnlineWaiting = HANDOFF_NONE;
+        TF_Online_Leave();
+    }
+    Close_Online();
+}
+
+void __stdcall Online_Back_Click(void*)
+{
+    Online_Abandon();
+}
+
+/*
+**	GO TO ADD-ONS: on the next UI tick, outside the page's own click, the page closes and the ADD-ONS screen opens on
+**	the first add-on that is off.
+*/
+void CALLBACK Online_AddOns_Tick(HWND, UINT, UINT_PTR timer, DWORD)
+{
+    KillTimer(NULL, timer);
+    Open_AddOns(-1);
+}
+
+void __stdcall Online_AddOns_Click(void*)
+{
+    Online_Abandon();
+    SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Online_AddOns_Tick);
+}
+
+/*
+**	The bottom panel's tabs; ClientG calls with the screen object plus the tab.
+*/
+void __fastcall Online_Tab_Click(char* screen_plus_tab, void*, void*)
+{
+    void* screen = Online_Screen();
+    if (screen != NULL) {
+        OnlinePanel = (OnlineTab)(screen_plus_tab - (char*)screen);
+        Refresh_Online();
+    }
+}
+
+void __stdcall Online_Host_Click(void*)
+{
+    if (OnlineWaiting != HANDOFF_NONE) {
+        return;
+    }
+    Online_Identity();
+    OnlineAskedAt = TF_Online_Completed(NULL);
+    TF_Online_Host();
+    OnlineWaiting = HANDOFF_HOST;
+    OnlineAsked = GetTickCount();
+    Refresh_Online();
+}
+
+void __stdcall Online_Join_Click(void*)
+{
+    const TF_Online_Game* game = Online_Selected();
+    if (game == NULL || !game->Joinable || OnlineWaiting != HANDOFF_NONE) {
+        return;
+    }
+    Wide_From_Utf8(game->Host, OnlineJoinHost, 64);
+    OnlineAskedAt = TF_Online_Completed(NULL);
+    TF_Online_Join(game->Lobby);
+    OnlineWaiting = HANDOFF_JOIN;
+    OnlineAsked = GetTickCount();
+    Refresh_Online();
+}
+
+/*
+**	The private-game dialog (scripts/bui_online_build.py), hidden in the lobby and the page: the host sets the lobby
+**	code that makes the game private, or a player types a game's code to join it.
+*/
+const SIZE_T LOBBY_BIND_EVENT = 0x684340;
+const SIZE_T AS_EDIT_BOX = 0x5F45C0;
+const SIZE_T EDIT_BOX_SET_TEXT = 0xF63D80;
+const SIZE_T EDIT_BOX_GET_TEXT = 0xF626C0; // checked only: its body gives the text's layout read below
+const SIZE_T SCENE_SET_FOCUS = 0xF14A40;
+const DWORD EDIT_BOX_TEXT = 0x1F0;  // the box's wide string, shown from the character at EDIT_BOX_START
+const DWORD EDIT_BOX_START = 0x290;
+const int CODE_DIGITS = 4;
+
+typedef void(__thiscall* EditBoxSetTextFn)(void* box, const MsvcString* text, int notify);
+typedef void(__thiscall* SceneSetFocusFn)(void* scene, void* widget);
+
+enum PrivatePurpose
+{
+    PRIVATE_HOST,
+    PRIVATE_JOIN
+};
+
+void* PrivateOwner = NULL; // the lobby or page showing the dialog; NULL while it is hidden
+PrivatePurpose PrivateFor = PRIVATE_HOST;
+void* PrivateBoundLobby = NULL;
+
+/*
+**	True when the edit box and lobby calls above still start as this launcher build's do.
+*/
+bool Private_Calls_Match(void)
+{
+    static const unsigned char bind[9] = {0x55, 0x8B, 0xEC, 0x51, 0x53, 0x8B, 0x5D, 0x0C, 0x89};
+    static const unsigned char set[9] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x34, 0xA1, 0x68, 0x80};
+    static const unsigned char get[18] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C, 0xA1, 0x68, 0x80,
+                                          0xF8, 0x01, 0x33, 0xC5, 0x89, 0x45, 0xFC, 0x8B, 0x91};
+    static const unsigned char focus[10] = {0x55, 0x8B, 0xEC, 0x56, 0x8B, 0x75, 0x08, 0x57, 0x8B, 0xF9};
+    static const unsigned char cast[3] = {0x83, 0xFF, 0x0D};
+    return memcmp((const void*)LOBBY_BIND_EVENT, bind, 9) == 0 && memcmp((const void*)EDIT_BOX_SET_TEXT, set, 9) == 0
+           && memcmp((const void*)EDIT_BOX_GET_TEXT, get, 18) == 0
+           && *(const DWORD*)(EDIT_BOX_GET_TEXT + 18) == EDIT_BOX_START
+           && memcmp((const void*)SCENE_SET_FOCUS, focus, 10) == 0 && memcmp((const void*)(AS_EDIT_BOX + 0x26), cast, 3) == 0;
+}
+
+/*
+**	The dialog's owner while it is still open on screen; a closed lobby or page drops it.
+*/
+void* Private_Owner(void)
+{
+    if (PrivateOwner != NULL && PrivateOwner != Lan_Lobby() && PrivateOwner != Online_Screen()) {
+        PrivateOwner = NULL;
+    }
+    return PrivateOwner;
+}
+
+/*
+**	The dialog's code as four digits into `out`; false when the box holds anything else.
+*/
+bool Private_Code(char* out)
+{
+    void* owner = Private_Owner();
+    char* box = owner != NULL ? (char*)Find_Widget(owner, "TF_PV_Code", AS_EDIT_BOX) : NULL;
+    if (box == NULL) {
+        return false;
+    }
+    const MsvcWString* text = (const MsvcWString*)(box + EDIT_BOX_TEXT);
+    const wchar_t* chars = Wide_Chars(text);
+    unsigned start = *(unsigned*)(box + EDIT_BOX_START);
+    int digits = 0;
+    for (unsigned i = start; i < text->Size; i++) {
+        if (chars[i] == L' ') {
+            continue;
+        }
+        if (chars[i] < L'0' || chars[i] > L'9' || digits == CODE_DIGITS) {
+            return false;
+        }
+        out[digits++] = (char)chars[i];
+    }
+    out[digits] = 0;
+    return digits == CODE_DIGITS;
+}
+
+void Close_Private(void)
+{
+    void* owner = Private_Owner();
+    if (owner != NULL) {
+        Set_Hidden(Find_Widget(owner, "TF_PV_Group", AS_GROUP), true);
+    }
+    PrivateOwner = NULL;
+}
+
+void __stdcall Private_Cancel_Click(void*)
+{
+    Close_Private();
+}
+
+/*
+**	CONFIRM: the host's code makes the game private; a joiner's code is looked up and joined like a listed game.
+*/
+void __stdcall Private_Confirm_Click(void*)
+{
+    char code[CODE_DIGITS + 1];
+    if (!Private_Code(code)) {
+        return;
+    }
+    PrivatePurpose purpose = PrivateFor;
+    Close_Private();
+    if (purpose == PRIVATE_HOST) {
+        TF_Online_Set_Code(code);
+        return;
+    }
+    Online_Identity();
+    OnlineJoinHost[0] = 0;
+    OnlineAskedAt = TF_Online_Completed(NULL);
+    TF_Online_Join_Code(code);
+    OnlineWaiting = HANDOFF_JOIN;
+    OnlineAsked = GetTickCount();
+    Refresh_Online();
+}
+
+/*
+**	Shows the dialog over `owner`: for the host with a random code filled in, for a joiner empty and worded as the
+**	stock dialog for entering a locked game.
+*/
+void Open_Private(void* owner, PrivatePurpose purpose)
+{
+    if (owner == NULL || Private_Owner() != NULL || !Private_Calls_Match()) {
+        return;
+    }
+    void* group = Find_Widget(owner, "TF_PV_Group", AS_GROUP);
+    void* box = Find_Widget(owner, "TF_PV_Code", AS_EDIT_BOX);
+    if (group == NULL || box == NULL) {
+        return;
+    }
+    PrivateOwner = owner;
+    PrivateFor = purpose;
+    char code[CODE_DIGITS + 1] = "";
+    if (purpose == PRIVATE_JOIN) {
+        wchar_t text[160];
+        if (Lookup_Text("TEXT_MULTIPLAYER_LOCKED_ROOM_ENTER_HEADER", text, 160)) {
+            Show_Text(owner, "TF_PV_Header", text);
+        }
+        if (Lookup_Text("TEXT_MULTIPLAYER_LOCKED_ROOM_ENTER_DESC", text, 160)) {
+            Show_Text(owner, "TF_PV_Desc", text);
+        }
+    } else {
+        unsigned seed = (GetTickCount() ^ GetCurrentProcessId()) * 2654435761u;
+        snprintf(code, sizeof(code), "%04u", (seed >> 7) % 10000);
+    }
+    Set_Hidden(group, false);
+    Set_Enabled(Find_Button(owner, "TF_PV_Confirm"), true);
+    Set_Enabled(Find_Button(owner, "TF_PV_Cancel"), true);
+    MsvcString text = Lent_String(code);
+    ((EditBoxSetTextFn)EDIT_BOX_SET_TEXT)(box, &text, 1);
+    ((SceneSetFocusFn)SCENE_SET_FOCUS)(*(void**)((char*)owner + 4), box);
+}
+
+/*
+**	The lobby's PRIVATE LOBBY box: ticking opens the dialog for a code, unticking makes the game public again.
+*/
+void __fastcall Lobby_Private_Click(char*, void*, void*)
+{
+    char code[16];
+    TF_Online_Code(code, sizeof(code));
+    if (code[0] != 0) {
+        TF_Online_Set_Code("");
+    } else {
+        Open_Private(Lan_Lobby(), PRIVATE_HOST);
+    }
+}
+
+/*
+**	The online host's PRIVATE LOBBY box, ticked and showing the code while the game is private, hidden for others;
+**	NULL, with no lobby open, forgets the lobby the box was bound in.
+*/
+void Lobby_Private_Box(void* lobby)
+{
+    if (lobby == NULL) {
+        PrivateBoundLobby = NULL;
+        return;
+    }
+    bool hosting = TF_Online_Hosting() && Private_Calls_Match();
+    Set_Hidden(Find_Widget(lobby, "PrivateGame_Group", AS_GROUP), !hosting);
+    char* check = (char*)Find_Button(lobby, "PrivateGameCheckbox");
+    if (!hosting || check == NULL) {
+        return;
+    }
+    if (PrivateBoundLobby != lobby) {
+        PrivateBoundLobby = lobby;
+        ((BindEventFn)LOBBY_BIND_EVENT)(lobby, CLICK_EVENT, check, (void*)&Lobby_Private_Click, 0);
+        void* confirm = Find_Button(lobby, "TF_PV_Confirm");
+        void* cancel = Find_Button(lobby, "TF_PV_Cancel");
+        if (confirm != NULL && cancel != NULL) {
+            ((BindEventFn)LOBBY_BIND_EVENT)(lobby, CLICK_EVENT, confirm, (void*)&Private_Confirm_Click, 0);
+            ((BindEventFn)LOBBY_BIND_EVENT)(lobby, CLICK_EVENT, cancel, (void*)&Private_Cancel_Click, 0);
+        }
+    }
+    char code[16];
+    TF_Online_Code(code, sizeof(code));
+    bool ticked = code[0] != 0 || Private_Owner() == lobby;
+    if ((*(int*)(check + BUTTON_TOGGLED) == 1) != ticked) {
+        ((SetToggledFn)SET_TOGGLED)(check, ticked, 0, 1);
+    }
+    wchar_t shown[16];
+    swprintf(shown, 16, L"%hs", code);
+    Show_Text(lobby, "PrivateLobbyCodeValue", shown);
+}
+
+void __stdcall Online_Code_Click(void*)
+{
+    if (OnlineWaiting == HANDOFF_NONE) {
+        Open_Private(Online_Screen(), PRIVATE_JOIN);
+    }
+}
+
+/*
+**	Opens the page over the main menu, leaving any game the player left the LAN screen of; without Steam signed in,
+**	says the page needs the Steam version instead.
+*/
+void Open_Online(void)
+{
+    if (!TF_Online_Available()) {
+        Show_Message(L"TIBERIAN FACTIONS ONLINE needs the Steam version of C&&C Remastered, signed in to Steam.");
+        return;
+    }
+    if (OnlineScene != NULL) {
+        return;
+    }
+    Online_Identity();
+    if (OnlineForeign[0] != 0) {
+        wchar_t body[400];
+        swprintf(body, 400, L"TIBERIAN FACTIONS ONLINE plays with Tiberian Factions and its add-ons only. Switch these "
+                            L"off under Options, Mods, then restart the game: %ls", OnlineForeign);
+        Show_Message(body);
+        return;
+    }
+    void* screen = Scene_Open(&OnlineScene, "RA/TF_Online");
+    if (screen == NULL) {
+        return;
+    }
+    Bind_Click(screen, Find_Button(screen, "Back_Button"), (void*)&Online_Back_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "Join_Button"), (void*)&Online_Join_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "Host_Button"), (void*)&Online_Host_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "Official_Button"), (void*)&Online_Tab_Click, ONLINE_TAB_ADDONS);
+    Bind_Click(screen, Find_Button(screen, "Details_Button"), (void*)&Online_Tab_Click, ONLINE_TAB_RULES);
+    Bind_Click(screen, Find_Button(screen, "TF_ON_AddOns"), (void*)&Online_AddOns_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "TF_ON_Code"), (void*)&Online_Code_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "Icon_Button_DownloadMap"), (void*)&Online_Download_Click, 0);
+    Set_Enabled(Find_Button(screen, "Icon_Button_DownloadMap"), true);
+    Bind_Click(screen, Find_Button(screen, "TF_PV_Confirm"), (void*)&Private_Confirm_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "TF_PV_Cancel"), (void*)&Private_Cancel_Click, 0);
+    ((SetToggledFn)SET_TOGGLED)(Find_Button(screen, "Multiplayer_Button"), true, 0, 1);
+    Set_Enabled(Find_Button(screen, "Official_Button"), true);
+    Set_Enabled(Find_Button(screen, "Details_Button"), true);
+    Set_Enabled(Find_Button(screen, "Join_Button"), true);
+    Set_Enabled(Find_Button(screen, "TF_ON_AddOns"), true);
+    Set_Enabled(Find_Button(screen, "TF_ON_Code"), true);
+    Set_Hidden(Find_Widget(screen, "Instance_List_Example_Item", AS_EXAMPLE), true);
+    OnlinePanel = ONLINE_TAB_ADDONS;
+    Lan_Entry_Hook();
+    Lan_Lobby_Back_Hook();
+    OnlineLobbySeen = false;
+    OnlineSelected = 0;
+    OnlineListedCount = -1;
+    OnlineWaiting = HANDOFF_NONE;
+    if (TF_Online_In_Game()) {
+        TF_Online_Leave();
+    }
+    TF_Online_Page_Open();
+    Refresh_Online();
+    if (OnlineTimer == 0) {
+        OnlineTimer = SetTimer(NULL, 0, ONLINE_POLL_MS, Online_Poll);
+    }
+}
+
+void __stdcall Online_Menu_Click(void*)
+{
+    Open_Online();
+}
+
+/*
+**	The main menu built: binds ADD-ONS, ENCYCLOPEDIA, SETTINGS, ONLINE and the panel's button, shows the mod's version,
 **	fills the panel and starts its poll.
 */
 void __stdcall Menu_Bound(const DWORD* regs)
@@ -2864,6 +4854,10 @@ void __stdcall Menu_Bound(const DWORD* regs)
     void* open = Find_Widget(menu, "TF_Pack_Open", AS_TEXT_BUTTON);
     void* encyclopedia = Find_Widget(menu, "TF_Encyclopedia", AS_TEXT_BUTTON);
     void* settings = Find_Widget(menu, "TF_Settings", AS_TEXT_BUTTON);
+    void* online = Find_Widget(menu, "TF_Online", AS_TEXT_BUTTON);
+    if (online != NULL) {
+        ((BindEventFn)BIND_EVENT)(menu, CLICK_EVENT, online, (void*)&Online_Menu_Click, 0);
+    }
     if (encyclopedia != NULL) {
         ((BindEventFn)BIND_EVENT)(menu, CLICK_EVENT, encyclopedia, (void*)&Encyclopedia_Menu_Click, 0);
     }
@@ -3064,7 +5058,6 @@ bool Panel_Calls_Match(void)
         {SET_TEXT, {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C}},
         {AS_QUAD, {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x64}},
         {MOD_MANAGER_GET, {0xA1, 0x10, 0x45, 0xFA, 0x01, 0x85}},
-        {LOBBY_BACK, {0x56, 0x8B, 0xF1, 0xE8, 0xB8, 0xFB}},
         {SHOW_DIALOG, {0x55, 0x8B, 0xEC, 0xA1, 0xD8, 0x83}},
         {CLIENT_NEW, {0x55, 0x8B, 0xEC, 0x5D, 0xE9, 0xD7}},
         {CLIENT_FREE, {0xE9, 0x4B, 0x09, 0x00, 0x00, 0xCC}},
@@ -3094,21 +5087,18 @@ bool Panel_Calls_Match(void)
 }
 
 /*
-**	Installs the pack panel, the lobby popup, the save check and the menu's ADD-ONS and FACTION ENCYCLOPEDIA
-**	buttons; leaves them all out on another launcher build.
+**	Installs the pack panel, the lobby's faction list, the save check and the menu's ADD-ONS and FACTION
+**	ENCYCLOPEDIA buttons; leaves them all out on another launcher build.
 */
 const char* Pack_Notice_Install(void)
 {
-    static const unsigned char picked_stock[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x24};
     static const unsigned char slot_stock[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x44};
     static const unsigned char bind_stock[7] = {0x6A, 0x15, 0x68, 0xF0, 0x7E, 0xC1, 0x01};
-    if (!Panel_Calls_Match() || !Detour_Ready(FACTION_PICKED, picked_stock, sizeof(picked_stock), FACTION_PICKED_CAVE)
-        || !Detour_Ready(SLOT_SET_FACTION, slot_stock, sizeof(slot_stock), SLOT_SET_FACTION_CAVE)
+    if (!Panel_Calls_Match() || !Detour_Ready(SLOT_SET_FACTION, slot_stock, sizeof(slot_stock), SLOT_SET_FACTION_CAVE)
         || !Snapshot_Ready(MENU_BIND_HOOK, bind_stock, sizeof(bind_stock), MENU_BIND_CAVE)) {
         return "pack notice: unknown launcher build, left alone";
     }
-    if (!Detour(FACTION_PICKED, picked_stock, sizeof(picked_stock), FACTION_PICKED_CAVE, (SIZE_T)&Faction_Picked)
-        || !Detour(SLOT_SET_FACTION, slot_stock, sizeof(slot_stock), SLOT_SET_FACTION_CAVE, (SIZE_T)&Slot_Set_Faction)
+    if (!Detour(SLOT_SET_FACTION, slot_stock, sizeof(slot_stock), SLOT_SET_FACTION_CAVE, (SIZE_T)&Slot_Set_Faction)
         || !Snapshot_Hook(MENU_BIND_HOOK, bind_stock, sizeof(bind_stock), MENU_BIND_CAVE, (SIZE_T)&Menu_Bound)) {
         return "pack notice: write failed";
     }
@@ -3136,7 +5126,6 @@ const char HASTINGS_MAP[] = "SCMD6EA.INI";
 // The IPC send of a launch message built outside Host_Game: LAN, and Steam matchmaking lobbies.
 const SIZE_T LOBBY_LAUNCH_CALLS[] = {0x7943EA, 0x5DCE18};
 const SIZE_T IPC_SEND = 0x5860A0;
-const SIZE_T STRING_ASSIGN = 0x565130;
 const DWORD LAUNCH_MESSAGE_VTABLE = 0x1C055A4;
 const SIZE_T LAUNCH_MESSAGE_NAME = 0x30;
 
@@ -3154,7 +5143,6 @@ struct InstanceNameView
 
 typedef char(__thiscall* LaunchSendFn)(void* ipc, const void* name, void* settings, int mode, int a, int b);
 typedef void(__thiscall* IpcSendFn)(void* ipc, void* message);
-typedef void*(__thiscall* StringAssignFn)(void* string, const char* text, size_t length);
 
 /*
 **	An instance's key as ClientG computes it: the CRC32 of the upper-case name.
@@ -3222,8 +5210,8 @@ void Carrier_Name(InstanceNameView& view, char* text, size_t length, DWORD key)
 }
 
 /*
-**	The number of an official-list entry the mod adds (MOBIUS_RED_ALERT_MULTIPLAYER_<n>_MAP, n from
-**	900 to 999) that `text` starts with, with `rest` after it; 0 for any other name, RA's own included.
+**	The number of an official-list entry the mod adds (MOBIUS_RED_ALERT_MULTIPLAYER_<n>_MAP, n of three or four
+**	digits from 900) that `text` starts with, with `rest` after it; 0 for any other name, RA's own included.
 */
 int Mod_Map_Number(const char* text, const char** rest)
 {
@@ -3232,12 +5220,15 @@ int Mod_Map_Number(const char* text, const char** rest)
         return 0;
     }
     const char* digits = text + sizeof(prefix) - 1;
-    if (!isdigit((unsigned char)digits[0]) || !isdigit((unsigned char)digits[1])
-        || !isdigit((unsigned char)digits[2]) || _strnicmp(digits + 3, "_MAP", 4) != 0) {
+    int count = 0;
+    while (count < 4 && isdigit((unsigned char)digits[count])) {
+        count++;
+    }
+    if (count < 3 || _strnicmp(digits + count, "_MAP", 4) != 0) {
         return 0;
     }
     int number = atoi(digits);
-    *rest = digits + 7;
+    *rest = digits + count + 4;
     return number >= 900 ? number : 0;
 }
 
@@ -3256,15 +5247,204 @@ int Mod_Map_Number(const MsvcString* name)
 
 static char SkirmishCarrierText[] = "MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP";
 
+// A maps add-on's entries: First to First + 999, played from <Prefix><n>.INI, with thumbnails of their own, their
+// pictures in the add-on's Data\<Archives> (docs/ts-theatres.md, docs/ra2-theatres.md).
+struct MapsAddonType
+{
+    int First;
+    const char* Marker;
+    const char* Archives;
+    const char* Prefix;
+    const wchar_t* Missing;
+};
+
+static const MapsAddonType MapsAddons[] = {
+    {1001,
+     "CCDATA\\TSTHEATRES.INI",
+     "TS_*.MEG",
+     "TFTS",
+     L"Tiberian Sun's maps need the TS Theatres add-on. Switch it on under Options, Mods, then restart the game."},
+    {2001,
+     "CCDATA\\RA2THEATRES.INI",
+     "RA2_*.MEG",
+     "TFR2",
+     L"Red Alert 2's maps need the RA2 Theatres add-on. Switch it on under Options, Mods, then restart the game."},
+};
+const int MAPS_ADDON_COUNT = sizeof(MapsAddons) / sizeof(MapsAddons[0]);
+
 /*
-**	Readies a mod official-list entry's launch as Hastings' D6: hands its map over (TFTD<n>.INI, or
-**	SCMD6EA.INI for Hastings' own entry, 999) and has the D6 key read as the entry's.
+**	The maps add-on an official-list entry number belongs to, or -1.
+*/
+int Maps_Addon(int number)
+{
+    for (int i = 0; i < MAPS_ADDON_COUNT; i++) {
+        if (number >= MapsAddons[i].First && number < MapsAddons[i].First + 1000) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/*
+**	True when the build has TF_THEATRES on and this session has the maps add-on loaded, which carries its maps' files
+**	and pictures.
+*/
+bool Maps_Addon_Loaded(int addon)
+{
+#if TF_THEATRES
+    static bool checked[MAPS_ADDON_COUNT] = {};
+    static bool loaded[MAPS_ADDON_COUNT] = {};
+    if (checked[addon]) {
+        return loaded[addon];
+    }
+    const MsvcString* roots = NULL;
+    int count = TF_Mod_Roots(&roots);
+    bool found = false;
+    for (const MsvcString* root = roots; root < roots + count && !found; root++) {
+        found = Has_Pack_Marker(TF_String_Chars(root), MapsAddons[addon].Marker);
+    }
+    if (count > 0) {
+        checked[addon] = true;
+        loaded[addon] = found;
+    }
+    return found;
+#else
+    return false;
+#endif
+}
+
+/*
+**	At each map list's test of an entry (a stub that lists every one): an add-on's map is listed only with its add-on
+**	loaded.
+*/
+const SIZE_T INSTANCE_LISTED = 0x11875C0;
+const SIZE_T INSTANCE_LISTED_CALLS[] =
+    {0x68E3DA, 0x690E89, 0x6C1A6B, 0x6C1B92, 0x6CB669, 0x6D466A, 0x6D6519, 0x719CDB, 0x719E02, 0x724C1A};
+
+typedef bool(__thiscall* InstanceListedFn)(void* list, const void* instance);
+
+bool __fastcall Instance_Listed(void* list, void*, const void* instance)
+{
+    if (!((InstanceListedFn)INSTANCE_LISTED)(list, instance)) {
+        return false;
+    }
+    DWORD mission = Instance_Field(instance, INSTANCE_MISSION);
+    int addon = mission < 100000 ? Maps_Addon((int)mission) : -1;
+    return addon < 0 || Maps_Addon_Loaded(addon);
+}
+
+/*
+**	The message box for an add-on's map picked or started without the add-on, on the next UI tick and one at a time.
+*/
+static const wchar_t* MapsPopupText = L"";
+
+void CALLBACK Maps_Addon_Popup_Tick(HWND, UINT, UINT_PTR timer, DWORD)
+{
+    KillTimer(NULL, timer);
+    Show_Message(MapsPopupText);
+}
+
+void Maps_Addon_Popup(int addon)
+{
+    static DWORD shown = 0;
+    DWORD now = GetTickCount();
+    if (shown != 0 && now - shown < PACK_POPUP_HOLD_MS) {
+        return;
+    }
+    shown = now;
+#if TF_THEATRES
+    MapsPopupText = MapsAddons[addon].Missing;
+#else
+    MapsPopupText = L"This map isn't in this version of Tiberian Factions.";
+#endif
+    SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Maps_Addon_Popup_Tick);
+}
+
+/*
+**	Mounts a maps add-on's archives in the launcher's archive manager, once, when one of its maps is first shown or
+**	launched: the launcher lists the add-on's folder only once its mods have loaded.
+*/
+const SIZE_T MEGAFILE_MANAGER = 0x1FE8AF0;
+const SIZE_T MEGAFILE_ADD = 0x9F4E60;
+typedef unsigned(__thiscall* MegafileAddFn)(void* manager, const MsvcString* path, int open, int access, int precedence);
+
+const char* Mount_Maps_Addon(int addon)
+{
+    static char result[MAPS_ADDON_COUNT][64] = {};
+    static char done[MAPS_ADDON_COUNT][256][32]; // archives already mounted: a retry after a partial failure adds the rest
+    static int done_count[MAPS_ADDON_COUNT] = {};
+    static bool all_mounted[MAPS_ADDON_COUNT] = {};
+    if (all_mounted[addon]) {
+        return result[addon];
+    }
+    static const unsigned char add_stock[10] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x28, 0xA1, 0x68, 0x80, 0xF8};
+    if (memcmp((const void*)MEGAFILE_ADD, add_stock, sizeof(add_stock)) != 0) {
+        return "maps add-on: unknown launcher build, left alone";
+    }
+    void* manager = *(void**)MEGAFILE_MANAGER;
+    if (manager == NULL) {
+        return "maps add-on: no archive manager";
+    }
+    int found = 0, mounted = 0;
+    const MsvcString* roots = NULL;
+    int count = TF_Mod_Roots(&roots);
+    for (const MsvcString* root = roots; root < roots + count; root++) {
+        const char* folder = TF_String_Chars(root);
+        if (!Has_Pack_Marker(folder, MapsAddons[addon].Marker)) {
+            continue;
+        }
+        char pattern[MAX_PATH];
+        snprintf(pattern, sizeof(pattern), "%s\\Data\\%s", folder, MapsAddons[addon].Archives);
+        WIN32_FIND_DATAA data;
+        HANDLE find = FindFirstFileA(pattern, &data);
+        if (find == INVALID_HANDLE_VALUE) {
+            continue;
+        }
+        do {
+            found++;
+            bool already = false;
+            for (int i = 0; i < done_count[addon] && !already; i++) {
+                already = _stricmp(done[addon][i], data.cFileName) == 0;
+            }
+            if (already) {
+                mounted++;
+                continue;
+            }
+            char path[MAX_PATH];
+            snprintf(path, sizeof(path), "%s\\Data\\%s", folder, data.cFileName);
+            MsvcString name;
+            Client_String(&name, path);
+            if (((MegafileAddFn)MEGAFILE_ADD)(manager, &name, 0, 0, 0) != 0xFFFFFFFF) {
+                mounted++;
+                if (done_count[addon] < 256) {
+                    snprintf(done[addon][done_count[addon]++], sizeof(done[0][0]), "%s", data.cFileName);
+                }
+            }
+            if (name.capacity >= 16) {
+                ((ClientFreeFn)CLIENT_FREE)(*(char**)name.buf);
+            }
+        } while (FindNextFileA(find, &data));
+        FindClose(find);
+    }
+    if (found > 0) {
+        snprintf(result[addon], sizeof(result[addon]), "maps add-on: %d of %d archives mounted", mounted, found);
+        all_mounted[addon] = mounted == found;
+    }
+    return found > 0 ? result[addon] : "maps add-on: no archives yet";
+}
+
+/*
+**	Readies a mod official-list entry's launch as Hastings' D6: hands its map over (TFTD<n>.INI, an add-on's
+**	<prefix><n>.INI, or SCMD6EA.INI for Hastings' own entry, 999) and has the D6 key read as the entry's.
 */
 void Begin_Carrier_Launch(int number, const MsvcString* name)
 {
     char map[16];
+    int addon = Maps_Addon(number);
     if (number == 999) {
         strcpy(map, HASTINGS_MAP);
+    } else if (addon >= 0) {
+        snprintf(map, sizeof(map), "%s%d.INI", MapsAddons[addon].Prefix, number);
     } else {
         snprintf(map, sizeof(map), "TFTD%03d.INI", number);
     }
@@ -3289,7 +5469,8 @@ char Skirmish_Carrier_Send(void* ipc, const MsvcString* name, int number, void* 
 
 /*
 **	At the GUI's set-texture call: a mod entry's thumbnail is the base game's own (TD map n's for 9nn,
-**	community map k's for 979+k, D6's for 999), and D6 then reads as that entry, as a LAN joiner needs.
+**	community map k's for 979+k, D6's for 999) or an add-on map's own, and D6 then reads as that entry, as a LAN joiner
+**	needs.
 */
 const SIZE_T SET_TEXTURE = 0xF604C0;
 const SIZE_T SET_TEXTURE_CAVE = 0x1BE96C0;
@@ -3311,6 +5492,15 @@ void __stdcall Set_Texture_Hit(const DWORD* regs)
     char entry[48];
     snprintf(entry, sizeof(entry), "MOBIUS_RED_ALERT_MULTIPLAYER_%03d_MAP", number);
     CarrierEntryKey = Name_Key(entry);
+    int addon = Maps_Addon(number);
+    if (addon >= 0) {
+        if (Maps_Addon_Loaded(addon)) {
+            Mount_Maps_Addon(addon);
+        } else {
+            Maps_Addon_Popup(addon);
+        }
+        return;
+    }
     if (number == 999) {
         snprintf(text, sizeof(text), "MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP%s", rest);
     } else if (number >= 980 && number <= 986) {
@@ -3412,6 +5602,14 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
     CarrierSession = false;
 #endif
     int number = Mod_Map_Number(name);
+    int addon = Maps_Addon(number);
+    if (addon >= 0) {
+        if (!Maps_Addon_Loaded(addon)) {
+            Maps_Addon_Popup(addon);
+            return 0;
+        }
+        Mount_Maps_Addon(addon);
+    }
     if (number != 0) {
         return Skirmish_Carrier_Send(ipc, name, number, settings, mode, a, b);
     }
@@ -3425,7 +5623,7 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
 
 /*
 **	Sends a lobby's IPC message; a launch naming a mod official-list entry goes out under Hastings' D6
-**	entry, renamed in place with ClientG's own string assign, as the skirmish carrier launches it.
+**	entry, renamed in place with ClientG's own string assign. An add-on's map without its add-on plays Hastings.
 */
 void __fastcall Lobby_Ipc_Send(void* ipc, void*, void* message)
 {
@@ -3433,8 +5631,18 @@ void __fastcall Lobby_Ipc_Send(void* ipc, void*, void* message)
         && *(const DWORD*)message == LAUNCH_MESSAGE_VTABLE) {
         MsvcString* name = (MsvcString*)((char*)message + LAUNCH_MESSAGE_NAME);
         int number = Mod_Map_Number(name);
+        int addon = Maps_Addon(number);
+        bool missing = addon >= 0 && !Maps_Addon_Loaded(addon);
+        if (missing) {
+            Maps_Addon_Popup(addon);
+            Clear_Handoff();
+        } else if (addon >= 0) {
+            Mount_Maps_Addon(addon);
+        }
         if (number != 0) {
-            Begin_Carrier_Launch(number, name);
+            if (!missing) {
+                Begin_Carrier_Launch(number, name);
+            }
             ((StringAssignFn)STRING_ASSIGN)(name, SkirmishCarrierText, sizeof(SkirmishCarrierText) - 1);
         }
     }
@@ -3510,14 +5718,24 @@ const char* Carrier_Install(void)
             lobby_redirected++;
         }
     }
-    static char result[80];
+    const int list_sites = sizeof(INSTANCE_LISTED_CALLS) / sizeof(INSTANCE_LISTED_CALLS[0]);
+    int list_redirected = 0;
+    for (int i = 0; i < list_sites; i++) {
+        if (TF_Call_Ready(INSTANCE_LISTED_CALLS[i], INSTANCE_LISTED)
+            && TF_Redirect_Call(INSTANCE_LISTED_CALLS[i], (SIZE_T)&Instance_Listed)) {
+            list_redirected++;
+        }
+    }
+    static char result[112];
     snprintf(result,
              sizeof(result),
-             "carrier installed, %d of %d launch sites, %d of %d lobby sites",
+             "carrier installed, %d of %d launch sites, %d of %d lobby sites, %d of %d list sites",
              redirected + 1,
              sites + 1,
              lobby_redirected,
-             lobby_sites);
+             lobby_sites,
+             list_redirected,
+             list_sites);
     return result;
 }
 
@@ -3532,6 +5750,11 @@ int TF_Mod_Roots(const MsvcString** first)
     }
     *first = roots->First;
     return (int)(roots->Last - roots->First);
+}
+
+void TF_Own_Mod_Folder(char* out, size_t size)
+{
+    Own_Mod_Folder(out, size);
 }
 
 // The splash preload always runs, so a tile whose frames sit in another tile's ZIP finds it open; the
@@ -3563,8 +5786,21 @@ const char* TF_Launcher_Install(void)
     const char* notice = Pack_Notice_Install();
     const char* music = TF_Music_Install();
     const char* preload = Keep_Splash_Preload();
-    static char result[256];
-    snprintf(result, sizeof(result), "%s; %s; %s; %s; %s", page, notice, music, Carrier_Install(), preload);
+    const char* art = TF_Compressed_Art_Install();
+    const char* lan = TF_Lan_Bridge_Install();
+    const char* online = TF_Lan_Bridge_Hooked() ? TF_Online_Install() : "online: needs the LAN bridge's hook, off";
+    static char result[384];
+    snprintf(result,
+             sizeof(result),
+             "%s; %s; %s; %s; %s; %s; %s; %s",
+             page,
+             notice,
+             music,
+             Carrier_Install(),
+             preload,
+             art,
+             lan,
+             online);
     return result;
 }
 
@@ -3601,5 +5837,5 @@ bool TF_Launcher_Take_Carrier_Map(char* map, size_t size, const char* launched_m
     if (got) {
         map[strcspn(map, "\r\n")] = 0;
     }
-    return got && map[0] != 0;
+    return got && map[0] != 0 && CCFileClass(map).Is_Available();
 }

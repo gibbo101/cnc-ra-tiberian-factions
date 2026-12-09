@@ -2,13 +2,16 @@
 """Package the C&C3 tanks: the Mammoth Mk. III (C3MK3), the Predator (C3PRED), the Scorpion (C3SCORP) with its
 upgrades: Laser Capacitors (C3SCORPLAS), Dozer Blades (C3SCORPDZR) and both (C3SCORPLASDZR), the Flame Tank
 (C3FLAME), the Stealth Tank (C3STNK) and the Beam Cannon (C3BEAM); the Pitbull (C3PITB) and with the Mortar
-upgrade (C3PITBMOR) and the Guardian APC (C3APC).
+upgrade (C3PITBMOR), the Guardian APC (C3APC) and the Rig (C3RIG); Nod's Raider Buggy (C3BUGGY) and with its EMP
+coil (C3BUGGYEMP), and the Attack Bike (C3BIKE).
 
 Tileset layout per tank (the walker gait layout, contract 2 keeps the turret under 128):
   0-95    hull: 32 facings (CCW, 0 = N) x 3 tread steps; the gait code steps the treads
           while the tank drives, so the belts roll instead of the hull gliding.
   96-127  turret: 32 facings, no shadow.
 A wheeled tank (WHEELED) has one hull frame per facing: its three step tiles name that one member.
+A vehicle with no turret (NO_TURRET: the Rig, and the Attack Bike, whose rocket pods ride its body) has the hull
+frames only, and no seat or fire table.
 Hull frames carry EA's baked drop shadow (ts_reshadow.py). Renders come from c3_render.py at
 RENDER_PPU pixels per C&C3 unit and pack at PACK_PPU, on canvas = ShapeSize x 8.
 
@@ -64,7 +67,9 @@ HEADER = os.path.join(HERE, "..", "redalert", "c3tanks.h")
 
 RENDER_PPU = 13.0
 PACK_PPU = 6.0
-ELEV = math.radians(32)
+ELEV_DEG = 32.0
+ELEV = math.radians(ELEV_DEG)
+RENDER_WORKERS = 8  # each 3x-supersampled render holds about 1 GB
 YAW0 = 90.0
 TREAD_STEPS = 3
 LEPTONS_PER_PX = 4 / 3
@@ -80,28 +85,47 @@ UNITS = (
     ("C3BEAM", "beamcannon", 48, (("FX_WEAPON",),)),
     ("C3PITB", "pitbull", 48, (("FXWEAPON01", "FXWEAPON02"),)),
     ("C3APC", "apc", 48, (("FXWEAPON01", "FXWEAPON02"),)),
+    ("C3RIG", "rig", 48, ()),
+    ("C3BUGGY", "buggy", 48, (("FX_WEAPON01",),)),
+    ("C3BIKE", "bike", 48, ()),
 )
 # Tanks on wheels: their renders have one hull frame per facing (c3_render.py --tread-steps 1)
-WHEELED = {"C3BEAM", "C3PITB", "C3APC"}
+WHEELED = {"C3BEAM", "C3PITB", "C3APC", "C3BUGGY", "C3BIKE"}
+NO_TURRET = {"C3RIG", "C3BIKE"}
 # name, base tank, model, the part whose frames it owns (the rest are its base's)
 VARIANTS = (
     ("C3SCORPDZR", "C3SCORP", "scorpion_dozer", "turret"),
     ("C3SCORPLASDZR", "C3SCORPLAS", "scorpion_laser_dozer", "hull"),
     ("C3PITBMOR", "C3PITB", "pitbull_mortar", "hull"),
+    ("C3BUGGYEMP", "C3BUGGY", "buggy_emp", "hull"),
 )
 HULL_FRAMES = 32 * TREAD_STEPS
 
 
+def scaled(im, render_ppu=RENDER_PPU, pack_ppu=PACK_PPU):
+    """A render image, from render_ppu to pack_ppu pixels per C&C3 unit."""
+    f = pack_ppu / render_ppu
+    return im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS)
+
+
+def takes(stem, model, sample, letters):
+    """One sound event per take letter: C3<stem><LETTER> plays <sample><letter>."""
+    return [(f"{stem}{c}", model, [f"{sample}{c.lower()}"]) for c in letters]
+
+
+def picks(stem, model, sample, letters):
+    """One sound event per take C&C3 ships, lettered from A: C3<stem>A plays <sample><letters[0]>, and so on."""
+    return [(f"{stem}{chr(65 + i)}", model, [f"{sample}{c}"]) for i, c in enumerate(letters)]
+
+
 def packed(path, canvas, shadow):
-    im = Image.open(path).convert("RGBA")
-    f = PACK_PPU / RENDER_PPU
-    scaled = im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS)
+    scaled_im = scaled(Image.open(path).convert("RGBA"))
     fr = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
-    ox, oy = round(canvas / 2 - scaled.width / 2), round(canvas / 2 - scaled.height / 2)
-    b = scaled.getbbox()
+    ox, oy = round(canvas / 2 - scaled_im.width / 2), round(canvas / 2 - scaled_im.height / 2)
+    b = scaled_im.getbbox()
     if b and (ox + b[0] < 0 or oy + b[1] < 0 or ox + b[2] > canvas - EA_DX or oy + b[3] > canvas - EA_DY):
         raise SystemExit(f"{path}: content clipped -- grow ShapeSize")
-    fr.alpha_composite(scaled, (max(ox, 0), max(oy, 0)), (max(-ox, 0), max(-oy, 0)))
+    fr.alpha_composite(scaled_im, (max(ox, 0), max(oy, 0)), (max(-ox, 0), max(-oy, 0)))
     return drop_shadow(fr, EA_DX, EA_DY) if shadow else fr
 
 
@@ -128,20 +152,21 @@ def write_zip(path, name, frames, first=0, numbers=None):
     print(f"wrote {path} ({len(frames)} frames)")
 
 
-def patch_tileset(name, count, frames=None):
-    """The object's tiles in its UNITS tileset: shape i takes frames[i] (zip\\member), or its own ZIP's member i."""
+def patch_tileset(name, count, frames=None, kind="UNITS"):
+    """The object's tiles in its tileset of that kind: shape i takes frames[i] (zip\\member), or its own ZIP's member
+    i."""
     import re
     sub = name.lower()
-    units_xml = asset_packs.tileset_xml(name, "UNITS")
-    xml = open(units_xml, encoding="utf-8").read()
+    tileset_path = asset_packs.tileset_xml(name, kind)
+    xml = open(tileset_path, encoding="utf-8").read()
     xml = re.sub(r"\t*<Tile>\s*<Key>\s*<Name>" + re.escape(name) + r"</Name>.*?</Tile>\n?", "", xml, flags=re.S)
     block = ('\t<Tile>\n\t\t<Key>\n\t\t\t<Name>%s</Name>\n\t\t\t<Shape>%d</Shape>\n\t\t</Key>\n'
              '\t\t<Value>\n\t\t\t<Frames>\n\t\t\t\t<Frame>%s</Frame>\n\t\t\t</Frames>\n\t\t</Value>\n\t</Tile>\n')
     frames = frames or [f"{sub}\\{sub}-{i:04d}.tga" for i in range(count)]
     blocks = "".join(block % (name, i, frames[i]) for i in range(count))
     idx = xml.rindex("</Tiles>")
-    open(units_xml, "w", encoding="utf-8").write(xml[:idx] + blocks + xml[idx:])
-    print(f"patched {os.path.basename(units_xml)}: {name} -> {count} tiles")
+    open(tileset_path, "w", encoding="utf-8").write(xml[:idx] + blocks + xml[idx:])
+    print(f"patched {os.path.basename(tileset_path)}: {name} -> {count} tiles")
 
 
 # VOC stem -> (model, C&C3 sample names). TF's own tanks' stems (C3M, C3P) are VOCs in audio.cpp; the rest are
@@ -190,20 +215,36 @@ SOUNDS = (
     + [(f"C3AMO{c}", "apc", [f"GUAPC_VoiMove{t}"]) for c, t in zip("ABCDEF", "abdefg")]
     + [(f"C3AAT{c}", "apc", [f"GUAPC_VoiAttack{c.lower()}"]) for c in "ABCDE"]
     + [("C3AGUN", "apc", [f"GUGuard_gun8Fire{c}" for c in "abcdefghijklmnopq"])]
+    + [(f"C3RSE{c}", "rig", [t])
+       for c, t in zip("ABCDEFG", [f"GURig_VoiSelect{c}" for c in "abcdef"] + ["GURig_VoiCreatea"])]
+    + [(f"C3RMO{c}", "rig", [f"GURig_VoiMove{c.lower()}"]) for c in "ABCDEFG"]
+    + [("C3RPKA", "rig", ["GURig_VoiCreateb"])]
+    + [(f"C3GSE{c}", "buggy", [t])
+       for c, t in zip("ABCDEFG", [f"NURaide_VoiSelect{c}" for c in "abcdef"] + ["NURaide_VoiCreatea"])]
+    + takes("C3GMO", "buggy", "NURaide_VoiMove", "ABCDEFG") + takes("C3GAT", "buggy", "NURaide_VoiAttack", "ABCDEF")
+    + takes("C3GAE", "buggy", "NURaide_VoiAttEmp", "ABCDEF")
+    + [("C3GGUN", "buggy", [f"NURaide_gunFire1{c}" for c in "abcdefgh"]),
+       ("C3GLAS", "buggy", [f"NURaide_capaFire{c}" for c in "abcdefg"]),
+       ("C3GEMP", "buggy", ["NURaide_EMPblasta"])]
+    + [(f"C3KSE{c}", "bike", [t])
+       for c, t in zip("ABCDEFGH", [f"NuAttack_VoiSelect{c}" for c in "abcdefg"] + ["NuAttack_VoiCreateb"])]
+    + takes("C3KMO", "bike", "NuAttack_VoiMove", "ABCDEF") + takes("C3KAT", "bike", "NuAttack_VoiAttack", "ABCDEF")
+    + [("C3KGUN", "bike", [f"NUAttac_missFire{c}" for c in "abcdefhijkl"]),
+       ("C3KHIT", "bike", [f"NUAttac_missExpl{c}" for c in "abcdefg"])]
 )
 SFX_BEGIN = "  <!-- BEGIN C&C3 tank sounds (scripts/c3_pack_tanks.py) -->"
 SFX_END = "  <!-- END C&C3 tank sounds -->"
 
 
-def write_audio(models=None):
-    """Each event goes in the sound-event XML of the pack its takes belong to, one marked block
-    per file. Only the named models' takes are re-encoded (all when None)."""
+def write_audio(models=None, sounds=SOUNDS, begin=SFX_BEGIN, end=SFX_END):
+    """Each event goes in the sound-event XML of the pack its takes belong to, one block per file between the
+    begin and end markers. Only the named models' takes are re-encoded (all when None)."""
     import subprocess
-    unlisted = [s for s, _, _ in SOUNDS if s[:3] not in ("C3M", "C3P") and s not in asset_packs.PACK_ONLY_SOUNDS]
+    unlisted = [s for s, _, _ in sounds if s[:3] not in ("C3M", "C3P") and s not in asset_packs.PACK_ONLY_SOUNDS]
     if unlisted:
         raise SystemExit(f"pack-only stems missing from asset_packs.PACK_ONLY_SOUNDS: {', '.join(unlisted)}")
-    events = {}
-    for stem, model, samples in SOUNDS:
+    events, absent = {}, []
+    for stem, model, samples in sounds:
         files = []
         for i, sample in enumerate(samples):
             wav = stem if len(samples) == 1 else f"{stem}{i + 1}"
@@ -213,6 +254,8 @@ def write_audio(models=None):
                 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{ART}/audio/{model}/{sample}.wav",
                                 "-c:a", "adpcm_ms", "-ar", "22050", "-ac", "1", dst], check=True)
             files.append(f"{wav}.WAV")
+            if not os.path.exists(dst):
+                absent.append(wav)
         entries = "".join(f"      <entry> {f} </entry>\n" for f in files)
         sfx_xml = asset_packs.sfx_xml(files[0], localized=False)
         for side in ("RAC", "RAR"):
@@ -221,18 +264,21 @@ def write_audio(models=None):
                 "    <IsPreset> False </IsPreset>\n    <MinPitch>100</MinPitch>\n"
                 "    <MaxPitch>100</MaxPitch>\n    <SampleNamesList>\n"
                 f"{entries}    </SampleNamesList>\n  </SFXEvent>\n")
+    if absent:
+        raise SystemExit(f"{len(absent)} sound events name WAVs not yet encoded ({', '.join(absent[:6])} ...): "
+                         "run again with their units named")
     for sfx_xml, file_events in events.items():
         xml = open(sfx_xml, encoding="utf-8").read()
-        block = SFX_BEGIN + "\n" + "".join(file_events) + SFX_END + "\n"
-        if SFX_BEGIN in xml:
-            a = xml.index(SFX_BEGIN)
-            b = xml.index(SFX_END) + len(SFX_END) + 1
+        block = begin + "\n" + "".join(file_events) + end + "\n"
+        if begin in xml:
+            a = xml.index(begin)
+            b = xml.index(end) + len(end) + 1
             xml = xml[:a] + block + xml[b:]
         else:
             idx = xml.rindex("</")
             xml = xml[:idx] + block + xml[idx:]
         open(sfx_xml, "w", encoding="utf-8").write(xml)
-    print(f"wrote {len(SOUNDS)} sound events ({sum(len(x[2]) for x in SOUNDS)} samples) "
+    print(f"wrote {len(sounds)} sound events ({sum(len(x[2]) for x in sounds)} samples) "
           f"into {len(events)} files")
 
 
@@ -287,12 +333,19 @@ def rows_c(rows, scale):
     return "{" + ", ".join(f"{{{round(x * scale)}, {round(y * scale)}}}" for x, y in rows) + "}"
 
 
+def header_rows():
+    """(name, model, weapons) of every C&C3 unit with a turret: the tanks and the walkers (c3_pack_walkers.py)."""
+    import c3_pack_walkers
+    return [(n, m, w) for n, m, _, w in UNITS if n not in NO_TURRET] + c3_pack_walkers.header_units()
+
+
 def write_header():
     out = ["// GENERATED by scripts/c3_pack_tanks.py -- do not hand-edit.",
-           "// C&C3 tanks: turret seat per hull facing and fire points per turret facing, by Dir_To_32 (CW, 0 = N).",
+           "// C&C3 turreted units: turret seat per hull facing and fire points per turret facing,",
+           "// by Dir_To_32 (CW, 0 = N).",
            "// _seat_px = classic px from the unit centre (draw); _seat_lep = the same in leptons.",
            "// _fire = leptons from the seat, [weapon][side][turret facing][east, south].", ""]
-    for name, model, _, weapons in UNITS:
+    for name, model, weapons in header_rows():
         seat, fire = tables(model, weapons)
         low = name.lower()
         out.append(f"static const signed char _{low}_seat_px[32][2] = {rows_c(seat, 1 / 8)};")
@@ -340,37 +393,51 @@ def pack_variant(name, base, model, part):
     write_zip(asset_packs.art_zip(name, "UNITS"), name.lower(), own, numbers=numbers)
     shapes = asset_packs.shape_frames(base, "UNITS")
     sub = name.lower()
-    count = HULL_FRAMES + 32
+    count = HULL_FRAMES + (0 if base in NO_TURRET else 32)
     frames = [f"{sub}\\{sub}-{owner(base, i):04d}.tga" if owner(base, i) in numbers
               else f"{base.lower()}\\{shapes[i]}" for i in range(count)]
     patch_tileset(name, count, frames)
 
 
-def family(names):
-    """The named tanks with every tank unit_centring.py moves alongside them, so a family is always packed whole."""
+def centring_family(names):
+    """The named objects with every object unit_centring.py moves alongside them, so a family is packed whole."""
     import unit_centring
+    groups = [{leader} | {p for p, kind, _ in row[4] if kind == "UNITS"} for leader, row in unit_centring.UNITS.items()]
+    return set(names).union(*(g for g in groups if g & set(names)))
+
+
+def family(names):
+    """The named tanks and their centring family."""
     unknown = set(names) - {u[0] for u in UNITS} - {v[0] for v in VARIANTS}
     if unknown:
         raise SystemExit(f"unknown tank(s): {', '.join(sorted(unknown))}")
-    groups = [{leader} | {p for p, kind, _ in row[4] if kind == "UNITS"} for leader, row in unit_centring.UNITS.items()]
-    return set(names).union(*(g for g in groups if g & set(names)))
+    return centring_family(names)
+
+
+def check_header_models():
+    """Stop before writing anything if a model c3tanks.h is rebuilt from is missing."""
+    missing = sorted({f"model/{m}.npz" for _, m, _ in header_rows() if not os.path.exists(f"{ART}/model/{m}.npz")})
+    if missing:
+        raise SystemExit(f"c3tanks.h is rebuilt from every C&C3 turret's model; {ART} lacks {', '.join(missing)}")
 
 
 def main(names):
     if not ART:
         raise SystemExit("set C3_ART_DIR (holding renders/, model/, cameo/)")
     names = family(names)
+    check_header_models()
     for name, model, shape, _ in UNITS:
         if names and name not in names:
             continue
         canvas = shape * 8
+        turret = 0 if name in NO_TURRET else 32
         frames = hull_frames(model, name, canvas)
-        frames += [packed(f"{ART}/renders/{model}_turret/frame-{i:04d}.png", canvas, False) for i in range(32)]
-        numbers = list(hull_shapes(name)) + list(range(HULL_FRAMES, HULL_FRAMES + 32))
+        frames += [packed(f"{ART}/renders/{model}_turret/frame-{i:04d}.png", canvas, False) for i in range(turret)]
+        numbers = list(hull_shapes(name)) + list(range(HULL_FRAMES, HULL_FRAMES + turret))
         write_zip(asset_packs.art_zip(name, "UNITS"), name.lower(), frames, numbers=numbers)
         sub = name.lower()
-        patch_tileset(name, HULL_FRAMES + 32,
-                      [f"{sub}\\{sub}-{owner(name, i):04d}.tga" for i in range(HULL_FRAMES + 32)])
+        patch_tileset(name, HULL_FRAMES + turret,
+                      [f"{sub}\\{sub}-{owner(name, i):04d}.tga" for i in range(HULL_FRAMES + turret)])
         write_cameo(name)
     for name, base, model, part in VARIANTS:
         if not names or name in names:

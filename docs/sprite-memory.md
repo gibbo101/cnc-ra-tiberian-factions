@@ -1,22 +1,17 @@
 # Sprite memory
 
-**Status:** Design, partly shipped: a DDS UI atlas, and the splash preload always on. Sprites ship as their ZIPs (Sprites
-as DDS). The match warm-up below follows, with the preload off.
-**Open:** the warm-up; a Steam Deck and a LAN test of it.
+**Status:** Design, partly shipped: a DDS UI atlas, and the splash preload always on. Sprites ship as their ZIPs
+(Sprites as DDS). Compressed sprites (below) are built, proven in game on the Linux desktop, a Steam Deck and Windows.
 
 The launcher holds every texture it draws in video memory. Tiberian Factions and its asset packs carry far more art
 than the base game, so how that art is stored, and when it loads, decides whether the mod fits on a 4 GB card.
 
 ## Measured
 
-ClientG's video memory on one desktop (RTX 5070), Tiberium Garden, TS GDI, the same scripted start each time:
-
-| Build | Main menu | In play |
-|---|---|---|
-| Base game, no mods | | 2,258 MB |
-| TF with TS-HD-Assets, TGA sprites, preload on | 4,758 MB | 4,796 MB |
-| Whole-canvas DDS sprites, preload on | 4,246 MB | 4,284 MB |
-| Whole-canvas DDS sprites, preload off | 534 MB | 700 MB |
+ClientG's video memory on one desktop (RTX 5070), Tiberium Garden, TS GDI, the same scripted start each time, for
+TF with TS-HD-Assets: base game, TGA sprites and whole-canvas DDS sprites with the preload on, and DDS sprites with
+it off (534 MB at the menu, 700 MB in play). The table is in the field manual's
+[Sprite memory and DDS](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/sprite-memory-and-dds.md#everything-loads-at-start-up).
 
 With the preload off, a match where the AI builds a full TS GDI base, all of it on screen, peaks at 972 MB. The UI
 atlas as DDS takes a further 116 MB off every screen: Docklands, TS GDI, 534 to 418 MB at the menu and 972 to 856 MB
@@ -31,48 +26,76 @@ The shipped builds on the same desktop, a played Tiberium Garden skirmish, TS GD
 
 ## The splash preload
 
-At startup ClientG uploads every texture of every enabled mod, whatever factions a match uses. The
-`NOSPLASHPRELOAD` launch option clears the byte at `0x1F7F455` (ClientG 1.153.745903); the launcher tests it at
-`0x7AE14B` before it runs the preload. Without the preload each tile loads when it is first drawn, and a tile opens
-only the ZIP that carries its own name. A tile whose frames sit in another tile's ZIP then draws as the
-missing-texture frog: the shared art (`share_tileset_zips.py`) and the opener tiles that bring in the base game's TD
-art (`td-base-art.md`). `Keep_Splash_Preload` (`tf_launcher.cpp`) patches the test so the preload always runs.
+See the field manual's [Sprite memory and DDS](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/sprite-memory-and-dds.md#everything-loads-at-start-up)
+for the preload, the `NOSPLASHPRELOAD` test and why art drops to the frog without it. TF's shared art
+(`share_tileset_zips.py`) and opener tiles (`td-base-art.md`) need it, so `Keep_Splash_Preload` (`tf_launcher.cpp`)
+patches the test and the preload always runs.
 
-## The match warm-up
+## Compressed sprites
 
-Without the preload a match holds 0.7 to 1 GB (Measured), if those ZIPs are opened some other way. ClientG's
-`Load_Archive` (`0x1747030`) opens `<type root>\<name>.zip` by name, and a hook on the per-frame update call at
-`0x7AF105` runs on the main thread, through the loading screen too. Opening all 240 such ZIPs at once took 3.4 s and
-1.4 GB, so the warm-up opens each ZIP when its object is first built, by any house; crate drops and reinforcements
-still load on first draw. ClientG never unloads unit, building or effect art within a session.
+The launcher unzips every frame of every ZIP at start-up and uploads it as uncompressed RGBA (the field manual's
+[Sprite memory and DDS](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/sprite-memory-and-dds.md#what-a-zip-frame-costs)).
+TF ships its art, its required asset packs' art and, with `TF_THEATRES` on, the map add-ons' object art
+(`scripts/addon_object_art.sh`: the RA2 Theatres tech buildings and garrison flashes, which the add-on holds and the
+mod's lists name) a second time as
+BC7 in `Data/TFBC7.PAK`, and the DLL (`tf_compressed_art.cpp`) hands those frames to the graphics card compressed. The ZIPs ship unchanged, so map
+editors and other mods read them as before. Base-game art is never touched. The pack costs 383 MB on disk (TS-HD-Assets'
+art 266 MB, TF's own 117 MB), about 150 MB of download once Steam compresses it.
+
+Measured on the same scripted setups, TF with TS-HD-Assets:
+
+| | Today's loading | Compressed sprites |
+|---|---|---|
+| Desktop, video memory at the menu (1080p) | 5.47 GB | 3.44 GB |
+| Desktop, click to front end | 28.5 s | 23.7 s |
+| Steam Deck, graphics memory in a match | 4.8 GB | 3.4 GB |
+| Steam Deck, click to front end | 40 s | 34 s |
+
+Frame times in play are the same with either (a played Deck match, 90 fps). Every frame was compared with its
+source: a median error of 1.2 in 255, and the encoder penalises a grey pixel leaning towards team green, so no
+measured frame drew team-colour speckle.
+
+**The pack** (`scripts/bc7_pack.py`, run by `deploy.sh` and the packager): a 16-byte header (`TFB7`, version 1,
+index bytes, data offset), a text index with one line per frame, `KEY W H OFFSET SIZE CRC TGA_SIZE [X0 Y0 X1 Y1]`,
+then the blocks. The key is the frame's path under `SRGB`, upper case. Each frame is the RGBA the launcher would
+upload (top-down, BGRA to RGBA), padded with transparent pixels to a multiple of 4 on the side its canvas has room
+for, since Direct3D 11 needs BC7 sizes in whole blocks; the padded frame's crop is the last four fields. A frame
+with no room stays out and loads as before. Identical frames are stored once. The encoder
+(`scripts/bc7_encode.cpp`, BC7 modes 1, 3, 5, 6 and 7) is built from source on first use, and encoded frames are
+cached in `build/bc7_cache`, so a rebuild encodes only new art.
+
+**In the launcher** (ClientG.exe 1.153.745903):
+
+- **At the mount.** The mount loop (`0xB40CF0`) fills a minizip `unz_file_info` at `ebp-0x9D0` before unzipping
+  each member at `0xB4130B` (`.tga`) and `0xB413CA` (`.meta`). For a `.tga` the pack holds with the same CRC
+  (`ebp-0x9BC`) and size, the hook writes an 18-byte TGA header with the padded size instead of unzipping, and
+  sets the entry's size (`esi+0x20`) to 18; the header carries `TFB7` in its unused origin fields. Its `.meta`,
+  read next into one shared buffer (`0x2001C90`), has its crop rewritten in place to the padded one. A frame whose
+  CRC differs, such as an asset pack newer than the pack, or whose `.meta` comes first, unzips as before.
+- **At the load.** The TGA dispatcher's calls of the uncompressed loader (`0xFC6FC4`, `0xFC70CD`) are hooked: a
+  header marked `TFB7` loads header-only with blank pixels, and the texture made from those pixels takes the
+  pack's blocks.
+- **On the device.** The hook on `D3D11CreateDevice` (ClientG's import slot `0x1BEB02C`) first makes a 4 x 4 BC7
+  texture and view. Only if both succeed are `CreateTexture2D` and `CreateShaderResourceView` hooked and any frame
+  skipped; the device exists before the first mount. A texture made from the pack is BC7; the launcher names
+  RGBA8 for every sprite's view, so a BC7 texture's view takes BC7. If the device refuses one frame, that frame is
+  decoded from the pack (`tf_bc7.cpp`) and made as RGBA. The pack's index is checked against its file size when
+  the DLL loads, so a damaged pack's frames load as before.
+- **No switch.** It changes nothing the player sees, so it is always on (`player-settings.md`).
 
 ## Sprites as DDS
 
-A sprite ZIP holds one TGA and one `.meta` per frame; the `.meta` crops the frame to its visible pixels. The
-launcher holds a ZIP's frames uncompressed, four bytes a pixel of each crop.
-
-It also reads a sprite's frames as loose files in a folder of the ZIP's name, `.dds` among them, with the tileset
-XML unchanged (its `.tga` names find the `.dds` files). Three rules hold for loose frames:
-
-- A DDS inside a ZIP never loads: under a `.dds` name the frame draws as the missing-texture frog, under a `.tga`
-  name nothing draws.
-- A loose frame is stretched over the object's whole draw box and its `.meta` crop is ignored, so each frame is
-  saved on its whole canvas, with the margins clear.
-- A frame cut smaller than its canvas is drawn stretched, so the canvas can't be trimmed.
-
-DXT5 with mips takes about one byte a pixel of the canvas, and whole-canvas DXT5 sprites saved about 250 MB in play
-(Measured), but sprites ship as their ZIPs. DXT keeps two colours for each 4x4 block, so the art loses its fine
-detail, and its 5:6:5 colours round greys towards green: a third of the Allied Construction Yard's grey pixels lean
-green once encoded, against 1% in its TGA, and in game they drew as a team-colour speckle over its concrete pad.
+TF ships sprites as their ZIPs: loose whole-canvas DDS frames saved about 250 MB in play, but DXT's colour rounding
+speckled the Allied Construction Yard's concrete pad. The rules and the measurement are in the field manual's
+[Sprite memory and DDS](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/sprite-memory-and-dds.md#dds-frames-and-their-rules).
 Staging (`stage_asset_packs.py`) and the asset-pack builds (`workshop_packs.py`) delete any DDS frame folder an
 earlier build left (`sprite_dds.drop_frames`).
 
 ## The UI atlas
 
-`MT_COMMANDBAR_COMMON` holds the sidebar, the crests, the cameos and every front-end region, and is drawn on every
-screen: 176 MB as a TGA. Staging writes it as DXT5 with mips, 62 MB (`sprite_dds.convert_atlas`); the sidebar and
-menus look as they did as a TGA. DXT needs sides
-that are multiples of 4, so it is padded from 6871 to 6872 px wide. ClientG computes each region's UVs from the size
-of the texture it loaded, so the radar crest records the DLL writes (`radar-crest-ram-spike.md`) take the atlas's
-size from the shipped DDS. `deploy.sh` and the packager check the locked atlas in `resources/`, the TGA the DDS is
+`MT_COMMANDBAR_COMMON` holds the sidebar, the crests, the cameos and every front-end region. Staging writes it as a
+padded DXT5 DDS (`sprite_dds.convert_atlas`), and the radar crest records the DLL writes (`radar-crest-ram-spike.md`)
+take the atlas's size from the shipped DDS. See the field manual's
+[The UI atlas](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/the-ui-atlas.md#shipping-a-repainted-atlas)
+for the sizes and why the UVs follow the loaded texture. `deploy.sh` and the packager check the locked atlas in `resources/`, the TGA the DDS is
 made from.

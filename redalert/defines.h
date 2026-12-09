@@ -35,11 +35,7 @@
 
 #include "endianness.h"
 
-// TF_DEV_BUILD 1 compiles in the dev cheats and diagnostic logs, the cheats on unless Documents/CnCRemastered/
-// tf_dev_off.flag exists (TF_Dev_Cheats). package-for-workshop.sh builds with 0, so releases carry neither.
-#ifndef TF_DEV_BUILD
-#define TF_DEV_BUILD 1
-#endif
+#include "tf_build.h" // TF: the dev and beta build switches
 
 /**********************************************************************
 **	Language control: define the desired language for this build.
@@ -459,11 +455,13 @@ typedef enum DiffType : unsigned char
 **	All larger elements are build upon these.
 */
 
-#define HIGH_COORD_MASK 0x80008000L
+// TF: a 256-cell grid uses every lepton bit, so no coordinate bit marks "off the world".
+#define HIGH_COORD_MASK 0x00000000L
 
 // Size of the map in cells.
-#define MAP_CELL_W     128
-#define MAP_CELL_H     128
+// TF: 256x256, the most a lepton's cell byte and the launcher's byte-wide cell numbers can address.
+#define MAP_CELL_W     256
+#define MAP_CELL_H     256
 #define MAP_CELL_TOTAL (MAP_CELL_W * MAP_CELL_H)
 
 #define REFRESH_EOL     32767 // This number ends a refresh/occupy offset list.
@@ -508,7 +506,8 @@ typedef union
     } Sub;
 } COORD_COMPOSITE;
 
-typedef signed short CELL;
+// TF: 32 bits, since 256x256 cells overflow a signed short; long rather than int keeps the CELL and TARGET overloads apart.
+typedef long CELL;
 typedef union
 {
     CELL Cell;
@@ -519,12 +518,12 @@ typedef union
         **	Unused upper bits will cause problems on a big-endian machine unless they
         **	are deliberately accounted for.
         */
-        unsigned short sluff : 2;
-        unsigned short Y : 7;
-        unsigned short X : 7;
+        unsigned int sluff : 16;
+        unsigned int Y : 8;
+        unsigned int X : 8;
 #else
-        unsigned short X : 7;
-        unsigned short Y : 7;
+        unsigned int X : 8;
+        unsigned int Y : 8;
 #endif
     } Sub;
 } CELL_COMPOSITE;
@@ -1194,6 +1193,13 @@ inline HousesType operator++(HousesType& ht)
 #define TF_TS_NOD_FACTION 1
 #endif
 
+// TF_THEATRES 0 builds the DLL as if the TS and RA2 Theatres add-ons didn't exist: their maps aren't listed,
+// launched or mounted, and ADD-ONS doesn't offer them (docs/theatres-ra-style.md).
+#ifndef TF_THEATRES
+#define TF_THEATRES 0
+#endif
+
+
 #if TF_TS_GDI_FACTION
 #define HOUSEF_TSGDI (HOUSEF_GERMANY)
 #else
@@ -1672,6 +1678,8 @@ typedef enum StructType : short
     STRUCT_TDNGATEV, // TD Nod Laser Gate, north-south "TDNGATEV" (1x3).
     STRUCT_TSNFNCE,  // TS Nod Laser Fence section "TSNFNCE" (NAFNCE, 1x1): raised between linked posts, never built.
     STRUCT_TSTICK,   // TS Tick Tank dug in "TSTICK" ([GATICK], 1x1): UNIT_TSTTNK deployed, a turret building; the deploy order packs it back. Art: ts_pack_hd_buildings.py.
+    STRUCT_RA2CIV,   // A converted RA2 map's civilian or tech building "RA2CIV" (1x1 plot), drawn by its map's art (tf_ts_maps.cpp).
+    STRUCT_RA2TECH,  // A converted RA2 map's tech building "RA2TECH": RA2CIV that engineers capture, with RA2's bonus (tf_ts_maps.cpp).
     STRUCT_COUNT,
     STRUCT_FIRST = 0,
 
@@ -1785,6 +1793,27 @@ typedef enum OverlayType : char
     // TF: TS Nod wall (NAWALL), arranged like OVERLAY_TSWALL: exported as OVERLAY_BRICK_WALL, drawn by
     // AssetName "TSNWALL", 48 = destroyed.
     OVERLAY_TSNWALL,
+    // TF: TS's green and blue Tiberium (art TIBTS, TIBTSBLUE) on converted TS maps, behaving as TIB01; blue
+    // banks as gems. Maps store them by index (scripts/ts_map_picture.py).
+    OVERLAY_TSTIB,
+    OVERLAY_TSTIBB,
+    // TF: a fallen TS bridge's cell over water, a drop or land, laid by the DLL (tf_ts_maps.cpp), drawn by the
+    // map's own art; maps never store them.
+    OVERLAY_TSSPANW,
+    OVERLAY_TSSPANR,
+    OVERLAY_TSSPANC,
+    // TF: TS ice cracked (still passable) and broken (water), laid by the DLL (tf_ts_maps.cpp).
+    OVERLAY_TSICEC,
+    OVERLAY_TSICEB,
+    // TF: a collapsed TS destroyable cliff's cell that became a slope, laid by the DLL (tf_ts_maps.cpp).
+    OVERLAY_TSCLIFF,
+    // TF: RA2's ore and gems (art RA2ORE, RA2GEMS) on converted RA2 maps, behaving as OVERLAY_TSTIB and
+    // OVERLAY_TSTIBB. Maps store them by index (scripts/ts_map_picture.py).
+    OVERLAY_RA2ORE,
+    OVERLAY_RA2GEMS,
+    // TF: a converted RA2 map's wall cell, a brick wall drawn by the map's own picture; when it falls, the cells its
+    // picture covered draw the map's art (tf_ts_maps.cpp).
+    OVERLAY_RA2WALL,
 
     OVERLAY_COUNT,
     OVERLAY_FIRST = 0
@@ -2992,6 +3021,8 @@ typedef enum AnimType : short
     ANIM_C3_RAILGLOWO,  // The Ghost Stalker's orange C&C3 railgun shot: a glow dot on the core line.
     ANIM_C3_RAILMZO,    // The Ghost Stalker's orange railgun muzzle flash.
     ANIM_C3_RAILHITO,   // The Ghost Stalker's orange railgun impact bloom and sparks.
+    ANIM_R2_UCFLASH,    // RA2 UCFLASH: an Allied garrison's shot flashing in a window (the GI's OccupantAnim).
+    ANIM_R2_UCCONS,     // RA2 UCCONS: a Soviet garrison's shot flashing in a window (the Conscript's OccupantAnim).
 
     ANIM_COUNT,
     ANIM_FIRST = 0
@@ -4363,6 +4394,7 @@ typedef enum VocType : short
     VOC_TS_SCRIN5B,  // TS plasma shot (SCRIN5B, [Proton] and [CyCannon] Report=). Bundled TSSCRIN5B.WAV.
     VOC_TS_OBELPOWR, // TS Obelisk charging (OBELPOWR, [AudioVisual] TeslaCharge=). Bundled TSOBELPOWR.WAV.
     VOC_TS_CLOAK5,   // TS cloaking and uncloaking (CLOAK5, [AudioVisual] CloakSound=). Bundled TSCLOAK5.WAV.
+    VOC_R2_BAOCATT,  // RA2 garrison fire (AlliedOccupiedAttack / SovietOccupiedAttack, random take). TFBAOCATT*.WAV.
 
     VOC_COUNT,
     VOC_FIRST = 0

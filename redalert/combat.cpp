@@ -37,6 +37,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_ts_maps.h"
 
 /***********************************************************************************************
  * Modify_Damage -- Adjusts damage to reflect the nature of the target.                        *
@@ -259,6 +260,8 @@ void Explosion_Damage(COORDINATE coord, int strength, TechnoClass* source, Warhe
             }
         }
     }
+
+    TF_Ts_Explosion(cell, strength, warhead); // TF: a TS map's ice, destroyable cliffs and bridges take the hit
 
     /*
     **	If there is a bridge at this location, then it may be destroyed by the

@@ -1,0 +1,25 @@
+#ifndef TF_MEGAMAP_H
+#define TF_MEGAMAP_H
+
+#include "dllinterface.h"
+
+// Maps past the launcher ABI's 128x128 export arrays: InstanceServerG is patched to read the static map and the
+// per-cell action list from arrays sized for the 256x256 grid (docs/megamaps.md).
+
+// At DLL load inside InstanceServerG: points the server's static-map and action-list copies at our arrays.
+void TF_Megamap_Patch_Server(void);
+
+// At DLL unload: puts the server's stock code back, since the server outlives this DLL and our arrays.
+void TF_Megamap_Unpatch_Server(void);
+
+// Where the static map's cells go for a map of width x height cells. Shrinks height to fit the struct's own
+// array when the server could not be patched.
+CNCStaticCellStruct* TF_Megamap_Static_Cells(CNCMapDataStruct* map_data, int width, int& height);
+
+// Where the per-cell action list goes for count cells, or NULL when it fits neither array.
+DllActionTypeEnum* TF_Megamap_Actions(CNCPlayerInfoStruct* player_info, int count);
+
+// A cell offset on the engine's grid, re-encoded on the 128-wide grid the launcher decodes offset lists with.
+short TF_Megamap_Launcher_Offset(int offset);
+
+#endif

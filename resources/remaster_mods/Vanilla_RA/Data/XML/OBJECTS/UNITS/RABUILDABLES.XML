@@ -8644,4 +8644,1008 @@
 	</ObjectTypeClass>
 	<!-- END generated cameo mask variants -->
 
+	<!-- TF_RA2_BUILDINGS BEGIN -->
+	<ObjectTypeClass Name="RA_RA2CAAIRP" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAAIRP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAARMY01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAARMY01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAARMY02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAARMY02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAARMY03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAARMY03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAARMY04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAARMY04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CABARN02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CABARN02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CABUNK01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CABUNK01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CABUNK02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CABUNK02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CABUNK03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CABUNK03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CABUNK04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CABUNK04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CACHIG01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CACHIG01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CACHIG02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CACHIG02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CACHIG03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CACHIG03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CACHIG04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CACHIG04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CACHIG05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CACHIG05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CACITY01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CACITY01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CACITY02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CACITY02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CACITY03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CACITY03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CACITY04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CACITY04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAEGYP02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAEGYP02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAEUR04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAEUR04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAEUR1" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAEUR1</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAEUR2" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAEUR2</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAFARM01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAFARM01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAFARM06" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAFARM06</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAFRMA" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAFRMA</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAFRMB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAFRMB</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAGAS01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAGAS01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAHOSP" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAHOSP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAHSE01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAHSE01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAHSE02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAHSE02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAHSE03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAHSE03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAHSE04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAHSE04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAHSE05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAHSE05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAHSE06" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAHSE06</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAHSE07" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAHSE07</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAIND01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAIND01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALA01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALA01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALA04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALA04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALA05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALA05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALA06" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALA06</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALA07" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALA07</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALA08" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALA08</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALA09" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALA09</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALA14" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALA14</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALA15" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALA15</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALAB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALAB</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALOND01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALOND01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALOND03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALOND03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALOND04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALOND04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALOND05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALOND05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CALOND06" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CALOND06</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMACH" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMACH</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMEX02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMEX02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMIAM01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMIAM01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMIAM02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMIAM02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMIAM03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMIAM03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMIAM04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMIAM04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMIAM05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMIAM05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMIAM06" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMIAM06</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMIAM07" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMIAM07</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMORR01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMORR01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMORR02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMORR02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMORR03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMORR03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMORR04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMORR04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMORR05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMORR05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMORR06" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMORR06</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMORR07" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMORR07</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMORR08" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMORR08</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMORR09" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMORR09</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMORR10" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMORR10</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMOV02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMOV02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMSC07" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMSC07</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMSC08" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMSC08</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMSC09" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMSC09</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAMSC10" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAMSC10</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY06" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY06</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY07" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY07</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY08" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY08</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY10" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY10</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY11" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY11</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY12" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY12</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY13" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY13</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY14" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY14</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY15" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY15</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY16" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY16</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY17" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY17</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY18" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY18</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY20" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY20</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANEWY21" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANEWY21</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANWY05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANWY05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANWY09" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANWY09</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANWY22" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANWY22</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANWY23" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANWY23</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANWY24" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANWY24</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANWY25" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANWY25</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CANWY26" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CANWY26</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAOILD" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAOILD</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAOUTP" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAOUTP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAPARS02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAPARS02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAPARS04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAPARS04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAPARS05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAPARS05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAPARS06" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAPARS06</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAPARS08" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAPARS08</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAPARS09" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAPARS09</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAPARS10" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAPARS10</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAPARS12" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAPARS12</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAPARS13" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAPARS13</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAPARS14" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAPARS14</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAPOWR" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAPOWR</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAPRS03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAPRS03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CARUS01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CARUS01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CARUS03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CARUS03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CARUS04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CARUS04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CARUS05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CARUS05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CARUS06" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CARUS06</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CARUS07" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CARUS07</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASANF01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASANF01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASANF02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASANF02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASANF03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASANF03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASANF05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASANF05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASANF06" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASANF06</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASANF07" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASANF07</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASANF08" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASANF08</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASANF17" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASANF17</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASANF18" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASANF18</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASEAT01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASEAT01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASEAT02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASEAT02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASLAB" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASLAB</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASTL01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASTL01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASTL02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASTL02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASTL03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASTL03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASTL04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASTL04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASWST01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASWST01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASYDN02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASYDN02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CASYDN03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CASYDN03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CATECH01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CATECH01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CATEXS01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CATEXS01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CATEXS02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CATEXS02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CATEXS03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CATEXS03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CATEXS04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CATEXS04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CATEXS05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CATEXS05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CATEXS06" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CATEXS06</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CATEXS07" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CATEXS07</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CATEXS08" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CATEXS08</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CATHOSP" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CATHOSP</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CATRAN01" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CATRAN01</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CATRAN02" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CATRAN02</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWA2A" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWA2A</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWA2B" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWA2B</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWA2C" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWA2C</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWA2D" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWA2D</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWASH03" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWASH03</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWASH04" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWASH04</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWASH05" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWASH05</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWASH06" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWASH06</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWASH07" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWASH07</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWASH08" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWASH08</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWASH09" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWASH09</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWASH10" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWASH10</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWASH11" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWASH11</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWASH13" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWASH13</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2CAWASH17" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2CAWASH17</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2NABNKR" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2NABNKR</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_RA2YAPPPT" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_RA2YAPPPT</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_RA_CIVILIAN_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<!-- TF_RA2_BUILDINGS END -->
 </ObjectTypeList>

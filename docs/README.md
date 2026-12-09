@@ -6,6 +6,8 @@ Start with `td-port-playbook.md` for any port, `launcher-vs-dll-ownership.md` be
 launcher behaviour impossible, `launcher-render-contracts.md` before shipping art, and `todo.md` /
 `known-issues.md` for what is open.
 
+Game-level facts (engine, launcher, data formats, ClientG) live in the Red Alert Remastered Modding Field Manual; these docs keep TF's own design and link there.
+
 ## Rules
 
 1. **Four kinds.** Every doc is one of:
@@ -27,6 +29,11 @@ launcher behaviour impossible, `launcher-render-contracts.md` before shipping ar
    - **At a branch merge**, update every doc the branch's work touches.
    - **At a release**, review each doc changed since the last tag
      (`git diff --stat vX.Y.Z -- docs/`), and check that its status line names the release.
+   - **A game-level finding** (true for any Remastered mod, not just TF) goes into the Red Alert
+     Remastered Modding Field Manual first, written for strangers with nothing private; the TF doc
+     links to it.
+   - **When a change alters what TF does with a technique**, update that manual page's "In Tiberian
+     Factions" box in the same piece of work.
 8. **Every doc is listed below.** Subfolders hold data and are not checked.
 
 `scripts/docs_check.py` enforces rules 2, 4, 5, 6 and 8, plus resume blocks and correction
@@ -44,7 +51,7 @@ sections, and `package-for-workshop.sh` runs it.
 - `td-building-separation-recipe.md` — a TD building as its own `STRUCT_TDxxxx` type.
 - `td-infantry-port-recipe.md` — the infantry pipeline.
 - `td-vehicle-port-recipe.md` — the vehicle pipeline.
-- `catalogue.md` — TD-source stats for every TD building.
+- `catalogue.md` — TD-source stats, wiring and footprints for every TD building, and TF's build times.
 - `naval-and-air-units.md` — GDI and Nod fleets, the A-10, the support powers, 3D ship art.
 - `cargo-plane-port.md` — the Nod Airstrip's cargo-plane delivery.
 - `td-atwr-deep-dive.md` — the Advanced Guard Tower.
@@ -59,6 +66,9 @@ sections, and `package-for-workshop.sh` runs it.
 - `ts-gdi-faction.md` — TS GDI as the fifth faction; TS Nod and the multi-era ceiling.
 - `ts-gdi-tree-plan.md` — every TS GDI entity, the engine facts and the open queue.
 - `ts-nod-faction.md` — TS Nod as the sixth faction: decisions, phases and the sign-off checklist.
+- `theatres-ra-style.md` — the TS and RA2 maps rebuilt as flat RA maps on a real tileset: why, the decisions, the plan.
+- `ts-theatres.md` — TS's theatres and maps on RA's grid: the converter, height, the art routes, the tileset memory test.
+- `ra2-theatres.md` — RA2's multiplayer maps through the same converter: YR's install, ore and gems, the RA2 Theatres add-on.
 - `ts-asset-import-spike.md` — the TS asset pipeline: extraction, voxel renders, SHPs.
 - `emp-cannon-design.md` — the EMP Pulse Cannon.
 - `firestorm-design.md` — the Firestorm Defense.
@@ -67,25 +77,24 @@ sections, and `package-for-workshop.sh` runs it.
 - `cnc3-to-remastered-sprites.md` — C&C3 units as HD sprites.
 - `cnc3-railgun-beam.md` — C&C3's railgun shot on the railguns (the Mammoth Mk. II, the Ghost Stalker).
 - `asset-packs.md` — the TS, RA2 and C&C3 asset packs.
-- `pack-panel.md` — the ADD-ONS screen, the main menu's add-ons notice, the lobby popup and the Load Game check.
+- `pack-panel.md` — the ADD-ONS screen, the main menu's add-ons notice, the lobby's TS GDI row and the Load Game check.
 - `encyclopedia.md` — the FACTION ENCYCLOPEDIA: faction tabs, live stats, manual descriptions, in-game pictures.
 
 ### Art and rendering
 - `launcher-render-contracts.md` — how the launcher draws art; house rules for TS art.
 - `td-base-art.md` — reading TD art from the base game's MEG instead of shipping copies.
 - `cameo-dds.md` — sidebar cameos as DXT1 DDS, and why the badges stay baked.
-- `sprite-memory.md` — video memory: sprites and the UI atlas as DDS, the always-on splash preload, the match warm-up.
+- `sprite-memory.md` — video memory: sprites as ZIPs and why not DDS, the UI atlas as DDS, the always-on splash preload, compressed sprites (BC7).
 - `td-tile-hd-loose-art-investigation.md` — what loose art can add to terrain templates in HD.
 - `classic-mode-palette-remap.md` — classic graphics mode, locked out.
 - `tiberium-ecosystem.md` — Tiberium, blossom trees, infantry damage and Visceroids.
 
 ### Audio
-- `td-audio-routing-recipe.md` — routing a sound from the DLL to the launcher; sample formats.
+- `td-audio-routing-recipe.md` — routing a sound from the DLL to the launcher; sample formats; the launcher's own EVA lines by faction.
 - `building-sound-routing.md` — TD building, credit and UI sounds for GDI and Nod.
-- `eva-ram-patch-spike.md` — EVA lines that follow the faction.
-- `skirmish-music.md` — skirmish, jukebox and menu music: the playlists, music by faction, the TS-Music pack.
+- `skirmish-music.md` — skirmish, jukebox and menu music: the playlists, music by faction, the imported tracks.
 - `ea-modding-guidelines.md` — EA's C&C modding guidelines: what they forbid, the required disclaimer, and the check the packagers run.
-- `ts-music-import.md` — Tiberian Sun's soundtrack converted from the player's own copy, replacing the TS-Music pack.
+- `music-import.md` — Tiberian Sun's and Red Alert 2's soundtracks converted from the player's own copies, replacing the TS-Music pack.
 
 ### Launcher and front end
 - `launcher-vs-dll-ownership.md` — the launcher/DLL boundary map.
@@ -98,14 +107,16 @@ sections, and `package-for-workshop.sh` runs it.
 - `main-menu-restyle-guide.md` — the main-menu restyle, written for other modders.
 - `lobby-difficulty-ram-spike.md` — reading lobby difficulty from ClientG.
 - `lobby-ambiguity-findings.md` — telling a stale lobby copy from the live one.
-- `megamaps-feasibility.md` — why maps can't grow past 128x128.
+- `lan-over-internet.md` — the LAN lobby protocol, and carrying it to players on other networks.
+- `tf-online.md` — the mod's own online play: a public Steam lobby per game, carried by Steam's relay.
+- `megamaps.md` — maps up to 255x255 on a 256x256 grid: the launcher contract, file formats and limits.
 - `mix-file-format.md` — the MIX and MEG formats and tools.
 
 ### AI, pathfinding and economy
 - `ai-upgrade-plan.md` — the AI milestone: what shipped and what is left.
-- `ai-improvements.md` — the AI problem inventory.
+- `ai-improvements.md` — the AI problem inventory: the stock skirmish AI's gaps and what TF does about each.
 - `path-failure-livelock-design.md` — units retrying a doomed path.
-- `chokepoint-reservation-design.md` — units queuing at a chokepoint.
+- `chokepoint-reservation-design.md` — vehicles meeting in a one-cell gap: give-way and corridor claims.
 - `harvester-recovery-design.md` — harvesters stuck in walled fields.
 - `harvester-docking-rework-plan.md` — harvester docking across factions.
 - `cfe-port-plan.md` — the CFE Patch Redux features ported.
@@ -125,4 +136,5 @@ sections, and `package-for-workshop.sh` runs it.
 
 ### Release
 - `workshop-publish-runbook.md` — publishing the Workshop item and the asset packs.
+- `beta-channel.md` — the friends-only beta item: how it's built, named and published.
 - `moddb-page-copy.md` — the ModDB page text.

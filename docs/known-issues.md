@@ -3,7 +3,7 @@
 **Status:** Tracker. Open bugs, and player-facing limitations a mod cannot fix.
 
 The tracker for open bugs, and for player-facing limitations a mod cannot fix, so nobody
-re-investigates them. Checked against main at the 5.0.0 release (2026-10-04).
+re-investigates them. Checked against main at the 5.0.0 release.
 
 Each entry gives a **severity** (blocker / major / minor / cosmetic) and where the detail lives.
 When an issue is fixed, delete its entry: the commit message and `CHANGELOG.md` record the fix.
@@ -32,6 +32,15 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
   three a pass and makes more passes to use up its ten. The run (`AircraftClass::Mission_Attack`,
   `TF_BOMB_LOOP`) releases a bomb by its distance along the line to the target, from two cells short
   to two past, and ends at a point four cells beyond it. Cause not yet looked into.
+
+### A Stealth Generator over a house's only war factory cancels its build
+- **Severity:** minor (seen in a scripted skirmish test, not yet in a real match).
+- When the generator's cover cloaks a house's only factory of a kind mid-build, `Do_Cloak` calls `Detach_All`,
+  which finds no other builder for the item and abandons it, refunding what was spent (a Medium Tank 14% built,
+  gone within a frame). A second factory of the kind keeps the build. The field manual's
+  [Stealth generator](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/behaviours/stealth-generator.md#traps)
+  page has the mechanism. Fix: keep a house's last factory of a kind out of the cover while it's producing
+  (`stealth-generator-spec.md`). Whether a cloaked factory can start a new build is untested.
 
 ### A Tesla Coil on a jump jet taking off loops its charge sound (reported, not reproduced)
 - **Severity:** cosmetic (one player report).
@@ -73,6 +82,13 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
   every player's localized voices. Fix: trim it to the events the mod changes. The EVA mailbox
   relies on the `RA*_SFX_EVA_*` names, so check those before cutting any RA event.
 
+### Build hotkeys miss the mod's own buildings and units
+- The launcher's build commands (`COMMAND_RA_ALLIED_BUILD_STRUCTURE_CONSTRUCTION_YARD` and the rest) each name a
+  stock object, as its camera-to-yard command names `FACT`. The faction yards and every TD and TS type have none, so
+  their build hotkeys do nothing; H is answered by the DLL instead (`launcher-vs-dll-ownership.md`).
+- Open, untried: the launcher's deploy, select-all and H commands are rerouted by a code patch
+  (`TF_Patch_Launcher_Keys_In`), and the build commands have not been tried that way.
+
 ---
 
 ## Multiplayer
@@ -90,8 +106,8 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
   `CreditClass::AI`) fires on the host. `TF_Fire_Credit_Tick` addresses it to the house whose
   credits moved (`DLLExportClass::On_Sound_Effect(house, ...)`), as EA's beacon does.
 - One LAN match settles it: either joiners hear their own faction's tick (done), or the host hears
-  everyone's, which means the id is a local filter and the data-side route in
-  `building-sound-routing.md` §2 is needed.
+  everyone's, which means the id is only a local filter and joiners need a route other than
+  `TF_Fire_Credit_Tick` (the current route is `building-sound-routing.md`, rule 2).
 
 ### First solo skirmish after a LAN session spawned the LAN lobby's AIs (seen once)
 - **Severity:** minor, unreproduced.
@@ -109,7 +125,7 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
   which cycles every start position but the house's own) are the suspects.
 - Next time: watch the host's `MOD_DEBUG_AI.txt` (WAVE lines) live from the first defeat.
 
-### Sim froze once in a 4-Hard-AI Docklands match (2026-09-02)
+### Sim froze once in a 4-Hard-AI Docklands match
 - **Severity:** unknown, unreproduced.
 - Every DLL log stopped inside frame 22357 (about 11 minutes); ClientG kept spinning at about 60%
   CPU; no minidump, no A* storm. A rerun of the same build and lobby ran to F45000 clean. Logs:
@@ -151,9 +167,11 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
 ### Lag on cards with little video memory, worst on large ore-filled maps
 - **Severity:** major for players with 4 to 6 GB cards (reported on "Fields of Gold", Workshop 2120367076, 126x126
   and 92% ore).
-- ClientG holds about 4.7 GB of video memory at the menu in a TF skirmish setup against about 2.3 GB for vanilla in
-  play, nearly all of it loaded at startup; bringing it down needs the match warm-up (`sprite-memory.md`). Where the card runs out, textures swap in as the view moves, so the lag
-  grows as more is revealed. The NOSPLASHPRELOAD launch option no longer lowers it: the preload always runs.
+- ClientG holds 4.7 to 5.5 GB of video memory at the menu in a TF skirmish setup, by resolution and asset packs,
+  against about 2.3 GB for vanilla in
+  play, nearly all of it loaded at startup. Compressed sprites (`sprite-memory.md`) bring the mod's own art down by
+  about 2 GB; where the card still runs out, textures swap in as the view moves, so the lag grows as more is
+  revealed. The NOSPLASHPRELOAD launch option no longer lowers it: the preload always runs.
 
 ## Found in code review, not seen in play
 
@@ -181,11 +199,6 @@ to a full entry above or delete. One line each: where, what, severity.
 - The launcher discards speech dispatched during or after `On_Multiplayer_Game_Over`
   (`TDACCOM1`, `TDFAIL1` and `RAOLOST1` all went out through valid chains and stayed silent),
   so the endgame lines ride the EVA mailbox. Mid-game stub-and-refire is unaffected.
-
-### Build hotkeys miss the mod's own buildings and units
-- The launcher's build commands (`COMMAND_RA_ALLIED_BUILD_STRUCTURE_CONSTRUCTION_YARD` and the rest) each name a
-  stock object, as its camera-to-yard command names `FACT`. The faction yards and every TD and TS type have none, so
-  their build hotkeys do nothing; H is answered by the DLL instead (`launcher-vs-dll-ownership.md`).
 
 ### Classic graphics mode is unsupported
 - The mod's terrain and units have no classic art, so the mod is HD-only.
