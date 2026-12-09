@@ -7075,8 +7075,7 @@ int BuildingClass::Mission_Missile(void)
         enum
         {
             FLASH_FRAME = 5,
-            FLIGHT_CELLS = 12,
-            MULTI_DAMAGE = 130 // TS [MultiLauncher] Damage=130
+            FLIGHT_CELLS = 12
         };
 
         switch (Status) {
@@ -7112,7 +7111,7 @@ int BuildingClass::Mission_Missile(void)
             COORDINATE burst = Coord_Move(Cell_Coord(House->NukeDest), DIR_N, TF_MULTI_BURST_RISE);
             CELL above = XY_Cell(Cell_X(House->NukeDest), max(1, Cell_Y(Coord_Cell(burst)) - FLIGHT_CELLS));
             BulletClass* down = new BulletClass(
-                BULLET_TSMULTIMISSILE, ::As_Target(burst), this, MULTI_DAMAGE, WARHEAD_HE, MPH_VERY_FAST);
+                BULLET_TSMULTIMISSILE, ::As_Target(burst), this, 1, WARHEAD_HE, MPH_VERY_FAST);
             if (down != NULL && !down->Unlimbo(Cell_Coord(above), DIR_S)) {
                 delete down;
             }
