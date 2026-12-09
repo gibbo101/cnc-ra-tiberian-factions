@@ -303,6 +303,20 @@ void InfantryClass::operator delete(void* ptr)
     Infantry.Free((InfantryClass*)ptr);
 }
 
+// Blows a standing cyborg's legs off with a burst, leaving it a quarter of its strength, prone and crawling for good
+// (TS ObjectClass::Take_Damage). Returns false for anything else.
+bool TF_Cyborg_Loses_Legs(InfantryClass* infantry)
+{
+    if (!infantry->Class->IsCyborg || infantry->IsProne) {
+        return (false);
+    }
+    new AnimClass(ANIM_TS_SBANG34, infantry->Coord);
+    infantry->Strength = max(1, (int)infantry->Class->MaxStrength / 4);
+    infantry->IsProne = true;
+    infantry->Do_Action(DO_CRAWL, true);
+    return (true);
+}
+
 /***********************************************************************************************
  * InfantryClass::Take_Damage -- Applies damage to the infantry unit.                          *
  *                                                                                             *
@@ -396,6 +410,13 @@ ResultType InfantryClass::Take_Damage(int& damage, int distance, WarheadType war
                     cellptr->OverlayData = Random_Pick(0, 2);
                 }
             }
+        }
+
+        // TF: a legless cyborg bursts when it is killed (TS InfantryClass::Take_Damage).
+        if (Class->IsCyborg && IsProne) {
+            new AnimClass(ANIM_TS_SBANG34, Coord);
+            delete this;
+            return (res);
         }
 
         // TF: a jumpjet shot down in the air bursts (TS InfantryExplode=S_BANG34) where it flew, drawn north by its
@@ -1242,7 +1263,9 @@ void InfantryClass::Assign_Destination(TARGET target)
     **	When telling an infantry soldier to move to a location twice, then this
     **	means that movement is more important than safety. Get up and run!
     */
-    if (House->IsHuman && Target_Legal(target) && NavCom == target && IsProne && !Class->IsFraidyCat && !Class->IsDog) {
+    // TF: a legless cyborg can't get up (TS excludes cyborgs here).
+    if (House->IsHuman && Target_Legal(target) && NavCom == target && IsProne && !Class->IsFraidyCat && !Class->IsDog
+        && !Class->IsCyborg) {
         Do_Action(DO_GET_UP);
     }
 

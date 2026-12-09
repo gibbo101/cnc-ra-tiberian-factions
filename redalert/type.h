@@ -1288,6 +1288,9 @@ public:
     // TF: a fearless soldier is never frightened by damage, so never goes prone (TS Fearless=).
     unsigned IsFearless : 1;
 
+    // TF: a cyborg loses its legs instead of dying the first time, then crawls (TS Cyborg=).
+    unsigned IsCyborg : 1;
+
     /*
     **	This flags whether this infantry is actually a civilian. A
     **	civilian uses different voice responses, has less ammunition,

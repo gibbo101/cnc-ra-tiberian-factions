@@ -1650,6 +1650,7 @@ InfantryTypeClass::InfantryTypeClass(InfantryType type,
     , IsCapture(false)
     , IsFraidyCat(false)
     , IsFearless(false)
+    , IsCyborg(false)
     , IsCivilian(is_civilian)
     , IsBomber(false)
     , IsDog(false)
@@ -2216,6 +2217,7 @@ bool InfantryTypeClass::Read_INI(CCINIClass& ini)
     if (TechnoTypeClass::Read_INI(ini)) {
         IsFraidyCat = ini.Get_Bool(Name(), "Fraidycat", IsFraidyCat);
         IsFearless = ini.Get_Bool(Name(), "Fearless", IsFearless);
+        IsCyborg = ini.Get_Bool(Name(), "Cyborg", IsCyborg);
         WalkRate = max(0, ini.Get_Int(Name(), "WalkRate", WalkRate));
         IsCapture = ini.Get_Bool(Name(), "Infiltrate", IsCapture);
         IsBomber = ini.Get_Bool(Name(), "C4", IsBomber);

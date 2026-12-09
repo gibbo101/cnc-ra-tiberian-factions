@@ -1726,6 +1726,11 @@ ResultType ObjectClass::Take_Damage(int& damage, int distance, WarheadType warhe
         */
         Strength = oldstrength - damage;
 
+        // TF: a killing blow on a standing cyborg blows its legs off instead, leaving it a quarter of its strength
+        // to crawl on (TS ObjectClass::Take_Damage).
+        bool const tf_lost_legs =
+            Strength == 0 && !forced && What_Am_I() == RTTI_INFANTRY && TF_Cyborg_Loses_Legs((InfantryClass*)this);
+
         /*
         **	Check to see if the object is majorly damaged or destroyed.
         */
@@ -1746,6 +1751,9 @@ ResultType ObjectClass::Take_Damage(int& damage, int distance, WarheadType warhe
 
         default:
             break;
+        }
+        if (tf_lost_legs) {
+            result = RESULT_MAJOR; // TF: losing its legs is a major blow, as in TS.
         }
 
         /*
