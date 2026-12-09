@@ -31,8 +31,19 @@ License: GPL v3.
 """
 import os
 import re
+import subprocess
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+
+def workspace_tool(rel):
+    """A file of the workspace beside the main checkout, such as tools/ts_extract.py, from it or any worktree."""
+    common = subprocess.run(["git", "-C", REPO, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            capture_output=True, text=True).stdout.strip()
+    for folder in (os.path.dirname(REPO), os.path.dirname(os.path.dirname(common))):
+        if folder and os.path.exists(os.path.join(folder, rel)):
+            return os.path.join(folder, rel)
+    return None
 MOD = os.path.join(REPO, "resources", "remaster_mods", "Vanilla_RA")
 PACKS_DIR = os.path.join(REPO, "asset-packs")
 

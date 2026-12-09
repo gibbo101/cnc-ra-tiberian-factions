@@ -41,14 +41,12 @@ import msadpcm  # noqa: E402
 import steam_library  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-# The workspace holding tools/: the repo's parent, or further up from a worktree.
-WORKSPACE = next((p for p in ROOT.parents if (p / "tools/ts_extract.py").exists()), ROOT.parent)
 # The RA and TD recordings come from a frozen snapshot, never from the mod's
 # Data/AUDIO/EN-US: the files there are this script's own output, so reading them back
 # would add one more ADPCM generation on every run. See scripts/eva_work/README.md.
 SRC = ROOT / "scripts/eva_work/src"
 HEADER = ROOT / "redalert/tf_eva_mailbox.h"
-TS_EXTRACT = WORKSPACE / "tools/ts_extract.py"
+TS_EXTRACT = asset_packs.workspace_tool("tools/ts_extract.py")
 AUD_DECODE = ROOT / "scripts/ts_aud_decode.py"
 DEFAULT_TS = steam_library.path("common/Command & Conquer Tiberian Sun")
 

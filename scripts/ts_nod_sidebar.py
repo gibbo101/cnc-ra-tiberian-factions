@@ -25,10 +25,7 @@ import steam_library  # noqa: E402
 import ts_shp  # noqa: E402
 
 TS_DIR = "common/Command & Conquer Tiberian Sun"
-# tools/ts_extract.py sits in the workspace beside the repo, which a worktree is one folder further from.
-EXTRACT = next((os.path.join(d, "tools", "ts_extract.py") for d in (os.path.dirname(asset_packs.REPO),
-                os.path.dirname(os.path.dirname(asset_packs.REPO)))
-                if os.path.exists(os.path.join(d, "tools", "ts_extract.py"))), None)
+EXTRACT = asset_packs.workspace_tool("tools/ts_extract.py")
 MASKS = os.path.join(asset_packs.REPO, "scripts", "cameo_work", "faction_masks.txt")
 TS_NOD_BADGE = 0x20  # TS Nod's badge bit (cameo_badge_build.FACTIONS)
 TS_SHARED_BADGE = 0x30  # both TS sides'
