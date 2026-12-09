@@ -961,6 +961,27 @@ void Init_SpeechTS(void)
     SpeechTS[VOX_TS_MISSILE_LAUNCH_DETECTED] = "TSMISLDET";
 }
 
+// TF: TS Nod's CABAL for each VoxType: the same lines as SpeechTS[] in CABAL's recordings, named CBL<line>
+// (scripts/ts_eva_build.py); a NULL slot is silence.
+char const* SpeechCABAL[VOX_COUNT] = {NULL};
+
+void Init_SpeechCABAL(void)
+{
+    static char names[VOX_COUNT][16];
+    static bool inited = false;
+    if (inited)
+        return;
+    inited = true;
+
+    Init_SpeechTS();
+    for (int i = 0; i < VOX_COUNT; i++) {
+        if (SpeechTS[i] != NULL) {
+            snprintf(names[i], sizeof(names[i]), "CBL%s", SpeechTS[i] + 2);
+            SpeechCABAL[i] = names[i];
+        }
+    }
+}
+
 // TF: Allied and Soviet names for RA EVA lines whose stock sample is a silent stub, muting the launcher's own
 // faction-blind auto-fire; they name loose copies the DLL speaks mid-game. NULL keeps Speech[]'s name.
 char const* SpeechRAO[VOX_COUNT] = {NULL};
