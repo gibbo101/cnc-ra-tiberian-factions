@@ -4146,7 +4146,8 @@ static void TF_Crest_Remember(SIZE_T addr)
 }
 
 // Build the slots for the current local player: the two radar-crest logos and the two small side logos the
-// waypoint and rally markers draw, stretched to a GDI, Nod or TS GDI crest. Returns false with no local player.
+// waypoint and rally markers draw, stretched to a GDI, Nod or TS GDI crest (TS Nod wears Nod's). False with no
+// local player.
 static bool TF_Crest_Slots(TF_CrestSlot slots[TF_CREST_SLOTS])
 {
     HousesType const act_like = TF_Local_ActLike();
@@ -4154,7 +4155,6 @@ static bool TF_Crest_Slots(TF_CrestSlot slots[TF_CREST_SLOTS])
         return false;
     }
     bool gdi = (act_like == HOUSE_GOOD);
-    // TS Nod wears Nod's crest until it has a region of its own.
     bool nod = (act_like == HOUSE_BAD || Is_TS_Nod(act_like));
     bool tsgdi = Is_TS_GDI(act_like);
 
@@ -7894,6 +7894,8 @@ struct TF_ProducerMasks
     int by_rtti[RTTI_COUNT];
 };
 
+// The house's producer masks. A deployed war factory, Mobile War Factory or Fist of Nod, counts as its owner's side.
+
 static TF_ProducerMasks TF_Compute_Producer_Masks(HouseClass const* house)
 {
     TF_ProducerMasks masks;
@@ -7913,7 +7915,6 @@ static TF_ProducerMasks TF_Compute_Producer_Masks(HouseClass const* house)
         if (makes > RTTI_NONE && makes < RTTI_COUNT) {
             bool const ts = (building->Class->Type == STRUCT_TSFACT
                              || (building->Class->Type >= STRUCT_TS_TREE_FIRST && building->Class->Type <= STRUCT_TS_TREE_LAST));
-            // The deployed war factory is both sides' (Mobile War Factory or Fist of Nod): it counts as its owner's.
             bool const nod = (building->Class->Type == STRUCT_TSDWEAP) ? Is_TS_Nod(house->ActLike)
                                                                        : TF_Is_TS_Nod_Building(building->Class->Type);
             int const ts_side = nod ? TF_FACTION_TSNOD : TF_FACTION_TSGDI;

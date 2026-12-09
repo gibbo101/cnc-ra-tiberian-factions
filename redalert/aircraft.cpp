@@ -3269,7 +3269,7 @@ int AircraftClass::Mission_Attack(void)
             int const off = (int)(signed char)((int)::Direction(Center_Coord(), tc) - (int)PrimaryFacing.Current());
             bool const ahead = (ABS(off) <= 32);
             if (TFBombsThisRun < 5 && (TFBombsThisRun > 0 || ahead)) {
-                // Only a run's first torpedo spends ammo: the rest are lent back for Can_Fire and Fire_At to take.
+                // TF: only a run's first torpedo spends ammo; the rest are lent back for Can_Fire and Fire_At to take.
                 if (TFBombsThisRun > 0) {
                     Ammo++;
                 }
