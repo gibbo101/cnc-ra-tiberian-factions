@@ -201,6 +201,7 @@ public:
     void EMP_Blast(void);
     StructType TF_Deploys_Into(void) const;
     bool TF_Sets_Down_To_Fire(void) const;
+    bool TF_Can_Set_Down_On(CELL cell) const;
     CELL TF_Deploy_Origin(void) const;
     COORDINATE TF_Pick_Coord(COORDINATE point) const;
     bool TF_Hides_Antenna(void) const;

@@ -911,7 +911,7 @@ void UnitClass::Firing_AI(void)
         int which = What_Weapon_Should_I_Use(TarCom);
         WeaponTypeClass const* weapon = (which == 1) ? Class->SecondaryWeapon : Class->PrimaryWeapon;
         bool too_close = (weapon != NULL && Distance(TarCom) < weapon->TF_Standoff());
-        if (In_Range(TarCom, which) && !too_close) {
+        if (In_Range(TarCom, which) && !too_close && TF_Can_Set_Down_On(Coord_Cell(Center_Coord()))) {
             if (TF_Sets_Down_To_Fire()) {
                 Assign_Mission(MISSION_UNLOAD);
             } else {
@@ -7568,6 +7568,17 @@ StructType UnitClass::TF_Deploys_Into(void) const
 bool UnitClass::TF_Sets_Down_To_Fire(void) const
 {
     return (*this == UNIT_TSART2);
+}
+
+// False where a mobile deploy-to-fire unit may not set down to fire, as TS's CellClass::Can_Build_Here: ground
+// that takes no building, or a building or apron on it. True for every other unit.
+bool UnitClass::TF_Can_Set_Down_On(CELL cell) const
+{
+    if (!TF_Sets_Down_To_Fire() && !(Class->IsDeployToFire && DeployState == DEPLOY_MOBILE)) {
+        return (true);
+    }
+    return (Map.In_Radar(cell) && ::Ground[Map[cell].Land_Type()].Build && Map[cell].Cell_Building() == NULL
+            && !Is_TS_Apron_Cell(cell));
 }
 
 // The cell the deployed building's plot starts at: the vehicle's own cell, or for the Mobile War Factory one

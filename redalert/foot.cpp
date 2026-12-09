@@ -960,9 +960,14 @@ void FootClass::Approach_Target(void)
         TechnoTypeClass const& ttype = *Techno_Type_Class();
         WeaponTypeClass const* weap = (primary == 1) ? ttype.SecondaryWeapon : ttype.PrimaryWeapon;
         int minrange = (weap != NULL) ? weap->TF_Standoff() : 0;
+        // TF: a unit that sets down to fire, on ground it can't set down on, looks for a cell it can (TS
+        // FootClass::Approach_Target).
+        UnitClass const* setter = (What_Am_I() == RTTI_UNIT) ? (UnitClass const*)this : NULL;
+        bool no_ground = (setter != NULL && !setter->TF_Can_Set_Down_On(Coord_Cell(Center_Coord())));
 
         if (!Target_Legal(NavCom)
-            && (!In_Range(TarCom, primary) || (minrange > 0 && Distance(TarCom) < minrange) || !IsLocked)) {
+            && (!In_Range(TarCom, primary) || (minrange > 0 && Distance(TarCom) < minrange) || no_ground
+                || !IsLocked)) {
             //		if (!Target_Legal(NavCom) && (Distance(TarCom) > maxrange || !IsLocked)) {
 
             /*
@@ -1011,7 +1016,7 @@ void FootClass::Approach_Target(void)
 
                     if (::Distance(trycoord, tcoord) < range && ::Distance(trycoord, tcoord) >= minrange) {
                         trycell = Coord_Cell(trycoord);
-                        if (Map.In_Radar(trycell)
+                        if (Map.In_Radar(trycell) && (setter == NULL || setter->TF_Can_Set_Down_On(trycell))
                             && Map[trycell].Is_Clear_To_Move(Techno_Type_Class()->Speed,
                                                              false,
                                                              false,
