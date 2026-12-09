@@ -5260,15 +5260,16 @@ bool UnitClass::Start_Driver(COORDINATE& headto)
 }
 
 #if TF_DEV_BUILD
-// Logs the Artillery's hover action over a unit to Documents/CnCRemastered/tf_art2_action.log, for a force-fire
-// on a unit getting no attack cursor. Repeats are dropped; capped at 2000 lines.
+// Logs the Artillery's hover action over a unit while Ctrl is held to Documents/CnCRemastered/tf_art2_action.log,
+// for a force-fire on a unit getting no attack cursor. Repeats are dropped; capped at 2000 lines.
 static void TF_Art2_Action_Log(UnitClass const* unit, ObjectClass const* object, int techno, int drive, int final)
 {
     static FILE* log = NULL;
     static bool tried = false;
     static int lines = 0;
     static char last[256] = "";
-    if (*unit != UNIT_TSART2 || object == NULL || object->What_Am_I() != RTTI_UNIT) {
+    if (*unit != UNIT_TSART2 || object == NULL || object->What_Am_I() != RTTI_UNIT
+        || !DLL_Export_Get_Input_Key_State(KN_LCTRL)) {
         return;
     }
     if (!tried) {
@@ -5292,17 +5293,21 @@ static void TF_Art2_Action_Log(UnitClass const* unit, ObjectClass const* object,
     char now[256];
     snprintf(now,
              sizeof(now),
-             "unit#%d over %s#%d ally=%d ctrl=%d techno=%d drive=%d final=%d dist=%d move=%d",
+             "unit#%d over %s#%d ally=%d techno=%d drive=%d final=%d dist=%d move=%d fire=%d range=%d mission=%s "
+             "deploying=%d",
              unit->ID,
              object->Class_Of().IniName,
              object->As_Target(),
              (int)unit->House->Is_Ally(object),
-             (int)DLL_Export_Get_Input_Key_State(KN_LCTRL),
              techno,
              drive,
              final,
              unit->Distance(object->As_Target()),
-             (int)unit->Can_Player_Move());
+             (int)unit->Can_Player_Move(),
+             (int)unit->Can_Player_Fire(),
+             (int)unit->In_Range(object, 0),
+             MissionClass::Mission_Name(unit->Mission),
+             (int)unit->IsDeploying);
     if (strcmp(now, last) == 0) {
         return;
     }
