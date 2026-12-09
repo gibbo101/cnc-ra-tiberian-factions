@@ -1468,8 +1468,6 @@ void TF_Wall_Line_Fill(HouseClass* house, StructType type, CELL cell)
     }
 }
 
-// Returns the HOUSEF_ bits of every faction construction yard the house has standing.
-// A yard grants its faction's tree to whoever holds it, so Can_Build tests Owner= against this.
 // TS Nod's building in the role of a TS GDI one, or STRUCT_NONE.
 StructType TF_TS_Nod_Equivalent(StructType ts_gdi)
 {
@@ -1493,6 +1491,8 @@ StructType TF_TS_Nod_Equivalent(StructType ts_gdi)
     }
 }
 
+// Returns the HOUSEF_ bits of every faction construction yard the house has standing.
+// A yard grants its faction's tree to whoever holds it, so Can_Build tests Owner= against this.
 int HouseClass::Yard_Factions(void) const
 {
     int yards = 0;
@@ -1732,7 +1732,8 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
         if (t == STRUCT_TSWEAP && Has_Building_Active(STRUCT_TSDWEAP))
             continue;
         // TF: TS Nod's buildings satisfy the shared TS types' prerequisites, which name TS GDI's.
-        if (TF_TS_Nod_Equivalent((StructType)t) != STRUCT_NONE && Has_Building_Active(TF_TS_Nod_Equivalent((StructType)t)))
+        StructType const nod_equivalent = TF_TS_Nod_Equivalent((StructType)t);
+        if (nod_equivalent != STRUCT_NONE && Has_Building_Active(nod_equivalent))
             continue;
         if (t == STRUCT_TSPOWR && Has_Building_Active(STRUCT_TSNAPWR))
             continue;
