@@ -99,6 +99,7 @@
 
 #include "function.h"
 #include "tf_settings.h"
+#include "tf_hijack.h"
 #include "tf_grid.h"
 #include "tf_ts_maps.h"
 
@@ -338,6 +339,7 @@ UnitClass::UnitClass(UnitType classid, HousesType house)
     DeployTick = 0;
     DeployNav = TARGET_NONE;
     EMPCharge = 0;
+    IsHijacked = false;
     FireStreamTicks = 0;
     FireStreamTarget = TARGET_NONE;
     for (int hb = 0; hb < HARV_BLACKLIST_MAX; hb++) {
@@ -1537,8 +1539,12 @@ ResultType UnitClass::Take_Damage(int& damage, int distance, WarheadType warhead
         CELL cell = Coord_Cell(Center_Coord());
         Mark(MARK_UP);
 
+        // TF: a hijacked vehicle's Mutant Hijacker steps out in place of its crew, as in TS.
+        if (IsHijacked) {
+            TF_Hijacker_Escape(this, select);
+        }
         if (Class->IsCrew && Class->Max_Passengers() == 0) {
-            if (Percent_Chance(50)) {
+            if (!IsHijacked && Percent_Chance(50)) {
                 InfantryClass* i = 0;
 
                 // TF: a TS vehicle's survivor is TS Light Infantry and a TD vehicle's the TD Minigunner, armed or not.

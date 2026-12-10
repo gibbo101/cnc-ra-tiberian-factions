@@ -84,6 +84,7 @@
 #include "function.h"
 #include "tf_grid.h"
 #include "tf_garrison.h"
+#include "tf_hijack.h"
 #include "tf_ts_maps.h"
 #include "tsghost_muzzle.h"
 #include <math.h>
@@ -739,6 +740,12 @@ void InfantryClass::Per_Cell_Process(PCPType why)
         **	If the infantry unit is entering a cell that contains the building it is trying to
         **	capture, then capture it.
         */
+        // TF: a Mutant Hijacker in its target vehicle's cell takes the vehicle and is used up, as in TS.
+        if (Mission == MISSION_CAPTURE && TF_Hijack_Here(this)) {
+            BEnd(BENCH_PCP);
+            delete this;
+            return;
+        }
         if (Mission == MISSION_CAPTURE) {
             TechnoClass* tech = cellptr->Cell_Building();
             if (tech != NULL) {
@@ -2725,6 +2732,13 @@ TARGET InfantryClass::Greatest_Threat(ThreatType threat) const
         threat = threat | THREAT_CAPTURE;
     }
 
+    // TF: an unarmed Mutant Hijacker looks only for vehicles it can steal, as TS's VehicleThief does.
+    if (TF_Is_Hijacker(this)) {
+        TARGET target = FootClass::Greatest_Threat(
+            (threat & ~(THREAT_BUILDINGS | THREAT_VEHICLES | THREAT_BOATS | THREAT_AIR)) | THREAT_VEHICLES);
+        return (TF_Can_Hijack(this, As_Object(target)) ? target : TARGET_NONE);
+    }
+
     if (!Is_Weapon_Equipped()) {
         if (!Class->IsCapture && *this != INFANTRY_RENOVATOR && *this != INFANTRY_SPY && *this != INFANTRY_THIEF) {
             return (TARGET_NONE);
@@ -3291,6 +3305,11 @@ ActionType InfantryClass::What_Action(ObjectClass const* object) const
         return (ACTION_CAPTURE);
     }
 
+    // TF: a Mutant Hijacker over an enemy vehicle steals it, as TS's VehicleThief does.
+    if (House->IsPlayerControl && TF_Can_Hijack(this, object)) {
+        return (ACTION_CAPTURE);
+    }
+
     /*
     ** If this is an engineer/renovator, we have to make some adjustments.
     ** If the cursor is over an enemy building, return action-none.  If it's
@@ -3702,6 +3721,13 @@ int InfantryClass::Mission_Attack(void)
     }
 
     if (Class->IsCapture && As_Building(TarCom) != NULL && As_Building(TarCom)->Can_Capture()) {
+        Assign_Destination(TarCom);
+        Assign_Mission(MISSION_CAPTURE);
+        return (1);
+    }
+
+    // TF: a Mutant Hijacker sent after a vehicle goes to steal it, as in TS.
+    if (TF_Can_Hijack(this, As_Object(TarCom))) {
         Assign_Destination(TarCom);
         Assign_Mission(MISSION_CAPTURE);
         return (1);

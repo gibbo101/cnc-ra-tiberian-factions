@@ -199,6 +199,9 @@ public:
     };
     int EMPCharge;
     void EMP_Blast(void);
+
+    // TF: a Mutant Hijacker took this vehicle (TS EnteredByInfType); it steps back out when the vehicle dies.
+    bool IsHijacked;
     StructType TF_Deploys_Into(void) const;
     bool TF_Sets_Down_To_Fire(void) const;
     bool TF_Can_Set_Down_On(CELL cell) const;
