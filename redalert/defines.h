@@ -1445,6 +1445,8 @@ typedef enum BulletType : char
     BULLET_TSMULTIMISSILE,  // TS [MultiMissile]: the Missile Silo's missile, rising, then falling to burst (bullet.cpp).
     BULLET_TSHEATSEEKER,    // TS [HeatSeeker]: AAHeatSeeker2 against the ground only, the Attack Cycle's missile.
     BULLET_TSBALLISTIC,     // TS [Ballistic]: the Artillery's accurate arcing 155mm shell.
+    BULLET_TSDUALCLUSTER,   // Firestorm [DualCluster]: the Reaper's missile, splitting into two homing rockets (bullet.cpp).
+    BULLET_TSWEBCAPSULE,    // Firestorm [WebCapsule]: the Reaper's net, ground only, drawn with TSWEB.
 
     BULLET_COUNT,
     BULLET_FIRST = 0
@@ -1991,6 +1993,7 @@ typedef enum UnitType : char
     UNIT_TSWEED,            // TS Weed Eater ([WEED]).
     UNIT_TSSGEN,            // TS Mobile Stealth Generator ([SGEN]): turns east and deploys into STRUCT_TSSGEND.
     UNIT_TSFIST,            // Fist of Nod (Firestorm [MOBWARN]); the Mobile War Factory's art.
+    UNIT_TSREAPER,          // Cyborg Reaper (Firestorm [REAPER]): a walker with missiles and a net.
 
     UNIT_COUNT,
     UNIT_FIRST = 0
@@ -3032,6 +3035,7 @@ typedef enum AnimType : short
     ANIM_C3_RAILHITO,   // The Ghost Stalker's orange railgun impact bloom and sparks.
     ANIM_R2_UCFLASH,    // RA2 UCFLASH: an Allied garrison's shot flashing in a window (the GI's OccupantAnim).
     ANIM_R2_UCCONS,     // RA2 UCCONS: a Soviet garrison's shot flashing in a window (the Conscript's OccupantAnim).
+    ANIM_TS_WEB,        // Firestorm [Web]: a strand of the Reaper's net, flung over each cell it covers.
 
     ANIM_COUNT,
     ANIM_FIRST = 0
@@ -3407,6 +3411,7 @@ typedef enum WarheadType : char
     WARHEAD_TSAP,     // TS [AP] armour piercing, the Tick Tank's. Registered "TSAP".
     WARHEAD_TSPLASMAWH, // TS [PlasmaWH], the Cyborg Commando's plasma cannon. Registered "TSPlasmaWH".
     WARHEAD_TSMECHANICAL, // TS [Mechanical], the Mobile Repair Vehicle's: repairs armoured units only. "TSMechanical".
+    WARHEAD_TSWEBMASS,    // Firestorm [WebMass], the Reaper's net: pins infantry instead of hurting them. "TSWebMass".
 
     WARHEAD_COUNT,
     WARHEAD_FIRST = 0
@@ -3541,6 +3546,8 @@ typedef enum WeaponType : char
     WEAPON_TSVULCAN3,      // TS [Vulcan3], the Cyborg's gun. Registered "TSVulcan3".
     WEAPON_TSCYCANNON,     // TS [CyCannon], the Cyborg Commando's plasma cannon. Registered "TSCyCannon".
     WEAPON_TSREPAIRBULLET, // TS [RepairBullet], the Mobile Repair Vehicle's repair. Registered "TSRepairBullet".
+    WEAPON_TSQUADLAUNCHER, // Firestorm [QuadLauncher], the Reaper's missiles. Registered "TSQuadLauncher".
+    WEAPON_TSWEBLAUNCHER,  // Firestorm [WebLauncher], the Reaper's net. Registered "TSWebLauncher".
 
     WEAPON_COUNT,
     WEAPON_FIRST = 0
@@ -4445,6 +4452,17 @@ typedef enum VocType : short
     VOC_TS_24I020,
     VOC_TS_24I022,
     VOC_TS_24I024,
+    VOC_TS_60N100, // Firestorm voice set 60: the Cyborg Reaper.
+    VOC_TS_60N102,
+    VOC_TS_60N104,
+    VOC_TS_60N106,
+    VOC_TS_60N108,
+    VOC_TS_60N110,
+    VOC_TS_60N112,
+    VOC_TS_60N114,
+    VOC_TS_60N116,
+    VOC_TS_FIREWEB1, // Firestorm FIREWEB1: the Reaper's net leaving ([WebLauncher] Report=).
+    VOC_TS_SPIDDIE1, // Firestorm SPIDDIE1: the Reaper's cry when hurt ([REAPER] VoiceFeedback=).
 
     VOC_COUNT,
     VOC_FIRST = 0
