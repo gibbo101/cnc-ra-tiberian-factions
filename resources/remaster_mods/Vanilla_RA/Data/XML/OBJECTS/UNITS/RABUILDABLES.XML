@@ -2221,6 +2221,20 @@
 			<BuildIcon>BuildIcon_TSGHOST_LK</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSCYC2_LK" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSCYC2</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSCYC2_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSCYC2_LK</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSMHIJACK_LK" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSMHIJACK</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSMHIJACK_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSMHIJACK_LK</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_TSMWAR_LK" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSMWAR</ObjectNameTextID>
