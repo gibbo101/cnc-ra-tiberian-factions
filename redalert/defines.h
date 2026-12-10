@@ -4408,6 +4408,44 @@ typedef enum VocType : short
     VOC_TS_REPAIR11, // TS Repair Vehicle welding (REPAIR11, [RepairBullet] Report=). Bundled TSREPAIR11.WAV.
     VOC_R2_BAOCATT,  // RA2 garrison fire (AlliedOccupiedAttack / SovietOccupiedAttack, random take). TFBAOCATT*.WAV.
 
+    // TS voice sets 22 (the Cyborg), 23 (the Cyborg Commando) and 24 (the Mutant Hijacker), every line their
+    // VoiceSelect, VoiceMove and VoiceAttack name (scripts/ts_voices_build.py).
+    VOC_TS_22I000,
+    VOC_TS_22I002,
+    VOC_TS_22I006,
+    VOC_TS_22I008,
+    VOC_TS_22I010,
+    VOC_TS_22I012,
+    VOC_TS_22I014,
+    VOC_TS_22I016,
+    VOC_TS_22I018,
+    VOC_TS_22I020,
+    VOC_TS_23I000,
+    VOC_TS_23I002,
+    VOC_TS_23I004,
+    VOC_TS_23I006,
+    VOC_TS_23I008,
+    VOC_TS_23I010,
+    VOC_TS_23I012,
+    VOC_TS_23I014,
+    VOC_TS_23I016,
+    VOC_TS_23I018,
+    VOC_TS_23I020,
+    VOC_TS_23I022,
+    VOC_TS_24I000,
+    VOC_TS_24I002,
+    VOC_TS_24I004,
+    VOC_TS_24I006,
+    VOC_TS_24I008,
+    VOC_TS_24I010,
+    VOC_TS_24I012,
+    VOC_TS_24I014,
+    VOC_TS_24I016,
+    VOC_TS_24I018,
+    VOC_TS_24I020,
+    VOC_TS_24I022,
+    VOC_TS_24I024,
+
     VOC_COUNT,
     VOC_FIRST = 0
 } VocType;
