@@ -8,7 +8,8 @@ the factory's canvases centre on its 3x3 plot, whole cells at 128 px each.
 roof); the antenna-less bay frames draw until then (UnitClass::TF_Hides_Antenna).
 
 Usage: wf_bay_sim.py UNIT FRAMES SEAT [--mobile | --nod] [--search | --switch |
-       --still OUT.png [--tint]]   (FRAMES: 60 or 48-59 or 16,48;
+       --still OUT.png [--tint] | --walk CLEAR OUT.png]
+--walk: the unit walking out from SEAT in 32-lepton steps, under the near face until CLEAR.   (FRAMES: 60 or 48-59 or 16,48;
        the Titan's legs and upper body together: 48-59+112)
 License: GPL v3.
 """
@@ -116,6 +117,19 @@ def still(unit, layers, seat, factory, out, shown=None):
     bg.convert("RGB").save(out)
 
 
+def walk_still(unit, layers, pos, factory, clear):
+    """The factory with its door open and the unit walking out at pos: drawn under the near face and door until
+    pos reaches clear (the walker sort clamp), over them after."""
+    body = frame(factory, 0).copy()
+    over = [frame(factory + "NF", 0), frame(factory + "DR", door_stages(factory) - 1)]
+    sprite = unit_layer(unit, layers, pos, body.size)
+    for img in ([sprite] + over) if pos < clear else (over + [sprite]):
+        body.alpha_composite(img)
+    bg = Image.new("RGBA", body.size, (58, 64, 48, 255))
+    bg.alpha_composite(body)
+    return bg.convert("RGB")
+
+
 def visible(unit, frames, seat, factory):
     nf = frame(factory + "NF", 0)
     cover = opaque(nf) | opaque(frame(factory + "DR", 0))
@@ -149,6 +163,15 @@ def main(argv):
         cover = opaque(nf) | opaque(frame(factory + "DR", 0))
         shown = unit_mask(unit, frames[0], seat, nf.size) & ~cover if "--tint" in argv else None
         still(unit, frames[0], seat, factory, out, shown)
+        return
+    if "--walk" in argv:
+        clear, out = int(argv[argv.index("--walk") + 1]), argv[argv.index("--walk") + 2]
+        steps = [walk_still(unit, frames[k % len(frames)], pos, factory, clear)
+                 for k, pos in enumerate(range(seat, seat + 320, 32))]
+        sheet = Image.new("RGB", (steps[0].width * len(steps), steps[0].height))
+        for k, img in enumerate(steps):
+            sheet.paste(img, (k * img.width, 0))
+        sheet.save(out)
         return
     if "--switch" in argv:
         print(f"{unit} from {seat}: clear of the roof at {clear_of_roof(unit, frames, seat, factory)}")
