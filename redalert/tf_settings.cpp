@@ -22,6 +22,7 @@ bool AIEarlyRadar = true;
 bool UnitsAStar = true;
 bool UnitsGiveWay = true;
 bool UnitsHarvesters = true;
+bool UnitsSeeThrough = true;
 
 /*
 **	A house's sidebar bits: its launcher's when sent this match, else the host's file as the match read it.
@@ -72,6 +73,7 @@ void TF_Settings_Load(bool campaign)
     UnitsAStar = TF_Setting_On("Units", "AStar");
     UnitsGiveWay = TF_Setting_On("Units", "GiveWay");
     UnitsHarvesters = TF_Setting_On("Units", "Harvesters");
+    UnitsSeeThrough = TF_Setting_On("Units", "SeeThrough");
     for (int house = 0; house < TF_SETTINGS_MAX_HOUSES; house++) {
         HouseSidebar[house] = 0;
     }
@@ -138,4 +140,9 @@ bool TF_Units_Give_Way(void)
 bool TF_Units_Harvesters(void)
 {
     return UnitsHarvesters;
+}
+
+bool TF_Units_See_Through(void)
+{
+    return UnitsSeeThrough;
 }

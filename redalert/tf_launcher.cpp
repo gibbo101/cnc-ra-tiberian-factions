@@ -3161,7 +3161,11 @@ const SwitchInfo UNITS_SWITCHES[] = {
     {"Units",
      "Harvesters",
      L"HARVESTERS",
-     {{L"ON", true, L"Never stuck, always unload"}, {L"OFF", false, L"Vanilla's harvesters"}}}};
+     {{L"ON", true, L"Never stuck, always unload"}, {L"OFF", false, L"Vanilla's harvesters"}}},
+    {"Units",
+     "SeeThrough",
+     L"STEALTH",
+     {{L"ON", true, L"Yours see-through, as TS"}, {L"OFF", false, L"Grey shimmer, as vanilla"}}}};
 
 const CategoryInfo GAMEPLAY_CATEGORIES[] = {
     {L"CLASSIC AI",
@@ -3181,7 +3185,7 @@ const CategoryInfo GAMEPLAY_CATEGORIES[] = {
      &CLASSIC_AI_SWITCHES[0],
      L"Off with Classic AI"},
     {L"UNITS",
-     L"Pathfinding and harvesters",
+     L"Paths, harvesters, stealth",
      L"UNITS",
      UNITS_SWITCHES,
      ARRAY_SIZE(UNITS_SWITCHES),
