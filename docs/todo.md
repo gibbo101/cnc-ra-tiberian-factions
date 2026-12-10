@@ -152,10 +152,9 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   Titan 6, against an RA heavy tank at 4.75 and a TD medium at about 4. Range first, then damage,
   ROF, HP, cost, speed and the Devil's Tongue stream. Known deviation: the Mk. II AA tusks carry RA
   MammothTusk stats (7.5 range) instead of TS's 6.
-- **TS Nod, in this order:** the stealth see-through, the units still unsigned in `ts-nod-faction.md`'s table
-  (the Reaper; the Mobile Stealth Generator's deploy, cloak and pack-up), the Cyborgs, then the AI.
-- **TS Nod: your own stealthed buildings drawn see-through, as TS draws them.** The `stealth-spike` branch proves
-  it with half-alpha copies of the art; the real version packs them, lists their tiles and checks LAN.
+- **TS Nod, in this order:** the units still unsigned in `ts-nod-faction.md`'s table (the Reaper; the Mobile
+  Stealth Generator's deploy, cloak and pack-up), the Cyborgs, then the AI.
+- **Stealth see-through on the Deck:** measure its video memory over a cloaked base (`stealth-see-through.md`).
 - **TS Nod: the Cyborg and Cyborg Commando:** new models and animations, with a legless crawl for TS's leg loss
   (in the code); art in the `ts-cyborg-hd-all` and `ts-cyc2-hd-all` hand-offs. Play-test the leg loss and healing.
 - **Fist of Nod's locked cameo, with the HD cameos:** empty `--` at its cap; `TSFIST` into `ts_mk2_cooldown_cameos.py`.
