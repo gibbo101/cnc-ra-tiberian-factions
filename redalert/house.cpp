@@ -1168,19 +1168,24 @@ bool TF_Mk2_At_Cap(HouseClass const* house)
     return (false);
 }
 
-/*
-**	The Ghost Stalker is a hero: a house fields one at a time (TS BuildLimit=1). One alive
-**	anywhere, riding a transport or still on the barracks floor, holds the cap.
-*/
-bool TF_Ghost_At_Cap(HouseClass const* house)
+// True when the house has one of these soldiers alive anywhere: riding a transport or still on the barracks floor.
+static bool TF_Fields_Infantry(HouseClass const* house, InfantryType type)
 {
     for (int index = 0; index < Infantry.Count(); index++) {
         InfantryClass const* inf = Infantry.Ptr(index);
-        if (inf != NULL && inf->IsActive && inf->House == house && *inf == INFANTRY_TSGHOST) {
+        if (inf != NULL && inf->IsActive && inf->House == house && *inf == type) {
             return (true);
         }
     }
     return (false);
+}
+
+/*
+**	The Ghost Stalker is a hero: a house fields one at a time (TS BuildLimit=1).
+*/
+bool TF_Ghost_At_Cap(HouseClass const* house)
+{
+    return (TF_Fields_Infantry(house, INFANTRY_TSGHOST));
 }
 
 bool TF_Is_Mobile_War_Factory(UnitType type)
