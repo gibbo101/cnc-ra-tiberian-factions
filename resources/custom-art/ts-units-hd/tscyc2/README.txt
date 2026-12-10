@@ -1,6 +1,20 @@
 Cyborg Commando (TS [CYC2], Nod) in HD for Tiberian Factions: TSCYC2
 ==============================================================
 
+This version (10 Dec 2026: v6 run, v7 legs) - from your play-test ("he shuffles", "skating"):
+- The run's knees, ankle roll and lean are back. Two runs, both complete frame sets:
+    frames/            IN BETWEEN: halfway to TS's fit - the swing knee to 73 degrees, ankles 0.75, lean 0.8
+    frames-full-bend/  FULL BEND: the run exactly as fitted to TS's frames - knee to 113 degrees, full ankle roll, lean
+  Only frames 8-79 (the run) differ between the two; use whichever folder you like as frames/.
+  (The 8 Oct version had cut the knees to 0.28 of the fit, ankles to half, lean to 0.6.)
+- His legs drop straight under him as TS's do: the hips were set 4.3 TS px apart against TS's 6.5, so the legs angled
+  in from the feet to a narrow crotch. The hips are now as wide as TS's (the pelvis widened with them) and every pose
+  re-solved so each foot stays exactly where it was (src/legfix.py): stride, steps and ground contact are unchanged.
+  This is in every frame he stands on his legs; the legless crawl's stumps moved out with the hips.
+- Everything else as delivered: the same frames, frame order and canvas.
+- At the game's speed (from your clip: about 40 TS px a cycle, 89 ms a step) neither run holds its planted foot dead
+  still - the game carries him about 20 TS px a stride and he steps about 10, as TS's own sprite does.
+
 frames/     tscyc2-0000.png ... tscyc2-0307.png: 308 frames on the infantry canvas (267 x 208), each
             with a -trim.png (white = house colour, antialiased), numbered as TS's own sequence (CyborgSequence,
             which the mod keeps):
@@ -20,13 +34,17 @@ previews/   run-8-facings.gif, crawl-8-facings.gif, fire-8-facings.gif, fire-pro
             run-west.gif, run-south.gif, crawl-west.gif, crawl-south.gif, fire-west.gif, fire-south.gif
                                   TS's sprite | TS's sprite scaled onto the canvas | HD, at the game's speed
             idle-1.gif, idle-2.gif, death-1.gif, death-2.gif      the same for the one-facing sequences
-            lie-down-get-up-W.gif, lie-down-get-up-SE.gif         standing -> down -> prone -> up -> standing
-            standing-8-facings.png    TS's sprite, scaled, HD and EA's Commando, each facing
+            standing-8-facings.png    TS's sprite and HD, each facing
             masks.png                 the head close up in 8 facings: TS, scaled, HD
             animation-sheet.png, death-1-sheet.png, death-2-sheet.png, crawl-sheet.png, fire-sheet.png
                                   the frame-by-frame check sheets: each frame as the mod draws it now (TS's sprite
                                   scaled onto the canvas) beside HD
             shape-run.png, shape-crawl.png    TS's frames as colour classes beside the model's, in TS's own camera
+            run-west-game-speed.gif, run-south-game-speed.gif
+                                  TS | in between | full bend, each moving across the ground at the game's speed
+            close-up.png              TS beside HD at 4x (north-west, south-west, south, east)
+            full-bend/run-*.gif       the full-bend run's previews (the rest are the same as frames/)
+frames-full-bend/  the full-bend run: all 308 frames (+ trims), as frames/ but for 8-79
 ts-cyc2-hd-3d/   the 3D model in its own zip (ts-cyc2-hd-3d.zip) next to this folder
 src/        the model, its fits, the renderer and the checks (see Rebuilding below)
 
@@ -194,4 +212,10 @@ the rest with TS_HANDOFF=<out>.
   infexport.py           the .glb;  infpreview.py  the previews;  infreport.py  the numbers above
   infcheck.py, infmasks.py, checksheet.py, animsheet.py, cyclesheet.py, motion.py   the checks
   infpackage.py, nodreadme.py   this package (frames, previews, model, src, this README)
+  legfix.py              v7: the hips widened and every pose's hip/knee re-solved so the ankles stay put
+  regen.py               v6: the run regenerated from the cycle at a chosen knee / ankle / lean strength
+                         (cyc2_walk_frames.json = in between; cyc2_walk_frames_full_bend.json = full bend: copy it over
+                         cyc2_walk_frames.json to render the full-bend run)
+  movegif.py, grid8.py, sheet.py, footslip.py   the game-speed previews, 8-facing grids, still sheets, foot-slide numbers
+  stlmake.py             the .stl from the .glb's standing pose
 e.g.  python3 infall.py cyc2 cyc2_shape.json out/          (every frame; or a list: out/ 8,9,10)
