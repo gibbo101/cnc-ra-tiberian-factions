@@ -88,6 +88,7 @@
 #include "tf_ts_maps.h"
 #include "tf_web.h"
 #include "tsghost_muzzle.h"
+#include "tscyc2_muzzle.h"
 #include <math.h>
 
 // TF: attack-move (CFE port) -- launcher-side Shift state, per local player.
@@ -2029,10 +2030,11 @@ FireErrorType InfantryClass::Can_Fire(TARGET target, int which) const
  *=============================================================================================*/
 COORDINATE InfantryClass::Fire_Coord(int which) const
 {
-    // TF: the Ghost Stalker's railgun leaves the barrel as drawn on each facing, standing and prone (muzzle table
-    // from scripts/ts_infantry_fire_points.py).
-    if (*this == INFANTRY_TSGHOST) {
-        short const* muzzle = _tsghost_muzzle[IsProne ? 1 : 0][HumanShape[Dir_To_32(PrimaryFacing.Current())]];
+    // TF: the Ghost Stalker's railgun and the Cyborg Commando's cannon fire from the muzzle as drawn on each
+    // facing, standing and prone (muzzle tables from scripts/ts_infantry_fire_points.py).
+    if (*this == INFANTRY_TSGHOST || *this == INFANTRY_TSCYC2) {
+        short const(*table)[8][2] = (*this == INFANTRY_TSGHOST) ? _tsghost_muzzle : _tscyc2_muzzle;
+        short const* muzzle = table[IsProne ? 1 : 0][HumanShape[Dir_To_32(PrimaryFacing.Current())]];
         COORDINATE center = Center_Coord();
         return (XY_Coord(Coord_X(center) + muzzle[0], Coord_Y(center) + muzzle[1]));
     }
