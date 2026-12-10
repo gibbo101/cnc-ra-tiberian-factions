@@ -150,12 +150,14 @@ def mark_beta(folder):
         fh.write("\n")
 
 
-def with_beta_note(description):
-    """The page with the beta note after EA's disclaimer, which stays at the top."""
+def beta_page(description, mod, host):
+    """The beta's page: the public page's head and EA's disclaimer, the beta note, and a link to the public item."""
     at = description.index(W.DISCLAIMER)
     end = description.find("\n\n", at)
     end = len(description) if end < 0 else end + 2
-    return description[:end] + BETA_NOTE + description[end:]
+    public = A.WORKSHOP[mod]["workshop_ids"][host]
+    return (description[:end] + BETA_NOTE + "Its contents are the public pack's, listed on "
+            f"[url=https://steamcommunity.com/sharedfiles/filedetails/?id={public}]its page[/url], with what is in test.\n")
 
 
 def manifest(item, mod, host, folder, content, beta=False):
@@ -169,14 +171,14 @@ def manifest(item, mod, host, folder, content, beta=False):
         "previewfile": f"{item}.jpg",
         "visibility": 1 if beta else old.get("visibility", 2),
         "title": title(mod, host, beta),
-        "description": with_beta_note(description) if beta else description,
+        "description": beta_page(description, mod, host) if beta else description,
         "tags": TAGS[host],
         "metadata": "",
     }
     with open(path, "w") as fh:
         json.dump(data, fh, indent=2)
         fh.write("\n")
-    return path, len(description)
+    return path, len(data["description"])
 
 
 def cameos(pack):
