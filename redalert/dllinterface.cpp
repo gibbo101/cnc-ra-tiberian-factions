@@ -2115,6 +2115,32 @@ static void TF_Lobby_Difficulty_Retry();
 // (docs/launcher-vs-dll-ownership.md).
 bool TF_DeployKeyBatch = false; // set while the deploy key runs its selected-object loop (techno.cpp What_Action)
 
+#if TF_DEV_BUILD || TF_BETA_BUILD
+// A line in tf_deploy_key.log, the first 300 of a session: the key patch's result, and each mod command the host takes.
+static void TF_Deploy_Key_Log(const char* format, ...)
+{
+    static int _lines = 0;
+    char path[MAX_PATH];
+    if (_lines >= 300 || !TF_Documents_Path("tf_deploy_key.log", path, sizeof(path))) {
+        return;
+    }
+    FILE* f = fopen(path, "a");
+    if (f == NULL) {
+        return;
+    }
+    _lines++;
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    fprintf(f, "%02d:%02d:%02d pid %lu ", t.wHour, t.wMinute, t.wSecond, (unsigned long)GetCurrentProcessId());
+    va_list args;
+    va_start(args, format);
+    vfprintf(f, format, args);
+    va_end(args);
+    fputc('\n', f);
+    fclose(f);
+}
+#endif
+
 // Runs the self-action of every selected object answering ACTION_SELF, voices held (TS units say one
 // "deploying"). Once per press per house: on the host a press also arrives as its launcher's deploy command.
 static int TF_Self_Action_Selected(void)
@@ -4664,7 +4690,11 @@ void TF_Patch_Launcher_At_Load(void)
     if (_stricmp(name, "ClientG.exe") == 0) {
         TF_Patch_Click_Specials_In(GetCurrentProcess());
         TF_Launcher_Resident_Install();
+#if TF_DEV_BUILD || TF_BETA_BUILD
+        TF_Deploy_Key_Log("launcher: %s", TF_Patch_Launcher_Keys_In());
+#else
         TF_Patch_Launcher_Keys_In();
+#endif
         TF_Launcher_Install();
     } else {
         TF_Megamap_Patch_Server();
@@ -7587,12 +7617,21 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
         // TF: mod command 3 is the launcher's camera-to-yard key (H), sent by each player's own launcher.
         if (input_event == INPUT_REQUEST_MOD_GAME_COMMAND_3_AT_POSITION) {
             TF_Home_Camera();
+#if TF_DEV_BUILD || TF_BETA_BUILD
+            TF_Deploy_Key_Log("host: H from house %d", PlayerPtr != NULL ? (int)PlayerPtr->Class->House : -1);
+#endif
         }
 
         // TF: mod command 1 is the deploy key: each selected object whose self-click answer is ACTION_SELF
         // acts on it, through the queued mission path so multiplayer stays in step (TF_Self_Action_Selected).
         if (input_event == INPUT_REQUEST_MOD_GAME_COMMAND_1_AT_POSITION) {
             int deployed = TF_Self_Action_Selected();
+#if TF_DEV_BUILD || TF_BETA_BUILD
+            TF_Deploy_Key_Log("host: deploy from house %d, %d selected, %d deployed",
+                              PlayerPtr != NULL ? (int)PlayerPtr->Class->House : -1,
+                              CurrentObject.Count(),
+                              deployed);
+#endif
 
 #if TF_DEV_BUILD // TF_DIAG -- first-test instrumentation for the mod hotkey chain.
             {
