@@ -2937,10 +2937,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
                 if (What_Am_I() == RTTI_UNIT && ((UnitClass*)this)->Class->IsToHarvest && Mission != MISSION_UNLOAD) {
                     ((UnitClass*)this)->Assign_Mission(MISSION_HARVEST);
                 }
-                // TF: a soldier a net let go lies prone (OpenTS InfantryClass::AI).
-                if (What_Am_I() == RTTI_INFANTRY && !((InfantryClass*)this)->Class->IsDog) {
-                    ((InfantryClass*)this)->IsProne = true;
-                    ((InfantryClass*)this)->Do_Action(DO_PRONE, true);
+                // TF: a soldier a net let go stands back up; one already prone (afraid, or legless) stays down.
+                if (What_Am_I() == RTTI_INFANTRY && !((InfantryClass*)this)->IsProne) {
+                    ((InfantryClass*)this)->Do_Action(DO_STAND_READY, true);
                 }
             }
         }
