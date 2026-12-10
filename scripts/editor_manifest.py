@@ -200,6 +200,7 @@ UNITS = [
     {'id': 70, 'kind': 'vehicle', 'name': 'tsweed', 'display_name': 'Weed Eater', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Harvester']},
     {'id': 71, 'kind': 'vehicle', 'name': 'tssgen', 'display_name': 'Mobile Stealth Generator', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': []},
     {'id': 72, 'kind': 'vehicle', 'name': 'tsfist', 'display_name': 'Fist of Nod', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': []},
+    {'id': 73, 'kind': 'vehicle', 'name': 'tsreaper', 'display_name': 'Cyborg Reaper', 'owner': 'France', 'body_frames': ['Frames08Cardinal'], 'walk_frames': 12, 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
     {'id': 17, 'kind': 'aircraft', 'name': 'tsapache', 'display_name': 'Harpy', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
     {'id': 18, 'kind': 'aircraft', 'name': 'tsscrin', 'display_name': 'Banshee', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
 ]

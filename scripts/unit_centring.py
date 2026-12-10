@@ -50,7 +50,7 @@ LEPTONS_PER_CLASSIC_PX = 256 / 24
 OPAQUE = 200  # alpha at or above this is the body; the soft drop shadow stays out
 TOLERANCE = 0.5  # classic px: art closer to centre than this is left alone
 EA_SPREAD = 1.5  # classic px: how far EA's own vehicle hulls sit from centre (Mammoths aside)
-WALKERS = {"TSTITN", "TSHMEC", "TSJUGG", "TSSMEC"}
+WALKERS = {"TSTITN", "TSHMEC", "TSJUGG", "TSSMEC", "TSREAPER"}
 AIRCRAFT = {"TSORCA", "TSORCAB", "TSCARRY"}
 VOXEL_PREFIXES = ("TS", "R2", "C3")
 
