@@ -2030,7 +2030,7 @@ FireErrorType InfantryClass::Can_Fire(TARGET target, int which) const
 COORDINATE InfantryClass::Fire_Coord(int which) const
 {
     // TF: the Ghost Stalker's railgun leaves the barrel as drawn on each facing, standing and prone (muzzle table
-    // from scripts/ts_ghost_fire_points.py).
+    // from scripts/ts_infantry_fire_points.py).
     if (*this == INFANTRY_TSGHOST) {
         short const* muzzle = _tsghost_muzzle[IsProne ? 1 : 0][HumanShape[Dir_To_32(PrimaryFacing.Current())]];
         COORDINATE center = Center_Coord();
