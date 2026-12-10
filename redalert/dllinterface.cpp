@@ -6492,7 +6492,7 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
             && drive->On_Rail()) {
             bool mobile = (*(BuildingClass const*)host == STRUCT_TSDWEAP);
             UnitType ut = *(UnitClass const*)object;
-            bool walker = (ut == UNIT_TSTITN || ut == UNIT_TSSMEC || ut == UNIT_TSHMEC);
+            bool walker = (ut == UNIT_TSTITN || ut == UNIT_TSSMEC || ut == UNIT_TSHMEC || ut == UNIT_TSREAPER);
             int below = (int)Coord_Y(object->Coord) - (int)Coord_Y(host->Coord);
             if (!walker || below < (mobile ? TSDWEAP_WALKER_CLEAR : TSWEAP3_WALKER_CLEAR)) {
                 int clamp =
