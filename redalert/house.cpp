@@ -132,6 +132,7 @@
 
 #include "function.h"
 #include "tf_grid.h"
+#include "tf_hijack.h"
 #include "vortex.h"
 #include "rules.h"
 #include "utracker.h"
@@ -1521,7 +1522,7 @@ int HouseClass::Yard_Factions(void) const
 }
 
 // True when a capped order would be refused: the dropship bay is reloading, or the house is at its Mk. II,
-// Ghost Stalker, Mobile War Factory or Upgrade Center cap. Sidebar clicks ask first so EVA never acknowledges a refused order.
+// Ghost Stalker, Mutant Hijacker, Mobile War Factory or Upgrade Center cap. Sidebar clicks ask first so EVA never acknowledges a refused order.
 bool TF_Delivery_Order_Refused(HouseClass const* house, RTTIType type, int id)
 {
     if (house == NULL) {
@@ -1529,7 +1530,9 @@ bool TF_Delivery_Order_Refused(HouseClass const* house, RTTIType type, int id)
     }
     if (type == RTTI_INFANTRYTYPE) {
         InfantryTypeClass const* itype = (InfantryTypeClass const*)Fetch_Techno_Type(type, id);
-        return (itype != NULL && itype->Type == INFANTRY_TSGHOST && TF_Ghost_At_Cap(house));
+        return (itype != NULL
+                && ((itype->Type == INFANTRY_TSGHOST && TF_Ghost_At_Cap(house))
+                    || (itype->Type == INFANTRY_TSMHIJACK && TF_Hijacker_At_Cap(house))));
     }
     if (type == RTTI_BUILDINGTYPE) {
         BuildingTypeClass const* btype = (BuildingTypeClass const*)Fetch_Techno_Type(type, id);
