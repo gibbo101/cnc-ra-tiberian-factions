@@ -1084,7 +1084,12 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
                 }
             }
             const char* enddot;
-            if ((Owner() == HOUSE_GOOD) || (House->ActLike == HOUSE_GOOD)) {
+            // TF: the TS sides' own emblems, ahead of the Allied dot their country houses would get.
+            if (Is_TS_GDI(Owner()) || Is_TS_GDI(House->ActLike)) {
+                enddot = "DOTTSGDI";
+            } else if (Is_TS_Nod(Owner()) || Is_TS_Nod(House->ActLike)) {
+                enddot = "DOTTSNOD";
+            } else if ((Owner() == HOUSE_GOOD) || (House->ActLike == HOUSE_GOOD)) {
                 enddot = "DOTGDI";
             } else if ((Owner() == HOUSE_BAD) || (House->ActLike == HOUSE_BAD)) {
                 enddot = "DOTNOD";
