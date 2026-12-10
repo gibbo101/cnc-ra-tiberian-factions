@@ -75,6 +75,7 @@ sections, and `package-for-workshop.sh` runs it.
 - `firestorm-design.md` — the Firestorm Defense.
 - `subterranean-design.md` — the subterranean units.
 - `stealth-generator-spec.md` — the Nod Stealth Generator.
+- `stealth-see-through.md` — cloaked objects drawn see-through for their own side.
 - `cnc3-to-remastered-sprites.md` — C&C3 units as HD sprites.
 - `cnc3-railgun-beam.md` — C&C3's railgun shot on the railguns (the Mammoth Mk. II, the Ghost Stalker).
 - `asset-packs.md` — the TS, RA2 and C&C3 asset packs.

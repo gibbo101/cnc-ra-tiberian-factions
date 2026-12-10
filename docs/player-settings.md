@@ -75,6 +75,7 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 | Units | Give way | no yielding or corridor claims: a jammed unit abandons its move, a moving infantryman hard-blocks | `Start_Of_Move` and the blocked-path branches in `drive.cpp`, `Can_Enter_Cell` | built |
 | Units | Give up on unreachable moves | units retry forever | `TF_Path_No_Progress`, `foot.cpp`, `drive.cpp`, `infantry.cpp` | about five sites |
 | Units | Harvesters | vanilla's refinery choice, field pick and waits | see below | built |
+| Units | Stealth | vanilla's grey shimmer for the owner's cloaked objects | `TF_See_Through_Entry`, `dllinterface.cpp` (`stealth-see-through.md`) | built |
 | Units | Smarter repair bay | vanilla's queue and exit | `unit.cpp`, `building.cpp` | medium |
 | Units | SAMs retarget before lowering | vanilla's lower-then-raise | `building.cpp` | small |
 | AI | Fair fog | the AI sees the whole map and never scouts | `HouseClass::TF_Knows`, the hunt probe in `foot.cpp` | built |

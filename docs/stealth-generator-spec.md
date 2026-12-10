@@ -1,6 +1,6 @@
 # Nod Stealth Generator
 
-**Status:** Reference; shipped in 4.0.0, TS art in 4.1.0, TS Nod's generator (TSNSTLH) in 6.0.0.
+**Status:** Reference; shipped in 4.0.0, TS art in 4.1.0, TS Nod's generator (TSNSTLH) and see-through cloaking in 6.0.0.
 
 The TS Nod Stealth Generator (`STRUCT_TSNSTLH`, `[TSNSTLH]`) is the one players build; TD Nod's
 `STRUCT_TDSTEALTH` (`[TDSTEAL]`) is off the sidebar (`TechLevel=-1`) and shares its rules. Each cloaks friendly
@@ -32,9 +32,9 @@ frame from `LogicClass::AI`.
 | 4 | **No generic auto-reveal.** Reveal on **fire** and on **taking damage** | free (`FIRE_CLOAKED`, units and buildings alike; `Take_Damage`→`Do_Shimmer`) |
 | 5 | **Detector reveal**: any enemy techno with `IsScanner` within reveal range of a stealthed object → `Do_Shimmer` it | small custom scan (see Engine facts) + 1 INI line for the Jammer |
 | 6 | **Building bibs hide with their building** (enemy sees no telltale bib) | custom cell-redraw (bibs are stamped into cells, not the sprite) |
-| 7 | **Owner** sees the warped **"un-stealthing"** look (transparent→colour, distorted), not the clean ghost | one branch in `Visual_Character`, exact stage tuned in-game |
+| 7 | **Owner** sees the warped **"un-stealthing"** look (transparent→colour, distorted) while it cloaks or uncloaks, then see-through once cloaked | one branch in `Visual_Character`, exact stage tuned in-game |
 | 8 | **Unstealth/restore** on: low power / destroyed / sold / unit-leaves-radius | free — all collapse to the "not covered → restore" branch |
-| 9 | Enemy sees nothing friendly to the gen in range, the gen included (no bibs or aprons either); a TS apron (the refinery's pad) hides from its owner too, since ground art can't be drawn as a ghost | free |
+| 9 | Enemy sees nothing friendly to the gen in range, the gen included (no bibs or aprons either); its owner and allies see it see-through (`stealth-see-through.md`), with its bibs and aprons | free |
 | 10 | Generator **power cost**: TS's 350 for TS Nod's, 100 for TD Nod's (off the sidebar) | data (bdata.cpp + rules.ini) |
 | 11 | **Armed defensive buildings** (Obelisk/SAM/AGT/towers): **ambush** — cloak normally, but **uncloak when they acquire an in-range target**, fire, then re-cloak once the threat leaves | building-side uncloak-on-target hook (see below) |
 
@@ -129,8 +129,8 @@ Each is on the field manual's [A stealth generator](https://github.com/gibbo101/
   driver-cloaked, and `Process_Stealth_Generators` keeps restoring (`_restore_pending`) until a full pass finds
   nothing left.
 - **Building bibs (#6): hidden at render time, never removed.** `tf_hide_bib` in `dllinterface.cpp` keeps the smudge
-  (placement stays blocked: `CellClass::Is_Clear_To_Build` refuses a bib) and suppresses only its draw while the covering building is `VISUAL_HIDDEN`, so the owner
-  still sees it. Never `Disown` the smudge.
+  (placement stays blocked: `CellClass::Is_Clear_To_Build` refuses a bib) and suppresses only its draw while the local player can't see the covering building (`TF_Player_Sees`), so the owner
+  and allies still see it. Never `Disown` the smudge.
 
 **Covering-building resolution:** a this-cell-or-one-north probe misses TD foundations (TDPROC's entire bottom
 row is overlap-only, `TdOListProc`, so cloaked TD refineries float bibs). The probe
