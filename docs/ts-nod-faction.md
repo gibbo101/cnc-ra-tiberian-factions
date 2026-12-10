@@ -81,19 +81,19 @@ The Nod Radar's HD cameo is its in-game frame with the dish on the cameo backdro
 | TS | Ours | Art (`ts-nod-units-hd`) | Signed off |
 |---|---|---|---|
 | BGGY | TSBGGY | ts-bggy-hd | yes |
-| BIKE | TSBIKE | ts-bike-hd | |
+| BIKE | TSBIKE | ts-bike-hd | yes |
 | TTNK | TSTTNK | in | yes |
-| ART2 | TSART2 | ts-art2-hd, deployed GAARTY (TSART2D) | |
-| STNK | TSSTNK | ts-stnk-hd | |
-| REPAIR | TSREPAIR | ts-repair-hd | |
-| WEED | TSWEED | ts-weed-hd | |
+| ART2 | TSART2 | ts-art2-hd, deployed GAARTY (TSART2D) | yes |
+| STNK | TSSTNK | ts-stnk-hd | yes |
+| REPAIR | TSREPAIR | ts-repair-hd | yes |
+| WEED | TSWEED | ts-weed-hd | after the TS maps |
 | SGEN | TSSGEN | ts-sgen-hd, deployed MSTL (TSSGEND) | |
-| SUBTANK | TSSUBTANK | ts-subtank-hd (new layout) | |
-| SAPC | TSSAPC | ts-sapc-hd (new layout) | |
+| SUBTANK | TSSUBTANK | ts-subtank-hd (new layout) | yes |
+| SAPC | TSSAPC | ts-sapc-hd (new layout) | yes |
 | REAPER | TSREAPER | ts-reaper-hd | |
 | APACHE | TSAPACHE | ts-apache-hd, its rotor a layer of its own | yes |
-| SCRIN | TSSCRIN | ts-scrin-hd | |
-| MOBWARN | TSFIST | the TS GDI Mobile War Factory | |
+| SCRIN | TSSCRIN | ts-scrin-hd | yes |
+| MOBWARN | TSFIST | the TS GDI Mobile War Factory | yes |
 | CYBORG | TSCYBORG | ts-cyborg-hd-all | |
 | CYC2 | TSCYC2 | ts-cyc2-hd-all | |
 | MHIJACK | TSMHIJACK | ts-mhijack-hd-all | |
