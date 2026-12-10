@@ -115,6 +115,7 @@
 // The TS war factory's door-mouth seats, where a finished vehicle appears.
 #include "tsweap_exit_seats.inc"
 #include "tspuls_muzzle.h"
+#include <vector>
 #include <cstdio>
 #include <cmath>
 #include "rules.h"
@@ -1958,39 +1959,58 @@ void TF_Sensor_Tick(void)
     }
 }
 
-// True when an enemy stealth detector (a techno whose type has IsScanner) is within range of the object;
-// a detector building uses its own sight range instead.
-static bool TF_Stealth_Detector_In_Range(TechnoClass const* obj, int range)
+// Every stealth detector on the map (a techno whose type has IsScanner), gathered once per field pass: a foot or
+// vessel detects within the field's detect range, a detector building within its own sight range.
+struct TFStealthDetector
 {
-    COORDINATE oc = obj->Center_Coord();
-    HouseClass* owner = obj->House;
+    COORDINATE Coord;
+    HouseClass* House;
+    int Range;
+};
+typedef std::vector<TFStealthDetector> TFStealthDetectors;
 
+static void TF_Add_Stealth_Detector(TFStealthDetectors& d, TechnoClass const* t, int range)
+{
+    TFStealthDetector e = {t->Center_Coord(), t->House, range};
+    d.push_back(e);
+}
+
+static void TF_Gather_Stealth_Detectors(TFStealthDetectors& d, int detect)
+{
+    d.clear();
     for (int i = 0; i < Units.Count(); i++) {
         UnitClass* u = Units.Ptr(i);
-        if (u != NULL && u->IsActive && !u->IsInLimbo && !u->House->Is_Ally(owner)
-            && u->Techno_Type_Class()->IsScanner && ::Distance(u->Center_Coord(), oc) <= range) {
-            return (true);
+        if (u != NULL && u->IsActive && !u->IsInLimbo && u->Techno_Type_Class()->IsScanner) {
+            TF_Add_Stealth_Detector(d, u, detect);
         }
     }
     for (int i = 0; i < Infantry.Count(); i++) {
         InfantryClass* u = Infantry.Ptr(i);
-        if (u != NULL && u->IsActive && !u->IsInLimbo && !u->House->Is_Ally(owner)
-            && u->Techno_Type_Class()->IsScanner && ::Distance(u->Center_Coord(), oc) <= range) {
-            return (true);
+        if (u != NULL && u->IsActive && !u->IsInLimbo && u->Techno_Type_Class()->IsScanner) {
+            TF_Add_Stealth_Detector(d, u, detect);
         }
     }
     for (int i = 0; i < Vessels.Count(); i++) {
         VesselClass* u = Vessels.Ptr(i);
-        if (u != NULL && u->IsActive && !u->IsInLimbo && !u->House->Is_Ally(owner)
-            && u->Techno_Type_Class()->IsScanner && ::Distance(u->Center_Coord(), oc) <= range) {
-            return (true);
+        if (u != NULL && u->IsActive && !u->IsInLimbo && u->Techno_Type_Class()->IsScanner) {
+            TF_Add_Stealth_Detector(d, u, detect);
         }
     }
     for (int i = 0; i < Buildings.Count(); i++) {
         BuildingClass* b = Buildings.Ptr(i);
-        if (b != NULL && b->IsActive && !b->IsInLimbo && !b->House->Is_Ally(owner)
-            && b->Class->IsScanner
-            && ::Distance(b->Center_Coord(), oc) <= b->Class->SightRange * CELL_LEPTON_W) {
+        if (b != NULL && b->IsActive && !b->IsInLimbo && b->Class->IsScanner) {
+            TF_Add_Stealth_Detector(d, b, b->Class->SightRange * CELL_LEPTON_W);
+        }
+    }
+}
+
+// True when an enemy stealth detector is within range of the object.
+static bool TF_Stealth_Detector_In_Range(TechnoClass const* obj, TFStealthDetectors const& d)
+{
+    COORDINATE oc = obj->Center_Coord();
+    HouseClass* owner = obj->House;
+    for (size_t i = 0; i < d.size(); i++) {
+        if (!d[i].House->Is_Ally(owner) && ::Distance(d[i].Coord, oc) <= d[i].Range) {
             return (true);
         }
     }
@@ -2004,7 +2024,7 @@ static bool TF_Stealth_Drive(TechnoClass* obj,
                              HouseClass* const* ghouse,
                              int const* gradius,
                              int gcount,
-                             int detect)
+                             TFStealthDetectors const& detectors)
 {
     if (obj == NULL || !obj->IsActive || obj->IsInLimbo || obj->Strength <= 0) {
         return false;
@@ -2049,7 +2069,7 @@ static bool TF_Stealth_Drive(TechnoClass* obj,
 
     obj->IsCloakable = true;
 
-    bool reveal = TF_Stealth_Detector_In_Range(obj, detect);
+    bool reveal = TF_Stealth_Detector_In_Range(obj, detectors);
 
     if (!reveal && obj->What_Am_I() == RTTI_BUILDING) {
         BuildingClass* b = (BuildingClass*)obj;
@@ -2108,20 +2128,21 @@ void BuildingClass::Process_Stealth_Generators(void)
         return;
     }
 
-    int detect = TF_STEALTH_DETECT_CELLS * CELL_LEPTON_W;
+    static TFStealthDetectors detectors;
+    TF_Gather_Stealth_Detectors(detectors, TF_STEALTH_DETECT_CELLS * CELL_LEPTON_W);
 
     bool remaining = false;
     for (int i = 0; i < Buildings.Count(); i++) {
-        remaining |= TF_Stealth_Drive(Buildings.Ptr(i), gcoord, ghouse, gradius, gcount, detect);
+        remaining |= TF_Stealth_Drive(Buildings.Ptr(i), gcoord, ghouse, gradius, gcount, detectors);
     }
     for (int i = 0; i < Units.Count(); i++) {
-        remaining |= TF_Stealth_Drive(Units.Ptr(i), gcoord, ghouse, gradius, gcount, detect);
+        remaining |= TF_Stealth_Drive(Units.Ptr(i), gcoord, ghouse, gradius, gcount, detectors);
     }
     for (int i = 0; i < Infantry.Count(); i++) {
-        remaining |= TF_Stealth_Drive(Infantry.Ptr(i), gcoord, ghouse, gradius, gcount, detect);
+        remaining |= TF_Stealth_Drive(Infantry.Ptr(i), gcoord, ghouse, gradius, gcount, detectors);
     }
     for (int i = 0; i < Aircraft.Count(); i++) {
-        remaining |= TF_Stealth_Drive(Aircraft.Ptr(i), gcoord, ghouse, gradius, gcount, detect);
+        remaining |= TF_Stealth_Drive(Aircraft.Ptr(i), gcoord, ghouse, gradius, gcount, detectors);
     }
 
     if (!have_gens && !remaining) {
