@@ -152,15 +152,15 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   Titan 6, against an RA heavy tank at 4.75 and a TD medium at about 4. Range first, then damage,
   ROF, HP, cost, speed and the Devil's Tongue stream. Known deviation: the Mk. II AA tusks carry RA
   MammothTusk stats (7.5 range) instead of TS's 6.
-- **TS Nod: the Cyborg and Cyborg Commando.** Their models and animations change, with a legless crawl
-  for TS's leg loss (`Cyborg=` in rules.ini), which is in the code. Their art, `.glb` models and sources are
-  the `ts-cyborg-hd-all` and `ts-cyc2-hd-all` hand-offs. Play-test the leg loss and the Tiberium healing then.
-- **TS Nod: the Mobile Stealth Generator,** not signed off in play: deploying it, cloaking what is near
-  it, and packing it up.
+- **TS Nod, in this order:** the stealth see-through, the units still unsigned in `ts-nod-faction.md`'s table
+  (the Reaper; the Mobile Stealth Generator's deploy, cloak and pack-up), the Cyborgs, then the AI.
+- **TS Nod: your own stealthed buildings drawn see-through, as TS draws them.** The `stealth-spike` branch proves
+  it with half-alpha copies of the art; the real version packs them, lists their tiles and checks LAN.
+- **TS Nod: the Cyborg and Cyborg Commando:** new models and animations, with a legless crawl for TS's leg loss
+  (in the code); art in the `ts-cyborg-hd-all` and `ts-cyc2-hd-all` hand-offs. Play-test the leg loss and healing.
 - **Fist of Nod's locked cameo, with the HD cameos:** empty `--` at its cap; `TSFIST` into `ts_mk2_cooldown_cameos.py`.
-- **TS Nod's AI.** It builds Hand after Hand: `TF_Role_Quantity` (`house.cpp`) skips France, so TS Nod's
-  buildings count as none; add `HOUSE_FRANCE`. Its Artillery sits packed by an enemy base: it sets down
-  only for an attack or hunt with a target (`UnitClass::Firing_AI`), never on guard.
+- **TS Nod's AI.** Hand after Hand: `TF_Role_Quantity` (`house.cpp`) skips France, so add `HOUSE_FRANCE`. Its
+  Artillery sits packed by an enemy base: it sets down only to attack or hunt a target (`UnitClass::Firing_AI`).
 - **ModDB blogs, each once its work is done:** Bringing Nod to HD (TS beside HD), big maps, TS theatres.
 - **TS Pavement (GAPAVE), alongside TS Nod.** It turns cells into pavement: it keeps Tiberium off
   build space and blocks subterranean units. Costs: placement logic like the wall divert (the
