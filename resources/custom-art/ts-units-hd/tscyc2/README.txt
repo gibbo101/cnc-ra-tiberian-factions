@@ -1,7 +1,7 @@
 Cyborg Commando (TS [CYC2], Nod) in HD for Tiberian Factions: TSCYC2
 ==============================================================
 
-This version (10 Dec 2026: v6 run, v7 legs) - from your play-test ("he shuffles", "skating"):
+This version (10 Dec 2026: v6 run, v7 legs, v8 arm and feet) - from your play-test ("he shuffles", "skating"):
 - The run's knees, ankle roll and lean are back. Two runs, both complete frame sets:
     frames/            IN BETWEEN: halfway to TS's fit - the swing knee to 73 degrees, ankles 0.75, lean 0.8
     frames-full-bend/  FULL BEND: the run exactly as fitted to TS's frames - knee to 113 degrees, full ankle roll, lean
@@ -11,6 +11,9 @@ This version (10 Dec 2026: v6 run, v7 legs) - from your play-test ("he shuffles"
   in from the feet to a narrow crotch. The hips are now as wide as TS's (the pelvis widened with them) and every pose
   re-solved so each foot stays exactly where it was (src/legfix.py): stride, steps and ground contact are unchanged.
   This is in every frame he stands on his legs; the legless crawl's stumps moved out with the hips.
+- v8, both runs: his left (mechanical) arm carried 35 degrees further forward through the whole swing (it trailed
+  behind him in every step), and his feet pointing straight along his heading (they were turned in up to 15 degrees):
+  each leg turned at the hip, the knee coming round with it, every ankle kept where it was (src/footfix.py).
 - Everything else as delivered: the same frames, frame order and canvas.
 - At the game's speed (from your clip: about 40 TS px a cycle, 89 ms a step) neither run holds its planted foot dead
   still - the game carries him about 20 TS px a stride and he steps about 10, as TS's own sprite does.
@@ -213,6 +216,7 @@ the rest with TS_HANDOFF=<out>.
   infcheck.py, infmasks.py, checksheet.py, animsheet.py, cyclesheet.py, motion.py   the checks
   infpackage.py, nodreadme.py   this package (frames, previews, model, src, this README)
   legfix.py              v7: the hips widened and every pose's hip/knee re-solved so the ankles stay put
+  footfix.py             v8: the run's feet turned straight ahead and the left arm carried forward
   regen.py               v6: the run regenerated from the cycle at a chosen knee / ankle / lean strength
                          (cyc2_walk_frames.json = in between; cyc2_walk_frames_full_bend.json = full bend: copy it over
                          cyc2_walk_frames.json to render the full-bend run)
