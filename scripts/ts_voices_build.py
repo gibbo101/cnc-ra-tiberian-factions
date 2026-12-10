@@ -68,16 +68,28 @@ VOICES = {
 
 EXTS = (".V01", ".V03", ".V00", ".V02")  # the order the tuples are written in
 
-# Single takes for the TS infantry with a voice set of their own: set 19 the Engineer, set 20
-# the Medic, set 14 the Ghost Stalker (each type's VoiceSelect, VoiceMove and VoiceAttack
-# lines). Each becomes the event TS<set>I<line> with no extension, the IN_NOVAR shape the TD
-# Commando's lines use; infantry.cpp's response tables choose among them.
+# Single takes for the TS units with a voice set of their own: set 19 the Engineer, set 20 the
+# Medic, set 14 the Ghost Stalker, set 22 the Cyborg, set 23 the Cyborg Commando, set 24 the
+# Mutant Hijacker, set 30 the Orca pilot (each type's VoiceSelect, VoiceMove and VoiceAttack
+# lines). Each becomes the event TS<set><line> with no extension, the IN_NOVAR shape the TD
+# Commando's lines use; the DLL's response tables choose among them.
 SINGLES = (
     "19-I000", "19-I002", "19-I006", "19-I010", "19-I016", "19-I018",
     "20-I000", "20-I004", "20-I006", "20-I008", "20-I010", "20-I012", "20-I016", "20-I018", "20-I020",
     "14-I000", "14-I002", "14-I004", "14-I008", "14-I010", "14-I012", "14-I014", "14-I016",
+    "22-I000", "22-I002", "22-I006", "22-I008", "22-I010", "22-I012", "22-I014", "22-I016", "22-I018",
+    "22-I020",
+    "23-I000", "23-I002", "23-I004", "23-I006", "23-I008", "23-I010", "23-I012", "23-I014", "23-I016",
+    "23-I018", "23-I020", "23-I022",
+    "24-I000", "24-I002", "24-I004", "24-I006", "24-I008", "24-I010", "24-I012", "24-I014", "24-I016",
+    "24-I018", "24-I020", "24-I022", "24-I024",
     "30-I000", "30-I002", "30-I004", "30-I006", "30-I014", "30-I016", "30-I018", "30-I022",
     "30-I030", "30-I034", "30-I036",
+)
+
+# Firestorm's single takes, from SOUNDS01.MIX in EXPAND01.MIX: set 60 the Cyborg Reaper.
+FS_SINGLES = (
+    "60-N100", "60-N102", "60-N104", "60-N106", "60-N108", "60-N110", "60-N112", "60-N114", "60-N116",
 )
 
 
@@ -85,20 +97,24 @@ def single_base(aud):
     return "TS" + aud.replace("-", "")
 
 
-def extract(ts_dir, tmp):
-    mix = Path(ts_dir) / "TIBSUN.MIX"
+def extract_from(mix, inner, names, tmp):
     if not mix.exists():
-        sys.exit("no TIBSUN.MIX under %s" % ts_dir)
-    names = sorted({n for row in VOICES.values() for n in row} | set(SINGLES))
-    cmd = [sys.executable, str(TS_EXTRACT), str(mix), "SOUNDS.MIX", "extract", str(tmp)]
+        sys.exit("no %s" % mix)
+    cmd = [sys.executable, str(TS_EXTRACT), str(mix), inner, "extract", str(tmp)]
     cmd += ["%s.AUD" % n for n in names]
     out = subprocess.run(cmd, capture_output=True, text=True)
     if out.returncode != 0:
         sys.exit("extract failed:\n" + out.stderr)
     missing = [n for n in names if not (tmp / ("%s.AUD" % n)).exists()]
     if missing:
-        sys.exit("voices not in SOUNDS.MIX: %s" % missing)
+        sys.exit("voices not in %s: %s" % (inner, missing))
     return len(names)
+
+
+def extract(ts_dir, tmp):
+    names = sorted({n for row in VOICES.values() for n in row} | set(SINGLES))
+    count = extract_from(Path(ts_dir) / "TIBSUN.MIX", "SOUNDS.MIX", names, tmp)
+    return count + extract_from(Path(ts_dir) / "expand01.mix", "SOUNDS01.MIX", sorted(FS_SINGLES), tmp)
 
 
 def sample_name(base, ext):
@@ -146,7 +162,7 @@ def write_xml():
             for prefix in ("RAC", "RAR"):
                 body.append(event("%s_SFX_%s%s" % (prefix, base, ext), sample))
                 count += 1
-    for aud in SINGLES:
+    for aud in SINGLES + FS_SINGLES:
         base = single_base(aud)
         sample = sample_name(base, "")
         for prefix in ("RAC", "RAR"):
@@ -173,13 +189,13 @@ def main():
 
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
-        print("extracted %d voice lines from SOUNDS.MIX" % extract(args.ts_dir, tmp))
+        print("extracted %d voice lines from SOUNDS.MIX and SOUNDS01.MIX" % extract(args.ts_dir, tmp))
         for base in sorted(VOICES):
             row = VOICES[base]
             for ext, aud in zip(EXTS, row):
                 dst = encode(tmp, base, ext, aud)
                 print("  %-10s %-4s %s -> %s" % (base, ext, aud, dst.name))
-        for aud in SINGLES:
+        for aud in SINGLES + FS_SINGLES:
             dst = encode(tmp, single_base(aud), "", aud)
             print("  %-10s      %s -> %s" % (single_base(aud), aud, dst.name))
     print("registered %d events in %s" % (write_xml(), events_xml().name))
