@@ -218,6 +218,7 @@ if(BUILD_REMASTERRA)
         tf_garrison.cpp
         tf_ts_maps.cpp
         tf_hpath.cpp
+        tf_path_load.cpp
         puff.c
         tf_railgun.cpp
         tf_laserfence.cpp

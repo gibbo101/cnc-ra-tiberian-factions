@@ -80,6 +80,7 @@
 
 #include "function.h"
 #include "tf_settings.h"
+#include "tf_path_load.h"
 #include "tf_ts_maps.h"
 
 /***********************************************************************************************
@@ -486,7 +487,12 @@ bool FootClass::Basic_Path(void)
             Mark(MARK_DOWN);
         }
 
-        PathDelay = Rule.PathDelay * TICKS_PER_MINUTE;
+        // TF: with A* on, an AI unit whose search failed waits longer while the pathfinder runs over budget.
+        int retry = Rule.PathDelay * TICKS_PER_MINUTE;
+        if (TF_Units_AStar() && Path[0] == FACING_NONE && !House->IsHuman) {
+            retry = TF_Path_Retry_Delay(retry);
+        }
+        PathDelay = retry;
         if (Path[0] != FACING_NONE)
             return (true);
 
