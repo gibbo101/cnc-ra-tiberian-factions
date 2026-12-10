@@ -472,12 +472,19 @@ struct PackInfo
 };
 const int NOT_MUSIC = -1;
 
+// The TS-HD Assets item the ADD-ONS screen subscribes to: the beta build uses the pack's friends-only beta item.
+#if TF_BETA_BUILD
+const char TSHD_WORKSHOP_ID[] = "3854010655";
+#else
+const char TSHD_WORKSHOP_ID[] = "3819642604";
+#endif
+
 // One row per pack on the ADD-ONS screen, in PACK_LOGOS order (asset_packs.WORKSHOP); the menu's notice shows while
 // any of them counts (Pack_Nags) and isn't dismissed.
 const PackInfo PACKS[] = {
     {"CCDATA\\TSHDPACK.INI",
      "TSHD",
-     "3819642604",
+     TSHD_WORKSHOP_ID,
      L"THE TIBERIAN SUN GDI FACTION",
      L"TIBERIAN SUN HD ASSETS",
      {L"Units, buildings, effects, voices and EVA", L"from Tiberian Sun, rebuilt in HD."},
