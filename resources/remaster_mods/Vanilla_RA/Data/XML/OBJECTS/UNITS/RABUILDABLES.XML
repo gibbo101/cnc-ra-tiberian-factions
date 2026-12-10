@@ -7555,6 +7555,22 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
+	<ObjectTypeClass Name="RA_TSREAPER_0" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSREAPER</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSREAPER_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodReaper</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSREAPER_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSREAPER</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSREAPER_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSREAPER_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 	<ObjectTypeClass Name="RA_TDGFACT_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TDGFACT</ObjectNameTextID>
