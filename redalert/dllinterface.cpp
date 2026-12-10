@@ -270,6 +270,7 @@ public:
     static bool Get_Placement_State(uint64 player_id, unsigned char* buffer_in, unsigned int buffer_size);
     static void Convert_Type(const ObjectClass* object, CNCObjectStruct& object_out);
     static void Add_Sensor_Ghosts(ObjectClass const* object, unsigned int buffer_size);
+    static void Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned int buffer_size);
     static void DLL_Draw_Intercept(int shape_number,
                                    int x,
                                    int y,
@@ -7277,6 +7278,8 @@ bool DLLExportClass::Get_Layer_State(uint64 player_id, unsigned char* buffer_in,
                         }
                     }
 
+                    // TF: before the ghosts, so a sensed cloaked building's ghost keeps its bib.
+                    Add_Cloaked_Ground_Art(object, buffer_size);
                     Add_Sensor_Ghosts(object, buffer_size);
 
                     TotalObjectCount += CurrentDrawCount;
@@ -10619,8 +10622,8 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
  *
  * History: 2/8/2019 11:09AM - ST
  **************************************************************************************************/
-// True when a building's bib or apron shows: it isn't cloaked, or STEALTH is on and the only human is on its side.
-// Off, bibs follow the old owner rule and aprons hide; with two humans the export is shared, so a cloaked one hides.
+// True when the map export draws a building's bib or apron: uncloaked, or STEALTH on and the only human on its side.
+// With two humans a cloaked one goes out with the building instead (Add_Cloaked_Ground_Art); off, the old rules hold.
 static bool TF_Ground_Art_Shows(BuildingClass const* building, bool is_apron)
 {
     if (!TF_Units_See_Through()) {
@@ -10708,6 +10711,127 @@ static TFApronStamp const* TF_Apron_Stamp(CELL cell)
     }
     TFApronStamp const& stamp = _stamps[cell];
     return (stamp.Serial == _serial) ? &stamp : NULL;
+}
+
+// A cloaked building's bib and TS apron cells that the shared map export hides, as entries of the building under
+// everything on the ground, seen by its owner and allies only, so they show to that side online too.
+void DLLExportClass::Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned int buffer_size)
+{
+    if (CurrentDrawCount <= 0 || object->What_Am_I() != RTTI_BUILDING || !TF_Units_See_Through()) {
+        return;
+    }
+    BuildingClass const* building = (BuildingClass const*)object;
+    if (TF_Ground_Art_Shows(building, false)) {
+        return;
+    }
+    unsigned int visible = 0U;
+    for (int h = 0; h < Houses.Count(); h++) {
+        HouseClass const* house = Houses.Ptr(h);
+        if (house != NULL && house->IsActive && building->House->Is_Ally(house) && house->Is_Ally(building->House)) {
+            visible |= 1U << house->Class->House;
+        }
+    }
+    CNCObjectStruct const root = ObjectList->Objects[TotalObjectCount];
+
+    struct Piece
+    {
+        char const* name;
+        unsigned short frame;
+        CELL cell;
+        int width;
+        int height;
+        int flags;
+    };
+    Piece pieces[24];
+    int count = 0;
+
+    SmudgeType bib = SMUDGE_NONE;
+    CELL bib_cell = Coord_Cell(building->Coord);
+    if (building->Class->Bib_And_Offset(bib, bib_cell)) {
+        SmudgeTypeClass const& type = SmudgeTypeClass::As_Reference(bib);
+        for (int ty = 0; ty < type.Height; ty++) {
+            for (int tx = 0; tx < type.Width && count < ARRAY_SIZE(pieces); tx++) {
+                int at = (int)bib_cell + tx + ty * MAP_CELL_W;
+                if (at < 0 || at >= MAP_CELL_TOTAL || Map[(CELL)at].Smudge != bib
+                    || Map[(CELL)at].SmudgeData != tx + ty * type.Width || type.Get_Image_Data() == NULL) {
+                    continue;
+                }
+                Piece piece = {type.IniName,
+                               (unsigned short)Map[(CELL)at].SmudgeData,
+                               (CELL)at,
+                               Get_Build_Frame_Width(type.Get_Image_Data()),
+                               Get_Build_Frame_Height(type.Get_Image_Data()),
+                               SHAPE_CENTER | SHAPE_WIN_REL};
+                pieces[count++] = piece;
+            }
+        }
+    }
+    for (int a = 0; a < TF_APRON_TYPES; a++) {
+        if (*building != TFAprons[a].owner) {
+            continue;
+        }
+        SmudgeTypeClass const& type = SmudgeTypeClass::As_Reference(TFAprons[a].apron);
+        int origin = (int)Coord_Cell(building->Coord) + TFAprons[a].off_x + TFAprons[a].off_y * MAP_CELL_W;
+        for (int ty = 0; ty < type.Height; ty++) {
+            for (int tx = 0; tx < type.Width && count < ARRAY_SIZE(pieces); tx++) {
+                int at = origin + tx + ty * MAP_CELL_W;
+                TFApronStamp const* stamp = (at >= 0 && at < MAP_CELL_TOTAL) ? TF_Apron_Stamp((CELL)at) : NULL;
+                if (stamp == NULL || stamp->Owner[a] != building) {
+                    continue;
+                }
+                Piece piece = {type.IniName,
+                               stamp->Tile[a],
+                               (CELL)at,
+                               CELL_PIXEL_W,
+                               CELL_PIXEL_H,
+                               SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_GHOST};
+                pieces[count++] = piece;
+            }
+        }
+    }
+
+    unsigned int memory_needed = sizeof(CNCObjectListStruct);
+    memory_needed += (TotalObjectCount + CurrentDrawCount + count + 10) * sizeof(CNCObjectStruct);
+    if (count == 0 || memory_needed >= buffer_size) {
+        return;
+    }
+    for (int i = 0; i < count; i++) {
+        int x = 0;
+        int y = 0;
+        Map.Coord_To_Pixel(Cell_Coord(pieces[i].cell), x, y);
+        CNCObjectStruct& entry = ObjectList->Objects[TotalObjectCount + CurrentDrawCount];
+        memcpy(&entry, &root, sizeof(entry));
+        strncpy(entry.AssetName, pieces[i].name, CNC_OBJECT_ASSET_NAME_LENGTH);
+        entry.AssetName[CNC_OBJECT_ASSET_NAME_LENGTH - 1] = 0;
+        entry.ShapeIndex = pieces[i].frame;
+        entry.PositionX = x;
+        entry.PositionY = y;
+        entry.Width = pieces[i].width;
+        entry.Height = pieces[i].height;
+        entry.DrawFlags = pieces[i].flags;
+        entry.IsTheaterSpecific = true;
+        entry.Altitude = 0;
+        entry.Rotation = 0;
+        entry.Cloak = UNCLOAKED;
+        entry.VisibleFlags = visible;
+        entry.SortOrder = ExportLayer << 29;
+        entry.SubObject = (char)CurrentDrawCount;
+        entry.BaseObjectID = root.ID;
+        entry.BaseObjectType = root.Type;
+        entry.IsSelectable = false;
+        entry.IsSelectedMask = 0U;
+        entry.MaxStrength = 0;
+        entry.Strength = 0;
+        entry.OccupyListLength = 0;
+        entry.NumPips = 0;
+        entry.MaxPips = 0;
+        entry.NumLines = 0;
+        entry.FlashingFlags = 0;
+        entry.IsFactory = false;
+        entry.IsPrimaryFactory = false;
+        entry.ProductionAssetName[0] = '\0';
+        CurrentDrawCount++;
+    }
 }
 
 void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,

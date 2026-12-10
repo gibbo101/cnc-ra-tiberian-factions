@@ -26,9 +26,10 @@ shipped.
     (TS's 50% translucency, just above the launcher's alpha cutoff).
   - A texture not loaded yet is tried again after 250 ms; until then the copy draws solid.
 - **Bibs and TS aprons** are map art, not object art: a cloaked building's show solid, to its own side only
-  (`TF_Ground_Art_Shows`). The map export has no viewer, so this holds where one human plays (skirmish, campaign);
-  in a LAN game a cloaked building's bib and apron show to nobody. With STEALTH off, bibs show to their owner and
-  cloaked aprons to nobody, as before.
+  (`TF_Ground_Art_Shows`). The map export is shared by every player, so it draws them only where one human plays
+  (skirmish, campaign). With two or more humans they go out with the building in the object export instead
+  (`Add_Cloaked_Ground_Art`): one entry per cell, sorted under everything on the ground, visible to the owner and
+  its allies. With STEALTH off, bibs show to their owner and cloaked aprons to nobody, as before.
 
 ## Traps
 
