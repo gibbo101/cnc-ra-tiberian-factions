@@ -8972,7 +8972,8 @@ static StructType TF_Role_Vanilla_Sibling(StructType ra)
 // Never call it for an unlock role (tech centre, radar); docs/ai-upgrade-plan.md has the counting rules.
 static unsigned TF_Role_Quantity(unsigned const* bquantity, StructType ra)
 {
-    static const HousesType _lineages[] = {HOUSE_GOOD, HOUSE_BAD, HOUSE_ENGLAND, HOUSE_USSR, HOUSE_GERMANY};
+    static const HousesType _lineages[] = {
+        HOUSE_GOOD, HOUSE_BAD, HOUSE_ENGLAND, HOUSE_USSR, HOUSE_GERMANY, HOUSE_FRANCE};
 
     int seen[8];
     int nseen = 0;
