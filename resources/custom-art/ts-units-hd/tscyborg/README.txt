@@ -1,6 +1,16 @@
 Cyborg (TS [CYBORG], Nod) in HD for Tiberian Factions: TSCYBORG
 ==============================================================
 
+This version (v6, 10 Dec 2026) - from your play-test ("a scurry"):
+- The run: a longer, heavier stride. The feet spread about twice as far, and the foot carrying his weight stays planted
+  (it slid the whole distance he travelled before; now about 2 canvas px a step). Same 6 steps at the same timing.
+  Built by placing the feet on the ground and solving the legs to reach them (src/walkik.py: stride 38.4 TS px a
+  cycle, from your clip, stance 0.45 of the cycle).
+- His head faces the way his body is heading in every pose (it was about 45 degrees off: facing south he looked
+  south-west) - standing, run, fire, fire prone, idles and deaths (src/headfix.py).
+- The eye lamp is bigger and brighter, with a red glow on the face that reads at game size.
+- Everything else as delivered: the same frames, frame order and canvas.
+
 frames/     tscyborg-0000.png ... tscyborg-0291.png: 292 frames on the infantry canvas (267 x 208), each
             with a -trim.png (white = house colour, antialiased), numbered as TS's own sequence (E1Sequence, which
             the mod keeps):
@@ -20,13 +30,14 @@ previews/   run-8-facings.gif, crawl-8-facings.gif, fire-8-facings.gif, fire-pro
             run-west.gif, run-south.gif, crawl-west.gif, crawl-south.gif, fire-west.gif, fire-south.gif
                                   TS's sprite | TS's sprite scaled onto the canvas | HD, at the game's speed
             idle-1.gif, idle-2.gif, death-1.gif, death-2.gif      the same for the one-facing sequences
-            lie-down-get-up-W.gif, lie-down-get-up-SE.gif         standing -> down -> prone -> up -> standing
-            standing-8-facings.png    TS's sprite, scaled, HD and EA's TD Minigunner, each facing
-            masks.png                 the head close up in 8 facings: TS, scaled, HD
+            standing-8-facings.png    TS's sprite and HD, each facing
             animation-sheet.png, death-1-sheet.png, death-2-sheet.png, crawl-sheet.png, fire-sheet.png
                                   the frame-by-frame check sheets: each frame as the mod draws it now (TS's sprite
                                   scaled onto the canvas) beside HD
             shape-run.png, shape-crawl.png    TS's frames as colour classes beside the model's, in TS's own camera
+            run-west-game-speed.gif, run-south-game-speed.gif
+                                  TS beside HD, each moving across the ground at the game's speed
+            head-eye-lamp.png         the head and eye lamp close up
 ts-cyborg-hd-3d/   the 3D model in its own zip (ts-cyborg-hd-3d.zip) next to this folder
 src/        the model, its fits, the renderer and the checks (see Rebuilding below)
 
@@ -198,4 +209,8 @@ the rest with TS_HANDOFF=<out>.
   infexport.py           the .glb;  infpreview.py  the previews;  infreport.py  the numbers above
   infcheck.py, infmasks.py, checksheet.py, animsheet.py, cyclesheet.py, motion.py   the checks
   infpackage.py, nodreadme.py   this package (frames, previews, model, src, this README)
+  walkik.py              v6: the run with planted feet (feet placed on the ground, the legs solved to reach them)
+  headfix.py             v6: the head turned to face the heading
+  movegif.py, grid8.py, sheet.py, footslip.py   the game-speed previews, 8-facing grids, still sheets, foot-slide numbers
+  stlmake.py             the .stl from the .glb's standing pose
 e.g.  python3 infall.py cyborg cyborg_shape.json out/          (every frame; or a list: out/ 8,9,10)
