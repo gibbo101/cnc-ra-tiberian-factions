@@ -9,8 +9,7 @@ the public item. It is a lasting test bed: what it carries changes, the item sta
 
 ## The item
 
-- **Visibility.** Created Private, tested from a second account, then Friends Only, so only the publisher's Steam
-  friends can find and subscribe to it. Unlisted is the fallback for a tester who isn't a Steam friend.
+- **Visibility.** Friends Only, always, so only the publisher's Steam friends can find and subscribe to it.
 - **Name.** The Mods list shows **Tiberian Factions BETA** and keeps that name for good: the launcher knows a mod
   by its name and version, and the join check compares both, so a renamed beta looks like a different mod.
 - **Version.** Always ahead of the public item: the beta carries the next release's number, so "Needs Tiberian
@@ -19,6 +18,13 @@ the public item. It is a lasting test bed: what it carries changes, the item sta
   testers untick the public mod while the beta is on. A new version unticks the beta; testers tick it again.
 - **Between tests** the item stays on its last beta or is brought level with the public item, and its page says
   which.
+
+## The TS-HD Assets beta
+
+Art the beta needs before the public pack has it goes up as **Tiberian Sun HD Assets BETA**, its own Friends Only
+item built from the same tree: `scripts/asset_pack_workshop.py --beta TS-HD-Assets` stages it to
+`dist/asset-pack-uploads/TS-HD-Assets-BETA/` with its manifest `packs/TS-HD-Assets-BETA.json`. It keeps the public
+pack's CCDATA marker, so the beta mod finds it; testers untick the public pack while it is on.
 
 ## The build
 
