@@ -17,17 +17,18 @@ shipped.
 - **The export** (`TF_See_Through_Entry`, `dllinterface.cpp`): each draw entry of a cloaked object goes out
   uncloaked, `SHAPE_FADING | SHAPE_GHOST`, visible only to houses allied both ways with its owner, under its asset
   name with `~` in front (`TF_SEE_THROUGH_MARK`). RA's second cloak draw (`SHAPE_PREDATOR` without `SHAPE_FADING`)
-  is dropped. A name with no room for the mark stays solid. A Sensor Array's ghost of the object skips the dropped
-  draw.
+  is dropped. A name with no room for the mark stays solid. A Sensor Array's ghost of the object, which an enemy
+  sees, is a copy of these entries, so it draws see-through too, without the dropped draw.
 - **ClientG** (`tf_see_through.cpp`, ClientG 1.153.745903 only):
   - The tile lookup (`Get_Tile`, 14 call sites) resolves `~NAME` to `NAME`'s tile and hands back our copy of it.
   - The tile texture function is detoured at its entry, since the draw list calls it through a vtable. For a copied
     tile it returns our copy of the texture object, whose shader view is the original drawn once at alpha 136/255
     (TS's 50% translucency, just above the launcher's alpha cutoff).
   - A texture not loaded yet is tried again after 250 ms; until then the copy draws solid.
-- **Bibs and TS aprons** are map art, shared by every player, not object art. They show to the local player only
-  when that player sees the building: the owner and allies do, other houses don't (`TF_Player_Sees`). In LAN the
-  map art is one picture for all players, so it follows the host's view.
+- **Bibs and TS aprons** are map art, not object art: a cloaked building's show solid, to its own side only
+  (`TF_Ground_Art_Shows`). The map export has no viewer, so this holds where one human plays (skirmish, campaign);
+  in a LAN game a cloaked building's bib and apron show to nobody. With STEALTH off, bibs show to their owner and
+  cloaked aprons to nobody, as before.
 
 ## Traps
 
@@ -37,7 +38,10 @@ shipped.
   reference to the view it was made from and is rebuilt when the texture holds another.
 - **A copy is the size of its source block.** ClientG's allocator keeps a magic word and the size just before each
   block; a shorter copy lets the launcher write past it into the next block's header, which crashes the next free.
-- **Copies are released when not drawn for 30 seconds.**
+- **Copies are released when not drawn for 30 seconds.** A replaced copy is kept one sweep (5 seconds) first,
+  since a frame already drawing may hold it.
+- **Each copy is RGBA8 at its source's full size**, so a BC7 source costs four times its own memory. Only cloaked
+  art is copied.
 - **No shader compiler** (`d3dcompiler_47.dll` missing): no copy can be made, so cloaked art draws solid.
 - **Another launcher build:** the hooks stay off, a `~` name finds no tile, and the object draws as the launcher's
   missing-art tile. The install line in the dev log says which.
