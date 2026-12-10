@@ -820,6 +820,13 @@ HouseClass::HouseClass(HousesType house)
     new (&SuperWeapon[SPC_TD_SPY_MISSION])
         SuperClass(TICKS_PER_MINUTE * Rule.SpyTime, false, VOX_NONE, VOX_SPY_PLANE, VOX_NOT_READY, VOX_NOT_READY);
 
+    // TF: the TS Radar Scans, one per TS radar so each side's button keeps its own timer. Powered: low power
+    // stalls the charge.
+    new (&SuperWeapon[SPC_TS_GDI_SCAN]) SuperClass(
+        TICKS_PER_MINUTE * Rule.TFRadarScanTime, true, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_INSUFFICIENT_POWER);
+    new (&SuperWeapon[SPC_TS_NOD_SCAN]) SuperClass(
+        TICKS_PER_MINUTE * Rule.TFRadarScanTime, true, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_INSUFFICIENT_POWER);
+
     memset(UnitsKilled, '\0', sizeof(UnitsKilled));
     memset(BuildingsKilled, '\0', sizeof(BuildingsKilled));
     memset(BQuantity, '\0', sizeof(BQuantity));
@@ -3224,6 +3231,46 @@ void HouseClass::Super_Weapon_Handler(void)
         }
     }
 
+    // TF: the TS Radar Scans, each granted while the house holds its side's TS radar.
+    static struct
+    {
+        SpecialWeaponType Scan;
+        StructType Radar;
+    } const tf_scans[] = {{SPC_TS_GDI_SCAN, STRUCT_TSRADR}, {SPC_TS_NOD_SCAN, STRUCT_TSNRADR}};
+    for (int i = 0; i < (int)ARRAY_SIZE(tf_scans); i++) {
+        SpecialWeaponType const scan = tf_scans[i].Scan;
+        bool const radar = Has_Building_Active(tf_scans[i].Radar);
+        if (SuperWeapon[scan].Is_Present()) {
+            if ((!radar && !SuperWeapon[scan].Is_One_Time()) || IsDefeated) {
+                if (SuperWeapon[scan].Remove()) {
+                    if (this == PlayerPtr) {
+                        if (Map.IsTargettingMode == scan) {
+                            Map.IsTargettingMode = SPC_NONE;
+                        }
+                        Map.Column[1].Flag_To_Redraw();
+                    }
+                    IsRecalcNeeded = true;
+                }
+            } else if (SuperWeapon[scan].Is_Ready() && !IsHuman) {
+                Special_Weapon_AI(scan);
+            }
+        } else if (radar && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
+            SuperWeapon[scan].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
+            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
+                if (IsHuman) {
+#ifdef REMASTER_BUILD
+                    Sidebar_Glyphx_Add(RTTI_SPECIAL, scan, this);
+#endif
+                }
+            } else {
+                if (this == PlayerPtr) {
+                    Map.Add(RTTI_SPECIAL, scan);
+                    Map.Column[1].Flag_To_Redraw();
+                }
+            }
+        }
+    }
+
     // TF: the spy plane is per era: the Soviet airfield grants it and the Nod airstrip its own recon flight. Both
     // test the real building, since the TD airfields shadow STRUCTF_AIRSTRIP in the scan.
     if (SuperWeapon[SPC_SPY_MISSION].Is_Present()) {
@@ -4263,7 +4310,8 @@ void HouseClass::Special_Weapon_AI(SpecialWeaponType id)
     if (bestptr) {
         CELL cell = Coord_Cell(bestptr->Center_Coord());
         Place_Special_Blast(id, cell);
-    } else if ((id == SPC_SPY_MISSION || id == SPC_TD_SPY_MISSION) && TF_AI_Fair_Fog()) {
+    } else if ((id == SPC_SPY_MISSION || id == SPC_TD_SPY_MISSION || id == SPC_TS_GDI_SCAN || id == SPC_TS_NOD_SCAN)
+               && TF_AI_Fair_Fog()) {
         // TF: under fair fog, with no known target, recon specials probe the start position the house's blind
         // scouts would take next, so plane and scouts share one rotation. Destructive specials never fire blind.
         CELL cell = TF_Scout_Destination(Coord_Cell(Center));
@@ -4378,6 +4426,25 @@ CELL HouseClass::TF_Scout_Destination(CELL from)
 extern void Logic_Switch_Player_Context(ObjectClass* object);
 extern void Logic_Switch_Player_Context(HouseClass* object);
 extern void On_Special_Weapon_Targetting(const HouseClass* player_ptr, SpecialWeaponType weapon_type);
+
+// Lifts the shroud in a TF_RADAR_SCAN_RADIUS circle round the cell for the house and every ally, as the spy
+// plane's photo does.
+static void TF_Radar_Scan(HouseClass* house, CELL cell)
+{
+    int const TF_RADAR_SCAN_RADIUS = 5;
+    if (Session.Type != GAME_GLYPHX_MULTIPLAYER) {
+        if (house->Is_Ally(PlayerPtr)) {
+            Map.Sight_From(cell, TF_RADAR_SCAN_RADIUS, house, false);
+        }
+        return;
+    }
+    for (int i = 0; i < Session.Players.Count(); i++) {
+        HouseClass* viewer = HouseClass::As_Pointer(Session.Players[i]->Player.ID);
+        if (viewer == house || house->Is_Ally(viewer)) {
+            Map.Sight_From(cell, TF_RADAR_SCAN_RADIUS, viewer, false);
+        }
+    }
+}
 
 bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
 {
@@ -4744,6 +4811,21 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
             IsRecalcNeeded = true;
             fired = true;
             what = "SPY";
+        }
+        break;
+
+    // TF: a TS Radar Scan lifts the shroud around the cell for the house and its allies; cloaked objects stay hidden.
+    case SPC_TS_GDI_SCAN:
+    case SPC_TS_NOD_SCAN:
+        if (SuperWeapon[id].Is_Ready()) {
+            TF_Radar_Scan(this, cell);
+            if (this == PlayerPtr) {
+                Map.IsTargettingMode = SPC_NONE;
+            }
+            SuperWeapon[id].Discharged(this == PlayerPtr);
+            IsRecalcNeeded = true;
+            fired = true;
+            what = "RADARSCAN";
         }
         break;
 

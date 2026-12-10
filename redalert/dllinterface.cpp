@@ -8056,6 +8056,7 @@ static int TF_Special_Display_Mask(SpecialWeaponType id, HouseClass* house)
     case SPC_TS_ION_CANNON:
     case SPC_TS_DROPPODS:
     case SPC_TS_FIRESTORM:
+    case SPC_TS_GDI_SCAN:
         return (TF_FACTION_TSGDI);
     case SPC_TS_HUNTSEEK: {
         int mask = (TF_House_Has_Plug(house, STRUCT_TSSEEK) ? TF_FACTION_TSGDI : 0)
@@ -8072,6 +8073,7 @@ static int TF_Special_Display_Mask(SpecialWeaponType id, HouseClass* house)
     case SPC_TD_SPY_MISSION:
         return (TF_FACTION_NOD);
     case SPC_TS_MULTIMISSILE:
+    case SPC_TS_NOD_SCAN:
         return (TF_FACTION_TSNOD);
     case SPC_NUCLEAR_BOMB: {
         long side = (1L << house->ActLike);
@@ -8874,6 +8876,14 @@ void DLLExportClass::Convert_Special_Weapon_Type(SpecialWeaponType weapon_type,
             strncpy(weapon_name, "SW_TDSpyPlane", 16);
         }
         break;
+    case SPC_TS_GDI_SCAN:
+    case SPC_TS_NOD_SCAN:
+        // TF: the TS Radar Scans use the spy plane's targeting; "SW_TSScan" and "SW_TSNScan" name their cameos.
+        dll_weapon_type = SW_SPY_MISSION;
+        if (weapon_name != NULL) {
+            strncpy(weapon_name, weapon_type == SPC_TS_GDI_SCAN ? "SW_TSScan" : "SW_TSNScan", 16);
+        }
+        break;
     default:
         dll_weapon_type = SW_UNKNOWN;
         if (weapon_name != NULL) {
@@ -8909,6 +8919,8 @@ void DLLExportClass::Fill_Sidebar_Entry_From_Special_Weapon(CNCSidebarEntryStruc
     case SPC_TS_EMP:
     case SPC_TS_FIRESTORM:
     case SPC_TS_MULTIMISSILE:
+    case SPC_TS_GDI_SCAN:
+    case SPC_TS_NOD_SCAN:
         Convert_Special_Weapon_Type(weapon_type, sidebar_entry_out.SuperWeaponType, sidebar_entry_out.AssetName);
         break;
     default:

@@ -2453,6 +2453,36 @@
 			<BuildIcon>BuildIcon_TSSEEK_G</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
+	<!-- Tiberian Factions mod — the TS Radar Scans (SPC_TS_GDI_SCAN / SPC_TS_NOD_SCAN, granted by
+	     the TS radars): AssetNames "SW_TSScan" and "SW_TSNScan"; SG_ / SGN_ = the badged keys. -->
+	<ObjectTypeClass Name="RA_SW_TSSCAN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_SW_TSSCAN</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_SW_TSSCAN_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SW_TSSCAN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_SG_TSSCAN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_SW_TSSCAN</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_SW_TSSCAN_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SG_TSSCAN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_SW_TSNSCAN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_SW_TSSCAN</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_SW_TSSCAN_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SW_TSNSCAN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_SGN_TSNSCAN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_SW_TSSCAN</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_SW_TSSCAN_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SGN_TSNSCAN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
 	<!-- Tiberian Factions mod — the TS Drop Pod super (SPC_TS_DROPPODS,
 	     granted by the TSPODS plug): AssetName "SW_TSPods" from
 	     Convert_Special_Weapon_Type, cameo = TS PODSICON; SG_ = the
