@@ -2242,6 +2242,13 @@
 			<BuildIcon>BuildIcon_TSMWAR_LK</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSFIST_LK" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSFIST</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSFIST_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSFIST_LK</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_TSPLUG_LK" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_STRUCTURE_TSPLUG</ObjectNameTextID>
