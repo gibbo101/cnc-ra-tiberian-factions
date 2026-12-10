@@ -694,6 +694,45 @@ void InfantryClass::Draw_It(int x, int y, WindowNumberType window) const
 extern bool MPSuperWeaponDisable;
 
 
+// The responses of the TS Cyborg, Cyborg Commando and Mutant Hijacker (TS voice sets 22, 23, 24), whoever owns
+// them; kind 0 select, 1 move, 2 attack. Plays one of the type's lines and returns true, or false for other types.
+static bool TF_Ts_Set_Voice(InfantryClass const* infantry, int kind)
+{
+    static VocType const cyborg_select[] = {VOC_TS_22I000, VOC_TS_22I002, VOC_TS_22I006};
+    static VocType const cyborg_move[] = {VOC_TS_22I008, VOC_TS_22I010, VOC_TS_22I014, VOC_TS_22I016, VOC_TS_22I020};
+    static VocType const cyborg_attack[] = {VOC_TS_22I008, VOC_TS_22I010, VOC_TS_22I012, VOC_TS_22I018};
+    static VocType const cyc2_select[] = {VOC_TS_23I000, VOC_TS_23I002, VOC_TS_23I004, VOC_TS_23I006};
+    static VocType const cyc2_move[] = {VOC_TS_23I008, VOC_TS_23I010, VOC_TS_23I012, VOC_TS_23I016};
+    static VocType const cyc2_attack[] = {VOC_TS_23I014, VOC_TS_23I018, VOC_TS_23I020, VOC_TS_23I022};
+    static VocType const hijack_select[] = {VOC_TS_24I000, VOC_TS_24I002, VOC_TS_24I004, VOC_TS_24I006};
+    static VocType const hijack_move[] = {VOC_TS_24I008, VOC_TS_24I010, VOC_TS_24I012, VOC_TS_24I014};
+    static VocType const hijack_attack[] = {VOC_TS_24I016, VOC_TS_24I018, VOC_TS_24I020, VOC_TS_24I022, VOC_TS_24I024};
+    struct
+    {
+        InfantryType Type;
+        VocType const* Lines[3];
+        int Count[3];
+    } static const sets[] = {
+        {INFANTRY_TSCYBORG,
+         {cyborg_select, cyborg_move, cyborg_attack},
+         {ARRAY_SIZE(cyborg_select), ARRAY_SIZE(cyborg_move), ARRAY_SIZE(cyborg_attack)}},
+        {INFANTRY_TSCYC2,
+         {cyc2_select, cyc2_move, cyc2_attack},
+         {ARRAY_SIZE(cyc2_select), ARRAY_SIZE(cyc2_move), ARRAY_SIZE(cyc2_attack)}},
+        {INFANTRY_TSMHIJACK,
+         {hijack_select, hijack_move, hijack_attack},
+         {ARRAY_SIZE(hijack_select), ARRAY_SIZE(hijack_move), ARRAY_SIZE(hijack_attack)}},
+    };
+    for (int index = 0; index < ARRAY_SIZE(sets); index++) {
+        if (*infantry == sets[index].Type) {
+            VocType const* lines = sets[index].Lines[kind];
+            Sound_Effect(lines[Sim_Random_Pick(0, sets[index].Count[kind] - 1)], fixed(1), infantry->ID + 1);
+            return (true);
+        }
+    }
+    return (false);
+}
+
 // Whether this engineer captures target in one use at any health: a GDI or Nod house's engineers, the TS Engineer,
 // and any engineer at an RA2 tech building. Allied and Soviet engineers keep RA's capture below the threshold.
 static bool TF_Captures_Outright(InfantryClass const* inf, ObjectClass const* target)
@@ -2835,6 +2874,10 @@ void InfantryClass::Response_Select(void)
             Sound_Effect(_cmd_select[Sim_Random_Pick(0, ARRAY_SIZE(_cmd_select) - 1)], fixed(1), ID + 1);
             return;
         }
+        // TF: the TS Cyborg, Cyborg Commando and Mutant Hijacker answer in their own TS voice sets.
+        if (TF_Ts_Set_Voice(this, 0)) {
+            return;
+        }
         // TF: the TS Engineer, Medic and Ghost Stalker answer in the voice sets
         // TS gives them (19, 20 and 14), whoever owns them. Select = each set's VoiceSelect.
         if (*this == INFANTRY_TSENGINEER) {
@@ -2989,6 +3032,10 @@ void InfantryClass::Response_Move(void)
             static VocType _cmd_move[] = {VOC_TD_CMD_GOTIT, VOC_TD_CMD_NOPROB, VOC_TD_CMD_KEEPEM,
                                           VOC_TD_CMD_CMON, VOC_TD_CMD_LEFTY};
             Sound_Effect(_cmd_move[Sim_Random_Pick(0, ARRAY_SIZE(_cmd_move) - 1)], fixed(1), ID + 1);
+            return;
+        }
+        // TF: the TS Cyborg, Cyborg Commando and Mutant Hijacker answer in their own TS voice sets.
+        if (TF_Ts_Set_Voice(this, 1)) {
             return;
         }
         // TF: TS Engineer / Medic / Ghost Stalker move = each set's VoiceMove.
@@ -3151,6 +3198,10 @@ void InfantryClass::Response_Attack(void)
             static VocType _cmd_attack[] = {VOC_TD_CMD_ROCK, VOC_TD_CMD_BOMBIT, VOC_TD_CMD_YELL,
                                             VOC_TD_CMD_LAUGH, VOC_TD_CMD_TUFF};
             Sound_Effect(_cmd_attack[Sim_Random_Pick(0, ARRAY_SIZE(_cmd_attack) - 1)], fixed(1), ID + 1);
+            return;
+        }
+        // TF: the TS Cyborg, Cyborg Commando and Mutant Hijacker answer in their own TS voice sets.
+        if (TF_Ts_Set_Voice(this, 2)) {
             return;
         }
         // TF: TS Engineer / Medic / Ghost Stalker attack = each set's VoiceAttack.
