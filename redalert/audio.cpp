@@ -499,6 +499,19 @@ struct SoundEffectNameStruct
     {"TS24I020", 20, IN_NOVAR},   // VOC_TS_24I020
     {"TS24I022", 20, IN_NOVAR},   // VOC_TS_24I022
     {"TS24I024", 20, IN_NOVAR},   // VOC_TS_24I024
+
+    // Firestorm voice set 60, the Cyborg Reaper (ts_voices_build.py FS_SINGLES), and its net and cry.
+    {"TS60N100", 20, IN_NOVAR},   // VOC_TS_60N100
+    {"TS60N102", 20, IN_NOVAR},   // VOC_TS_60N102
+    {"TS60N104", 20, IN_NOVAR},   // VOC_TS_60N104
+    {"TS60N106", 20, IN_NOVAR},   // VOC_TS_60N106
+    {"TS60N108", 20, IN_NOVAR},   // VOC_TS_60N108
+    {"TS60N110", 20, IN_NOVAR},   // VOC_TS_60N110
+    {"TS60N112", 20, IN_NOVAR},   // VOC_TS_60N112
+    {"TS60N114", 20, IN_NOVAR},   // VOC_TS_60N114
+    {"TS60N116", 20, IN_NOVAR},   // VOC_TS_60N116
+    {"TSFIREWEB1", 1, IN_NOVAR},  // VOC_TS_FIREWEB1
+    {"TSSPIDDIE1", 1, IN_NOVAR},  // VOC_TS_SPIDDIE1
 };
 
 //

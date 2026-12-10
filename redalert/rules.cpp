@@ -678,6 +678,7 @@ bool RulesClass::Heap_Maximums(CCINIClass& ini)
     new WarheadTypeClass("TSAP");         // WARHEAD_TSAP (TS [AP] -- the Tick Tank's gun)
     new WarheadTypeClass("TSPlasmaWH");   // WARHEAD_TSPLASMAWH (TS [PlasmaWH] -- the Cyborg Commando's cannon)
     new WarheadTypeClass("TSMechanical"); // WARHEAD_TSMECHANICAL (TS [Mechanical] -- the Mobile Repair Vehicle's)
+    new WarheadTypeClass("TSWebMass");    // WARHEAD_TSWEBMASS (Firestorm [WebMass] -- the Cyborg Reaper's net)
 
     Weapons.Set_Heap(WeaponMax);
     new WeaponTypeClass("Colt45");
@@ -800,6 +801,8 @@ bool RulesClass::Heap_Maximums(CCINIClass& ini)
     new WeaponTypeClass("TSVulcan3");      // WEAPON_TSVULCAN3 (TS [Vulcan3] -- the Cyborg)
     new WeaponTypeClass("TSCyCannon");     // WEAPON_TSCYCANNON (TS [CyCannon] -- the Cyborg Commando)
     new WeaponTypeClass("TSRepairBullet"); // WEAPON_TSREPAIRBULLET (TS [RepairBullet] -- the Mobile Repair Vehicle)
+    new WeaponTypeClass("TSQuadLauncher"); // WEAPON_TSQUADLAUNCHER (Firestorm [QuadLauncher] -- the Cyborg Reaper)
+    new WeaponTypeClass("TSWebLauncher");  // WEAPON_TSWEBLAUNCHER (Firestorm [WebLauncher] -- the Cyborg Reaper)
 
     // TF: TD-port weapons read Speed= as TD's raw MPHType and fire at TD's cadence (docs/td-port-playbook.md).
     // Unflagged, Speed=100 reads as light speed, which a visible TD bullet treats as immobile.
