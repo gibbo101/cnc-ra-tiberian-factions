@@ -1400,6 +1400,12 @@ void InfantryClass::Assign_Target(TARGET target)
             Assign_Destination(target);
         }
     }
+
+    // TF: a Mutant Hijacker given a vehicle it can steal, by order, guard or hunt, goes to steal it, as in TS.
+    if (Mission != MISSION_CAPTURE && TF_Can_Hijack(this, As_Object(target))) {
+        Assign_Destination(target);
+        Assign_Mission(MISSION_CAPTURE);
+    }
 }
 
 /***********************************************************************************************
