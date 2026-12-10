@@ -11,7 +11,7 @@ bool TF_Is_Hijacker(InfantryClass const* infantry)
 
 /*
 **	TS steals only vehicles: ants, visceroids, the Cyborg Reaper (NonVehicle), aircraft, ships and buildings are not,
-**	nor is one underground or dying.
+**	nor is one underground, dying or already driven by a Hijacker.
 */
 bool TF_Can_Hijack(InfantryClass const* thief, ObjectClass const* object)
 {
@@ -25,7 +25,7 @@ bool TF_Can_Hijack(InfantryClass const* thief, ObjectClass const* object)
         || unit->Class->IsNonVehicle) {
         return (false);
     }
-    return (!thief->House->Is_Ally(unit) && !unit->Is_Tunneling() && !unit->Is_Dying());
+    return (!thief->House->Is_Ally(unit) && !unit->Is_Tunneling() && !unit->Is_Dying() && !unit->IsHijacked);
 }
 
 bool TF_Hijack_Here(InfantryClass* thief)
