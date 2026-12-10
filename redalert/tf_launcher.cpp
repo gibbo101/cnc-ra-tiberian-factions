@@ -10,6 +10,7 @@
 #include "tf_music.h"
 #include "tf_music_import.h"
 #include "tf_settings.h"
+#include "tf_see_through.h"
 #include "tf_compressed_art.h"
 #include "tf_lan_bridge.h"
 #include "tf_online.h"
@@ -5866,10 +5867,11 @@ const char* TF_Launcher_Install(void)
     const char* art = TF_Compressed_Art_Install();
     const char* lan = TF_Lan_Bridge_Install();
     const char* online = TF_Lan_Bridge_Hooked() ? TF_Online_Install() : "online: needs the LAN bridge's hook, off";
-    static char result[384];
+    const char* see_through = TF_See_Through_Install();
+    static char result[448];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -5877,7 +5879,8 @@ const char* TF_Launcher_Install(void)
              preload,
              art,
              lan,
-             online);
+             online,
+             see_through);
     return result;
 }
 
