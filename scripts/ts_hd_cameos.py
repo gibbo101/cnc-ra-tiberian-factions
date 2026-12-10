@@ -29,7 +29,7 @@ BAY_ICON = "BuildIcon_TS_Drop"
 NAME_BAND_TOP = 195  # the launcher's name band covers the cameo below this row (UI_SIDEBAR_CONSTRUCTIONENTRY.BUI)
 INSET = (100, 75)
 # Superweapons both TS sides fire: their sidebar badge carries both TS emblems (TF_Apply_Special_Badge).
-SPECIAL_TS_BADGES = {"TSEMP": (0x10, 0x30), "TSHUNT": (0x10, 0x30)}
+SPECIAL_TS_BADGES = {"TSEMP": (0x10, 0x30), "TSHUNT": (0x10, 0x30), "TSSCAN": (0x10,), "TSNSCAN": (0x20,)}
 
 
 def users(icons):
