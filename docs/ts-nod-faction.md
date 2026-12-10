@@ -26,6 +26,8 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
   aboard on their own side, and the Hijacker steps back out, hurt, when the vehicle dies. One per house, a vehicle
   it stole counting as it. It can't be crushed, and ants, visceroids, aircraft, ships and buildings can't be stolen.
 - **The Cyborg, Cyborg Commando and Mutant Hijacker speak in their TS voice sets** (22, 23, 24), whoever owns them.
+- **A house fields one Cyborg Commando at a time,** as it does the Ghost Stalker; a legless one still counts. At the
+  cap its sidebar cameo shows the red X, as the Hijacker's does.
 - **The Cyborg Reaper fights as Firestorm's:** a walker with standing and death frames, which dies on its cell over
   13 frames. Its missiles split 2 cells out into two homing rockets (`bullet.cpp`), and its net holds every soldier
   within 2 cells where they stand for 40 s, then lets them get up (`tf_web.cpp`); the Cyborg Commando shrugs it off.
