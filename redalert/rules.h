@@ -650,6 +650,7 @@ public:
     fixed ParaInfantryTime;
     fixed ParaSaboteurTime;
     fixed SpyTime;
+    fixed TFRadarScanTime; // TF: [Recharge] RadarScan, the TS Radar Scans' recharge in minutes.
     fixed IronCurtainTime;
     fixed GPSTime;
     fixed NukeTime;
