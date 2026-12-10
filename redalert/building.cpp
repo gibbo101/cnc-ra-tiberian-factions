@@ -2743,7 +2743,9 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
             **	If any damage occurred, then inform the house of this fact. If it is the player's
             **	house, it might announce this fact.
             */
-            if (!Class->IsInsignificant) {
+            // TF: a TS vehicle set down as a building is still a vehicle, so a hit on it never sounds "base under
+            // attack" (TS BuildingClass::Considered_Vehicle).
+            if (!Class->IsInsignificant && TF_Packs_Into(this) == UNIT_NONE) {
                 House->Attacked(this);
             }
 
