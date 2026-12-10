@@ -84,8 +84,11 @@
 #include "function.h"
 #include "tf_grid.h"
 #include "tf_garrison.h"
+#include "tf_hijack.h"
 #include "tf_ts_maps.h"
+#include "tf_web.h"
 #include "tsghost_muzzle.h"
+#include "tscyc2_muzzle.h"
 #include <math.h>
 
 // TF: attack-move (CFE port) -- launcher-side Shift state, per local player.
@@ -393,23 +396,7 @@ ResultType InfantryClass::Take_Damage(int& damage, int distance, WarheadType war
 
         // TF: a dying Tiberium healer spews Tiberium into its cell and the four beside it (TS TechnoClass::Take_Damage).
         if (Class->IsTiberiumHeal) {
-            static FacingType const _spew[] = {FACING_N, FACING_E, FACING_S, FACING_W};
-            CellClass* center = &Map[Coord_Cell(Center_Coord())];
-            OverlayType kind = TF_Tiberium_To_Plant(Coord_Cell(Center_Coord()));
-            for (int index = -1; index < (int)(sizeof(_spew) / sizeof(_spew[0])); index++) {
-                CellClass* cellptr = (index < 0) ? center : center->Adjacent_Cell(_spew[index]);
-                if (cellptr == NULL) {
-                    continue;
-                }
-                if (TF_Is_Tiberium(cellptr->Overlay)) {
-                    cellptr->OverlayData = min((int)cellptr->OverlayData + Random_Pick(0, 2), 11);
-                    cellptr->Recalc_Attributes();
-                    cellptr->Redraw_Objects();
-                } else if (cellptr->Can_Tiberium_Germinate()) {
-                    new OverlayClass(kind, cellptr->Cell_Number());
-                    cellptr->OverlayData = Random_Pick(0, 2);
-                }
-            }
+            TF_Tiberium_Spill(Center_Coord());
         }
 
         // TF: a legless cyborg bursts when it is killed (TS InfantryClass::Take_Damage).
@@ -682,6 +669,13 @@ void InfantryClass::Draw_It(int x, int y, WindowNumberType window) const
         return;
     }
 
+    // TF: a soldier held in a net draws as TS's WebbedInfantry, struggling.
+    if (TF_Is_Webbed(this)) {
+        Techno_Draw_Object_Virtual(shapefile, TF_Webbed_Frame(this), x, y, window, DIR_N, 0x0100, "TSWEBGUY");
+        FootClass::Draw_It(x, y, window);
+        return;
+    }
+
     /*
     **	Actually draw the root body of the unit.
     */
@@ -692,6 +686,45 @@ void InfantryClass::Draw_It(int x, int y, WindowNumberType window) const
 
 extern bool MPSuperWeaponDisable;
 
+
+// The responses of the TS Cyborg, Cyborg Commando and Mutant Hijacker (TS voice sets 22, 23, 24), whoever owns
+// them; kind 0 select, 1 move, 2 attack. Plays one of the type's lines and returns true, or false for other types.
+static bool TF_Ts_Set_Voice(InfantryClass const* infantry, int kind)
+{
+    static VocType const cyborg_select[] = {VOC_TS_22I000, VOC_TS_22I002, VOC_TS_22I006};
+    static VocType const cyborg_move[] = {VOC_TS_22I008, VOC_TS_22I010, VOC_TS_22I014, VOC_TS_22I016, VOC_TS_22I020};
+    static VocType const cyborg_attack[] = {VOC_TS_22I008, VOC_TS_22I010, VOC_TS_22I012, VOC_TS_22I018};
+    static VocType const cyc2_select[] = {VOC_TS_23I000, VOC_TS_23I002, VOC_TS_23I004, VOC_TS_23I006};
+    static VocType const cyc2_move[] = {VOC_TS_23I008, VOC_TS_23I010, VOC_TS_23I012, VOC_TS_23I016};
+    static VocType const cyc2_attack[] = {VOC_TS_23I014, VOC_TS_23I018, VOC_TS_23I020, VOC_TS_23I022};
+    static VocType const hijack_select[] = {VOC_TS_24I000, VOC_TS_24I002, VOC_TS_24I004, VOC_TS_24I006};
+    static VocType const hijack_move[] = {VOC_TS_24I008, VOC_TS_24I010, VOC_TS_24I012, VOC_TS_24I014};
+    static VocType const hijack_attack[] = {VOC_TS_24I016, VOC_TS_24I018, VOC_TS_24I020, VOC_TS_24I022, VOC_TS_24I024};
+    struct
+    {
+        InfantryType Type;
+        VocType const* Lines[3];
+        int Count[3];
+    } static const sets[] = {
+        {INFANTRY_TSCYBORG,
+         {cyborg_select, cyborg_move, cyborg_attack},
+         {ARRAY_SIZE(cyborg_select), ARRAY_SIZE(cyborg_move), ARRAY_SIZE(cyborg_attack)}},
+        {INFANTRY_TSCYC2,
+         {cyc2_select, cyc2_move, cyc2_attack},
+         {ARRAY_SIZE(cyc2_select), ARRAY_SIZE(cyc2_move), ARRAY_SIZE(cyc2_attack)}},
+        {INFANTRY_TSMHIJACK,
+         {hijack_select, hijack_move, hijack_attack},
+         {ARRAY_SIZE(hijack_select), ARRAY_SIZE(hijack_move), ARRAY_SIZE(hijack_attack)}},
+    };
+    for (int index = 0; index < ARRAY_SIZE(sets); index++) {
+        if (*infantry == sets[index].Type) {
+            VocType const* lines = sets[index].Lines[kind];
+            Sound_Effect(lines[Sim_Random_Pick(0, sets[index].Count[kind] - 1)], fixed(1), infantry->ID + 1);
+            return (true);
+        }
+    }
+    return (false);
+}
 
 // Whether this engineer captures target in one use at any health: a GDI or Nod house's engineers, the TS Engineer,
 // and any engineer at an RA2 tech building. Allied and Soviet engineers keep RA's capture below the threshold.
@@ -739,6 +772,12 @@ void InfantryClass::Per_Cell_Process(PCPType why)
         **	If the infantry unit is entering a cell that contains the building it is trying to
         **	capture, then capture it.
         */
+        // TF: a Mutant Hijacker in its target vehicle's cell takes the vehicle and is used up, as in TS.
+        if (Mission == MISSION_CAPTURE && TF_Hijack_Here(this)) {
+            BEnd(BENCH_PCP);
+            delete this;
+            return;
+        }
         if (Mission == MISSION_CAPTURE) {
             TechnoClass* tech = cellptr->Cell_Building();
             if (tech != NULL) {
@@ -1361,6 +1400,12 @@ void InfantryClass::Assign_Target(TARGET target)
             Assign_Destination(target);
         }
     }
+
+    // TF: a Mutant Hijacker given a vehicle it can steal, by order, guard or hunt, goes to steal it, as in TS.
+    if (Mission != MISSION_CAPTURE && TF_Can_Hijack(this, As_Object(target))) {
+        Assign_Destination(target);
+        Assign_Mission(MISSION_CAPTURE);
+    }
 }
 
 /***********************************************************************************************
@@ -1420,16 +1465,9 @@ void InfantryClass::AI(void)
         return;
     }
 
-    // TF: a Tiberium healer heals in Tiberium (TS TiberiumHeal=, Rules TiberiumHeal=.010 minutes): a point every 9
-    // frames below green health, snapping to full once past it.
-    if (Class->IsTiberiumHeal && In_Which_Layer() == LAYER_GROUND && !IsInLimbo
-        && TF_Is_Tiberium(Map[Coord_Cell(Coord)].Overlay) && Strength > 0 && Health_Ratio() < Rule.ConditionGreen
-        && ((Frame + ID) % 9) == 0) {
-        Strength++;
-        if (Health_Ratio() > Rule.ConditionGreen) {
-            Strength = Class->MaxStrength;
-        }
-        Mark(MARK_CHANGE);
+    // TF: a Tiberium healer heals in Tiberium (TS TiberiumHeal=).
+    if (Class->IsTiberiumHeal) {
+        TF_Tiberium_Heal_AI(this);
     }
 
     // TF: TD's Tiberium (TIB01; ore and gems stay harmless) poisons infantry every 50 frames, staggered by ID.
@@ -1998,10 +2036,11 @@ FireErrorType InfantryClass::Can_Fire(TARGET target, int which) const
  *=============================================================================================*/
 COORDINATE InfantryClass::Fire_Coord(int which) const
 {
-    // TF: the Ghost Stalker's railgun leaves the barrel as drawn on each facing, standing and prone (muzzle table
-    // from scripts/ts_ghost_fire_points.py).
-    if (*this == INFANTRY_TSGHOST) {
-        short const* muzzle = _tsghost_muzzle[IsProne ? 1 : 0][HumanShape[Dir_To_32(PrimaryFacing.Current())]];
+    // TF: the Ghost Stalker's railgun and the Cyborg Commando's cannon fire from the muzzle as drawn on each
+    // facing, standing and prone (muzzle tables from scripts/ts_infantry_fire_points.py).
+    if (*this == INFANTRY_TSGHOST || *this == INFANTRY_TSCYC2) {
+        short const(*table)[8][2] = (*this == INFANTRY_TSGHOST) ? _tsghost_muzzle : _tscyc2_muzzle;
+        short const* muzzle = table[IsProne ? 1 : 0][HumanShape[Dir_To_32(PrimaryFacing.Current())]];
         COORDINATE center = Center_Coord();
         return (XY_Coord(Coord_X(center) + muzzle[0], Coord_Y(center) + muzzle[1]));
     }
@@ -2725,6 +2764,13 @@ TARGET InfantryClass::Greatest_Threat(ThreatType threat) const
         threat = threat | THREAT_CAPTURE;
     }
 
+    // TF: an unarmed Mutant Hijacker looks only for vehicles it can steal, as TS's VehicleThief does.
+    if (TF_Is_Hijacker(this)) {
+        TARGET target = FootClass::Greatest_Threat(
+            (threat & ~(THREAT_BUILDINGS | THREAT_VEHICLES | THREAT_BOATS | THREAT_AIR)) | THREAT_VEHICLES);
+        return (TF_Can_Hijack(this, As_Object(target)) ? target : TARGET_NONE);
+    }
+
     if (!Is_Weapon_Equipped()) {
         if (!Class->IsCapture && *this != INFANTRY_RENOVATOR && *this != INFANTRY_SPY && *this != INFANTRY_THIEF) {
             return (TARGET_NONE);
@@ -2819,6 +2865,10 @@ void InfantryClass::Response_Select(void)
         if (*this == INFANTRY_TDRMBO) {
             static VocType _cmd_select[] = {VOC_TD_CMD_YO, VOC_TD_CMD_YES, VOC_TD_CMD_YEAH, VOC_TD_CMD_ONIT};
             Sound_Effect(_cmd_select[Sim_Random_Pick(0, ARRAY_SIZE(_cmd_select) - 1)], fixed(1), ID + 1);
+            return;
+        }
+        // TF: the TS Cyborg, Cyborg Commando and Mutant Hijacker answer in their own TS voice sets.
+        if (TF_Ts_Set_Voice(this, 0)) {
             return;
         }
         // TF: the TS Engineer, Medic and Ghost Stalker answer in the voice sets
@@ -2975,6 +3025,10 @@ void InfantryClass::Response_Move(void)
             static VocType _cmd_move[] = {VOC_TD_CMD_GOTIT, VOC_TD_CMD_NOPROB, VOC_TD_CMD_KEEPEM,
                                           VOC_TD_CMD_CMON, VOC_TD_CMD_LEFTY};
             Sound_Effect(_cmd_move[Sim_Random_Pick(0, ARRAY_SIZE(_cmd_move) - 1)], fixed(1), ID + 1);
+            return;
+        }
+        // TF: the TS Cyborg, Cyborg Commando and Mutant Hijacker answer in their own TS voice sets.
+        if (TF_Ts_Set_Voice(this, 1)) {
             return;
         }
         // TF: TS Engineer / Medic / Ghost Stalker move = each set's VoiceMove.
@@ -3139,6 +3193,10 @@ void InfantryClass::Response_Attack(void)
             Sound_Effect(_cmd_attack[Sim_Random_Pick(0, ARRAY_SIZE(_cmd_attack) - 1)], fixed(1), ID + 1);
             return;
         }
+        // TF: the TS Cyborg, Cyborg Commando and Mutant Hijacker answer in their own TS voice sets.
+        if (TF_Ts_Set_Voice(this, 2)) {
+            return;
+        }
         // TF: TS Engineer / Medic / Ghost Stalker attack = each set's VoiceAttack.
         if (*this == INFANTRY_TSENGINEER) {
             static VocType _v[] = {VOC_TS_19I018, VOC_TS_19I016};
@@ -3288,6 +3346,11 @@ ActionType InfantryClass::What_Action(ObjectClass const* object) const
     bool forced = Keyboard->Down(Options.KeyForceAttack1) || Keyboard->Down(Options.KeyForceAttack2)
                   || Keyboard->Down(Options.KeyForceMove1) || Keyboard->Down(Options.KeyForceMove2);
     if (House->IsPlayerControl && !forced && TF_Can_Garrison(this, object)) {
+        return (ACTION_CAPTURE);
+    }
+
+    // TF: a Mutant Hijacker over an enemy vehicle steals it, as TS's VehicleThief does.
+    if (House->IsPlayerControl && TF_Can_Hijack(this, object)) {
         return (ACTION_CAPTURE);
     }
 
@@ -3702,6 +3765,13 @@ int InfantryClass::Mission_Attack(void)
     }
 
     if (Class->IsCapture && As_Building(TarCom) != NULL && As_Building(TarCom)->Can_Capture()) {
+        Assign_Destination(TarCom);
+        Assign_Mission(MISSION_CAPTURE);
+        return (1);
+    }
+
+    // TF: a Mutant Hijacker sent after a vehicle goes to steal it, as in TS.
+    if (TF_Can_Hijack(this, As_Object(TarCom))) {
         Assign_Destination(TarCom);
         Assign_Mission(MISSION_CAPTURE);
         return (1);
@@ -4669,6 +4739,11 @@ void InfantryClass::Movement_AI(void)
                 }
             }
         }
+        return;
+    }
+
+    // TF: a soldier held in a net stays where it lies until the net wears off.
+    if (TF_Is_Webbed(this)) {
         return;
     }
 

@@ -4,7 +4,7 @@
 The sidebar has no text channel the DLL can write, but CNCSidebarEntryStruct::AssetName is re-read every
 sidebar refresh, so the DLL swaps a cameo to <Ini>_LK while it can't be ordered: through the Dropship Bay's
 delivery cooldown (every unit it delivers), at the Mk. II field cap, and for the one-per-house Ghost
-Stalker, Mobile War Factory and Upgrade Center. A refused click says "Cannot comply".
+Stalker, Cyborg Commando, Mutant Hijacker, Mobile War Factory, Fist of Nod and Upgrade Center. A refused click says "Cannot comply".
 
 Reads each unit's pristine BuildIcon from the tree scripts/asset_packs.py routes it to. Emits, in the
 mod's own tree, Data/ART/TEXTURES/SRGB/BuildIcon_<Ini>_LK.tga and the RABUILDABLES.XML ObjectTypeClass
@@ -23,13 +23,16 @@ XML = Path(asset_packs.buildables_xml_of(None))
 
 # Types whose cameo gets a LOCKED variant: IniName -> (its pristine BuildIcon, its text ID prefix). Must
 # mirror the _LK swaps in dllinterface.cpp: every unit TF_Is_Dropship_Delivered names (house.cpp), and the
-# TF_Mk2_At_Cap / TF_Ghost_At_Cap / TF_Mwar_At_Cap / TF_Plug_At_Cap caps. IniName <= 12 chars (AssetName[16]).
+# caps TF_Delivery_Order_Refused asks (house.cpp). IniName <= 12 chars (AssetName[16]).
 LOCKED = {
     "TSHMEC": ("BuildIcon_TS_MammothMk2", "TEXT_UNIT"),
     "TSMDIV": ("BuildIcon_TS_MechDivision", "TEXT_UNIT"),
     "TS4PAIR": ("BuildIcon_TS_MammothMk1Pair", "TEXT_UNIT"),
     "TSGHOST": ("BuildIcon_TS_Ghost", "TEXT_UNIT"),
+    "TSCYC2": ("BuildIcon_TS_NodCyborgCommando", "TEXT_UNIT"),
+    "TSMHIJACK": ("BuildIcon_TS_NodHijacker", "TEXT_UNIT"),
     "TSMWAR": ("BuildIcon_TS_MobileWarFactory", "TEXT_UNIT"),
+    "TSFIST": ("BuildIcon_TS_NodFist", "TEXT_UNIT"),
     "TSPLUG": ("BuildIcon_TS_Plug", "TEXT_STRUCTURE"),
 }
 

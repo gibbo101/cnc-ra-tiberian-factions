@@ -2426,6 +2426,32 @@ static UnitTypeClass const UnitTsFist(UNIT_TSFIST,
                                       0,            // turret centre offset
                                       MISSION_GUARD);
 
+// Cyborg Reaper (Firestorm [REAPER]): a walker firing missiles from the pod on its mast and a net from its body,
+// which TS fires from the unit's centre (no SecondaryFireFLH).
+static UnitTypeClass const UnitTsReaper(UNIT_TSREAPER,
+                                        TXT_NONE,
+                                        "TSREAPER",
+                                        ANIM_TS_CLSN58, // TS Explosion= picks one of five; S_CLSN58 is the one ported
+                                        REMAP_NORMAL,
+                                        0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+                                        true,  // crate goodie (TS CrateGoodie=yes)
+                                        false, // always use the given name
+                                        false, // crushes infantry (TS: only an elite Reaper)
+                                        false, // harvests
+                                        false, // invisible to radar
+                                        false, // insignificant
+                                        false, // combat turret
+                                        false, // rotating radar dish
+                                        false, // firing animation
+                                        true,  // turret locked while moving: the body turns to fire
+                                        false, // gigundo
+                                        false, // constant animation
+                                        false, // jams radar
+                                        false, // mobile gap generator
+                                        32,    // rotation stages
+                                        0,     // turret centre offset
+                                        MISSION_HUNT);
+
 // True for a mobile construction vehicle of any faction: the stock-campaign pair and the six faction MCVs.
 bool UnitTypeClass::Is_MCV(void) const
 {
@@ -2536,6 +2562,7 @@ void UnitTypeClass::Init_Heap(void)
     new UnitTypeClass(UnitTsWeed);    // UNIT_TSWEED
     new UnitTypeClass(UnitTsSgen);    // UNIT_TSSGEN
     new UnitTypeClass(UnitTsFist);    // UNIT_TSFIST
+    new UnitTypeClass(UnitTsReaper);  // UNIT_TSREAPER
 }
 
 /***********************************************************************************************
@@ -2861,6 +2888,7 @@ void UnitTypeClass::Dimensions(int& width, int& height) const
         {UNIT_TSREPAIR, 25, 22},
         {UNIT_TSWEED, 28, 20},
         {UNIT_TSSGEN, 34, 20},
+        {UNIT_TSREAPER, 24, 46},
     };
     for (int i = 0; i < (int)ARRAY_SIZE(_art_boxes); i++) {
         if (_art_boxes[i].type == Type) {
@@ -3037,6 +3065,13 @@ bool UnitTypeClass::Read_INI(CCINIClass& ini)
         DeployRate = max(1, ini.Get_Int(IniName, "DeployRate", DeployRate));
         FiringFrames = ini.Get_Int(IniName, "FiringFrames", FiringFrames);
         WalkRate = max(1, ini.Get_Int(IniName, "WalkRate", WalkRate));
+        StandingFrames = ini.Get_Int(IniName, "StandingFrames", StandingFrames);
+        DeathFrames = ini.Get_Int(IniName, "DeathFrames", DeathFrames);
+        DeathFrameRate = max(1, ini.Get_Int(IniName, "DeathFrameRate", DeathFrameRate));
+        MaxDeathCounter = ini.Get_Int(IniName, "MaxDeathCounter", MaxDeathCounter);
+        IsNonVehicle = ini.Get_Bool(IniName, "NonVehicle", IsNonVehicle);
+        IsTiberiumHeal = ini.Get_Bool(IniName, "TiberiumHeal", IsTiberiumHeal);
+        VoiceFeedback = ini.Get_VocType(IniName, "VoiceFeedback", VoiceFeedback);
         Speed = ini.Get_Bool(IniName, "Tracked", (Speed == SPEED_TRACK)) ? SPEED_TRACK : SPEED_WHEEL;
         // TF: Amphibious= and Hover= replace the Tracked choice with TS's locomotors, which also cross water.
         if (ini.Get_Bool(IniName, "Amphibious", (Speed == SPEED_AMPHIBIOUS))) {

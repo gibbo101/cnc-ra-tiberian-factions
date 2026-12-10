@@ -70,6 +70,10 @@ WarheadTypeClass::WarheadTypeClass(char const* name)
     , IsTiberiumDestroyer(false)
     , HasProneDamage(false)
     , ProneDamage(1)
+    , IsWebby(false)
+    , WebDuration(0)
+    , WebDurationVariation(0)
+    , WebRadius(0)
     , IsOrganic(false)
     , ExplosionSet(0)
     , InfantryDeath(0)
@@ -172,6 +176,10 @@ bool WarheadTypeClass::Read_INI(CCINIClass& ini)
             HasProneDamage = true;
             ProneDamage = ini.Get_Fixed(Name(), "ProneDamage", ProneDamage);
         }
+        IsWebby = ini.Get_Bool(Name(), "Webby", IsWebby);
+        WebDuration = ini.Get_Int(Name(), "WebDuration", WebDuration);
+        WebDurationVariation = ini.Get_Int(Name(), "WebDurationVariation", WebDurationVariation);
+        WebRadius = ini.Get_Int(Name(), "WebRadius", WebRadius);
 
         char buffer[128];
         if (ini.Get_String(Name(), "Verses", "100%%,100%%,100%%,100%%,100%%", buffer, sizeof(buffer))) {

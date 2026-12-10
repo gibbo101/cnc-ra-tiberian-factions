@@ -36215,6 +36215,72 @@
 			</Frames>
 		</Value>
 	</Tile>
+	<Tile>
+		<Key>
+			<Name>TSWEBGUY</Name>
+			<Shape>0</Shape>
+		</Key>
+		<Value>
+			<Frames>
+				<Frame>tswebguy\tswebguy-0000.tga</Frame>
+			</Frames>
+		</Value>
+	</Tile>
+	<Tile>
+		<Key>
+			<Name>TSWEBGUY</Name>
+			<Shape>1</Shape>
+		</Key>
+		<Value>
+			<Frames>
+				<Frame>tswebguy\tswebguy-0001.tga</Frame>
+			</Frames>
+		</Value>
+	</Tile>
+	<Tile>
+		<Key>
+			<Name>TSWEBGUY</Name>
+			<Shape>2</Shape>
+		</Key>
+		<Value>
+			<Frames>
+				<Frame>tswebguy\tswebguy-0002.tga</Frame>
+			</Frames>
+		</Value>
+	</Tile>
+	<Tile>
+		<Key>
+			<Name>TSWEBGUY</Name>
+			<Shape>3</Shape>
+		</Key>
+		<Value>
+			<Frames>
+				<Frame>tswebguy\tswebguy-0003.tga</Frame>
+			</Frames>
+		</Value>
+	</Tile>
+	<Tile>
+		<Key>
+			<Name>TSWEBGUY</Name>
+			<Shape>4</Shape>
+		</Key>
+		<Value>
+			<Frames>
+				<Frame>tswebguy\tswebguy-0004.tga</Frame>
+			</Frames>
+		</Value>
+	</Tile>
+	<Tile>
+		<Key>
+			<Name>TSWEBGUY</Name>
+			<Shape>5</Shape>
+		</Key>
+		<Value>
+			<Frames>
+				<Frame>tswebguy\tswebguy-0005.tga</Frame>
+			</Frames>
+		</Value>
+	</Tile>
 </Tiles>
 	</TilesetTypeClass>
 </Tilesets>

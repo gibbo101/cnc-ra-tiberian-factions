@@ -340,7 +340,7 @@ frames, which it has no art for.
 `ts_shp.py --pal-override`.
 
 **Ghost Stalker and Juggernaut fire points** are generated per facing from the art:
-`redalert/tsghost_muzzle.h` by `scripts/ts_ghost_fire_points.py` (off the TS fire frames' own muzzle
+`redalert/tsghost_muzzle.h` by `scripts/ts_infantry_fire_points.py` (off the TS fire frames' own muzzle
 flash), `redalert/tsjugg_muzzle.h` off the packed barrels.
 
 ---

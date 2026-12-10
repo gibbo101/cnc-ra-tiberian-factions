@@ -1445,6 +1445,8 @@ typedef enum BulletType : char
     BULLET_TSMULTIMISSILE,  // TS [MultiMissile]: the Missile Silo's missile, rising, then falling to burst (bullet.cpp).
     BULLET_TSHEATSEEKER,    // TS [HeatSeeker]: AAHeatSeeker2 against the ground only, the Attack Cycle's missile.
     BULLET_TSBALLISTIC,     // TS [Ballistic]: the Artillery's accurate arcing 155mm shell.
+    BULLET_TSDUALCLUSTER,   // Firestorm [DualCluster]: the Reaper's missile, splitting into two homing rockets (bullet.cpp).
+    BULLET_TSWEBCAPSULE,    // Firestorm [WebCapsule]: the Reaper's net, ground only, drawn with TSWEB.
 
     BULLET_COUNT,
     BULLET_FIRST = 0
@@ -1991,6 +1993,7 @@ typedef enum UnitType : char
     UNIT_TSWEED,            // TS Weed Eater ([WEED]).
     UNIT_TSSGEN,            // TS Mobile Stealth Generator ([SGEN]): turns east and deploys into STRUCT_TSSGEND.
     UNIT_TSFIST,            // Fist of Nod (Firestorm [MOBWARN]); the Mobile War Factory's art.
+    UNIT_TSREAPER,          // Cyborg Reaper (Firestorm [REAPER]): a walker with missiles and a net.
 
     UNIT_COUNT,
     UNIT_FIRST = 0
@@ -3032,6 +3035,7 @@ typedef enum AnimType : short
     ANIM_C3_RAILHITO,   // The Ghost Stalker's orange railgun impact bloom and sparks.
     ANIM_R2_UCFLASH,    // RA2 UCFLASH: an Allied garrison's shot flashing in a window (the GI's OccupantAnim).
     ANIM_R2_UCCONS,     // RA2 UCCONS: a Soviet garrison's shot flashing in a window (the Conscript's OccupantAnim).
+    ANIM_TS_WEB,        // Firestorm [Web]: a strand of the Reaper's net, flung over each cell it covers.
 
     ANIM_COUNT,
     ANIM_FIRST = 0
@@ -3407,6 +3411,7 @@ typedef enum WarheadType : char
     WARHEAD_TSAP,     // TS [AP] armour piercing, the Tick Tank's. Registered "TSAP".
     WARHEAD_TSPLASMAWH, // TS [PlasmaWH], the Cyborg Commando's plasma cannon. Registered "TSPlasmaWH".
     WARHEAD_TSMECHANICAL, // TS [Mechanical], the Mobile Repair Vehicle's: repairs armoured units only. "TSMechanical".
+    WARHEAD_TSWEBMASS,    // Firestorm [WebMass], the Reaper's net: pins infantry instead of hurting them. "TSWebMass".
 
     WARHEAD_COUNT,
     WARHEAD_FIRST = 0
@@ -3541,6 +3546,8 @@ typedef enum WeaponType : char
     WEAPON_TSVULCAN3,      // TS [Vulcan3], the Cyborg's gun. Registered "TSVulcan3".
     WEAPON_TSCYCANNON,     // TS [CyCannon], the Cyborg Commando's plasma cannon. Registered "TSCyCannon".
     WEAPON_TSREPAIRBULLET, // TS [RepairBullet], the Mobile Repair Vehicle's repair. Registered "TSRepairBullet".
+    WEAPON_TSQUADLAUNCHER, // Firestorm [QuadLauncher], the Reaper's missiles. Registered "TSQuadLauncher".
+    WEAPON_TSWEBLAUNCHER,  // Firestorm [WebLauncher], the Reaper's net. Registered "TSWebLauncher".
 
     WEAPON_COUNT,
     WEAPON_FIRST = 0
@@ -4407,6 +4414,55 @@ typedef enum VocType : short
     VOC_TS_CLOAK5,   // TS cloaking and uncloaking (CLOAK5, [AudioVisual] CloakSound=). Bundled TSCLOAK5.WAV.
     VOC_TS_REPAIR11, // TS Repair Vehicle welding (REPAIR11, [RepairBullet] Report=). Bundled TSREPAIR11.WAV.
     VOC_R2_BAOCATT,  // RA2 garrison fire (AlliedOccupiedAttack / SovietOccupiedAttack, random take). TFBAOCATT*.WAV.
+
+    // TS voice sets 22 (the Cyborg), 23 (the Cyborg Commando) and 24 (the Mutant Hijacker), every line their
+    // VoiceSelect, VoiceMove and VoiceAttack name (scripts/ts_voices_build.py).
+    VOC_TS_22I000,
+    VOC_TS_22I002,
+    VOC_TS_22I006,
+    VOC_TS_22I008,
+    VOC_TS_22I010,
+    VOC_TS_22I012,
+    VOC_TS_22I014,
+    VOC_TS_22I016,
+    VOC_TS_22I018,
+    VOC_TS_22I020,
+    VOC_TS_23I000,
+    VOC_TS_23I002,
+    VOC_TS_23I004,
+    VOC_TS_23I006,
+    VOC_TS_23I008,
+    VOC_TS_23I010,
+    VOC_TS_23I012,
+    VOC_TS_23I014,
+    VOC_TS_23I016,
+    VOC_TS_23I018,
+    VOC_TS_23I020,
+    VOC_TS_23I022,
+    VOC_TS_24I000,
+    VOC_TS_24I002,
+    VOC_TS_24I004,
+    VOC_TS_24I006,
+    VOC_TS_24I008,
+    VOC_TS_24I010,
+    VOC_TS_24I012,
+    VOC_TS_24I014,
+    VOC_TS_24I016,
+    VOC_TS_24I018,
+    VOC_TS_24I020,
+    VOC_TS_24I022,
+    VOC_TS_24I024,
+    VOC_TS_60N100, // Firestorm voice set 60: the Cyborg Reaper.
+    VOC_TS_60N102,
+    VOC_TS_60N104,
+    VOC_TS_60N106,
+    VOC_TS_60N108,
+    VOC_TS_60N110,
+    VOC_TS_60N112,
+    VOC_TS_60N114,
+    VOC_TS_60N116,
+    VOC_TS_FIREWEB1, // Firestorm FIREWEB1: the Reaper's net leaving ([WebLauncher] Report=).
+    VOC_TS_SPIDDIE1, // Firestorm SPIDDIE1: the Reaper's cry when hurt ([REAPER] VoiceFeedback=).
 
     VOC_COUNT,
     VOC_FIRST = 0

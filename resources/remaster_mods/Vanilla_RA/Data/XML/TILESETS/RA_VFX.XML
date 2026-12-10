@@ -17987,6 +17987,28 @@
 						</Frames>
 					</Value>
 				</Tile>
+				<Tile>
+					<Key>
+						<Name>DOTTSGDI</Name>
+						<Shape>0</Shape>
+					</Key>
+					<Value>
+						<Frames>
+							<Frame>dottsgdi\dottsgdi-0000.tga</Frame>
+						</Frames>
+					</Value>
+				</Tile>
+				<Tile>
+					<Key>
+						<Name>DOTTSNOD</Name>
+						<Shape>0</Shape>
+					</Key>
+					<Value>
+						<Frames>
+							<Frame>dottsnod\dottsnod-0000.tga</Frame>
+						</Frames>
+					</Value>
+				</Tile>
 	<Tile>
 		<Key>
 			<Name>TWINKLE2</Name>

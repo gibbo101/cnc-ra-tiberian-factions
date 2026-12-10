@@ -2221,11 +2221,32 @@
 			<BuildIcon>BuildIcon_TSGHOST_LK</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSCYC2_LK" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSCYC2</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSCYC2_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSCYC2_LK</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSMHIJACK_LK" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSMHIJACK</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSMHIJACK_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSMHIJACK_LK</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_TSMWAR_LK" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TSMWAR</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_UNIT_TSMWAR_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TSMWAR_LK</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TSFIST_LK" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSFIST</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSFIST_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSFIST_LK</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_TSPLUG_LK" Classification="CNCBuildableObject" CanInstantiate="False">
@@ -7552,6 +7573,22 @@
 			<ObjectNameTextID>TEXT_STRUCTURE_TSNOBELW</ObjectNameTextID>
 			<ObjectDescriptionTextID>TEXT_STRUCTURE_TSNOBELW_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_TSNOBELW_GN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSREAPER_0" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSREAPER</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSREAPER_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TS_NodReaper</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TSREAPER_GN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TSREAPER</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TSREAPER_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TSREAPER_GN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 

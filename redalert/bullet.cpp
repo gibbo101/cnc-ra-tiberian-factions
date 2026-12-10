@@ -50,6 +50,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_web.h"
 #include "tf_grid.h"
 #include <math.h>
 
@@ -740,6 +741,8 @@ void BulletClass::TS_Disc_AI(void)
         delete this;
     }
 }
+
+static int const TF_DUAL_CLUSTER_FUEL = 2; // cells the Reaper's missile flies before it splits (TS ProjectileRange=2)
 
 // TS's plasma shots: gaining TS's default projectile Acceleration=3 a frame up to the weapon's speed, and bursting
 // on the target once within half a frame's travel (OpenTS BulletClass::AI).
@@ -1528,6 +1531,11 @@ bool BulletClass::Unlimbo(COORDINATE coord, DirType dir)
             Fly_Speed(255, (MPHType)speed);
         }
 
+        // TF: the Reaper's missile flies its weapon's ProjectileRange, then splits ([QuadLauncher] ProjectileRange=2).
+        if (*this == BULLET_TSDUALCLUSTER) {
+            range = min(range, TF_DUAL_CLUSTER_FUEL * CELL_LEPTON_W / max((int)MaxSpeed, 1));
+        }
+
         // TF: the Commando's plasma leaves at speed 1, its timer doubled plus the climb to speed for its curl onto the
         // target; the Banshee's leaves at full speed so the aircraft doesn't outfly it.
         if (*this == BULLET_TSPROTONBLAST) {
@@ -1966,23 +1974,22 @@ bool BulletClass::Is_Forced_To_Explode(COORDINATE& coord) const
     return (false);
 }
 
-// The Multi-Missile's airburst (OpenTS BulletClass::Detonate, TS [MultiMissile] Cluster=10): ten [MultiCluster]
-// rockets from the burst point, at the objects within 5 cells of the target, then at random cells within 3.
-static void TF_Multi_Missile_Burst(COORDINATE burst, COORDINATE target, TechnoClass* payback)
+enum
+{
+    TF_AIRBURST_MAX_PICKS = 40
+};
+
+// An airburst's targets (OpenTS BulletClass::Detonate): the objects within 5 cells of target, then random cells
+// within 3 of it until there are cluster of them. Fills picks, at most TF_AIRBURST_MAX_PICKS, and returns the count.
+static int TF_Airburst_Picks(COORDINATE target, int cluster, TARGET* picks)
 {
     enum
     {
-        CLUSTER = 10,
-        CLUSTER_DAMAGE = 650, // TS [MultiCluster] Damage=65, which TS fires at x10 (OpenTS BulletClass::Detonate)
         SEEK_CELLS = 5,
         SCATTER_CELLS = 3,
-        MAX_PICKS = 40
+        MAX_PICKS = TF_AIRBURST_MAX_PICKS
     };
 
-    new AnimClass(ANIM_FBALL1, burst);
-    Sound_Effect(VOC_TS_MISL1, burst);
-
-    TARGET picks[MAX_PICKS];
     int count = 0;
     CELL centre = Coord_Cell(target);
     for (int y = -SEEK_CELLS; y <= SEEK_CELLS && count < MAX_PICKS; y++) {
@@ -2007,11 +2014,29 @@ static void TF_Multi_Missile_Burst(COORDINATE burst, COORDINATE target, TechnoCl
             }
         }
     }
-    while (count < CLUSTER) {
+    while (count < cluster) {
         CELL cell = XY_Cell(Cell_X(centre) + Random_Pick(-SCATTER_CELLS, (int)SCATTER_CELLS),
                             Cell_Y(centre) + Random_Pick(-SCATTER_CELLS, (int)SCATTER_CELLS));
         picks[count++] = ::As_Target(Map.In_Radar(cell) ? cell : centre);
     }
+    return (count);
+}
+
+// The Multi-Missile's airburst (OpenTS BulletClass::Detonate, TS [MultiMissile] Cluster=10): ten [MultiCluster]
+// rockets from the burst point, at the objects within 5 cells of the target, then at random cells within 3.
+static void TF_Multi_Missile_Burst(COORDINATE burst, COORDINATE target, TechnoClass* payback)
+{
+    enum
+    {
+        CLUSTER = 10,
+        CLUSTER_DAMAGE = 650, // TS [MultiCluster] Damage=65, which TS fires at x10 (OpenTS BulletClass::Detonate)
+    };
+
+    new AnimClass(ANIM_FBALL1, burst);
+    Sound_Effect(VOC_TS_MISL1, burst);
+
+    TARGET picks[TF_AIRBURST_MAX_PICKS];
+    int count = TF_Airburst_Picks(target, CLUSTER, picks);
 
     for (int i = 0; i < CLUSTER; i++) {
         int pick = Random_Pick(0, count - 1);
@@ -2022,6 +2047,38 @@ static void TF_Multi_Missile_Burst(COORDINATE burst, COORDINATE target, TechnoCl
             delete rocket;
         }
     }
+}
+
+// The Cyborg Reaper's missile splitting into two [DualRockets] where its fuel runs out (Firestorm [DualCluster]
+// Cluster=2): each keeps the missile's target at RetargetAccuracy=75%, else takes an airburst pick.
+static void TF_Dual_Cluster_Split(COORDINATE burst, TARGET target, TechnoClass* payback)
+{
+    enum
+    {
+        CLUSTER = 2,
+        ROCKET_DAMAGE = 50,            // [DualRockets] Damage=5, which TS fires at x10 (OpenTS BulletClass::Detonate)
+        ROCKET_SPEED = 15 * 256 / 100, // [DualRockets] Speed=15, scaled as rules.ini reads a TS weapon's Speed=
+        RETARGET_ACCURACY = 75
+    };
+
+    TARGET picks[TF_AIRBURST_MAX_PICKS];
+    int count = TF_Airburst_Picks(Target_Legal(target) ? As_Coord(target) : burst, CLUSTER, picks);
+    TARGET firer = (payback != NULL) ? payback->As_Target() : TARGET_NONE;
+    for (int i = 0; i < CLUSTER; i++) {
+        TARGET t = target;
+        if (!Target_Legal(t) || Random_Pick(1, 100) > RETARGET_ACCURACY) {
+            t = picks[Random_Pick(0, count - 1)];
+            if (t == firer && Percent_Chance(50)) {
+                t = picks[Random_Pick(0, count - 1)];
+            }
+        }
+        BulletClass* rocket =
+            new BulletClass(BULLET_TSHELLFIRE, t, payback, ROCKET_DAMAGE, WARHEAD_TSAP, (MPHType)ROCKET_SPEED);
+        if (rocket != NULL && !rocket->Unlimbo(burst, Direction256(burst, As_Coord(t)))) {
+            delete rocket;
+        }
+    }
+    Sound_Effect(VOC_TS_RKETINF1, burst);
 }
 
 static int const TF_TS_SHOT_SNAP = 42; // TS: leptons from a ground target within which a shot hits its centre
@@ -2043,6 +2100,7 @@ static bool TF_Is_TS_Shot(BulletType type)
     case BULLET_TSPROTONBLAST:
     case BULLET_TSHEATSEEKER:
     case BULLET_TSBALLISTIC:
+    case BULLET_TSWEBCAPSULE:
         return (true);
     default:
         return (false);
@@ -2099,6 +2157,12 @@ void BulletClass::Bullet_Explodes(bool forced)
         Coord = Fuse_Target();
     }
 
+    // TF: the Reaper's missile splits where its fuel runs out (TS Splits=yes, OpenTS BulletClass::Detonate).
+    if (*this == BULLET_TSDUALCLUSTER) {
+        TF_Dual_Cluster_Split(Coord, TarCom, Payback);
+        return;
+    }
+
     // TF: the Multi-Missile bursts over its target, the target lying TF_MULTI_BURST_RISE south of its aim point; the
     // rising missile (no warhead) just leaves.
     if (*this == BULLET_TSMULTIMISSILE) {
@@ -2128,6 +2192,12 @@ void BulletClass::Bullet_Explodes(bool forced)
             && ::Distance(Coord, victim->Center_Coord()) < TF_TS_SHOT_SNAP) {
             Coord = victim->Center_Coord();
         }
+    }
+
+    // TF: a net lands as TS's webby warhead does (tf_web.cpp); the rest of the impact is any warhead's.
+    WarheadTypeClass const* whead = WarheadTypeClass::As_Pointer(Warhead);
+    if (whead != NULL && whead->IsWebby) {
+        TF_Web_Burst(Coord, whead);
     }
 
     /*

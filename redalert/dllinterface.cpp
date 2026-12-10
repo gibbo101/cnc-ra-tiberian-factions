@@ -6492,9 +6492,14 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
             && drive->On_Rail()) {
             bool mobile = (*(BuildingClass const*)host == STRUCT_TSDWEAP);
             UnitType ut = *(UnitClass const*)object;
-            bool walker = (ut == UNIT_TSTITN || ut == UNIT_TSSMEC || ut == UNIT_TSHMEC);
+            bool walker = (ut == UNIT_TSTITN || ut == UNIT_TSSMEC || ut == UNIT_TSHMEC || ut == UNIT_TSREAPER);
             int below = (int)Coord_Y(object->Coord) - (int)Coord_Y(host->Coord);
-            if (!walker || below < (mobile ? TSDWEAP_WALKER_CLEAR : TSWEAP3_WALKER_CLEAR)) {
+            int clear = mobile ? TSDWEAP_WALKER_CLEAR : TSWEAP3_WALKER_CLEAR;
+            // TF: the Reaper's head and pod stand tall, so it stays under the near face until they clear its roof.
+            if (ut == UNIT_TSREAPER) {
+                clear = mobile ? 570 : ((*(BuildingClass const*)host == STRUCT_TSNWEAP) ? 608 : 532);
+            }
+            if (!walker || below < clear) {
                 int clamp =
                     (ExportLayer << 29) + (Coord_Add(host->Sort_Y(), XY_Coord(0, mobile ? 196 : 176)) >> 3);
                 if (new_object.SortOrder > clamp) {

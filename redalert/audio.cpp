@@ -462,6 +462,56 @@ struct SoundEffectNameStruct
     {"TSCLOAK5", 1, IN_NOVAR},    // VOC_TS_CLOAK5 -- TS cloak and uncloak
     {"TSREPAIR11", 1, IN_NOVAR},  // VOC_TS_REPAIR11 -- TS Repair Vehicle welding
     {"TFBAOCATT", 1, IN_NOVAR},   // VOC_R2_BAOCATT -- RA2 garrison fire (random take)
+
+    // TS voice sets 22, 23 and 24: the Cyborg, Cyborg Commando and Mutant Hijacker (ts_voices_build.py SINGLES).
+    {"TS22I000", 20, IN_NOVAR},   // VOC_TS_22I000
+    {"TS22I002", 20, IN_NOVAR},   // VOC_TS_22I002
+    {"TS22I006", 20, IN_NOVAR},   // VOC_TS_22I006
+    {"TS22I008", 20, IN_NOVAR},   // VOC_TS_22I008
+    {"TS22I010", 20, IN_NOVAR},   // VOC_TS_22I010
+    {"TS22I012", 20, IN_NOVAR},   // VOC_TS_22I012
+    {"TS22I014", 20, IN_NOVAR},   // VOC_TS_22I014
+    {"TS22I016", 20, IN_NOVAR},   // VOC_TS_22I016
+    {"TS22I018", 20, IN_NOVAR},   // VOC_TS_22I018
+    {"TS22I020", 20, IN_NOVAR},   // VOC_TS_22I020
+    {"TS23I000", 20, IN_NOVAR},   // VOC_TS_23I000
+    {"TS23I002", 20, IN_NOVAR},   // VOC_TS_23I002
+    {"TS23I004", 20, IN_NOVAR},   // VOC_TS_23I004
+    {"TS23I006", 20, IN_NOVAR},   // VOC_TS_23I006
+    {"TS23I008", 20, IN_NOVAR},   // VOC_TS_23I008
+    {"TS23I010", 20, IN_NOVAR},   // VOC_TS_23I010
+    {"TS23I012", 20, IN_NOVAR},   // VOC_TS_23I012
+    {"TS23I014", 20, IN_NOVAR},   // VOC_TS_23I014
+    {"TS23I016", 20, IN_NOVAR},   // VOC_TS_23I016
+    {"TS23I018", 20, IN_NOVAR},   // VOC_TS_23I018
+    {"TS23I020", 20, IN_NOVAR},   // VOC_TS_23I020
+    {"TS23I022", 20, IN_NOVAR},   // VOC_TS_23I022
+    {"TS24I000", 20, IN_NOVAR},   // VOC_TS_24I000
+    {"TS24I002", 20, IN_NOVAR},   // VOC_TS_24I002
+    {"TS24I004", 20, IN_NOVAR},   // VOC_TS_24I004
+    {"TS24I006", 20, IN_NOVAR},   // VOC_TS_24I006
+    {"TS24I008", 20, IN_NOVAR},   // VOC_TS_24I008
+    {"TS24I010", 20, IN_NOVAR},   // VOC_TS_24I010
+    {"TS24I012", 20, IN_NOVAR},   // VOC_TS_24I012
+    {"TS24I014", 20, IN_NOVAR},   // VOC_TS_24I014
+    {"TS24I016", 20, IN_NOVAR},   // VOC_TS_24I016
+    {"TS24I018", 20, IN_NOVAR},   // VOC_TS_24I018
+    {"TS24I020", 20, IN_NOVAR},   // VOC_TS_24I020
+    {"TS24I022", 20, IN_NOVAR},   // VOC_TS_24I022
+    {"TS24I024", 20, IN_NOVAR},   // VOC_TS_24I024
+
+    // Firestorm voice set 60, the Cyborg Reaper (ts_voices_build.py FS_SINGLES), and its net and cry.
+    {"TS60N100", 20, IN_NOVAR},   // VOC_TS_60N100
+    {"TS60N102", 20, IN_NOVAR},   // VOC_TS_60N102
+    {"TS60N104", 20, IN_NOVAR},   // VOC_TS_60N104
+    {"TS60N106", 20, IN_NOVAR},   // VOC_TS_60N106
+    {"TS60N108", 20, IN_NOVAR},   // VOC_TS_60N108
+    {"TS60N110", 20, IN_NOVAR},   // VOC_TS_60N110
+    {"TS60N112", 20, IN_NOVAR},   // VOC_TS_60N112
+    {"TS60N114", 20, IN_NOVAR},   // VOC_TS_60N114
+    {"TS60N116", 20, IN_NOVAR},   // VOC_TS_60N116
+    {"TSFIREWEB1", 1, IN_NOVAR},  // VOC_TS_FIREWEB1
+    {"TSSPIDDIE1", 1, IN_NOVAR},  // VOC_TS_SPIDDIE1
 };
 
 //

@@ -59,6 +59,7 @@ ENTRIES = {
     "TSWEED": ("UNIT", "WEEDICON", "NodWeedEater", "Weed Eater", "Collects Tiberium vines."),
     "TSSGEN": ("UNIT", "MSTLICON", "NodMobileStealth", "Mobile Stealth Generator", "Cloaks units around it."),
     "TSFIST": ("UNIT", "MWARICON", "NodFist", "Fist of Nod", "Nod's mobile war factory."),
+    "TSREAPER": ("UNIT", "REAPICON", "NodReaper", "Cyborg Reaper", "Cyborg walker: missiles, and a net that pins infantry."),
     "TSAPACHE": ("UNIT", "APCHICON", "NodHarpy", "Harpy", "Nod's attack helicopter."),
     "TSSCRIN": ("UNIT", "PROICON", "NodBanshee", "Banshee", "Nod's fighter."),
     "TSCYBORG": ("UNIT", "CYBIICON", "NodCyborg", "Cyborg", "Armoured infantry."),

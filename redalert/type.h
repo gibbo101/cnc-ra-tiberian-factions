@@ -1020,6 +1020,20 @@ public:
     // TF: game ticks per walk frame (TS WalkRate; bigger is a slower gait).
     int WalkRate = 2;
 
+    // TF: TS walker standing and death poses (art.ini StandingFrames, DeathFrames): WalkFacings x StandingFrames
+    // after the firing block, then DeathFrames drawn once, each DeathFrameRate ticks, until MaxDeathCounter.
+    int StandingFrames = 0;
+    int DeathFrames = 0;
+    int DeathFrameRate = 1;
+    int MaxDeathCounter = 0;
+
+    // TF: TS NonVehicle (the Cyborg Reaper): a walking cyborg, so it can't be stolen or mechanically repaired.
+    bool IsNonVehicle = false;
+    // TF: heals in Tiberium and spills it when killed (TS TiberiumHeal=).
+    bool IsTiberiumHeal = false;
+    // TF: the cry a third of the time it falls to half strength (TS VoiceFeedback=).
+    VocType VoiceFeedback = VOC_NONE;
+
     /*
     ** Does this unit have the ability to jam radar facilities?
     */
@@ -1294,6 +1308,8 @@ public:
     // TF: heals in Tiberium and spills it when killed (TS TiberiumHeal=); never hurt by it (TS TiberiumProof=).
     unsigned IsTiberiumHeal : 1;
     unsigned IsTiberiumProof : 1;
+    // TF: never held by a net (TS IsWebImmune=, the Cyborg Commando).
+    unsigned IsWebImmune : 1;
 
     /*
     **	This flags whether this infantry is actually a civilian. A

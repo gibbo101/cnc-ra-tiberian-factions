@@ -308,6 +308,9 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/tsapache_stub.shp" 48 48 32
 PACK_ARGS+=("$TMPDIR/tsapache_stub.shp:TSAPACHE.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsscrin_stub.shp" 48 48 32
 PACK_ARGS+=("$TMPDIR/tsscrin_stub.shp:TSSCRIN.SHP")
+# The Cyborg Reaper: walk 0-95, standing 96-103, death 104-116 on the 384 canvas.
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsreaper_stub.shp" 48 48 117
+PACK_ARGS+=("$TMPDIR/tsreaper_stub.shp:TSREAPER.SHP")
 # TS Tick Tank -- 64 shapes: hull 0-31 + turret 32-63 on the 384 canvas (48x48 = ShapeSize). Dug in (TSTICK):
 # 128 shapes in the turret layout on the 256 canvas of its 1x1 plot, and the 25-frame dig-in.
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsttnk_stub.shp" 48 48 64
@@ -817,6 +820,8 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/tsdiscus_stub.shp" 4 2 32
 PACK_ARGS+=("$TMPDIR/tsdiscus_stub.shp:TSDISCUS.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tstorped_stub.shp" 9 9 3
 PACK_ARGS+=("$TMPDIR/tstorped_stub.shp:TSTORPED.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsweb_stub.shp" 4 4 10
+PACK_ARGS+=("$TMPDIR/tsweb_stub.shp:TSWEB.SHP")
 
 # Repack into TFASSETS.MIX with TD-prefix renames.
 python3 scripts/mix_tools.py pack "$OUTMIX" "${PACK_ARGS[@]}"

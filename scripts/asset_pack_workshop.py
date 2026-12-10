@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepare the Workshop asset-pack items for upload: their folders, uploader manifests and previews.
 
-Usage:  asset_pack_workshop.py [ITEM ...]      (no arguments: every item in asset_packs.items)
+Usage:  asset_pack_workshop.py [--beta] [ITEM ...]      (no items: every item in asset_packs.items)
 
 For each item (a Workshop pack for one game: <mod>, or <mod>-TD for Tiberian Dawn):
   dist/asset-pack-uploads/<Item>/<Item>/     the mod as scripts/workshop_packs.py builds it, inside a named
@@ -14,6 +14,9 @@ For each item (a Workshop pack for one game: <mod>, or <mod>-TD for Tiberian Daw
   tools/workshop-uploader/packs/<Item>.jpg   the preview, under the uploader's 1 MB limit: the pack's
                                              in-game shot from resources/workshop-previews/<mod>.jpg, or else
                                              its art tiled under its name.
+
+--beta prepares each item's friends-only test twin, <Item>-BETA: the same pack under its own Workshop item, named
+"... BETA" in the Mods list and on its page, always Friends Only (1), for testing with the beta mod.
 
 Publish one with:  cd tools/workshop-uploader && dotnet run --no-build -- packs/<Item>.json "change note"
 
@@ -38,6 +41,9 @@ UPLOADS = os.path.join(A.REPO, "dist", "asset-pack-uploads")
 MANIFESTS = os.path.join(A.REPO, "tools", "workshop-uploader", "packs")
 SHOTS = os.path.join(A.REPO, "resources", "workshop-previews")
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+BETA = " BETA"
+BETA_NOTE = ("[b]The test build of this pack,[/b] for friends playing Tiberian Factions BETA. Untick the public pack while "
+             "this one is on: only one can be on at a time.\n\n")
 FONT_REGULAR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 SIZE = 1200
 BG = (18, 22, 18)
@@ -130,11 +136,31 @@ def description_of(item, readme):
     raise SystemExit(f"{item}: description is {len(text)} characters, over the Workshop's {DESCRIPTION_LIMIT}")
 
 
-def title(mod, host):
-    return f"{A.WORKSHOP[mod]['name']} for {A.HOSTS[host]['name']}"
+def title(mod, host, beta=False):
+    return f"{A.WORKSHOP[mod]['name']}{BETA if beta else ''} for {A.HOSTS[host]['name']}"
 
 
-def manifest(item, mod, host, folder, content):
+def mark_beta(folder):
+    """Rename the staged pack in the Mods list, so the launcher keeps it apart from the public item."""
+    path = os.path.join(folder, "ccmod.json")
+    mod = json.load(open(path))
+    mod["name"] += BETA
+    with open(path, "w") as fh:
+        json.dump(mod, fh, indent=4)
+        fh.write("\n")
+
+
+def beta_page(description, mod, host):
+    """The beta's page: the public page's head and EA's disclaimer, the beta note, and a link to the public item."""
+    at = description.index(W.DISCLAIMER)
+    end = description.find("\n\n", at)
+    end = len(description) if end < 0 else end + 2
+    public = A.WORKSHOP[mod]["workshop_ids"][host]
+    return (description[:end] + BETA_NOTE + "Its contents are the public pack's, listed on "
+            f"[url=https://steamcommunity.com/sharedfiles/filedetails/?id={public}]its page[/url], with what is in test.\n")
+
+
+def manifest(item, mod, host, folder, content, beta=False):
     path = os.path.join(MANIFESTS, f"{item}.json")
     old = json.load(open(path)) if os.path.exists(path) else {}
     description = description_of(item, open(os.path.join(folder, "README.md"), encoding="utf-8").read())
@@ -143,16 +169,16 @@ def manifest(item, mod, host, folder, content):
         "publishedfileid": old.get("publishedfileid", ""),
         "contentfolder": content,
         "previewfile": f"{item}.jpg",
-        "visibility": old.get("visibility", 2),
-        "title": title(mod, host),
-        "description": description,
+        "visibility": 1 if beta else old.get("visibility", 2),
+        "title": title(mod, host, beta),
+        "description": beta_page(description, mod, host) if beta else description,
         "tags": TAGS[host],
         "metadata": "",
     }
     with open(path, "w") as fh:
         json.dump(data, fh, indent=2)
         fh.write("\n")
-    return path, len(description)
+    return path, len(data["description"])
 
 
 def cameos(pack):
@@ -245,7 +271,9 @@ def preview(item, mod, host):
     raise SystemExit(f"{item}: preview is over the uploader's 1 MB limit")
 
 
-def main(wanted):
+def main(argv):
+    beta = "--beta" in argv
+    wanted = [a for a in argv if a != "--beta"]
     os.makedirs(MANIFESTS, exist_ok=True)
     known = {i: (mod, host) for i, mod, host in A.items()}
     unknown = [i for i in wanted if i not in known]
@@ -253,8 +281,11 @@ def main(wanted):
         raise SystemExit(f"unknown item(s): {', '.join(unknown)} (items: {', '.join(known)})")
     for item in wanted or list(known):
         mod, host = known[item]
+        item = f"{item}-BETA" if beta else item
         folder, content = stage(item, mod, host)
-        path, chars = manifest(item, mod, host, folder, content)
+        if beta:
+            mark_beta(folder)
+        path, chars = manifest(item, mod, host, folder, content, beta)
         problems = guidelines.check_manifest(path) + guidelines.check_content(os.path.join(UPLOADS, item))
         if problems:
             raise SystemExit("\n".join(problems) + "\nEA's C&C modding guidelines: docs/ea-modding-guidelines.md")

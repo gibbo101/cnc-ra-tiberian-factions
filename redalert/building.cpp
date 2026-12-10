@@ -1084,7 +1084,12 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
                 }
             }
             const char* enddot;
-            if ((Owner() == HOUSE_GOOD) || (House->ActLike == HOUSE_GOOD)) {
+            // TF: the TS sides' own emblems, ahead of the Allied dot their country houses would get.
+            if (Is_TS_GDI(Owner()) || Is_TS_GDI(House->ActLike)) {
+                enddot = "DOTTSGDI";
+            } else if (Is_TS_Nod(Owner()) || Is_TS_Nod(House->ActLike)) {
+                enddot = "DOTTSNOD";
+            } else if ((Owner() == HOUSE_GOOD) || (House->ActLike == HOUSE_GOOD)) {
                 enddot = "DOTGDI";
             } else if ((Owner() == HOUSE_BAD) || (House->ActLike == HOUSE_BAD)) {
                 enddot = "DOTNOD";
@@ -3582,7 +3587,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                 bool is_titan = false;
                 if (base->What_Am_I() == RTTI_UNIT) {
                     UnitType ut = *(UnitClass*)base;
-                    is_mech = (ut == UNIT_TSTITN || ut == UNIT_TSSMEC || ut == UNIT_TSHMEC);
+                    is_mech = (ut == UNIT_TSTITN || ut == UNIT_TSSMEC || ut == UNIT_TSHMEC || ut == UNIT_TSREAPER);
                     is_titan = (ut == UNIT_TSTITN);
                 }
                 COORDINATE seat;
@@ -3598,8 +3603,8 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                 if (is_titan && *this == STRUCT_TSDWEAP) {
                     seat = Coord_Add(seat, XY_Coord(0, 18));
                 }
-                // TF: these units' HD art reaches past the shut door from the seat, so they wait deeper, in leptons
-                // measured behind the door (scripts/probes/wf_bay_sim.py), as far forward as hides them.
+                // TF: these units' HD art shows past the shut door or over the roof from the seat, so they wait deeper
+                // or (negative) nearer the door, in leptons measured by scripts/probes/wf_bay_sim.py.
                 if (base->What_Am_I() == RTTI_UNIT) {
                     int pull = 0;
                     switch (((UnitClass*)base)->Class->Type) {
@@ -3613,6 +3618,9 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                         break;
                     case UNIT_TSJUGG:
                         pull = 159;
+                        break;
+                    case UNIT_TSREAPER:
+                        pull = (*this == STRUCT_TSNWEAP) ? -136 : -60;
                         break;
                     default:
                         break;

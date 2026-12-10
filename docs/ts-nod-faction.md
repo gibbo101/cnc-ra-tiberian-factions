@@ -1,7 +1,7 @@
 # Tiberian Sun Nod, the sixth faction
 
 **Status:** Design, in 6.0.0: the house, every building and the units are signed off in game.
-**Open:** the Reaper, the Mutant Hijacker's theft, the Cyborgs' new models, the AI, TS Nod's own crest.
+**Open:** the Reaper, the Cyborgs' new models, the AI, TS Nod's own crest.
 
 TS Nod joins the lobby as the sixth faction, on France, the way TS GDI joined on Germany
 (`ts-gdi-faction.md`): its own yard and tree, Tiberian Sun's Nod army in HD, CABAL's EVA and a crest. Its art
@@ -21,6 +21,19 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
   its side within 6 cells with no power, and detects cloaked units). The deploy order packs them back up. The
   Artillery deploys to fire (TS DeployToFire): an attack order in range sets it down, and it hands the target over.
   Like the Juggernaut, it first drives to ground a building could stand on, as TS requires.
+- **The Mutant Hijacker steals as TS's VehicleThief does** (`tf_hijack.cpp`): sent at an enemy vehicle, or one
+  within 6 cells while it guards, it walks into it and takes it; the vehicle drops its orders, its passengers stay
+  aboard on their own side, and the Hijacker steps back out, hurt, when the vehicle dies. One per house, a vehicle
+  it stole counting as it. It can't be crushed, and ants, visceroids, aircraft, ships and buildings can't be stolen.
+- **The Cyborg, Cyborg Commando and Mutant Hijacker speak in their TS voice sets** (22, 23, 24), whoever owns them.
+- **A house fields one Cyborg Commando at a time,** as it does the Ghost Stalker; a legless one still counts. At the
+  cap its sidebar cameo shows the red X, as the Hijacker's does.
+- **The Cyborg Reaper fights as Firestorm's:** a walker with standing and death frames, which dies on its cell over
+  13 frames. Its missiles split 2 cells out into two homing rockets (`bullet.cpp`), and its net holds every soldier
+  within 2 cells where they stand for 40 s, then lets them get up (`tf_web.cpp`); the Cyborg Commando shrugs it off.
+  It nets only soldiers a net can hold, and fires missiles at everything else, force-fired ground included. A
+  NonVehicle, it can't be stolen or mended by the Repair Vehicle; it heals in Tiberium, and speaks in voice set 60.
+  TS's elite Reaper crushes infantry, and TF has no veterancy, so ours never does.
 - **Vehicles move at TS's pace:** a crusher runs on tracks, as TS puts it. TS's drive goes 10/7 as far a frame as
   RA's for the same `Speed=`, and its clear ground costs 70% against our 80% tracked and 60% wheeled, so a drive
   vehicle's `Speed=` is TS's x 1.25 on tracks and x 5/3 on wheels. Infantry, aircraft, hover and walkers keep TS's.
@@ -96,7 +109,7 @@ The Nod Radar's HD cameo is its in-game frame with the dish on the cameo backdro
 | MOBWARN | TSFIST | the TS GDI Mobile War Factory | yes |
 | CYBORG | TSCYBORG | ts-cyborg-hd-all | |
 | CYC2 | TSCYC2 | ts-cyc2-hd-all | |
-| MHIJACK | TSMHIJACK | ts-mhijack-hd-all | |
+| MHIJACK | TSMHIJACK | ts-mhijack-hd-all | yes |
 | E3 | TSE3 | in, dormant | |
 | shared | TSHARV, TSE1, TSENGINEER, TSLPST, TSLIMP | TS GDI's | |
 

@@ -2887,6 +2887,25 @@
       "flags": []
     },
     {
+      "id": 73,
+      "kind": "vehicle",
+      "name": "tsreaper",
+      "display_name": "Cyborg Reaper",
+      "owner": "France",
+      "body_frames": [
+        "Frames08Cardinal"
+      ],
+      "walk_frames": 12,
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "Armed"
+      ]
+    },
+    {
       "id": 17,
       "kind": "aircraft",
       "name": "tsapache",

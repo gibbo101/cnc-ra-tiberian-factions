@@ -132,6 +132,7 @@
 
 #include "function.h"
 #include "tf_grid.h"
+#include "tf_hijack.h"
 #include "vortex.h"
 #include "rules.h"
 #include "utracker.h"
@@ -1167,19 +1168,24 @@ bool TF_Mk2_At_Cap(HouseClass const* house)
     return (false);
 }
 
-/*
-**	The Ghost Stalker is a hero: a house fields one at a time (TS BuildLimit=1). One alive
-**	anywhere, riding a transport or still on the barracks floor, holds the cap.
-*/
-bool TF_Ghost_At_Cap(HouseClass const* house)
+// True when the house has one of these soldiers alive anywhere: riding a transport or still on the barracks floor.
+static bool TF_Fields_Infantry(HouseClass const* house, InfantryType type)
 {
     for (int index = 0; index < Infantry.Count(); index++) {
         InfantryClass const* inf = Infantry.Ptr(index);
-        if (inf != NULL && inf->IsActive && inf->House == house && *inf == INFANTRY_TSGHOST) {
+        if (inf != NULL && inf->IsActive && inf->House == house && *inf == type) {
             return (true);
         }
     }
     return (false);
+}
+
+/*
+**	The Ghost Stalker is a hero: a house fields one at a time (TS BuildLimit=1).
+*/
+bool TF_Ghost_At_Cap(HouseClass const* house)
+{
+    return (TF_Fields_Infantry(house, INFANTRY_TSGHOST));
 }
 
 bool TF_Is_Mobile_War_Factory(UnitType type)
@@ -1521,7 +1527,7 @@ int HouseClass::Yard_Factions(void) const
 }
 
 // True when a capped order would be refused: the dropship bay is reloading, or the house is at its Mk. II,
-// Ghost Stalker, Mobile War Factory or Upgrade Center cap. Sidebar clicks ask first so EVA never acknowledges a refused order.
+// Ghost Stalker, Cyborg Commando, Mutant Hijacker, Mobile War Factory or Upgrade Center cap. Sidebar clicks ask first so EVA never acknowledges a refused order.
 bool TF_Delivery_Order_Refused(HouseClass const* house, RTTIType type, int id)
 {
     if (house == NULL) {
@@ -1529,7 +1535,10 @@ bool TF_Delivery_Order_Refused(HouseClass const* house, RTTIType type, int id)
     }
     if (type == RTTI_INFANTRYTYPE) {
         InfantryTypeClass const* itype = (InfantryTypeClass const*)Fetch_Techno_Type(type, id);
-        return (itype != NULL && itype->Type == INFANTRY_TSGHOST && TF_Ghost_At_Cap(house));
+        return (itype != NULL
+                && ((itype->Type == INFANTRY_TSGHOST && TF_Ghost_At_Cap(house))
+                    || (itype->Type == INFANTRY_TSCYC2 && TF_Fields_Infantry(house, INFANTRY_TSCYC2))
+                    || (itype->Type == INFANTRY_TSMHIJACK && TF_Hijacker_At_Cap(house))));
     }
     if (type == RTTI_BUILDINGTYPE) {
         BuildingTypeClass const* btype = (BuildingTypeClass const*)Fetch_Techno_Type(type, id);
@@ -8963,7 +8972,8 @@ static StructType TF_Role_Vanilla_Sibling(StructType ra)
 // Never call it for an unlock role (tech centre, radar); docs/ai-upgrade-plan.md has the counting rules.
 static unsigned TF_Role_Quantity(unsigned const* bquantity, StructType ra)
 {
-    static const HousesType _lineages[] = {HOUSE_GOOD, HOUSE_BAD, HOUSE_ENGLAND, HOUSE_USSR, HOUSE_GERMANY};
+    static const HousesType _lineages[] = {
+        HOUSE_GOOD, HOUSE_BAD, HOUSE_ENGLAND, HOUSE_USSR, HOUSE_GERMANY, HOUSE_FRANCE};
 
     int seen[8];
     int nseen = 0;
@@ -10703,6 +10713,25 @@ int HouseClass::AI_Building(void)
                 choiceptr = BuildChoice.Alloc();
                 if (choiceptr != NULL) {
                     *choiceptr = BuildChoiceClass(tf_economy_ready ? URGENCY_MEDIUM : URGENCY_LOW, b->Type);
+                }
+            }
+        }
+
+        // TF: with superweapon IQ and a running economy, one of each superweapon building the house can build: the
+        // RA Missile Silo, or TS Nod's Temple then its Silo. MEDIUM, or power and defence choices always outbid it.
+        if (IQ >= Rule.IQSuperWeapons && tf_economy_ready) {
+            static StructType const _superweapons[] = {STRUCT_MSLO, STRUCT_TSNTMPL, STRUCT_TSNMISL};
+            for (int i = 0; i < (int)ARRAY_SIZE(_superweapons); i++) {
+                if (BQuantity[_superweapons[i]] > 0) {
+                    continue;
+                }
+                b = &BuildingTypeClass::As_Reference(_superweapons[i]);
+                if (Can_Build(b, ActLike) && (b->Cost_Of() < money || hasincome)) {
+                    choiceptr = BuildChoice.Alloc();
+                    if (choiceptr != NULL) {
+                        *choiceptr = BuildChoiceClass(URGENCY_MEDIUM, b->Type);
+                    }
+                    break;
                 }
             }
         }

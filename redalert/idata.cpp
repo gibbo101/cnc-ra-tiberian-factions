@@ -1653,6 +1653,7 @@ InfantryTypeClass::InfantryTypeClass(InfantryType type,
     , IsCyborg(false)
     , IsTiberiumHeal(false)
     , IsTiberiumProof(false)
+    , IsWebImmune(false)
     , IsCivilian(is_civilian)
     , IsBomber(false)
     , IsDog(false)
@@ -2222,6 +2223,7 @@ bool InfantryTypeClass::Read_INI(CCINIClass& ini)
         IsCyborg = ini.Get_Bool(Name(), "Cyborg", IsCyborg);
         IsTiberiumHeal = ini.Get_Bool(Name(), "TiberiumHeal", IsTiberiumHeal);
         IsTiberiumProof = ini.Get_Bool(Name(), "TiberiumProof", IsTiberiumProof);
+        IsWebImmune = ini.Get_Bool(Name(), "IsWebImmune", IsWebImmune);
         WalkRate = max(0, ini.Get_Int(Name(), "WalkRate", WalkRate));
         IsCapture = ini.Get_Bool(Name(), "Infiltrate", IsCapture);
         IsBomber = ini.Get_Bool(Name(), "C4", IsBomber);
