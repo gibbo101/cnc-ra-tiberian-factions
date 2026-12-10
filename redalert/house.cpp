@@ -1527,7 +1527,7 @@ int HouseClass::Yard_Factions(void) const
 }
 
 // True when a capped order would be refused: the dropship bay is reloading, or the house is at its Mk. II,
-// Ghost Stalker, Mutant Hijacker, Mobile War Factory or Upgrade Center cap. Sidebar clicks ask first so EVA never acknowledges a refused order.
+// Ghost Stalker, Cyborg Commando, Mutant Hijacker, Mobile War Factory or Upgrade Center cap. Sidebar clicks ask first so EVA never acknowledges a refused order.
 bool TF_Delivery_Order_Refused(HouseClass const* house, RTTIType type, int id)
 {
     if (house == NULL) {
@@ -1537,6 +1537,7 @@ bool TF_Delivery_Order_Refused(HouseClass const* house, RTTIType type, int id)
         InfantryTypeClass const* itype = (InfantryTypeClass const*)Fetch_Techno_Type(type, id);
         return (itype != NULL
                 && ((itype->Type == INFANTRY_TSGHOST && TF_Ghost_At_Cap(house))
+                    || (itype->Type == INFANTRY_TSCYC2 && TF_Fields_Infantry(house, INFANTRY_TSCYC2))
                     || (itype->Type == INFANTRY_TSMHIJACK && TF_Hijacker_At_Cap(house))));
     }
     if (type == RTTI_BUILDINGTYPE) {
