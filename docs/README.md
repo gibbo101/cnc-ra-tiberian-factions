@@ -66,6 +66,7 @@ sections, and `package-for-workshop.sh` runs it.
 - `ts-gdi-faction.md` — TS GDI as the fifth faction; TS Nod and the multi-era ceiling.
 - `ts-gdi-tree-plan.md` — every TS GDI entity, the engine facts and the open queue.
 - `ts-nod-faction.md` — TS Nod as the sixth faction: decisions, phases and the sign-off checklist.
+- `ts-map-format.md` — what a TS map stores, what the game works out from it at load, and the editor and importer.
 - `theatres-ra-style.md` — the TS and RA2 maps rebuilt as flat RA maps on a real tileset: why, the decisions, the plan.
 - `ts-theatres.md` — TS's theatres and maps on RA's grid: the converter, height, the art routes, the tileset memory test.
 - `ra2-theatres.md` — RA2's multiplayer maps through the same converter: YR's install, ore and gems, the RA2 Theatres add-on.
