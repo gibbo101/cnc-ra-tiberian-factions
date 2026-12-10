@@ -917,9 +917,10 @@ void UnitClass::Reload_AI(void)
  *=============================================================================================*/
 void UnitClass::Firing_AI(void)
 {
-    // TF: a deploy-to-fire unit sets down only to make an ordered attack or take an attack-move target in reach,
-    // never for one noticed on guard, and not with the target inside its weapon's minimum range.
+    // TF: a deploy-to-fire unit sets down to make an ordered attack or take an attack-move target in reach, a
+    // player's never for one noticed on guard, and never with the target inside its weapon's minimum range.
     bool sets_down = (Class->IsDeployToFire && DeployState == DEPLOY_MOBILE) || TF_Sets_Down_To_Fire();
+    bool ai_guard = !House->IsHuman && (Mission == MISSION_GUARD || Mission == MISSION_GUARD_AREA);
     if (sets_down && AttackMove && Mission == MISSION_MOVE && Target_Legal(TarCom) && Class->PrimaryWeapon != NULL) {
         int which = What_Weapon_Should_I_Use(TarCom);
         WeaponTypeClass const* weapon = (which == 1) ? Class->SecondaryWeapon : Class->PrimaryWeapon;
@@ -929,7 +930,7 @@ void UnitClass::Firing_AI(void)
         }
     }
     if (sets_down && Target_Legal(TarCom) && !IsDriving && !Target_Legal(NavCom) && Class->PrimaryWeapon != NULL
-        && (Mission == MISSION_ATTACK || Mission == MISSION_HUNT)) {
+        && (Mission == MISSION_ATTACK || Mission == MISSION_HUNT || ai_guard)) {
         int which = What_Weapon_Should_I_Use(TarCom);
         WeaponTypeClass const* weapon = (which == 1) ? Class->SecondaryWeapon : Class->PrimaryWeapon;
         bool too_close = (weapon != NULL && Distance(TarCom) < weapon->TF_Standoff());
