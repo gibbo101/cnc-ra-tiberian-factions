@@ -26,6 +26,12 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
   aboard on their own side, and the Hijacker steps back out, hurt, when the vehicle dies. One per house, a vehicle
   it stole counting as it. It can't be crushed, and ants, visceroids, aircraft, ships and buildings can't be stolen.
 - **The Cyborg, Cyborg Commando and Mutant Hijacker speak in their TS voice sets** (22, 23, 24), whoever owns them.
+- **The Cyborg Reaper fights as Firestorm's:** a walker with standing and death frames, which dies on its cell over
+  13 frames. Its missiles split 2 cells out into two homing rockets (`bullet.cpp`), and its net holds every soldier
+  within 2 cells where they stand for 40 s, then leaves them prone (`tf_web.cpp`); the Cyborg Commando shrugs it off.
+  It nets any soldier a net can hold and fires missiles at the rest. A NonVehicle, it can't be stolen or mended by the
+  Repair Vehicle; it heals in Tiberium, and speaks in voice set 60. TS's elite Reaper crushes infantry, and TF has no
+  veterancy, so ours never does.
 - **Vehicles move at TS's pace:** a crusher runs on tracks, as TS puts it. TS's drive goes 10/7 as far a frame as
   RA's for the same `Speed=`, and its clear ground costs 70% against our 80% tracked and 60% wheeled, so a drive
   vehicle's `Speed=` is TS's x 1.25 on tracks and x 5/3 on wheels. Infantry, aircraft, hover and walkers keep TS's.

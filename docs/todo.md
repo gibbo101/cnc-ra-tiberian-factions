@@ -152,8 +152,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   Titan 6, against an RA heavy tank at 4.75 and a TD medium at about 4. Range first, then damage,
   ROF, HP, cost, speed and the Devil's Tongue stream. Known deviation: the Mk. II AA tusks carry RA
   MammothTusk stats (7.5 range) instead of TS's 6.
-- **TS Nod, in this order:** the Mutant Hijacker's vehicle theft, the Reaper (a new walker: missiles and its net),
-  the Cyborgs, then the AI.
+- **TS Nod, in this order:** play-test the Reaper (its split missiles, its net, its death), the Cyborgs, then the
+  AI.
 - **Stealth see-through on the Deck:** measure its video memory over a cloaked base (`stealth-see-through.md`).
 - **TS Nod: the Cyborg and Cyborg Commando:** new models and animations, with a legless crawl for TS's leg loss
   (in the code); art in the `ts-cyborg-hd-all` and `ts-cyc2-hd-all` hand-offs. Play-test the leg loss and healing.
