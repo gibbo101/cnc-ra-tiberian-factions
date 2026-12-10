@@ -398,7 +398,7 @@ int TechnoClass::What_Weapon_Should_I_Use(TARGET target) const
 
     TechnoTypeClass const* ttype = Techno_Type_Class();
 
-    // TF: a net secondary (the Cyborg Reaper's) goes at whatever a net can hold, the primary at the rest (OpenTS).
+    // TF: a net secondary (the Cyborg Reaper's) goes at soldiers a net can hold, the primary at everything else.
     WeaponTypeClass const* net = ttype->SecondaryWeapon;
     if (net != NULL && net->WarheadPtr != NULL && net->WarheadPtr->IsWebby) {
         return (TF_Is_Web_Target(target) ? 1 : 0);

@@ -69,10 +69,7 @@ bool TF_Is_Web_Target(TARGET target)
         return (false);
     }
     ObjectClass* object = As_Object(target);
-    if (object == NULL) {
-        return (true);
-    }
-    if (object->What_Am_I() != RTTI_INFANTRY) {
+    if (object == NULL || object->What_Am_I() != RTTI_INFANTRY) {
         return (false);
     }
     InfantryClass const* infantry = (InfantryClass const*)object;

@@ -17,7 +17,8 @@ bool TF_Is_Webbed(InfantryClass const* infantry);
 // The TSWEBGUY frame a held soldier draws: TS's Struggle sequence, 6 frames, 3 ticks each.
 int TF_Webbed_Frame(InfantryClass const* infantry);
 
-// Whether a net can hold target (OpenTS): a soldier on the ground it doesn't already hold, or bare ground.
+// Whether a net can hold target: a soldier on the ground it doesn't already hold. Anything else, ground
+// included, gets the missiles.
 bool TF_Is_Web_Target(TARGET target);
 
 #endif
