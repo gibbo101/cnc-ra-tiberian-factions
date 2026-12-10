@@ -1880,6 +1880,10 @@ bool TF_Heal_Affects(TechnoClass const* healer, ObjectClass const* target)
 // armed-only scan has found nothing (Target_Something_Nearby). See docs/cfe-port-plan.md.
 static bool _AttackMoveIncludePassiveBuildings = false;
 
+// TF: an attack-mover with no target, or with a weaponless building as its target, scans for threats on every Nth
+// tick, staggered by heap ID so a wave spreads its scans across the ticks.
+static const int TF_ATTACK_MOVE_SCAN_TICKS = 4;
+
 bool TechnoClass::Evaluate_Object(ThreatType method,
                                   int mask,
                                   int range,
@@ -2957,7 +2961,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
                 }
             }
 
-            if (Target_Legal(TarCom) && What_Am_I() != RTTI_AIRCRAFT && !AttackMoveBoatMoveLock) {
+            if (Target_Legal(TarCom) && What_Am_I() != RTTI_AIRCRAFT && !AttackMoveBoatMoveLock
+                && (Frame + ID) % TF_ATTACK_MOVE_SCAN_TICKS == 0) {
                 TechnoClass const* curtarg = As_Techno(TarCom);
                 if (curtarg != NULL && curtarg->What_Am_I() == RTTI_BUILDING
                     && curtarg->Techno_Type_Class()->PrimaryWeapon == NULL) {
@@ -2978,7 +2983,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
                 }
             }
 
-            if (!Target_Legal(TarCom) && !AttackMoveBoatMoveLock) {
+            if (!Target_Legal(TarCom) && !AttackMoveBoatMoveLock && (Frame + ID) % TF_ATTACK_MOVE_SCAN_TICKS == 0) {
                 if (Target_Something_Nearby(THREAT_RANGE)) {
                     AttackMoveEnterAttackMode();
                 }
