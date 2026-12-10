@@ -67,10 +67,10 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
 ## Needs a LAN game with a second human
 
-- **Firestorm against an enemy:** an enemy firing across a live wall has its shots eaten at the
-  wall in sparks, instant-hit machine guns included; enemy units cannot path across a live
-  section; enemy aircraft over a live section die; the field eating shots does not shorten it,
-  damage landing on a section does.
+- **The deploy key failed online for host and joiner** (H too?). Beta builds log the key patch and each command the
+  host takes to `tf_deploy_key.log`: read both players' after an online game, then delete the log.
+- **Firestorm against an enemy:** shots fired across a live wall die at it in sparks, machine guns included; enemy
+  units can't path across, aircraft over it die; eaten shots don't shorten the field, damage on a section does.
 - **Joiners' credit tick** (`known-issues.md`).
 
 ## Loose ends on shipped features
