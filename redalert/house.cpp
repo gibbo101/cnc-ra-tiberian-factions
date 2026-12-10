@@ -11283,6 +11283,22 @@ int HouseClass::AI_Vessel(void)
     return (TICKS_PER_SECOND);
 }
 
+// The most infantry the AIs field between them outside the campaign: stock rules.ini [Maximums] Infantry=500.
+static const int TF_AI_MAP_INFANTRY_MAX = 500;
+
+// An AI house's share of TF_AI_MAP_INFANTRY_MAX: the limit split evenly between the AI houses still in play.
+static unsigned TF_AI_Infantry_Share(void)
+{
+    int ais = 0;
+    for (HousesType h = HOUSE_MULTI1; h < HOUSE_COUNT; h++) {
+        HouseClass const* house = HouseClass::As_Pointer(h);
+        if (house != NULL && house->IsActive && !house->IsHuman && !house->IsDefeated) {
+            ais++;
+        }
+    }
+    return TF_AI_MAP_INFANTRY_MAX / (ais > 0 ? ais : 1);
+}
+
 /***********************************************************************************************
  * HouseClass::AI_Infantry -- Determines the infantry unit to build.                           *
  *                                                                                             *
@@ -11305,6 +11321,10 @@ int HouseClass::AI_Infantry(void)
     if (BuildInfantry != INFANTRY_NONE)
         return (TICKS_PER_SECOND);
     if (CurInfantry >= Control.MaxInfantry)
+        return (TICKS_PER_SECOND);
+    // TF: outside the campaign an AI trains infantry only up to its share of stock Red Alert's limit, though rules.ini
+    // raises the heap so human armies can grow past it.
+    if (Session.Type != GAME_NORMAL && CurInfantry >= TF_AI_Infantry_Share())
         return (TICKS_PER_SECOND);
 
     if (Session.Type == GAME_NORMAL) {

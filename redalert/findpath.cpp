@@ -54,6 +54,7 @@
 #include "function.h"
 #include "tf_settings.h"
 #include "tf_hpath.h"
+#include "tf_path_load.h"
 #include "tf_ts_maps.h"
 //#include	<string.h>
 
@@ -665,6 +666,8 @@ int FootClass::Find_Path_AStar(PathType* const resultPath, const CELL source, CE
             }
         }
     }
+
+    TF_Path_Load_Note(expansions);
 
     if (dest_result) {
         const int total_path_length = dest_result->cell_distance_from_start;
