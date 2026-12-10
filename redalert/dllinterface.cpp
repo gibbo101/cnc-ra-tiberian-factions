@@ -10637,6 +10637,24 @@ static bool TF_Ground_Art_Shows(BuildingClass const* building, bool is_apron)
     for (int i = 0; i < Houses.Count(); ++i) {
         humans += (Houses.Ptr(i) != NULL && Houses.Ptr(i)->IsHuman) ? 1 : 0;
     }
+#if TF_DEV_BUILD // TF_PROBE -- tf_bib_probe.flag makes a skirmish export bibs as with two humans.
+    {
+        static int _probe = -1;
+        if (_probe < 0) {
+            char flag[512];
+            char const* prof = getenv("USERPROFILE");
+            snprintf(flag, sizeof(flag), "%s/Documents/CnCRemastered/tf_bib_probe.flag", prof != NULL ? prof : ".");
+            FILE* f = fopen(flag, "r");
+            _probe = (f != NULL) ? 1 : 0;
+            if (f != NULL) {
+                fclose(f);
+            }
+        }
+        if (_probe == 1) {
+            humans = 2;
+        }
+    }
+#endif
     return humans == 1 && PlayerPtr != NULL && PlayerPtr->Is_Ally(building->House)
            && building->House->Is_Ally(PlayerPtr);
 }
