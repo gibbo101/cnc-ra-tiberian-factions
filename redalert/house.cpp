@@ -10717,6 +10717,25 @@ int HouseClass::AI_Building(void)
             }
         }
 
+        // TF: with superweapon IQ, one of each superweapon building the house can build: the RA Missile Silo, and
+        // TS Nod's Temple, then its Missile Silo. Can_Build leaves out another faction's and one not yet unlocked.
+        if (IQ >= Rule.IQSuperWeapons && tf_economy_ready) {
+            static StructType const _superweapons[] = {STRUCT_MSLO, STRUCT_TSNTMPL, STRUCT_TSNMISL};
+            for (int i = 0; i < (int)ARRAY_SIZE(_superweapons); i++) {
+                if (BQuantity[_superweapons[i]] > 0) {
+                    continue;
+                }
+                b = &BuildingTypeClass::As_Reference(_superweapons[i]);
+                if (Can_Build(b, ActLike) && (b->Cost_Of() < money || hasincome)) {
+                    choiceptr = BuildChoice.Alloc();
+                    if (choiceptr != NULL) {
+                        *choiceptr = BuildChoiceClass(URGENCY_LOW, b->Type);
+                    }
+                    break;
+                }
+            }
+        }
+
         // TF: a naval yard once the economy gate passes and the water evaluation says a navy matters here. Not
         // gated on discovery: on a water-split map the patrol it enables is how the enemy gets found.
         current = TF_Role_Quantity(BQuantity, STRUCT_SHIP_YARD);
