@@ -186,6 +186,8 @@ extern bool TF_Mk2_At_Cap(HouseClass const* house); // House already fields its 
 extern bool TF_DeployKeyBatch; // the deploy key is running its selected-object loop: self-actions answer for each object as if it were alone (dllinterface.cpp)
 extern bool TF_Limpet_Attach(TechnoClass* mine, int which); // a limpet mine's shot attaches its drone to the vehicle it targets (techno.cpp)
 extern bool TF_Heal_Affects(TechnoClass const* healer, ObjectClass const* target); // the healer's heal changes the target's strength (techno.cpp)
+extern void TF_Tiberium_Heal_AI(TechnoClass* techno); // a Tiberium healer standing in Tiberium heals (techno.cpp)
+extern void TF_Tiberium_Spill(COORDINATE coord); // a dying Tiberium healer spews Tiberium round coord (techno.cpp)
 extern bool TF_Mwar_At_Cap(HouseClass const* house); // House already fields its Mobile War Factory (house.cpp; heap-counted)
 extern bool TF_Is_Mobile_War_Factory(UnitType type); // TS GDI's Mobile War Factory or Nod's Fist of Nod (house.cpp)
 extern bool TF_Plug_At_Cap(HouseClass const* house); // House already has its Upgrade Center standing (house.cpp)

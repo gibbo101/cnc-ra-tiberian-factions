@@ -394,23 +394,7 @@ ResultType InfantryClass::Take_Damage(int& damage, int distance, WarheadType war
 
         // TF: a dying Tiberium healer spews Tiberium into its cell and the four beside it (TS TechnoClass::Take_Damage).
         if (Class->IsTiberiumHeal) {
-            static FacingType const _spew[] = {FACING_N, FACING_E, FACING_S, FACING_W};
-            CellClass* center = &Map[Coord_Cell(Center_Coord())];
-            OverlayType kind = TF_Tiberium_To_Plant(Coord_Cell(Center_Coord()));
-            for (int index = -1; index < (int)(sizeof(_spew) / sizeof(_spew[0])); index++) {
-                CellClass* cellptr = (index < 0) ? center : center->Adjacent_Cell(_spew[index]);
-                if (cellptr == NULL) {
-                    continue;
-                }
-                if (TF_Is_Tiberium(cellptr->Overlay)) {
-                    cellptr->OverlayData = min((int)cellptr->OverlayData + Random_Pick(0, 2), 11);
-                    cellptr->Recalc_Attributes();
-                    cellptr->Redraw_Objects();
-                } else if (cellptr->Can_Tiberium_Germinate()) {
-                    new OverlayClass(kind, cellptr->Cell_Number());
-                    cellptr->OverlayData = Random_Pick(0, 2);
-                }
-            }
+            TF_Tiberium_Spill(Center_Coord());
         }
 
         // TF: a legless cyborg bursts when it is killed (TS InfantryClass::Take_Damage).
@@ -1466,16 +1450,9 @@ void InfantryClass::AI(void)
         return;
     }
 
-    // TF: a Tiberium healer heals in Tiberium (TS TiberiumHeal=, Rules TiberiumHeal=.010 minutes): a point every 9
-    // frames below green health, snapping to full once past it.
-    if (Class->IsTiberiumHeal && In_Which_Layer() == LAYER_GROUND && !IsInLimbo
-        && TF_Is_Tiberium(Map[Coord_Cell(Coord)].Overlay) && Strength > 0 && Health_Ratio() < Rule.ConditionGreen
-        && ((Frame + ID) % 9) == 0) {
-        Strength++;
-        if (Health_Ratio() > Rule.ConditionGreen) {
-            Strength = Class->MaxStrength;
-        }
-        Mark(MARK_CHANGE);
+    // TF: a Tiberium healer heals in Tiberium (TS TiberiumHeal=).
+    if (Class->IsTiberiumHeal) {
+        TF_Tiberium_Heal_AI(this);
     }
 
     // TF: TD's Tiberium (TIB01; ore and gems stay harmless) poisons infantry every 50 frames, staggered by ID.
