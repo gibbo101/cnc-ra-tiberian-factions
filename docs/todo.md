@@ -157,6 +157,9 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **Stealth see-through on the Deck:** measure its video memory over a cloaked base (`stealth-see-through.md`).
 - **TS Nod: the Cyborg and Cyborg Commando:** new models and animations, with a legless crawl for TS's leg loss
   (in the code); art in the `ts-cyborg-hd-all` and `ts-cyc2-hd-all` hand-offs. Play-test the leg loss and healing.
+- **TS Nod review leftovers:** a dying Reaper stays selectable and force-attackable; the Hijacker's threat scan drops
+  a stealable vehicle when an unstealable one outranks it; `scripts/probes/wf_bay_sim.py` moves to `scripts/` with a doc
+  naming it; the Reaper's tube flip skips net shots; the walker-clear numbers in `dllinterface.cpp` get names.
 - **TS Nod's AI:** watch a skirmish for its Hand of Nod count, its Artillery at an enemy base, and the Temple and
   Missile Silo going up and firing.
 - **ModDB blogs, each once its work is done:** Bringing Nod to HD (TS beside HD), big maps, TS theatres.
