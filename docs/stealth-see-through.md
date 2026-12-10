@@ -32,9 +32,11 @@ shipped.
 ## Traps
 
 - **The launcher reuses addresses.** A tile or texture freed at a match's end can come back at the same address
-  as different art. Each tile copy is compared with its tile on every lookup and copied again when they differ;
-  each texture copy holds a reference to the view it was made from and is rebuilt when the texture holds another.
-  Without both, a later match in the same launcher drew a Construction Yard as a Mammoth Tank.
+  as different art. Each tile copy takes its tile's art words (texture set, anim, frame) on every lookup; its
+  other words stay as first copied, since the launcher keeps its own state there. Each texture copy holds a
+  reference to the view it was made from and is rebuilt when the texture holds another.
+- **A copy is the size of its source block.** ClientG's allocator keeps a magic word and the size just before each
+  block; a shorter copy lets the launcher write past it into the next block's header, which crashes the next free.
 - **Copies are released when not drawn for 30 seconds.**
 - **No shader compiler** (`d3dcompiler_47.dll` missing): no copy can be made, so cloaked art draws solid.
 - **Another launcher build:** the hooks stay off, a `~` name finds no tile, and the object draws as the launcher's
