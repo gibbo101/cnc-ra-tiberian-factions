@@ -10614,11 +10614,23 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
  *
  * History: 2/8/2019 11:09AM - ST
  **************************************************************************************************/
-// True when the local player sees this building: it isn't cloaked away, or the player is on its side.
-static bool TF_Player_Sees(BuildingClass const* building)
+// True when a building's bib or apron shows: it isn't cloaked, or STEALTH is on and the only human is on its side.
+// Off, bibs follow the old owner rule and aprons hide; with two humans the export is shared, so a cloaked one hides.
+static bool TF_Ground_Art_Shows(BuildingClass const* building, bool is_apron)
 {
-    return building->Visual_Character(true) != VISUAL_HIDDEN
-           || (PlayerPtr->Is_Ally(building->House) && building->House->Is_Ally(PlayerPtr));
+    if (!TF_Units_See_Through()) {
+        return is_apron ? building->Visual_Character(true) != VISUAL_HIDDEN
+                        : building->Visual_Character() != VISUAL_HIDDEN;
+    }
+    if (building->Visual_Character(true) != VISUAL_HIDDEN) {
+        return true;
+    }
+    int humans = 0;
+    for (int i = 0; i < Houses.Count(); ++i) {
+        humans += (Houses.Ptr(i) != NULL && Houses.Ptr(i)->IsHuman) ? 1 : 0;
+    }
+    return humans == 1 && PlayerPtr != NULL && PlayerPtr->Is_Ally(building->House)
+           && building->House->Is_Ally(PlayerPtr);
 }
 
 // The TS aprons drawn from their standing building, in the order the export tries them.
@@ -10722,7 +10734,7 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             BuildingClass* apron_owner = stamp->Owner[a];
             // Trap: a save loaded at the same frame and building count keeps the stamps, so recheck the owner.
             if (apron_owner == NULL || !apron_owner->IsActive || apron_owner->IsInLimbo
-                || *apron_owner != TFAprons[a].owner || !TF_Player_Sees(apron_owner)) {
+                || *apron_owner != TFAprons[a].owner || !TF_Ground_Art_Shows(apron_owner, true)) {
                 continue;
             }
             const SmudgeTypeClass& apron_type = SmudgeTypeClass::As_Reference(TFAprons[a].apron);
@@ -10772,8 +10784,8 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
 
         const SmudgeTypeClass& smudge_type = SmudgeTypeClass::As_Reference(cell_ptr->Smudge);
 
-        // TF: a bib whose cloaked building the local player can't see is not drawn, so it can't betray a cloaked
-        // base; the smudge stays and still blocks placement (docs/stealth-generator-spec.md).
+        // TF: a cloaked building's bib is drawn only for its own side, so it can't betray a cloaked base; the smudge
+        // stays and still blocks placement (docs/stealth-generator-spec.md).
         bool tf_hide_bib = false;
         if (smudge_type.IsBib && smudge_type.Width > 0) {
             int tf_col = cell_ptr->SmudgeData % smudge_type.Width;
@@ -10793,7 +10805,7 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
                     if (tf_owner == NULL) {
                         tf_owner = tf_occ;
                     }
-                    if (!TF_Player_Sees(tf_occ)) {
+                    if (!TF_Ground_Art_Shows(tf_occ, false)) {
                         tf_owner = tf_occ;
                         tf_hide_bib = true;
                         break;
