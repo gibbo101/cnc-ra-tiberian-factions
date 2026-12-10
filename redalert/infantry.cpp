@@ -4271,7 +4271,9 @@ void InfantryClass::Firing_AI(void)
                             || (*this == INFANTRY_MECHANIC
                                 && (targ->What_Am_I() == RTTI_AIRCRAFT || targ->What_Am_I() == RTTI_UNIT))) {
 
-                            if (targ->Health_Ratio() >= Rule.ConditionGreen || !TF_Heal_Affects(this, targ)) {
+                            // TF: never an enemy, which an AI team's attack target can be.
+                            if (!House->Is_Ally(targ) || targ->Health_Ratio() >= Rule.ConditionGreen
+                                || !TF_Heal_Affects(this, targ)) {
                                 Assign_Target(TARGET_NONE);
                             }
                         }
