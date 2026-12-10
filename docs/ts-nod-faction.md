@@ -1,7 +1,7 @@
 # Tiberian Sun Nod, the sixth faction
 
 **Status:** Design, in 6.0.0: the house, every building and the units are signed off in game.
-**Open:** the Cyborgs' new models, the Mobile Stealth Generator's sign-off, the AI, TS Nod's own crest.
+**Open:** the Reaper, the Mutant Hijacker's theft, the Cyborgs' new models, the AI, TS Nod's own crest.
 
 TS Nod joins the lobby as the sixth faction, on France, the way TS GDI joined on Germany
 (`ts-gdi-faction.md`): its own yard and tree, Tiberian Sun's Nod army in HD, CABAL's EVA and a crest. Its art
@@ -87,7 +87,7 @@ The Nod Radar's HD cameo is its in-game frame with the dish on the cameo backdro
 | STNK | TSSTNK | ts-stnk-hd | yes |
 | REPAIR | TSREPAIR | ts-repair-hd | yes |
 | WEED | TSWEED | ts-weed-hd | after the TS maps |
-| SGEN | TSSGEN | ts-sgen-hd, deployed MSTL (TSSGEND) | |
+| SGEN | TSSGEN | ts-sgen-hd, deployed MSTL (TSSGEND) | yes |
 | SUBTANK | TSSUBTANK | ts-subtank-hd (new layout) | yes |
 | SAPC | TSSAPC | ts-sapc-hd (new layout) | yes |
 | REAPER | TSREAPER | ts-reaper-hd | |
