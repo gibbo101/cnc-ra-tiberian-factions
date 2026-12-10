@@ -500,6 +500,9 @@ UNITS = {
     "TSCYBORG": _voxel_unit("tscyborg", 292),
     "TSCYC2": _voxel_unit("tscyc2", 308),
     "TSMHIJACK": _voxel_unit("tsmhijack", 292),
+    # The Cyborg Reaper walks on the walker ground line, as the Wolverine does: walk 0-95, standing 96-103, death 104-116.
+    "TSREAPER": dict(root=UNITS_SRC, src="tsreaper", frames=("frames/tsreaper", 117), digits=4,
+                     barrel_muzzle=dict(table="muzzle.txt", sets=((96, 8),), facing_first=True)),
     # TS Nod's vehicles and aircraft: 32 facings each.
     "TSBGGY": _voxel_unit("tsbggy", 32, contact_shadow=True),
     "TSBIKE": _voxel_unit("tsbike", 32, contact_shadow=True, barrel_muzzle=dict(table="muzzle.txt", sets=((0, 32),))),
@@ -791,7 +794,8 @@ def pack_unit(name, spec):
         write_muzzle(name, os.path.join(src, spec["muzzle"]), tiles[0].size)
     if spec.get("barrel_muzzle"):
         barrel = spec["barrel_muzzle"]
-        write_barrel_muzzle(name, os.path.join(src, barrel["table"]), tiles[0].size, barrel["sets"])
+        write_barrel_muzzle(name, os.path.join(src, barrel["table"]), tiles[0].size, barrel["sets"],
+                            barrel.get("facing_first", False))
 
 
 def write_muzzle(name, table, size):
@@ -819,18 +823,21 @@ def write_muzzle(name, table, size):
     print(f"wrote {os.path.relpath(path)} ({len(rows)} facings)")
 
 
-def write_barrel_muzzle(name, table, size, sets):
+def write_barrel_muzzle(name, table, size, sets, facing_first=False):
     """Each barrel's tip per facing for each set of frames (first frame, count), from the art's table of
     barrel tips (frame, an optional compass label, then x y for each barrel, then a last pair left out: their
-    mean, or TS's FLH). Leptons east and south of the unit's position, the canvas centre, at 4/3 lepton per
-    canvas px."""
+    mean, or TS's FLH; facing_first: facing, compass, frame, then only the barrels). Leptons east and south of
+    the unit's position, the canvas centre, at 4/3 lepton per canvas px."""
     tips = {}
     with open(table) as f:
         for line in f:
             parts = line.split()
             if len(parts) >= 5 and parts[0].isdigit():
                 v = [float(p) for p in parts[1:] if re.fullmatch(r"-?\d+(\.\d+)?", p)]
-                tips[int(parts[0])] = [(v[i], v[i + 1]) for i in range(0, len(v) - 2, 2)]
+                if facing_first:
+                    tips[int(v[0])] = [(v[i], v[i + 1]) for i in range(1, len(v) - 1, 2)]
+                else:
+                    tips[int(parts[0])] = [(v[i], v[i + 1]) for i in range(0, len(v) - 2, 2)]
     cx, cy = size[0] / 2, size[1] / 2
     blocks = []
     for first, count in sets:
