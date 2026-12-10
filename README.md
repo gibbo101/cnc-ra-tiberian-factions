@@ -72,6 +72,7 @@ The page saves to two files in `Documents/CnCRemastered/`, which you can also ed
 | `[Units]` | `AStar` | vanilla's pathfinding |
 | `[Units]` | `GiveWay` | units don't give way in narrow passages |
 | `[Units]` | `Harvesters` | vanilla's harvester logic |
+| `[Units]` | `SeeThrough` | your cloaked units and buildings shimmer grey, as vanilla, instead of see-through |
 
 ```ini
 [Sidebar]

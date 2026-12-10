@@ -98,6 +98,7 @@ extern void Init_SpeechTD(void);
 #include "tf_garrison.h"
 #include "tf_eva_mailbox.h"
 #include "tf_asset_pack.h"
+#include "tf_see_through.h"
 #include "tf_launcher.h"
 #include "tf_encyclopedia.h"
 #include "tf_settings.h"
@@ -6317,6 +6318,29 @@ void DLL_Draw_Line_Intercept(int x, int y, int x1, int y1, unsigned char color, 
     DLLExportClass::DLL_Draw_Line_Intercept(x, y, x1, y1, color, frame);
 }
 
+// One draw entry of a cloaked object: see-through for its owner and allies, hidden from every other house, as in
+// TS. RA's second cloak draw (PREDATOR without FADING) is dropped (docs/stealth-see-through.md).
+static void TF_See_Through_Entry(CNCObjectStruct& entry, HouseClass const* owner)
+{
+    for (int i = 0; i < Houses.Count(); ++i) {
+        HouseClass const* house = Houses.Ptr(i);
+        if (house != NULL && house->IsActive && !(owner->Is_Ally(house) && house->Is_Ally(owner))) {
+            entry.VisibleFlags &= ~(1 << house->Class->House);
+        }
+    }
+    entry.Cloak = UNCLOAKED;
+    if ((entry.DrawFlags & SHAPE_PREDATOR) && !(entry.DrawFlags & SHAPE_FADING)) {
+        entry.VisibleFlags = 0;
+        return;
+    }
+    entry.DrawFlags = (entry.DrawFlags & ~SHAPE_PREDATOR) | SHAPE_FADING | SHAPE_GHOST;
+    size_t length = strnlen(entry.AssetName, CNC_OBJECT_ASSET_NAME_LENGTH);
+    if (length > 0 && length + 1 < CNC_OBJECT_ASSET_NAME_LENGTH && entry.AssetName[0] != TF_SEE_THROUGH_MARK) {
+        memmove(entry.AssetName + 1, entry.AssetName, length + 1);
+        entry.AssetName[0] = TF_SEE_THROUGH_MARK;
+    }
+}
+
 void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                                         int x,
                                         int y,
@@ -6890,6 +6914,11 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                 new_object.Cloak = CLOAKED;
             }
 
+            // TF: a cloaked object draws see-through for its own side and is hidden from the rest, as in TS.
+            if (techno_object->Cloak == CLOAKED && !tf_tunneling && TF_Units_See_Through()) {
+                TF_See_Through_Entry(new_object, techno_object->House);
+            }
+
             if (techno_object->Techno_Type_Class()->IsInvisible || tf_tunneling) {
                 // Hide for enemy players
                 HouseClass* owner = HouseClass::As_Pointer(object->Owner());
@@ -6986,6 +7015,12 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
         memset(new_object.CanMove, false, sizeof(new_object.CanMove));
         memset(new_object.CanFire, false, sizeof(new_object.CanFire));
         memset(new_object.ActionWithSelected, DAT_NONE, sizeof(new_object.ActionWithSelected));
+
+        // TF: each further draw of a cloaked object, its turret or second cloak draw, follows its base entry.
+        if (object->Is_Techno() && ((TechnoClass const*)object)->Cloak == CLOAKED
+            && !((TechnoClass const*)object)->Is_Tunneling() && TF_Units_See_Through()) {
+            TF_See_Through_Entry(new_object, ((TechnoClass const*)object)->House);
+        }
     }
 
     CurrentDrawCount++;
@@ -7066,6 +7101,10 @@ void DLLExportClass::Add_Sensor_Ghosts(ObjectClass const* object, unsigned int b
             return;
         }
         for (int i = 0; i < drawn; i++) {
+            // TF: a see-through object's dropped second draw stays dropped in its ghost.
+            if (ObjectList->Objects[TotalObjectCount + i].VisibleFlags == 0 && TF_Units_See_Through()) {
+                continue;
+            }
             CNCObjectStruct& ghost = ObjectList->Objects[TotalObjectCount + CurrentDrawCount];
             memcpy(&ghost, &ObjectList->Objects[TotalObjectCount + i], sizeof(CNCObjectStruct));
             ghost.VisibleFlags = 1U << house->Class->House;
@@ -10575,6 +10614,25 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
  *
  * History: 2/8/2019 11:09AM - ST
  **************************************************************************************************/
+// True when a building's bib or apron shows: it isn't cloaked, or STEALTH is on and the only human is on its side.
+// Off, bibs follow the old owner rule and aprons hide; with two humans the export is shared, so a cloaked one hides.
+static bool TF_Ground_Art_Shows(BuildingClass const* building, bool is_apron)
+{
+    if (!TF_Units_See_Through()) {
+        return is_apron ? building->Visual_Character(true) != VISUAL_HIDDEN
+                        : building->Visual_Character() != VISUAL_HIDDEN;
+    }
+    if (building->Visual_Character(true) != VISUAL_HIDDEN) {
+        return true;
+    }
+    int humans = 0;
+    for (int i = 0; i < Houses.Count(); ++i) {
+        humans += (Houses.Ptr(i) != NULL && Houses.Ptr(i)->IsHuman) ? 1 : 0;
+    }
+    return humans == 1 && PlayerPtr != NULL && PlayerPtr->Is_Ally(building->House)
+           && building->House->Is_Ally(PlayerPtr);
+}
+
 // The TS aprons drawn from their standing building, in the order the export tries them.
 static const struct
 {
@@ -10664,7 +10722,7 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
     CELL cell = cell_ptr->Cell_Number();
 
     // TF: TS aprons are drawn from their standing building, not map state, ahead of the smudge and overlay
-    // entries so bibs and ore draw over them; a cloaked building hides its apron from every player, its owner too.
+    // entries so bibs and ore draw over them; a cloaked building's apron shows only to its own side.
     {
         int pick = -1;
         int pick_tx = 0;
@@ -10676,7 +10734,7 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             BuildingClass* apron_owner = stamp->Owner[a];
             // Trap: a save loaded at the same frame and building count keeps the stamps, so recheck the owner.
             if (apron_owner == NULL || !apron_owner->IsActive || apron_owner->IsInLimbo
-                || *apron_owner != TFAprons[a].owner || apron_owner->Visual_Character(true) == VISUAL_HIDDEN) {
+                || *apron_owner != TFAprons[a].owner || !TF_Ground_Art_Shows(apron_owner, true)) {
                 continue;
             }
             const SmudgeTypeClass& apron_type = SmudgeTypeClass::As_Reference(TFAprons[a].apron);
@@ -10726,8 +10784,8 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
 
         const SmudgeTypeClass& smudge_type = SmudgeTypeClass::As_Reference(cell_ptr->Smudge);
 
-        // TF: a bib whose building the local player can't see (a Stealth Generator field) is not drawn, so it
-        // can't betray a cloaked base; the smudge stays and still blocks placement (docs/stealth-generator-spec.md).
+        // TF: a cloaked building's bib is drawn only for its own side, so it can't betray a cloaked base; the smudge
+        // stays and still blocks placement (docs/stealth-generator-spec.md).
         bool tf_hide_bib = false;
         if (smudge_type.IsBib && smudge_type.Width > 0) {
             int tf_col = cell_ptr->SmudgeData % smudge_type.Width;
@@ -10747,7 +10805,7 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
                     if (tf_owner == NULL) {
                         tf_owner = tf_occ;
                     }
-                    if (tf_occ->Visual_Character() == VISUAL_HIDDEN) {
+                    if (!TF_Ground_Art_Shows(tf_occ, false)) {
                         tf_owner = tf_occ;
                         tf_hide_bib = true;
                         break;

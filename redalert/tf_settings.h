@@ -32,11 +32,12 @@ bool TF_AI_Early_Radar(void);
 
 /*
 **	The unit switches, from the host's file as the match read it, the campaign included: A* pathfinding, giving
-**	way at chokepoints, the harvester fixes.
+**	way at chokepoints, the harvester fixes, cloaked objects drawn see-through for their own side.
 */
 bool TF_Units_AStar(void);
 bool TF_Units_Give_Way(void);
 bool TF_Units_Harvesters(void);
+bool TF_Units_See_Through(void);
 
 /*
 **	A launcher's sidebar switches travel to the host as mod command 4 at x = this mark, y = these bits.
