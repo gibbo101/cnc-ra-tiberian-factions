@@ -145,11 +145,13 @@
 #include "tsbike_muzzle.h"
 #include "tssubtank_muzzle.h"
 #include "tsapache_muzzle.h"
+#include "tsreaper_muzzle.h"
 #include "tsnturret_muzzle.h"
 #include "tsctwr_muzzle.h"
 #include "utracker.h"
 #include "tf_settings.h"
 #include "tf_ts_maps.h"
+#include "tf_web.h"
 
 /***************************************************************************
 **	Cloaking control values.
@@ -395,6 +397,12 @@ int TechnoClass::What_Weapon_Should_I_Use(TARGET target) const
     }
 
     TechnoTypeClass const* ttype = Techno_Type_Class();
+
+    // TF: a net secondary (the Cyborg Reaper's) goes at whatever a net can hold, the primary at the rest (OpenTS).
+    WeaponTypeClass const* net = ttype->SecondaryWeapon;
+    if (net != NULL && net->WarheadPtr != NULL && net->WarheadPtr->IsWebby) {
+        return (TF_Is_Web_Target(target) ? 1 : 0);
+    }
 
     /*
     **	Get the value of the primary weapon verses the candidate target. Increase the
@@ -665,6 +673,13 @@ COORDINATE TechnoClass::Fire_Coord(int which) const
     if (What_Am_I() == RTTI_UNIT && ((UnitClass const*)this)->Class->Type == UNIT_TSBIKE) {
         int fi = TechnoClass::BodyShape[Dir_To_32(((UnitClass const*)this)->PrimaryFacing.Current())];
         short const* m = _tsbike_muzzle[0][TF_Pod_Side_Of(this)][fi];
+        return XY_Coord((int)Coord_X(centre_art) + m[0], (int)Coord_Y(centre_art) + m[1]);
+    }
+
+    // TF: the Cyborg Reaper's missiles leave the two tubes of the pod on its mast in turn, in the facing drawn, from
+    // its HD art's muzzle table; its net leaves its centre, as TS has no SecondaryFireFLH for it.
+    if (which == 0 && What_Am_I() == RTTI_UNIT && ((UnitClass const*)this)->Class->Type == UNIT_TSREAPER) {
+        short const* m = _tsreaper_muzzle[0][TF_Pod_Side_Of(this)][((UnitClass const*)this)->Walk_Facing()];
         return XY_Coord((int)Coord_X(centre_art) + m[0], (int)Coord_Y(centre_art) + m[1]);
     }
 
@@ -1822,11 +1837,14 @@ fixed TechnoClass::Area_Modify(CELL cell) const
 
 
 // TF: false when the healer's warhead does nothing against the target's armour (TS Organic heal against
-// Jumpjet Infantry): that shot is refused, so offering the target would leave the healer stuck on it.
+// Jumpjet Infantry), or the target is a NonVehicle: that shot is refused, so the healer won't stick on it.
 bool TF_Heal_Affects(TechnoClass const* healer, ObjectClass const* target)
 {
     if (healer == NULL || target == NULL || !target->Is_Techno()) {
         return (true);
+    }
+    if (target->What_Am_I() == RTTI_UNIT && ((UnitClass const*)target)->Class->IsNonVehicle) {
+        return (false);
     }
     WeaponTypeClass const* weapon = healer->Techno_Type_Class()->PrimaryWeapon;
     if (weapon == NULL || weapon->WarheadPtr == NULL) {
@@ -2918,6 +2936,11 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
                 }
                 if (What_Am_I() == RTTI_UNIT && ((UnitClass*)this)->Class->IsToHarvest && Mission != MISSION_UNLOAD) {
                     ((UnitClass*)this)->Assign_Mission(MISSION_HARVEST);
+                }
+                // TF: a soldier a net let go lies prone (OpenTS InfantryClass::AI).
+                if (What_Am_I() == RTTI_INFANTRY && !((InfantryClass*)this)->Class->IsDog) {
+                    ((InfantryClass*)this)->IsProne = true;
+                    ((InfantryClass*)this)->Do_Action(DO_PRONE, true);
                 }
             }
         }
@@ -4351,7 +4374,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         // TF: a twin-pod unit's next shot leaves the other pod.
         if (What_Am_I() == RTTI_UNIT
             && (((UnitClass const*)this)->Class->Type == UNIT_TSHMEC
-                || ((UnitClass const*)this)->Class->Type == UNIT_TSBIKE)) {
+                || ((UnitClass const*)this)->Class->Type == UNIT_TSBIKE
+                || ((UnitClass const*)this)->Class->Type == UNIT_TSREAPER)) {
             TF_Pod_Side_Of(this) ^= 1;
         }
 

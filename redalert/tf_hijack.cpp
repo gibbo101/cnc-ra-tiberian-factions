@@ -10,7 +10,8 @@ bool TF_Is_Hijacker(InfantryClass const* infantry)
 }
 
 /*
-**	TS steals only vehicles: ants, visceroids, aircraft, ships and buildings are not, nor is one underground.
+**	TS steals only vehicles: ants, visceroids, the Cyborg Reaper (NonVehicle), aircraft, ships and buildings are not,
+**	nor is one underground or dying.
 */
 bool TF_Can_Hijack(InfantryClass const* thief, ObjectClass const* object)
 {
@@ -20,10 +21,11 @@ bool TF_Can_Hijack(InfantryClass const* thief, ObjectClass const* object)
     }
     UnitClass const* unit = (UnitClass const*)object;
     UnitType type = unit->Class->Type;
-    if (type == UNIT_ANT1 || type == UNIT_ANT2 || type == UNIT_ANT3 || type == UNIT_TDVICE) {
+    if (type == UNIT_ANT1 || type == UNIT_ANT2 || type == UNIT_ANT3 || type == UNIT_TDVICE
+        || unit->Class->IsNonVehicle) {
         return (false);
     }
-    return (!thief->House->Is_Ally(unit) && !unit->Is_Tunneling());
+    return (!thief->House->Is_Ally(unit) && !unit->Is_Tunneling() && !unit->Is_Dying());
 }
 
 bool TF_Hijack_Here(InfantryClass* thief)

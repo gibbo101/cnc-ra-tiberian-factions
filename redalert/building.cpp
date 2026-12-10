@@ -3582,7 +3582,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                 bool is_titan = false;
                 if (base->What_Am_I() == RTTI_UNIT) {
                     UnitType ut = *(UnitClass*)base;
-                    is_mech = (ut == UNIT_TSTITN || ut == UNIT_TSSMEC || ut == UNIT_TSHMEC);
+                    is_mech = (ut == UNIT_TSTITN || ut == UNIT_TSSMEC || ut == UNIT_TSHMEC || ut == UNIT_TSREAPER);
                     is_titan = (ut == UNIT_TSTITN);
                 }
                 COORDINATE seat;

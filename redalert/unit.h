@@ -198,6 +198,15 @@ public:
         EMP_MOBILE_STUN_FRAMES = 150 // 10 s
     };
     int EMPCharge;
+
+    // TF: frames since a unit with death frames (TS DeathFrames=) was killed; -1 while it lives.
+    short DeathCounter;
+    bool Is_Dying(void) const
+    {
+        return (DeathCounter >= 0);
+    }
+    // TF: the walker block its body faces (WalkFacings of them, counter-clockwise from north).
+    int Walk_Facing(void) const;
     void EMP_Blast(void);
 
     // TF: a Mutant Hijacker took this vehicle (TS EnteredByInfType); it steps back out when the vehicle dies.

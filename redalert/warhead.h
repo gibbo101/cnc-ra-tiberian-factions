@@ -120,6 +120,13 @@ public:
     bool HasProneDamage : 1;
     fixed ProneDamage;
 
+    // TF: a net (TS Webby=): it pins the ground infantry within WebRadius cells for WebDuration frames, give or
+    // take WebDurationVariation, instead of hurting them (tf_web.cpp).
+    bool IsWebby : 1;
+    int WebDuration;
+    int WebDurationVariation;
+    int WebRadius;
+
     /*
     **	The warhead damage is reduced depending on the the type of armor the
     **	defender has. This table is what gives weapons their "character".

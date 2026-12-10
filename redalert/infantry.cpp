@@ -86,6 +86,7 @@
 #include "tf_garrison.h"
 #include "tf_hijack.h"
 #include "tf_ts_maps.h"
+#include "tf_web.h"
 #include "tsghost_muzzle.h"
 #include <math.h>
 
@@ -664,6 +665,13 @@ void InfantryClass::Draw_It(int x, int y, WindowNumberType window) const
             Techno_Draw_Object(shapefile, body, x, y, window);
         }
         FootClass::Draw_It(x, y - lift, window);
+        return;
+    }
+
+    // TF: a soldier held in a net draws as TS's WebbedInfantry, struggling.
+    if (TF_Is_Webbed(this)) {
+        Techno_Draw_Object_Virtual(shapefile, TF_Webbed_Frame(this), x, y, window, DIR_N, 0x0100, "TSWEBGUY");
+        FootClass::Draw_It(x, y, window);
         return;
     }
 
@@ -4723,6 +4731,11 @@ void InfantryClass::Movement_AI(void)
                 }
             }
         }
+        return;
+    }
+
+    // TF: a soldier held in a net stays where it lies until the net wears off.
+    if (TF_Is_Webbed(this)) {
         return;
     }
 

@@ -218,6 +218,7 @@ if(BUILD_REMASTERRA)
         tf_grid.cpp
         tf_garrison.cpp
         tf_hijack.cpp
+        tf_web.cpp
         tf_ts_maps.cpp
         tf_hpath.cpp
         tf_path_load.cpp

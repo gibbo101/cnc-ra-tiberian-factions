@@ -339,6 +339,7 @@ UnitClass::UnitClass(UnitType classid, HousesType house)
     DeployTick = 0;
     DeployNav = TARGET_NONE;
     EMPCharge = 0;
+    DeathCounter = -1;
     IsHijacked = false;
     FireStreamTicks = 0;
     FireStreamTarget = TARGET_NONE;
@@ -454,6 +455,19 @@ void UnitClass::AI(void)
 {
     assert(Units.ID(this) == ID);
     assert(IsActive);
+
+    // TF: a dying unit only plays its death frames, then goes in its explosion (OpenTS UnitClass::AI).
+    if (Is_Dying()) {
+        Mark(MARK_CHANGE);
+        if (++DeathCounter >= Class->MaxDeathCounter) {
+            if (Class->Explosion != ANIM_NONE) {
+                new AnimClass(Class->Explosion, Coord);
+            }
+            Mark(MARK_UP);
+            delete this;
+        }
+        return;
+    }
     /*
     **	Act on new orders if the unit is at a good position to do so.
     */
@@ -491,6 +505,11 @@ void UnitClass::AI(void)
     DriveClass::AI();
     if (!IsActive || Height > 0) {
         return;
+    }
+
+    // TF: a Tiberium healer heals in Tiberium (TS TiberiumHeal=).
+    if (Class->IsTiberiumHeal) {
+        TF_Tiberium_Heal_AI(this);
     }
 
     // TF: the RA harvester's dust loop wraps here, every frame: Mission_Unload runs too seldom, so the bucket would
@@ -1496,9 +1515,27 @@ ResultType UnitClass::Take_Damage(int& damage, int distance, WarheadType warhead
     */
     res = DriveClass::Take_Damage(damage, distance, warhead, source, forced);
 
+    // TF: a unit with a cry gives it 30% of the times it falls to half strength (TS VoiceFeedback=).
+    if (res == RESULT_HALF && Class->VoiceFeedback != VOC_NONE && Percent_Chance(30)) {
+        Sound_Effect(Class->VoiceFeedback, Coord);
+    }
+
     if (res == RESULT_DESTROYED) {
         Death_Announcement(source);
         Shroud_Regen(); // remove the shroud if it's a gap generator
+
+        // TF: a Tiberium healer spills Tiberium where it dies (TS TechnoClass::Take_Damage).
+        if (Class->IsTiberiumHeal) {
+            TF_Tiberium_Spill(Center_Coord());
+        }
+        // TF: a unit with death frames (TS DeathFrames=) stays on its cell, dead and no threat, while they play;
+        // UnitClass::AI removes it.
+        if (Class->DeathFrames > 0) {
+            DeathCounter = 0;
+            Mission = MISSION_NONE;
+            Mark(MARK_CHANGE);
+            return (res);
+        }
         if (Class->Explosion != ANIM_NONE) {
             AnimType anim = Class->Explosion;
 
@@ -1712,6 +1749,22 @@ static bool TF_Limpet_Voice(UnitClass const* unit, VocType a, VocType b)
     return (true);
 }
 
+// The Cyborg Reaper answers in Firestorm's voice set 60 ([REAPER] VoiceSelect=, VoiceMove=, VoiceAttack=), whoever
+// owns it. False for every other unit.
+static bool TF_Reaper_Voice(UnitClass const* unit, TFVoiceKind kind)
+{
+    static VocType const _lines[3][3] = {{VOC_TS_60N100, VOC_TS_60N102, VOC_TS_60N104},
+                                         {VOC_TS_60N106, VOC_TS_60N108, VOC_TS_60N110},
+                                         {VOC_TS_60N112, VOC_TS_60N114, VOC_TS_60N116}};
+    if (*unit != UNIT_TSREAPER) {
+        return (false);
+    }
+    if (AllowVoice) {
+        Sound_Effect(_lines[kind][Sim_Random_Pick(0, 2)], fixed(1), -(unit->ID + 1));
+    }
+    return (true);
+}
+
 // The RA2 and C&C3 tanks answer in their own crews' voices, whoever owns them; a move order also spools an RA2
 // tank's engine up. False for every other unit.
 static bool TF_RA2_Voice(UnitClass const* unit, TFVoiceKind kind)
@@ -1802,7 +1855,7 @@ void UnitClass::Response_Select(void)
     if (TF_Limpet_Voice(this, VOC_TS_LIMPQ3, VOC_TS_LIMPQ4)) {
         return;
     }
-    if (TF_RA2_Voice(this, TF_VOICE_SELECT)) {
+    if (TF_RA2_Voice(this, TF_VOICE_SELECT) || TF_Reaper_Voice(this, TF_VOICE_SELECT)) {
         return;
     }
     TF_Vehicle_Voice(TF_VOICE_SELECT, -(ID + 1));
@@ -1813,7 +1866,7 @@ void UnitClass::Response_Move(void)
     if (TF_Limpet_Voice(this, VOC_TS_LIMPC3, VOC_TS_LIMPC4)) {
         return;
     }
-    if (TF_RA2_Voice(this, TF_VOICE_MOVE)) {
+    if (TF_RA2_Voice(this, TF_VOICE_MOVE) || TF_Reaper_Voice(this, TF_VOICE_MOVE)) {
         return;
     }
     TF_Vehicle_Voice(TF_VOICE_MOVE, -(ID + 1));
@@ -1824,7 +1877,7 @@ void UnitClass::Response_Attack(void)
     if (TF_Limpet_Voice(this, VOC_TS_LIMPC3, VOC_TS_LIMPC4)) {
         return;
     }
-    if (TF_RA2_Voice(this, TF_VOICE_ATTACK)) {
+    if (TF_RA2_Voice(this, TF_VOICE_ATTACK) || TF_Reaper_Voice(this, TF_VOICE_ATTACK)) {
         return;
     }
     TF_Vehicle_Voice(TF_VOICE_ATTACK, -(ID + 1));
@@ -2682,6 +2735,11 @@ void UnitClass::Per_Cell_Process(PCPType why)
     BEnd(BENCH_PCP);
 }
 
+int UnitClass::Walk_Facing(void) const
+{
+    return (((TechnoClass::BodyShape[Dir_To_32(PrimaryFacing)] * Class->WalkFacings + 16) / 32) % Class->WalkFacings);
+}
+
 /***********************************************************************************************
  * UnitClass::Shape_Number -- Fetch the shape number to use for this unit.                     *
  *                                                                                             *
@@ -2777,8 +2835,13 @@ int UnitClass::Shape_Number(void) const
                 int step = (DeployState == DEPLOY_DEPLOYING) ? (int)DeployStep : (Class->DeployFrames - 1 - (int)DeployStep);
                 return (walk_end + 64 + min(max(step, 0), Class->DeployFrames - 1));
             }
-            int wfacing =
-                ((TechnoClass::BodyShape[Dir_To_32(PrimaryFacing)] * Class->WalkFacings + 16) / 32) % Class->WalkFacings;
+            // TF: TS's standing and death blocks follow the firing block; death frames play once, facing south.
+            int stand_block = Class->WalkFacings * (Class->WalkFrames + Class->FiringFrames);
+            if (Is_Dying()) {
+                return (stand_block + Class->WalkFacings * Class->StandingFrames
+                        + min(DeathCounter / Class->DeathFrameRate, Class->DeathFrames - 1));
+            }
+            int wfacing = Walk_Facing();
 
             if (Class->FiringFrames > 0 && FireAnim > 0) {
                 int elapsed = (Class->FiringFrames * Class->WalkRate) - (int)FireAnim;
@@ -2788,6 +2851,9 @@ int UnitClass::Shape_Number(void) const
             }
 
             bool walking = IsDriving && !IsRotating;
+            if (!walking && Class->StandingFrames > 0) {
+                return (stand_block + wfacing * Class->StandingFrames);
+            }
             // TF: a walker with firing frames stands in its firing stance, as TS's standing frames do, on step 1,
             // which carries no muzzle flash, so its feet stay put between bursts.
             if (!walking && Class->FiringFrames > 1) {
