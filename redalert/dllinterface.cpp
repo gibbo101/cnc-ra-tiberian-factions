@@ -3441,6 +3441,7 @@ static HANDLE TFLobbyScanThread = NULL;
 static int TFLobbyScanSlots[TF_LOBBY_MAX_AI_SLOTS + 1];
 static int TFLobbyScanRead = 0;
 
+// Reads the lobby's AI difficulties into TFLobbyScanSlots for the game thread to apply.
 static DWORD WINAPI TF_Lobby_Scan_Thread(LPVOID self)
 {
     memset(TFLobbyScanSlots, 0, sizeof(TFLobbyScanSlots));
@@ -3964,6 +3965,7 @@ static int TF_Eva_Era(HousesType act_like)
 static volatile LONG TFEvaScanEra = -1;
 static volatile LONG TFEvaScanBusy = 0;
 
+// Patches ClientG's cache for each queued era in turn, and ends once the queue is empty.
 static DWORD WINAPI TF_Eva_Scan_Thread(LPVOID self)
 {
     for (;;) {
@@ -3973,13 +3975,14 @@ static DWORD WINAPI TF_Eva_Scan_Thread(LPVOID self)
             continue;
         }
         InterlockedExchange(&TFEvaScanBusy, 0);
-        // Trap: without this re-check, a request queued between the two exchanges is never scanned.
+        // Trap: without this re-check, a request queued after the last take but before busy clears is never scanned.
         if (TFEvaScanEra < 0 || InterlockedCompareExchange(&TFEvaScanBusy, 1, 0) != 0) {
             FreeLibraryAndExitThread((HMODULE)self, 0);
         }
     }
 }
 
+// Queues era for the cache patch, starting the worker if none runs.
 static void TF_Eva_Request_Scan(int era)
 {
     InterlockedExchange(&TFEvaScanEra, era);
