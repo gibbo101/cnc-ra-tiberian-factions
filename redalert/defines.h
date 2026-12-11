@@ -1718,6 +1718,9 @@ typedef enum StructType : short
 #define TF_STEALTH_JAMMER_SENSE_CELLS  5
 #define TF_TESLA_TANK_SENSE_CELLS      3
 
+// The EMP Cannon's reach (TS [EMPulseWeapon] Range=40), measured as a true circle from the cannon's cell.
+#define TF_EMP_CANNON_RANGE_CELLS 40
+
 // The Multi-Missile's burst height, drawn as leptons north of its target: the falling missile bursts there.
 #define TF_MULTI_BURST_RISE 0x200
 

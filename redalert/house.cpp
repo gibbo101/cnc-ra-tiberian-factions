@@ -1096,7 +1096,6 @@ bool HouseClass::Has_Working_Radar(void) const
 // [EMPulseWeapon] Range=40 cells, measured on cell deltas as TS does (OpenTS suprtype.cpp).
 BuildingClass* TF_EMP_Launch_Site(HouseClass const* house, CELL cell)
 {
-    enum { EMP_RANGE_CELLS = 40 };
     if (house == NULL || cell <= 0 || house->Power_Fraction() < 1) {
         return (NULL);
     }
@@ -1112,7 +1111,7 @@ BuildingClass* TF_EMP_Launch_Site(HouseClass const* house, CELL cell)
         int dx = Cell_X(cell) - Cell_X(bc);
         int dy = Cell_Y(cell) - Cell_Y(bc);
         int dist = dx * dx + dy * dy;
-        if (dist < EMP_RANGE_CELLS * EMP_RANGE_CELLS && (best == NULL || dist < bestdist)) {
+        if (dist < TF_EMP_CANNON_RANGE_CELLS * TF_EMP_CANNON_RANGE_CELLS && (best == NULL || dist < bestdist)) {
             best = b;
             bestdist = dist;
         }
