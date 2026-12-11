@@ -834,7 +834,7 @@ HouseClass::HouseClass(HousesType house)
     memset(BuildingsKilled, '\0', sizeof(BuildingsKilled));
     memset(BQuantity, '\0', sizeof(BQuantity));
     memset(ActiveBQuantity, '\0', sizeof(ActiveBQuantity));
-    DownBScan = 0;
+    DownBScan = 0; // TF: the powered-down buildings, counted apart from the active ones
     memset(DownBQuantity, '\0', sizeof(DownBQuantity));
     DownBTotal = 0;
     memset(UQuantity, '\0', sizeof(UQuantity));
@@ -1078,7 +1078,7 @@ bool TF_Is_Dropship_Delivered(UnitTypeClass const* type)
 }
 
 /*
-**	Whether the house has a radar building that an E.M. Pulse has not stunned.
+**	Whether the house has a radar building that an E.M. Pulse has not stunned and its owner has not powered down.
 */
 bool HouseClass::Has_Working_Radar(void) const
 {
