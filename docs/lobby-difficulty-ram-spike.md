@@ -27,8 +27,10 @@ All in `redalert/dllinterface.cpp`:
   `Rule.MaxIQ`. The record's difficulty is 1-based, TF's `DiffType` 0-based. Every AI keeps `MaxIQ` until a lobby
   difficulty has arrived, and under the classic AI.
 - **Rebuild window:** a failed read arms `TF_Lobby_Difficulty_Retry` from `CNC_Advance_Instance`: up to four
-  re-scans, `TF_LOBBY_RETRY_FRAME_GAP` (90) frames apart. A read applies once two in a row agree, or on the last
-  attempt rather than none.
+  re-scans, each starting `TF_LOBBY_RETRY_FRAME_GAP` (90) frames after the last began. They run on a worker
+  thread, as each reads hundreds of MB of ClientG, and the game thread applies the result: once two reads in a row
+  agree, or on the last attempt rather than none. The match-start read in `CNC_Set_Difficulty` stays on the game
+  thread, behind the loading screen.
 - **Stale copies:** validated candidates that disagree go to `TF_Resolve_Lobby_Ambiguity`
   (`lobby-ambiguity-findings.md`), which fails closed when undecided.
 - **Fallback chain:** the RAM read, then `Documents/CnCRemastered/tf_ai_difficulty.txt` (global), then Hard. The

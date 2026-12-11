@@ -99,8 +99,8 @@ A line both eras share keeps its RA enum and gets a `SpeechTD[]` slot. A TD-only
 
 The nine launcher-owned EVA lines in `tf_eva_mailbox.h` (`BCT1`, `MISNLST1`, `MISNWON1`, `NODEPLY1`, `NOPOWR1`,
 `PROGRES1`, `REPAIR1`, `SAVE1`, `SLCTTGT1`, each on both audio channels) follow the picked faction, across a faction
-switch within one session too: at match start the DLL writes the faction's recording over the seed files and over
-ClientG's cached copy of each. Structure-sold is not one of them: the DLL routes it (`SpeechTD` / `SpeechTS` in
+switch within one session too: at match start the DLL writes the faction's recording over the seed files, and a
+worker thread then writes it over ClientG's cached copy of each, about a second and a half later. Structure-sold is not one of them: the DLL routes it (`SpeechTD` / `SpeechTS` in
 `audio.cpp`). Verified in play in both directions on cannot-deploy, mission-accomplished, mission-failed and
 battle-control-terminated. It runs in release builds; its logging is `TF_DEV_BUILD`-only. Code:
 `TF_Patch_ClientG_Cache` / `TF_Replace_File_In_Process`, `dllinterface.cpp`.

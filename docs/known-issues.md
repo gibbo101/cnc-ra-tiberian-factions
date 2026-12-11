@@ -107,6 +107,13 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
 - `CNC_Set_Multiplayer_Data` handed over the previous LAN lobby's roster (8 slots, 6 AIs against an
   actual 1 + 5) and six AI houses spawned. Re-test if it recurs.
 
+### LAN: a human between AI slots stops the lobby difficulty read
+- **Severity:** major (every such lobby, seen in play).
+- When a joiner sits in a slot between AIs, the AI numbering has a gap (`AIPLAYER1`, `AIPLAYER3`, ...) and
+  `TF_Read_Lobby_AI_Difficulties` drops the records as a partial roster. Every AI then plays the global tier,
+  Hard unless `tf_ai_difficulty.txt` says otherwise. Lobbies with every human above the AIs read fine
+  (`lobby-difficulty-ram-spike.md`).
+
 ---
 
 ## AI and pathfinding
