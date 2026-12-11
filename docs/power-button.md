@@ -12,7 +12,8 @@ Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWE
   (GDI, Nod and both TS sides) narrows its four plates to a build tab's width and stands each over a tab, with the
   power bar raised beside them to the crest's panel; RA's scene adds a fourth tile on RA's own plate, its bolt
   in embossed gold like Sell's dollar.
-- Click it, then click one of your buildings. It lights while it aims; a second click on it puts the aim away.
+- Click it, then click your buildings one after another: the aim stays up between them. It lights while it
+  aims; a right click or a second click on it puts the aim away.
 - It greys out with Repair and Sell while the player has no buildings (the DLL's `SellBtnEnabled`).
 - While it aims, the cursor is TS's power bolt over a building it can switch and TS's crossed bolt elsewhere.
 - A building that draws power **powers down**: its drain goes back to the grid, and TS's power-off sign blinks over
@@ -40,6 +41,9 @@ Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWE
 - The launcher layer (`tf_launcher.cpp`) binds its click as the HUD binds Map's, and shows it by the switch at the
   first sync. A click aims the launcher's input as a spy-plane special (`SPC_TF_POWER`); the click on the map comes
   back through `Place_Special_Blast`. The cursor is TS's, chosen in the launcher (`launcher-vs-dll-ownership.md`).
+- Each sync enables the button, and shows its disabled quad, from the DLL's `SellBtnEnabled` (`[ebp-0xD4]+0x45`), as
+  ClientG does for Sell. ClientG ends an aim after sending its order (`0x168AE9D`, `0x168BB7E`); for the power
+  button `Aim_Sent` skips that, so the aim lasts until a right click.
 - `Place_Special_Blast` finds the house's building whose foundation takes in the cell and calls
   `BuildingClass::TF_Toggle_Power`, which `TF_Power_Toggles` gates by type and drain. `SPC_TF_POWER` is never granted, so no cameo shows.
 - `IsPoweredDown` on the building. `TF_Drain` is what the building draws now, and every powered check asks
