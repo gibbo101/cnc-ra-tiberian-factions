@@ -4894,6 +4894,9 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
     case SPC_TS_NOD_SCAN:
         if (SuperWeapon[id].Is_Ready()) {
             TF_Radar_Scan(this, cell);
+            if (IsHuman) {
+                TF_Sound_Effect_For(this, VOC_SONAR, 0); // TF: RA's sonar ping, for the scanning player only
+            }
             if (this == PlayerPtr) {
                 Map.IsTargettingMode = SPC_NONE;
             }
