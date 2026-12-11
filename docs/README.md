@@ -77,6 +77,7 @@ sections, and `package-for-workshop.sh` runs it.
 - `stealth-generator-spec.md` — the Nod Stealth Generator.
 - `stealth-see-through.md` — cloaked objects drawn see-through for their own side.
 - `range-rings.md` — dotted rings for the reach of defences, fields and sensors, shown to their owner.
+- `power-button.md` — TS's power toggle on every sidebar: a powered-down building frees its power and counts as missing.
 - `cnc3-to-remastered-sprites.md` — C&C3 units as HD sprites.
 - `cnc3-railgun-beam.md` — C&C3's railgun shot on the railguns (the Mammoth Mk. II, the Ghost Stalker).
 - `asset-packs.md` — the TS, RA2 and C&C3 asset packs.

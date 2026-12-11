@@ -156,7 +156,7 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **Yard logos:** the TS yard's in the `ts-yard-logos` hand-off; TD and RA yards and MCVs (sprites only) after TS Nod.
 - **Stealth counters, in test:** the Stealth Jammer, Tesla Tank and spy plane photo sensors
   (`stealth-generator-spec.md`), alone and online. Deck: see-through VRAM.
-- **Range rings and Ion Cannon cursor, online:** only the owner sees rings; a joiner sees TD's cursor (`range-rings.md`).
+- **Online test:** rings and power-off signs show to their owner only; a joiner's Ion Cannon cursor and power button.
 - **TS Nod: the Cyborg and Cyborg Commando:** new models and animations, with a legless crawl for TS's leg loss
   (in the code); art in the `ts-cyborg-hd-all` and `ts-cyc2-hd-all` hand-offs. Play-test the leg loss and healing.
 - **TS Nod review leftovers:** a dying Reaper stays selectable; the Hijacker's scan drops a stealable vehicle that an
