@@ -5865,25 +5865,6 @@ static const char* Keep_Splash_Preload(void)
                                                                         : "preload: could not patch";
 }
 
-// Red Alert's aiming cursor keeps its Chronosphere cases and sends every other superweapon type through TD's
-// choice, so an Ion Cannon gets TD's Ion Cannon cursor (the bytes: launcher-vs-dll-ownership.md).
-static const char* Superweapon_Cursors(void)
-{
-    static const SIZE_T RA_CHOICE = 0x168D8C5;
-    static const unsigned char stock[] =
-        {0x83, 0xE8, 0x02, 0x74, 0x49, 0x83, 0xE8, 0x04, 0x74, 0x19, 0x83, 0xE8, 0x06, 0x74, 0x0A};
-    static const unsigned char ours[] =
-        {0x83, 0xF8, 0x06, 0x74, 0x1E, 0x83, 0xF8, 0x0C, 0x74, 0x0F, 0xEB, 0x21, 0x90, 0x90, 0x90};
-    if (memcmp((const void*)RA_CHOICE, ours, sizeof(ours)) == 0) {
-        return "cursors: already patched";
-    }
-    if (memcmp((const void*)RA_CHOICE, stock, sizeof(stock)) != 0) {
-        return "cursors: unknown launcher build, left alone";
-    }
-    return TF_Write_Own_Code(RA_CHOICE, ours, sizeof(ours)) ? "cursors: TD's superweapon cursors"
-                                                            : "cursors: could not patch";
-}
-
 /*
 **	The power button in the tactical HUD's Repair and Sell row (docs/power-button.md), a widget of the loose HUD
 **	scenes: bound when the HUD binds its own buttons, lit in the HUD's button sync while the player aims it.
@@ -6014,6 +5995,110 @@ static const char* Hud_Power_Install(void)
         return "power button: could not hook";
     }
     return "power button: in the HUD row";
+}
+
+/*
+**	Red Alert's choice of aiming pointer, handed to Aim_Pointer through a cave: TS's pointers for the power button,
+**	the EMP Cannon and the Multi-Missile, TD's for the other superweapons (launcher-vs-dll-ownership.md).
+*/
+static const SIZE_T AIM_CHOICE = 0x168D8C5; // eax = the superweapon type, edi = the player, [ebp-0x10] = the building
+static const SIZE_T AIM_CAVE = 0x1BE9780;
+static const SIZE_T AIM_EXIT = 0x168DA59; // shows the pointer in esi; wants ecx = [ebp-0x8]
+static const SIZE_T LAUNCHER_OBJECT = 0x16874C0;
+static const DWORD OBJECT_OWNER = 0xFD;
+static const DWORD OBJECT_TYPE_NAME = 0x4C;
+static const DWORD PLAYER_OWNER = 0xE2;
+enum
+{
+    POINTER_SUPERWEAPON = 0x73,
+    POINTER_CHRONO_SELECT = 0x74,
+    POINTER_AIR_STRIKE = 0x75,
+    POINTER_ION_CANNON = 0x76,
+    POINTER_NUKE = 0x77,
+    POINTER_CHRONO_TARGET = 0x7C,
+    POINTER_POWER = 0x5F,    // POINTER_LOOT, retextured
+    POINTER_NO_POWER = 0x60, // POINTER_LOOT_INACTIVE
+    POINTER_EM_PULSE = 0x61, // POINTER_VENDOR
+    POINTER_TS_NUKE = 0x68   // POINTER_OPEN_TREASURE
+};
+
+typedef const char*(__thiscall* LauncherObjectFn)(void* handle);
+
+// True when the launcher building behind the handle is the player's own and of a type the power button switches.
+static bool Power_Switches(const char* player, DWORD building)
+{
+    if (building == 0 || IsBadReadPtr(player + PLAYER_OWNER, 1)) {
+        return false;
+    }
+    const char* object = ((LauncherObjectFn)LAUNCHER_OBJECT)((void*)building);
+    if (object == NULL || IsBadReadPtr(object, OBJECT_OWNER + 1) || object[OBJECT_OWNER] != player[PLAYER_OWNER]) {
+        return false;
+    }
+    const MsvcString* const* entry = *(const MsvcString* const* const*)(object + OBJECT_TYPE_NAME);
+    if (IsBadReadPtr(entry, sizeof(*entry)) || IsBadReadPtr(*entry, sizeof(MsvcString)) || (*entry)->size >= 32) {
+        return false;
+    }
+    return !TF_Power_Stays_On(TF_String_Chars(*entry));
+}
+
+// The pointer ClientG shows while the player aims a superweapon of the type, the building under the cursor known.
+static int __stdcall Aim_Pointer(int type, const char* player, DWORD building)
+{
+    void* input = Hud_Input();
+    const char* fields = (const char*)input;
+    if (input != NULL && *(const int*)(fields + 0x1C) == RTTI_SPECIAL) {
+        switch (*(const int*)(fields + 0x20)) {
+        case SPC_TF_POWER:
+            return Power_Switches(player, building) ? POINTER_POWER : POINTER_NO_POWER;
+        case SPC_TS_EMP:
+            return POINTER_EM_PULSE;
+        case SPC_TS_MULTIMISSILE:
+            return POINTER_TS_NUKE;
+        default:
+            break;
+        }
+    }
+    switch (type) {
+    case SW_NUKE:
+        return POINTER_NUKE;
+    case SW_AIR_STRIKE:
+        return POINTER_AIR_STRIKE;
+    case SW_ION_CANNON:
+        return POINTER_ION_CANNON;
+    case SW_CHRONOSPHERE:
+        return POINTER_CHRONO_SELECT;
+    case SW_CHRONOSPHERE_DESTINATION:
+        return POINTER_CHRONO_TARGET;
+    default:
+        return POINTER_SUPERWEAPON;
+    }
+}
+
+static const char* Superweapon_Cursors(void)
+{
+    static const unsigned char stock[] = {
+        0x83, 0xE8, 0x02, 0x74, 0x49, 0x83, 0xE8, 0x04, 0x74, 0x19, 0x83, 0xE8, 0x06, 0x74, 0x0A};
+    // pushad / push [ebp-0x10] / push edi / push eax / call Aim_Pointer / mov [esp+4],eax / popad /
+    // mov ecx,[ebp-0x8] / push AIM_EXIT / ret
+    unsigned char cave[25] = {0x60, 0xFF, 0x75, 0xF0, 0x57, 0x50, 0xE8, 0, 0, 0, 0, 0x89, 0x44,
+                              0x24, 0x04, 0x61, 0x8B, 0x4D, 0xF8, 0x68, 0, 0, 0, 0, 0xC3};
+    TF_Put_Rel32(cave + 7, AIM_CAVE + 11, (SIZE_T)&Aim_Pointer);
+    DWORD const exit = AIM_EXIT;
+    memcpy(cave + 20, &exit, 4);
+    unsigned char jump[sizeof(stock)];
+    memset(jump, 0x90, sizeof(jump));
+    jump[0] = 0xE9;
+    TF_Put_Rel32(jump + 1, AIM_CHOICE + 5, AIM_CAVE);
+    if (memcmp((const void*)AIM_CHOICE, jump, sizeof(jump)) == 0
+        && memcmp((const void*)AIM_CAVE, cave, sizeof(cave)) == 0) {
+        return "cursors: already patched";
+    }
+    if (memcmp((const void*)AIM_CHOICE, stock, sizeof(stock)) != 0 || !Cave_Is_Free(AIM_CAVE, sizeof(cave))) {
+        return "cursors: unknown launcher build, left alone";
+    }
+    return TF_Write_Own_Code(AIM_CAVE, cave, sizeof(cave)) && TF_Write_Own_Code(AIM_CHOICE, jump, sizeof(jump))
+               ? "cursors: TS's and TD's superweapon cursors"
+               : "cursors: could not patch";
 }
 
 const char* TF_Launcher_Install(void)

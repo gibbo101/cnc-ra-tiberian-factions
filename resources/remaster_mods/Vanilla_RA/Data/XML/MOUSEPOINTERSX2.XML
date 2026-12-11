@@ -1,0 +1,647 @@
+<?xml version="1.0"?>
+
+<MousePointers>
+
+	<!-- Make sure to also update RTS\RTSMouseType.h when adding or removing entries -->
+
+	<MousePointerDataClass Name="POINTER_NORMAL">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_NORMAL_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_HYPERLINK">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_HOURGLASS">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_WAIT">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>	 
+		<HotX> 0 </HotX>												
+		<HotY> 0 </HotY>												
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_DRAGGING">
+		<BaseTextureName> icon_dragpointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>	
+
+	<MousePointerDataClass Name="POINTER_NO">
+		<BaseTextureName> icon_cantpointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>	
+
+	<MousePointerDataClass Name="POINTER_SELECT">
+		<BaseTextureName> icon_select_friendly_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_SELECT_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_MOVE">
+		<BaseTextureName> icon_movement_command_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.1 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_MOVE_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_MOVE_ALTER">
+		<BaseTextureName> icon_pointer_X2.TGA </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_MOVE_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_MOVE_TO_LANDING_PAD">
+		<BaseTextureName> icon_mount_unit_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_MOVE_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_CURSOR_AUTO_DRIVE_MOVE">
+		<BaseTextureName> icon_target_super_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_MOVE_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_TELEPORT">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_CANT_SELECT">
+		<BaseTextureName> icon_unavailable_X2.tga </BaseTextureName>		
+		<HotX> 48 </HotX>													
+		<HotY> 48 </HotY>													
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>						
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_CANT_MOVE">
+		<BaseTextureName> icon_movement_unavailable_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_CANT_MOVE_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_CANT_ATTACK">
+		<BaseTextureName> icon_unavailable_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_CANT_ATTACK_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_ATTACK">
+		<BaseTextureName> icon_target_enemy_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_ATTACK_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_ATTACK_POSITION">
+		<BaseTextureName> icon_target_enemy_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_ATTACK_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_ATTACK_MOVE">
+		<BaseTextureName> icon_movement_force_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_ATTACK_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_WAYPOINT_PLACEMENT">
+		<BaseTextureName> icon_select_friendly_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_ATTACK_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_ATTACK_OUT_OF_RANGE">
+		<BaseTextureName> icon_target_enemy_out_of_range_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_ATTACK_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_ATTACK_POSITION_OUT_OF_RANGE">
+		<BaseTextureName> icon_target_enemy_out_of_range_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_ATTACK_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_DRAG_SELECT_MODE">
+		<BaseTextureName> icon_pointer_X2.TGA </BaseTextureName>	 	
+		<HotX> 0 </HotX>														
+		<HotY> 0 </HotY>														
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_ACCELERATED_SCROLL_THRESHOLD">
+		<BaseTextureName> icon_cantpointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for when you don't want a mouse pointer -->
+	<MousePointerDataClass Name="POINTER_INVISIBLE">
+		<BaseTextureName> invisible_pointer.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Beacon placement mode !!!-->
+	<MousePointerDataClass Name="POINTER_PLACE_BEACON">
+		<BaseTextureName> icon_ping_placement_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<ControllerTargeting> No </ControllerTargeting>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+	</MousePointerDataClass>
+
+	<!-- AZ Modified-->
+	<!-- Mouse pointer for when the player is attempting to sell a structure !!!-->
+	<MousePointerDataClass Name="POINTER_PLAYER_SELL_OBJECT">
+		<BaseTextureName> icon_sell_structure_X2.TGA </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+  <!-- Mouse pointer for when the player is attempting to sell a structure !!!-->
+  <MousePointerDataClass Name="POINTER_PLAYER_CANT_SELL_OBJECT">
+    <BaseTextureName> icon_sell_structure_X2_invalid.TGA </BaseTextureName>
+    <HotX> 48 </HotX>
+    <HotY> 48 </HotY>
+    <AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+    <ControllerTargeting> No </ControllerTargeting>
+  </MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_PLAYER_SELL_UNIT">
+		<BaseTextureName> icon_sell_unit_X2.TGA </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for when the player is attempting to sell a structure !!!-->
+  <MousePointerDataClass Name="POINTER_PLAYER_SUPERWEAPON">
+    <BaseTextureName> icon_target_super_X2.TGA </BaseTextureName>
+    <!--BaseTextureName> icon_sell_structure.TGA </BaseTextureName-->
+    <HotX> 48 </HotX>
+    <HotY> 48 </HotY>
+    <AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+    <ControllerTargeting> No </ControllerTargeting>
+  </MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_PLAYER_SUPERWEAPON_SELECT">
+		<BaseTextureName> icon_select_green_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_PLAYER_SUPERWEAPON_AIRSTRIKE">
+		<BaseTextureName> icon_target_super_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_PLAYER_SUPERWEAPON_IONCANNON">
+		<BaseTextureName> icon_IonCannon_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+  <!-- Mouse pointer for when the player is attempting to sell a structure !!!-->
+  <MousePointerDataClass Name="POINTER_PLAYER_SUPERWEAPON_NUKE">
+    <BaseTextureName> icon_target_nuke_X2.TGA </BaseTextureName>
+    <!--BaseTextureName> icon_sell_structure.TGA </BaseTextureName-->
+    <HotX> 48 </HotX>
+    <HotY> 48 </HotY>
+    <AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+    <ControllerTargeting> No </ControllerTargeting>
+  </MousePointerDataClass>
+
+	<!-- AZ Modified-->
+	<MousePointerDataClass Name="POINTER_PLAYER_PAUSE_OBJECT">
+		<BaseTextureName> icon_pause_cursor_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- AZ Modified-->
+	<MousePointerDataClass Name="POINTER_PLAYER_REPAIR_OBJECT">
+		<BaseTextureName> icon_repair_X2.TGA </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_GUARD">
+		<BaseTextureName> icon_movement_Escort_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_PLAYER_ATTACH_TO_STRUCTURE">
+		<BaseTextureName> icon_mount_unit_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_BOARD_TRANSPORT">
+		<BaseTextureName> icon_mount_unit_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_UNLOAD_TRANSPORT_AT_POINT">
+		<BaseTextureName> icon_deploy_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_RALLY">
+		<BaseTextureName> icon_movement_force_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_SET_DEFAULT_FACTORY">
+		<BaseTextureName> icon_primary_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.06 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_MERGE_WITH_OBJECT">
+		<BaseTextureName> icon_mount_unit_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Targeting with special ability, and over valid target enemy object -->
+	<MousePointerDataClass Name="POINTER_TARGET_SPECIAL_ABILITY_TO_ENEMY_OBJECT">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_TARGET_SPECIAL_ABILITY_TO_ENEMY_OBJECT_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<!-- Targeting with special ability, and over valid target enemy object, but out of range -->
+	<MousePointerDataClass Name="POINTER_TARGET_SPECIAL_ABILITY_TO_ENEMY_OBJECT_OUT_OF_RANGE">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_TARGET_SPECIAL_ABILITY_TO_ENEMY_OBJECT_OUT_OF_RANGE_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<!-- Targeting with special ability, and NOT over valid target enemy object -->
+	<MousePointerDataClass Name="POINTER_TARGET_SPECIAL_ABILITY_TO_ENEMY_OBJECT_INVALID">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_TARGET_SPECIAL_ABILITY_TO_ENEMY_OBJECT_INVALID_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<!-- Targeting with special ability, and over valid target friendly object -->
+	<MousePointerDataClass Name="POINTER_TARGET_SPECIAL_ABILITY_TO_FRIENDLY_OBJECT">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_TARGET_SPECIAL_ABILITY_TO_FRIENDLY_OBJECT_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<!-- Targeting with special ability, and over valid target friendly object, but out of range -->
+	<MousePointerDataClass Name="POINTER_TARGET_SPECIAL_ABILITY_TO_FRIENDLY_OBJECT_OUT_OF_RANGE">
+		<BaseTextureName>  icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_TARGET_SPECIAL_ABILITY_TO_FRIENDLY_OBJECT_OUT_OF_RANGE_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<!-- Targeting with special ability, and NOT over valid target friendly object -->
+	<MousePointerDataClass Name="POINTER_TARGET_SPECIAL_ABILITY_TO_FRIENDLY_OBJECT_INVALID">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_TARGET_SPECIAL_ABILITY_TO_FRIENDLY_OBJECT_INVALID_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<!-- Attack Ground-->
+	<!-- Targeting with special ability, and over valid target passable location -->
+	<MousePointerDataClass Name="POINTER_TARGET_SPECIAL_ABILITY_TO_POSITION">
+		<BaseTextureName> icon_target_enemy_x2.TGA </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_TARGET_SPECIAL_ABILITY_TO_POSITION_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+	<!-- Targeting with special ability, and over valid target passable location, but out of range -->
+	<MousePointerDataClass Name="POINTER_TARGET_SPECIAL_ABILITY_TO_POSITION_OUT_OF_RANGE">
+		<BaseTextureName>  icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+		<ControllerTargetingAliasName> POINTER_TARGET_SPECIAL_ABILITY_TO_POSITION_OUT_OF_RANGE_CONTROLLER_ALIAS </ControllerTargetingAliasName>
+	</MousePointerDataClass>
+
+
+	<!-- Mouse pointer for talking to someone -->
+	<MousePointerDataClass Name="POINTER_CHAT">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for when you can open a treasure chest -->
+	<MousePointerDataClass Name="POINTER_OPEN_TREASURE">
+		<BaseTextureName> icon_tf_ts_nuke_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.133 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for when you your treasure chest is inactive -->
+	<MousePointerDataClass Name="POINTER_OPEN_TREASURE_INACTIVE">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for when you can open the player menu on someone -->
+	<MousePointerDataClass Name="POINTER_VENDOR_SELL_ITEM">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Indicates that a reduced amount of damage is expected -->
+	<MousePointerDataClass Name="POINTER_REDUCED_DAMAGE">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Indicates that an increased amount of damage is expected -->
+	<MousePointerDataClass Name="POINTER_INCREASED_DAMAGE">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<ControllerTargeting> No </ControllerTargeting>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for selecting a PVP leaderboard -->
+	<MousePointerDataClass Name="POINTER_LEADERBOARD">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for selecting a PVP leaderboard, but out of range -->
+	<MousePointerDataClass Name="POINTER_LEADERBOARD_INACTIVE">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for selecting a PVP leaderboard -->
+	<MousePointerDataClass Name="POINTER_NPC_DIALOG">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for selecting a PVP leaderboard, but out of range -->
+	<MousePointerDataClass Name="POINTER_NPC_DIALOG_INACTIVE">
+		<BaseTextureName> icon_pointer_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for when you can loot an object -->
+	<MousePointerDataClass Name="POINTER_LOOT">
+		<BaseTextureName> icon_tf_power_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.067 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for when your loot is inactive -->
+	<MousePointerDataClass Name="POINTER_LOOT_INACTIVE">
+		<BaseTextureName> icon_tf_no_power_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.1 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for selecting a Vendor -->
+	<MousePointerDataClass Name="POINTER_VENDOR">
+		<BaseTextureName> icon_tf_em_pulse_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.1 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<!-- Mouse pointer for when vendor is inactive -->
+	<MousePointerDataClass Name="POINTER_VENDOR_INACTIVE">
+		<BaseTextureName> icon_tf_em_pulse_range_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.1 </AnimDelaySeconds>
+		<ControllerTargeting> No </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_STRUCTURE_DEPLOY">
+		<BaseTextureName> icon_deploy_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_STRUCTURE_DEPLOY_INVALID">
+		<BaseTextureName> icon_DeployUnavailable_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_REPAIR">
+		<BaseTextureName> icon_repair_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_REPAIR_ENGINEER">
+		<BaseTextureName> icon_repair_engineer_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_REPAIR_INVALID">
+		<BaseTextureName> icon_repair_invalid_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_PLACE_C4">
+		<BaseTextureName> icon_c4_placement_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_HEAL">
+		<BaseTextureName> icon_target_medic_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+	<MousePointerDataClass Name="POINTER_DAMAGE">
+		<BaseTextureName> icon_mount_unit_b_X2.tga </BaseTextureName>
+		<HotX> 48 </HotX>
+		<HotY> 48 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+	
+	<MousePointerDataClass Name="POINTER_BEACON">
+		<BaseTextureName> icon_ping_placement_X2.tga </BaseTextureName>
+		<HotX> 0 </HotX>
+		<HotY> 0 </HotY>
+		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<ControllerTargeting> Yes </ControllerTargeting>
+	</MousePointerDataClass>
+
+</MousePointers>

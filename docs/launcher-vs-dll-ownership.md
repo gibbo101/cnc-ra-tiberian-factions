@@ -186,14 +186,23 @@ While a player aims a superweapon, the launcher picks the cursor from the type t
 - **Red Alert:** the nuke and the two Chronosphere types get their own; every other type, the Ion Cannon's
   included, gets the plain crosshair.
 
-**TF's patch** is `Superweapon_Cursors` (`tf_launcher.cpp`), in each launcher's startup load: Red Alert keeps its
-Chronosphere cases and sends every other type through TD's choice, so the TD and TS Ion Cannons show TD's Ion
-Cannon cursor and vanilla Red Alert's types land where they did. The EMP Cannon reports the spy plane's type to
-keep the plain crosshair (`emp-cannon-design.md`). A new aimed power that should keep the crosshair reports a type
-outside the nuke, Air Strike and Ion Cannon. The patch rewrites the 15 bytes at `0x168D8C5`, `sub eax,2 / je nuke /
-sub eax,4 / je chrono / sub eax,6 / je chrono target`, as `cmp eax,6 / je chrono / cmp eax,12 / je chrono target /
-jmp 0x168D8F2` (TD's choice). The cursor textures are shared by both games (`TEXTURES_SRGB.MEG`),
-so TS's own cursors would need new textures under an existing pointer's name.
+**TF's patch** is `Superweapon_Cursors` (`tf_launcher.cpp`), in each launcher's startup load. It replaces the 15
+bytes of Red Alert's choice at `0x168D8C5` (eax = the reported type) with a jump to a cave at `0x1BE9780`, which
+calls `Aim_Pointer` with the type, the player (edi) and the building under the cursor (`[ebp-0x10]`, the hover
+lookup filtered to buildings), puts the answer in esi and leaves through `0x168DA59` with `ecx = [ebp-0x8]`.
+`Aim_Pointer` reads which special is aimed from the launcher's input (the fields the power button reads):
+- **The power button:** TS's bolt over the player's own building of a type it switches, else TS's crossed bolt.
+  The building's owner byte is `+0xFD` against the player's `+0xE2`; its type name is the MSVC string behind the
+  interned handle at `+0x4C`, checked against `TF_Power_Stays_On`. The sim is in another process on a LAN game,
+  so the cursor asks no sim state.
+- **The EMP Cannon:** TS's EM pulse. **The Multi-Missile:** TS's nuke.
+- **Every other type:** TD's choice for the nuke, Air Strike and Ion Cannon, Red Alert's for the two
+  Chronosphere types, else the plain crosshair, so both Ion Cannons show TD's Ion Cannon cursor.
+
+The TS pointers are ClientG's unused RPG pointers, retextured by loose `MOUSEPOINTERS.XML` and
+`MOUSEPOINTERSX2.XML` written by `scripts/ts_cursor_art.py` from TS's `MOUSE.SHP`: `POINTER_LOOT` (0x5F, the bolt),
+`POINTER_LOOT_INACTIVE` (0x60, crossed), `POINTER_VENDOR` (0x61, EM pulse), `POINTER_VENDOR_INACTIVE` (0x62, the EM
+pulse out of range, unused while the cursor can't see the cannons' reach) and `POINTER_OPEN_TREASURE` (0x68, nuke).
 
 ### Launcher-resident patches: LAN joiners get every launcher patch
 
