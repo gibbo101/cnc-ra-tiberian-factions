@@ -8197,37 +8197,25 @@ int BuildingClass::TF_Drain(void) const
     return (IsPoweredDown ? 0 : Class->Drain + Upgrade_Drain());
 }
 
+// The types TS keeps on (TogglePower=no) and the power plants, by IniName: the power button can't switch them.
+static char const* const TFPowerStaysOn[] = {
+    "FACT",   "AFACT",   "SFACT",  "TDFACT", "TDGFACT", "TDNFACT", "TSFACT",  "TSNFACT", "PROC",    "TDPROC",  "TSPROC",
+    "SILO",   "TDSILO",  "TSSILO", "ATEK",   "STEK",    "TSTECH",  "TSNTECH", "TSDPSA",  "TSNWAST", "TSNFNCE", "TSFSDF",
+    "TSTICK", "TSART2D", "POWR",   "APWR",   "TDNUKE",  "TDNUK2",  "TSPOWR",  "TSNPOWR", "TSNAPWR"};
+
+bool TF_Power_Stays_On(char const* ini_name)
+{
+    for (unsigned i = 0; ini_name != NULL && i < ARRAY_SIZE(TFPowerStaysOn); i++) {
+        if (stricmp(ini_name, TFPowerStaysOn[i]) == 0) {
+            return (true);
+        }
+    }
+    return (false);
+}
+
 bool BuildingClass::TF_Power_Toggles(void) const
 {
-    switch (Class->Type) {
-    case STRUCT_CONST:
-    case STRUCT_AFACT:
-    case STRUCT_SFACT:
-    case STRUCT_TDFACT:
-    case STRUCT_TDGFACT:
-    case STRUCT_TDNFACT:
-    case STRUCT_TSFACT:
-    case STRUCT_TSNFACT:
-    case STRUCT_REFINERY:
-    case STRUCT_TDPROC:
-    case STRUCT_TSPROC:
-    case STRUCT_STORAGE:
-    case STRUCT_TDSILO:
-    case STRUCT_TSSILO:
-    case STRUCT_ADVANCED_TECH:
-    case STRUCT_SOVIET_TECH:
-    case STRUCT_TSTECH:
-    case STRUCT_TSNTECH:
-    case STRUCT_TSDPSA:
-    case STRUCT_TSNWAST:
-    case STRUCT_TSNFNCE:
-    case STRUCT_TSFSDF:
-    case STRUCT_TSTICK:
-    case STRUCT_TSART2D:
-        return (false);
-    default:
-        return (Class->Drain + Upgrade_Drain() > 0);
-    }
+    return (!TF_Power_Stays_On(Class->IniName) && Class->Drain + Upgrade_Drain() > 0);
 }
 
 bool BuildingClass::TF_Toggle_Power(void)

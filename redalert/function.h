@@ -181,6 +181,7 @@ extern BuildingClass* TF_House_Plug_Host(HouseClass const* house, StructType plu
 extern TARGET TF_Hunter_Seeker_Acquire(HouseClass const* house); // pick a random live visible enemy for the Hunter Seeker (aircraft.cpp)
 extern bool TF_Is_Dropship_Delivered(UnitTypeClass const* type); // Unit arrives by dropship bay; drives the factory binding, order gates + countdown (house.cpp)
 extern bool TF_Bay_Order(RTTIType type, int id); // An order the dropship bay's own factory slot builds (house.cpp)
+extern bool TF_Power_Stays_On(char const* ini_name); // A type the power button can't switch, by IniName (building.cpp)
 extern BuildingClass* TF_EMP_Launch_Site(HouseClass const* house, CELL cell); // Nearest powered EMP Cannon in range of a target cell, or NULL (house.cpp)
 extern void TF_EMPulse(CELL center, TechnoClass* source, int spread, int duration); // E.M. Pulse landing: stun, crash and spark within spread cells (house.cpp)
 enum { TF_PLACE_BAY = -2 }; // PLACE event cell for "the dropship bay's finished unit" (house.cpp Place_Object)
