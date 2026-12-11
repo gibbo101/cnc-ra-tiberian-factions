@@ -3160,111 +3160,44 @@ void HouseClass::Super_Weapon_Handler(void)
         }
     }
 
-    // TF: Nod Nuclear Strike, granted while the house holds a Temple of Nod (TDTMPL), tested by type since it
-    // lies past the 32-bit BScan mask.
-    if (SuperWeapon[SPC_TD_NUKE].Is_Present()) {
-        if ((!Has_Building_Active(STRUCT_TDTMPL) && !SuperWeapon[SPC_TD_NUKE].Is_One_Time()) || IsDefeated) {
-            if (SuperWeapon[SPC_TD_NUKE].Remove()) {
-                if (this == PlayerPtr) {
-                    if (Map.IsTargettingMode == SPC_TD_NUKE) {
-                        Map.IsTargettingMode = SPC_NONE;
-                    }
-                    Map.Column[1].Flag_To_Redraw();
-                }
-                IsRecalcNeeded = true;
-            }
-        } else {
-            if (SuperWeapon[SPC_TD_NUKE].Is_Ready() && !IsHuman) {
-                Special_Weapon_AI(SPC_TD_NUKE);
-            }
-        }
-    } else {
-        if (Has_Building_Active(STRUCT_TDTMPL) && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            SuperWeapon[SPC_TD_NUKE].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
-            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-                if (IsHuman) {
-#ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TD_NUKE, this);
-#endif
-                }
-            } else {
-                if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, SPC_TD_NUKE);
-                    Map.Column[1].Flag_To_Redraw();
-                }
-            }
-        }
-    }
-
-    // TF: TS Multi-Missile, granted while the house holds a TS Missile Silo (TSNMISL).
-    if (SuperWeapon[SPC_TS_MULTIMISSILE].Is_Present()) {
-        if ((!Has_Building_Active(STRUCT_TSNMISL) && !SuperWeapon[SPC_TS_MULTIMISSILE].Is_One_Time()) || IsDefeated) {
-            if (SuperWeapon[SPC_TS_MULTIMISSILE].Remove()) {
-                if (this == PlayerPtr) {
-                    if (Map.IsTargettingMode == SPC_TS_MULTIMISSILE) {
-                        Map.IsTargettingMode = SPC_NONE;
-                    }
-                    Map.Column[1].Flag_To_Redraw();
-                }
-                IsRecalcNeeded = true;
-            }
-        } else {
-            if (SuperWeapon[SPC_TS_MULTIMISSILE].Is_Ready() && !IsHuman) {
-                Special_Weapon_AI(SPC_TS_MULTIMISSILE);
-            }
-        }
-    } else {
-        if (Has_Building_Active(STRUCT_TSNMISL) && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            SuperWeapon[SPC_TS_MULTIMISSILE].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
-            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-                if (IsHuman) {
-#ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TS_MULTIMISSILE, this);
-#endif
-                }
-            } else {
-                if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, SPC_TS_MULTIMISSILE);
-                    Map.Column[1].Flag_To_Redraw();
-                }
-            }
-        }
-    }
-
-    // TF: the TS Radar Scans, each granted while the house holds its side's TS radar.
+    // TF: specials granted while the house holds one building, tested by type since some lie past the 32-bit
+    // BScan mask: the Nod Nuclear Strike, the TS Multi-Missile and the TS Radar Scans.
     static struct
     {
-        SpecialWeaponType Scan;
-        StructType Radar;
-    } const tf_scans[] = {{SPC_TS_GDI_SCAN, STRUCT_TSRADR}, {SPC_TS_NOD_SCAN, STRUCT_TSNRADR}};
-    for (int i = 0; i < (int)ARRAY_SIZE(tf_scans); i++) {
-        SpecialWeaponType const scan = tf_scans[i].Scan;
-        bool const radar = Has_Building_Active(tf_scans[i].Radar);
-        if (SuperWeapon[scan].Is_Present()) {
-            if ((!radar && !SuperWeapon[scan].Is_One_Time()) || IsDefeated) {
-                if (SuperWeapon[scan].Remove()) {
+        SpecialWeaponType Special;
+        StructType Source;
+    } const tf_granted[] = {{SPC_TD_NUKE, STRUCT_TDTMPL},
+                            {SPC_TS_MULTIMISSILE, STRUCT_TSNMISL},
+                            {SPC_TS_GDI_SCAN, STRUCT_TSRADR},
+                            {SPC_TS_NOD_SCAN, STRUCT_TSNRADR}};
+    for (int i = 0; i < (int)ARRAY_SIZE(tf_granted); i++) {
+        SpecialWeaponType const special = tf_granted[i].Special;
+        bool const held = Has_Building_Active(tf_granted[i].Source);
+        if (SuperWeapon[special].Is_Present()) {
+            if ((!held && !SuperWeapon[special].Is_One_Time()) || IsDefeated) {
+                if (SuperWeapon[special].Remove()) {
                     if (this == PlayerPtr) {
-                        if (Map.IsTargettingMode == scan) {
+                        if (Map.IsTargettingMode == special) {
                             Map.IsTargettingMode = SPC_NONE;
                         }
                         Map.Column[1].Flag_To_Redraw();
                     }
                     IsRecalcNeeded = true;
                 }
-            } else if (SuperWeapon[scan].Is_Ready() && !IsHuman) {
-                Special_Weapon_AI(scan);
+            } else if (SuperWeapon[special].Is_Ready() && !IsHuman) {
+                Special_Weapon_AI(special);
             }
-        } else if (radar && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            SuperWeapon[scan].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
+        } else if (held && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
+            SuperWeapon[special].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
             if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
                 if (IsHuman) {
 #ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, scan, this);
+                    Sidebar_Glyphx_Add(RTTI_SPECIAL, special, this);
 #endif
                 }
             } else {
                 if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, scan);
+                    Map.Add(RTTI_SPECIAL, special);
                     Map.Column[1].Flag_To_Redraw();
                 }
             }
