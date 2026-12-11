@@ -154,9 +154,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **TS Nod, in this order:** play-test the Reaper (split missiles, net, death), the Cyborgs, then the AI: its Hand
   of Nod count, its Artillery at an enemy base, and the Temple and Missile Silo going up and firing.
 - **Yard logos:** the TS yard's in the `ts-yard-logos` hand-off; TD and RA yards and MCVs (sprites only) after TS Nod.
-- **Stealth counters** (`TF_Is_Sensed`, permanent, no switch): the Stealth Jammer (the Radar Jammer renamed, Allies
-  and TD GDI) senses cloaked and buried units in 5 cells instead of jamming radar, Tesla Tanks in 3, a Soviet or TD
-  Nod spy plane's reveal for ~5 s. Deck: see-through VRAM.
+- **Stealth counters, in test:** the Stealth Jammer, Tesla Tank and spy plane photo sensors
+  (`stealth-generator-spec.md`), alone and online. Deck: see-through VRAM.
 - **TS Nod: the Cyborg and Cyborg Commando:** new models and animations, with a legless crawl for TS's leg loss
   (in the code); art in the `ts-cyborg-hd-all` and `ts-cyc2-hd-all` hand-offs. Play-test the leg loss and healing.
 - **TS Nod review leftovers:** a dying Reaper stays selectable; the Hijacker's scan drops a stealable vehicle that an
