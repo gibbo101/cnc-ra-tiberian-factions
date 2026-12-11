@@ -6018,16 +6018,12 @@ static void __fastcall Aim_Sent(void* input)
 static const char* Power_Aim_Stays_Install(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(AIM_SENT_CANCELS); i++) {
-        unsigned char call[5] = {0xE8};
-        TF_Put_Rel32(call + 1, AIM_SENT_CANCELS[i] + 5, INPUT_CANCEL_AIM);
-        if (memcmp((const void*)AIM_SENT_CANCELS[i], call, sizeof(call)) != 0) {
+        if (!TF_Call_Ready(AIM_SENT_CANCELS[i], INPUT_CANCEL_AIM)) {
             return "power aim: unknown launcher build, left alone";
         }
     }
     for (size_t i = 0; i < ARRAY_SIZE(AIM_SENT_CANCELS); i++) {
-        unsigned char call[5] = {0xE8};
-        TF_Put_Rel32(call + 1, AIM_SENT_CANCELS[i] + 5, (SIZE_T)&Aim_Sent);
-        if (!TF_Write_Own_Code(AIM_SENT_CANCELS[i], call, sizeof(call))) {
+        if (!TF_Redirect_Call(AIM_SENT_CANCELS[i], (SIZE_T)&Aim_Sent)) {
             return "power aim: could not patch";
         }
     }
