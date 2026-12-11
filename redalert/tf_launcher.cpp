@@ -3106,7 +3106,11 @@ const SwitchInfo SIDEBAR_SWITCHES[] = {
     {"Sidebar",
      "FactionBadges",
      L"FACTION BADGES",
-     {{L"ON", true, L"Marks each cameo's faction"}, {L"OFF", false, L"Plain cameos"}}}};
+     {{L"ON", true, L"Marks each cameo's faction"}, {L"OFF", false, L"Plain cameos"}}},
+    {"Sidebar",
+     "RangeRings",
+     L"RANGE RINGS",
+     {{L"ON", true, L"Reach of defences and fields"}, {L"OFF", false, L"No rings, as vanilla"}}}};
 
 const SwitchInfo LAN_SWITCHES[] = {
     {"Lan",
@@ -3141,7 +3145,7 @@ struct CategoryInfo
 const CategoryInfo GENERAL_CATEGORIES[] = {
     {L"AUDIO", L"Skirmish music for each faction", NULL, NULL, 0, {NULL, NULL}, NULL, NULL},
     {L"SIDEBAR",
-     L"Cameo order and faction badges",
+     L"Cameos, badges and range rings",
      L"SIDEBAR",
      SIDEBAR_SWITCHES,
      ARRAY_SIZE(SIDEBAR_SWITCHES),
