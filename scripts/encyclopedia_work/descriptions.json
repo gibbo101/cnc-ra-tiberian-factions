@@ -269,9 +269,8 @@
       "manual_heading": "AT MINE LAYER"
     },
     "MRJ": {
-      "text": "The Mobile Radar Jammer (MRJ) disrupts enemy radar functions, shutting down transmissions and display. The range of this unit allows it to hide a good distance away from the enemy base while other forces use the radar blackout to attack.",
-      "source": "ra",
-      "manual_heading": "MRJ"
+      "text": "The Stealth Jammer turns the old Mobile Radar Jammer's transmitters on stealth fields instead of radar. Cloaked and buried units within five cells of it show to its owner and allies, and can be targeted. Like the jammer before it, it never shows on enemy radar. Allied and GDI forces field it.",
+      "source": "tf"
     },
     "MSLO": {
       "text": "Once built, the Silo readies an Atomic Bomb that can be launched onto the battlefield, causing massive destruction to structures and infantry. The more heavily armored units will fare better, but not by much.",
@@ -969,8 +968,8 @@
       "manual_heading": "GDI WAR FACTORY"
     },
     "TTNK": {
-      "text": "Taking the Tesla Coil's destruction into the field, the Tesla Tank is a valuable addition to the Soviet arsenal. With its long range and powerful electrical discharges, the Tesla Tank is effective in both offensive and defensive roles. As an added bonus, the electrical discharge from the Tesla Tank also jams enemy radar.",
-      "source": "aftermath",
+      "text": "Taking the Tesla Coil's destruction into the field, the Tesla Tank is a valuable addition to the Soviet arsenal. With its long range and powerful electrical discharges, it is effective in both offensive and defensive roles. Its discharge field also jams enemy radar and reveals cloaked and buried units within three cells.",
+      "source": "tf",
       "manual_heading": "TESLA TANK"
     },
     "V2RL": {
