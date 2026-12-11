@@ -3,8 +3,8 @@
 
 TD's scene fits four plates where it had three, so its Repair, Sell and Map plates are narrowed by cutting whole
 grille cells either side of the icon, and the Power plate is a narrowed Repair plate with the wrench filled out and
-TS's bolt drawn in its colours, state by state. RA's scene gets a Power tile beside its square tiles: the Repair
-tile's frame round brushed steel with a silver bolt, its states colour-matched to the Repair tile's own.
+TS's bolt drawn in its colours, state by state. RA's scene gets a Power tile beside its square tiles: RA's own plate,
+rebuilt from Repair, Sell and Map, with a gold embossed bolt toned state by state as the Sell tile's dollar is.
 Also TFPWROFF, TS's power-off sign (a bolt in a red no-entry ring) that blinks over a powered-down building.
 
 Writes the TF_UI_*SIDEBAR_BUTTON_* textures as DDS into the mod's textures, and
@@ -35,7 +35,10 @@ TD_BUTTONS = ("REPAIR", "SELL", "MAP")
 TD_CUTS = ((20, 56), (189, 225))
 TD_ICON_BOX = (86, 9, 172, 69)  # the stock icon and its glow, on the full plate
 TD_BOLT_BOX = (78, 17, 110, 59)  # the bolt on the narrowed plate
-RA_BOLT_BOX = (40, 21, 82, 100)
+RA_BOLT_BOX = (31, 12, 90, 108)
+RA_BUTTONS = ("REPAIR", "SELL", "MAP")
+RA_PLATE_BORDER = 11  # the RA tile's frame and bevel, kept as drawn
+RA_SHADOW_PERCENTILE = 35  # plate pixels darker than this share are icon shadows, refilled
 
 # The bolt in a 100x100 box: an upper and a lower blade meeting at a step, as TS's POWER.SHP draws it.
 BOLT = [(58, 0), (14, 57), (43, 57), (26, 100), (88, 37), (58, 37), (80, 0)]
@@ -143,55 +146,102 @@ def td_narrowed(stock):
             for b in TD_BUTTONS for s in STATES}
 
 
-def brushed(size, base, spread, seed, length=40):
-    """A brushed-metal field streaked diagonally, shaded round base by +-spread."""
-    rng = np.random.default_rng(seed)
-    w, h = size
-    noise = rng.normal(0, 1, (h + 2 * length, w + 2 * length))
-    acc = np.zeros_like(noise)
-    for i in range(length):
-        acc += np.roll(np.roll(noise, i, axis=0), i, axis=1)
-    acc = acc[length:length + h, length:length + w]
-    acc = (acc - acc.mean()) / (acc.std() + 1e-6)
-    yy, xx = np.mgrid[0:h, 0:w]
-    tone = acc * 0.55 + 0.6 * np.cos((xx - yy) / (w + h) * 2 * np.pi * 1.3)
-    rgb = np.clip(np.array(base)[None, None, :] + tone[:, :, None] * np.array(spread)[None, None, :], 0, 255)
-    return Image.fromarray(rgb.astype(np.uint8), "RGB").convert("RGBA")
+def ra_plate(stock):
+    """RA's bare tile plate: each pixel where two of Repair, Sell and Map agree, their icons' shadows cut, and the
+    rest filled along the plate's brush streaks. Also the plate's own pixels and the Sell icon's, as masks."""
+    tiles = [np.asarray(stock["UI_RA_SIDEBAR_BUTTON_%s_ON" % b].convert("RGB")).astype(float) for b in RA_BUTTONS]
+    plate = np.zeros_like(tiles[0])
+    have = np.zeros(plate.shape[:2], bool)
+    for a, b in ((0, 1), (0, 2), (1, 2)):
+        pick = (np.abs(tiles[a] - tiles[b]).max(2) < 10) & ~have
+        plate[pick] = tiles[a][pick]
+        have |= pick
+    h, w = have.shape
+    inner = np.zeros_like(have)
+    inner[RA_PLATE_BORDER:h - RA_PLATE_BORDER, RA_PLATE_BORDER:w - RA_PLATE_BORDER] = True
+    lum = plate.mean(2)
+    shadow = inner & have & (lum < np.percentile(lum[have & inner], RA_SHADOW_PERCENTILE))
+    gap = Image.fromarray(((~have | shadow) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))
+    known = ~(np.asarray(gap) > 0) | ~inner
+    plate_px = known & inner
+    while not known[inner].all():
+        filled = known.copy()
+        for y, x in zip(*np.nonzero(inner & ~known)):
+            found = []
+            for step in (1, -1):
+                k = 1
+                while inner[y + step * k, x + step * k]:
+                    if known[y + step * k, x + step * k]:
+                        found.append((plate[y + step * k, x + step * k], 1 / k))
+                        break
+                    k += 1
+            if not found:
+                found = [(plate[y + dy, x + dx], 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if known[y + dy, x + dx]]
+            if found:
+                plate[y, x] = sum(v * k for v, k in found) / sum(k for _, k in found)
+                filled[y, x] = True
+        known = filled
+    sell = (np.abs(tiles[1] - plate).max(2) > 30) & inner
+    return Image.fromarray(plate.astype(np.uint8), "RGB").convert("RGBA"), plate_px & ~sell, sell
 
 
-def match_tone(img, ref, like):
-    """img recoloured so its RGB mean and spread per channel move as like's move to ref's."""
+def match_tone(img, ref, like, where):
+    """img recoloured so its RGB mean and spread per channel move as like's move to ref's, measured on where."""
     a = np.asarray(img).astype(float)
-    r = np.asarray(ref.convert("RGB")).reshape(-1, 3).astype(float)
-    k = np.asarray(like.convert("RGB")).reshape(-1, 3).astype(float)
+    r = np.asarray(ref.convert("RGB")).astype(float)[where]
+    k = np.asarray(like.convert("RGB")).astype(float)[where]
     gain = r.std(0) / np.maximum(k.std(0), 1e-6)
     a[:, :, :3] = (a[:, :, :3] - k.mean(0)) * gain + r.mean(0)
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
 
 
-def ra_power(stock):
-    """RA's Power tile in each state: brushed steel and a silver bolt, toned as the Repair tile's state is toned
-    against its ON state, inside that state's own frame."""
-    on = stock["UI_RA_SIDEBAR_BUTTON_REPAIR_ON"]
-    size = on.size
-    border = 9
-    tile = brushed(size, (150, 154, 162), (16, 16, 17), 5)
-    frame_mask = Image.new("L", size, 255)
-    ImageDraw.Draw(frame_mask).rectangle((border, border, size[0] - 1 - border, size[1] - 1 - border), fill=0)
-    tile.paste(on, (0, 0), frame_mask)
-    shadow = bolt_mask(size, tuple(v + d for v, d in zip(RA_BOLT_BOX, (4, 5, 4, 5))), 2)
-    tile.paste(solid(size, (0, 0, 0)), (0, 0), shadow.filter(ImageFilter.GaussianBlur(3)).point(lambda v: v * 0.6))
-    tile.paste(solid(size, (34, 34, 38)), (0, 0), bolt_mask(size, RA_BOLT_BOX, 2))
+def gold_bolt(size):
+    """The bolt in embossed gold as RA's Sell dollar is: lit top-left edge, shaded bottom-right, an inset ridge and a
+    dark rim, over transparency."""
     body = bolt_mask(size, RA_BOLT_BOX)
-    tile.paste(gradient(size, (236, 238, 242), (118, 122, 130)), (0, 0), body)
-    inner = bolt_mask(size, tuple(v + d for v, d in zip(RA_BOLT_BOX, (-2, -3, -2, -3))))
-    rim = ImageChops.subtract(body, inner).filter(ImageFilter.GaussianBlur(0.8))
-    tile.paste(solid(size, (255, 255, 255)), (0, 0), rim)
+    bolt = Image.new("RGBA", size, (0, 0, 0, 0))
+    bolt.paste(solid(size, (80, 42, 8)), (0, 0), bolt_mask(size, RA_BOLT_BOX, 1.2))
+    bolt.paste(gradient(size, (255, 222, 128), (190, 118, 36)), (0, 0), body)
+    lit = ImageChops.subtract(body, ImageChops.offset(body, 3, 4)).filter(ImageFilter.GaussianBlur(1.2))
+    shade = ImageChops.subtract(body, ImageChops.offset(body, -3, -4)).filter(ImageFilter.GaussianBlur(1.2))
+    bolt.paste(solid(size, (255, 250, 214)), (0, 0), ImageChops.multiply(lit, body))
+    bolt.paste(solid(size, (104, 54, 10)), (0, 0), ImageChops.multiply(shade, body))
+    x0, y0, x1, y1 = RA_BOLT_BOX
+    inset = bolt_mask(size, (x0 + 6, y0 + 8, x1 - 6, y1 - 8))
+    ridge = ImageChops.subtract(inset, ImageChops.offset(inset, 2, 2)).filter(ImageFilter.GaussianBlur(0.8))
+    bolt.paste(solid(size, (150, 86, 20)), (0, 0), ImageChops.multiply(ridge, body).point(lambda v: v * 0.6))
+    return bolt
+
+
+def grey_like(img):
+    return Image.merge("RGB", [img.convert("L")] * 3)
+
+
+def ra_power(stock):
+    """RA's Power tile in each state: RA's own plate with a gold embossed bolt, its plate and bolt toned as the Sell
+    tile's plate and dollar are in that state, inside that state's own frame."""
+    plate, plate_px, sell_px = ra_plate(stock)
+    size = plate.size
+    sell_on = stock["UI_RA_SIDEBAR_BUTTON_SELL_ON"]
+    bolt = gold_bolt(size)
+    grey = Image.merge("RGBA", [bolt.convert("L")] * 3 + [bolt.getchannel("A")])
+    drop = ImageChops.offset(bolt_mask(size, RA_BOLT_BOX, 1), 5, 7).filter(ImageFilter.GaussianBlur(3.5)).point(lambda v: v * 0.8)
+    frame_mask = Image.new("L", size, 255)
+    border = 9
+    ImageDraw.Draw(frame_mask).rectangle((border, border, size[0] - 1 - border, size[1] - 1 - border), fill=0)
     out = {}
     for state in STATES:
-        stock_tile = stock["UI_RA_SIDEBAR_BUTTON_REPAIR_" + state]
-        made = match_tone(tile, stock_tile, on)
-        made.paste(stock_tile, (0, 0), frame_mask)
+        ref = stock["UI_RA_SIDEBAR_BUTTON_SELL_" + state]
+        made = match_tone(plate, ref, sell_on, plate_px)
+        made.paste(solid(size, (0, 0, 0)), (0, 0), drop)
+        if state == "PRESSED":
+            glow = bolt_mask(size, RA_BOLT_BOX, 4).filter(ImageFilter.GaussianBlur(6)).point(lambda v: v * 0.8)
+            made.paste(solid(size, (255, 224, 110)), (0, 0), glow)
+        if state == "OFF":
+            made.alpha_composite(match_tone(grey, ref, grey_like(sell_on), sell_px))
+        else:
+            made.alpha_composite(match_tone(bolt, ref, sell_on, sell_px))
+        made.paste(ref, (0, 0), frame_mask)
         out["TF_UI_RA_SIDEBAR_BUTTON_POWER_" + state] = made
     return out
 
@@ -233,7 +283,8 @@ def power_off_sign():
 
 def build():
     names = ["UI_SIDEBAR_BUTTON_%s_%s" % (b, s) for b in TD_BUTTONS for s in STATES]
-    names += ["UI_RA_SIDEBAR_BUTTON_REPAIR_" + s for s in STATES]
+    names += ["UI_RA_SIDEBAR_BUTTON_%s_%s" % (b, s) for b in ("REPAIR", "SELL") for s in STATES]
+    names += ["UI_RA_SIDEBAR_BUTTON_MAP_ON"]
     stock = atlas_regions(names)
     made = td_narrowed(stock)
     made.update(td_power(stock))
