@@ -5,6 +5,7 @@
 */
 #include "function.h"
 #include "tf_launcher.h"
+#include "dllinterface.h"
 #include "tf_encyclopedia.h"
 #include "tf_asset_pack.h"
 #include "tf_music.h"
@@ -5884,6 +5885,138 @@ static const char* Superweapon_Cursors(void)
                                                             : "cursors: could not patch";
 }
 
+/*
+**	The power button in the tactical HUD's Repair and Sell row (docs/power-button.md), a widget of the loose HUD
+**	scenes: bound when the HUD binds its own buttons, lit in the HUD's button sync while the player aims it.
+*/
+static const SIZE_T HUD_BIND_HOOK = 0x7409E8; // after the Map button's bind: push 0xB / push "Ping_Button"
+static const SIZE_T HUD_BIND_CAVE = 0x1BE9700;
+static const SIZE_T HUD_SYNC_HOOK = 0x74479F; // the button sync, after Sell's: cmp dword [edi+0xC4], 0
+static const SIZE_T HUD_SYNC_CAVE = 0x1BE9740;
+static const SIZE_T HUD_BIND_EVENT = 0x738370;
+static const SIZE_T HUD_AS_BUTTON = 0x5F90E0;
+static const SIZE_T INPUT_INDEX = 0x1F827E0;
+static const SIZE_T INPUT_LIST = 0x5EB100;
+static const SIZE_T INPUT_AT = 0xEC3940;
+static const SIZE_T INPUT_MODE = 0x20F1C90;
+static const SIZE_T INPUT_AIM = 0x1689200;
+static const SIZE_T INPUT_CANCEL_AIM = 0x168A0D0;
+static const SIZE_T HUD_SOUND = 0x60A600;
+static const SIZE_T SOUND_PLAY = 0x15E6150;
+static const int INPUT_AIMING = 4;
+static const int SOUND_MODE_ON = 0x12;
+static const int SOUND_MODE_OFF = 0x13;
+static const char* const HUD_POWER_BUTTON = "TF_BtnPower_Icon_Button";
+static const char* const HUD_POWER_QUAD = "TF_BtnPower_Disabled_Quad";
+
+// What ClientG's aiming mode reads from a superweapon cameo's entry; it keeps the three numbers and the name.
+struct AimEntry
+{
+    MsvcString Name;
+    int BuildableType;
+    int BuildableId;
+    int Unused;
+    int SuperWeaponType;
+};
+
+typedef void*(__cdecl* InputListFn)(void);
+typedef void*(__thiscall* InputAtFn)(void* list, int index);
+typedef void(__thiscall* InputAimFn)(void* input, const AimEntry* entry);
+typedef void(__thiscall* InputFn)(void* input);
+typedef void*(__stdcall* HudSoundFn)(int group, int sound);
+typedef void(__thiscall* SoundPlayFn)(void* sound, int zero);
+
+static void* HudPowerOwner = NULL;
+static void* HudPowerButton = NULL;
+static bool HudPowerShown = false;
+
+static void* Hud_Input(void)
+{
+    void* list = ((InputListFn)INPUT_LIST)();
+    return list == NULL ? NULL : ((InputAtFn)INPUT_AT)(list, *(const int*)INPUT_INDEX);
+}
+
+// True while ClientG aims the power button.
+static bool Aiming_Power(const void* input)
+{
+    const char* fields = (const char*)input;
+    return *(const int*)INPUT_MODE == INPUT_AIMING && *(const int*)(fields + 0x1C) == RTTI_SPECIAL
+           && *(const int*)(fields + 0x20) == SPC_TF_POWER;
+}
+
+static bool Power_Button_On(void)
+{
+    return (TF_Settings_Sidebar_Bits() & TF_SIDEBAR_POWER_BUTTON) != 0;
+}
+
+/*
+**	Aims the power button as a superweapon cameo's click aims its weapon, or puts the aim away when it is out.
+*/
+static void __fastcall Hud_Power_Click(void*, void*, int)
+{
+    void* input = Hud_Input();
+    if (input == NULL || !Power_Button_On()) {
+        return;
+    }
+    bool const aiming = Aiming_Power(input);
+    ((SoundPlayFn)SOUND_PLAY)(((HudSoundFn)HUD_SOUND)(2, aiming ? SOUND_MODE_OFF : SOUND_MODE_ON), 0);
+    if (aiming) {
+        ((InputFn)INPUT_CANCEL_AIM)(input);
+        return;
+    }
+    AimEntry entry = {};
+    strcpy(entry.Name.buf, "SW_TFPower");
+    entry.Name.size = (unsigned)strlen(entry.Name.buf);
+    entry.Name.capacity = 15;
+    entry.BuildableType = RTTI_SPECIAL;
+    entry.BuildableId = SPC_TF_POWER;
+    entry.SuperWeaponType = SW_SPY_MISSION;
+    ((InputAimFn)INPUT_AIM)(input, &entry);
+}
+
+// Binds the power button's click and shows it as the player's switch says.
+static void __stdcall Hud_Bind_Hit(const DWORD* regs)
+{
+    void* hud = (void*)regs[0];
+    HudPowerOwner = hud;
+    HudPowerButton = Find_Widget(hud, HUD_POWER_BUTTON, HUD_AS_BUTTON);
+    if (HudPowerButton != NULL) {
+        ((BindEventFn)HUD_BIND_EVENT)(hud, CLICK_EVENT, HudPowerButton, (void*)&Hud_Power_Click, 0);
+    }
+    HudPowerShown = false;
+}
+
+// Shows the power button as the player's switch says, enabled, and lights it while it is aimed.
+static void __stdcall Hud_Sync_Hit(const DWORD* regs)
+{
+    if ((void*)regs[0] != HudPowerOwner || HudPowerButton == NULL) {
+        return;
+    }
+    if (!HudPowerShown) {
+        HudPowerShown = true;
+        Set_Hidden(HudPowerButton, !Power_Button_On());
+        Set_Enabled(HudPowerButton, Power_Button_On());
+        Set_Hidden(Find_Raw_Widget(HudPowerOwner, HUD_POWER_QUAD), true);
+    }
+    void* input = Hud_Input();
+    ((SetToggledFn)SET_TOGGLED)(HudPowerButton, input != NULL && Aiming_Power(input), 0, 1);
+}
+
+static const char* Hud_Power_Install(void)
+{
+    static const unsigned char bind_stock[] = {0x6A, 0x0B, 0x68, 0x50, 0x22, 0xC2, 0x01};
+    static const unsigned char sync_stock[] = {0x83, 0xBF, 0xC4, 0x00, 0x00, 0x00, 0x00};
+    if (!Snapshot_Ready(HUD_BIND_HOOK, bind_stock, sizeof(bind_stock), HUD_BIND_CAVE)
+        || !Snapshot_Ready(HUD_SYNC_HOOK, sync_stock, sizeof(sync_stock), HUD_SYNC_CAVE)) {
+        return "power button: unknown launcher build, left alone";
+    }
+    if (!Snapshot_Hook(HUD_BIND_HOOK, bind_stock, sizeof(bind_stock), HUD_BIND_CAVE, (SIZE_T)&Hud_Bind_Hit)
+        || !Snapshot_Hook(HUD_SYNC_HOOK, sync_stock, sizeof(sync_stock), HUD_SYNC_CAVE, (SIZE_T)&Hud_Sync_Hit)) {
+        return "power button: could not hook";
+    }
+    return "power button: in the HUD row";
+}
+
 const char* TF_Launcher_Install(void)
 {
     /*
@@ -5904,10 +6037,11 @@ const char* TF_Launcher_Install(void)
     const char* online = TF_Lan_Bridge_Hooked() ? TF_Online_Install() : "online: needs the LAN bridge's hook, off";
     const char* see_through = TF_See_Through_Install();
     const char* cursors = Superweapon_Cursors();
+    const char* power = Hud_Power_Install();
     static char result[512];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -5917,7 +6051,8 @@ const char* TF_Launcher_Install(void)
              lan,
              online,
              see_through,
-             cursors);
+             cursors,
+             power);
     return result;
 }
 
