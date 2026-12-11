@@ -99,6 +99,7 @@ extern void Init_SpeechTD(void);
 #include "tf_eva_mailbox.h"
 #include "tf_asset_pack.h"
 #include "tf_range_rings.h"
+#include "tf_ring_line_art.h"
 #include "tf_see_through.h"
 #include "tf_launcher.h"
 #include "tf_encyclopedia.h"
@@ -275,13 +276,23 @@ public:
     static void Gather_Range_Rings(void);                                                    // TF: range rings
     static void Add_Range_Ring(ObjectClass const* object, unsigned int buffer_size);         // TF: range rings
     static void Take_Ring_Cursor(int state);                                                 // TF: range rings
-    static void Add_Ring_Outline(ObjectClass const* carrier,
-                                 int cx,
-                                 int cy,
-                                 int radius,
-                                 bool octagon,
-                                 HousesType house,
-                                 unsigned int buffer_size);                                  // TF: range rings
+    static bool Add_Ring_Piece(ObjectClass const* carrier,
+                               int ring,
+                               int x,
+                               int y,
+                               int vx,
+                               int vy,
+                               unsigned int buffer_size); // TF: range rings
+    static bool Add_Ring_Run(ObjectClass const* carrier,
+                             int ring,
+                             int& x,
+                             int& y,
+                             int sx,
+                             int sy,
+                             int count,
+                             int longest,
+                             unsigned int buffer_size);                                           // TF: range rings
+    static void Add_Ring_Outline(ObjectClass const* carrier, int ring, unsigned int buffer_size); // TF: range rings
     static void Add_Power_Off_Sign(ObjectClass const* object, unsigned int buffer_size);     // TF: power button
     static void DLL_Draw_Intercept(int shape_number,
                                    int x,
@@ -10902,12 +10913,8 @@ void DLLExportClass::Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned 
 enum
 {
     TF_RING_WANTS = 64,
-    TF_RING_SEGMENT = 24, // pixels along a circular ring between its corners
-    TF_RING_CORNERS_MIN = 16,
-    TF_RING_CORNERS_MAX = 48,
-    TF_RING_DOT_BUDGET = 384, // corners in one export: too many shapes crash the launcher, as EA's rally line notes
-    TF_RING_LINE_COLOUR = 0x0F,
-    TF_RING_LINE_FRAME = 0
+    TF_RING_SHAPES = 128,
+    TF_RING_DOT_BUDGET = 384, // segments in one export: too many shapes crash the launcher, as EA's rally line notes
 };
 
 struct TFRingWant
@@ -10920,7 +10927,25 @@ static TFRingWant TFRingWants[TF_RING_WANTS];
 static int TFRingWantCount = 0;
 static int TFRingDotsLeft = 0;
 static int TFRingCursor[MAX_PLAYERS];
-static bool TFCursorRingDrawn[MAX_PLAYERS];
+static bool TFRingPackedReach[HOUSE_COUNT];
+
+// A ring to draw this export: its centre in pixels, the reach asked for and the reach its pieces trace, and the
+// object that carries it (NULL for a placing ghost's, carried by the first of its house's objects exported).
+struct TFRingShape
+{
+    HousesType House;
+    ObjectClass const* Carrier;
+    int X;
+    int Y;
+    int Radius;
+    int Reach;
+    bool Octagon;
+    bool Thin;
+    bool Drawn;
+};
+static TFRingShape TFRingShapes[TF_RING_SHAPES];
+static int TFRingShapeCount = 0;
+static void TF_Gather_Ring_Shapes(BuildingTypeClass* const* placing);
 
 static void TF_Want_Range_Ring(HousesType house, RTTIType what, int type)
 {
@@ -10981,7 +11006,6 @@ void DLLExportClass::Gather_Range_Rings(void)
     TFRingWantCount = 0;
     TFRingDotsLeft = TF_RING_DOT_BUDGET;
     for (int i = 0; i < MAX_PLAYERS; i++) {
-        TFCursorRingDrawn[i] = false;
         HousesType const house = TF_Ring_Player_House(i);
         if (house == HOUSE_NONE) {
             continue;
@@ -10993,6 +11017,20 @@ void DLLExportClass::Gather_Range_Rings(void)
             TF_Want_Range_Ring(house, RTTI_BUILDING, STRUCT_TSPULS);
         }
     }
+    bool any_selected[HOUSE_COUNT] = {};
+    bool other_selected[HOUSE_COUNT] = {};
+    for (int i = 0; i < Logic.Count(); i++) {
+        ObjectClass const* object = Logic[i];
+        if (object != NULL && object->Is_Techno() && !object->IsInLimbo
+            && object->Is_Selected_By_Player(((TechnoClass const*)object)->House)) {
+            HousesType const house = ((TechnoClass const*)object)->House->Class->House;
+            any_selected[house] = true;
+            other_selected[house] |= !TF_Deploys_To_Fire((TechnoClass const*)object);
+        }
+    }
+    for (int h = 0; h < HOUSE_COUNT; h++) {
+        TFRingPackedReach[h] = any_selected[h] && !other_selected[h];
+    }
     for (int i = 0; i < Buildings.Count(); i++) {
         BuildingClass* building = Buildings.Ptr(i);
         if (building != NULL && building->IsActive && !building->IsInLimbo
@@ -11003,111 +11041,292 @@ void DLLExportClass::Gather_Range_Rings(void)
     for (int i = 0; i < Units.Count(); i++) {
         UnitClass* unit = Units.Ptr(i);
         if (unit != NULL && unit->IsActive && !unit->IsInLimbo && unit->Is_Selected_By_Player(unit->House)
-            && TF_Range_Ring_Leptons(unit) > 0) {
+            && TF_Range_Ring_Leptons(unit, NULL, TFRingPackedReach[unit->House->Class->House]) > 0) {
             TF_Want_Range_Ring(unit->House->Class->House, RTTI_UNIT, unit->Class->Type);
         }
     }
+    TF_Gather_Ring_Shapes(PlacementType);
 }
 
-// Draws one ring round a pixel centre for the house only, carried by the object being exported: a small dot at
-// each corner and a line from it to the next. A weapon's ring is the octagon Distance measures.
-void DLLExportClass::Add_Ring_Outline(ObjectClass const* carrier,
-                                      int cx,
-                                      int cy,
-                                      int radius,
-                                      bool octagon,
-                                      HousesType house,
-                                      unsigned int buffer_size)
+// Half a piece's step rounded down, as scripts/range_ring_art.py centres each piece on its canvas.
+static int TF_Ring_Half(int v)
 {
-    int const corners = octagon
-                            ? 8
-                            : std::min(std::max((int)(6.2832f * radius / TF_RING_SEGMENT), (int)TF_RING_CORNERS_MIN),
-                                       (int)TF_RING_CORNERS_MAX);
-    unsigned int memory_needed = sizeof(CNCObjectListStruct);
-    memory_needed += (TotalObjectCount + CurrentDrawCount + corners + 10) * sizeof(CNCObjectStruct);
-    if (radius <= 0 || corners > TFRingDotsLeft || memory_needed >= buffer_size) {
-        return;
-    }
-    TFRingDotsLeft -= corners;
-    int xs[TF_RING_CORNERS_MAX];
-    int ys[TF_RING_CORNERS_MAX];
-    for (int k = 0; k < corners; k++) {
-        float const angle = 6.2832f * k / corners;
-        float reach = (float)radius;
-        if (octagon && (k & 1) != 0) {
-            reach = radius * 0.9428f; // the diagonal corner (2r/3, 2r/3) of Distance's octagon
-        }
-        xs[k] = cx + (int)(reach * cosf(angle));
-        ys[k] = cy + (int)(reach * sinf(angle));
-    }
-    for (int k = 0; k < corners; k++) {
-        int const drawn = CurrentDrawCount;
-        DLL_Draw_Intercept(
-            0, xs[k], ys[k], 4, 4, SHAPE_WIN_REL | SHAPE_CENTER, carrier, DIR_N, 0x0100, "DOTSML", HOUSE_NONE);
-        if (CurrentDrawCount == drawn) {
-            return;
-        }
-        int const next = (k + 1) % corners;
-        CNCObjectStruct& dot = ObjectList->Objects[TotalObjectCount + drawn];
-        dot.VisibleFlags = 1U << house;
-        dot.IsSelectable = false;
-        dot.SortOrder = (ExportLayer << 29) + 0x1FFFFF00 + k;
-        dot.Lines[0].X = xs[k] + Map.TacPixelX;
-        dot.Lines[0].Y = ys[k] + Map.TacPixelY;
-        dot.Lines[0].X1 = xs[next] + Map.TacPixelX;
-        dot.Lines[0].Y1 = ys[next] + Map.TacPixelY;
-        dot.Lines[0].Frame = TF_RING_LINE_FRAME;
-        dot.Lines[0].Color = TF_RING_LINE_COLOUR;
-        dot.NumLines = 1;
-    }
+    return (v - (((v % 2) + 2) % 2)) / 2;
 }
 
-// A ring round the object at its reach while its owner wants rings for its type, and, carried by the first of a
-// placing player's objects exported, the ring of the building being placed at the cursor. Owner only.
-void DLLExportClass::Add_Range_Ring(ObjectClass const* object, unsigned int buffer_size)
+// The steps of each kind in one eighth of a circle ring of this radius, in pixels; returns the reach they trace.
+static int TF_Ring_Circle_Counts(int radius, int count[TF_RING_CIRCLE_STEPS])
 {
-    if (CurrentDrawCount <= 0 || TFRingWantCount == 0 || !object->Is_Techno()) {
+    float const edge = 2.0f * radius * sinf(3.14159f / 32);
+    int reach = 0;
+    for (int i = 0; i < TF_RING_CIRCLE_STEPS; i++) {
+        float const step = sqrtf(
+            (float)(TFRingCircleStep[i][0] * TFRingCircleStep[i][0] + TFRingCircleStep[i][1] * TFRingCircleStep[i][1]));
+        count[i] = std::max(1, (int)(edge / step + 0.5f));
+        reach += count[i] * (TFRingCircleStep[i][0] + TFRingCircleStep[i][1]);
+    }
+    float const fit = (float)radius / reach;
+    reach = 0;
+    for (int i = 0; i < TF_RING_CIRCLE_STEPS; i++) {
+        count[i] = std::max(1, (int)(count[i] * fit + 0.5f));
+        reach += count[i] * (TFRingCircleStep[i][0] + TFRingCircleStep[i][1]);
+    }
+    return reach;
+}
+
+// The octagon's size: its corners sit at (3m, 0) and (2m, 2m), Distance's octagon of reach 3m.
+static int TF_Ring_Octagon_Unit(int radius)
+{
+    return std::max(1, (radius + 1) / 3);
+}
+
+static void
+TF_Add_Ring_Shape(HousesType house, ObjectClass const* carrier, int x, int y, int radius, bool octagon, bool thin)
+{
+    if (radius <= 0 || TFRingShapeCount >= TF_RING_SHAPES) {
         return;
     }
-    TechnoClass const* techno = (TechnoClass const*)object;
-    HousesType const house = techno->House->Class->House;
-    if (!TF_Shows_Range_Rings(house)) {
-        return;
-    }
+    int count[TF_RING_CIRCLE_STEPS];
+    TFRingShape& ring = TFRingShapes[TFRingShapeCount++];
+    ring.House = house;
+    ring.Carrier = carrier;
+    ring.X = x;
+    ring.Y = y;
+    ring.Radius = radius;
+    ring.Reach = octagon ? 3 * TF_Ring_Octagon_Unit(radius) : TF_Ring_Circle_Counts(radius, count);
+    ring.Octagon = octagon;
+    ring.Thin = thin;
+    ring.Drawn = false;
+}
+
+// Lists every ring this export draws: the ghost of each player placing a building (placing, per player), and each
+// object's whose owner wants its type.
+static void TF_Gather_Ring_Shapes(BuildingTypeClass* const* placing)
+{
+    TFRingShapeCount = 0;
     for (int i = 0; i < MAX_PLAYERS; i++) {
-        if (TFCursorRingDrawn[i] || PlacementType[i] == NULL
-            || TF_Ring_Cursor_Kind(TFRingCursor[i]) != TF_RING_CURSOR_PLACING || TF_Ring_Player_House(i) != house) {
+        HousesType const house = TF_Ring_Player_House(i);
+        if (house == HOUSE_NONE || placing[i] == NULL || !TF_Shows_Range_Rings(house)
+            || TF_Ring_Cursor_Kind(TFRingCursor[i]) != TF_RING_CURSOR_PLACING) {
             continue;
         }
-        TFCursorRingDrawn[i] = true;
         bool octagon = false;
-        BuildingTypeClass const* type = PlacementType[i];
+        BuildingTypeClass const* type = placing[i];
         int const leptons = TF_Range_Ring_Leptons(RTTI_BUILDING, type->Type, &octagon);
         COORDINATE const plot = type->Coord_Fixup(Cell_Coord(TF_Ring_Cursor_Plot(TFRingCursor[i], type)));
         int cx = 0;
         int cy = 0;
-        Map.Coord_To_Pixel(BuildingClass::Center_Of_Plot(plot, type->Size), cx, cy);
-        Add_Ring_Outline(object, cx, cy, leptons * CELL_PIXEL_W / CELL_LEPTON_W, octagon, house, buffer_size);
+        Map.Coord_To_Pixel(
+            TF_Range_Ring_Centre(type, BuildingClass::Center_Of_Plot(plot, type->Size), octagon), cx, cy);
+        TF_Add_Ring_Shape(house, NULL, cx, cy, leptons * CELL_PIXEL_W / CELL_LEPTON_W, octagon, false);
     }
-    int const type =
-        TF_Range_Ring_Type(techno->What_Am_I(),
-                           techno->What_Am_I() == RTTI_BUILDING ? ((BuildingClass const*)techno)->Class->Type
-                           : techno->What_Am_I() == RTTI_UNIT   ? ((UnitClass const*)techno)->Class->Type
-                                                                : -1);
-    bool wanted = false;
-    for (int i = 0; i < TFRingWantCount && !wanted; i++) {
-        wanted =
-            TFRingWants[i].House == house && TFRingWants[i].What == techno->What_Am_I() && TFRingWants[i].Type == type;
-    }
-    if (!wanted) {
+    if (TFRingWantCount == 0) {
         return;
     }
-    bool octagon = false;
-    int const radius = TF_Range_Ring_Leptons(techno, &octagon) * CELL_PIXEL_W / CELL_LEPTON_W;
-    int cx = 0;
-    int cy = 0;
-    Map.Coord_To_Pixel(techno->Center_Coord(), cx, cy);
-    Add_Ring_Outline(object, cx, cy, radius, octagon, house, buffer_size);
+    for (int i = 0; i < Logic.Count(); i++) {
+        ObjectClass const* object = Logic[i];
+        if (object == NULL || !object->Is_Techno() || object->IsInLimbo) {
+            continue;
+        }
+        TechnoClass const* techno = (TechnoClass const*)object;
+        HousesType const house = techno->House->Class->House;
+        RTTIType const what = techno->What_Am_I();
+        int const type = TF_Range_Ring_Type(what,
+                                            what == RTTI_BUILDING ? ((BuildingClass const*)techno)->Class->Type
+                                            : what == RTTI_UNIT   ? ((UnitClass const*)techno)->Class->Type
+                                                                  : -1);
+        bool wanted = false;
+        for (int w = 0; w < TFRingWantCount && !wanted; w++) {
+            wanted = TFRingWants[w].House == house && TFRingWants[w].What == what && TFRingWants[w].Type == type;
+        }
+        if (!wanted || !TF_Shows_Range_Rings(house)) {
+            continue;
+        }
+        bool octagon = false;
+        bool const packed = TFRingPackedReach[house];
+        int const radius = TF_Range_Ring_Leptons(techno, &octagon, packed) * CELL_PIXEL_W / CELL_LEPTON_W;
+        int cx = 0;
+        int cy = 0;
+        Map.Coord_To_Pixel(TF_Range_Ring_Centre(techno, octagon, packed), cx, cy);
+        TF_Add_Ring_Shape(house, object, cx, cy, radius, octagon, what != RTTI_BUILDING);
+    }
+}
+
+// True when the point, in half pixels, lies inside another of its house's rings, so the outline there is hidden.
+static bool TF_Ring_Point_Covered(int ring, int x2, int y2)
+{
+    TFRingShape const& self = TFRingShapes[ring];
+    for (int k = 0; k < TFRingShapeCount; k++) {
+        TFRingShape const& other = TFRingShapes[k];
+        if (k == ring || other.House != self.House) {
+            continue;
+        }
+        int const dx = std::abs(x2 - 2 * other.X);
+        int const dy = std::abs(y2 - 2 * other.Y);
+        int const reach = 2 * other.Reach;
+        if (other.Octagon ? (2 * std::max(dx, dy) + std::min(dx, dy) < 2 * reach)
+                          : ((long long)dx * dx + (long long)dy * dy < (long long)reach * reach)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Draws one TFRLINE piece from start (relative to the ring's centre) along a whole-pixel step; false once the
+// export is full.
+bool DLLExportClass::Add_Ring_Piece(ObjectClass const* carrier,
+                                    int ring,
+                                    int x,
+                                    int y,
+                                    int vx,
+                                    int vy,
+                                    unsigned int buffer_size)
+{
+    TFRingShape const& shape = TFRingShapes[ring];
+    if (vy < 0 || (vy == 0 && vx < 0)) {
+        x += vx;
+        y += vy;
+        vx = -vx;
+        vy = -vy;
+    }
+    int piece = 0;
+    while (piece < TF_RING_LINE_PIECES && (TFRingLinePieces[piece].X != vx || TFRingLinePieces[piece].Y != vy)) {
+        piece++;
+    }
+    unsigned int memory_needed = sizeof(CNCObjectListStruct);
+    memory_needed += (TotalObjectCount + CurrentDrawCount + 10) * sizeof(CNCObjectStruct);
+    if (piece == TF_RING_LINE_PIECES || TFRingDotsLeft <= 0 || memory_needed >= buffer_size) {
+        return false;
+    }
+    TFRingDotsLeft--;
+    int const canvas = TFRingLinePieces[piece].Canvas;
+    int const drawn = CurrentDrawCount;
+    DLL_Draw_Intercept((shape.Thin ? TF_RING_LINE_PIECES : 0) + piece,
+                       shape.X + x + TF_Ring_Half(vx),
+                       shape.Y + y + TF_Ring_Half(vy),
+                       canvas,
+                       canvas,
+                       SHAPE_WIN_REL | SHAPE_CENTER,
+                       carrier,
+                       DIR_N,
+                       0x0100,
+                       "TFRLINE",
+                       shape.House);
+    if (CurrentDrawCount == drawn) {
+        return false;
+    }
+    CNCObjectStruct& out = ObjectList->Objects[TotalObjectCount + drawn];
+    out.VisibleFlags = 1U << shape.House;
+    out.IsSelectable = false;
+    out.SortOrder = (ExportLayer << 29) + 0x1FFFFF00;
+    return true;
+}
+
+// Lays count whole-pixel steps (sx, sy) from (x, y), skipping steps inside another ring of the house, each stretch
+// as the fewest pieces, longest first; false once the export is full. Moves (x, y) to the run's end.
+bool DLLExportClass::Add_Ring_Run(ObjectClass const* carrier,
+                                  int ring,
+                                  int& x,
+                                  int& y,
+                                  int sx,
+                                  int sy,
+                                  int count,
+                                  int longest,
+                                  unsigned int buffer_size)
+{
+    TFRingShape const& shape = TFRingShapes[ring];
+    while (count > 0) {
+        int shown = 0;
+        while (
+            shown < count
+            && !TF_Ring_Point_Covered(ring, 2 * (shape.X + x + shown * sx) + sx, 2 * (shape.Y + y + shown * sy) + sy)) {
+            shown++;
+        }
+        count -= shown;
+        for (int run = longest; shown > 0; run = std::max(1, run / 2)) {
+            while (shown >= run) {
+                if (!Add_Ring_Piece(carrier, ring, x, y, sx * run, sy * run, buffer_size)) {
+                    return false;
+                }
+                x += sx * run;
+                y += sy * run;
+                shown -= run;
+            }
+        }
+        while (count > 0 && TF_Ring_Point_Covered(ring, 2 * (shape.X + x) + sx, 2 * (shape.Y + y) + sy)) {
+            x += sx;
+            y += sy;
+            count--;
+        }
+    }
+    return true;
+}
+
+// Draws one listed ring for its house only, from TFRLINE pieces meeting on whole pixels, hiding what falls inside
+// the house's other rings. A weapon's ring is Distance's octagon; a field's a circle, mirrored by eighths.
+void DLLExportClass::Add_Ring_Outline(ObjectClass const* carrier, int ring, unsigned int buffer_size)
+{
+    TFRingShape const& shape = TFRingShapes[ring];
+    if (shape.Octagon) {
+        int const m = TF_Ring_Octagon_Unit(shape.Radius);
+        static int const CORNER[8][2] = {{3, 0}, {2, 2}, {0, 3}, {-2, 2}, {-3, 0}, {-2, -2}, {0, -3}, {2, -2}};
+        for (int k = 0; k < 8; k++) {
+            int const next = (k + 1) % 8;
+            int x = CORNER[k][0] * m;
+            int y = CORNER[k][1] * m;
+            int const sx = CORNER[next][0] - CORNER[k][0];
+            int const sy = CORNER[next][1] - CORNER[k][1];
+            if (!Add_Ring_Run(carrier, ring, x, y, sx, sy, m, TF_RING_OCTAGON_LONGEST_RUN, buffer_size)) {
+                return;
+            }
+        }
+        return;
+    }
+    int count[TF_RING_CIRCLE_STEPS];
+    int const reach = TF_Ring_Circle_Counts(shape.Radius, count);
+    for (int eighth = 0; eighth < 8; eighth++) {
+        int const flip_x = (eighth & 1) ? -1 : 1;
+        int const flip_y = (eighth & 2) ? -1 : 1;
+        bool const swap = (eighth & 4) != 0;
+        int x = reach;
+        int y = 0;
+        for (int i = 0; i < TF_RING_CIRCLE_STEPS; i++) {
+            int const sx = -TFRingCircleStep[i][0];
+            int const sy = TFRingCircleStep[i][1];
+            int tx = (swap ? y : x) * flip_x;
+            int ty = (swap ? x : y) * flip_y;
+            if (!Add_Ring_Run(carrier,
+                              ring,
+                              tx,
+                              ty,
+                              (swap ? sy : sx) * flip_x,
+                              (swap ? sx : sy) * flip_y,
+                              count[i],
+                              TF_RING_CIRCLE_LONGEST_RUN,
+                              buffer_size)) {
+                return;
+            }
+            x += sx * count[i];
+            y += sy * count[i];
+        }
+    }
+}
+
+// Draws the rings this object carries: its own, and, for the first of a placing player's objects exported, the
+// ghost's. Owner only.
+void DLLExportClass::Add_Range_Ring(ObjectClass const* object, unsigned int buffer_size)
+{
+    if (CurrentDrawCount <= 0 || TFRingShapeCount == 0 || !object->Is_Techno()) {
+        return;
+    }
+    HousesType const house = ((TechnoClass const*)object)->House->Class->House;
+    for (int i = 0; i < TFRingShapeCount; i++) {
+        TFRingShape& ring = TFRingShapes[i];
+        if (!ring.Drawn && (ring.Carrier == object || (ring.Carrier == NULL && ring.House == house))) {
+            ring.Drawn = true;
+            Add_Ring_Outline(object, i, buffer_size);
+        }
+    }
 }
 
 // TS's blinking power-off sign over a building its owner has powered down, seen by the owner only.
