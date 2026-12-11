@@ -8203,11 +8203,13 @@ int BuildingClass::TF_Drain(void) const
     return (IsPoweredDown ? 0 : Class->Drain + Upgrade_Drain());
 }
 
-// The types TS keeps on (TogglePower=no) and the power plants, by IniName: the power button can't switch them.
+// The types TS keeps on (TogglePower=no), and those that draw no power (power plants, the Power Turbine, walls), by
+// IniName: the power button can't switch them, and its cursor shows the crossed bolt over them.
 static char const* const TFPowerStaysOn[] = {
-    "FACT",   "AFACT",   "SFACT",  "TDFACT", "TDGFACT", "TDNFACT", "TSFACT",  "TSNFACT", "PROC",    "TDPROC",  "TSPROC",
-    "SILO",   "TDSILO",  "TSSILO", "ATEK",   "STEK",    "TSTECH",  "TSNTECH", "TSDPSA",  "TSNWAST", "TSNFNCE", "TSFSDF",
-    "TSTICK", "TSART2D", "POWR",   "APWR",   "TDNUKE",  "TDNUK2",  "TSPOWR",  "TSNPOWR", "TSNAPWR"};
+    "FACT",    "AFACT",  "SFACT",  "TDFACT",  "TDGFACT", "TDNFACT", "TSFACT", "TSNFACT", "PROC",   "TDPROC",
+    "TSPROC",  "SILO",   "TDSILO", "TSSILO",  "ATEK",    "STEK",    "TSTECH", "TSNTECH", "TSDPSA", "TSNWAST",
+    "TSNFNCE", "TSFSDF", "TSTICK", "TSART2D", "POWR",    "APWR",    "TDNUKE", "TDNUK2",  "TSPOWR", "TSNPOWR",
+    "TSNAPWR", "TSTURB", "BRIK",   "CYCL",    "FENC",    "SBAG",    "TSWALL", "TSNWALL"};
 
 bool TF_Power_Stays_On(char const* ini_name)
 {
