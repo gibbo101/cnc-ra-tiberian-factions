@@ -109,8 +109,8 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 
 ### Classic AI
 
-The GAMEPLAY page's CLASSIC AI category holds the master switch, **TF AI** (the default) or **CLASSIC** (key
-`TFAI=0`). With CLASSIC picked, TF AI's switches are off and read "Off with Classic AI".
+The GAMEPLAY page's TF AI category opens with the master switch, **TF AI** (the default) or **CLASSIC** (key
+`TFAI=0`). With CLASSIC picked, the switches beneath it are off and read "Off with Classic AI".
 
 - Classic AI is vanilla's decisions with only what it needs to play every faction. Vanilla's AI knows only RA's
   buildings; ours maps each to the faction's own (`TF_Skirmish_Pick` / `TF_Skirmish_Type`), and Classic keeps it.
@@ -137,9 +137,8 @@ GENERAL, GAMEPLAY and GAME RULES. GAME RULES reads COMING SOON. Each page is a c
 
 - **GENERAL:** AUDIO shows the faction tabs and that faction's music rows (`skirmish-music.md`); SIDEBAR shows its
   switches.
-- **GAMEPLAY:** CLASSIC AI holds the master switch; TF AI fair fog, attack waves, naval and radar. The LAN note
-  sits under the category list.
-  UNITS holds A* pathfinding, give way and harvesters.
+- **GAMEPLAY:** TF AI holds the master switch at the top, then fair fog, attack waves, naval and radar. UNITS holds
+  A* pathfinding, give way, harvesters and stealth. The LAN note sits under the category list.
 - **A switch is one row:** its name, a line describing the picked choice, and two buttons in the page tabs' style,
   the picked one lit and the default on the left (VANILLA / COST, ON / OFF). A choice saves at once and takes
   effect from the next match.
