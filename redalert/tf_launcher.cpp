@@ -5916,6 +5916,7 @@ typedef void(__thiscall* SoundPlayFn)(void* sound, int zero);
 static void* HudPowerOwner = NULL;
 static void* HudPowerButton = NULL;
 static volatile bool PowerMeterPercent = true; // read by the meter's cave, so it stays one byte
+static bool PowerButtonOn = true;
 static bool HudPowerShown = false;
 static bool HudPowerEnabled = false;
 
@@ -5933,18 +5934,13 @@ static bool Aiming_Power(const void* input)
            && *(const int*)(fields + 0x20) == SPC_TF_POWER;
 }
 
-static bool Power_Button_On(void)
-{
-    return (TF_Settings_Sidebar_Bits() & TF_SIDEBAR_POWER_BUTTON) != 0;
-}
-
 /*
 **	Aims the power button as a superweapon cameo's click aims its weapon, or puts the aim away when it is out.
 */
 static void __fastcall Hud_Power_Click(void*, void*, int)
 {
     void* input = Hud_Input();
-    if (input == NULL || !Power_Button_On()) {
+    if (input == NULL || !PowerButtonOn) {
         return;
     }
     bool const aiming = Aiming_Power(input);
@@ -5973,6 +5969,7 @@ static void __stdcall Hud_Bind_Hit(const DWORD* regs)
         ((BindEventFn)HUD_BIND_EVENT)(hud, CLICK_EVENT, HudPowerButton, (void*)&Hud_Power_Click, 0);
     }
     HudPowerShown = false;
+    PowerButtonOn = TF_Setting_On("Sidebar", "PowerButton");
     PowerMeterPercent = TF_Setting_On("Sidebar", "PowerMeter");
 }
 
@@ -5984,13 +5981,13 @@ static void __stdcall Hud_Sync_Hit(const DWORD* regs)
         return;
     }
     const char* sidebar = *(const char* const*)(regs[2] - HUD_SYNC_SIDEBAR);
-    bool const enabled = Power_Button_On() && sidebar != NULL && sidebar[SIDEBAR_SELL_ENABLED] != 0;
+    bool const enabled = PowerButtonOn && sidebar != NULL && sidebar[SIDEBAR_SELL_ENABLED] != 0;
     if (!HudPowerShown || enabled != HudPowerEnabled) {
         HudPowerShown = true;
         HudPowerEnabled = enabled;
-        Set_Hidden(HudPowerButton, !Power_Button_On());
+        Set_Hidden(HudPowerButton, !PowerButtonOn);
         Set_Enabled(HudPowerButton, enabled);
-        Set_Hidden(Find_Raw_Widget(HudPowerOwner, HUD_POWER_QUAD), enabled || !Power_Button_On());
+        Set_Hidden(Find_Raw_Widget(HudPowerOwner, HUD_POWER_QUAD), enabled || !PowerButtonOn);
     }
     void* input = Hud_Input();
     ((SetToggledFn)SET_TOGGLED)(HudPowerButton, input != NULL && Aiming_Power(input), 0, 1);
