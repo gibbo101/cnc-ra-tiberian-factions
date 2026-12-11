@@ -6405,11 +6405,11 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                                         char override_owner)
 {
     // TF: a building with ShapeSize= draws at that size, since without a classic SHP the launcher sizes it by
-    // its TGA. Rally-point dots (DOT*) and the power-off sign drawn for the building keep their own size.
+    // its TGA. Rally-point dots (DOT*), the power-off sign and range ring pieces it carries keep their own size.
     if (object != NULL && object->What_Am_I() == RTTI_BUILDING) {
-        bool keeps_own_size =
-            (shape_file_name != NULL
-             && (strncmp(shape_file_name, "DOT", 3) == 0 || strcmp(shape_file_name, "TFPWROFF") == 0));
+        bool keeps_own_size = (shape_file_name != NULL
+                               && (strncmp(shape_file_name, "DOT", 3) == 0 || strcmp(shape_file_name, "TFPWROFF") == 0
+                                   || strcmp(shape_file_name, "TFRLINE") == 0));
         BuildingTypeClass const* btc_for_size = (BuildingTypeClass const*)&object->Class_Of();
         if (!keeps_own_size && btc_for_size->ShapeWidth > 0 && btc_for_size->ShapeHeight > 0) {
             width  = btc_for_size->ShapeWidth;
