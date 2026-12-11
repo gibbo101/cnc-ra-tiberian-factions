@@ -488,6 +488,8 @@ public:
     bool Rally_Unit(TechnoClass& unit);
     TARGET Target_For_Rally_Point(const SpeedType speed = SPEED_TRACK) const;
     virtual void Set_Unselected_By_Player(HouseClass* player = NULL);
+    // TF: where a building of this size would centre if its top-left were at coord, for rings drawn before it stands.
+    static COORDINATE Center_Of_Plot(COORDINATE coord, BSizeType size);
 
 private:
     void Drop_Debris(TARGET source = TARGET_NONE);

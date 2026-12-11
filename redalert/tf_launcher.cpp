@@ -12,6 +12,7 @@
 #include "tf_music_import.h"
 #include "tf_settings.h"
 #include "tf_see_through.h"
+#include "tf_range_rings.h"
 #include "tf_compressed_art.h"
 #include "tf_lan_bridge.h"
 #include "tf_online.h"
@@ -6101,6 +6102,53 @@ static const char* Superweapon_Cursors(void)
                : "cursors: could not patch";
 }
 
+/*
+**	While the player places a building or aims the E.M. Pulse, the launcher's cursor update reports it, with the
+**	ghost's cell, to the host, which draws the range rings (docs/range-rings.md).
+*/
+static const SIZE_T CURSOR_UPDATE_HOOK = 0x168DA5B; // mov [ecx+0x8C],esi / mov ecx,0x20E8C70
+static const SIZE_T CURSOR_UPDATE_CAVE = 0x1BE97A0;
+static const SIZE_T PLACEMENT_VIEW = 0x70C680;
+static const DWORD PLACEMENT_GHOST_X = 0x664;
+static const DWORD PLACEMENT_GHOST_Y = 0x668;
+static const int INPUT_PLACING = 1;
+
+typedef const char*(__cdecl* PlacementViewFn)(void);
+
+// Sends the host the player's ring state when it changes: placing, with the ghost's cell, aiming the pulse, or neither.
+static void __stdcall Cursor_Update_Hit(const DWORD* regs)
+{
+    static int reported = TF_Ring_Cursor_Pack(TF_RING_CURSOR_NONE, 0, 0);
+    const char* input = *(const char* const*)(regs[2] - 0x8); // the cursor update's input, [ebp-0x8]
+    int state = TF_Ring_Cursor_Pack(TF_RING_CURSOR_NONE, 0, 0);
+    int const mode = *(const int*)INPUT_MODE;
+    if (mode == INPUT_PLACING) {
+        const char* view = ((PlacementViewFn)PLACEMENT_VIEW)();
+        int const x = view != NULL ? *(const int*)(view + PLACEMENT_GHOST_X) : -1;
+        int const y = view != NULL ? *(const int*)(view + PLACEMENT_GHOST_Y) : -1;
+        if (x >= 0 && y >= 0) {
+            state = TF_Ring_Cursor_Pack(TF_RING_CURSOR_PLACING, x, y);
+        }
+    } else if (mode == INPUT_AIMING && input != NULL && *(const int*)(input + 0x1C) == RTTI_SPECIAL
+               && *(const int*)(input + 0x20) == SPC_TS_EMP) {
+        state = TF_Ring_Cursor_Pack(TF_RING_CURSOR_EMP, 0, 0);
+    }
+    if (state != reported && TF_Launcher_Send_Mod_Command_4(TF_RING_CURSOR_MARK, state)) {
+        reported = state;
+    }
+}
+
+static const char* Cursor_Rings_Install(void)
+{
+    static const unsigned char stock[] = {0x89, 0xB1, 0x8C, 0x00, 0x00, 0x00, 0xB9, 0x70, 0x8C, 0x0E, 0x02};
+    if (!Snapshot_Ready(CURSOR_UPDATE_HOOK, stock, sizeof(stock), CURSOR_UPDATE_CAVE)) {
+        return "rings: unknown launcher build, left alone";
+    }
+    return Snapshot_Hook(CURSOR_UPDATE_HOOK, stock, sizeof(stock), CURSOR_UPDATE_CAVE, (SIZE_T)&Cursor_Update_Hit)
+               ? "rings: placing and aiming reported"
+               : "rings: could not hook";
+}
+
 const char* TF_Launcher_Install(void)
 {
     /*
@@ -6122,10 +6170,11 @@ const char* TF_Launcher_Install(void)
     const char* see_through = TF_See_Through_Install();
     const char* cursors = Superweapon_Cursors();
     const char* power = Hud_Power_Install();
+    const char* rings = Cursor_Rings_Install();
     static char result[512];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -6136,7 +6185,8 @@ const char* TF_Launcher_Install(void)
              online,
              see_through,
              cursors,
-             power);
+             power,
+             rings);
     return result;
 }
 

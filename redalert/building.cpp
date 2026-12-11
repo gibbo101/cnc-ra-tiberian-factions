@@ -4886,6 +4886,12 @@ COORDINATE BuildingClass::Center_Coord(void) const
     return (Coord_Add(Coord, CenterOffset[Class->Size]));
 }
 
+// Where a building of the size would centre with its top-left at coord.
+COORDINATE BuildingClass::Center_Of_Plot(COORDINATE coord, BSizeType size)
+{
+    return (Coord_Add(coord, CenterOffset[size]));
+}
+
 /***********************************************************************************************
  * BuildingClass::Docking_Coord -- Fetches the coordinate to use for docking.                  *
  *                                                                                             *
