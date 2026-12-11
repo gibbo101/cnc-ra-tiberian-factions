@@ -56,6 +56,8 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 - **The stealth sensors:** the Stealth Jammer senses stealth in place of jamming radar and SAM sites, and the Tesla
   Tank and a spy plane's photo sense it too (`stealth-generator-spec.md`). They are the counters to Nod's stealth
   fields, units' roles rather than behaviours, so they have no switch.
+- **LAN games over the internet** (`lan-over-internet.md`): the player opts in by listing friends in
+  `tf_lan_peers.txt`. With no file, or an empty one, the lobby is stock and nothing extra is sent.
 - **The AI's anti-air response** is vanilla Red Alert's (`HouseClass::AI_Building`: build AA when an enemy has
   aircraft). Ours only teaches it the GDI, Nod and TS SAMs and radars, so it has no switch.
 - **The AI's build order, unit picks and economy gate** replaced vanilla's code rather than branching from it, so
@@ -71,7 +73,6 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 | Sidebar | Power meter: Percent / Vanilla (per machine) | vanilla: the bar is full at 1500 power made, so a larger base shows no headroom; Percent makes the full bar the power made and the fill the share in use; in low power the full bar is the drain, and red shows the shortfall | `Power_Meter_Install`, `tf_launcher.cpp` | built |
 | Battlefield | Range rings (each player's own, carried with the sidebar switches) | no rings, as vanilla (`range-rings.md`) | `Add_Range_Ring`, `dllinterface.cpp` | built |
 | Sidebar | Faction crest and tab icons (per machine) | RA's crest and icons | `TF_Patch_ClientG_Crest`, `TF_Patch_ClientG_Tab_Prefix` | small |
-| LAN | Friends elsewhere (per machine) | the launcher's LAN lobby as stock: no copies to `tf_lan_peers.txt`, no hellos (`lan-over-internet.md`) | `tf_lan_bridge.cpp` | built |
 | Controls | Select-all skips harvesters and MCVs | vanilla select-all | `dllinterface.cpp` | small |
 | Controls | Band-select skips MCVs | harvesters only, as vanilla | `display.cpp` | one branch |
 | Controls | Group moves spread infantry | vanilla's shared cells | `display.cpp` | one branch |
@@ -136,7 +137,7 @@ GENERAL, GAMEPLAY and GAME RULES. GAME RULES reads COMING SOON. Each page is a c
 `SETTINGS_PAGE_INFO`) and the picked category's options on the right.
 
 - **GENERAL:** AUDIO shows the faction tabs and that faction's music rows (`skirmish-music.md`); SIDEBAR shows its
-  switches; LAN holds the internet switch.
+  switches.
 - **GAMEPLAY:** TF AI holds the master switch at the top, then fair fog, attack waves, naval and radar. UNITS holds
   A* pathfinding, give way, harvesters and stealth; the LAN note sits under their category list. BATTLEFIELD holds
   range rings, each player's own choice.
