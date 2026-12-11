@@ -104,9 +104,6 @@ extern void Init_SpeechTD(void);
 #include "tf_settings.h"
 #include "tf_megamap.h"
 #include "tf_grid.h"
-#if TF_DEV_BUILD
-#include "tf_start_probe.h"
-#endif
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). A NULL slot is silence.
 extern char const* SpeechTS[VOX_COUNT];
 extern void Init_SpeechTS(void);
@@ -1801,28 +1798,10 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Instance_Variation(int s
 
     Set_Palette(GamePalette.Get_Data());
 
-#if TF_DEV_BUILD
-    {
-        double t0 = TF_Probe_Now_Ms();
-        TF_Mailbox_Write_EVA_Voice();
-        double t1 = TF_Probe_Now_Ms();
-        TF_Patch_ClientG_Crest();
-        double t2 = TF_Probe_Now_Ms();
-        TF_Patch_ClientG_Click_Specials();
-        double t3 = TF_Probe_Now_Ms();
-        TF_Tell_Launchers_Start();
-        double t4 = TF_Probe_Now_Ms();
-        TF_Probe_Log("start-instance (%s) Frame=%d: eva %.1f ms, crest+tabs %.1f ms, click specials %.1f ms, tell "
-                     "launchers %.1f ms",
-                     __FUNCTION__, (int)Frame, t1 - t0, t2 - t1, t3 - t2, t4 - t3);
-        TF_Probe_Match_Start();
-    }
-#else
     TF_Mailbox_Write_EVA_Voice();
     TF_Patch_ClientG_Crest();
     TF_Patch_ClientG_Click_Specials();
     TF_Tell_Launchers_Start();
-#endif
 
     return true;
 }
@@ -2063,28 +2042,10 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Custom_Instance(const ch
 
     Set_Palette(GamePalette.Get_Data());
 
-#if TF_DEV_BUILD
-    {
-        double t0 = TF_Probe_Now_Ms();
-        TF_Mailbox_Write_EVA_Voice();
-        double t1 = TF_Probe_Now_Ms();
-        TF_Patch_ClientG_Crest();
-        double t2 = TF_Probe_Now_Ms();
-        TF_Patch_ClientG_Click_Specials();
-        double t3 = TF_Probe_Now_Ms();
-        TF_Tell_Launchers_Start();
-        double t4 = TF_Probe_Now_Ms();
-        TF_Probe_Log("start-instance (%s) Frame=%d: eva %.1f ms, crest+tabs %.1f ms, click specials %.1f ms, tell "
-                     "launchers %.1f ms",
-                     __FUNCTION__, (int)Frame, t1 - t0, t2 - t1, t3 - t2, t4 - t3);
-        TF_Probe_Match_Start();
-    }
-#else
     TF_Mailbox_Write_EVA_Voice();
     TF_Patch_ClientG_Crest();
     TF_Patch_ClientG_Click_Specials();
     TF_Tell_Launchers_Start();
-#endif
 
     return true;
 }
@@ -2445,25 +2406,8 @@ static const char* TF_Color_Name(PlayerColorType color)
  *
  * History: 1/7/2019 5:20PM - ST
  **************************************************************************************************/
-#if TF_DEV_BUILD
-struct TF_ProbeAdvance
-{
-    TF_ProbeAdvance()
-    {
-        TF_Probe_Frame_Begin();
-    }
-    ~TF_ProbeAdvance()
-    {
-        TF_Probe_Frame_End();
-    }
-};
-#endif
-
 extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player_id)
 {
-#if TF_DEV_BUILD
-    TF_ProbeAdvance probe_advance;
-#endif
     // DLLExportClass::Set_Event_Callback(event_callback);
 
     if (Frame <= 10) { // Don't spam forever, but useful to know that we actually started advancing
@@ -4139,12 +4083,6 @@ static void TF_Patch_ClientG_Cache(int era)
 
     static unsigned char scratch[1 << 20];
     const int overlap = 32;
-#if TF_DEV_BUILD
-    double probe_t0 = TF_Probe_Now_Ms();
-    double probe_bytes = 0.0;
-    int probe_regions = 0;
-    int probe_hits = 0;
-#endif
 
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snap == INVALID_HANDLE_VALUE) {
@@ -4188,10 +4126,6 @@ static void TF_Patch_ClientG_Cache(int era)
                             || got == 0) {
                             continue;
                         }
-#if TF_DEV_BUILD
-                        probe_bytes += (double)got;
-                        probe_regions += (off == 0) ? 1 : 0;
-#endif
                         if (got >= (SIZE_T)TF_EVA_NEEDLE_LEN) {
                             for (SIZE_T i = 0; i + TF_EVA_NEEDLE_LEN <= got; i++) {
                                 unsigned char const lead = scratch[i];
@@ -4207,9 +4141,6 @@ static void TF_Patch_ClientG_Cache(int era)
                                     snprintf(wrong_path, sizeof(wrong_path), "%s\\%s", dir, rows[r].wrong_file);
                                     snprintf(path, sizeof(path), "%s\\%s", dir, rows[r].correct_file);
                                     bool ok = TF_Replace_File_In_Process(proc, blob, wrong_path, path);
-#if TF_DEV_BUILD
-                                    probe_hits++;
-#endif
                                     if (log) {
                                         fprintf(log, "  PATCH %s @blob %08x (hit %08x) -> %s\n",
                                                 ok ? "OK" : "FAIL", (unsigned int)blob, (unsigned int)hit,
@@ -4230,10 +4161,6 @@ static void TF_Patch_ClientG_Cache(int era)
         } while (Process32NextW(snap, &pe));
     }
     CloseHandle(snap);
-#if TF_DEV_BUILD
-    TF_Probe_Log("eva cache scan era=%d: %.1f ms, %.1f MB read in %d regions, %d hits", era,
-                 TF_Probe_Now_Ms() - probe_t0, probe_bytes / 1048576.0, probe_regions, probe_hits);
-#endif
     if (log) {
         fflush(log);
         fclose(log);
@@ -4495,10 +4422,6 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
     const int REC = 16;
     static unsigned char scratch[1 << 20];
     const int overlap = 32;
-#if TF_DEV_BUILD
-    double probe_t0 = TF_Probe_Now_Ms();
-    double probe_bytes = 0.0;
-#endif
     SIZE_T addr = 0;
     MEMORY_BASIC_INFORMATION mbi;
     while (VirtualQueryEx(proc, (LPCVOID)addr, &mbi, sizeof(mbi)) == sizeof(mbi)) {
@@ -4520,9 +4443,6 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
                     || got < (SIZE_T)REC) {
                     continue;
                 }
-#if TF_DEV_BUILD
-                probe_bytes += (double)got;
-#endif
                 for (SIZE_T i = 0; i + REC <= got; i += 4) {
                     unsigned int lead;
                     memcpy(&lead, scratch + i, 4);
@@ -4558,10 +4478,6 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
         addr = next;
     }
     CloseHandle(proc);
-#if TF_DEV_BUILD
-    TF_Probe_Log("crest full scan: %.1f ms, %.1f MB read, %d records known", TF_Probe_Now_Ms() - probe_t0,
-                 probe_bytes / 1048576.0, TF_CrestAddrCount);
-#endif
 }
 
 // Cheap per-frame path: re-point only the already-discovered records. Reads 16 bytes each,
@@ -4632,9 +4548,6 @@ static void TF_Patch_ClientG_Tab_Prefix(bool td_era)
     if (proc == NULL) {
         return;
     }
-#if TF_DEV_BUILD
-    double probe_t0 = TF_Probe_Now_Ms();
-#endif
     {
         static unsigned char scratch[1 << 20];
         const int overlap = 64;
@@ -4677,10 +4590,6 @@ static void TF_Patch_ClientG_Tab_Prefix(bool td_era)
             addr = next;
         }
     }
-#if TF_DEV_BUILD
-    TF_Probe_Log("tab prefix image scan: %.1f ms, found %d/4", TF_Probe_Now_Ms() - probe_t0,
-                 (where[0] != 0) + (where[1] != 0) + (where[2] != 0) + (where[3] != 0));
-#endif
     for (int k = 0; k < 4; k++) {
         if (where[k] == 0) {
             continue;
