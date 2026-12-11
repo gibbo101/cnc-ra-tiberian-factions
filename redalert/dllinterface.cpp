@@ -4802,9 +4802,9 @@ static bool TF_Parse_Hex64(const char* text, unsigned long long& value)
     return true;
 }
 
-// In ClientG: sends this player's sidebar switches to the host as mod command 4, built and queued as the launcher's
-// own mod-command send at 0x168AC2E builds and queues one (docs/player-settings.md).
-static void TF_Launcher_Send_Sidebar_Choices(void)
+// In ClientG: sends mod command 4 with x and y to the host for this player, built and queued as the launcher's own
+// mod-command send at 0x168AC2E builds and queues one. False when nothing was sent.
+bool TF_Launcher_Send_Mod_Command_4(int x, int y)
 {
     static const SIZE_T INIT_CALL = 0x168ACA0;
     static const SIZE_T SEND_CALL = 0x168ACBA;
@@ -4824,24 +4824,31 @@ static void TF_Launcher_Send_Sidebar_Choices(void)
     // Trap: these calls are ClientG 1.153's; on any other build the call sites differ and nothing is sent.
     if (*(unsigned char const*)INIT_CALL != 0xE8 || INIT_CALL + 5 + *(int const*)(INIT_CALL + 1) != EVENT_INIT
         || *(unsigned char const*)SEND_CALL != 0xE8 || SEND_CALL + 5 + *(int const*)(SEND_CALL + 1) != EVENT_SEND) {
-        return;
+        return false;
     }
     if (*(volatile unsigned char const*)MOD_COMMANDS_ON != 1) {
-        return;
+        return false;
     }
     void* session = ((SessionFn)SESSION)();
     if (session == NULL) {
-        return;
+        return false;
     }
     void* player = ((SessionPlayerFn)(*(void***)session)[0x60 / 4])(session);
     if (player == NULL) {
-        return;
+        return false;
     }
     alignas(16) unsigned char event[0x100] = {};
-    ((EventInitFn)EVENT_INIT)(event, MOD_COMMAND_4, TF_SIDEBAR_CHOICE_MARK, TF_Settings_Sidebar_Bits(), -1, -1);
+    ((EventInitFn)EVENT_INIT)(event, MOD_COMMAND_4, x, y, -1, -1);
     ((EventSendFn)EVENT_SEND)(event, *(int const*)((unsigned char const*)player + 0x1E8), 0);
     ((EventFn)EVENT_POST)(event);
     ((EventFn)EVENT_FREE)(event);
+    return true;
+}
+
+// In ClientG: sends this player's sidebar switches to the host (docs/player-settings.md).
+static void TF_Launcher_Send_Sidebar_Choices(void)
+{
+    TF_Launcher_Send_Mod_Command_4(TF_SIDEBAR_CHOICE_MARK, TF_Settings_Sidebar_Bits());
 }
 
 extern "C" void __cdecl TF_Launcher_Event_Hook(unsigned char* event)
