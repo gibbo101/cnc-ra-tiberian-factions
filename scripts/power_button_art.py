@@ -14,7 +14,6 @@ Usage: power_button_art.py [--preview OUT.png]
 License: GPL v3.
 """
 import os
-import struct
 import sys
 
 import numpy as np
@@ -22,6 +21,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mtd  # noqa: E402
+from title_logo_build import dds_bytes  # noqa: E402
 
 Image.MAX_IMAGE_PIXELS = None
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,6 +38,7 @@ TD_BOLT_BOX = (78, 17, 110, 59)  # the bolt on the narrowed plate
 RA_BOLT_BOX = (31, 12, 90, 108)
 RA_BUTTONS = ("REPAIR", "SELL", "MAP")
 RA_PLATE_BORDER = 11  # the RA tile's frame and bevel, kept as drawn
+RA_FRAME = 9  # the RA tile's frame alone, which each state's own art supplies
 RA_SHADOW_PERCENTILE = 35  # plate pixels darker than this share are icon shadows, refilled
 
 # The bolt in a 100x100 box: an upper and a lower blade meeting at a step, as TS's POWER.SHP draws it.
@@ -227,8 +228,7 @@ def ra_power(stock):
     grey = Image.merge("RGBA", [bolt.convert("L")] * 3 + [bolt.getchannel("A")])
     drop = ImageChops.offset(bolt_mask(size, RA_BOLT_BOX, 1), 5, 7).filter(ImageFilter.GaussianBlur(3.5)).point(lambda v: v * 0.8)
     frame_mask = Image.new("L", size, 255)
-    border = 9
-    ImageDraw.Draw(frame_mask).rectangle((border, border, size[0] - 1 - border, size[1] - 1 - border), fill=0)
+    ImageDraw.Draw(frame_mask).rectangle((RA_FRAME, RA_FRAME, size[0] - 1 - RA_FRAME, size[1] - 1 - RA_FRAME), fill=0)
     out = {}
     for state in STATES:
         ref = stock["UI_RA_SIDEBAR_BUTTON_SELL_" + state]
@@ -244,15 +244,6 @@ def ra_power(stock):
         made.paste(ref, (0, 0), frame_mask)
         out["TF_UI_RA_SIDEBAR_BUTTON_POWER_" + state] = made
     return out
-
-
-def write_dds(path, img):
-    """An uncompressed 32-bit BGRA DDS, the format the launcher reads for a loose UI texture."""
-    w, h = img.size
-    pf = struct.pack("<8I", 32, 0x41, 0, 32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000)
-    header = struct.pack("<7I", 124, 0x100F, h, w, w * 4, 0, 0) + b"\0" * 44 + pf + struct.pack("<5I", 0x1000, 0, 0, 0, 0)
-    with open(path, "wb") as f:
-        f.write(b"DDS " + header + img.convert("RGBA").tobytes("raw", "BGRA"))
 
 
 SIGN = 96  # the power-off sign's canvas in HD pixels, about three quarters of a cell
@@ -313,7 +304,8 @@ def main(argv):
         return
     for name, im in made.items():
         path = os.path.join(OUT, name + ".DDS")
-        write_dds(path, im)
+        with open(path, "wb") as f:
+            f.write(dds_bytes(im))
         print("wrote", os.path.relpath(path, REPO))
     sign_dir = os.path.join(OUT, "RED_ALERT", "VFX", "tfpwroff")
     os.makedirs(sign_dir, exist_ok=True)

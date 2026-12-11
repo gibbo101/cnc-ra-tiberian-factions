@@ -6,13 +6,20 @@ Imported by scripts/ts_cursor_art.py, which packs the frames. TS's designs and t
 power bolt, already head-on, keeps its outline, and the ground-plane rings TS draws as ellipses are circles here.
 License: GPL v3.
 """
+import functools
 import math
+import os
 import random
 
 import numpy as np
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+import steam_library
+import ts_mix
+import ts_shp
+
+TS_DIR = steam_library.path("common/Command & Conquer Tiberian Sun")
 X2 = 96
 SS = 4  # supersampling
 C = X2 * SS / 2
@@ -85,7 +92,6 @@ def styled(m, colours, alpha=1.0):
     box = m.getbbox()
     if box is None:
         return Image.new("RGBA", m.size, (0, 0, 0, 0))
-    grad = Image.new("RGBA", m.size)
     span = max(1, box[3] - box[1])
     px = [tuple(int(top[k] + (bottom[k] - top[k]) * min(1, max(0, (y - box[1]) / span))) for k in range(3)) + (255,)
           for y in range(h)]
@@ -116,17 +122,24 @@ def compose(layers):
 
 # ------------------------------------------------------------------ shapes
 
-_TS = None
 POWER_SCALE = 1.96  # X2 pixels per TS pixel: the widest spark frame fills the canvas
+POWER_FIRST, POWER_BOLT = 329, 338  # TS MOUSE_TOGGLE_POWER's first frame, and its frame of the bolt alone
 
 
+@functools.lru_cache(maxsize=None)
+def load_ts():
+    """TS's MOUSE.SHP frames and MOUSEPAL.PAL palette, from the installed game."""
+    mix = open(os.path.join(TS_DIR, "TIBSUN.MIX"), "rb").read()
+    shp = ts_mix.member(ts_mix.member(mix, "CONQUER.MIX"), "MOUSE.SHP")
+    pal = ts_mix.member(ts_mix.member(mix, "CACHE.MIX"), "MOUSEPAL.PAL")
+    return ts_shp.decode_shp_bytes(shp), ts_shp.pal_from_bytes(pal)
+
+
+@functools.lru_cache(maxsize=None)
 def ts_frame(index):
-    global _TS
-    if _TS is None:
-        import ts_cursor_art
-        _TS = ts_cursor_art.load_ts(), ts_cursor_art.rgba
-    ((canvas, frames), palette), rgba = _TS
-    return rgba(canvas, frames[index], palette)
+    """Frame `index` of TS's MOUSE.SHP in its own colours, on the SHP's canvas."""
+    (_, frames), palette = load_ts()
+    return ts_shp.frame_to_rgba(frames[index], palette)
 
 
 BOLT = [(5.0, -15.5), (2.6, -2.6), (4.6, -2.6), (3.6, 1.0), (1.6, 1.0), (-4.3, 14.2), (-1.6, 1.0), (-3.6, 1.0),
@@ -139,9 +152,10 @@ def bolt():
 
 def sparks(index):
     """The sparks of a TS power frame (its pixels off the bolt) as smooth spindles along each spark's own axis."""
-    alpha = ts_frame(index).split()[3].load()
-    bolt_alpha = ts_frame(338).split()[3].filter(ImageFilter.MaxFilter(3)).load()
-    w, h = ts_frame(index).size
+    frame = ts_frame(index)
+    alpha = frame.split()[3].load()
+    bolt_alpha = ts_frame(POWER_BOLT).split()[3].filter(ImageFilter.MaxFilter(3)).load()
+    w, h = frame.size
     left = {(x, y) for y in range(h) for x in range(w) if alpha[x, y] and not bolt_alpha[x, y]}
     m = mask()
     while left:
@@ -234,7 +248,7 @@ def lightning(seed, reach=34.0):
 
 def power():
     """TS MOUSE_TOGGLE_POWER: sparks burst out from the bolt (frames 0 to 8), then the bolt alone and its colour cycle."""
-    frames = [compose([(sparks(329 + f), GOLD), (bolt(), GOLD)]) for f in range(9)]
+    frames = [compose([(sparks(POWER_FIRST + f), GOLD), (bolt(), GOLD)]) for f in range(9)]
     frames.append(compose([(bolt(), GOLD)]))
     frames += [compose([(bolt(), tint)]) for tint in BOLT_TINTS]
     return frames
@@ -343,7 +357,7 @@ def tote():
     return frames
 
 
-SCAN_RIMS = {"gdi": ((255, 226, 120), (200, 150, 40)), "nod": ((255, 92, 60), (196, 16, 10))}  # the cameos' rims
+SCAN_RIMS = {"gdi": ((255, 226, 120), (200, 150, 40)), "nod": RED}  # the cameos' rims
 SCAN_RADIUS = 38.0
 
 

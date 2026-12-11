@@ -49,35 +49,33 @@ def menu_set():
     return '\r\n'.join(lines).encode('ascii')
 
 
+def icon_set(name, background, toggled, over, down):
+    """An Icon_Button texture set: its four quads' textures, no clock, no fades."""
+    return [f'  <TextureSet GUIType="Icon_Button" Name="{name}">',
+            f'    <Texture Quad="Background"> {background} </Texture>',
+            '    <Texture Quad="Clock"> Empty.tga </Texture>',
+            f'    <Texture Quad="Toggled_On"> {toggled} </Texture>',
+            f'    <Texture Quad="Mouse_Over"> {over} </Texture>',
+            f'    <Texture Quad="Mouse_Down"> {down} </Texture>',
+            '    <Float Value="Disabled_Button_Alpha"> 0.0 </Float>',
+            '    <Float Value="Mouse_Over_Modifier"> 0.0 </Float>',
+            '    <Float Value="Mouse_Down_Modifier"> 0.0 </Float>',
+            '  </TextureSet>', '', '']
+
+
 def row_sets():
     lines = []
     for name, texture in ROW_SETS:
-        lines += [f'  <TextureSet GUIType="Icon_Button" Name="{name}">',
-                  f'    <Texture Quad="Background"> {texture}_Off.tga </Texture>',
-                  '    <Texture Quad="Clock"> Empty.tga </Texture>',
-                  f'    <Texture Quad="Toggled_On"> {texture}_Selected.tga </Texture>',
-                  '    <Texture Quad="Mouse_Over"> UI_MissionSelect_ItemList_Hover.tga </Texture>',
-                  '    <Texture Quad="Mouse_Down"> Empty.tga </Texture>',
-                  '    <Float Value="Disabled_Button_Alpha"> 0.0 </Float>',
-                  '    <Float Value="Mouse_Over_Modifier"> 0.0 </Float>',
-                  '    <Float Value="Mouse_Down_Modifier"> 0.0 </Float>',
-                  '  </TextureSet>', '', '']
+        lines += icon_set(name, f'{texture}_Off.tga', f'{texture}_Selected.tga', 'UI_MissionSelect_ItemList_Hover.tga',
+                          'Empty.tga')
     return '\r\n'.join(lines).encode('ascii')
 
 
 def hud_sets():
     lines = []
     for name, texture, toggled in HUD_SETS:
-        lines += [f'  <TextureSet GUIType="Icon_Button" Name="{name}">',
-                  f'    <Texture Quad="Background"> {texture}_On.tga </Texture>',
-                  '    <Texture Quad="Clock"> Empty.tga </Texture>',
-                  f'    <Texture Quad="Toggled_On"> {texture}_{toggled}.tga </Texture>',
-                  f'    <Texture Quad="Mouse_Over"> {texture}_Hover.tga </Texture>',
-                  f'    <Texture Quad="Mouse_Down"> {texture}_Press.tga </Texture>',
-                  '    <Float Value="Disabled_Button_Alpha"> 0.0 </Float>',
-                  '    <Float Value="Mouse_Over_Modifier"> 0.0 </Float>',
-                  '    <Float Value="Mouse_Down_Modifier"> 0.0 </Float>',
-                  '  </TextureSet>', '', '']
+        lines += icon_set(name, f'{texture}_On.tga', f'{texture}_{toggled}.tga', f'{texture}_Hover.tga',
+                          f'{texture}_Press.tga')
     return '\r\n'.join(lines).encode('ascii')
 
 
