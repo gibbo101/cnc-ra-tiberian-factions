@@ -195,14 +195,27 @@ lookup filtered to buildings), puts the answer in esi and leaves through `0x168D
   The building's owner byte is `+0xFD` against the player's `+0xE2`; its type name is the MSVC string behind the
   interned handle at `+0x4C`, checked against `TF_Power_Stays_On`. The sim is in another process on a LAN game,
   so the cursor asks no sim state.
-- **The EMP Cannon:** TS's EM pulse. **The Multi-Missile:** TS's nuke.
+- **The EMP Cannon:** TS's EM pulse. **The Multi-Missile:** TS's nuke. **The TS Ion Cannon and the Drop Pods:**
+  TS's air strike, as TS aims both.
 - **Every other type:** TD's choice for the nuke, Air Strike and Ion Cannon, Red Alert's for the two
-  Chronosphere types, else the plain crosshair, so both Ion Cannons show TD's Ion Cannon cursor.
+  Chronosphere types, else the plain crosshair, so the TD Ion Cannon shows TD's Ion Cannon cursor.
 
-The TS pointers are ClientG's unused RPG pointers, retextured by loose `MOUSEPOINTERS.XML` and
-`MOUSEPOINTERSX2.XML` written by `scripts/ts_cursor_art.py` from TS's `MOUSE.SHP`: `POINTER_LOOT` (0x5F, the bolt),
-`POINTER_LOOT_INACTIVE` (0x60, crossed), `POINTER_VENDOR` (0x61, EM pulse), `POINTER_VENDOR_INACTIVE` (0x62, the EM
-pulse out of range, unused while the cursor can't see the cannons' reach) and `POINTER_OPEN_TREASURE` (0x68, nuke).
+### The Carryall's tote: an action pointer swapped in the cursor update
+
+Outside aiming, the cursor update maps the DLL's per-object action (`DAT_*`, read at `+0x14A` of the launcher object)
+to a pointer through a jump table at `0x168DA78`, indexed by the action less one. `DAT_ENTER` and `DAT_CAPTURE` both
+land on `POINTER_BOARD_TRANSPORT` (0x78), and actions past `DAT_CANT_REPAIR` fall to the plain arrow, so the DLL has
+no action of its own to send. The rings hook at `0x168DA5B` (`Cursor_Update_Hit`) sees the chosen pointer in esi
+just before ClientG stores it: when it is 0x78 and the selected object the update asks about (`[ebp+0x8]`) is a
+`TSCARRY`, it sets TS's tote. The Carryall's `What_Action` answers `ACTION_ENTER` over any vehicle it can lift.
+TS's no-tote cursor shows only over a vehicle in the shroud's shadow, which the launcher hides, so TF has none.
+
+The TS pointers are ClientG's unused RPG pointers, retextured by loose `MOUSEPOINTERS.XML` and `MOUSEPOINTERSX2.XML`
+written by `scripts/ts_cursor_art.py`. `scripts/ts_cursor_hd.py` draws them in HD after TS's `MOUSE.SHP`, seen from
+above as TD's are: `POINTER_LOOT` (0x5F, the bolt), `POINTER_LOOT_INACTIVE` (0x60, crossed), `POINTER_VENDOR`
+(0x61, EM pulse), `POINTER_VENDOR_INACTIVE` (0x62, the EM pulse out of range, unused while the cursor can't see the
+cannons' reach), `POINTER_OPEN_TREASURE` (0x68, nuke), `POINTER_OPEN_TREASURE_INACTIVE` (0x69, air strike) and
+`POINTER_NPC_DIALOG` (0x65, tote).
 
 ### Launcher-resident patches: LAN joiners get every launcher patch
 
