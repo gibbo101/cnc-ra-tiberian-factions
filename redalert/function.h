@@ -188,6 +188,11 @@ extern int TF_EMP_Live_Cannons(HouseClass const* house,
                                BuildingClass** cannons,
                                int max);         // EMP Cannons able to fire, none on low power (house.cpp)
 extern int TF_EMP_Reach(CELL cannon, CELL cell); // squared cell distance from a cannon, or -1 out of reach (house.cpp)
+inline int TF_EMP_Reach_Offset(int dx, int dy)   // as TF_EMP_Reach, from the cell's offset to the cannon
+{
+    int const dist = dx * dx + dy * dy;
+    return (dist < TF_EMP_CANNON_RANGE_CELLS * TF_EMP_CANNON_RANGE_CELLS ? dist : -1);
+}
 const int TF_EMP_CANNONS_MAX = 32;               // the most EMP Cannons a house fires from
 extern void TF_EMPulse(CELL center, TechnoClass* source, int spread, int duration); // E.M. Pulse landing: stun, crash and spark within spread cells (house.cpp)
 enum { TF_PLACE_BAY = -2 }; // PLACE event cell for "the dropship bay's finished unit" (house.cpp Place_Object)

@@ -1114,10 +1114,7 @@ int TF_EMP_Live_Cannons(HouseClass const* house, BuildingClass** cannons, int ma
 // Range=40 cells, measured on cell deltas as TS does (OpenTS suprtype.cpp).
 int TF_EMP_Reach(CELL cannon, CELL cell)
 {
-    int const dx = Cell_X(cell) - Cell_X(cannon);
-    int const dy = Cell_Y(cell) - Cell_Y(cannon);
-    int const dist = dx * dx + dy * dy;
-    return (dist < TF_EMP_CANNON_RANGE_CELLS * TF_EMP_CANNON_RANGE_CELLS ? dist : -1);
+    return TF_EMP_Reach_Offset(Cell_X(cell) - Cell_X(cannon), Cell_Y(cell) - Cell_Y(cannon));
 }
 
 // The house's nearest live EMP Cannon with the cell in reach, or NULL.
