@@ -827,6 +827,9 @@ HouseClass::HouseClass(HousesType house)
     new (&SuperWeapon[SPC_TS_NOD_SCAN]) SuperClass(
         TICKS_PER_MINUTE * Rule.TFRadarScanTime, true, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_INSUFFICIENT_POWER);
 
+    // TF: the power button, ready again a tick after each use.
+    new (&SuperWeapon[SPC_TF_POWER]) SuperClass(1, false, VOX_NONE, VOX_NONE, VOX_NONE, VOX_NONE);
+
     memset(UnitsKilled, '\0', sizeof(UnitsKilled));
     memset(BuildingsKilled, '\0', sizeof(BuildingsKilled));
     memset(BQuantity, '\0', sizeof(BQuantity));
@@ -998,7 +1001,7 @@ bool HouseClass::Has_Working_Radar(void) const
 {
     for (int index = 0; index < Buildings.Count(); index++) {
         BuildingClass const* b = Buildings.Ptr(index);
-        if (b != NULL && b->House == this && !b->IsInLimbo && !b->Is_Immobilized()
+        if (b != NULL && b->House == this && !b->IsInLimbo && !b->Is_Immobilized() && !b->IsPoweredDown
             && (TF_Building_Scan_Bit(b->Class->Type) & STRUCTF_RADAR)) {
             return (true);
         }
@@ -1019,7 +1022,7 @@ BuildingClass* TF_EMP_Launch_Site(HouseClass const* house, CELL cell)
     for (int index = 0; index < Buildings.Count(); index++) {
         BuildingClass* b = Buildings.Ptr(index);
         if (b == NULL || *b != STRUCT_TSPULS || b->House != house || b->IsInLimbo || b->Strength <= 0
-            || b->BState == BSTATE_CONSTRUCTION || b->Is_Immobilized()) {
+            || b->BState == BSTATE_CONSTRUCTION || b->Is_Immobilized() || b->IsPoweredDown) {
             continue;
         }
         CELL bc = Coord_Cell(b->Center_Coord());
@@ -2442,7 +2445,7 @@ void HouseClass::AI(void)
             for (int ri = 0; ri < Buildings.Count(); ri++) {
                 BuildingClass* rb = Buildings.Ptr(ri);
                 if (rb != NULL && !rb->IsInLimbo && rb->House == PlayerPtr && !rb->Is_Immobilized()
-                    && TF_Is_Radar(*rb)) {
+                    && !rb->IsPoweredDown && TF_Is_Radar(*rb)) {
                     radar_count++;
                 }
             }
@@ -3201,6 +3204,30 @@ void HouseClass::Super_Weapon_Handler(void)
                     Map.Column[1].Flag_To_Redraw();
                 }
             }
+        }
+    }
+
+    // TF: every human house whose player has the switch on holds the power button until it is defeated.
+    bool const power_button = IsHuman && !IsDefeated && TF_Has_Power_Button(Class->House);
+    if (SuperWeapon[SPC_TF_POWER].Is_Present()) {
+        if (!power_button && SuperWeapon[SPC_TF_POWER].Remove()) {
+            if (this == PlayerPtr) {
+                if (Map.IsTargettingMode == SPC_TF_POWER) {
+                    Map.IsTargettingMode = SPC_NONE;
+                }
+                Map.Column[1].Flag_To_Redraw();
+            }
+            IsRecalcNeeded = true;
+        }
+    } else if (power_button) {
+        SuperWeapon[SPC_TF_POWER].Enable(false, false, false);
+        if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
+#ifdef REMASTER_BUILD
+            Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TF_POWER, this);
+#endif
+        } else if (this == PlayerPtr) {
+            Map.Add(RTTI_SPECIAL, SPC_TF_POWER);
+            Map.Column[1].Flag_To_Redraw();
         }
     }
 
@@ -4360,6 +4387,28 @@ extern void Logic_Switch_Player_Context(ObjectClass* object);
 extern void Logic_Switch_Player_Context(HouseClass* object);
 extern void On_Special_Weapon_Targetting(const HouseClass* player_ptr, SpecialWeaponType weapon_type);
 
+// The house's standing building on the cell: the one occupying it, else the one whose foundation takes it in.
+static BuildingClass* TF_Own_Building_At(HouseClass const* house, CELL cell)
+{
+    BuildingClass* building = Map[cell].Cell_Building();
+    if (building != NULL && building->House == house) {
+        return (building);
+    }
+    for (int i = 0; i < Buildings.Count(); i++) {
+        BuildingClass* b = Buildings.Ptr(i);
+        if (b == NULL || b->House != house || b->IsInLimbo) {
+            continue;
+        }
+        CELL const origin = Coord_Cell(b->Coord);
+        int const dx = Cell_X(cell) - Cell_X(origin);
+        int const dy = Cell_Y(cell) - Cell_Y(origin);
+        if (dx >= 0 && dy >= 0 && dx < b->Class->Width() && dy < b->Class->Height(true)) {
+            return (b);
+        }
+    }
+    return (NULL);
+}
+
 // Lifts the shroud in a TF_RADAR_SCAN_RADIUS circle round the cell for the house and every ally, as the spy
 // plane's photo does.
 static void TF_Radar_Scan(HouseClass* house, CELL cell)
@@ -4761,6 +4810,19 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
             what = "RADARSCAN";
         }
         break;
+
+    // TF: the power button powers the house's building at the cell down, or back up, and stays ready.
+    case SPC_TF_POWER: {
+        BuildingClass* building = TF_Own_Building_At(this, cell);
+        if (building != NULL) {
+            building->TF_Toggle_Power();
+        }
+        if (this == PlayerPtr) {
+            Map.IsTargettingMode = SPC_NONE;
+            Map.Column[1].Flag_To_Redraw();
+        }
+        break;
+    }
 
     case SPC_PARA_BOMB:
         if (SuperWeapon[SPC_PARA_BOMB].Is_Ready()) {
@@ -12210,7 +12272,7 @@ void HouseClass::Recalc_Attributes(void)
         building->House->BScan |= scanbit;
         if (building->IsLocked
             && (Session.Type != GAME_NORMAL || !building->House->IsHuman || building->IsDiscoveredByPlayer)) {
-            if (!building->IsInLimbo) {
+            if (!building->IsInLimbo && !building->IsPoweredDown) { // TF: a powered-down building grants nothing
                 building->House->ActiveBScan |= scanbit;
                 building->House->OldBScan |= scanbit;
                 if (btype >= 0 && btype < MAX_BUILDING_TYPES) {
