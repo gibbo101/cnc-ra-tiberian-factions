@@ -43,7 +43,7 @@ The anchor is the candidate's record for its first roster AI (the lowest-numbere
    copy read about 35, the live ones 1 to 13. Candidates at or under `4 × min + 2` survive.
 4. **M, plurality** of difficulty vectors over all candidates (not only F's survivors): the most common vector
    wins when no other vector's count reaches it.
-5. **U, undecided**: return 0 slots. That arms `TF_Lobby_Difficulty_Retry` (four re-scans, 90 frames apart); by
+5. **U, undecided**: return 0 slots. That arms `TF_Lobby_Difficulty_Retry` (four worker-thread re-scans, starting 90 frames apart); by
    then the referrers are gone, so in practice the read ends at the global tier.
 
 Branch split: the Python model over the 28 ambiguous scans gave R 20, F 5, M 3, U 0. The compiled harness over all
