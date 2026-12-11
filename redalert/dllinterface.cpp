@@ -7099,8 +7099,8 @@ void DLLExportClass::DLL_Draw_Line_Intercept(int x, int y, int x1, int y1, unsig
  *
  * History: 1/29/2019 11:37AM - ST
  **************************************************************************************************/
-// Exports a cloaked or buried object again, uncloaked and translucent, to each enemy house whose Sensor
-// Array covers it (TF_Is_Sensed). The copies keep the owner's colour, can't be selected and use spare IDs.
+// Exports a cloaked or buried object again, uncloaked and translucent, to each enemy house whose sensor
+// covers it (TF_Is_Sensed). The copies keep the owner's colour, can't be selected and use spare IDs.
 void DLLExportClass::Add_Sensor_Ghosts(ObjectClass const* object, unsigned int buffer_size)
 {
     enum
