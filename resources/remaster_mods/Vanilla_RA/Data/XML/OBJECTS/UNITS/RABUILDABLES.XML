@@ -377,8 +377,8 @@
 
 	<ObjectTypeClass Name="RA_MRJ" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_UNIT_RA_MRJ</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_UNIT_RA_MRJ_DESC</ObjectDescriptionTextID>
+			<ObjectNameTextID>TEXT_UNIT_TF_SJAM</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TF_SJAM_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_MRJ</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>	
@@ -4272,17 +4272,33 @@
 
 	<ObjectTypeClass Name="RA_MRJ_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_UNIT_RA_MRJ</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_UNIT_RA_MRJ_DESC</ObjectDescriptionTextID>
+			<ObjectNameTextID>TEXT_UNIT_TF_SJAM</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TF_SJAM_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_RA_RadarJammer</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
 	<ObjectTypeClass Name="RA_MRJ_1" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_UNIT_RA_MRJ</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_UNIT_RA_MRJ_DESC</ObjectDescriptionTextID>
+			<ObjectNameTextID>TEXT_UNIT_TF_SJAM</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TF_SJAM_DESC</ObjectDescriptionTextID>
 			<BuildIcon>BuildIcon_MRJ_1</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_MRJ_4" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TF_SJAM</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TF_SJAM_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_MRJ_4</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_MRJ_5" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TF_SJAM</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TF_SJAM_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_MRJ_5</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
