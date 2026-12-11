@@ -7,13 +7,14 @@ from reading the source, unproven in play.
 
 Every behaviour the mod changes from vanilla Red Alert, other than balance, becomes a switch on the TIBERIAN
 FACTIONS SETTINGS page. Every switch is on by default, so a player who never opens the page plays the mod as it
-ships; a player who prefers vanilla behaviour, the sidebar's arrival order among them, turns it off. The general
+ships; a player who prefers vanilla behaviour turns it off. Sorting is the one row whose default is vanilla's: its key,
+`VanillaOrder`, is on for the arrival order, and COST sorts cheapest first. The general
 pattern (off means vanilla's own code path, the file in `Documents`, read once per match, whose file a LAN game
 follows) is the field manual's [A player settings page](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/structuring/player-settings-page.md#the-rule-off-means-exactly-vanilla).
 
 ## The file
 
-- `Documents/CnCRemastered/tf_settings.ini`, one section per group (`[Sidebar] SortByPrice=0`). It holds only the
+- `Documents/CnCRemastered/tf_settings.ini`, one section per group (`[Sidebar] RangeRings=0`). It holds only the
   keys the player changed; a missing key is on. `[AddOns]` isn't a switch: it holds the add-ons the player
   dismissed from the main menu's notice (`pack-panel.md`).
 - `tf_settings.cpp` reads a key with `GetPrivateProfileIntA` (anything but 0 is on) and writes one with
@@ -64,7 +65,7 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 
 | Page | Switch | Off means | Where | Size |
 |---|---|---|---|---|
-| Sidebar | Sorting: Cost / Vanilla | vanilla: a new cameo joins the end of its strip | `TF_Sidebar_Order`, `dllinterface.cpp` | built |
+| Sidebar | Sorting: Vanilla / Cost | cost: cheapest first; the default, vanilla, adds a new cameo at the end of its strip | `TF_Sidebar_Order`, `dllinterface.cpp` | built |
 | Sidebar | Faction badges | plain cameos | `TF_Apply_Cameo_Badge` and `TF_Apply_Special_Badge`, `dllinterface.cpp` | built |
 | Sidebar | Range rings | no rings, as vanilla (`range-rings.md`) | `Add_Range_Ring`, `dllinterface.cpp` | built |
 | Sidebar | Power button | no power button; the row keeps its four-button spacing, with a gap where it stood (`power-button.md`) | `Hud_Sync_Hit`, `tf_launcher.cpp`; `Place_Special_Blast`, `house.cpp` | built |
@@ -140,7 +141,7 @@ GENERAL, GAMEPLAY and GAME RULES. GAME RULES reads COMING SOON. Each page is a c
   sits under the category list.
   UNITS holds A* pathfinding, give way and harvesters.
 - **A switch is one row:** its name, a line describing the picked choice, and two buttons in the page tabs' style,
-  the picked one lit and the default on the left (COST / VANILLA, ON / OFF). A choice saves at once and takes
+  the picked one lit and the default on the left (VANILLA / COST, ON / OFF). A choice saves at once and takes
   effect from the next match.
 - **DEFAULTS** resets the open category: every faction's music to MIX, or every switch on.
 - A category holds at most five rows (the music rows' count), so a group with more switches splits into categories. A switch's
