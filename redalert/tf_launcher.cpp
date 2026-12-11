@@ -3116,7 +3116,11 @@ const SwitchInfo SIDEBAR_SWITCHES[] = {
     {"Sidebar",
      "PowerButton",
      L"POWER BUTTON",
-     {{L"ON", true, L"Switches buildings off and on"}, {L"OFF", false, L"No power button, as vanilla"}}}};
+     {{L"ON", true, L"Switches buildings off and on"}, {L"OFF", false, L"No power button, as vanilla"}}},
+    {"Sidebar",
+     "PowerMeter",
+     L"POWER METER",
+     {{L"PERCENT", true, L"Full bar is all you make"}, {L"VANILLA", false, L"Full at 1500, as vanilla"}}}};
 
 const SwitchInfo LAN_SWITCHES[] = {
     {"Lan",
@@ -5909,6 +5913,7 @@ typedef void(__thiscall* SoundPlayFn)(void* sound, int zero);
 
 static void* HudPowerOwner = NULL;
 static void* HudPowerButton = NULL;
+static volatile bool PowerMeterPercent = true; // read by the meter's cave, so it stays one byte
 static bool HudPowerShown = false;
 
 static void* Hud_Input(void)
@@ -5965,6 +5970,7 @@ static void __stdcall Hud_Bind_Hit(const DWORD* regs)
         ((BindEventFn)HUD_BIND_EVENT)(hud, CLICK_EVENT, HudPowerButton, (void*)&Hud_Power_Click, 0);
     }
     HudPowerShown = false;
+    PowerMeterPercent = TF_Setting_On("Sidebar", "PowerMeter");
 }
 
 // Shows the power button as the player's switch says, enabled, and lights it while it is aimed.
@@ -6101,6 +6107,38 @@ static int __stdcall Aim_Pointer(int type, const char* player, DWORD building)
     default:
         return POINTER_SUPERWEAPON;
     }
+}
+
+/*
+**	The launcher's power meter fills each level as power over 1500. With the switch on, the level is power over
+**	the power made, so the full bar is the player's output and the fill the share in use (player-settings.md).
+*/
+static const SIZE_T METER_SCALE = 0x6FF360; // movss xmm1,[METER_STOCK_SCALE]; ebx is the power made
+static const SIZE_T METER_STOCK_SCALE = 0x1C1E5BC;
+static const SIZE_T METER_ONE = 0x1C01F54; // 1.0f, the meter's clamp
+static const SIZE_T METER_CAVE = 0x1BE97C0;
+
+static const char* Power_Meter_Install(void)
+{
+    static const unsigned char stock[8] = {0xF3, 0x0F, 0x10, 0x0D, 0xBC, 0xE5, 0xC1, 0x01};
+    // cmp byte [PowerMeterPercent],0 / je stock / eax = max(ebx,1) / xmm1 = 1.0 / eax / jmp back /
+    // stock: movss xmm1,[METER_STOCK_SCALE] / jmp back
+    unsigned char cave[58] = {0x80, 0x3D, 0,    0,    0,    0,    0x00, 0x74, 0x24, 0x8B, 0xC3, 0x83, 0xF8, 0x01, 0x7D,
+                              0x05, 0xB8, 0x01, 0x00, 0x00, 0x00, 0xF3, 0x0F, 0x2A, 0xC8, 0xF3, 0x0F, 0x10, 0x05, 0,
+                              0,    0,    0,    0xF3, 0x0F, 0x5E, 0xC1, 0x0F, 0x28, 0xC8, 0xE9, 0,    0,    0,    0,
+                              0xF3, 0x0F, 0x10, 0x0D, 0xBC, 0xE5, 0xC1, 0x01, 0xE9, 0,    0,    0,    0};
+    *(DWORD*)(cave + 2) = (DWORD)(SIZE_T)&PowerMeterPercent;
+    *(DWORD*)(cave + 29) = (DWORD)METER_ONE;
+    TF_Put_Rel32(cave + 41, METER_CAVE + 45, METER_SCALE + sizeof(stock));
+    TF_Put_Rel32(cave + 54, METER_CAVE + 58, METER_SCALE + sizeof(stock));
+    unsigned char jump[sizeof(stock)] = {0xE9, 0, 0, 0, 0, 0x90, 0x90, 0x90};
+    TF_Put_Rel32(jump + 1, METER_SCALE + 5, METER_CAVE);
+    if (memcmp((const void*)METER_SCALE, stock, sizeof(stock)) != 0 || !Cave_Is_Free(METER_CAVE, sizeof(cave))) {
+        return "power meter: unknown launcher build, left alone";
+    }
+    return TF_Write_Own_Code(METER_CAVE, cave, sizeof(cave)) && TF_Write_Own_Code(METER_SCALE, jump, sizeof(jump))
+               ? "power meter: fills as a share of the power made"
+               : "power meter: could not patch";
 }
 
 static const char* Superweapon_Cursors(void)
@@ -6241,10 +6279,11 @@ const char* TF_Launcher_Install(void)
     const char* cursors = Superweapon_Cursors();
     const char* power = Hud_Power_Install();
     const char* rings = Cursor_Rings_Install();
+    const char* meter = Power_Meter_Install();
     static char result[512];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -6256,7 +6295,8 @@ const char* TF_Launcher_Install(void)
              see_through,
              cursors,
              power,
-             rings);
+             rings,
+             meter);
     return result;
 }
 
