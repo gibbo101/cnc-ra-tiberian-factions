@@ -338,7 +338,9 @@ public:
     int Upgrade_Drain(void) const;
     // The power this building takes from its house now: its own and its plugs' drain, none while powered down.
     int TF_Drain(void) const;
-    // Powers the building down, or back up; false when it draws no power or isn't standing.
+    // True when the power button can switch this type: it draws power and isn't one TS keeps on (TogglePower=no).
+    bool TF_Power_Toggles(void) const;
+    // Powers the building down, or back up; false when it can't be switched or isn't standing.
     bool TF_Toggle_Power(void);
     // True while the building is on and its house has full power.
     bool TF_Has_Power(void) const;

@@ -8197,9 +8197,42 @@ int BuildingClass::TF_Drain(void) const
     return (IsPoweredDown ? 0 : Class->Drain + Upgrade_Drain());
 }
 
+bool BuildingClass::TF_Power_Toggles(void) const
+{
+    switch (Class->Type) {
+    case STRUCT_CONST:
+    case STRUCT_AFACT:
+    case STRUCT_SFACT:
+    case STRUCT_TDFACT:
+    case STRUCT_TDGFACT:
+    case STRUCT_TDNFACT:
+    case STRUCT_TSFACT:
+    case STRUCT_TSNFACT:
+    case STRUCT_REFINERY:
+    case STRUCT_TDPROC:
+    case STRUCT_TSPROC:
+    case STRUCT_STORAGE:
+    case STRUCT_TDSILO:
+    case STRUCT_TSSILO:
+    case STRUCT_ADVANCED_TECH:
+    case STRUCT_SOVIET_TECH:
+    case STRUCT_TSTECH:
+    case STRUCT_TSNTECH:
+    case STRUCT_TSDPSA:
+    case STRUCT_TSNWAST:
+    case STRUCT_TSNFNCE:
+    case STRUCT_TSFSDF:
+    case STRUCT_TSTICK:
+    case STRUCT_TSART2D:
+        return (false);
+    default:
+        return (Class->Drain + Upgrade_Drain() > 0);
+    }
+}
+
 bool BuildingClass::TF_Toggle_Power(void)
 {
-    if (Class->Drain + Upgrade_Drain() <= 0 || IsInLimbo || Strength <= 0 || !HasOpened || BState == BSTATE_CONSTRUCTION
+    if (!TF_Power_Toggles() || IsInLimbo || Strength <= 0 || !HasOpened || BState == BSTATE_CONSTRUCTION
         || Mission == MISSION_DECONSTRUCTION) {
         return (false);
     }

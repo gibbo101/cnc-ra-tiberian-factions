@@ -13,7 +13,9 @@ Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWE
 - Click it, then click one of your buildings. It lights while it aims; a second click on it puts the aim away.
 - A building that draws power **powers down**: its drain goes back to the grid, and TS's power-off sign blinks over
   it, seen by its owner only. Clicking it again powers it back up.
-- Buildings that make power, or draw none, ignore the click.
+- Buildings that make power, or draw none, ignore the click, and so do the ones TS keeps on (`TogglePower=no`):
+  construction yards, refineries, silos, tech centers (and RA's), the Tiberium Waste Facility, the deployed Sensor
+  Array, Tick Tank and Artillery, and the laser fence and Firestorm wall sections.
 
 ## What a powered-down building does
 - It acts as a building without power: defences don't fire or turn, gates stand open, the laser fence, stealth and
@@ -34,7 +36,7 @@ Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWE
   first sync. A click aims the launcher's input as a spy-plane special (`SPC_TF_POWER`), so it keeps the plain
   crosshair, and the click on the map comes back through `Place_Special_Blast`.
 - `Place_Special_Blast` finds the house's building whose foundation takes in the cell and calls
-  `BuildingClass::TF_Toggle_Power`. `SPC_TF_POWER` is never granted, so no cameo shows.
+  `BuildingClass::TF_Toggle_Power`, which `TF_Power_Toggles` gates by type and drain. `SPC_TF_POWER` is never granted, so no cameo shows.
 - `IsPoweredDown` on the building. `TF_Drain` is what the building draws now, and every powered check asks
   `TF_Has_Power`. `Recalc_Attributes` counts a powered-down building in `DownBScan` and `DownBQuantity` rather than
   `ActiveBScan`, and `Who_Can_Build_Me` skips it.
