@@ -5860,6 +5860,26 @@ static const char* Keep_Splash_Preload(void)
                                                                         : "preload: could not patch";
 }
 
+// Red Alert's aiming cursor keeps its Chronosphere cases and sends every other superweapon type through TD's
+// choice, so an Ion Cannon gets TD's Ion Cannon cursor; vanilla Red Alert's types land where they did.
+static const char* Superweapon_Cursors(void)
+{
+    static const SIZE_T RA_CHOICE = 0x168D8C5; // sub eax,2 / je nuke / sub eax,4 / je chrono / sub eax,6 / je ...
+    static const unsigned char stock[] =
+        {0x83, 0xE8, 0x02, 0x74, 0x49, 0x83, 0xE8, 0x04, 0x74, 0x19, 0x83, 0xE8, 0x06, 0x74, 0x0A};
+    // cmp eax,6 / je chrono / cmp eax,12 / je chrono target / jmp TD's choice at 0x168D8F2
+    static const unsigned char ours[] =
+        {0x83, 0xF8, 0x06, 0x74, 0x1E, 0x83, 0xF8, 0x0C, 0x74, 0x0F, 0xEB, 0x21, 0x90, 0x90, 0x90};
+    if (memcmp((const void*)RA_CHOICE, ours, sizeof(ours)) == 0) {
+        return "cursors: already patched";
+    }
+    if (memcmp((const void*)RA_CHOICE, stock, sizeof(stock)) != 0) {
+        return "cursors: unknown launcher build, left alone";
+    }
+    return TF_Write_Own_Code(RA_CHOICE, ours, sizeof(ours)) ? "cursors: TD's superweapon cursors"
+                                                            : "cursors: could not patch";
+}
+
 const char* TF_Launcher_Install(void)
 {
     /*
@@ -5879,10 +5899,11 @@ const char* TF_Launcher_Install(void)
     const char* lan = TF_Lan_Bridge_Install();
     const char* online = TF_Lan_Bridge_Hooked() ? TF_Online_Install() : "online: needs the LAN bridge's hook, off";
     const char* see_through = TF_See_Through_Install();
-    static char result[448];
+    const char* cursors = Superweapon_Cursors();
+    static char result[512];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -5891,7 +5912,8 @@ const char* TF_Launcher_Install(void)
              art,
              lan,
              online,
-             see_through);
+             see_through,
+             cursors);
     return result;
 }
 
