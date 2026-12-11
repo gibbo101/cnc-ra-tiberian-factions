@@ -81,8 +81,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **TS Service Depot seat:** the drive-on to the pad's centre catches only some approaches. When
   the HD depot's pad ring is centred on the middle cell, `TS_DEPOT_SEAT_EAST_PX`/`SOUTH_PX` go to
   0 and the drive-on rail comes out (`firestorm-design.md`).
-- **Wall line-fill placement preview:** can the DLL see the cursor cell while a wall is placed?
-  `INPUT_REQUEST_MOUSE_MOVE` returns early without legacy rendering.
+- **Wall line-fill placement preview:** the launcher reports the ghost's cell while its player places
+  (`TF_RING_CURSOR_MARK`, `range-rings.md`), which a wall's line fill could use.
 - **EMP Cannon layer pops on** about a second after the build-up ends: it is gated on
   `BState != BSTATE_CONSTRUCTION` (`building.cpp`).
 - **Devil's Tongue side-nozzle jet seats** are still the placeholder values in `udata.cpp`
@@ -215,13 +215,6 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   as TS does it: `****ESTABLISHING BATTLEFIELD CONTROL****.........Standby!`, then `****BATTLEFIELD CONTROL
   ESTABLISHED****`. Keep it to about 5 s; AI TS players arrive the same way. Fallback look: the RA2 Chronosphere
   warp per unit.
-- **Range rings for defences:** a ring round a selected defence, and following the cursor while one is placed;
-  the same pass draws the Sensor Array's and the EMP Cannon's reach. The DLL hears everything it needs
-  (`SIDEBAR_REQUEST_START_PLACEMENT`, `INPUT_REQUEST_MOUSE_MOVE`, `SIDEBAR_REQUEST_PLACE` /
-  `SIDEBAR_CANCEL_PLACE`). Draw with the launcher line renderer (`CNCObjectStruct::Lines`, 3 per object, frames
-  0-4) on carrier entries visible to the owner only. Prove one clean circle round a selected turret first. An
-  aiming-only ring for the E.M. Pulse has to read ClientG's input mode from inside the player's launcher
-  (`launcher-vs-dll-ownership.md`, "Aiming is invisible to the sim").
 - **Resource spill on destruction:** silos and refineries (TS and TD) spill Tiberium when
   destroyed, RA's spill Ore. Settle how much, where, and whether harvesters get TS's cargo
   scatter. The Ghost Stalker's own death spill isn't ported either.
