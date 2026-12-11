@@ -609,6 +609,7 @@ static int TFLobbyRetriesLeft = 0;
 static long TFLobbyRetryFrame = 0;
 static int TFLobbyPrevSlots[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
 static int TFLobbyPrevRead = 0;
+static void TF_Lobby_Scan_Wait(void);
 
 bool MPSuperWeaponDisable = false;
 bool ShareAllyVisibility = true;
@@ -1034,6 +1035,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Set_Multiplayer_Data(int scena
         Session.Players.Delete(Session.Players[0]);
     }
 
+    // TF: a deferred lobby re-scan reads the roster tables below from its own thread; let it finish first.
+    TF_Lobby_Scan_Wait();
     memset(TF_AILobbySlotByHouse, 0, sizeof(TF_AILobbySlotByHouse));
     TF_LobbyAIRosterMask = 0;
     for (int slot_index = 0; slot_index <= TF_LOBBY_MAX_AI_SLOTS; slot_index++) {
@@ -3409,6 +3412,7 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
 // Forgets the last match's lobby difficulty, so a campaign after a skirmish doesn't inherit it.
 static void TF_Lobby_Difficulty_Reset(void)
 {
+    TF_Lobby_Scan_Wait();
     TFLobbyAIDifficultySet = false;
     Scen.CDifficulty = DIFF_NORMAL;
 }
@@ -3449,19 +3453,74 @@ static void TF_Apply_AI_Difficulties(DiffType global_diff, const int* slot_diff,
     }
 }
 
-// Called every frame: runs an owed lobby re-scan, TF_LOBBY_RETRY_FRAME_GAP frames apart. A read is applied
-// once two in a row agree, or on the last attempt; running out leaves the global tier.
-static void TF_Lobby_Difficulty_Retry()
+// Starts fn on a thread holding a reference on this DLL, so an unload mid-scan waits for it to finish. fn
+// receives the module and must end with FreeLibraryAndExitThread((HMODULE)param, 0).
+static HANDLE TF_Start_Pinned_Worker(LPTHREAD_START_ROUTINE fn)
 {
-    if (TFLobbyRetriesLeft <= 0 || Frame < TFLobbyRetryFrame) {
+    HMODULE self = NULL;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)fn, &self)) {
+        return NULL;
+    }
+    HANDLE thread = CreateThread(NULL, 0, fn, self, 0, NULL);
+    if (thread == NULL) {
+        FreeLibrary(self);
+    }
+    return thread;
+}
+
+// Deferred re-scans run on a worker thread, one at a time: each reads hundreds of MB of ClientG and would
+// stall the simulation for seconds. The game thread applies the result it posts.
+static HANDLE TFLobbyScanThread = NULL;
+static int TFLobbyScanSlots[TF_LOBBY_MAX_AI_SLOTS + 1];
+static int TFLobbyScanRead = 0;
+
+// Reads the lobby's AI difficulties into TFLobbyScanSlots for the game thread to apply.
+static DWORD WINAPI TF_Lobby_Scan_Thread(LPVOID self)
+{
+    memset(TFLobbyScanSlots, 0, sizeof(TFLobbyScanSlots));
+    TFLobbyScanRead = TF_Read_Lobby_AI_Difficulties(TFLobbyScanSlots);
+    FreeLibraryAndExitThread((HMODULE)self, 0);
+    return 0;
+}
+
+// Blocks until any running re-scan ends and drops its result. Called before the lobby tables change or
+// another scan starts, as the scan reads both and shares its buffers.
+static void TF_Lobby_Scan_Wait(void)
+{
+    if (TFLobbyScanThread == NULL) {
         return;
     }
+    WaitForSingleObject(TFLobbyScanThread, INFINITE);
+    CloseHandle(TFLobbyScanThread);
+    TFLobbyScanThread = NULL;
+}
 
+// Called every frame: starts an owed lobby re-scan, TF_LOBBY_RETRY_FRAME_GAP frames after the last one started,
+// and applies a read once two in a row agree, or on the last attempt; running out leaves the global tier.
+static void TF_Lobby_Difficulty_Retry()
+{
     int slot_diff[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
-    int slots_read = TF_Read_Lobby_AI_Difficulties(slot_diff);
-
-    TFLobbyRetriesLeft--;
-    TFLobbyRetryFrame = Frame + TF_LOBBY_RETRY_FRAME_GAP;
+    int slots_read = 0;
+    if (TFLobbyScanThread != NULL) {
+        if (WaitForSingleObject(TFLobbyScanThread, 0) != WAIT_OBJECT_0) {
+            return;
+        }
+        memcpy(slot_diff, TFLobbyScanSlots, sizeof(slot_diff));
+        slots_read = TFLobbyScanRead;
+        CloseHandle(TFLobbyScanThread);
+        TFLobbyScanThread = NULL;
+    } else {
+        if (TFLobbyRetriesLeft <= 0 || Frame < TFLobbyRetryFrame) {
+            return;
+        }
+        TFLobbyRetriesLeft--;
+        TFLobbyRetryFrame = Frame + TF_LOBBY_RETRY_FRAME_GAP;
+        TFLobbyScanThread = TF_Start_Pinned_Worker(TF_Lobby_Scan_Thread);
+        if (TFLobbyScanThread != NULL) {
+            return;
+        }
+        slots_read = TF_Read_Lobby_AI_Difficulties(slot_diff);
+    }
 
     if (slots_read > 0) {
         bool confirmed = (TFLobbyPrevRead == slots_read)
@@ -3519,6 +3578,7 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Set_Difficulty(int difficulty)
         }
     }
 
+    TF_Lobby_Scan_Wait();
     int slot_diff[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
     int slots_read = TF_Read_Lobby_AI_Difficulties(slot_diff);
 
@@ -3933,6 +3993,47 @@ static int TF_Eva_Era(HousesType act_like)
     return TF_EVA_ERA_RA;
 }
 
+// ClientG cache patches run on a worker thread, one at a time: each reads hundreds of MB of the launcher and
+// would stall the game thread. A request made while one runs is queued; the newest era wins.
+static volatile LONG TFEvaScanEra = -1;
+static volatile LONG TFEvaScanBusy = 0;
+
+// Patches ClientG's cache for each queued era in turn, and ends once the queue is empty.
+static DWORD WINAPI TF_Eva_Scan_Thread(LPVOID self)
+{
+    for (;;) {
+        LONG era = InterlockedExchange(&TFEvaScanEra, -1);
+        if (era >= 0) {
+            TF_Patch_ClientG_Cache((int)era);
+            continue;
+        }
+        InterlockedExchange(&TFEvaScanBusy, 0);
+        // Trap: without this re-check, a request queued after the last take but before busy clears is never scanned.
+        if (TFEvaScanEra < 0 || InterlockedCompareExchange(&TFEvaScanBusy, 1, 0) != 0) {
+            FreeLibraryAndExitThread((HMODULE)self, 0);
+        }
+    }
+}
+
+// Queues era for the cache patch, starting the worker if none runs.
+static void TF_Eva_Request_Scan(int era)
+{
+    InterlockedExchange(&TFEvaScanEra, era);
+    if (InterlockedCompareExchange(&TFEvaScanBusy, 1, 0) != 0) {
+        return;
+    }
+    HANDLE thread = TF_Start_Pinned_Worker(TF_Eva_Scan_Thread);
+    if (thread == NULL) {
+        InterlockedExchange(&TFEvaScanBusy, 0);
+        LONG queued = InterlockedExchange(&TFEvaScanEra, -1);
+        if (queued >= 0) {
+            TF_Patch_ClientG_Cache((int)queued);
+        }
+        return;
+    }
+    CloseHandle(thread);
+}
+
 // Copies the local side's era recordings over the launcher-fired EVA samples in <mod>\Data\AUDIO\EN-US and
 // over ClientG's cached copies, so the launcher speaks the picked side's voice.
 static void TF_Mailbox_Write_EVA_Voice(void)
@@ -3957,7 +4058,7 @@ static void TF_Mailbox_Write_EVA_Voice(void)
         CopyFileA(src, dst, FALSE);
     }
 
-    TF_Patch_ClientG_Cache(era);
+    TF_Eva_Request_Scan(era);
 }
 
 // Finds each cached copy of another era's EVA payload in ClientG and writes ours over it where the whole copy
@@ -4734,10 +4835,11 @@ static void TF_Patch_ClientG_Crest(void)
 static TF_CrestSlot TF_CrestScanSlots[TF_CREST_SLOTS];
 static volatile LONG TF_CrestScanBusy = 0;
 
-static DWORD WINAPI TF_Crest_Scan_Thread(LPVOID)
+static DWORD WINAPI TF_Crest_Scan_Thread(LPVOID self)
 {
     TF_Crest_Full_Scan(TF_CrestScanSlots);
     InterlockedExchange(&TF_CrestScanBusy, 0);
+    FreeLibraryAndExitThread((HMODULE)self, 0);
     return 0;
 }
 
@@ -4759,7 +4861,7 @@ static void TF_Crest_Request_Scan(void)
                                     : (slots[s].want == slots[s].tsgdi) ? TF_CrestScanSlots[s].tsgdi
                                                                         : TF_CrestScanSlots[s].stock;
     }
-    HANDLE thread = CreateThread(NULL, 0, TF_Crest_Scan_Thread, NULL, 0, NULL);
+    HANDLE thread = TF_Start_Pinned_Worker(TF_Crest_Scan_Thread);
     if (thread == NULL) {
         InterlockedExchange(&TF_CrestScanBusy, 0);
         return;
@@ -5352,34 +5454,6 @@ void DLLExportClass::On_Sound_Effect(const HouseClass* player_ptr,
             strncpy(new_event.SoundEffect.SoundEffectName, name, 16);
             new_event.SoundEffect.SoundEffectName[15] = '\0';
         }
-
-        /*
-        ** TEMPORARY (2026-09-06): the credit tick and radar toggle are reported as playing
-        ** the wrong era. Log exactly which sample name leaves the DLL so the question is
-        ** measured rather than argued. Remove once the tick is confirmed.
-        */
-#if TF_DEV_BUILD
-        if (sound_effect_index == VOC_TS_MONEY_UP || sound_effect_index == VOC_TS_MONEY_DOWN
-            || sound_effect_index == VOC_TD_MONEY_UP || sound_effect_index == VOC_TD_MONEY_DOWN
-            || sound_effect_index == VOC_DLL_MONEY_UP || sound_effect_index == VOC_DLL_MONEY_DOWN
-            || sound_effect_index == VOC_RADAR_ON || sound_effect_index == VOC_RADAR_OFF
-            || sound_effect_index == VOC_TS_PLACE_BUILDING_DOWN
-            || sound_effect_index == VOC_TD_PLACE_BUILDING_DOWN
-            || sound_effect_index == VOC_PLACE_BUILDING_DOWN) {
-            const char* up = getenv("USERPROFILE");
-            if (up != NULL) {
-                char path[512];
-                snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_sfx_dispatch.log", up);
-                FILE* f = fopen(path, "a");
-                if (f != NULL) {
-                    fprintf(f, "[sfx] voc=%d name=%s actlike=%d\n", sound_effect_index,
-                            new_event.SoundEffect.SoundEffectName,
-                            (player_ptr != NULL) ? (int)player_ptr->ActLike : -1);
-                    fclose(f);
-                }
-            }
-        }
-#endif
 
         // TF: GDI, Nod and TS GDI answer in their own era's unit voices (docs/ts-gdi-faction.md): infantry on
         // the .V01/.V03 takes, vehicles (negative variation) on the .V00/.V02 radio takes.

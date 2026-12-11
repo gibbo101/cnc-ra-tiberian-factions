@@ -2,8 +2,8 @@
 
 **Status:** Reference; shipped in 4.0.0, TS art in 4.1.0, TS Nod's generator (TSNSTLH) and see-through cloaking in 6.0.0.
 
-The TS Nod Stealth Generator (`STRUCT_TSNSTLH`, `[TSNSTLH]`) is the one players build; TD Nod's
-`STRUCT_TDSTEALTH` (`[TDSTEAL]`) is off the sidebar (`TechLevel=-1`) and shares its rules. Each cloaks friendly
+Each Nod builds its own: TD Nod the Stealth Generator (`STRUCT_TDSTEALTH`, `[TDSTEAL]`) behind its Temple, and TS
+Nod the TS Nod Stealth Generator (`STRUCT_TSNSTLH`, `[TSNSTLH]`). They share their rules. Each cloaks friendly
 buildings and units within 10 cells (`TF_STEALTH_RADIUS_CELLS` in `defines.h`). Detectors (`IsScanner`) within 3
 cells reveal them, armed defences ambush, and bibs hide at render time. Sensors show cloaked and buried units
 to their owner and allies, who can then target them (`TF_Is_Sensed`, `building.cpp`): the TS Mobile Sensor Array
@@ -37,7 +37,7 @@ frame from `LogicClass::AI`.
 | 7 | **Owner** sees the warped **"un-stealthing"** look (transparent→colour, distorted) while it cloaks or uncloaks, then see-through once cloaked | one branch in `Visual_Character`, exact stage tuned in-game |
 | 8 | **Unstealth/restore** on: low power / destroyed / sold / unit-leaves-radius | free — all collapse to the "not covered → restore" branch |
 | 9 | Enemy sees nothing friendly to the gen in range, the gen included (no bibs or aprons either); its owner and allies see it see-through (`stealth-see-through.md`), its bibs and aprons too | free |
-| 10 | Generator **power cost**: TS's 350 for TS Nod's, 100 for TD Nod's (off the sidebar) | data (bdata.cpp + rules.ini) |
+| 10 | Generator **power cost**: TS's 350 for TS Nod's, 100 for TD Nod's | data (bdata.cpp + rules.ini) |
 | 11 | **Armed defensive buildings** (Obelisk/SAM/AGT/towers): **ambush** — cloak normally, but **uncloak when they acquire an in-range target**, fire, then re-cloak once the threat leaves | building-side uncloak-on-target hook (see below) |
 
 ### Detector set (resolved via `IsScanner`, no hardcoded list)
