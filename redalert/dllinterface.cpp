@@ -3438,7 +3438,6 @@ static HANDLE TF_Start_Pinned_Worker(LPTHREAD_START_ROUTINE fn)
 // Deferred re-scans run on a worker thread, one at a time: each reads hundreds of MB of ClientG and would
 // stall the simulation for seconds. The game thread applies the result it posts.
 static HANDLE TFLobbyScanThread = NULL;
-static volatile LONG TFLobbyScanDone = 0;
 static int TFLobbyScanSlots[TF_LOBBY_MAX_AI_SLOTS + 1];
 static int TFLobbyScanRead = 0;
 
@@ -3446,7 +3445,6 @@ static DWORD WINAPI TF_Lobby_Scan_Thread(LPVOID self)
 {
     memset(TFLobbyScanSlots, 0, sizeof(TFLobbyScanSlots));
     TFLobbyScanRead = TF_Read_Lobby_AI_Difficulties(TFLobbyScanSlots);
-    InterlockedExchange(&TFLobbyScanDone, 1);
     FreeLibraryAndExitThread((HMODULE)self, 0);
     return 0;
 }
@@ -3461,37 +3459,34 @@ static void TF_Lobby_Scan_Wait(void)
     WaitForSingleObject(TFLobbyScanThread, INFINITE);
     CloseHandle(TFLobbyScanThread);
     TFLobbyScanThread = NULL;
-    InterlockedExchange(&TFLobbyScanDone, 0);
 }
 
-// Called every frame: starts an owed lobby re-scan, TF_LOBBY_RETRY_FRAME_GAP frames after the last one ended,
+// Called every frame: starts an owed lobby re-scan, TF_LOBBY_RETRY_FRAME_GAP frames after the last one started,
 // and applies a read once two in a row agree, or on the last attempt; running out leaves the global tier.
 static void TF_Lobby_Difficulty_Retry()
 {
     int slot_diff[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
     int slots_read = 0;
     if (TFLobbyScanThread != NULL) {
-        if (TFLobbyScanDone == 0) {
+        if (WaitForSingleObject(TFLobbyScanThread, 0) != WAIT_OBJECT_0) {
             return;
         }
         memcpy(slot_diff, TFLobbyScanSlots, sizeof(slot_diff));
         slots_read = TFLobbyScanRead;
         CloseHandle(TFLobbyScanThread);
         TFLobbyScanThread = NULL;
-        InterlockedExchange(&TFLobbyScanDone, 0);
     } else {
         if (TFLobbyRetriesLeft <= 0 || Frame < TFLobbyRetryFrame) {
             return;
         }
         TFLobbyRetriesLeft--;
+        TFLobbyRetryFrame = Frame + TF_LOBBY_RETRY_FRAME_GAP;
         TFLobbyScanThread = TF_Start_Pinned_Worker(TF_Lobby_Scan_Thread);
         if (TFLobbyScanThread != NULL) {
             return;
         }
         slots_read = TF_Read_Lobby_AI_Difficulties(slot_diff);
     }
-
-    TFLobbyRetryFrame = Frame + TF_LOBBY_RETRY_FRAME_GAP;
 
     if (slots_read > 0) {
         bool confirmed = (TFLobbyPrevRead == slots_read)
