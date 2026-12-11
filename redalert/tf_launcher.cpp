@@ -6041,9 +6041,8 @@ static const char* Hud_Power_Install(void)
 }
 
 /*
-**	Red Alert's choice of aiming pointer, handed to Aim_Pointer through a cave: TS's pointers for the power button,
-**	the EMP Cannon, the Multi-Missile, the TS Ion Cannon and the Drop Pods, TD's for the other superweapons
-**	(launcher-vs-dll-ownership.md).
+**	Red Alert's choice of aiming pointer, handed to Aim_Pointer through a cave: TS's pointers for TF's specials,
+**	TD's for the other superweapons (launcher-vs-dll-ownership.md).
 */
 static const SIZE_T AIM_CHOICE = 0x168D8C5; // eax = the superweapon type, edi = the player, [ebp-0x10] = the building
 static const SIZE_T AIM_CAVE = 0x1BE9780;
@@ -6206,9 +6205,8 @@ static const char* Superweapon_Cursors(void)
 }
 
 /*
-**	While the player places a building or aims the E.M. Pulse, the launcher's cursor update reports it, with the
-**	ghost's cell, to the host, which draws the range rings (docs/range-rings.md). The same update shows TS's tote
-**	where a selected Carryall would lift a vehicle, and TS's out-of-range E.M. Pulse (launcher-vs-dll-ownership.md).
+**	The cursor update reports placing and aiming the E.M. Pulse to the host for the range rings (range-rings.md),
+**	and shows TS's tote and out-of-range pulse (launcher-vs-dll-ownership.md).
 */
 static const SIZE_T CURSOR_UPDATE_HOOK = 0x168DA5B; // mov [ecx+0x8C],esi / mov ecx,0x20E8C70
 static const SIZE_T CURSOR_UPDATE_CAVE = 0x1BE97A0;
