@@ -13,6 +13,7 @@ Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWE
   power bar raised beside them to the crest's panel; RA's scene adds a fourth tile on RA's own plate, its bolt
   in embossed gold like Sell's dollar.
 - Click it, then click one of your buildings. It lights while it aims; a second click on it puts the aim away.
+- It greys out with Repair and Sell while the player has no buildings (the DLL's `SellBtnEnabled`).
 - While it aims, the cursor is TS's power bolt over a building it can switch and TS's crossed bolt elsewhere.
 - A building that draws power **powers down**: its drain goes back to the grid, and TS's power-off sign blinks over
   it, seen by its owner only. Clicking it again powers it back up.
