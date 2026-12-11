@@ -10932,6 +10932,12 @@ static int TFRingWantCount = 0;
 static int TFRingDotsLeft = 0;
 static int TFRingCursor[MAX_PLAYERS];
 
+// Forgets every player's placing and aiming, so none carries into the next scenario.
+void TF_Ring_Cursors_Clear(void)
+{
+    memset(TFRingCursor, 0, sizeof(TFRingCursor));
+}
+
 // A ring to draw this export: its centre in pixels, the reach asked for and the reach its pieces trace, and the
 // object that carries it (NULL for a placing ghost's, carried by the first of its house's objects exported).
 struct TFRingShape

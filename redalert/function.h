@@ -149,6 +149,7 @@ extern void TF_Sensor_Tick(void); // announces newly sensed cloaked/buried enemi
 extern bool TF_Is_Sensed(HouseClass const* house, COORDINATE coord); // inside a friendly sensor's range (building.cpp)
 extern void TF_Spy_Plane_Senses(HouseClass const* house, COORDINATE coord); // a spy plane photo's stealth reveal
 extern void TF_Sensors_Clear(void);                            // forgets the photos and gathered sensors (building.cpp)
+extern void TF_Ring_Cursors_Clear(void); // forgets each player's placing and aiming (dllinterface.cpp)
 extern void TF_Dev_Tunneller(UnitClass* unit, CELL a, CELL b); // dev: a Sub APC digging to and fro (scenario.cpp)
 extern void TF_Dev_Tunneller_Tick(void);
 extern bool TF_Dev_Cheats(void); // TF dev-cheats runtime gate (see defines.h TF_DEV_BUILD)
