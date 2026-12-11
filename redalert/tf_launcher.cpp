@@ -3128,10 +3128,8 @@ const SwitchInfo LAN_SWITCHES[] = {
      L"FRIENDS ELSEWHERE",
      {{L"ON", true, L"Lobby reaches listed friends"}, {L"OFF", false, L"This network only"}}}};
 
-const SwitchInfo CLASSIC_AI_SWITCHES[] = {
-    {"AI", "TFAI", L"AI", {{L"TF AI", true, L"Tiberian Factions' AI"}, {L"CLASSIC", false, L"Stock Red Alert's AI"}}}};
-
 const SwitchInfo TF_AI_SWITCHES[] = {
+    {"AI", "TFAI", L"AI", {{L"TF AI", true, L"Tiberian Factions' AI"}, {L"CLASSIC", false, L"Stock Red Alert's AI"}}},
     {"AI", "FairFog", L"FAIR FOG", {{L"ON", true, L"Scouts to find you"}, {L"OFF", false, L"Sees the whole map"}}},
     {"AI", "StagedWaves", L"ATTACK WAVES", {{L"ON", true, L"Masses, then strikes"}, {L"OFF", false, L"Random hunts"}}},
     {"AI", "Naval", L"NAVAL", {{L"ON", true, L"Builds a navy, ferries"}, {L"OFF", false, L"Never builds ships"}}},
@@ -3148,7 +3146,7 @@ struct CategoryInfo
     const SwitchInfo* Switches; // NULL for the music rows
     int SwitchCount;
     const wchar_t* Note[2];     // under the category list
-    const SwitchInfo* Master;   // while this switch is off, so are the category's switches
+    const SwitchInfo* Master;   // while this switch is off, so are the category's other switches
     const wchar_t* MasterOff;   // what each row reads then
 };
 
@@ -3189,35 +3187,25 @@ const SwitchInfo UNITS_SWITCHES[] = {
      L"STEALTH",
      {{L"ON", true, L"Yours see-through, as TS"}, {L"OFF", false, L"Grey shimmer, as vanilla"}}}};
 
-const CategoryInfo GAMEPLAY_CATEGORIES[] = {
-    {L"CLASSIC AI",
-     L"Stock Red Alert's computer",
-     L"CLASSIC AI",
-     CLASSIC_AI_SWITCHES,
-     ARRAY_SIZE(CLASSIC_AI_SWITCHES),
-     {L"In a LAN game the host's settings", L"apply to every player."},
-     NULL,
-     NULL},
-    {L"TF AI",
-     L"Fog, waves, navy and radar",
-     L"TF AI",
-     TF_AI_SWITCHES,
-     ARRAY_SIZE(TF_AI_SWITCHES),
-     {L"In a LAN game the host's settings", L"apply to every player."},
-     &CLASSIC_AI_SWITCHES[0],
-     L"Off with Classic AI"},
-    {L"UNITS",
-     L"Paths, harvesters, stealth",
-     L"UNITS",
-     UNITS_SWITCHES,
-     ARRAY_SIZE(UNITS_SWITCHES),
-     {L"In a LAN game the host's settings", L"apply to every player."},
-     NULL,
-     NULL}};
+const CategoryInfo GAMEPLAY_CATEGORIES[] = {{L"TF AI",
+                                             L"Classic, fog, waves, navy, radar",
+                                             L"TF AI",
+                                             TF_AI_SWITCHES,
+                                             ARRAY_SIZE(TF_AI_SWITCHES),
+                                             {L"In a LAN game the host's settings", L"apply to every player."},
+                                             &TF_AI_SWITCHES[0],
+                                             L"Off with Classic AI"},
+                                            {L"UNITS",
+                                             L"Paths, harvesters, stealth",
+                                             L"UNITS",
+                                             UNITS_SWITCHES,
+                                             ARRAY_SIZE(UNITS_SWITCHES),
+                                             {L"In a LAN game the host's settings", L"apply to every player."},
+                                             NULL,
+                                             NULL}};
 
 static_assert(ARRAY_SIZE(SIDEBAR_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(LAN_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
-static_assert(ARRAY_SIZE(CLASSIC_AI_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(TF_AI_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(UNITS_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(GENERAL_CATEGORIES) <= SETTINGS_CATEGORIES, "the page lists at most SETTINGS_CATEGORIES");
@@ -3365,9 +3353,10 @@ void Refresh_Settings(void)
             ticked = row == chosen;
         } else if (option != NULL) {
             name = option->Name;
-            about = mastered ? shown->MasterOff : option->Choices[picked].About;
-            warn = mastered;
-            option = mastered ? NULL : option;
+            bool const off = mastered && option != shown->Master;
+            about = off ? shown->MasterOff : option->Choices[picked].About;
+            warn = off;
+            option = off ? NULL : option;
         }
         bool checkbox = audio && !warn;
         Set_Hidden(Indexed_Widget(screen, "TF_ST_Glow", row, AS_QUAD), !ticked);
