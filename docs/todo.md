@@ -190,6 +190,9 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
 ## Features and ideas
 
+- **TD Gunboat, HD:** a community TD Gunboat for RA (16-facing hull `PT.shp`, turret `mgun.shp`, built in
+  Blender) is the base for an HD rebuild by an art chat; the zip is in the Desktop's `td-gunboat` folder. Credit
+  its author, named in the zip's `Read_Me.txt`, in the release's credits.
 - **Players online on the TF Online page** (`tf-online.md`): a count of players with the page open or in a game,
   no names. Steam's own player count covers all of Remastered, not TF, so it needs our own count, for example a
   hidden lobby each player on the page joins, summed with the members of the listed games. Probe it first.
