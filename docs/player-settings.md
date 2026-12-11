@@ -14,7 +14,7 @@ follows) is the field manual's [A player settings page](https://github.com/gibbo
 
 ## The file
 
-- `Documents/CnCRemastered/tf_settings.ini`, one section per group (`[Sidebar] RangeRings=0`). It holds only the
+- `Documents/CnCRemastered/tf_settings.ini`, one section per group (`[Battlefield] RangeRings=0`). It holds only the
   keys the player changed; a missing key is on. `[AddOns]` isn't a switch: it holds the add-ons the player
   dismissed from the main menu's notice (`pack-panel.md`).
 - `tf_settings.cpp` reads a key with `GetPrivateProfileIntA` (anything but 0 is on) and writes one with
@@ -31,14 +31,14 @@ follows) is the field manual's [A player settings page](https://github.com/gibbo
 Only the host runs the sim (`launcher-vs-dll-ownership.md`), and the host's DLL also builds every player's sidebar
 export. What ClientG does on each machine stays that player's own: the radar crest, the sidebar tab icons and music.
 
-- **Sidebar switches are each player's own.** When the host's `@@TFL` message reaches a launcher, it sends its
-  player's sidebar switches as mod command 4 (x = `TF_SIDEBAR_CHOICE_MARK`, y = the bits), built and queued as the
+- **Sidebar switches, and BATTLEFIELD's range rings, are each player's own.** When the host's `@@TFL` message
+  reaches a launcher, it sends its player's sidebar switches, the rings' bit among them, as mod command 4 (x = `TF_SIDEBAR_CHOICE_MARK`, y = the bits), built and queued as the
   launcher's own mod-command send does. The host keeps them per house (`TF_Settings_Take_Sidebar`); a house with
   none yet, an older joiner's included, follows the host's file. A strip keeps vanilla's arrival order and the
   sidebar export orders each player's copy (`TF_Sidebar_Order`), so choices landing a few frames in apply at once.
   Proven in a LAN game: a Deck joiner's choices reached the PC host, and each player saw their own sidebar.
-- **Sim switches follow the host's file**: controls, units and the AI. The GAMEPLAY page carries "In a LAN game the
-  host's settings apply to every player.", and the LAN lobby is to carry "Gameplay settings follow the host."
+- **Sim switches follow the host's file**: controls, units and the AI. The GAMEPLAY page's TF AI and UNITS carry "In a LAN
+  game the host's settings apply to every player.", and the LAN lobby is to carry "Gameplay settings follow the host."
   Where the lobby can carry it is open: a MasterText string on an existing label
   (`scripts/loc_work/mastertext.edits.txt`), or a BUI text widget (`bui-front-end-modding.md`).
 - **At match start** the host names its non-default sim switches to each human player in a direct message, as
@@ -67,9 +67,9 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 |---|---|---|---|---|
 | Sidebar | Sorting: Vanilla / Cost | cost: cheapest first; the default, vanilla, adds a new cameo at the end of its strip | `TF_Sidebar_Order`, `dllinterface.cpp` | built |
 | Sidebar | Faction badges | plain cameos | `TF_Apply_Cameo_Badge` and `TF_Apply_Special_Badge`, `dllinterface.cpp` | built |
-| Sidebar | Range rings | no rings, as vanilla (`range-rings.md`) | `Add_Range_Ring`, `dllinterface.cpp` | built |
 | Sidebar | Power button | no power button; the row keeps its four-button spacing, with a gap where it stood (`power-button.md`) | `Hud_Sync_Hit`, `tf_launcher.cpp`; `Place_Special_Blast`, `house.cpp` | built |
 | Sidebar | Power meter: Percent / Vanilla (per machine) | vanilla: the bar is full at 1500 power made, so a larger base shows no headroom; Percent makes the full bar the power made and the fill the share in use; in low power the full bar is the drain, and red shows the shortfall | `Power_Meter_Install`, `tf_launcher.cpp` | built |
+| Battlefield | Range rings (each player's own, carried with the sidebar switches) | no rings, as vanilla (`range-rings.md`) | `Add_Range_Ring`, `dllinterface.cpp` | built |
 | Sidebar | Faction crest and tab icons (per machine) | RA's crest and icons | `TF_Patch_ClientG_Crest`, `TF_Patch_ClientG_Tab_Prefix` | small |
 | LAN | Friends elsewhere (per machine) | the launcher's LAN lobby as stock: no copies to `tf_lan_peers.txt`, no hellos (`lan-over-internet.md`) | `tf_lan_bridge.cpp` | built |
 | Controls | Select-all skips harvesters and MCVs | vanilla select-all | `dllinterface.cpp` | small |
@@ -136,9 +136,10 @@ GENERAL, GAMEPLAY and GAME RULES. GAME RULES reads COMING SOON. Each page is a c
 `SETTINGS_PAGE_INFO`) and the picked category's options on the right.
 
 - **GENERAL:** AUDIO shows the faction tabs and that faction's music rows (`skirmish-music.md`); SIDEBAR shows its
-  switches.
+  switches; LAN holds the internet switch.
 - **GAMEPLAY:** TF AI holds the master switch at the top, then fair fog, attack waves, naval and radar. UNITS holds
-  A* pathfinding, give way, harvesters and stealth. The LAN note sits under the category list.
+  A* pathfinding, give way, harvesters and stealth; the LAN note sits under their category list. BATTLEFIELD holds
+  range rings, each player's own choice.
 - **A switch is one row:** its name, a line describing the picked choice, and two buttons in the page tabs' style,
   the picked one lit and the default on the left (VANILLA / COST, ON / OFF). A choice saves at once and takes
   effect from the next match.

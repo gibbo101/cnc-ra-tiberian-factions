@@ -64,7 +64,6 @@ The page saves to two files in `Documents/CnCRemastered/`, which you can also ed
 |---|---|---|
 | `[Sidebar]` | `VanillaOrder` | cameos sorted by cost, cheapest first, instead of vanilla's arrival order |
 | `[Sidebar]` | `FactionBadges` | no faction badges on cameos |
-| `[Sidebar]` | `RangeRings` | no range rings round defences and fields |
 | `[Sidebar]` | `PowerButton` | no power button in the HUD row |
 | `[Sidebar]` | `PowerMeter` | the power meter fills against 1500, as vanilla, instead of against the power you make |
 | `[AI]` | `TFAI` | Classic AI: Red Alert's own AI, which turns the other `[AI]` keys off |
@@ -76,9 +75,10 @@ The page saves to two files in `Documents/CnCRemastered/`, which you can also ed
 | `[Units]` | `GiveWay` | units don't give way in narrow passages |
 | `[Units]` | `Harvesters` | vanilla's harvester logic |
 | `[Units]` | `SeeThrough` | your cloaked units and buildings shimmer grey, as vanilla, instead of see-through |
+| `[Battlefield]` | `RangeRings` | no range rings round defences and fields |
 
 ```ini
-[Sidebar]
+[Battlefield]
 RangeRings=0
 [AI]
 TFAI=0

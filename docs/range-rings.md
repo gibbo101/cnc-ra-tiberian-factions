@@ -4,7 +4,7 @@
 **Open:** rings while aiming the other superweapons (radar scans, spy planes, the Ion Cannons).
 
 A thin ring shows how far a defence reaches, or a field or sensor covers. Only its owner sees it, and the
-SIDEBAR page's RANGE RINGS switch turns the rings off (`player-settings.md`).
+GAMEPLAY page's BATTLEFIELD category holds the RANGE RINGS switch that turns them off (`player-settings.md`).
 
 ## When a ring shows
 - **Selecting** a building or unit that has a ring draws its ring, and the ring of every other one of the same
