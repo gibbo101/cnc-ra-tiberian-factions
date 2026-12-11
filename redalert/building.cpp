@@ -916,7 +916,7 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             if (turret != NULL) {
                 Techno_Draw_Object_Virtual(shp, Shape_Number(), x, y, window, DIR_N, 0x0100, turret);
             }
-            if (House->Power_Fraction() >= 1) {
+            if (TF_Has_Power()) {
                 Techno_Draw_Object_Virtual(shp, 20 + 1 + (Frame / 4) % 5, x, y, window, DIR_N, 0x0100, "TSCTWRX");
             }
         }
@@ -1214,7 +1214,7 @@ int BuildingClass::Shape_Number(void) const
     int shapenum = Fetch_Stage();
 
     // TF: the Firestorm generator stands still on low power, as TS's powered anims do: the frames after its loops.
-    if (*this == STRUCT_TSFGEN && BState != BSTATE_CONSTRUCTION && House->Power_Fraction() < 1) {
+    if (*this == STRUCT_TSFGEN && BState != BSTATE_CONSTRUCTION && !TF_Has_Power()) {
         return (96 + ((Health_Ratio() <= Rule.ConditionYellow) ? 1 : 0));
     }
 
@@ -1772,13 +1772,14 @@ void BuildingClass::AI(void)
             Arm = TICKS_PER_MINUTE * Rule.GapRegenInterval + Random_Pick(1, TICKS_PER_SECOND);
         }
 
+        // TF: a powered-down generator stops jamming, as on low power.
         if (!IsJamming) {
-            if (House->Power_Fraction() >= 1 && !Is_Immobilized()) {
+            if (TF_Has_Power() && !Is_Immobilized()) {
                 Map.Jam_From(Coord_Cell(Center_Coord()), Rule.GapShroudRadius, House);
                 IsJamming = true;
             }
         } else {
-            if (House->Power_Fraction() < 1 || Is_Immobilized()) {
+            if (!TF_Has_Power() || Is_Immobilized()) {
                 IsJamming = false;
                 Map.UnJam_From(Coord_Cell(Center_Coord()), Rule.GapShroudRadius, House);
             }
@@ -2179,7 +2180,7 @@ void BuildingClass::Process_Stealth_Generators(void)
         if (gen == NULL || !gen->IsActive || gen->IsInLimbo || gen->Is_Immobilized()) {
             continue;
         }
-        bool base_gen = (*gen == STRUCT_TDSTEALTH || *gen == STRUCT_TSNSTLH) && gen->House->Power_Fraction() >= 1;
+        bool base_gen = (*gen == STRUCT_TDSTEALTH || *gen == STRUCT_TSNSTLH) && gen->TF_Has_Power();
         bool mobile_gen =
             *gen == STRUCT_TSSGEND && gen->BState != BSTATE_CONSTRUCTION && gen->Mission != MISSION_UNLOAD;
         if (base_gen || mobile_gen) {
@@ -2332,7 +2333,7 @@ bool BuildingClass::Unlimbo(COORDINATE coord, DirType dir)
             int oldpower = host->Power_Output();
             host->UpgradeTypes[host->UpgradeLevel++] = Class->Type;
             host->House->Adjust_Power(host->Power_Output() - oldpower);
-            host->House->Adjust_Drain(Class->Drain);
+            host->House->Adjust_Drain(host->IsPoweredDown ? 0 : Class->Drain); // TF: a powered-down host draws none
             host->Strength = host->Class->MaxStrength;
             host->House->IsRecalcNeeded = true;
             host->Mark(MARK_CHANGE);
@@ -2971,6 +2972,7 @@ BuildingClass::BuildingClass(BuildingTypeClass const* typeptr, HousesType house)
     , UpgradeLevel(0)
     , IsCaptured(false)
     , IsJamming(false)
+    , IsPoweredDown(false)
     , IsJammed(false)
     , HasFired(false)
     , HasOpened(false)
@@ -4221,7 +4223,7 @@ bool BuildingClass::Limbo(void)
         **	Update the power status of the owner's house.
         */
         House->Adjust_Power(-Power_Output());
-        House->Adjust_Drain(-(Class->Drain + Upgrade_Drain()));
+        House->Adjust_Drain(-TF_Drain()); // TF: a powered-down building returns no drain
         House->Adjust_Capacity(-Class->Capacity, true);
         if (House == PlayerPtr) {
             Map.PowerClass::IsToRedraw = true;
@@ -4379,7 +4381,7 @@ void BuildingClass::Grand_Opening(bool captured)
         **	this building has.
         */
         // TF: installed addon plugs add their drain too, which matters when a captured building reopens.
-        House->Adjust_Drain(Class->Drain + Upgrade_Drain());
+        House->Adjust_Drain(TF_Drain());
         House->Adjust_Capacity(Class->Capacity);
         House->IsRecalcNeeded = true;
 
@@ -4988,7 +4990,8 @@ FireErrorType BuildingClass::Can_Fire(TARGET target, int which) const
         /*
         **	Certain buildings cannot fire if there is insufficient power.
         */
-        if (Class->IsPowered && House->Power_Fraction() < 1) {
+        // TF: nor can any building its owner has powered down.
+        if ((Class->IsPowered && House->Power_Fraction() < 1) || IsPoweredDown) {
             return (FIRE_BUSY);
         }
 
@@ -5152,7 +5155,9 @@ bool BuildingClass::Captured(HouseClass* newowner)
 
         House->Adjust_Power(-Power_Output());
         LastStrength = 0;
-        House->Adjust_Drain(-(Class->Drain + Upgrade_Drain()));
+        // TF: a captured building comes back on for its new owner.
+        House->Adjust_Drain(-TF_Drain());
+        IsPoweredDown = false;
         int booty = House->Adjust_Capacity(-Class->Capacity, true);
 
         /*
@@ -5422,7 +5427,7 @@ void BuildingClass::Gate_AI(void)
         Mark(MARK_CHANGE_REDRAW);
     }
 
-    if (gate->NeedsPower && House->Power_Fraction() < 1) {
+    if (gate->NeedsPower && !TF_Has_Power()) {
         GateHold = TF_GATE_HOLD;
         if ((Reopen_Door() || (Is_Door_Closed() && Open_Door(gate->Rate, gate->Stages))) && gate->OpenSound != VOC_NONE) {
             Sound_Effect(gate->OpenSound, Center_Coord());
@@ -6358,7 +6363,8 @@ int BuildingClass::Mission_Attack(void)
         **	to face the current TarCom of the launcher.
         */
         case SAM_READY:
-            if ((Class->IsPowered && House->Power_Fraction() < 1) || IsJammed) {
+            // TF: a powered-down SAM stands idle as on low power.
+            if ((Class->IsPowered && !TF_Has_Power()) || IsPoweredDown || IsJammed) {
                 return (1);
             }
             if (!TF_SAM_Air_Target(TarCom)) {
@@ -8186,6 +8192,37 @@ int BuildingClass::Upgrade_Drain(void) const
     return (drain);
 }
 
+int BuildingClass::TF_Drain(void) const
+{
+    return (IsPoweredDown ? 0 : Class->Drain + Upgrade_Drain());
+}
+
+bool BuildingClass::TF_Toggle_Power(void)
+{
+    if (Class->Drain + Upgrade_Drain() <= 0 || IsInLimbo || Strength <= 0 || BState == BSTATE_CONSTRUCTION
+        || Mission == MISSION_DECONSTRUCTION) {
+        return (false);
+    }
+    House->Adjust_Drain(-TF_Drain());
+    IsPoweredDown = !IsPoweredDown;
+    House->Adjust_Drain(TF_Drain());
+    House->IsRecalcNeeded = true;
+    if (IsPoweredDown) {
+        Assign_Target(TARGET_NONE);
+    }
+    if (House == PlayerPtr) {
+        Map.PowerClass::IsToRedraw = true;
+        Map.Flag_To_Redraw(false);
+    }
+    Mark(MARK_CHANGE);
+    return (true);
+}
+
+bool BuildingClass::TF_Has_Power(void) const
+{
+    return (!IsPoweredDown && House->Power_Fraction() >= 1);
+}
+
 /*
 **	Selling a building also refunds the addon plugs installed in it, each at
 **	the same sell-back rate as the building itself.
@@ -9068,7 +9105,8 @@ void BuildingClass::Factory_AI(void)
 void BuildingClass::Rotation_AI(void)
 {
     if ((Class->IsTurretEquipped || *this == STRUCT_TSPULS) && Mission != MISSION_CONSTRUCTION
-        && Mission != MISSION_DECONSTRUCTION && (!Class->IsPowered || House->Power_Fraction() >= 1)) {
+        && Mission != MISSION_DECONSTRUCTION && !IsPoweredDown // TF: a powered-down turret stops turning
+        && (!Class->IsPowered || House->Power_Fraction() >= 1)) {
 
         /*
         **	Rotate turret to match desired facing.
@@ -9105,7 +9143,7 @@ void BuildingClass::Charging_AI(void)
     // TF: the TS Obelisk charges its crystal on its own counter and leaves the building's stage to the sweeping eye.
     if (TF_Is_TS_Obelisk(Class->Type) && Class->PrimaryWeapon != NULL && Class->PrimaryWeapon->IsElectric
         && BState != BSTATE_CONSTRUCTION) {
-        if (Target_Legal(TarCom) && House->Power_Fraction() >= 1) {
+        if (Target_Legal(TarCom) && TF_Has_Power()) {
             if (IsCharging && ++TsChargeTick >= TS_OBELISK_CHARGE_TICKS) {
                 TsChargeTick = 0;
                 Mark(MARK_CHANGE);
@@ -9127,7 +9165,8 @@ void BuildingClass::Charging_AI(void)
         return;
     }
     if (Class->PrimaryWeapon != NULL && Class->PrimaryWeapon->IsElectric && BState != BSTATE_CONSTRUCTION) {
-        if (Target_Legal(TarCom) && House->Power_Fraction() >= 1) {
+        // TF: a powered-down coil or obelisk holds no charge.
+        if (Target_Legal(TarCom) && TF_Has_Power()) {
             if (!IsCharged) {
                 if (IsCharging) {
                     //					if (stagechange) {

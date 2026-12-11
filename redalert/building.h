@@ -173,6 +173,9 @@ public:
     */
     unsigned IsJamming : 1;
 
+    // TF: powered down by its owner: it draws no power, stays offline and counts for no prerequisite.
+    unsigned IsPoweredDown : 1;
+
     /*
     ** Used by radar facilities to know if they're being jammed by a mobile
     ** radar jammer
@@ -333,6 +336,12 @@ public:
     bool Can_Upgrade(BuildingTypeClass const* plug, HouseClass const* house) const;
     int Upgrade_Power(void) const;
     int Upgrade_Drain(void) const;
+    // The power this building takes from its house now: its own and its plugs' drain, none while powered down.
+    int TF_Drain(void) const;
+    // Powers the building down, or back up; false when it draws no power or isn't standing.
+    bool TF_Toggle_Power(void);
+    // True while the building is on and its house has full power.
+    bool TF_Has_Power(void) const;
     CELL Check_Point(CheckPointType cp) const;
 
     /*

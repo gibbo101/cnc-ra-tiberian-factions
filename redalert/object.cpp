@@ -2429,6 +2429,11 @@ BuildingClass* ObjectTypeClass::Who_Can_Build_Me(bool intheory, bool legal, Hous
             continue;
         }
 
+        // TF: a powered-down factory builds nothing.
+        if (building->IsPoweredDown) {
+            continue;
+        }
+
         if (!building->IsInLimbo && building->House->Class->House == house && building->Class->ToBuild == RTTI
             && building->Mission != MISSION_DECONSTRUCTION && building->MissionQueue != MISSION_DECONSTRUCTION
             && ((1L << building->ActLike) & Get_Ownable())
