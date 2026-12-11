@@ -190,7 +190,9 @@ While a player aims a superweapon, the launcher picks the cursor from the type t
 Chronosphere cases and sends every other type through TD's choice, so the TD and TS Ion Cannons show TD's Ion
 Cannon cursor and vanilla Red Alert's types land where they did. The EMP Cannon reports the spy plane's type to
 keep the plain crosshair (`emp-cannon-design.md`). A new aimed power that should keep the crosshair reports a type
-outside the nuke, Air Strike and Ion Cannon. The cursor textures are shared by both games (`TEXTURES_SRGB.MEG`),
+outside the nuke, Air Strike and Ion Cannon. The patch rewrites the 15 bytes at `0x168D8C5`, `sub eax,2 / je nuke /
+sub eax,4 / je chrono / sub eax,6 / je chrono target`, as `cmp eax,6 / je chrono / cmp eax,12 / je chrono target /
+jmp 0x168D8F2` (TD's choice). The cursor textures are shared by both games (`TEXTURES_SRGB.MEG`),
 so TS's own cursors would need new textures under an existing pointer's name.
 
 ### Launcher-resident patches: LAN joiners get every launcher patch

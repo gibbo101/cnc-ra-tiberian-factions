@@ -5866,13 +5866,12 @@ static const char* Keep_Splash_Preload(void)
 }
 
 // Red Alert's aiming cursor keeps its Chronosphere cases and sends every other superweapon type through TD's
-// choice, so an Ion Cannon gets TD's Ion Cannon cursor; vanilla Red Alert's types land where they did.
+// choice, so an Ion Cannon gets TD's Ion Cannon cursor (the bytes: launcher-vs-dll-ownership.md).
 static const char* Superweapon_Cursors(void)
 {
-    static const SIZE_T RA_CHOICE = 0x168D8C5; // sub eax,2 / je nuke / sub eax,4 / je chrono / sub eax,6 / je ...
+    static const SIZE_T RA_CHOICE = 0x168D8C5;
     static const unsigned char stock[] =
         {0x83, 0xE8, 0x02, 0x74, 0x49, 0x83, 0xE8, 0x04, 0x74, 0x19, 0x83, 0xE8, 0x06, 0x74, 0x0A};
-    // cmp eax,6 / je chrono / cmp eax,12 / je chrono target / jmp TD's choice at 0x168D8F2
     static const unsigned char ours[] =
         {0x83, 0xF8, 0x06, 0x74, 0x1E, 0x83, 0xF8, 0x0C, 0x74, 0x0F, 0xEB, 0x21, 0x90, 0x90, 0x90};
     if (memcmp((const void*)RA_CHOICE, ours, sizeof(ours)) == 0) {
@@ -5974,7 +5973,7 @@ static void __fastcall Hud_Power_Click(void*, void*, int)
     ((InputAimFn)INPUT_AIM)(input, &entry);
 }
 
-// Binds the power button's click and shows it as the player's switch says.
+// Binds the power button's click, and has the next button sync show it as the player's switch says.
 static void __stdcall Hud_Bind_Hit(const DWORD* regs)
 {
     void* hud = (void*)regs[0];
