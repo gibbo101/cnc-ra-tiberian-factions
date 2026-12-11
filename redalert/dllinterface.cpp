@@ -4004,6 +4004,45 @@ static int TF_Eva_Era(HousesType act_like)
     return TF_EVA_ERA_RA;
 }
 
+// ClientG cache patches run on a worker thread, one at a time: each reads hundreds of MB of the launcher and
+// would stall the game thread. A request made while one runs is queued; the newest era wins.
+static volatile LONG TFEvaScanEra = -1;
+static volatile LONG TFEvaScanBusy = 0;
+
+static DWORD WINAPI TF_Eva_Scan_Thread(LPVOID)
+{
+    for (;;) {
+        LONG era = InterlockedExchange(&TFEvaScanEra, -1);
+        if (era >= 0) {
+            TF_Patch_ClientG_Cache((int)era);
+            continue;
+        }
+        InterlockedExchange(&TFEvaScanBusy, 0);
+        // Trap: without this re-check, a request queued between the two exchanges is never scanned.
+        if (TFEvaScanEra < 0 || InterlockedCompareExchange(&TFEvaScanBusy, 1, 0) != 0) {
+            return 0;
+        }
+    }
+}
+
+static void TF_Eva_Request_Scan(int era)
+{
+    InterlockedExchange(&TFEvaScanEra, era);
+    if (InterlockedCompareExchange(&TFEvaScanBusy, 1, 0) != 0) {
+        return;
+    }
+    HANDLE thread = CreateThread(NULL, 0, TF_Eva_Scan_Thread, NULL, 0, NULL);
+    if (thread == NULL) {
+        InterlockedExchange(&TFEvaScanBusy, 0);
+        LONG queued = InterlockedExchange(&TFEvaScanEra, -1);
+        if (queued >= 0) {
+            TF_Patch_ClientG_Cache((int)queued);
+        }
+        return;
+    }
+    CloseHandle(thread);
+}
+
 // Copies the local side's era recordings over the launcher-fired EVA samples in <mod>\Data\AUDIO\EN-US and
 // over ClientG's cached copies, so the launcher speaks the picked side's voice.
 static void TF_Mailbox_Write_EVA_Voice(void)
@@ -4028,7 +4067,7 @@ static void TF_Mailbox_Write_EVA_Voice(void)
         CopyFileA(src, dst, FALSE);
     }
 
-    TF_Patch_ClientG_Cache(era);
+    TF_Eva_Request_Scan(era);
 }
 
 // Finds each cached copy of another era's EVA payload in ClientG and writes ours over it where the whole copy
