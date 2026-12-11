@@ -36,4 +36,19 @@ inline int TF_Ring_Cursor_Pack(int kind, int x, int y)
     return (kind << 24) | ((y & 0xFFF) << 12) | (x & 0xFFF);
 }
 
+inline int TF_Ring_Cursor_Kind(int state)
+{
+    return state >> 24;
+}
+
+inline int TF_Ring_Cursor_X(int state)
+{
+    return state & 0xFFF;
+}
+
+inline int TF_Ring_Cursor_Y(int state)
+{
+    return (state >> 12) & 0xFFF;
+}
+
 #endif

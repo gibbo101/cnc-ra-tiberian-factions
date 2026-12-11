@@ -10987,12 +10987,6 @@ void DLLExportClass::Take_Ring_Cursor(int state)
     }
 }
 
-// The ring state's kind: none, placing or aiming the E.M. Pulse.
-static int TF_Ring_Cursor_Kind(int state)
-{
-    return state >> 24;
-}
-
 // While the player in that slot aims the E.M. Pulse, each cell's action says whether one of its cannons reaches it:
 // the launcher shows TS's out-of-range cursor over DAT_ATTACK_OUT_OF_RANGE (launcher-vs-dll-ownership.md).
 static void TF_EMP_Reach_Actions(CNCPlayerInfoStruct* player_info, int player)
@@ -11035,7 +11029,7 @@ static CELL TF_Ring_Cursor_Plot(int state, BuildingTypeClass const* type)
     if (map_y > 0) {
         map_y--;
     }
-    CELL const cell = XY_Cell(map_x + (state & 0xFFF), map_y + ((state >> 12) & 0xFFF));
+    CELL const cell = XY_Cell(map_x + TF_Ring_Cursor_X(state), map_y + TF_Ring_Cursor_Y(state));
     return (CELL)(cell - type->Placement_Ghost_Rows_Above() * MAP_CELL_W);
 }
 
