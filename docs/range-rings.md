@@ -13,11 +13,15 @@ SIDEBAR page's RANGE RINGS switch turns the rings off (`player-settings.md`).
 - **Placing** a building draws its ring round the ghost and the rings of the ones of that type already built, so a
   new tower can be spaced against the old.
 - **Aiming the E.M. Pulse** from the superweapon tab draws the ring of every EMP Cannon its owner has.
+- **Deploy-to-fire units:** a deployed Juggernaut shows its reach. A packed TS Artillery shows the reach it would
+  have set down, but only while everything selected fires that way. A dug-in Tick Tank shows its ring as a
+  building; a mobile one, which fires as it drives, shows none.
 
 ## What has a ring
 | What | Radius |
 |---|---|
-| Any building with a weapon (towers, coils, SAMs, the Obelisk) | its primary weapon's range |
+| Any building with a weapon (towers, coils, SAMs, the Obelisk) | its primary weapon's range plus `PrimaryOffset`, round its fire point |
+| Juggernaut, TS Artillery | the same, as deployed or set down |
 | Gap Generator | `Rule.GapShroudRadius` |
 | Nod Stealth Generator, TS Nod Stealth Generator | `TF_STEALTH_RADIUS_CELLS` (10) |
 | TS Mobile Stealth Generator, deployed | `TF_MOBILE_STEALTH_RADIUS_CELLS` (6) |
@@ -31,14 +35,18 @@ the fields and sensors themselves.
 
 ## How it is drawn
 - Each frame `Gather_Range_Rings` (`dllinterface.cpp`) lists, per player, the types being placed
-  (`PlacementType`) and the types selected. `Add_Range_Ring` then adds dots around every object of a listed type
+  (`PlacementType`) and the types selected. `Add_Range_Ring` then adds a ring round every object of a listed type
   as it is exported.
-- A dot is EA's `DOTSML` rally-line shape, sent as an object-layer entry visible to the owner only
-  (`VisibleFlags`), unselectable, sorted above its layer.
-- A weapon's ring is an octagon, the shape `Distance` measures (the longer side plus half the shorter): 8 corners.
-  A field's or sensor's ring is a circle, as they measure true distance: a corner every 24 pixels, 16 to 48.
-- Each corner is a dot carrying one launcher line to the next corner (`CNCObjectStruct::Lines`, white, frame 0),
-  at most 384 corners a frame: EA notes that too many shapes in one frame crash the client.
+- A ring is laid from straight pieces, the `TFRLINE` frames written by `scripts/range_ring_art.py` (with their
+  tiles in `RA_VFX.XML` and the table in `tf_ring_line_art.h`). Each piece is an object-layer entry visible to the
+  owner only (`VisibleFlags`), unselectable, sorted above its layer. It is painted house green and exported with
+  its owner, so the launcher draws it in the owner's team colour.
+- The launcher draws a sprite unrotated and centred on a whole pixel, so each piece is a whole-pixel step and
+  pieces meet end to end without overlapping: an overlap shows as a bright spot.
+- A weapon's ring is an octagon, the shape `Distance` measures, laid in (1, 2) steps. A field's or sensor's ring
+  is a circle, as they measure true distance: one eighth laid in four steps, mirrored eight ways.
+- Building rings are drawn heavier than unit rings. At most 384 pieces a frame: EA notes that too many shapes in
+  one frame crash the client.
 - Placing and aiming happen in the launcher, which tells the sim nothing until the click. Each launcher hooks its
   own cursor update (`Cursor_Rings_Install`, `tf_launcher.cpp`) and, when it changes, sends the host its player's
   state on mod command 4 with `TF_RING_CURSOR_MARK`: placing, with the ghost's top-left cell as the place click
