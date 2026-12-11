@@ -12,8 +12,7 @@ namespace {
 
 const char SETTINGS_FILE[] = "tf_settings.ini";
 
-int HostSidebar = TF_SIDEBAR_SENT | TF_SIDEBAR_SORT_BY_PRICE | TF_SIDEBAR_FACTION_BADGES | TF_SIDEBAR_RANGE_RINGS
-                  | TF_SIDEBAR_POWER_BUTTON;
+int HostSidebar = TF_SIDEBAR_SENT | TF_SIDEBAR_FACTION_BADGES | TF_SIDEBAR_RANGE_RINGS | TF_SIDEBAR_POWER_BUTTON;
 int HouseSidebar[TF_SETTINGS_MAX_HOUSES];
 bool AIClassic = false;
 bool AIFairFog = true;
