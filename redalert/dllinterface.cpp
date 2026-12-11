@@ -6379,11 +6379,13 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                                         char override_owner)
 {
     // TF: a building with ShapeSize= draws at that size, since without a classic SHP the launcher sizes it by
-    // its TGA. Rally-point dots (DOT*) drawn for the building keep their own size.
+    // its TGA. Rally-point dots (DOT*) and the power-off sign drawn for the building keep their own size.
     if (object != NULL && object->What_Am_I() == RTTI_BUILDING) {
-        bool is_rally_marker = (shape_file_name != NULL && strncmp(shape_file_name, "DOT", 3) == 0);
+        bool keeps_own_size =
+            (shape_file_name != NULL
+             && (strncmp(shape_file_name, "DOT", 3) == 0 || strcmp(shape_file_name, "TFPWROFF") == 0));
         BuildingTypeClass const* btc_for_size = (BuildingTypeClass const*)&object->Class_Of();
-        if (!is_rally_marker && btc_for_size->ShapeWidth > 0 && btc_for_size->ShapeHeight > 0) {
+        if (!keeps_own_size && btc_for_size->ShapeWidth > 0 && btc_for_size->ShapeHeight > 0) {
             width  = btc_for_size->ShapeWidth;
             height = btc_for_size->ShapeHeight;
         }
@@ -11027,7 +11029,7 @@ void DLLExportClass::Add_Power_Off_Sign(ObjectClass const* object, unsigned int 
     int cy = 0;
     Map.Coord_To_Pixel(building->Center_Coord(), cx, cy);
     int const drawn = CurrentDrawCount;
-    DLL_Draw_Intercept(0, cx, cy, 16, 16, SHAPE_WIN_REL | SHAPE_CENTER, object, DIR_N, 0x0100, "TFPWROFF", HOUSE_NONE);
+    DLL_Draw_Intercept(0, cx, cy, 12, 12, SHAPE_WIN_REL | SHAPE_CENTER, object, DIR_N, 0x0100, "TFPWROFF", HOUSE_NONE);
     if (CurrentDrawCount == drawn) {
         return;
     }
