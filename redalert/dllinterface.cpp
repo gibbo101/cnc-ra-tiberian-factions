@@ -2168,19 +2168,6 @@ static int TF_Self_Action_Selected(void)
             && ((BuildingClass*)object)->BState != BSTATE_CONSTRUCTION && !((BuildingClass*)object)->In_Radio_Contact()) {
             answer = ACTION_SELF;
         }
-#if TF_DEV_BUILD
-        {
-            const char* up = getenv("USERPROFILE");
-            char lp[600];
-            snprintf(lp, sizeof(lp), "%s/MOD_DEBUG_HOTKEY.txt", up ? up : ".");
-            FILE* lf = fopen(lp, "a");
-            if (lf != NULL) {
-                fprintf(lf, "DEPLOY-KEY frame=%ld #%d/%d rtti=%d answer=%d\n", (long)Frame, index,
-                        CurrentObject.Count(), (int)object->What_Am_I(), (int)answer);
-                fclose(lf);
-            }
-        }
-#endif
         if (answer != ACTION_SELF) {
             continue;
         }
@@ -2279,15 +2266,6 @@ static void TF_Deploy_Key_Tick(void)
                     if (unit != NULL && unit->IsActive && !unit->IsInLimbo && unit->House == PlayerPtr
                         && (*unit == UNIT_TSMCV || *unit == UNIT_TSNMCV)) {
                         unit->Select();
-                    }
-                }
-                {
-                    char lp[600];
-                    snprintf(lp, sizeof(lp), "%s/MOD_DEBUG_HOTKEY.txt", prof);
-                    FILE* lf = fopen(lp, "a");
-                    if (lf != NULL) {
-                        fprintf(lf, "DEPLOY-FLAG frame=%ld selected=%d\n", (long)Frame, CurrentObject.Count());
-                        fclose(lf);
                     }
                 }
                 down = true;
@@ -7633,25 +7611,11 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
                               deployed);
 #endif
 
-#if TF_DEV_BUILD // TF_DIAG -- first-test instrumentation for the mod hotkey chain.
-            {
-                const char* up = getenv("USERPROFILE");
-                char p[600];
-                snprintf(p, sizeof(p), "%s/MOD_DEBUG_HOTKEY.txt", up ? up : ".");
-                FILE* f = fopen(p, "a");
-                if (f != NULL) {
-                    fprintf(f,
-                            "MOD_COMMAND_1 frame=%ld selected=%d deployed=%d\n",
-                            (long)Frame,
-                            CurrentObject.Count(),
-                            deployed);
-                    fclose(f);
-                }
-                if (deployed > 0) {
-                    char msg[80];
-                    snprintf(msg, sizeof(msg), "Deploy key: %d of %d selected", deployed, CurrentObject.Count());
-                    On_Message(msg, 5.0f, -1);
-                }
+#if TF_DEV_BUILD
+            if (deployed > 0) {
+                char msg[80];
+                snprintf(msg, sizeof(msg), "Deploy key: %d of %d selected", deployed, CurrentObject.Count());
+                On_Message(msg, 5.0f, -1);
             }
 #endif
         }
@@ -10688,24 +10652,6 @@ static bool TF_Ground_Art_Shows(BuildingClass const* building, bool is_apron)
     for (int i = 0; i < Houses.Count(); ++i) {
         humans += (Houses.Ptr(i) != NULL && Houses.Ptr(i)->IsHuman) ? 1 : 0;
     }
-#if TF_DEV_BUILD // TF_PROBE -- tf_bib_probe.flag makes a skirmish export bibs as with two humans.
-    {
-        static int _probe = -1;
-        if (_probe < 0) {
-            char flag[512];
-            char const* prof = getenv("USERPROFILE");
-            snprintf(flag, sizeof(flag), "%s/Documents/CnCRemastered/tf_bib_probe.flag", prof != NULL ? prof : ".");
-            FILE* f = fopen(flag, "r");
-            _probe = (f != NULL) ? 1 : 0;
-            if (f != NULL) {
-                fclose(f);
-            }
-        }
-        if (_probe == 1) {
-            humans = 2;
-        }
-    }
-#endif
     return humans == 1 && PlayerPtr != NULL && PlayerPtr->Is_Ally(building->House)
            && building->House->Is_Ally(PlayerPtr);
 }
