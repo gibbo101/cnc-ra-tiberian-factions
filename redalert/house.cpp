@@ -1851,7 +1851,7 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
                 || Has_Building_Active(STRUCT_TDNFACT)))
             continue;
         // TF: other eras' and factions' buildings satisfy vanilla tokens: production tokens within one faction,
-        // power and refinery across eras. Radar never substitutes; tech centres only for TD types on 'atek'.
+        // power and refinery across eras. Radar only for the Stealth Jammer; tech centres only for TD types on 'atek'.
         {
             static int tdpyle_type = -2;  // -2 = unresolved, -1 = absent
             static int tdhand_type = -2;
@@ -1986,6 +1986,10 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
                 if (Has_Building_Active(STRUCT_TSPOWR))
                     continue;
             }
+            // TF: TD GDI's Stealth Jammer takes its Communications Center for the Radar Dome it names.
+            if (t == STRUCT_RADAR && (own & HOUSEF_GDI) && tdhq_type >= 0 && Has_Building_Active(tdhq_type)
+                && type->What_Am_I() == RTTI_UNITTYPE && ((UnitTypeClass const*)type)->Type == UNIT_MRJ)
+                continue;
             if (t == STRUCT_SHIP_YARD && (own & HOUSEF_GDI) && tdgyard_type >= 0 && Has_Building_Active(tdgyard_type))
                 continue;
             if (t == STRUCT_SUB_PEN && (own & HOUSEF_NOD) && tdnpen_type >= 0 && Has_Building_Active(tdnpen_type))
