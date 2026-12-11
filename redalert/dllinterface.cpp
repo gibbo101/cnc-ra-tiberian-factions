@@ -11340,7 +11340,7 @@ void DLLExportClass::Add_Ring_Outline(ObjectClass const* carrier, int ring, unsi
 // ghost's. Owner only.
 void DLLExportClass::Add_Range_Ring(ObjectClass const* object, unsigned int buffer_size)
 {
-    if (CurrentDrawCount <= 0 || TFRingShapeCount == 0 || !object->Is_Techno()) {
+    if (CurrentDrawCount <= 0 || TFRingShapeCount == 0 || TFRingDotsLeft <= 0 || !object->Is_Techno()) {
         return;
     }
     HousesType const house = ((TechnoClass const*)object)->House->Class->House;
