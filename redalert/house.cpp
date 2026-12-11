@@ -962,9 +962,25 @@ static BuildingClass* TF_Hunter_Seeker_Host(HouseClass const* house)
     return (host);
 }
 
+// The specials one building type grants on its own: the Nod Nuclear Strike, the TS Multi-Missile and the TS
+// Radar Scans.
+static struct
+{
+    SpecialWeaponType Special;
+    StructType Source;
+} const TF_Single_Building_Specials[] = {{SPC_TD_NUKE, STRUCT_TDTMPL},
+                                         {SPC_TS_MULTIMISSILE, STRUCT_TSNMISL},
+                                         {SPC_TS_GDI_SCAN, STRUCT_TSRADR},
+                                         {SPC_TS_NOD_SCAN, STRUCT_TSNRADR}};
+
 // True when the building holds the special: by its type, or by the addon plug it carries.
 static bool TF_Building_Holds_Special(BuildingClass const* b, SpecialWeaponType special)
 {
+    for (int i = 0; i < (int)ARRAY_SIZE(TF_Single_Building_Specials); i++) {
+        if (TF_Single_Building_Specials[i].Special == special) {
+            return (*b == TF_Single_Building_Specials[i].Source);
+        }
+    }
     StructType plug = STRUCT_NONE;
     switch (special) {
     case SPC_NUCLEAR_BOMB:
@@ -977,18 +993,10 @@ static bool TF_Building_Holds_Special(BuildingClass const* b, SpecialWeaponType 
         return (*b == STRUCT_ADVANCED_TECH || *b == STRUCT_TDEYE);
     case SPC_TD_ION_CANNON:
         return (*b == STRUCT_TDEYE);
-    case SPC_TD_NUKE:
-        return (*b == STRUCT_TDTMPL);
     case SPC_TS_EMP:
         return (*b == STRUCT_TSPULS);
     case SPC_TS_FIRESTORM:
         return (*b == STRUCT_TSFGEN);
-    case SPC_TS_MULTIMISSILE:
-        return (*b == STRUCT_TSNMISL);
-    case SPC_TS_GDI_SCAN:
-        return (*b == STRUCT_TSRADR);
-    case SPC_TS_NOD_SCAN:
-        return (*b == STRUCT_TSNRADR);
     case SPC_TS_ION_CANNON:
         plug = STRUCT_TSPION;
         break;
@@ -3248,18 +3256,10 @@ void HouseClass::Super_Weapon_Handler(void)
     }
 
     // TF: specials granted while the house holds one building, tested by type since some lie past the 32-bit
-    // BScan mask: the Nod Nuclear Strike, the TS Multi-Missile and the TS Radar Scans.
-    static struct
-    {
-        SpecialWeaponType Special;
-        StructType Source;
-    } const tf_granted[] = {{SPC_TD_NUKE, STRUCT_TDTMPL},
-                            {SPC_TS_MULTIMISSILE, STRUCT_TSNMISL},
-                            {SPC_TS_GDI_SCAN, STRUCT_TSRADR},
-                            {SPC_TS_NOD_SCAN, STRUCT_TSNRADR}};
-    for (int i = 0; i < (int)ARRAY_SIZE(tf_granted); i++) {
-        SpecialWeaponType const special = tf_granted[i].Special;
-        bool const held = Has_Building_Held(tf_granted[i].Source);
+    // BScan mask (TF_Single_Building_Specials).
+    for (int i = 0; i < (int)ARRAY_SIZE(TF_Single_Building_Specials); i++) {
+        SpecialWeaponType const special = TF_Single_Building_Specials[i].Special;
+        bool const held = Has_Building_Held(TF_Single_Building_Specials[i].Source);
         if (SuperWeapon[special].Is_Present()) {
             if ((!held && !SuperWeapon[special].Is_One_Time()) || IsDefeated) {
                 if (SuperWeapon[special].Remove()) {
