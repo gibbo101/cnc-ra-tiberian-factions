@@ -782,6 +782,7 @@ typedef enum SpecialWeaponType : char
     SPC_TS_MULTIMISSILE,  // TS Multi-Missile, launched by the TS Missile Silo (STRUCT_TSNMISL): bursts into ten rockets
     SPC_TS_GDI_SCAN, // TS GDI Radar Scan: lifts the shroud around the target, sourced from the TS Radar (STRUCT_TSRADR)
     SPC_TS_NOD_SCAN, // TS Nod Radar Scan: the same, sourced from the TS Nod Radar (STRUCT_TSNRADR)
+    SPC_TF_POWER,    // the power button: powers the player's building at the target down, or back up (TS's)
 
     SPC_COUNT,
     SPC_FIRST = 0,
