@@ -836,6 +836,7 @@ HouseClass::HouseClass(HousesType house)
     memset(ActiveBQuantity, '\0', sizeof(ActiveBQuantity));
     DownBScan = 0;
     memset(DownBQuantity, '\0', sizeof(DownBQuantity));
+    DownBTotal = 0;
     memset(UQuantity, '\0', sizeof(UQuantity));
     memset(IQuantity, '\0', sizeof(IQuantity));
     memset(AQuantity, '\0', sizeof(AQuantity));
@@ -1016,6 +1017,9 @@ static bool TF_Building_Holds_Special(BuildingClass const* b, SpecialWeaponType 
 */
 bool HouseClass::TF_Special_Hosts_Down(SpecialWeaponType special) const
 {
+    if (DownBTotal == 0) {
+        return (false);
+    }
     bool held = false;
     for (int i = 0; i < Buildings.Count(); i++) {
         BuildingClass const* b = Buildings.Ptr(i);
@@ -2726,7 +2730,8 @@ void HouseClass::Super_Weapon_Handler(void)
             /*
             ** Auto-fire the GPS satellite if it's charged up.
             */
-            if (SuperWeapon[SPC_GPS].Is_Ready()) {
+            // TF: held back while every tech centre holding it is powered down.
+            if (SuperWeapon[SPC_GPS].Is_Ready() && !TF_Special_Hosts_Down(SPC_GPS)) {
                 SuperWeapon[SPC_GPS].Discharged(this == PlayerPtr);
                 if (SuperWeapon[SPC_GPS].Remove()) {
                     if (this == PlayerPtr)
@@ -4491,6 +4496,17 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
 
     BuildingClass* launchsite = 0;
     AnimClass* anim = 0;
+
+    // TF: a special whose every holder is powered down is on hold and fires nothing, however charged (TS
+    // SuperClass::Can_Place).
+    if (TF_Special_Hosts_Down(id)) {
+        if (this == PlayerPtr) {
+            Speak(VOX_INSUFFICIENT_POWER);
+            Map.IsTargettingMode = SPC_NONE;
+        }
+        return (false);
+    }
+
     switch (id) {
     case SPC_SONAR_PULSE:
         // Automatically discharge the sonar pulse and uncloak all subs.
@@ -12271,6 +12287,7 @@ void HouseClass::Recalc_Attributes(void)
             memset(house->ActiveBQuantity, '\0', sizeof(house->ActiveBQuantity));
             house->DownBScan = 0;
             memset(house->DownBQuantity, '\0', sizeof(house->DownBQuantity));
+            house->DownBTotal = 0;
             house->IScan = 0;
             house->ActiveIScan = 0;
             house->UScan = 0;
@@ -12332,6 +12349,7 @@ void HouseClass::Recalc_Attributes(void)
                 }
             } else if (!building->IsInLimbo) { // TF: powered down, it is counted apart, still holding its special
                 building->House->DownBScan |= scanbit;
+                building->House->DownBTotal++;
                 if (btype >= 0 && btype < MAX_BUILDING_TYPES) {
                     building->House->DownBQuantity[btype]++;
                 }

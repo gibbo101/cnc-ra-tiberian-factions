@@ -611,6 +611,7 @@ private:
     // hold their specials, charging paused (TS).
     unsigned int DownBScan;
     int DownBQuantity[MAX_BUILDING_TYPES];
+    int DownBTotal;
 #ifdef FIXIT_ANTS
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
     int UQuantity[UNIT_RA_COUNT - 3];
