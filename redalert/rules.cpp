@@ -208,7 +208,7 @@ RulesClass::RulesClass(void)
     , ParaInfantryTime(2)
     , ParaSaboteurTime(14)
     , SpyTime(2)
-    , TFRadarScanTime(3) // TF
+    , TFRadarScanTime(3) // TF: [Recharge] RadarScan
     , IronCurtainTime(14)
     , GPSTime(1)
     , NukeTime(14)
@@ -573,7 +573,7 @@ bool RulesClass::Recharge(CCINIClass& ini)
         ParaBombTime = ini.Get_Fixed(RECHARGE, "ParaBomb", ParaBombTime);
         ParaInfantryTime = ini.Get_Fixed(RECHARGE, "Paratrooper", ParaInfantryTime);
         SpyTime = ini.Get_Fixed(RECHARGE, "SpyPlane", SpyTime);
-        TFRadarScanTime = ini.Get_Fixed(RECHARGE, "RadarScan", TFRadarScanTime); // TF
+        TFRadarScanTime = ini.Get_Fixed(RECHARGE, "RadarScan", TFRadarScanTime); // TF: the TS Radar Scans
         IronCurtainTime = ini.Get_Fixed(RECHARGE, "IronCurtain", IronCurtainTime);
         GPSTime = ini.Get_Fixed(RECHARGE, "GPS", GPSTime);
         NukeTime = ini.Get_Fixed(RECHARGE, "Nuke", NukeTime);

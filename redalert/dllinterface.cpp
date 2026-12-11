@@ -270,7 +270,7 @@ public:
     static bool Get_Placement_State(uint64 player_id, unsigned char* buffer_in, unsigned int buffer_size);
     static void Convert_Type(const ObjectClass* object, CNCObjectStruct& object_out);
     static void Add_Sensor_Ghosts(ObjectClass const* object, unsigned int buffer_size);
-    static void Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned int buffer_size);
+    static void Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned int buffer_size); // TF: cloaked bibs online
     static void DLL_Draw_Intercept(int shape_number,
                                    int x,
                                    int y,

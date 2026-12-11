@@ -5,8 +5,8 @@ art chat) into the TS packs, then rebake every badged and locked variant from th
 Each PNG becomes BuildIcon_<name>.tga in the pack asset_packs.cameo_tga routes it to (TS-HD-Graphics-Pack, or
 TS-Nod-Graphics-Pack for Nod's), where staging and the variant bakers read it.
 The units the Dropship Bay delivers get its HD cameo as an inset, bottom right, above the sidebar's name band.
-Superweapon cameos (BuildIcon_SW_*) belong to the mod, so they replace the mod's own file, and the TS GDI badge
-copy (BuildIcon_SG_*) is rebaked where one exists. Run this after any TS packer that writes those cameos.
+Superweapon cameos (BuildIcon_SW_*) belong to the mod, so they replace the mod's own file, and their TS badge
+copies (BuildIcon_S<code>_*, SPECIAL_TS_BADGES) are rebaked. Run this after any TS packer that writes those cameos.
 
 Usage: ts_hd_cameos.py
 License: GPL v3.
@@ -28,7 +28,7 @@ BAY_DELIVERED = {"BuildIcon_TS_MammothMk2", "BuildIcon_TS_MechDivision", "BuildI
 BAY_ICON = "BuildIcon_TS_Drop"
 NAME_BAND_TOP = 195  # the launcher's name band covers the cameo below this row (UI_SIDEBAR_CONSTRUCTIONENTRY.BUI)
 INSET = (100, 75)
-# Superweapons both TS sides fire: their sidebar badge carries both TS emblems (TF_Apply_Special_Badge).
+# TS superweapons and the TS badges each one takes (TF_Apply_Special_Badge); unlisted ones take TS GDI's.
 SPECIAL_TS_BADGES = {"TSEMP": (0x10, 0x30), "TSHUNT": (0x10, 0x30), "TSSCAN": (0x10,), "TSNSCAN": (0x20,)}
 
 

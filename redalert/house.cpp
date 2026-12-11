@@ -4313,7 +4313,7 @@ void HouseClass::Special_Weapon_AI(SpecialWeaponType id)
     } else if ((id == SPC_SPY_MISSION || id == SPC_TD_SPY_MISSION || id == SPC_TS_GDI_SCAN || id == SPC_TS_NOD_SCAN)
                && TF_AI_Fair_Fog()) {
         // TF: under fair fog, with no known target, recon specials probe the start position the house's blind
-        // scouts would take next, so plane and scouts share one rotation. Destructive specials never fire blind.
+        // scouts would take next, so recon specials and scouts share one rotation. Destructive specials never fire blind.
         CELL cell = TF_Scout_Destination(Coord_Cell(Center));
         if (cell > 0) {
             Place_Special_Blast(id, cell);
