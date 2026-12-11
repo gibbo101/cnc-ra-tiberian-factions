@@ -82,7 +82,7 @@ void TF_Settings_Load(bool campaign)
 
 int TF_Settings_Sidebar_Bits(void)
 {
-    return TF_SIDEBAR_SENT | (TF_Setting_On("Sidebar", "SortByPrice") ? TF_SIDEBAR_SORT_BY_PRICE : 0)
+    return TF_SIDEBAR_SENT | (TF_Setting_On("Sidebar", "VanillaOrder") ? 0 : TF_SIDEBAR_SORT_BY_PRICE)
            | (TF_Setting_On("Sidebar", "FactionBadges") ? TF_SIDEBAR_FACTION_BADGES : 0)
            | (TF_Setting_On("Sidebar", "RangeRings") ? TF_SIDEBAR_RANGE_RINGS : 0)
            | (TF_Setting_On("Sidebar", "PowerButton") ? TF_SIDEBAR_POWER_BUTTON : 0);

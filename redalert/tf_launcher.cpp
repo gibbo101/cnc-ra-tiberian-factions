@@ -3102,9 +3102,9 @@ struct SwitchInfo
 
 const SwitchInfo SIDEBAR_SWITCHES[] = {
     {"Sidebar",
-     "SortByPrice",
+     "VanillaOrder",
      L"SORTING",
-     {{L"COST", true, L"Cheapest first"}, {L"VANILLA", false, L"In the order they unlock"}}},
+     {{L"VANILLA", true, L"In the order they unlock"}, {L"COST", false, L"Cheapest first"}}},
     {"Sidebar",
      "FactionBadges",
      L"FACTION BADGES",
