@@ -6000,7 +6000,8 @@ static const char* Hud_Power_Install(void)
 
 /*
 **	Red Alert's choice of aiming pointer, handed to Aim_Pointer through a cave: TS's pointers for the power button,
-**	the EMP Cannon and the Multi-Missile, TD's for the other superweapons (launcher-vs-dll-ownership.md).
+**	the EMP Cannon, the Multi-Missile, the TS Ion Cannon and the Drop Pods, TD's for the other superweapons
+**	(launcher-vs-dll-ownership.md).
 */
 static const SIZE_T AIM_CHOICE = 0x168D8C5; // eax = the superweapon type, edi = the player, [ebp-0x10] = the building
 static const SIZE_T AIM_CAVE = 0x1BE9780;
@@ -6017,29 +6018,46 @@ enum
     POINTER_ION_CANNON = 0x76,
     POINTER_NUKE = 0x77,
     POINTER_CHRONO_TARGET = 0x7C,
-    POINTER_POWER = 0x5F,    // POINTER_LOOT, retextured
-    POINTER_NO_POWER = 0x60, // POINTER_LOOT_INACTIVE
-    POINTER_EM_PULSE = 0x61, // POINTER_VENDOR
-    POINTER_TS_NUKE = 0x68   // POINTER_OPEN_TREASURE
+    POINTER_POWER = 0x5F,        // POINTER_LOOT, retextured
+    POINTER_NO_POWER = 0x60,     // POINTER_LOOT_INACTIVE
+    POINTER_EM_PULSE = 0x61,     // POINTER_VENDOR
+    POINTER_TS_NUKE = 0x68,      // POINTER_OPEN_TREASURE
+    POINTER_TS_AIR_STRIKE = 0x69 // POINTER_OPEN_TREASURE_INACTIVE
 };
 
 typedef const char*(__thiscall* LauncherObjectFn)(void* handle);
 
-// True when the launcher building behind the handle is the player's own and of a type the power button switches.
-static bool Power_Switches(const char* player, DWORD building)
+// The launcher's object behind a handle, or NULL.
+static const char* Launcher_Object(DWORD handle)
 {
-    if (building == 0 || IsBadReadPtr(player + PLAYER_OWNER, 1)) {
-        return false;
-    }
-    const char* object = ((LauncherObjectFn)LAUNCHER_OBJECT)((void*)building);
-    if (object == NULL || IsBadReadPtr(object, OBJECT_OWNER + 1) || object[OBJECT_OWNER] != player[PLAYER_OWNER]) {
-        return false;
+    return handle == 0 ? NULL : ((LauncherObjectFn)LAUNCHER_OBJECT)((void*)handle);
+}
+
+// The INI name of a launcher object's type, or NULL.
+static const char* Launcher_Type_Name(const char* object)
+{
+    if (object == NULL || IsBadReadPtr(object + OBJECT_TYPE_NAME, sizeof(void*))) {
+        return NULL;
     }
     const MsvcString* const* entry = *(const MsvcString* const* const*)(object + OBJECT_TYPE_NAME);
     if (IsBadReadPtr(entry, sizeof(*entry)) || IsBadReadPtr(*entry, sizeof(MsvcString)) || (*entry)->size >= 32) {
+        return NULL;
+    }
+    return TF_String_Chars(*entry);
+}
+
+// True when the launcher building behind the handle is the player's own and of a type the power button switches.
+static bool Power_Switches(const char* player, DWORD building)
+{
+    if (IsBadReadPtr(player + PLAYER_OWNER, 1)) {
         return false;
     }
-    return !TF_Power_Stays_On(TF_String_Chars(*entry));
+    const char* object = Launcher_Object(building);
+    if (object == NULL || IsBadReadPtr(object, OBJECT_OWNER + 1) || object[OBJECT_OWNER] != player[PLAYER_OWNER]) {
+        return false;
+    }
+    const char* name = Launcher_Type_Name(object);
+    return name != NULL && !TF_Power_Stays_On(name);
 }
 
 // The pointer ClientG shows while the player aims a superweapon of the type, the building under the cursor known.
@@ -6055,6 +6073,9 @@ static int __stdcall Aim_Pointer(int type, const char* player, DWORD building)
             return POINTER_EM_PULSE;
         case SPC_TS_MULTIMISSILE:
             return POINTER_TS_NUKE;
+        case SPC_TS_ION_CANNON:
+        case SPC_TS_DROPPODS:
+            return POINTER_TS_AIR_STRIKE;
         default:
             break;
         }
@@ -6104,7 +6125,8 @@ static const char* Superweapon_Cursors(void)
 
 /*
 **	While the player places a building or aims the E.M. Pulse, the launcher's cursor update reports it, with the
-**	ghost's cell, to the host, which draws the range rings (docs/range-rings.md).
+**	ghost's cell, to the host, which draws the range rings (docs/range-rings.md). The same update shows TS's tote
+**	where a selected Carryall would lift a vehicle (launcher-vs-dll-ownership.md).
 */
 static const SIZE_T CURSOR_UPDATE_HOOK = 0x168DA5B; // mov [ecx+0x8C],esi / mov ecx,0x20E8C70
 static const SIZE_T CURSOR_UPDATE_CAVE = 0x1BE97A0;
@@ -6112,12 +6134,25 @@ static const SIZE_T PLACEMENT_VIEW = 0x70C680;
 static const DWORD PLACEMENT_GHOST_X = 0x664;
 static const DWORD PLACEMENT_GHOST_Y = 0x668;
 static const int INPUT_PLACING = 1;
+static const DWORD CURSOR_SELECTED = 0x8; // [ebp+0x8]: the selected object the cursor update asks about
+enum
+{
+    POINTER_BOARD_TRANSPORT = 0x78, // the launcher's pointer for DAT_ENTER
+    POINTER_TOTE = 0x65             // POINTER_NPC_DIALOG
+};
 
 typedef const char*(__cdecl* PlacementViewFn)(void);
 
-// Sends the host the player's ring state when it changes: placing, with the ghost's cell, aiming the pulse, or neither.
-static void __stdcall Cursor_Update_Hit(const DWORD* regs)
+// Sends the host the player's ring state when it changes (placing, with the ghost's cell, aiming the pulse, or
+// neither), and turns the enter pointer of a selected Carryall into TS's tote.
+static void __stdcall Cursor_Update_Hit(DWORD* regs)
 {
+    if (regs[1] == POINTER_BOARD_TRANSPORT) {
+        const char* name = Launcher_Type_Name(Launcher_Object(*(const DWORD*)(regs[2] + CURSOR_SELECTED)));
+        if (name != NULL && _stricmp(name, "TSCARRY") == 0) {
+            regs[1] = POINTER_TOTE; // esi: the popad behind this hook hands it to the pointer store
+        }
+    }
     static int reported = TF_Ring_Cursor_Pack(TF_RING_CURSOR_NONE, 0, 0);
     const char* input = *(const char* const*)(regs[2] - 0x8); // the cursor update's input, [ebp-0x8]
     int state = TF_Ring_Cursor_Pack(TF_RING_CURSOR_NONE, 0, 0);
@@ -6145,7 +6180,7 @@ static const char* Cursor_Rings_Install(void)
         return "rings: unknown launcher build, left alone";
     }
     return Snapshot_Hook(CURSOR_UPDATE_HOOK, stock, sizeof(stock), CURSOR_UPDATE_CAVE, (SIZE_T)&Cursor_Update_Hit)
-               ? "rings: placing and aiming reported"
+               ? "rings: placing and aiming reported, the Carryall's tote shown"
                : "rings: could not hook";
 }
 
