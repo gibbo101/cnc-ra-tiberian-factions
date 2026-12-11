@@ -10968,14 +10968,24 @@ static const unsigned int TF_SORT_POWER_SIGN = 0x1FFFFF80; // the power-off sign
 static int TFRingShapeCount = 0;
 static void TF_Gather_Ring_Shapes(BuildingTypeClass* const* placing);
 
-static void TF_Want_Range_Ring(HousesType house, RTTIType what, int type)
+// True when the house wants rings for the type this export.
+static bool TF_Ring_Wanted(HousesType house, RTTIType what, int type)
 {
     type = TF_Range_Ring_Type(what, type);
     for (int i = 0; i < TFRingWantCount; i++) {
         if (TFRingWants[i].House == house && TFRingWants[i].What == what && TFRingWants[i].Type == type) {
-            return;
+            return true;
         }
     }
+    return false;
+}
+
+static void TF_Want_Range_Ring(HousesType house, RTTIType what, int type)
+{
+    if (!TF_Shows_Range_Rings(house) || TF_Ring_Wanted(house, what, type)) {
+        return;
+    }
+    type = TF_Range_Ring_Type(what, type);
     if (TFRingWantCount < TF_RING_WANTS) {
         TFRingWant const want = {house, what, type};
         TFRingWants[TFRingWantCount++] = want;
@@ -11160,18 +11170,15 @@ static void TF_Gather_Ring_Shapes(BuildingTypeClass* const* placing)
         if (object == NULL || !object->Is_Techno() || object->IsInLimbo) {
             continue;
         }
+        RTTIType const what = object->What_Am_I();
+        if (what != RTTI_BUILDING && what != RTTI_UNIT) {
+            continue;
+        }
         TechnoClass const* techno = (TechnoClass const*)object;
         HousesType const house = techno->House->Class->House;
-        RTTIType const what = techno->What_Am_I();
-        int const type = TF_Range_Ring_Type(what,
-                                            what == RTTI_BUILDING ? ((BuildingClass const*)techno)->Class->Type
-                                            : what == RTTI_UNIT   ? ((UnitClass const*)techno)->Class->Type
-                                                                  : -1);
-        bool wanted = false;
-        for (int w = 0; w < TFRingWantCount && !wanted; w++) {
-            wanted = TFRingWants[w].House == house && TFRingWants[w].What == what && TFRingWants[w].Type == type;
-        }
-        if (!wanted || !TF_Shows_Range_Rings(house)) {
+        int const type = what == RTTI_BUILDING ? ((BuildingClass const*)techno)->Class->Type
+                                               : ((UnitClass const*)techno)->Class->Type;
+        if (!TF_Ring_Wanted(house, what, type)) {
             continue;
         }
         bool octagon = false;
