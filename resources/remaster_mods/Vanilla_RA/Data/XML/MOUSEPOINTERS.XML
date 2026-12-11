@@ -587,10 +587,10 @@
 
 	<!-- Mouse pointer for talking to someone -->
 	<MousePointerDataClass Name="POINTER_CHAT">
-		<BaseTextureName> icon_pointer.TGA </BaseTextureName>
-		<HotX> 0 </HotX>
-		<HotY> 0 </HotY>
-		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<BaseTextureName> icon_tf_radar_scan_nod.tga </BaseTextureName>
+		<HotX> 24 </HotX>
+		<HotY> 24 </HotY>
+		<AnimDelaySeconds> 0.067 </AnimDelaySeconds>
 		<ControllerTargeting> No </ControllerTargeting>
 	</MousePointerDataClass>
 
@@ -668,10 +668,10 @@
 
 	<!-- Mouse pointer for selecting a PVP leaderboard, but out of range -->
 	<MousePointerDataClass Name="POINTER_NPC_DIALOG_INACTIVE">
-		<BaseTextureName> icon_pointer.TGA </BaseTextureName>
-		<HotX> 0 </HotX>
-		<HotY> 0 </HotY>
-		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<BaseTextureName> icon_tf_radar_scan.tga </BaseTextureName>
+		<HotX> 24 </HotX>
+		<HotY> 24 </HotY>
+		<AnimDelaySeconds> 0.067 </AnimDelaySeconds>
 		<ControllerTargeting> No </ControllerTargeting>
 	</MousePointerDataClass>
 

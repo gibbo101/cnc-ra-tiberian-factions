@@ -9,6 +9,8 @@ License: GPL v3.
 import math
 import random
 
+import numpy as np
+
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 X2 = 96
@@ -341,6 +343,42 @@ def tote():
     return frames
 
 
+SCAN_RIMS = {"gdi": ((255, 226, 120), (200, 150, 40)), "nod": ((255, 92, 60), (196, 16, 10))}  # the cameos' rims
+SCAN_RADIUS = 38.0
+
+
+def sweep_glow(angle):
+    """The Radar Scan cameo's green sweep seen from above: a bright leading line, a fading trail 150 degrees behind
+    it, two range rings and a centre glow, over a faint dark disc."""
+    size = int(2 * C)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    u, v = (xx - C) / (SCAN_RADIUS * SS), (yy - C) / (SCAN_RADIUS * SS)
+    rr, th = np.hypot(u, v), np.arctan2(v, u)
+    lag = np.mod(angle - th, 2 * np.pi)
+    inside = np.clip((1.0 - rr) * 40, 0, 1)
+    glow = np.clip(inside * (0.06 + np.clip(1 - lag / math.radians(150), 0, 1) ** 1.8 * 0.85
+                             + np.exp(-(lag / 0.06) ** 2) * 0.95
+                             + sum(np.exp(-((rr - k) / 0.025) ** 2) for k in (0.36, 0.68)) * 0.4
+                             + np.exp(-(rr / 0.1) ** 2) * 0.6), 0, 1.2)
+    px = np.zeros((size, size, 4), np.float32)
+    px[..., 0], px[..., 1], px[..., 2] = 70 * glow, 255 * np.clip(glow, 0, 1), 80 * glow
+    px[..., 3] = np.clip(inside * 70 + glow * 230, 0, 255)
+    disc = Image.fromarray(px.astype(np.uint8), "RGBA")
+    out = disc.filter(ImageFilter.GaussianBlur(1.5 * SS))
+    out.alpha_composite(disc)
+    return out
+
+
+def radar_scan(side):
+    """The Radar Scan's cursor: its cameo's sweep circling once round the loop, ringed in the side's colour."""
+    frames = []
+    for f in range(24):
+        layers = [(mask(), sweep_glow(math.radians(f * 15))), (ring(SCAN_RADIUS + 1.5, 4), SCAN_RIMS[side])]
+        layers.append((disc(0, 0, 2.2), LIME))
+        frames.append(compose(layers))
+    return frames
+
+
 DRAW = {
     "POINTER_LOOT": power,
     "POINTER_LOOT_INACTIVE": no_power,
@@ -349,4 +387,6 @@ DRAW = {
     "POINTER_OPEN_TREASURE": ts_nuke,
     "POINTER_OPEN_TREASURE_INACTIVE": air_strike,
     "POINTER_NPC_DIALOG": tote,
+    "POINTER_NPC_DIALOG_INACTIVE": lambda: radar_scan("gdi"),
+    "POINTER_CHAT": lambda: radar_scan("nod"),
 }

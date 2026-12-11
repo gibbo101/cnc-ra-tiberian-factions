@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write TS's cursors as launcher pointers (docs/launcher-vs-dll-ownership.md): the power bolts, the EM pulse, the
-nuke, the air strike and the Carryall's tote, drawn in HD by scripts/ts_cursor_hd.py, on spare RPG pointers of loose
-MOUSEPOINTERS(X2).XML.
+nuke, the air strike, the Carryall's tote and TF's Radar Scan sweeps, drawn in HD by scripts/ts_cursor_hd.py, on spare
+RPG pointers of loose MOUSEPOINTERS(X2).XML.
 
 usage: ts_cursor_art.py
 
@@ -23,7 +23,8 @@ TS_DIR = steam_library.path("common/Command & Conquer Tiberian Sun")
 CONFIG = str(steam_library.path("common/CnCRemastered/Data/CONFIG.MEG"))
 XML_OUT = os.path.join(REPO, "resources", "remaster_mods", "Vanilla_RA", "Data", "XML")
 
-# pointer name: (texture base, first TS frame, frame count, seconds a frame); frames from OpenTS mouse.cpp MouseControl
+# pointer name: (texture base, first TS frame or None for TF's own, frame count, seconds a frame); TS's frames from
+# OpenTS mouse.cpp MouseControl
 POINTERS = {
     "POINTER_LOOT": ("icon_tf_power", 329, 16, 0.067),  # MOUSE_TOGGLE_POWER
     "POINTER_LOOT_INACTIVE": ("icon_tf_no_power", 345, 1, 0.1),  # MOUSE_NO_TOGGLE_POWER
@@ -32,6 +33,8 @@ POINTERS = {
     "POINTER_OPEN_TREASURE": ("icon_tf_ts_nuke", 319, 10, 0.133),  # MOUSE_NUCLEAR_BOMB
     "POINTER_OPEN_TREASURE_INACTIVE": ("icon_tf_air_strike", 279, 20, 0.133),  # MOUSE_AIR_STRIKE
     "POINTER_NPC_DIALOG": ("icon_tf_tote", 78, 10, 0.133),  # MOUSE_TOTE
+    "POINTER_NPC_DIALOG_INACTIVE": ("icon_tf_radar_scan", None, 24, 0.067),  # the GDI Radar Scan
+    "POINTER_CHAT": ("icon_tf_radar_scan_nod", None, 24, 0.067),  # the Nod Radar Scan
 }
 X2 = 96  # the X2 pointer canvas; the plain one is half
 

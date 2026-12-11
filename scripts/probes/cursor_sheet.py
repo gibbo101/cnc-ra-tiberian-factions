@@ -37,6 +37,8 @@ TS_LABELS = {
     "POINTER_OPEN_TREASURE": "TS nuke",
     "POINTER_OPEN_TREASURE_INACTIVE": "TS air strike",
     "POINTER_NPC_DIALOG": "tote",
+    "POINTER_NPC_DIALOG_INACTIVE": "GDI radar scan",
+    "POINTER_CHAT": "Nod radar scan",
 }
 CELL = 96
 FRAMES = 3  # frames shown per pointer, spread over its animation
@@ -59,9 +61,10 @@ def reach(canvas, ims):
 
 def ts_frames():
     (canvas, frames), palette = ts.load_ts()
-    cut = {n: [ts.rgba(canvas, frames[f + i], palette) for i in range(c)] for n, (_, f, c, _) in ts.POINTERS.items()}
+    cut = {n: [ts.rgba(canvas, frames[f + i], palette) for i in range(c)]
+           for n, (_, f, c, _) in ts.POINTERS.items() if f is not None}
     out = {}
-    for n in ts.POINTERS:
+    for n in cut:
         scale = (CELL / 2 - 2) / reach(canvas, cut[n])
         made = []
         for im in cut[n]:
@@ -84,7 +87,7 @@ def main(out_path):
     xml = meg_extract.read_member(CONFIG, "DATA\\XML\\MOUSEPOINTERSX2.XML").decode("utf-8")
     rows = [("TD / RA (stock)", [(label, stock_frames(xml, name)) for name, label in STOCK])]
     made = ts_frames()
-    rows.append(("TS as TS draws them", [(TS_LABELS[n], made[n]) for n in ts.POINTERS]))
+    rows.append(("TS as TS draws them", [(TS_LABELS[n], made[n]) for n in made]))
     rows.append(("TS in HD, seen from above", [(TS_LABELS[n], ts_cursor_hd.DRAW[n]()) for n in ts.POINTERS]))
     font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 13)
     head = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 16)
