@@ -1092,27 +1092,48 @@ bool HouseClass::Has_Working_Radar(void) const
     return (false);
 }
 
-// The house's nearest built, powered and unstunned EMP Cannon with the cell in reach, or NULL. TS
-// [EMPulseWeapon] Range=40 cells, measured on cell deltas as TS does (OpenTS suprtype.cpp).
-BuildingClass* TF_EMP_Launch_Site(HouseClass const* house, CELL cell)
+// The house's built, unstunned and switched-on EMP Cannons, up to max, or none while its power is short.
+int TF_EMP_Live_Cannons(HouseClass const* house, BuildingClass** cannons, int max)
 {
-    if (house == NULL || cell <= 0 || house->Power_Fraction() < 1) {
-        return (NULL);
+    int count = 0;
+    if (house == NULL || house->Power_Fraction() < 1) {
+        return (0);
     }
-    BuildingClass* best = NULL;
-    int bestdist = 0;
-    for (int index = 0; index < Buildings.Count(); index++) {
+    for (int index = 0; index < Buildings.Count() && count < max; index++) {
         BuildingClass* b = Buildings.Ptr(index);
         if (b == NULL || *b != STRUCT_TSPULS || b->House != house || b->IsInLimbo || b->Strength <= 0
             || b->BState == BSTATE_CONSTRUCTION || b->Is_Immobilized() || b->IsPoweredDown) {
             continue;
         }
-        CELL bc = Coord_Cell(b->Center_Coord());
-        int dx = Cell_X(cell) - Cell_X(bc);
-        int dy = Cell_Y(cell) - Cell_Y(bc);
-        int dist = dx * dx + dy * dy;
-        if (dist < TF_EMP_CANNON_RANGE_CELLS * TF_EMP_CANNON_RANGE_CELLS && (best == NULL || dist < bestdist)) {
-            best = b;
+        cannons[count++] = b;
+    }
+    return (count);
+}
+
+// The squared cell distance from an EMP Cannon to a target cell, or -1 past its reach. TS [EMPulseWeapon]
+// Range=40 cells, measured on cell deltas as TS does (OpenTS suprtype.cpp).
+int TF_EMP_Reach(CELL cannon, CELL cell)
+{
+    int const dx = Cell_X(cell) - Cell_X(cannon);
+    int const dy = Cell_Y(cell) - Cell_Y(cannon);
+    int const dist = dx * dx + dy * dy;
+    return (dist < TF_EMP_CANNON_RANGE_CELLS * TF_EMP_CANNON_RANGE_CELLS ? dist : -1);
+}
+
+// The house's nearest live EMP Cannon with the cell in reach, or NULL.
+BuildingClass* TF_EMP_Launch_Site(HouseClass const* house, CELL cell)
+{
+    if (cell <= 0) {
+        return (NULL);
+    }
+    BuildingClass* cannons[TF_EMP_CANNONS_MAX];
+    int const count = TF_EMP_Live_Cannons(house, cannons, ARRAY_SIZE(cannons));
+    BuildingClass* best = NULL;
+    int bestdist = 0;
+    for (int index = 0; index < count; index++) {
+        int const dist = TF_EMP_Reach(Coord_Cell(cannons[index]->Center_Coord()), cell);
+        if (dist >= 0 && (best == NULL || dist < bestdist)) {
+            best = cannons[index];
             bestdist = dist;
         }
     }

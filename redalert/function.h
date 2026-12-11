@@ -183,6 +183,11 @@ extern bool TF_Is_Dropship_Delivered(UnitTypeClass const* type); // Unit arrives
 extern bool TF_Bay_Order(RTTIType type, int id); // An order the dropship bay's own factory slot builds (house.cpp)
 extern bool TF_Power_Stays_On(char const* ini_name); // A type the power button can't switch, by IniName (building.cpp)
 extern BuildingClass* TF_EMP_Launch_Site(HouseClass const* house, CELL cell); // Nearest powered EMP Cannon in range of a target cell, or NULL (house.cpp)
+extern int TF_EMP_Live_Cannons(HouseClass const* house,
+                               BuildingClass** cannons,
+                               int max);         // EMP Cannons able to fire, none on low power (house.cpp)
+extern int TF_EMP_Reach(CELL cannon, CELL cell); // squared cell distance from a cannon, or -1 out of reach (house.cpp)
+const int TF_EMP_CANNONS_MAX = 32;               // the most EMP Cannons a house fires from
 extern void TF_EMPulse(CELL center, TechnoClass* source, int spread, int duration); // E.M. Pulse landing: stun, crash and spark within spread cells (house.cpp)
 enum { TF_PLACE_BAY = -2 }; // PLACE event cell for "the dropship bay's finished unit" (house.cpp Place_Object)
 extern bool TF_Mk2_At_Cap(HouseClass const* house); // House already fields its full Mk. II allowance (house.cpp; heap-counted, CSII fold unsafe)
