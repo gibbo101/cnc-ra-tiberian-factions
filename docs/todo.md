@@ -122,6 +122,10 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
 ## UI polish
 
+- **Settings page text fields:** a row's description runs into its choice buttons ("Shows the share of power in
+  use" under PERCENT). `bui_settings_build.py` places `TF_ST_Desc` at x 708, 350 wide, past the buttons at x 905.
+  Lay the page out in columns, as a web page would: a name and description column that ends before the buttons,
+  each field sized to its column, and text that wraps or is held to fit, then check every row on every page.
 - **User Maps tiles:** the Workshop browser (TD's `UI_WORKSHOPMAP_BROWSE`) shows each tile under
   a light green title bar with white text. Darken the bar and give the title a green style, as in
   the lobbies (`lobby_art.py`, `fontlib_build.py`, `bui_lobby_build.py`; tile file
