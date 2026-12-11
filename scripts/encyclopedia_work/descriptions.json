@@ -269,7 +269,7 @@
       "manual_heading": "AT MINE LAYER"
     },
     "MRJ": {
-      "text": "The Stealth Jammer turns the old Mobile Radar Jammer's transmitters on stealth fields instead of radar. Cloaked and buried units within five cells of it show to its owner and allies, and can be targeted. Like the jammer before it, it never shows on enemy radar. Allied and GDI forces field it.",
+      "text": "The Stealth Jammer turns the old Mobile Radar Jammer's transmitters on stealth fields instead of radar. Cloaked and buried units within five cells of it show to its owner and allies, and can be targeted.",
       "source": "tf"
     },
     "MSLO": {
