@@ -1708,7 +1708,8 @@ void TeamClass::Coordinate_Attack(void)
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
                 }
 #endif
-                if (unit->TarCom != Target) {
+                // TF: a healer keeps its own search for a wounded ally; the team's enemy would only be dropped again.
+                if (unit->TarCom != Target && unit->Combat_Damage() >= 0) {
                     unit->Assign_Target(Target);
                 }
             }

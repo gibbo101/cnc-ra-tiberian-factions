@@ -1989,7 +1989,8 @@ FireErrorType InfantryClass::Can_Fire(TARGET target, int which) const
 #else
         InfantryClass* targ = As_Infantry(target);
 #endif
-        if (targ == NULL || targ->Health_Ratio() >= Rule.ConditionGreen) {
+        // TF: an enemy is illegal too, since an AI team hands its attack target to its healers.
+        if (targ == NULL || targ->Health_Ratio() >= Rule.ConditionGreen || !House->Is_Ally(targ)) {
             return (FIRE_ILLEGAL);
         }
     }
