@@ -576,7 +576,16 @@ void Dump_Entries(void)
         return;
     }
     static const int factions[] = {
-        TF_FACTION_ALLIES, TF_FACTION_SOVIET, TF_FACTION_GDI, TF_FACTION_NOD, TF_FACTION_TSGDI};
+        TF_FACTION_ALLIES,
+        TF_FACTION_SOVIET,
+        TF_FACTION_GDI,
+        TF_FACTION_NOD,
+        TF_FACTION_TSGDI
+#if TF_TS_NOD_FACTION
+        ,
+        TF_FACTION_TSNOD
+#endif
+    };
     static TFEncEntry entries[200];
     for (size_t i = 0; i < sizeof(factions) / sizeof(factions[0]); i++) {
         int count = TF_Encyclopedia_Entries(factions[i], entries, 200);
