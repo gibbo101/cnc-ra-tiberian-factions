@@ -9,7 +9,8 @@ Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWE
 
 ## What the player sees
 - A **Power** button in the row under the radar, between Sell and the map: Repair, Sell, Power, Map. TD's scene
-  (GDI, Nod and both TS sides) narrows its four plates to fit; RA's scene adds a fourth tile in its own metal.
+  (GDI, Nod and both TS sides) narrows its four plates to a build tab's width and stands each over a tab, with the
+  power bar raised beside them to the crest's panel; RA's scene adds a fourth tile in its own metal.
 - Click it, then click one of your buildings. It lights while it aims; a second click on it puts the aim away.
 - While it aims, the cursor is TS's power bolt over a building it can switch and TS's crossed bolt elsewhere.
 - A building that draws power **powers down**: its drain goes back to the grid, and TS's power-off sign blinks over

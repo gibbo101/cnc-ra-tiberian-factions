@@ -4,7 +4,8 @@
 usage: bui_hud_power_build.py <TD TACTICAL_UI.BUI> <edited RA_TACTICAL_UI.BUI> <out GUI dir>
 
 The row reads Repair, Sell, Power, Map. TD's scene (GDI, Nod and both TS sides) fits four plates where it had three,
-on scripts/power_button_art.py's narrowed plates; RA's scene centres four tiles where its three were.
+on scripts/power_button_art.py's narrowed plates, over the four build tabs, with the power bar raised beside them;
+RA's scene centres four tiles where its three were.
 TF_BtnPower_Icon_Button and TF_BtnPower_Disabled_Quad are clones of the Map button and its quad, and the launcher
 layer (redalert/tf_launcher.cpp) binds the click. A loose file overrides the CONFIG.MEG member at any size.
 License: GPL v3.
@@ -21,6 +22,9 @@ BUTTONS = (b'BtnRepair', b'BtnSell', b'BtnPower', b'BtnMap')  # the row, left to
 POWER = b'TF_BtnPower'
 TOOLTIP = (b'TEXT_COMMAND_CNC_RADAR_MAP_TOGGLE', b'TEXT_TF_COMMAND_POWER_TOGGLE')
 TD_PLATE = (260, 188)  # TD's plate width in pixels, stock and narrowed
+TABS = (b'Structures_Tab_Button', b'Infantry_Tab_Button', b'Vehicle_Tab_Button', b'Super_Tab_Button')
+RADAR_PANEL = b'SideBarRadar_BG'
+POWER_BAR = b'PowerBar'
 
 # Per scene: each button's texture set and disabled quad's texture, by the row's names; None keeps the stock one.
 TD_ART = {
@@ -90,13 +94,18 @@ def place_row(roots, slots, width, art):
 
 
 def td_scene(roots):
-    gx, _, _, _ = rect_of(element_in(roots, GROUP), GROUP)
-    mx, _, mw, _ = rect_of(element_in(roots, b'BtnMap_Icon_Button'), b'BtnMap_Icon_Button')
+    """The four plates stand over the four build tabs, and the power bar runs up beside them to the crest's panel."""
+    _, _, mw, _ = rect_of(element_in(roots, b'BtnMap_Icon_Button'), b'BtnMap_Icon_Button')
     width = mw * TD_PLATE[1] / TD_PLATE[0]
-    gap = (mx + mw - gx - 4 * width) / 3
+    slots = [rect_of(element_in(roots, tab), tab)[0] for tab in TABS]
     add_power(roots)
     swap_power_set(roots, b'SideBar_Button_Map')
-    place_row(roots, [gx + i * (width + gap) for i in range(4)], width, TD_ART)
+    place_row(roots, slots, width, TD_ART)
+    _, panel_y, _, panel_h = rect_of(element_in(roots, RADAR_PANEL), RADAR_PANEL)
+    bar = element_in(roots, POWER_BAR)
+    x, y, w, h = rect_of(bar, POWER_BAR)
+    top = panel_y + panel_h
+    set_header(bar, POWER_BAR, POWER_BAR, (x, top, w, y + h - top), hidden=False)
 
 
 def ra_scene(roots):

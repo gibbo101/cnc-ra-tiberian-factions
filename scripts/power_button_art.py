@@ -34,8 +34,8 @@ TD_BUTTONS = ("REPAIR", "SELL", "MAP")
 # Whole 12 px grille cells cut from each side of TD's 260 px plate: 188 px fits four plates across the row.
 TD_CUTS = ((20, 56), (189, 225))
 TD_ICON_BOX = (86, 9, 172, 69)  # the stock icon and its glow, on the full plate
-TD_BOLT_BOX = (75, 13, 113, 63)  # the bolt on the narrowed plate
-RA_BOLT_BOX = (36, 14, 86, 107)
+TD_BOLT_BOX = (78, 17, 110, 59)  # the bolt on the narrowed plate
+RA_BOLT_BOX = (40, 21, 82, 100)
 
 # The bolt in a 100x100 box: an upper and a lower blade meeting at a step, as TS's POWER.SHP draws it.
 BOLT = [(58, 0), (14, 57), (43, 57), (26, 100), (88, 37), (58, 37), (80, 0)]
