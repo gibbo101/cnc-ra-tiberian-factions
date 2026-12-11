@@ -270,6 +270,7 @@ public:
     static bool Get_Placement_State(uint64 player_id, unsigned char* buffer_in, unsigned int buffer_size);
     static void Convert_Type(const ObjectClass* object, CNCObjectStruct& object_out);
     static void Add_Sensor_Ghosts(ObjectClass const* object, unsigned int buffer_size);
+    static void Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned int buffer_size); // TF: cloaked bibs online
     static void DLL_Draw_Intercept(int shape_number,
                                    int x,
                                    int y,
@@ -2114,6 +2115,33 @@ static void TF_Lobby_Difficulty_Retry();
 // (docs/launcher-vs-dll-ownership.md).
 bool TF_DeployKeyBatch = false; // set while the deploy key runs its selected-object loop (techno.cpp What_Action)
 
+#if TF_DEV_BUILD || TF_BETA_BUILD
+// A line in tf_deploy_key.log, the first 300 a process writes: the key patch's result, and each mod command the host
+// takes. Each launch of the game moves the last session's log to tf_deploy_key.old.log.
+static void TF_Deploy_Key_Log(const char* format, ...)
+{
+    static int _lines = 0;
+    char path[MAX_PATH];
+    if (_lines >= 300 || !TF_Documents_Path("tf_deploy_key.log", path, sizeof(path))) {
+        return;
+    }
+    FILE* f = fopen(path, "a");
+    if (f == NULL) {
+        return;
+    }
+    _lines++;
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    fprintf(f, "%02d:%02d:%02d pid %lu ", t.wHour, t.wMinute, t.wSecond, (unsigned long)GetCurrentProcessId());
+    va_list args;
+    va_start(args, format);
+    vfprintf(f, format, args);
+    va_end(args);
+    fputc('\n', f);
+    fclose(f);
+}
+#endif
+
 // Runs the self-action of every selected object answering ACTION_SELF, voices held (TS units say one
 // "deploying"). Once per press per house: on the host a press also arrives as its launcher's deploy command.
 static int TF_Self_Action_Selected(void)
@@ -2141,19 +2169,6 @@ static int TF_Self_Action_Selected(void)
             && ((BuildingClass*)object)->BState != BSTATE_CONSTRUCTION && !((BuildingClass*)object)->In_Radio_Contact()) {
             answer = ACTION_SELF;
         }
-#if TF_DEV_BUILD
-        {
-            const char* up = getenv("USERPROFILE");
-            char lp[600];
-            snprintf(lp, sizeof(lp), "%s/MOD_DEBUG_HOTKEY.txt", up ? up : ".");
-            FILE* lf = fopen(lp, "a");
-            if (lf != NULL) {
-                fprintf(lf, "DEPLOY-KEY frame=%ld #%d/%d rtti=%d answer=%d\n", (long)Frame, index,
-                        CurrentObject.Count(), (int)object->What_Am_I(), (int)answer);
-                fclose(lf);
-            }
-        }
-#endif
         if (answer != ACTION_SELF) {
             continue;
         }
@@ -2252,15 +2267,6 @@ static void TF_Deploy_Key_Tick(void)
                     if (unit != NULL && unit->IsActive && !unit->IsInLimbo && unit->House == PlayerPtr
                         && (*unit == UNIT_TSMCV || *unit == UNIT_TSNMCV)) {
                         unit->Select();
-                    }
-                }
-                {
-                    char lp[600];
-                    snprintf(lp, sizeof(lp), "%s/MOD_DEBUG_HOTKEY.txt", prof);
-                    FILE* lf = fopen(lp, "a");
-                    if (lf != NULL) {
-                        fprintf(lf, "DEPLOY-FLAG frame=%ld selected=%d\n", (long)Frame, CurrentObject.Count());
-                        fclose(lf);
                     }
                 }
                 down = true;
@@ -4663,7 +4669,16 @@ void TF_Patch_Launcher_At_Load(void)
     if (_stricmp(name, "ClientG.exe") == 0) {
         TF_Patch_Click_Specials_In(GetCurrentProcess());
         TF_Launcher_Resident_Install();
+#if TF_DEV_BUILD || TF_BETA_BUILD
+        char log[MAX_PATH], old[MAX_PATH];
+        if (TF_Documents_Path("tf_deploy_key.log", log, sizeof(log))
+            && TF_Documents_Path("tf_deploy_key.old.log", old, sizeof(old))) {
+            MoveFileExA(log, old, MOVEFILE_REPLACE_EXISTING);
+        }
+        TF_Deploy_Key_Log("launcher: %s", TF_Patch_Launcher_Keys_In());
+#else
         TF_Patch_Launcher_Keys_In();
+#endif
         TF_Launcher_Install();
     } else {
         TF_Megamap_Patch_Server();
@@ -6318,13 +6333,19 @@ void DLL_Draw_Line_Intercept(int x, int y, int x1, int y1, unsigned char color, 
     DLLExportClass::DLL_Draw_Line_Intercept(x, y, x1, y1, color, frame);
 }
 
+// True when the house sees the owner's cloaked art: it is in play and allied both ways with the owner.
+static bool TF_Sees_Cloaked_Art(HouseClass const* owner, HouseClass const* house)
+{
+    return house != NULL && house->IsActive && owner->Is_Ally(house) && house->Is_Ally(owner);
+}
+
 // One draw entry of a cloaked object: see-through for its owner and allies, hidden from every other house, as in
 // TS. RA's second cloak draw (PREDATOR without FADING) is dropped (docs/stealth-see-through.md).
 static void TF_See_Through_Entry(CNCObjectStruct& entry, HouseClass const* owner)
 {
     for (int i = 0; i < Houses.Count(); ++i) {
         HouseClass const* house = Houses.Ptr(i);
-        if (house != NULL && house->IsActive && !(owner->Is_Ally(house) && house->Is_Ally(owner))) {
+        if (house != NULL && house->IsActive && !TF_Sees_Cloaked_Art(owner, house)) {
             entry.VisibleFlags &= ~(1 << house->Class->House);
         }
     }
@@ -7277,6 +7298,8 @@ bool DLLExportClass::Get_Layer_State(uint64 player_id, unsigned char* buffer_in,
                         }
                     }
 
+                    // TF: before the ghosts, so a sensed cloaked building's ghost keeps its bib.
+                    Add_Cloaked_Ground_Art(object, buffer_size);
                     Add_Sensor_Ghosts(object, buffer_size);
 
                     TotalObjectCount += CurrentDrawCount;
@@ -7584,32 +7607,27 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
         // TF: mod command 3 is the launcher's camera-to-yard key (H), sent by each player's own launcher.
         if (input_event == INPUT_REQUEST_MOD_GAME_COMMAND_3_AT_POSITION) {
             TF_Home_Camera();
+#if TF_DEV_BUILD || TF_BETA_BUILD
+            TF_Deploy_Key_Log("host: H from house %d", PlayerPtr != NULL ? (int)PlayerPtr->Class->House : -1);
+#endif
         }
 
         // TF: mod command 1 is the deploy key: each selected object whose self-click answer is ACTION_SELF
         // acts on it, through the queued mission path so multiplayer stays in step (TF_Self_Action_Selected).
         if (input_event == INPUT_REQUEST_MOD_GAME_COMMAND_1_AT_POSITION) {
             int deployed = TF_Self_Action_Selected();
+#if TF_DEV_BUILD || TF_BETA_BUILD
+            TF_Deploy_Key_Log("host: deploy from house %d, %d selected, %d deployed",
+                              PlayerPtr != NULL ? (int)PlayerPtr->Class->House : -1,
+                              CurrentObject.Count(),
+                              deployed);
+#endif
 
-#if TF_DEV_BUILD // TF_DIAG -- first-test instrumentation for the mod hotkey chain.
-            {
-                const char* up = getenv("USERPROFILE");
-                char p[600];
-                snprintf(p, sizeof(p), "%s/MOD_DEBUG_HOTKEY.txt", up ? up : ".");
-                FILE* f = fopen(p, "a");
-                if (f != NULL) {
-                    fprintf(f,
-                            "MOD_COMMAND_1 frame=%ld selected=%d deployed=%d\n",
-                            (long)Frame,
-                            CurrentObject.Count(),
-                            deployed);
-                    fclose(f);
-                }
-                if (deployed > 0) {
-                    char msg[80];
-                    snprintf(msg, sizeof(msg), "Deploy key: %d of %d selected", deployed, CurrentObject.Count());
-                    On_Message(msg, 5.0f, -1);
-                }
+#if TF_DEV_BUILD
+            if (deployed > 0) {
+                char msg[80];
+                snprintf(msg, sizeof(msg), "Deploy key: %d of %d selected", deployed, CurrentObject.Count());
+                On_Message(msg, 5.0f, -1);
             }
 #endif
         }
@@ -8053,6 +8071,7 @@ static int TF_Special_Display_Mask(SpecialWeaponType id, HouseClass* house)
     case SPC_TS_ION_CANNON:
     case SPC_TS_DROPPODS:
     case SPC_TS_FIRESTORM:
+    case SPC_TS_GDI_SCAN:
         return (TF_FACTION_TSGDI);
     case SPC_TS_HUNTSEEK: {
         int mask = (TF_House_Has_Plug(house, STRUCT_TSSEEK) ? TF_FACTION_TSGDI : 0)
@@ -8069,6 +8088,7 @@ static int TF_Special_Display_Mask(SpecialWeaponType id, HouseClass* house)
     case SPC_TD_SPY_MISSION:
         return (TF_FACTION_NOD);
     case SPC_TS_MULTIMISSILE:
+    case SPC_TS_NOD_SCAN:
         return (TF_FACTION_TSNOD);
     case SPC_NUCLEAR_BOMB: {
         long side = (1L << house->ActLike);
@@ -8871,6 +8891,14 @@ void DLLExportClass::Convert_Special_Weapon_Type(SpecialWeaponType weapon_type,
             strncpy(weapon_name, "SW_TDSpyPlane", 16);
         }
         break;
+    case SPC_TS_GDI_SCAN:
+    case SPC_TS_NOD_SCAN:
+        // TF: the TS Radar Scans use the spy plane's targeting; "SW_TSScan" and "SW_TSNScan" name their cameos.
+        dll_weapon_type = SW_SPY_MISSION;
+        if (weapon_name != NULL) {
+            strncpy(weapon_name, weapon_type == SPC_TS_GDI_SCAN ? "SW_TSScan" : "SW_TSNScan", 16);
+        }
+        break;
     default:
         dll_weapon_type = SW_UNKNOWN;
         if (weapon_name != NULL) {
@@ -8906,6 +8934,8 @@ void DLLExportClass::Fill_Sidebar_Entry_From_Special_Weapon(CNCSidebarEntryStruc
     case SPC_TS_EMP:
     case SPC_TS_FIRESTORM:
     case SPC_TS_MULTIMISSILE:
+    case SPC_TS_GDI_SCAN:
+    case SPC_TS_NOD_SCAN:
         Convert_Special_Weapon_Type(weapon_type, sidebar_entry_out.SuperWeaponType, sidebar_entry_out.AssetName);
         break;
     default:
@@ -10619,8 +10649,8 @@ bool DLLExportClass::Get_Dynamic_Map_State(uint64 player_id, unsigned char* buff
  *
  * History: 2/8/2019 11:09AM - ST
  **************************************************************************************************/
-// True when a building's bib or apron shows: it isn't cloaked, or STEALTH is on and the only human is on its side.
-// Off, bibs follow the old owner rule and aprons hide; with two humans the export is shared, so a cloaked one hides.
+// True when the map export draws a building's bib or apron: uncloaked, or STEALTH on and the only human on its side.
+// With two humans a cloaked one goes out with the building instead (Add_Cloaked_Ground_Art); off, the old rules hold.
 static bool TF_Ground_Art_Shows(BuildingClass const* building, bool is_apron)
 {
     if (!TF_Units_See_Through()) {
@@ -10708,6 +10738,134 @@ static TFApronStamp const* TF_Apron_Stamp(CELL cell)
     }
     TFApronStamp const& stamp = _stamps[cell];
     return (stamp.Serial == _serial) ? &stamp : NULL;
+}
+
+// A cloaked building's bib and TS apron cells that the shared map export hides, as entries of the building under
+// everything on the ground, seen by its owner and allies only, so they show to that side online too.
+void DLLExportClass::Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned int buffer_size)
+{
+    if (CurrentDrawCount <= 0 || object->What_Am_I() != RTTI_BUILDING || !TF_Units_See_Through()) {
+        return;
+    }
+    BuildingClass const* building = (BuildingClass const*)object;
+    if (TF_Ground_Art_Shows(building, false)) {
+        return;
+    }
+    unsigned int visible = 0U;
+    bool wanted = false;
+    for (int h = 0; h < Houses.Count(); h++) {
+        HouseClass const* house = Houses.Ptr(h);
+        if (TF_Sees_Cloaked_Art(building->House, house)) {
+            visible |= 1U << house->Class->House;
+            wanted = wanted || house->IsHuman;
+        } else if (house != NULL && house->IsActive && house->IsHuman) {
+            wanted = wanted || TF_Is_Sensed(house, building->Center_Coord());
+        }
+    }
+    if (!wanted) {
+        return;
+    }
+    CNCObjectStruct const root = ObjectList->Objects[TotalObjectCount];
+
+    struct Piece
+    {
+        char const* name;
+        unsigned short frame;
+        CELL cell;
+        int width;
+        int height;
+        int flags;
+    };
+    Piece pieces[24];
+    int count = 0;
+
+    SmudgeType bib = SMUDGE_NONE;
+    CELL bib_cell = Coord_Cell(building->Coord);
+    if (building->Class->Bib_And_Offset(bib, bib_cell)) {
+        SmudgeTypeClass const& type = SmudgeTypeClass::As_Reference(bib);
+        for (int ty = 0; ty < type.Height; ty++) {
+            for (int tx = 0; tx < type.Width && count < ARRAY_SIZE(pieces); tx++) {
+                int at = (int)bib_cell + tx + ty * MAP_CELL_W;
+                if (at < 0 || at >= MAP_CELL_TOTAL || Map[(CELL)at].Smudge != bib
+                    || Map[(CELL)at].SmudgeData != tx + ty * type.Width || type.Get_Image_Data() == NULL) {
+                    continue;
+                }
+                Piece piece = {type.IniName,
+                               (unsigned short)Map[(CELL)at].SmudgeData,
+                               (CELL)at,
+                               Get_Build_Frame_Width(type.Get_Image_Data()),
+                               Get_Build_Frame_Height(type.Get_Image_Data()),
+                               SHAPE_CENTER | SHAPE_WIN_REL};
+                pieces[count++] = piece;
+            }
+        }
+    }
+    for (int a = 0; a < TF_APRON_TYPES; a++) {
+        if (*building != TFAprons[a].owner) {
+            continue;
+        }
+        SmudgeTypeClass const& type = SmudgeTypeClass::As_Reference(TFAprons[a].apron);
+        int origin = (int)Coord_Cell(building->Coord) + TFAprons[a].off_x + TFAprons[a].off_y * MAP_CELL_W;
+        for (int ty = 0; ty < type.Height; ty++) {
+            for (int tx = 0; tx < type.Width && count < ARRAY_SIZE(pieces); tx++) {
+                int at = origin + tx + ty * MAP_CELL_W;
+                TFApronStamp const* stamp = (at >= 0 && at < MAP_CELL_TOTAL) ? TF_Apron_Stamp((CELL)at) : NULL;
+                if (stamp == NULL || stamp->Owner[a] != building) {
+                    continue;
+                }
+                Piece piece = {type.IniName,
+                               stamp->Tile[a],
+                               (CELL)at,
+                               CELL_PIXEL_W,
+                               CELL_PIXEL_H,
+                               SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_GHOST};
+                pieces[count++] = piece;
+            }
+        }
+    }
+
+    unsigned int memory_needed = sizeof(CNCObjectListStruct);
+    memory_needed += (TotalObjectCount + CurrentDrawCount + count + 10) * sizeof(CNCObjectStruct);
+    if (count == 0 || memory_needed >= buffer_size) {
+        return;
+    }
+    for (int i = 0; i < count; i++) {
+        int x = 0;
+        int y = 0;
+        Map.Coord_To_Pixel(Cell_Coord(pieces[i].cell), x, y);
+        CNCObjectStruct& entry = ObjectList->Objects[TotalObjectCount + CurrentDrawCount];
+        memcpy(&entry, &root, sizeof(entry));
+        strncpy(entry.AssetName, pieces[i].name, CNC_OBJECT_ASSET_NAME_LENGTH);
+        entry.AssetName[CNC_OBJECT_ASSET_NAME_LENGTH - 1] = 0;
+        entry.ShapeIndex = pieces[i].frame;
+        entry.PositionX = x;
+        entry.PositionY = y;
+        entry.Width = pieces[i].width;
+        entry.Height = pieces[i].height;
+        entry.DrawFlags = pieces[i].flags;
+        entry.IsTheaterSpecific = true;
+        entry.Altitude = 0;
+        entry.Rotation = 0;
+        entry.Cloak = UNCLOAKED;
+        entry.VisibleFlags = visible;
+        entry.SortOrder = ExportLayer << 29;
+        entry.SubObject = (char)CurrentDrawCount;
+        entry.BaseObjectID = root.ID;
+        entry.BaseObjectType = root.Type;
+        entry.IsSelectable = false;
+        entry.IsSelectedMask = 0U;
+        entry.MaxStrength = 0;
+        entry.Strength = 0;
+        entry.OccupyListLength = 0;
+        entry.NumPips = 0;
+        entry.MaxPips = 0;
+        entry.NumLines = 0;
+        entry.FlashingFlags = 0;
+        entry.IsFactory = false;
+        entry.IsPrimaryFactory = false;
+        entry.ProductionAssetName[0] = '\0';
+        CurrentDrawCount++;
+    }
 }
 
 void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,

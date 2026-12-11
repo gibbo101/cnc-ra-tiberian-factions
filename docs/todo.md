@@ -67,10 +67,10 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
 ## Needs a LAN game with a second human
 
-- **Firestorm against an enemy:** an enemy firing across a live wall has its shots eaten at the
-  wall in sparks, instant-hit machine guns included; enemy units cannot path across a live
-  section; enemy aircraft over a live section die; the field eating shots does not shorten it,
-  damage landing on a section does.
+- **Online:** an enemy sees no cloaked building's bib or apron. **The deploy key failed** for host and joiner (H?):
+  beta builds log the key patch and the host's commands to `tf_deploy_key.log`; read both players' after a game.
+- **Firestorm against an enemy:** shots fired across a live wall die at it in sparks, machine guns included; enemy
+  units can't path across, aircraft over it die; eaten shots don't shorten the field, damage on a section does.
 - **Joiners' credit tick** (`known-issues.md`).
 
 ## Loose ends on shipped features
@@ -147,20 +147,20 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
 ## Tiberian Sun
 
-- **The TS roster balance pass, once TS Nod has shipped.** Every TS unit ships TS's exact stats, and
-  TS fights at a bigger scale: the Mk. II railgun and Hover MLRS reach 8 cells, the Disruptor and
-  Titan 6, against an RA heavy tank at 4.75 and a TD medium at about 4. Range first, then damage,
-  ROF, HP, cost, speed and the Devil's Tongue stream. Known deviation: the Mk. II AA tusks carry RA
-  MammothTusk stats (7.5 range) instead of TS's 6.
+- **The TS roster balance pass, once TS Nod has shipped.** Every TS unit ships TS's exact stats at TS's bigger scale:
+  the Mk. II railgun and Hover MLRS reach 8 cells, the Disruptor and Titan 6, against an RA heavy tank at 4.75 and a TD
+  medium at about 4. Range first, then damage, ROF, HP, cost, speed and the Devil's Tongue stream. Known deviation:
+  the Mk. II AA tusks carry RA MammothTusk stats (7.5 range) instead of TS's 6.
 - **TS Nod, in this order:** play-test the Reaper (split missiles, net, death), the Cyborgs, then the AI: its Hand
   of Nod count, its Artillery at an enemy base, and the Temple and Missile Silo going up and firing.
 - **Yard logos:** the TS yard's in the `ts-yard-logos` hand-off; TD and RA yards and MCVs (sprites only) after TS Nod.
-- **Stealth see-through on the Deck:** measure its video memory over a cloaked base (`stealth-see-through.md`).
+- **Stealth counters** (`TF_Is_Sensed`, permanent, no switch): the Stealth Jammer (the Radar Jammer renamed, Allies
+  and TD GDI) senses cloaked and buried units in 5 cells instead of jamming radar, Tesla Tanks in 3, a Soviet or TD
+  Nod spy plane's reveal for ~5 s. Deck: see-through VRAM.
 - **TS Nod: the Cyborg and Cyborg Commando:** new models and animations, with a legless crawl for TS's leg loss
   (in the code); art in the `ts-cyborg-hd-all` and `ts-cyc2-hd-all` hand-offs. Play-test the leg loss and healing.
-- **TS Nod review leftovers:** a dying Reaper stays selectable and force-attackable; the Hijacker's threat scan drops
-  a stealable vehicle when an unstealable one outranks it; `scripts/probes/wf_bay_sim.py` moves to `scripts/` with a doc
-  naming it; the Reaper's tube flip skips net shots; the walker-clear numbers in `dllinterface.cpp` get names.
+- **TS Nod review leftovers:** a dying Reaper stays selectable; the Hijacker's scan drops a stealable vehicle that an
+  unstealable one outranks; `wf_bay_sim.py` leaves probes; the Reaper's tube flip; name the walker-clear numbers.
 - **ModDB blogs, each once its work is done:** Bringing Nod to HD (TS beside HD), big maps, TS theatres.
 - **TS Pavement (GAPAVE), alongside TS Nod.** It turns cells into pavement: it keeps Tiberium off
   build space and blocks subterranean units. Costs: placement logic like the wall divert (the

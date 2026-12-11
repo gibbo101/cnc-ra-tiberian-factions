@@ -1989,7 +1989,8 @@ FireErrorType InfantryClass::Can_Fire(TARGET target, int which) const
 #else
         InfantryClass* targ = As_Infantry(target);
 #endif
-        if (targ == NULL || targ->Health_Ratio() >= Rule.ConditionGreen) {
+        // TF: an enemy is illegal too, since an AI team hands its attack target to its healers.
+        if (targ == NULL || targ->Health_Ratio() >= Rule.ConditionGreen || !House->Is_Ally(targ)) {
             return (FIRE_ILLEGAL);
         }
     }
@@ -4271,7 +4272,9 @@ void InfantryClass::Firing_AI(void)
                             || (*this == INFANTRY_MECHANIC
                                 && (targ->What_Am_I() == RTTI_AIRCRAFT || targ->What_Am_I() == RTTI_UNIT))) {
 
-                            if (targ->Health_Ratio() >= Rule.ConditionGreen || !TF_Heal_Affects(this, targ)) {
+                            // TF: never an enemy, which an AI team's attack target can be.
+                            if (!House->Is_Ally(targ) || targ->Health_Ratio() >= Rule.ConditionGreen
+                                || !TF_Heal_Affects(this, targ)) {
                                 Assign_Target(TARGET_NONE);
                             }
                         }

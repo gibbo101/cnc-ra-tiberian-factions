@@ -40,6 +40,9 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
 - **Superweapons are TS's:** the Temple of Nod grants the Hunter Seeker, as TS GDI's Seeker Control does
   (`TF_Hunter_Seeker_Host`, `house.cpp`), and the Missile Silo the Multi-Missile. The Stealth Generator cloaks
   itself under its own field (`stealth-generator-spec.md`).
+- **Each TS radar grants a Radar Scan,** GDI's and Nod's, which TS doesn't have: a click lifts the shroud 5 cells
+  round the target for the house and its allies, and shows nothing cloaked. It recharges in `[Recharge] RadarScan=`
+  minutes while the radar has power; `scripts/ts_radar_scan_cameos.py` draws the two cameos.
 - **Effects stay RA's and TD's,** as TS GDI's do: deaths, impacts, projectiles and damage smoke.
 - **Weapons are Tiberian Sun's,** with TS's numbers and firing sounds. Rockets fly TD's rocket and lasers draw
   TD's Obelisk beam, as the Hover MLRS's missiles do. `scripts/ts_pack_nod_weapons.py` packs the reports

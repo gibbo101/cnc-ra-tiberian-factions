@@ -955,10 +955,12 @@ void UnitClass::Firing_AI(void)
         **	cannot fire, then check any secondary weapon. If neither weapon can fire, then the
         **	failure code returned is that from the primary weapon.
         */
-        // TF: a healing weapon drops a target it has repaired or can't repair, as the medic does.
+        // TF: a healing weapon drops a target it has repaired, can't repair, or that isn't an ally: an AI team hands
+        // its attack target to every member, healers included.
         if (Combat_Damage() < 0) {
             TechnoClass* patient = As_Techno(TarCom);
-            if (patient == NULL || patient->Health_Ratio() >= Rule.ConditionGreen || !TF_Heal_Affects(this, patient)) {
+            if (patient == NULL || !House->Is_Ally(patient) || patient->Health_Ratio() >= Rule.ConditionGreen
+                || !TF_Heal_Affects(this, patient)) {
                 Assign_Target(TARGET_NONE);
                 return;
             }

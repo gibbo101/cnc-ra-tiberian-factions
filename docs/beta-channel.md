@@ -36,7 +36,8 @@ pack's CCDATA marker, so the beta mod finds it; testers untick the public pack w
 
 `TF_BETA_BUILD` keeps the logs of the features in test and nothing else: no dev cheats. Each log is rate-limited,
 rolls over at launch, and goes when its feature reaches the public item. Today that is the online log,
-`Documents/CnCRemastered/tf_online.log`, which moves to `tf_online.old.log` at launch once it passes 1 MB.
+`Documents/CnCRemastered/tf_online.log`, which moves to `tf_online.old.log` at launch once it passes 1 MB, and the
+deploy key's `tf_deploy_key.log`, which moves to `tf_deploy_key.old.log` at every launch.
 The beta's online version is its `ccmod.json` version with " beta" ("5.7.3 beta"), so beta players only see each
 other's games as joinable.
 

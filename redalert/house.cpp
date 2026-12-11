@@ -820,6 +820,13 @@ HouseClass::HouseClass(HousesType house)
     new (&SuperWeapon[SPC_TD_SPY_MISSION])
         SuperClass(TICKS_PER_MINUTE * Rule.SpyTime, false, VOX_NONE, VOX_SPY_PLANE, VOX_NOT_READY, VOX_NOT_READY);
 
+    // TF: the TS Radar Scans, one per TS radar so each side's button keeps its own timer. Powered: low power
+    // stalls the charge.
+    new (&SuperWeapon[SPC_TS_GDI_SCAN]) SuperClass(
+        TICKS_PER_MINUTE * Rule.TFRadarScanTime, true, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_INSUFFICIENT_POWER);
+    new (&SuperWeapon[SPC_TS_NOD_SCAN]) SuperClass(
+        TICKS_PER_MINUTE * Rule.TFRadarScanTime, true, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_INSUFFICIENT_POWER);
+
     memset(UnitsKilled, '\0', sizeof(UnitsKilled));
     memset(BuildingsKilled, '\0', sizeof(BuildingsKilled));
     memset(BQuantity, '\0', sizeof(BQuantity));
@@ -3153,71 +3160,44 @@ void HouseClass::Super_Weapon_Handler(void)
         }
     }
 
-    // TF: Nod Nuclear Strike, granted while the house holds a Temple of Nod (TDTMPL), tested by type since it
-    // lies past the 32-bit BScan mask.
-    if (SuperWeapon[SPC_TD_NUKE].Is_Present()) {
-        if ((!Has_Building_Active(STRUCT_TDTMPL) && !SuperWeapon[SPC_TD_NUKE].Is_One_Time()) || IsDefeated) {
-            if (SuperWeapon[SPC_TD_NUKE].Remove()) {
-                if (this == PlayerPtr) {
-                    if (Map.IsTargettingMode == SPC_TD_NUKE) {
-                        Map.IsTargettingMode = SPC_NONE;
+    // TF: specials granted while the house holds one building, tested by type since some lie past the 32-bit
+    // BScan mask: the Nod Nuclear Strike, the TS Multi-Missile and the TS Radar Scans.
+    static struct
+    {
+        SpecialWeaponType Special;
+        StructType Source;
+    } const tf_granted[] = {{SPC_TD_NUKE, STRUCT_TDTMPL},
+                            {SPC_TS_MULTIMISSILE, STRUCT_TSNMISL},
+                            {SPC_TS_GDI_SCAN, STRUCT_TSRADR},
+                            {SPC_TS_NOD_SCAN, STRUCT_TSNRADR}};
+    for (int i = 0; i < (int)ARRAY_SIZE(tf_granted); i++) {
+        SpecialWeaponType const special = tf_granted[i].Special;
+        bool const held = Has_Building_Active(tf_granted[i].Source);
+        if (SuperWeapon[special].Is_Present()) {
+            if ((!held && !SuperWeapon[special].Is_One_Time()) || IsDefeated) {
+                if (SuperWeapon[special].Remove()) {
+                    if (this == PlayerPtr) {
+                        if (Map.IsTargettingMode == special) {
+                            Map.IsTargettingMode = SPC_NONE;
+                        }
+                        Map.Column[1].Flag_To_Redraw();
                     }
-                    Map.Column[1].Flag_To_Redraw();
+                    IsRecalcNeeded = true;
                 }
-                IsRecalcNeeded = true;
+            } else if (SuperWeapon[special].Is_Ready() && !IsHuman) {
+                Special_Weapon_AI(special);
             }
-        } else {
-            if (SuperWeapon[SPC_TD_NUKE].Is_Ready() && !IsHuman) {
-                Special_Weapon_AI(SPC_TD_NUKE);
-            }
-        }
-    } else {
-        if (Has_Building_Active(STRUCT_TDTMPL) && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            SuperWeapon[SPC_TD_NUKE].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
+        } else if (held && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
+            SuperWeapon[special].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
             if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
                 if (IsHuman) {
 #ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TD_NUKE, this);
+                    Sidebar_Glyphx_Add(RTTI_SPECIAL, special, this);
 #endif
                 }
             } else {
                 if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, SPC_TD_NUKE);
-                    Map.Column[1].Flag_To_Redraw();
-                }
-            }
-        }
-    }
-
-    // TF: TS Multi-Missile, granted while the house holds a TS Missile Silo (TSNMISL).
-    if (SuperWeapon[SPC_TS_MULTIMISSILE].Is_Present()) {
-        if ((!Has_Building_Active(STRUCT_TSNMISL) && !SuperWeapon[SPC_TS_MULTIMISSILE].Is_One_Time()) || IsDefeated) {
-            if (SuperWeapon[SPC_TS_MULTIMISSILE].Remove()) {
-                if (this == PlayerPtr) {
-                    if (Map.IsTargettingMode == SPC_TS_MULTIMISSILE) {
-                        Map.IsTargettingMode = SPC_NONE;
-                    }
-                    Map.Column[1].Flag_To_Redraw();
-                }
-                IsRecalcNeeded = true;
-            }
-        } else {
-            if (SuperWeapon[SPC_TS_MULTIMISSILE].Is_Ready() && !IsHuman) {
-                Special_Weapon_AI(SPC_TS_MULTIMISSILE);
-            }
-        }
-    } else {
-        if (Has_Building_Active(STRUCT_TSNMISL) && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            SuperWeapon[SPC_TS_MULTIMISSILE].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
-            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-                if (IsHuman) {
-#ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TS_MULTIMISSILE, this);
-#endif
-                }
-            } else {
-                if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, SPC_TS_MULTIMISSILE);
+                    Map.Add(RTTI_SPECIAL, special);
                     Map.Column[1].Flag_To_Redraw();
                 }
             }
@@ -4263,9 +4243,10 @@ void HouseClass::Special_Weapon_AI(SpecialWeaponType id)
     if (bestptr) {
         CELL cell = Coord_Cell(bestptr->Center_Coord());
         Place_Special_Blast(id, cell);
-    } else if ((id == SPC_SPY_MISSION || id == SPC_TD_SPY_MISSION) && TF_AI_Fair_Fog()) {
+    } else if ((id == SPC_SPY_MISSION || id == SPC_TD_SPY_MISSION || id == SPC_TS_GDI_SCAN || id == SPC_TS_NOD_SCAN)
+               && TF_AI_Fair_Fog()) {
         // TF: under fair fog, with no known target, recon specials probe the start position the house's blind
-        // scouts would take next, so plane and scouts share one rotation. Destructive specials never fire blind.
+        // scouts would take next, so recon specials and scouts share one rotation. Destructive specials never fire blind.
         CELL cell = TF_Scout_Destination(Coord_Cell(Center));
         if (cell > 0) {
             Place_Special_Blast(id, cell);
@@ -4378,6 +4359,25 @@ CELL HouseClass::TF_Scout_Destination(CELL from)
 extern void Logic_Switch_Player_Context(ObjectClass* object);
 extern void Logic_Switch_Player_Context(HouseClass* object);
 extern void On_Special_Weapon_Targetting(const HouseClass* player_ptr, SpecialWeaponType weapon_type);
+
+// Lifts the shroud in a TF_RADAR_SCAN_RADIUS circle round the cell for the house and every ally, as the spy
+// plane's photo does.
+static void TF_Radar_Scan(HouseClass* house, CELL cell)
+{
+    int const TF_RADAR_SCAN_RADIUS = 5;
+    if (Session.Type != GAME_GLYPHX_MULTIPLAYER) {
+        if (house->Is_Ally(PlayerPtr)) {
+            Map.Sight_From(cell, TF_RADAR_SCAN_RADIUS, house, false);
+        }
+        return;
+    }
+    for (int i = 0; i < Session.Players.Count(); i++) {
+        HouseClass* viewer = HouseClass::As_Pointer(Session.Players[i]->Player.ID);
+        if (viewer == house || house->Is_Ally(viewer)) {
+            Map.Sight_From(cell, TF_RADAR_SCAN_RADIUS, viewer, false);
+        }
+    }
+}
 
 bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
 {
@@ -4744,6 +4744,21 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
             IsRecalcNeeded = true;
             fired = true;
             what = "SPY";
+        }
+        break;
+
+    // TF: a TS Radar Scan lifts the shroud around the cell for the house and its allies; cloaked objects stay hidden.
+    case SPC_TS_GDI_SCAN:
+    case SPC_TS_NOD_SCAN:
+        if (SuperWeapon[id].Is_Ready()) {
+            TF_Radar_Scan(this, cell);
+            if (this == PlayerPtr) {
+                Map.IsTargettingMode = SPC_NONE;
+            }
+            SuperWeapon[id].Discharged(this == PlayerPtr);
+            IsRecalcNeeded = true;
+            fired = true;
+            what = "RADARSCAN";
         }
         break;
 
