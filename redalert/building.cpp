@@ -1863,16 +1863,12 @@ void BuildingClass::AI(void)
 // hides them. docs/stealth-generator-spec.md.
 enum
 {
-    TF_STEALTH_RADIUS_CELLS = 10,       // coverage radius around the generator
-    TF_MOBILE_STEALTH_RADIUS_CELLS = 6, // Firestorm [MSTL] CloakRadiusInCells=6
-    TF_STEALTH_DETECT_CELLS = 3,        // how close an enemy detector must be to reveal a covered object
-    TF_STEALTH_REVEAL_HOLD = 15         // frames a forced reveal is held before Cloaking_AI may recloak
+    TF_STEALTH_DETECT_CELLS = 3, // how close an enemy detector must be to reveal a covered object
+    TF_STEALTH_REVEAL_HOLD = 15  // frames a forced reveal is held before Cloaking_AI may recloak
 };
 
 enum
 {
-    TF_STEALTH_JAMMER_SENSE_CELLS = 5, // the Stealth Jammer (UNIT_MRJ)
-    TF_TESLA_TANK_SENSE_CELLS = 3,
     TF_SPY_PLANE_SENSE_CELLS = 9, // the spy plane photo's own reveal radius
     TF_SPY_PLANE_SENSE_FRAMES = TICKS_PER_SECOND * 5,
     TF_MAX_SENSE_REVEALS = 16

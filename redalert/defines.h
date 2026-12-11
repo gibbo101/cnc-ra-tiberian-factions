@@ -1708,6 +1708,15 @@ typedef enum StructType : short
 */
 #define TF_SENSOR_RADIUS_CELLS 25
 
+/*
+**	The stealth fields' and stealth sensors' reach: the Nod Stealth Generators, the Mobile Stealth Generator
+**	(Firestorm [MSTL] CloakRadiusInCells=6), the Stealth Jammer and the Tesla Tank (docs/stealth-generator-spec.md).
+*/
+#define TF_STEALTH_RADIUS_CELLS        10
+#define TF_MOBILE_STEALTH_RADIUS_CELLS 6
+#define TF_STEALTH_JAMMER_SENSE_CELLS  5
+#define TF_TESLA_TANK_SENSE_CELLS      3
+
 // The Multi-Missile's burst height, drawn as leptons north of its target: the falling missile bursts there.
 #define TF_MULTI_BURST_RISE 0x200
 
