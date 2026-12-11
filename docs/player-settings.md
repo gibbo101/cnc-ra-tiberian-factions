@@ -52,8 +52,9 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 - **Compressed sprites stay on** (`sprite-memory.md`): they change how the art reaches the graphics card, not what
   the player sees, and a card that refuses them gets the launcher's own loading without a switch.
 - **Content stays on:** any faction's harvester docks at any refinery; the faction EVA, voices and build sounds.
-- **The Stealth Jammer** senses stealth in place of jamming radar and SAM sites (`stealth-generator-spec.md`): it is
-  the Allied and GDI counter to Nod's stealth fields, a unit's role rather than a behaviour, so it has no switch.
+- **The stealth sensors:** the Stealth Jammer senses stealth in place of jamming radar and SAM sites, and the Tesla
+  Tank and a spy plane's photo sense it too (`stealth-generator-spec.md`). They are the counters to Nod's stealth
+  fields, units' roles rather than behaviours, so they have no switch.
 - **The AI's anti-air response** is vanilla Red Alert's (`HouseClass::AI_Building`: build AA when an enemy has
   aircraft). Ours only teaches it the GDI, Nod and TS SAMs and radars, so it has no switch.
 - **The AI's build order, unit picks and economy gate** replaced vanilla's code rather than branching from it, so
