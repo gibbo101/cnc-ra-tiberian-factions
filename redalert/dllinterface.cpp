@@ -2116,7 +2116,8 @@ static void TF_Lobby_Difficulty_Retry();
 bool TF_DeployKeyBatch = false; // set while the deploy key runs its selected-object loop (techno.cpp What_Action)
 
 #if TF_DEV_BUILD || TF_BETA_BUILD
-// A line in tf_deploy_key.log, the first 300 of a session: the key patch's result, and each mod command the host takes.
+// A line in tf_deploy_key.log, the first 300 a process writes: the key patch's result, and each mod command the host
+// takes. Each launch of the game moves the last session's log to tf_deploy_key.old.log.
 static void TF_Deploy_Key_Log(const char* format, ...)
 {
     static int _lines = 0;
@@ -4669,6 +4670,11 @@ void TF_Patch_Launcher_At_Load(void)
         TF_Patch_Click_Specials_In(GetCurrentProcess());
         TF_Launcher_Resident_Install();
 #if TF_DEV_BUILD || TF_BETA_BUILD
+        char log[MAX_PATH], old[MAX_PATH];
+        if (TF_Documents_Path("tf_deploy_key.log", log, sizeof(log))
+            && TF_Documents_Path("tf_deploy_key.old.log", old, sizeof(old))) {
+            MoveFileExA(log, old, MOVEFILE_REPLACE_EXISTING);
+        }
         TF_Deploy_Key_Log("launcher: %s", TF_Patch_Launcher_Keys_In());
 #else
         TF_Patch_Launcher_Keys_In();
@@ -6327,13 +6333,19 @@ void DLL_Draw_Line_Intercept(int x, int y, int x1, int y1, unsigned char color, 
     DLLExportClass::DLL_Draw_Line_Intercept(x, y, x1, y1, color, frame);
 }
 
+// True when the house sees the owner's cloaked art: it is in play and allied both ways with the owner.
+static bool TF_Sees_Cloaked_Art(HouseClass const* owner, HouseClass const* house)
+{
+    return house != NULL && house->IsActive && owner->Is_Ally(house) && house->Is_Ally(owner);
+}
+
 // One draw entry of a cloaked object: see-through for its owner and allies, hidden from every other house, as in
 // TS. RA's second cloak draw (PREDATOR without FADING) is dropped (docs/stealth-see-through.md).
 static void TF_See_Through_Entry(CNCObjectStruct& entry, HouseClass const* owner)
 {
     for (int i = 0; i < Houses.Count(); ++i) {
         HouseClass const* house = Houses.Ptr(i);
-        if (house != NULL && house->IsActive && !(owner->Is_Ally(house) && house->Is_Ally(owner))) {
+        if (house != NULL && house->IsActive && !TF_Sees_Cloaked_Art(owner, house)) {
             entry.VisibleFlags &= ~(1 << house->Class->House);
         }
     }
@@ -10740,11 +10752,18 @@ void DLLExportClass::Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned 
         return;
     }
     unsigned int visible = 0U;
+    bool wanted = false;
     for (int h = 0; h < Houses.Count(); h++) {
         HouseClass const* house = Houses.Ptr(h);
-        if (house != NULL && house->IsActive && building->House->Is_Ally(house) && house->Is_Ally(building->House)) {
+        if (TF_Sees_Cloaked_Art(building->House, house)) {
             visible |= 1U << house->Class->House;
+            wanted = wanted || house->IsHuman;
+        } else if (house != NULL && house->IsActive && house->IsHuman) {
+            wanted = wanted || TF_Is_Sensed(house, building->Center_Coord());
         }
+    }
+    if (!wanted) {
+        return;
     }
     CNCObjectStruct const root = ObjectList->Objects[TotalObjectCount];
 
