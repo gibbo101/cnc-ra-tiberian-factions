@@ -195,6 +195,26 @@ bool Snapshot_Hook(SIZE_T at, const unsigned char* stock, size_t length, SIZE_T 
 }
 
 /*
+**	True when `at` starts with `stock` and `cave` has `cave_length` free bytes for code of our own.
+*/
+bool Cave_Ready(SIZE_T at, const unsigned char* stock, size_t length, SIZE_T cave, size_t cave_length)
+{
+    return memcmp((const void*)at, stock, length) == 0 && Cave_Is_Free(cave, (int)cave_length);
+}
+
+/*
+**	Writes `code` into `cave`, then a jump to it over the `length` stock bytes at `at` (5 to 32), the rest NOPs.
+*/
+bool Jump_To_Cave(SIZE_T at, size_t length, SIZE_T cave, const unsigned char* code, size_t code_length)
+{
+    unsigned char jump[32];
+    memset(jump, 0x90, length);
+    jump[0] = 0xE9;
+    TF_Put_Rel32(jump + 1, at + 5, cave);
+    return TF_Write_Own_Code(cave, code, code_length) && TF_Write_Own_Code(at, jump, length);
+}
+
+/*
 **	Instance fields the campaign page reads. The house is ClientG's ExternalFactionType.
 */
 const DWORD INSTANCE_FACTION = 0x488;
@@ -6168,12 +6188,10 @@ static const char* Power_Meter_Install(void)
     *(DWORD*)(cave + 36) = (DWORD)METER_ONE;
     TF_Put_Rel32(cave + 48, METER_CAVE + 52, METER_SCALE + sizeof(stock));
     TF_Put_Rel32(cave + 61, METER_CAVE + 65, METER_SCALE + sizeof(stock));
-    unsigned char jump[sizeof(stock)] = {0xE9, 0, 0, 0, 0, 0x90, 0x90, 0x90};
-    TF_Put_Rel32(jump + 1, METER_SCALE + 5, METER_CAVE);
-    if (memcmp((const void*)METER_SCALE, stock, sizeof(stock)) != 0 || !Cave_Is_Free(METER_CAVE, sizeof(cave))) {
+    if (!Cave_Ready(METER_SCALE, stock, sizeof(stock), METER_CAVE, sizeof(cave))) {
         return "power meter: unknown launcher build, left alone";
     }
-    return TF_Write_Own_Code(METER_CAVE, cave, sizeof(cave)) && TF_Write_Own_Code(METER_SCALE, jump, sizeof(jump))
+    return Jump_To_Cave(METER_SCALE, sizeof(stock), METER_CAVE, cave, sizeof(cave))
                ? "power meter: fills as a share of the power made or the drain"
                : "power meter: could not patch";
 }
@@ -6189,18 +6207,10 @@ static const char* Superweapon_Cursors(void)
     TF_Put_Rel32(cave + 7, AIM_CAVE + 11, (SIZE_T)&Aim_Pointer);
     DWORD const exit = AIM_EXIT;
     memcpy(cave + 20, &exit, 4);
-    unsigned char jump[sizeof(stock)];
-    memset(jump, 0x90, sizeof(jump));
-    jump[0] = 0xE9;
-    TF_Put_Rel32(jump + 1, AIM_CHOICE + 5, AIM_CAVE);
-    if (memcmp((const void*)AIM_CHOICE, jump, sizeof(jump)) == 0
-        && memcmp((const void*)AIM_CAVE, cave, sizeof(cave)) == 0) {
-        return "cursors: already patched";
-    }
-    if (memcmp((const void*)AIM_CHOICE, stock, sizeof(stock)) != 0 || !Cave_Is_Free(AIM_CAVE, sizeof(cave))) {
+    if (!Cave_Ready(AIM_CHOICE, stock, sizeof(stock), AIM_CAVE, sizeof(cave))) {
         return "cursors: unknown launcher build, left alone";
     }
-    return TF_Write_Own_Code(AIM_CAVE, cave, sizeof(cave)) && TF_Write_Own_Code(AIM_CHOICE, jump, sizeof(jump))
+    return Jump_To_Cave(AIM_CHOICE, sizeof(stock), AIM_CAVE, cave, sizeof(cave))
                ? "cursors: TS's and TD's superweapon cursors"
                : "cursors: could not patch";
 }
