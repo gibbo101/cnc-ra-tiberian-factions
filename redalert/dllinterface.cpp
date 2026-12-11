@@ -294,6 +294,16 @@ public:
                              unsigned int buffer_size);                                           // TF: range rings
     static void Add_Ring_Outline(ObjectClass const* carrier, int ring, unsigned int buffer_size); // TF: range rings
     static void Add_Power_Off_Sign(ObjectClass const* object, unsigned int buffer_size);     // TF: power button
+    static bool Add_Owner_Overlay(ObjectClass const* object,
+                                  char const* shape,
+                                  int frame,
+                                  int x,
+                                  int y,
+                                  int size,
+                                  HousesType colour,
+                                  HousesType owner,
+                                  unsigned int sort,
+                                  unsigned int buffer_size); // TF: range rings and the power-off sign
     static void DLL_Draw_Intercept(int shape_number,
                                    int x,
                                    int y,
@@ -10953,6 +10963,8 @@ struct TFRingShape
     bool Drawn;
 };
 static TFRingShape TFRingShapes[TF_RING_SHAPES];
+static const unsigned int TF_SORT_RINGS = 0x1FFFFF00;      // owner-only overlays sort above the layer's objects,
+static const unsigned int TF_SORT_POWER_SIGN = 0x1FFFFF80; // the power-off sign above the rings
 static int TFRingShapeCount = 0;
 static void TF_Gather_Ring_Shapes(BuildingTypeClass* const* placing);
 
@@ -11212,33 +11224,20 @@ bool DLLExportClass::Add_Ring_Piece(ObjectClass const* carrier,
     while (piece < TF_RING_LINE_PIECES && (TFRingLinePieces[piece].X != vx || TFRingLinePieces[piece].Y != vy)) {
         piece++;
     }
-    unsigned int memory_needed = sizeof(CNCObjectListStruct);
-    memory_needed += (TotalObjectCount + CurrentDrawCount + 10) * sizeof(CNCObjectStruct);
-    if (piece == TF_RING_LINE_PIECES || TFRingDotsLeft <= 0 || memory_needed >= buffer_size) {
+    if (piece == TF_RING_LINE_PIECES || TFRingDotsLeft <= 0) {
         return false;
     }
     TFRingDotsLeft--;
-    int const canvas = TFRingLinePieces[piece].Canvas;
-    int const drawn = CurrentDrawCount;
-    DLL_Draw_Intercept((shape.Thin ? TF_RING_LINE_PIECES : 0) + piece,
-                       shape.X + x + TF_Ring_Half(vx),
-                       shape.Y + y + TF_Ring_Half(vy),
-                       canvas,
-                       canvas,
-                       SHAPE_WIN_REL | SHAPE_CENTER,
-                       carrier,
-                       DIR_N,
-                       0x0100,
-                       "TFRLINE",
-                       shape.House);
-    if (CurrentDrawCount == drawn) {
-        return false;
-    }
-    CNCObjectStruct& out = ObjectList->Objects[TotalObjectCount + drawn];
-    out.VisibleFlags = 1U << shape.House;
-    out.IsSelectable = false;
-    out.SortOrder = (ExportLayer << 29) + 0x1FFFFF00;
-    return true;
+    return Add_Owner_Overlay(carrier,
+                             "TFRLINE",
+                             (shape.Thin ? TF_RING_LINE_PIECES : 0) + piece,
+                             shape.X + x + TF_Ring_Half(vx),
+                             shape.Y + y + TF_Ring_Half(vy),
+                             TFRingLinePieces[piece].Canvas,
+                             shape.House,
+                             shape.House,
+                             TF_SORT_RINGS,
+                             buffer_size);
 }
 
 // Lays count whole-pixel steps (sx, sy) from (x, y), skipping steps inside another ring of the house, each stretch
@@ -11354,30 +11353,57 @@ void DLLExportClass::Add_Power_Off_Sign(ObjectClass const* object, unsigned int 
     enum
     {
         TF_POWER_SIGN_CYCLE = 30, // frames in one blink
-        TF_POWER_SIGN_SHOWN = 22  // frames of it the sign shows
+        TF_POWER_SIGN_SHOWN = 22, // frames of it the sign shows
+        TF_POWER_SIGN_SIZE = 12   // classic pixels: power_button_art.py's 96 px canvas
     };
     if (CurrentDrawCount <= 0 || object->What_Am_I() != RTTI_BUILDING || !((BuildingClass const*)object)->IsPoweredDown
         || Frame % TF_POWER_SIGN_CYCLE >= TF_POWER_SIGN_SHOWN) {
-        return;
-    }
-    unsigned int memory_needed = sizeof(CNCObjectListStruct);
-    memory_needed += (TotalObjectCount + CurrentDrawCount + 10) * sizeof(CNCObjectStruct);
-    if (memory_needed >= buffer_size) {
         return;
     }
     BuildingClass const* building = (BuildingClass const*)object;
     int cx = 0;
     int cy = 0;
     Map.Coord_To_Pixel(building->Center_Coord(), cx, cy);
-    int const drawn = CurrentDrawCount;
-    DLL_Draw_Intercept(0, cx, cy, 12, 12, SHAPE_WIN_REL | SHAPE_CENTER, object, DIR_N, 0x0100, "TFPWROFF", HOUSE_NONE);
-    if (CurrentDrawCount == drawn) {
-        return;
+    Add_Owner_Overlay(object,
+                      "TFPWROFF",
+                      0,
+                      cx,
+                      cy,
+                      TF_POWER_SIGN_SIZE,
+                      HOUSE_NONE,
+                      building->House->Class->House,
+                      TF_SORT_POWER_SIGN,
+                      buffer_size);
+}
+
+// Draws one frame of shape centred at (x, y) over object, in colour's team colours, seen by owner only and above
+// the layer's objects at sort; false when the export is full or nothing was drawn.
+bool DLLExportClass::Add_Owner_Overlay(ObjectClass const* object,
+                                       char const* shape,
+                                       int frame,
+                                       int x,
+                                       int y,
+                                       int size,
+                                       HousesType colour,
+                                       HousesType owner,
+                                       unsigned int sort,
+                                       unsigned int buffer_size)
+{
+    unsigned int memory_needed = sizeof(CNCObjectListStruct);
+    memory_needed += (TotalObjectCount + CurrentDrawCount + 10) * sizeof(CNCObjectStruct);
+    if (memory_needed >= buffer_size) {
+        return false;
     }
-    CNCObjectStruct& sign = ObjectList->Objects[TotalObjectCount + drawn];
-    sign.VisibleFlags = 1U << building->House->Class->House;
-    sign.IsSelectable = false;
-    sign.SortOrder = (ExportLayer << 29) + 0x1FFFFF80;
+    int const drawn = CurrentDrawCount;
+    DLL_Draw_Intercept(frame, x, y, size, size, SHAPE_WIN_REL | SHAPE_CENTER, object, DIR_N, 0x0100, shape, colour);
+    if (CurrentDrawCount == drawn) {
+        return false;
+    }
+    CNCObjectStruct& out = ObjectList->Objects[TotalObjectCount + drawn];
+    out.VisibleFlags = 1U << owner;
+    out.IsSelectable = false;
+    out.SortOrder = (ExportLayer << 29) + sort;
+    return true;
 }
 
 void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
