@@ -4522,8 +4522,8 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
     AnimClass* anim = 0;
 
     // TF: a special whose every holder is powered down is on hold and fires nothing, however charged (TS
-    // SuperClass::Can_Place).
-    if (TF_Special_Hosts_Down(id)) {
+    // SuperClass::Can_Place). A one-time special, such as a crate's, has no holder.
+    if (!SuperWeapon[id].Is_One_Time() && TF_Special_Hosts_Down(id)) {
         if (this == PlayerPtr) {
             Speak(VOX_INSUFFICIENT_POWER);
             Map.IsTargettingMode = SPC_NONE;
