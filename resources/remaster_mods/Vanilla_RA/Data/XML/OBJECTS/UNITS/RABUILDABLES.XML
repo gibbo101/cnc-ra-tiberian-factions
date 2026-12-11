@@ -2483,6 +2483,36 @@
 			<BuildIcon>BuildIcon_SGN_TSNSCAN</BuildIcon>
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
+	<!-- Tiberian Factions mod — the power button (SPC_TF_POWER), one cameo per era's sidebar style:
+	     AssetNames "SW_TFPower", "SW_TFPowerTD", "SW_TFPowerTS" and "SW_TFPowerTSN". -->
+	<ObjectTypeClass Name="RA_SW_TFPOWER" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_SW_TFPOWER</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_SW_TFPOWER_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SW_TFPOWER</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_SW_TFPOWERTD" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_SW_TFPOWER</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_SW_TFPOWER_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SW_TFPOWERTD</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_SW_TFPOWERTS" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_SW_TFPOWER</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_SW_TFPOWER_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SW_TFPOWERTS</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_SW_TFPOWERTSN" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_SW_TFPOWER</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_SW_TFPOWER_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_SW_TFPOWERTSN</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
 	<!-- Tiberian Factions mod — the TS Drop Pod super (SPC_TS_DROPPODS,
 	     granted by the TSPODS plug): AssetName "SW_TSPods" from
 	     Convert_Special_Weapon_Type, cameo = TS PODSICON; SG_ = the

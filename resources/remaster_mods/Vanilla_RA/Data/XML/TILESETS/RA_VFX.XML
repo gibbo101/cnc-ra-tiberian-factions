@@ -17943,6 +17943,18 @@
 						</Frames>
 					</Value>
 				</Tile>
+				<!-- TF: the power-off sign over a powered-down building (scripts/power_button_art.py) -->
+				<Tile>
+					<Key>
+						<Name>TFPWROFF</Name>
+						<Shape>0</Shape>
+					</Key>
+					<Value>
+						<Frames>
+							<Frame>tfpwroff\tfpwroff-0000.tga</Frame>
+						</Frames>
+					</Value>
+				</Tile>
 				<Tile>
 					<Key>
 						<Name>DOTALLY</Name>
