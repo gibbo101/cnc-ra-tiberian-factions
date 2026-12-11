@@ -274,6 +274,7 @@ public:
     static void Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned int buffer_size); // TF: cloaked bibs online
     static void Gather_Range_Rings(void);                                                    // TF: range rings
     static void Add_Range_Ring(ObjectClass const* object, unsigned int buffer_size);         // TF: range rings
+    static void Add_Power_Off_Sign(ObjectClass const* object, unsigned int buffer_size);     // TF: power button
     static void DLL_Draw_Intercept(int shape_number,
                                    int x,
                                    int y,
@@ -7307,6 +7308,7 @@ bool DLLExportClass::Get_Layer_State(uint64 player_id, unsigned char* buffer_in,
                     Add_Cloaked_Ground_Art(object, buffer_size);
                     Add_Sensor_Ghosts(object, buffer_size);
                     Add_Range_Ring(object, buffer_size); // TF: range rings
+                    Add_Power_Off_Sign(object, buffer_size); // TF: power button
 
                     TotalObjectCount += CurrentDrawCount;
                 }
@@ -8906,6 +8908,19 @@ void DLLExportClass::Convert_Special_Weapon_Type(SpecialWeaponType weapon_type,
             strncpy(weapon_name, weapon_type == SPC_TS_GDI_SCAN ? "SW_TSScan" : "SW_TSNScan", 16);
         }
         break;
+    case SPC_TF_POWER:
+        // TF: the power button aims at a building with the spy plane's targeting; its cameo is in the player's era.
+        dll_weapon_type = SW_SPY_MISSION;
+        if (weapon_name != NULL) {
+            HousesType const side = PlayerPtr != NULL ? PlayerPtr->ActLike : HOUSE_NONE;
+            strncpy(weapon_name,
+                    Is_TS_Nod(side)                             ? "SW_TFPowerTSN"
+                    : Is_TS_GDI(side)                           ? "SW_TFPowerTS"
+                    : (side == HOUSE_GOOD || side == HOUSE_BAD) ? "SW_TFPowerTD"
+                                                                : "SW_TFPower",
+                    16);
+        }
+        break;
     default:
         dll_weapon_type = SW_UNKNOWN;
         if (weapon_name != NULL) {
@@ -8943,6 +8958,7 @@ void DLLExportClass::Fill_Sidebar_Entry_From_Special_Weapon(CNCSidebarEntryStruc
     case SPC_TS_MULTIMISSILE:
     case SPC_TS_GDI_SCAN:
     case SPC_TS_NOD_SCAN:
+    case SPC_TF_POWER:
         Convert_Special_Weapon_Type(weapon_type, sidebar_entry_out.SuperWeaponType, sidebar_entry_out.AssetName);
         break;
     default:
@@ -11001,6 +11017,38 @@ void DLLExportClass::Add_Range_Ring(ObjectClass const* object, unsigned int buff
         dot.IsSelectable = false;
         dot.SortOrder = (ExportLayer << 29) + 0x1FFFFF00 + k;
     }
+}
+
+// TS's blinking power-off sign over a building its owner has powered down, seen by the owner only.
+void DLLExportClass::Add_Power_Off_Sign(ObjectClass const* object, unsigned int buffer_size)
+{
+    enum
+    {
+        TF_POWER_SIGN_CYCLE = 30, // frames in one blink
+        TF_POWER_SIGN_SHOWN = 22  // frames of it the sign shows
+    };
+    if (CurrentDrawCount <= 0 || object->What_Am_I() != RTTI_BUILDING || !((BuildingClass const*)object)->IsPoweredDown
+        || Frame % TF_POWER_SIGN_CYCLE >= TF_POWER_SIGN_SHOWN) {
+        return;
+    }
+    unsigned int memory_needed = sizeof(CNCObjectListStruct);
+    memory_needed += (TotalObjectCount + CurrentDrawCount + 10) * sizeof(CNCObjectStruct);
+    if (memory_needed >= buffer_size) {
+        return;
+    }
+    BuildingClass const* building = (BuildingClass const*)object;
+    int cx = 0;
+    int cy = 0;
+    Map.Coord_To_Pixel(building->Center_Coord(), cx, cy);
+    int const drawn = CurrentDrawCount;
+    DLL_Draw_Intercept(0, cx, cy, 16, 16, SHAPE_WIN_REL | SHAPE_CENTER, object, DIR_N, 0x0100, "TFPWROFF", HOUSE_NONE);
+    if (CurrentDrawCount == drawn) {
+        return;
+    }
+    CNCObjectStruct& sign = ObjectList->Objects[TotalObjectCount + drawn];
+    sign.VisibleFlags = 1U << building->House->Class->House;
+    sign.IsSelectable = false;
+    sign.SortOrder = (ExportLayer << 29) + 0x1FFFFF80;
 }
 
 void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
