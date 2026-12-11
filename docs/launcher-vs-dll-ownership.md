@@ -176,6 +176,23 @@ manual's page):
 **LAN:** the patch also goes in at each launcher's own startup load of the DLL, so a joiner's
 launcher gets it too (see "Launcher-resident patches" below).
 
+### Superweapon aiming cursors: chosen by game type in launcher code
+
+While a player aims a superweapon, the launcher picks the cursor from the type the DLL reported
+(`Convert_Special_Weapon_Type`) and the game type. The choice is at `0x168D8B4` in ClientG:
+- **TD:** the nuke, Air Strike and Ion Cannon types get their own cursors (`POINTER_PLAYER_SUPERWEAPON_NUKE`,
+  `_AIRSTRIKE`, `_IONCANNON` in `MOUSEPOINTERS.XML`); every other type gets the plain crosshair
+  (`POINTER_PLAYER_SUPERWEAPON`).
+- **Red Alert:** the nuke and the two Chronosphere types get their own; every other type, the Ion Cannon's
+  included, gets the plain crosshair.
+
+**TF's patch** is `Superweapon_Cursors` (`tf_launcher.cpp`), in each launcher's startup load: Red Alert keeps its
+Chronosphere cases and sends every other type through TD's choice, so the TD and TS Ion Cannons show TD's Ion
+Cannon cursor and vanilla Red Alert's types land where they did. The EMP Cannon reports the spy plane's type to
+keep the plain crosshair (`emp-cannon-design.md`). A new aimed power that should keep the crosshair reports a type
+outside the nuke, Air Strike and Ion Cannon. The cursor textures are shared by both games (`TEXTURES_SRGB.MEG`),
+so TS's own cursors would need new textures under an existing pointer's name.
+
 ### Launcher-resident patches: LAN joiners get every launcher patch
 
 Only the host simulates a LAN game, so a patch made from the simulation (crest, TD tab icons, era EVA lines, click
