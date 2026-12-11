@@ -230,10 +230,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   Chronosphere, Iron Curtain, paradrops, recon.
 - **Era-scoped build times:** RA rules for RA buildings, TD for TD, TS for TS, like the era door
   rule. Read the TD and TS sources first (TS = a per-1000-credits rate plus a multi-factory bonus).
-- **TS depower button and waypoint mode:** both DLL-side. The PING button arrives as a beacon
-  request with a cell (`CNC_Handle_Beacon_Request`) and beacons are useless in skirmish, so a
-  re-skinned PING can toggle power on the building at that cell. Waypoints stay a hotkey mode
-  unless another DLL-reaching command turns up.
+- **TS waypoint mode:** a hotkey mode for now. A HUD button bound as the power button's is (`power-button.md`)
+  reaches the DLL with a cell, so it could switch the mode.
 - **Crates that give another faction's construction yard,** so a wiped player can come back as a different faction.
   The faction MCVs exist now (AMCV, SMCV, TDGMCV, TDNMCV, TSMCV); the crate hands one out. `CrateType` (defines.h) is a plain enum.
 - **Harvester cargo:** Tiberium banks as Gold (`unit.cpp`, the `OVERLAY_TIB01` case), so a

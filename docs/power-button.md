@@ -1,15 +1,15 @@
 # Power button
 
 **Status:** Reference; ships in 6.0.0.
-**Open:** powering down a superweapon's building removes its special and loses the charge, where TS only pauses it;
-a TS-style sidebar button needs the launcher to bind a new HUD button, so the control is a special-tab cameo.
+**Open:** with the switch off the button hides and leaves its gap in the row; no EVA line answers a power-down.
 
 Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWER BUTTON switch turns it off
 (`player-settings.md`).
 
 ## What the player sees
-- A **Power** cameo in the special tab from the start of a match, held until the player is defeated. It never
-  charges: click it, then click one of your buildings.
+- A **Power** button in the row under the radar, between Sell and the map: Repair, Sell, Power, Map. TD's scene
+  (GDI, Nod and both TS sides) narrows its four plates to fit; RA's scene adds a fourth tile in its own metal.
+- Click it, then click one of your buildings. It lights while it aims; a second click on it puts the aim away.
 - A building that draws power **powers down**: its drain goes back to the grid, and TS's power-off sign blinks over
   it, seen by its owner only. Clicking it again powers it back up.
 - Buildings that make power, or draw none, ignore the click.
@@ -17,17 +17,24 @@ Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWE
 ## What a powered-down building does
 - It acts as a building without power: defences don't fire or turn, gates stand open, the laser fence, stealth and
   gap fields drop.
-- It counts as missing. Whatever it unlocks goes until another one stands or it is powered back up: a radar takes
-  the minimap and the Radar Scan with it, a barracks its infantry and the structures it unlocks.
+- It counts as missing for what it unlocks, until another one stands or it is powered back up: a radar takes the
+  minimap with it, a barracks its infantry and the structures it unlocks.
 - A factory builds nothing.
+- It still holds its special, as in TS. A powered special's charge pauses while every building holding it is powered
+  down, and runs on when one powers up; an airfield's specials keep charging. The Firestorm field drops, and its
+  charge restarts, unless a powered generator stands.
 - A captured building arrives powered up for its new owner.
 
 ## How it works
-- `SPC_TF_POWER` is a special weapon with a one-tick recharge, sent to the launcher as a spy-plane type so it aims
-  with the plain crosshair. `Place_Special_Blast` finds the house's building whose foundation takes in the cell and
-  calls `BuildingClass::TF_Toggle_Power`.
+- The button is a clone of the Map button in both loose HUD scenes, `TACTICAL_UI.BUI` and `RA_TACTICAL_UI.BUI`,
+  written by `scripts/bui_hud_power_build.py` on textures from `scripts/power_button_art.py`.
+- The launcher layer (`tf_launcher.cpp`) binds its click as the HUD binds Map's, and shows it by the switch at the
+  first sync. A click aims the launcher's input as a spy-plane special (`SPC_TF_POWER`), so it keeps the plain
+  crosshair, and the click on the map comes back through `Place_Special_Blast`.
+- `Place_Special_Blast` finds the house's building whose foundation takes in the cell and calls
+  `BuildingClass::TF_Toggle_Power`. `SPC_TF_POWER` is never granted, so no cameo shows.
 - `IsPoweredDown` on the building. `TF_Drain` is what the building draws now, and every powered check asks
-  `TF_Has_Power`. `Recalc_Attributes` leaves a powered-down building out of `ActiveBScan`, and `Who_Can_Build_Me`
-  skips it.
-- The cameo follows the player's era: `SW_TFPower` (RA), `SW_TFPowerTD`, `SW_TFPowerTS` and `SW_TFPowerTSN`, drawn
-  by `scripts/power_button_art.py` with the `TFPWROFF` sign.
+  `TF_Has_Power`. `Recalc_Attributes` counts a powered-down building in `DownBScan` and `DownBQuantity` rather than
+  `ActiveBScan`, and `Who_Can_Build_Me` skips it.
+- `Super_Weapon_Handler` grants specials from `Held_BScan` and `Has_Building_Held`, which count both, and
+  `TF_Special_Hosts_Down` suspends the charge.
