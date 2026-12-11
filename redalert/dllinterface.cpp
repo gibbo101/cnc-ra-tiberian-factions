@@ -10927,7 +10927,6 @@ static TFRingWant TFRingWants[TF_RING_WANTS];
 static int TFRingWantCount = 0;
 static int TFRingDotsLeft = 0;
 static int TFRingCursor[MAX_PLAYERS];
-static bool TFRingPackedReach[HOUSE_COUNT];
 
 // A ring to draw this export: its centre in pixels, the reach asked for and the reach its pieces trace, and the
 // object that carries it (NULL for a placing ghost's, carried by the first of its house's objects exported).
@@ -11017,20 +11016,6 @@ void DLLExportClass::Gather_Range_Rings(void)
             TF_Want_Range_Ring(house, RTTI_BUILDING, STRUCT_TSPULS);
         }
     }
-    bool any_selected[HOUSE_COUNT] = {};
-    bool other_selected[HOUSE_COUNT] = {};
-    for (int i = 0; i < Logic.Count(); i++) {
-        ObjectClass const* object = Logic[i];
-        if (object != NULL && object->Is_Techno() && !object->IsInLimbo
-            && object->Is_Selected_By_Player(((TechnoClass const*)object)->House)) {
-            HousesType const house = ((TechnoClass const*)object)->House->Class->House;
-            any_selected[house] = true;
-            other_selected[house] |= !TF_Deploys_To_Fire((TechnoClass const*)object);
-        }
-    }
-    for (int h = 0; h < HOUSE_COUNT; h++) {
-        TFRingPackedReach[h] = any_selected[h] && !other_selected[h];
-    }
     for (int i = 0; i < Buildings.Count(); i++) {
         BuildingClass* building = Buildings.Ptr(i);
         if (building != NULL && building->IsActive && !building->IsInLimbo
@@ -11041,7 +11026,7 @@ void DLLExportClass::Gather_Range_Rings(void)
     for (int i = 0; i < Units.Count(); i++) {
         UnitClass* unit = Units.Ptr(i);
         if (unit != NULL && unit->IsActive && !unit->IsInLimbo && unit->Is_Selected_By_Player(unit->House)
-            && TF_Range_Ring_Leptons(unit, NULL, TFRingPackedReach[unit->House->Class->House]) > 0) {
+            && TF_Range_Ring_Leptons(unit) > 0) {
             TF_Want_Range_Ring(unit->House->Class->House, RTTI_UNIT, unit->Class->Type);
         }
     }
@@ -11143,11 +11128,10 @@ static void TF_Gather_Ring_Shapes(BuildingTypeClass* const* placing)
             continue;
         }
         bool octagon = false;
-        bool const packed = TFRingPackedReach[house];
-        int const radius = TF_Range_Ring_Leptons(techno, &octagon, packed) * CELL_PIXEL_W / CELL_LEPTON_W;
+        int const radius = TF_Range_Ring_Leptons(techno, &octagon) * CELL_PIXEL_W / CELL_LEPTON_W;
         int cx = 0;
         int cy = 0;
-        Map.Coord_To_Pixel(TF_Range_Ring_Centre(techno, octagon, packed), cx, cy);
+        Map.Coord_To_Pixel(TF_Range_Ring_Centre(techno, octagon), cx, cy);
         TF_Add_Ring_Shape(house, object, cx, cy, radius, octagon, what != RTTI_BUILDING);
     }
 }
