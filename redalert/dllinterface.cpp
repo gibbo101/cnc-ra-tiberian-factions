@@ -5404,36 +5404,6 @@ void DLLExportClass::On_Sound_Effect(const HouseClass* player_ptr,
             new_event.SoundEffect.SoundEffectName[15] = '\0';
         }
 
-        /*
-        ** TEMPORARY (2026-09-06): the credit tick and radar toggle are reported as playing
-        ** the wrong era. Log exactly which sample name leaves the DLL so the question is
-        ** measured rather than argued. Remove once the tick is confirmed.
-        */
-#if TF_DEV_BUILD
-        if (sound_effect_index == VOC_TS_MONEY_UP || sound_effect_index == VOC_TS_MONEY_DOWN
-            || sound_effect_index == VOC_TD_MONEY_UP || sound_effect_index == VOC_TD_MONEY_DOWN
-            || sound_effect_index == VOC_DLL_MONEY_UP || sound_effect_index == VOC_DLL_MONEY_DOWN
-            || sound_effect_index == VOC_RADAR_ON || sound_effect_index == VOC_RADAR_OFF
-            || sound_effect_index == VOC_TS_PLACE_BUILDING_DOWN
-            || sound_effect_index == VOC_TD_PLACE_BUILDING_DOWN
-            || sound_effect_index == VOC_PLACE_BUILDING_DOWN) {
-            double probe_t0 = TF_Probe_Now_Ms();
-            const char* up = getenv("USERPROFILE");
-            if (up != NULL) {
-                char path[512];
-                snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_sfx_dispatch.log", up);
-                FILE* f = fopen(path, "a");
-                if (f != NULL) {
-                    fprintf(f, "[sfx] voc=%d name=%s actlike=%d\n", sound_effect_index,
-                            new_event.SoundEffect.SoundEffectName,
-                            (player_ptr != NULL) ? (int)player_ptr->ActLike : -1);
-                    fclose(f);
-                }
-            }
-            TF_Probe_Sfx_Log_Ms(TF_Probe_Now_Ms() - probe_t0);
-        }
-#endif
-
         // TF: GDI, Nod and TS GDI answer in their own era's unit voices (docs/ts-gdi-faction.md): infantry on
         // the .V01/.V03 takes, vehicles (negative variation) on the .V00/.V02 radio takes.
         if (player_ptr != NULL
