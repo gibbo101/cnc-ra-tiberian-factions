@@ -1885,7 +1885,7 @@ struct TFSenseReveal
     long From;
     long Until;
 };
-static TFSenseReveal TFSenseReveals[TF_MAX_SENSE_REVEALS];
+static TFSenseReveal TF_Sense_Reveals[TF_MAX_SENSE_REVEALS];
 
 // A spy plane's photo senses cloaked and buried objects round the coordinate for its house and allies, a few
 // seconds long.
@@ -1893,14 +1893,14 @@ void TF_Spy_Plane_Senses(HouseClass const* house, COORDINATE coord)
 {
     int slot = 0;
     for (int i = 0; i < TF_MAX_SENSE_REVEALS; i++) {
-        if (TFSenseReveals[i].Until < TFSenseReveals[slot].Until) {
+        if (TF_Sense_Reveals[i].Until < TF_Sense_Reveals[slot].Until) {
             slot = i;
         }
     }
-    TFSenseReveals[slot].Where = coord;
-    TFSenseReveals[slot].Owner = house;
-    TFSenseReveals[slot].From = Frame;
-    TFSenseReveals[slot].Until = Frame + TF_SPY_PLANE_SENSE_FRAMES;
+    TF_Sense_Reveals[slot].Where = coord;
+    TF_Sense_Reveals[slot].Owner = house;
+    TF_Sense_Reveals[slot].From = Frame;
+    TF_Sense_Reveals[slot].Until = Frame + TF_SPY_PLANE_SENSE_FRAMES;
 }
 
 // True when a sensor of this house or an ally covers the coordinate: a working Sensor Array, a Stealth Jammer, a
@@ -1922,7 +1922,7 @@ bool TF_Is_Sensed(HouseClass const* house, COORDINATE coord)
     }
     if (gathered != Frame) {
         if (Frame < gathered) {
-            memset(TFSenseReveals, 0, sizeof(TFSenseReveals));
+            memset(TF_Sense_Reveals, 0, sizeof(TF_Sense_Reveals));
         }
         gathered = Frame;
         count = 0;
@@ -1946,7 +1946,7 @@ bool TF_Is_Sensed(HouseClass const* house, COORDINATE coord)
             }
         }
         for (int i = 0; i < TF_MAX_SENSE_REVEALS && count < MAX_SENSORS; i++) {
-            TFSenseReveal const& reveal = TFSenseReveals[i];
+            TFSenseReveal const& reveal = TF_Sense_Reveals[i];
             if (reveal.Owner != NULL && Frame >= reveal.From && Frame < reveal.Until) {
                 where[count] = reveal.Where;
                 owner[count] = reveal.Owner;
