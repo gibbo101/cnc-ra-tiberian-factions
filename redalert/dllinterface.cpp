@@ -10387,6 +10387,8 @@ bool DLLExportClass::Get_Occupier_State(uint64 player_id, unsigned char* buffer_
  *
  * History: 4/22/2019 10:33AM - ST
  **************************************************************************************************/
+static void TF_EMP_Reach_Actions(CNCPlayerInfoStruct* player_info, int player);
+
 bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buffer_in, unsigned int buffer_size)
 {
     if (!DLLExportClass::Set_Player_Context(player_id)) {
@@ -10546,6 +10548,8 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
         player_info->SelectedType = UNKNOWN;
         player_info->ActionWithSelectedCount = 0U;
     }
+    TF_EMP_Reach_Actions(
+        player_info, CurrentLocalPlayerIndex); // TF: the out-of-range E.M. Pulse cursor reads these cells while aiming
 
     // Screen shake
     player_info->ScreenShake = PlayerPtr->ScreenShakeTime;
@@ -10982,6 +10986,36 @@ void DLLExportClass::Take_Ring_Cursor(int state)
 static int TF_Ring_Cursor_Kind(int state)
 {
     return state >> 24;
+}
+
+// While the player in that slot aims the E.M. Pulse, each cell's action says whether one of its cannons reaches it:
+// the launcher shows TS's out-of-range cursor over DAT_ATTACK_OUT_OF_RANGE (launcher-vs-dll-ownership.md).
+static void TF_EMP_Reach_Actions(CNCPlayerInfoStruct* player_info, int player)
+{
+    if (player < 0 || player >= MAX_PLAYERS || TF_Ring_Cursor_Kind(TFRingCursor[player]) != TF_RING_CURSOR_EMP) {
+        return;
+    }
+    DllActionTypeEnum* actions = TF_Megamap_Actions(player_info, Map.MapCellWidth * Map.MapCellHeight);
+    if (actions == NULL) {
+        return;
+    }
+    BuildingClass* cannons[TF_EMP_CANNONS_MAX];
+    int const count = TF_EMP_Live_Cannons(PlayerPtr, cannons, ARRAY_SIZE(cannons));
+    CELL sites[TF_EMP_CANNONS_MAX];
+    for (int i = 0; i < count; i++) {
+        sites[i] = Coord_Cell(cannons[i]->Center_Coord());
+    }
+    int index = 0;
+    for (int y = Map.MapCellY; y < Map.MapCellY + Map.MapCellHeight; ++y) {
+        for (int x = Map.MapCellX; x < Map.MapCellX + Map.MapCellWidth; ++x, ++index) {
+            bool reach = false;
+            for (int i = 0; i < count && !reach; i++) {
+                reach = TF_EMP_Reach(sites[i], XY_Cell(x, y)) >= 0;
+            }
+            actions[index] = reach ? DAT_ATTACK : DAT_ATTACK_OUT_OF_RANGE;
+        }
+    }
+    player_info->ActionWithSelectedCount = Map.MapCellWidth * Map.MapCellHeight;
 }
 
 static CELL TF_Ring_Cursor_Plot(int state, BuildingTypeClass const* type)
