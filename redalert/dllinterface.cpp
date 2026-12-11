@@ -98,6 +98,7 @@ extern void Init_SpeechTD(void);
 #include "tf_garrison.h"
 #include "tf_eva_mailbox.h"
 #include "tf_asset_pack.h"
+#include "tf_range_rings.h"
 #include "tf_see_through.h"
 #include "tf_launcher.h"
 #include "tf_encyclopedia.h"
@@ -271,6 +272,8 @@ public:
     static void Convert_Type(const ObjectClass* object, CNCObjectStruct& object_out);
     static void Add_Sensor_Ghosts(ObjectClass const* object, unsigned int buffer_size);
     static void Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned int buffer_size); // TF: cloaked bibs online
+    static void Gather_Range_Rings(void);                                                    // TF: range rings
+    static void Add_Range_Ring(ObjectClass const* object, unsigned int buffer_size);         // TF: range rings
     static void DLL_Draw_Intercept(int shape_number,
                                    int x,
                                    int y,
@@ -7148,6 +7151,8 @@ bool DLLExportClass::Get_Layer_State(uint64 player_id, unsigned char* buffer_in,
 {
     player_id;
 
+    Gather_Range_Rings(); // TF: range rings
+
     static int _export_count = 0;
 
     bool got_state = false;
@@ -7301,6 +7306,7 @@ bool DLLExportClass::Get_Layer_State(uint64 player_id, unsigned char* buffer_in,
                     // TF: before the ghosts, so a sensed cloaked building's ghost keeps its bib.
                     Add_Cloaked_Ground_Art(object, buffer_size);
                     Add_Sensor_Ghosts(object, buffer_size);
+                    Add_Range_Ring(object, buffer_size); // TF: range rings
 
                     TotalObjectCount += CurrentDrawCount;
                 }
@@ -10865,6 +10871,134 @@ void DLLExportClass::Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned 
         entry.IsPrimaryFactory = false;
         entry.ProductionAssetName[0] = '\0';
         CurrentDrawCount++;
+    }
+}
+
+enum
+{
+    TF_RING_WANTS = 64,
+    TF_RING_DOT_SPACING = 12, // pixels between a ring's dots
+    TF_RING_DOTS_MIN = 16,
+    TF_RING_DOTS_MAX = 48,
+    TF_RING_DOT_BUDGET = 384 // dots in one export: too many shapes crash the launcher, as EA's rally line notes
+};
+
+struct TFRingWant
+{
+    HousesType House;
+    RTTIType What;
+    int Type;
+};
+static TFRingWant TFRingWants[TF_RING_WANTS];
+static int TFRingWantCount = 0;
+static int TFRingDotsLeft = 0;
+
+static void TF_Want_Range_Ring(HousesType house, RTTIType what, int type)
+{
+    for (int i = 0; i < TFRingWantCount; i++) {
+        if (TFRingWants[i].House == house && TFRingWants[i].What == what && TFRingWants[i].Type == type) {
+            return;
+        }
+    }
+    if (TFRingWantCount < TF_RING_WANTS) {
+        TFRingWant const want = {house, what, type};
+        TFRingWants[TFRingWantCount++] = want;
+    }
+}
+
+// The type of object a ring belongs to, as TFRingWant keys it; -1 for one that never shows a ring.
+static int TF_Range_Ring_Type(TechnoClass const* techno)
+{
+    if (techno->What_Am_I() == RTTI_BUILDING) {
+        return ((BuildingClass const*)techno)->Class->Type;
+    }
+    if (techno->What_Am_I() == RTTI_UNIT) {
+        return ((UnitClass const*)techno)->Class->Type;
+    }
+    return -1;
+}
+
+// Notes, once an export, which types each house wants rings for: one of its own selected, or the building its
+// player is placing.
+void DLLExportClass::Gather_Range_Rings(void)
+{
+    TFRingWantCount = 0;
+    TFRingDotsLeft = TF_RING_DOT_BUDGET;
+    if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
+        for (int i = 0; i < MULTIPLAYER_COUNT && i < MAX_PLAYERS; i++) {
+            if (PlacementType[i] != NULL) {
+                TF_Want_Range_Ring(Session.Players[i]->Player.ID, RTTI_BUILDING, PlacementType[i]->Type);
+            }
+        }
+    } else if (PlacementType[0] != NULL && PlayerPtr != NULL) {
+        TF_Want_Range_Ring(PlayerPtr->Class->House, RTTI_BUILDING, PlacementType[0]->Type);
+    }
+    for (int i = 0; i < Buildings.Count(); i++) {
+        BuildingClass* building = Buildings.Ptr(i);
+        if (building != NULL && building->IsActive && !building->IsInLimbo
+            && building->Is_Selected_By_Player(building->House) && TF_Range_Ring_Leptons(building) > 0) {
+            TF_Want_Range_Ring(building->House->Class->House, RTTI_BUILDING, building->Class->Type);
+        }
+    }
+    for (int i = 0; i < Units.Count(); i++) {
+        UnitClass* unit = Units.Ptr(i);
+        if (unit != NULL && unit->IsActive && !unit->IsInLimbo && unit->Is_Selected_By_Player(unit->House)
+            && TF_Range_Ring_Leptons(unit) > 0) {
+            TF_Want_Range_Ring(unit->House->Class->House, RTTI_UNIT, unit->Class->Type);
+        }
+    }
+}
+
+// A dotted ring round the object at its reach, seen by its owner only, while the owner wants rings for its type.
+void DLLExportClass::Add_Range_Ring(ObjectClass const* object, unsigned int buffer_size)
+{
+    if (CurrentDrawCount <= 0 || TFRingWantCount == 0 || !object->Is_Techno()) {
+        return;
+    }
+    TechnoClass const* techno = (TechnoClass const*)object;
+    HousesType const house = techno->House->Class->House;
+    int const type = TF_Range_Ring_Type(techno);
+    bool wanted = false;
+    for (int i = 0; i < TFRingWantCount && !wanted; i++) {
+        wanted =
+            TFRingWants[i].House == house && TFRingWants[i].What == techno->What_Am_I() && TFRingWants[i].Type == type;
+    }
+    if (!wanted || !TF_Shows_Range_Rings(house)) {
+        return;
+    }
+    int const radius = TF_Range_Ring_Leptons(techno) * CELL_PIXEL_W / CELL_LEPTON_W;
+    int const dots =
+        std::min(std::max((int)(6.2832f * radius / TF_RING_DOT_SPACING), (int)TF_RING_DOTS_MIN), (int)TF_RING_DOTS_MAX);
+    unsigned int memory_needed = sizeof(CNCObjectListStruct);
+    memory_needed += (TotalObjectCount + CurrentDrawCount + dots + 10) * sizeof(CNCObjectStruct);
+    if (radius <= 0 || dots > TFRingDotsLeft || memory_needed >= buffer_size) {
+        return;
+    }
+    TFRingDotsLeft -= dots;
+    int cx = 0;
+    int cy = 0;
+    Map.Coord_To_Pixel(techno->Center_Coord(), cx, cy);
+    for (int k = 0; k < dots; k++) {
+        float const angle = 6.2832f * k / dots;
+        int const drawn = CurrentDrawCount;
+        DLL_Draw_Intercept(0,
+                           cx + (int)(radius * cosf(angle)),
+                           cy + (int)(radius * sinf(angle)),
+                           4,
+                           4,
+                           SHAPE_WIN_REL | SHAPE_CENTER,
+                           object,
+                           DIR_N,
+                           0x0100,
+                           "DOTSML",
+                           HOUSE_NONE);
+        if (CurrentDrawCount == drawn) {
+            return;
+        }
+        CNCObjectStruct& dot = ObjectList->Objects[TotalObjectCount + drawn];
+        dot.VisibleFlags = 1U << house;
+        dot.IsSelectable = false;
+        dot.SortOrder = (ExportLayer << 29) + 0x1FFFFF00 + k;
     }
 }
 
