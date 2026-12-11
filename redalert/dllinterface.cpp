@@ -8847,8 +8847,9 @@ void DLLExportClass::Convert_Special_Weapon_Type(SpecialWeaponType weapon_type,
         }
         break;
     case SPC_TS_EMP:
-        // TF: the EMP Cannon's pulse uses the Ion Cannon's targeting; "SW_TSEmp" names its own cameo entry.
-        dll_weapon_type = SW_ION_CANNON;
+        // TF: the EMP Cannon's pulse uses the spy plane's cell targeting, keeping the plain crosshair while the
+        // Ion Cannons get theirs; "SW_TSEmp" names its own cameo entry.
+        dll_weapon_type = SW_SPY_MISSION;
         if (weapon_name != NULL) {
             strncpy(weapon_name, "SW_TSEmp", 16);
         }
