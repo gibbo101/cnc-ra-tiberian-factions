@@ -67,6 +67,7 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 | Sidebar | Faction badges | plain cameos | `TF_Apply_Cameo_Badge` and `TF_Apply_Special_Badge`, `dllinterface.cpp` | built |
 | Sidebar | Range rings | no rings, as vanilla (`range-rings.md`) | `Add_Range_Ring`, `dllinterface.cpp` | built |
 | Sidebar | Power button | no power button; the row keeps its four-button spacing, with a gap where it stood (`power-button.md`) | `Hud_Sync_Hit`, `tf_launcher.cpp`; `Place_Special_Blast`, `house.cpp` | built |
+| Sidebar | Power meter: Percent / Vanilla (per machine) | vanilla: the bar is full at 1500 power made, so a larger base shows no headroom; Percent makes the full bar the power made and the fill the share in use | `Power_Meter_Install`, `tf_launcher.cpp` | built |
 | Sidebar | Faction crest and tab icons (per machine) | RA's crest and icons | `TF_Patch_ClientG_Crest`, `TF_Patch_ClientG_Tab_Prefix` | small |
 | LAN | Friends elsewhere (per machine) | the launcher's LAN lobby as stock: no copies to `tf_lan_peers.txt`, no hellos (`lan-over-internet.md`) | `tf_lan_bridge.cpp` | built |
 | Controls | Select-all skips harvesters and MCVs | vanilla select-all | `dllinterface.cpp` | small |
