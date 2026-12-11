@@ -12,7 +12,8 @@ namespace {
 
 const char SETTINGS_FILE[] = "tf_settings.ini";
 
-int HostSidebar = TF_SIDEBAR_SENT | TF_SIDEBAR_SORT_BY_PRICE | TF_SIDEBAR_FACTION_BADGES | TF_SIDEBAR_RANGE_RINGS;
+int HostSidebar = TF_SIDEBAR_SENT | TF_SIDEBAR_SORT_BY_PRICE | TF_SIDEBAR_FACTION_BADGES | TF_SIDEBAR_RANGE_RINGS
+                  | TF_SIDEBAR_POWER_BUTTON;
 int HouseSidebar[TF_SETTINGS_MAX_HOUSES];
 bool AIClassic = false;
 bool AIFairFog = true;
@@ -83,7 +84,8 @@ int TF_Settings_Sidebar_Bits(void)
 {
     return TF_SIDEBAR_SENT | (TF_Setting_On("Sidebar", "SortByPrice") ? TF_SIDEBAR_SORT_BY_PRICE : 0)
            | (TF_Setting_On("Sidebar", "FactionBadges") ? TF_SIDEBAR_FACTION_BADGES : 0)
-           | (TF_Setting_On("Sidebar", "RangeRings") ? TF_SIDEBAR_RANGE_RINGS : 0);
+           | (TF_Setting_On("Sidebar", "RangeRings") ? TF_SIDEBAR_RANGE_RINGS : 0)
+           | (TF_Setting_On("Sidebar", "PowerButton") ? TF_SIDEBAR_POWER_BUTTON : 0);
 }
 
 void TF_Settings_Take_Sidebar(int house, int bits)
@@ -106,6 +108,11 @@ bool TF_Sidebar_Has_Badges(int house)
 bool TF_Shows_Range_Rings(int house)
 {
     return (Sidebar_Bits(house) & TF_SIDEBAR_RANGE_RINGS) != 0;
+}
+
+bool TF_Has_Power_Button(int house)
+{
+    return (Sidebar_Bits(house) & TF_SIDEBAR_POWER_BUTTON) != 0;
 }
 
 bool TF_AI_Classic(void)
