@@ -5996,6 +5996,38 @@ static void __stdcall Hud_Sync_Hit(const DWORD* regs)
     ((SetToggledFn)SET_TOGGLED)(HudPowerButton, input != NULL && Aiming_Power(input), 0, 1);
 }
 
+/*
+**	After a left click sends a superweapon's order, ClientG ends the aim. The power button's aim stays up for the next
+**	building instead, until a right click or the button puts it away.
+*/
+static const SIZE_T AIM_SENT_CANCELS[] = {0x168AE9D, 0x168BB7E}; // call INPUT_CANCEL_AIM after the order is sent
+
+static void __fastcall Aim_Sent(void* input)
+{
+    if (!Aiming_Power(input)) {
+        ((InputFn)INPUT_CANCEL_AIM)(input);
+    }
+}
+
+static const char* Power_Aim_Stays_Install(void)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(AIM_SENT_CANCELS); i++) {
+        unsigned char call[5] = {0xE8};
+        TF_Put_Rel32(call + 1, AIM_SENT_CANCELS[i] + 5, INPUT_CANCEL_AIM);
+        if (memcmp((const void*)AIM_SENT_CANCELS[i], call, sizeof(call)) != 0) {
+            return "power aim: unknown launcher build, left alone";
+        }
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(AIM_SENT_CANCELS); i++) {
+        unsigned char call[5] = {0xE8};
+        TF_Put_Rel32(call + 1, AIM_SENT_CANCELS[i] + 5, (SIZE_T)&Aim_Sent);
+        if (!TF_Write_Own_Code(AIM_SENT_CANCELS[i], call, sizeof(call))) {
+            return "power aim: could not patch";
+        }
+    }
+    return "power aim: stays up between buildings";
+}
+
 static const char* Hud_Power_Install(void)
 {
     static const unsigned char bind_stock[] = {0x6A, 0x0B, 0x68, 0x50, 0x22, 0xC2, 0x01};
@@ -6287,10 +6319,11 @@ const char* TF_Launcher_Install(void)
     const char* power = Hud_Power_Install();
     const char* rings = Cursor_Rings_Install();
     const char* meter = Power_Meter_Install();
+    const char* power_aim = Power_Aim_Stays_Install();
     static char result[512];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -6303,7 +6336,8 @@ const char* TF_Launcher_Install(void)
              cursors,
              power,
              rings,
-             meter);
+             meter,
+             power_aim);
     return result;
 }
 
