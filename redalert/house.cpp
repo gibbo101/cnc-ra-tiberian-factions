@@ -827,7 +827,7 @@ HouseClass::HouseClass(HousesType house)
     new (&SuperWeapon[SPC_TS_NOD_SCAN]) SuperClass(
         TICKS_PER_MINUTE * Rule.TFRadarScanTime, true, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_INSUFFICIENT_POWER);
 
-    // TF: the power button, ready again a tick after each use.
+    // TF: the power button's slot: never granted, its clicks come from the HUD (Place_Special_Blast).
     new (&SuperWeapon[SPC_TF_POWER]) SuperClass(1, false, VOX_NONE, VOX_NONE, VOX_NONE, VOX_NONE);
 
     memset(UnitsKilled, '\0', sizeof(UnitsKilled));
@@ -3286,30 +3286,6 @@ void HouseClass::Super_Weapon_Handler(void)
         }
     }
 
-    // TF: every human house whose player has the switch on holds the power button until it is defeated.
-    bool const power_button = IsHuman && !IsDefeated && TF_Has_Power_Button(Class->House);
-    if (SuperWeapon[SPC_TF_POWER].Is_Present()) {
-        if (!power_button && SuperWeapon[SPC_TF_POWER].Remove()) {
-            if (this == PlayerPtr) {
-                if (Map.IsTargettingMode == SPC_TF_POWER) {
-                    Map.IsTargettingMode = SPC_NONE;
-                }
-                Map.Column[1].Flag_To_Redraw();
-            }
-            IsRecalcNeeded = true;
-        }
-    } else if (power_button) {
-        SuperWeapon[SPC_TF_POWER].Enable(false, false, false);
-        if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-#ifdef REMASTER_BUILD
-            Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TF_POWER, this);
-#endif
-        } else if (this == PlayerPtr) {
-            Map.Add(RTTI_SPECIAL, SPC_TF_POWER);
-            Map.Column[1].Flag_To_Redraw();
-        }
-    }
-
     // TF: the spy plane is per era: the Soviet airfield grants it and the Nod airstrip its own recon flight. Both
     // test the real building, since the TD airfields shadow STRUCTF_AIRSTRIP in the scan.
     if (SuperWeapon[SPC_SPY_MISSION].Is_Present()) {
@@ -4888,18 +4864,15 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
         }
         break;
 
-    // TF: the power button powers the house's building at the cell down, or back up, and stays ready.
-    case SPC_TF_POWER: {
-        BuildingClass* building = TF_Own_Building_At(this, cell);
-        if (building != NULL) {
-            building->TF_Toggle_Power();
-        }
-        if (this == PlayerPtr) {
-            Map.IsTargettingMode = SPC_NONE;
-            Map.Column[1].Flag_To_Redraw();
+    // TF: the HUD's power button powers the house's building at the cell down, or back up.
+    case SPC_TF_POWER:
+        if (IsHuman && TF_Has_Power_Button(Class->House)) {
+            BuildingClass* building = TF_Own_Building_At(this, cell);
+            if (building != NULL) {
+                building->TF_Toggle_Power();
+            }
         }
         break;
-    }
 
     case SPC_PARA_BOMB:
         if (SuperWeapon[SPC_PARA_BOMB].Is_Ready()) {
