@@ -2,8 +2,8 @@
 #define TF_LAN_BRIDGE_H
 
 /*
-**	While the Settings page's LAN switch is on, sends each LAN lobby broadcast to the players in tf_lan_peers.txt
-**	not on this network too; runs once when the launcher loads the DLL. Returns a one-line result for the dev log.
+**	Sends each LAN lobby broadcast to the players listed in tf_lan_peers.txt not on this network too, so a missing
+**	or empty file leaves the lobby stock; runs once when the launcher loads the DLL. Returns a one-line result for the dev log.
 */
 const char* TF_Lan_Bridge_Install(void);
 

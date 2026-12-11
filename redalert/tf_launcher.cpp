@@ -3144,12 +3144,6 @@ const SwitchInfo BATTLEFIELD_SWITCHES[] = {
      L"RANGE RINGS",
      {{L"ON", true, L"Reach of defences and fields"}, {L"OFF", false, L"No rings, as vanilla"}}}};
 
-const SwitchInfo LAN_SWITCHES[] = {
-    {"Lan",
-     "Internet",
-     L"FRIENDS ELSEWHERE",
-     {{L"ON", true, L"Lobby reaches listed friends"}, {L"OFF", false, L"This network only"}}}};
-
 const SwitchInfo TF_AI_SWITCHES[] = {
     {"AI", "TFAI", L"AI", {{L"TF AI", true, L"Tiberian Factions' AI"}, {L"CLASSIC", false, L"Stock Red Alert's AI"}}},
     {"AI", "FairFog", L"FAIR FOG", {{L"ON", true, L"Scouts to find you"}, {L"OFF", false, L"Sees the whole map"}}},
@@ -3180,14 +3174,6 @@ const CategoryInfo GENERAL_CATEGORIES[] = {
      SIDEBAR_SWITCHES,
      ARRAY_SIZE(SIDEBAR_SWITCHES),
      {NULL, NULL},
-     NULL,
-     NULL},
-    {L"LAN",
-     L"LAN games over the internet",
-     L"LAN",
-     LAN_SWITCHES,
-     ARRAY_SIZE(LAN_SWITCHES),
-     {L"List friends on other networks", L"in tf_lan_peers.txt."},
      NULL,
      NULL}};
 
@@ -3236,7 +3222,6 @@ const CategoryInfo GAMEPLAY_CATEGORIES[] = {{L"TF AI",
 
 static_assert(ARRAY_SIZE(SIDEBAR_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(BATTLEFIELD_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
-static_assert(ARRAY_SIZE(LAN_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(TF_AI_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(UNITS_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(GENERAL_CATEGORIES) <= SETTINGS_CATEGORIES, "the page lists at most SETTINGS_CATEGORIES");

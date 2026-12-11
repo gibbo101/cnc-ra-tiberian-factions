@@ -16,8 +16,6 @@
 namespace {
 
 const char PEERS_FILE[] = "tf_lan_peers.txt";
-const char SWITCH_SECTION[] = "Lan";
-const char SWITCH_KEY[] = "Internet";
 const unsigned short LOBBY_PORT = 24298;
 const unsigned short HELLO_PORT = 24299;
 const unsigned short LOBBY_PORT_NET = (unsigned short)((LOBBY_PORT >> 8) | (LOBBY_PORT << 8));
@@ -58,7 +56,6 @@ FILETIME PeersWritten = {0, 0};
 volatile LONG Ticking = 0;
 volatile LONG Resolving = 0;
 bool Checked = false;
-bool Enabled = false;
 bool Hooked = false;
 DWORD LastCheck = 0;
 
@@ -333,8 +330,8 @@ bool Is_Neighbour(ULONG address, DWORD now)
 }
 
 /*
-**	At most every RELOAD_MS while the launcher broadcasts: reads the Settings switch and, while it is on, the
-**	peers file, then sends a hello. One thread at a time; another caller skips it.
+**	At most every RELOAD_MS while the launcher broadcasts: rereads a changed peers file and, while it lists anyone,
+**	sends a hello. One thread at a time; another caller skips it.
 */
 void Tick(DWORD now)
 {
@@ -344,9 +341,11 @@ void Tick(DWORD now)
     if (!Checked || now - LastCheck >= RELOAD_MS) {
         Checked = true;
         LastCheck = now;
-        Enabled = TF_Setting_On(SWITCH_SECTION, SWITCH_KEY);
-        if (Enabled) {
-            Reload_Peers();
+        Reload_Peers();
+        EnterCriticalSection(&Lock);
+        bool const listed = PeerCount > 0;
+        LeaveCriticalSection(&Lock);
+        if (listed) {
             Send_Hello();
         }
     }
@@ -354,8 +353,8 @@ void Tick(DWORD now)
 }
 
 /*
-**	The launcher's sendto: sends as asked, and while the switch is on a lobby broadcast also goes to every
-**	listed peer not on this network, from the same socket, so peers answer the launcher on the lobby port.
+**	The launcher's sendto: sends as asked, and a lobby broadcast also goes to every peer listed in the peers file
+**	not on this network, from the same socket, so peers answer the launcher on the lobby port.
 */
 int WSAAPI Bridged_Sendto(SOCKET s, const char* buf, int len, int flags, const sockaddr* to, int tolen)
 {
@@ -372,9 +371,6 @@ int WSAAPI Bridged_Sendto(SOCKET s, const char* buf, int len, int flags, const s
     }
     DWORD now = GetTickCount();
     Tick(now);
-    if (!Enabled) {
-        return sent;
-    }
     sockaddr_in peers[MAX_PEERS];
     int count = 0;
     EnterCriticalSection(&Lock);
