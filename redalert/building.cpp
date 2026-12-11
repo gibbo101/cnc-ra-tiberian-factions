@@ -8199,7 +8199,7 @@ int BuildingClass::TF_Drain(void) const
 
 bool BuildingClass::TF_Toggle_Power(void)
 {
-    if (Class->Drain + Upgrade_Drain() <= 0 || IsInLimbo || Strength <= 0 || BState == BSTATE_CONSTRUCTION
+    if (Class->Drain + Upgrade_Drain() <= 0 || IsInLimbo || Strength <= 0 || !HasOpened || BState == BSTATE_CONSTRUCTION
         || Mission == MISSION_DECONSTRUCTION) {
         return (false);
     }
