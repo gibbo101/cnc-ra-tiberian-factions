@@ -6216,7 +6216,9 @@ static const SIZE_T PLACEMENT_VIEW = 0x70C680;
 static const DWORD PLACEMENT_GHOST_X = 0x664;
 static const DWORD PLACEMENT_GHOST_Y = 0x668;
 static const int INPUT_PLACING = 1;
+static const int CURSOR_POINTER = 1;      // regs[1], esi: the pointer the update stores, written back by the popad
 static const DWORD CURSOR_SELECTED = 0x8; // [ebp+0x8]: the selected object the cursor update asks about
+static const DWORD CURSOR_INPUT = 0x8;    // [ebp-0x8]: the cursor update's input
 static const DWORD CURSOR_MAP = 0x1C;     // [ebp-0x1C]: the map
 static const DWORD CURSOR_CELL_X = 0x2C;  // [ebp-0x2C] and [ebp-0x28]: the cell under the cursor
 static const DWORD CURSOR_CELL_Y = 0x28;
@@ -6255,16 +6257,16 @@ static int Cursor_Cell_Action(const DWORD* regs)
 // neither). Turns a selected Carryall's enter pointer into TS's tote, and the pulse's into out-of-range past reach.
 static void __stdcall Cursor_Update_Hit(DWORD* regs)
 {
-    if (regs[1] == POINTER_BOARD_TRANSPORT) {
+    if (regs[CURSOR_POINTER] == POINTER_BOARD_TRANSPORT) {
         const char* name = Launcher_Type_Name(Launcher_Object(*(const DWORD*)(regs[2] + CURSOR_SELECTED)));
         if (name != NULL && _stricmp(name, "TSCARRY") == 0) {
-            regs[1] = POINTER_TOTE; // esi: the popad behind this hook hands it to the pointer store
+            regs[CURSOR_POINTER] = POINTER_TOTE;
         }
-    } else if (regs[1] == POINTER_EM_PULSE && Cursor_Cell_Action(regs) == DAT_ATTACK_OUT_OF_RANGE) {
-        regs[1] = POINTER_EM_PULSE_RANGE;
+    } else if (regs[CURSOR_POINTER] == POINTER_EM_PULSE && Cursor_Cell_Action(regs) == DAT_ATTACK_OUT_OF_RANGE) {
+        regs[CURSOR_POINTER] = POINTER_EM_PULSE_RANGE;
     }
     static int reported = TF_Ring_Cursor_Pack(TF_RING_CURSOR_NONE, 0, 0);
-    const char* input = *(const char* const*)(regs[2] - 0x8); // the cursor update's input, [ebp-0x8]
+    const char* input = *(const char* const*)(regs[2] - CURSOR_INPUT);
     int state = TF_Ring_Cursor_Pack(TF_RING_CURSOR_NONE, 0, 0);
     int const mode = *(const int*)INPUT_MODE;
     if (mode == INPUT_PLACING) {
