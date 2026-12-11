@@ -3120,7 +3120,7 @@ const SwitchInfo SIDEBAR_SWITCHES[] = {
     {"Sidebar",
      "PowerMeter",
      L"POWER METER",
-     {{L"PERCENT", true, L"Full bar is all you make"}, {L"VANILLA", false, L"Full at 1500, as vanilla"}}}};
+     {{L"PERCENT", true, L"Shows the share of power in use"}, {L"VANILLA", false, L"Fixed scale, as vanilla"}}}};
 
 const SwitchInfo LAN_SWITCHES[] = {
     {"Lan",
