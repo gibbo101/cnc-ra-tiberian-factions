@@ -90,7 +90,7 @@ def place_row(roots, slots, width, art):
 
 
 def td_scene(roots):
-    gx, _, gw, _ = rect_of(element_in(roots, GROUP), GROUP)
+    gx, _, _, _ = rect_of(element_in(roots, GROUP), GROUP)
     mx, _, mw, _ = rect_of(element_in(roots, b'BtnMap_Icon_Button'), b'BtnMap_Icon_Button')
     width = mw * TD_PLATE[1] / TD_PLATE[0]
     gap = (mx + mw - gx - 4 * width) / 3
