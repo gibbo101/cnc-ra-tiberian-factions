@@ -10987,8 +10987,7 @@ void DLLExportClass::Take_Ring_Cursor(int state)
     }
 }
 
-// The ring state's kind, and for placing, the plot origin of the ghost at the cell the launcher reported, found as
-// DLLExportClass::Place finds it from the same cell.
+// The ring state's kind: none, placing or aiming the E.M. Pulse.
 static int TF_Ring_Cursor_Kind(int state)
 {
     return state >> 24;
@@ -11024,6 +11023,8 @@ static void TF_EMP_Reach_Actions(CNCPlayerInfoStruct* player_info, int player)
     player_info->ActionWithSelectedCount = Map.MapCellWidth * Map.MapCellHeight;
 }
 
+// For placing, the plot origin of the ghost at the cell the launcher reported, found as DLLExportClass::Place finds
+// it from the same cell.
 static CELL TF_Ring_Cursor_Plot(int state, BuildingTypeClass const* type)
 {
     int map_x = Map.MapCellX;
