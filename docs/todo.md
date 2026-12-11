@@ -180,7 +180,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **A real TS sidebar** (TS uses TD's HUD scene with its own crest for now). Probes, cheapest
   first: (1) can a tactical scene widget take a standalone loose DDS instead of an atlas region;
   (2) is a third scene loadable (copy `Tactical_UI.bui` under a new name and point one faction at
-  it). A loose `.MTD` is ignored, but the atlas can grow (`ui-atlas-modding.md`).
+  it). A loose `.MTD` is ignored, but the atlas can grow (`ui-atlas-modding.md`). Probe (1) is
+  `scripts/probes/ts_hud_texture_probe.py`.
 - **TS buildings' snow art:** TS ships per-theatre variants (GT/NT temperate, GA/NA arctic). We
   pack only temperate. Needs the theatre-specific-art flag, a second HD set per building and the
   arctic decode (UNITSNO.PAL). Cosmetic.

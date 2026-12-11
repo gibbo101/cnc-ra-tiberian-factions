@@ -1,7 +1,8 @@
 # Power button
 
 **Status:** Reference; ships in 6.0.0.
-**Open:** with the switch off the button hides and leaves its gap in the row; no EVA line answers a power-down.
+**Open:** with the switch off the button hides and leaves its gap in the row, as the scene is a loose file loaded
+before any setting and no runtime lever moves its widgets; no EVA line answers a power-down.
 
 Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWER BUTTON switch turns it off
 (`player-settings.md`).
@@ -20,9 +21,10 @@ Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWE
 - It counts as missing for what it unlocks, until another one stands or it is powered back up: a radar takes the
   minimap with it, a barracks its infantry and the structures it unlocks.
 - A factory builds nothing.
-- It still holds its special, as in TS. A powered special's charge pauses while every building holding it is powered
-  down, and runs on when one powers up; an airfield's specials keep charging. The Firestorm field drops, and its
-  charge restarts, unless a powered generator stands.
+- It still holds its special, as in TS. While every building holding a powered special is powered down, the special
+  is on hold: its charge pauses, a ready one can't fire (EVA: insufficient power) and the GPS waits to launch. All
+  of it runs on when one powers up. An airfield's specials keep charging. The Firestorm field drops, and its charge
+  restarts, unless a powered generator stands.
 - A captured building arrives powered up for its new owner.
 
 ## How it works
@@ -37,4 +39,4 @@ Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWE
   `TF_Has_Power`. `Recalc_Attributes` counts a powered-down building in `DownBScan` and `DownBQuantity` rather than
   `ActiveBScan`, and `Who_Can_Build_Me` skips it.
 - `Super_Weapon_Handler` grants specials from `Held_BScan` and `Has_Building_Held`, which count both, and
-  `TF_Special_Hosts_Down` suspends the charge.
+  `TF_Special_Hosts_Down` suspends the charge. `Place_Special_Blast` refuses a special on hold.

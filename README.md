@@ -65,7 +65,7 @@ The page saves to two files in `Documents/CnCRemastered/`, which you can also ed
 | `[Sidebar]` | `SortByPrice` | cameos in vanilla's arrival order instead of by cost |
 | `[Sidebar]` | `FactionBadges` | no faction badges on cameos |
 | `[Sidebar]` | `RangeRings` | no range rings round defences and fields |
-| `[Sidebar]` | `PowerButton` | no power button in the special tab |
+| `[Sidebar]` | `PowerButton` | no power button in the HUD row |
 | `[AI]` | `TFAI` | Classic AI: Red Alert's own AI, which turns the other `[AI]` keys off |
 | `[AI]` | `FairFog` | the AI sees the whole map and never scouts |
 | `[AI]` | `StagedWaves` | vanilla's attacks instead of staged waves |
