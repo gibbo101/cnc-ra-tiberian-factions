@@ -8908,19 +8908,6 @@ void DLLExportClass::Convert_Special_Weapon_Type(SpecialWeaponType weapon_type,
             strncpy(weapon_name, weapon_type == SPC_TS_GDI_SCAN ? "SW_TSScan" : "SW_TSNScan", 16);
         }
         break;
-    case SPC_TF_POWER:
-        // TF: the power button aims at a building with the spy plane's targeting; its cameo is in the player's era.
-        dll_weapon_type = SW_SPY_MISSION;
-        if (weapon_name != NULL) {
-            HousesType const side = PlayerPtr != NULL ? PlayerPtr->ActLike : HOUSE_NONE;
-            strncpy(weapon_name,
-                    Is_TS_Nod(side)                             ? "SW_TFPowerTSN"
-                    : Is_TS_GDI(side)                           ? "SW_TFPowerTS"
-                    : (side == HOUSE_GOOD || side == HOUSE_BAD) ? "SW_TFPowerTD"
-                                                                : "SW_TFPower",
-                    16);
-        }
-        break;
     default:
         dll_weapon_type = SW_UNKNOWN;
         if (weapon_name != NULL) {
@@ -8958,7 +8945,6 @@ void DLLExportClass::Fill_Sidebar_Entry_From_Special_Weapon(CNCSidebarEntryStruc
     case SPC_TS_MULTIMISSILE:
     case SPC_TS_GDI_SCAN:
     case SPC_TS_NOD_SCAN:
-    case SPC_TF_POWER:
         Convert_Special_Weapon_Type(weapon_type, sidebar_entry_out.SuperWeaponType, sidebar_entry_out.AssetName);
         break;
     default:
