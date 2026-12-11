@@ -1795,7 +1795,7 @@ void BuildingClass::AI(void)
         IsJammed = false;
         for (int index = 0; index < Units.Count(); index++) {
             UnitClass* obj = Units.Ptr(index);
-            // TF: the Stealth Jammer (UNIT_MRJ) senses stealth instead (TF_Is_Sensed), so no unit jams radar.
+            // TF: the Stealth Jammer (UNIT_MRJ) senses stealth instead (TF_Is_Sensed); the Tesla Tank still jams.
             if (obj != NULL && !obj->IsInLimbo && !obj->House->Is_Ally(House) && obj->Class->IsJammer
                 && *obj != UNIT_MRJ && Distance(obj) <= Rule.RadarJamRadius) {
 
