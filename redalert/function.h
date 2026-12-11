@@ -146,7 +146,8 @@ extern int Get_CD_Drive(void);
 extern void Fatal(char const* message, ...);
 extern int TF_Railgun_Beam(bool orange, int sx, int sy, int dx, int dy); // C&C3's railgun shot, an IsRailgun weapon's (tf_railgun.cpp)
 extern void TF_Sensor_Tick(void); // announces newly sensed cloaked/buried enemies (building.cpp)
-extern bool TF_Is_Sensed(HouseClass const* house, COORDINATE coord); // inside a friendly Sensor Array's range (building.cpp)
+extern bool TF_Is_Sensed(HouseClass const* house, COORDINATE coord); // inside a friendly sensor's range (building.cpp)
+extern void TF_Spy_Plane_Senses(HouseClass const* house, COORDINATE coord); // a spy plane photo's stealth reveal
 extern void TF_Dev_Tunneller(UnitClass* unit, CELL a, CELL b); // dev: a Sub APC digging to and fro (scenario.cpp)
 extern void TF_Dev_Tunneller_Tick(void);
 extern bool TF_Dev_Cheats(void); // TF dev-cheats runtime gate (see defines.h TF_DEV_BUILD)

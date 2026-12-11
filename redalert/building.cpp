@@ -1795,8 +1795,9 @@ void BuildingClass::AI(void)
         IsJammed = false;
         for (int index = 0; index < Units.Count(); index++) {
             UnitClass* obj = Units.Ptr(index);
+            // TF: the Stealth Jammer (UNIT_MRJ) senses stealth instead (TF_Is_Sensed), so no unit jams radar.
             if (obj != NULL && !obj->IsInLimbo && !obj->House->Is_Ally(House) && obj->Class->IsJammer
-                && Distance(obj) <= Rule.RadarJamRadius) {
+                && *obj != UNIT_MRJ && Distance(obj) <= Rule.RadarJamRadius) {
 
                 IsJammed = true;
                 break;
@@ -1868,23 +1869,61 @@ enum
     TF_STEALTH_REVEAL_HOLD = 15         // frames a forced reveal is held before Cloaking_AI may recloak
 };
 
-// True when a working Sensor Array of this house or an ally covers the coordinate: cloaked and buried
-// objects there are visible to that house and targetable by it.
+enum
+{
+    TF_STEALTH_JAMMER_SENSE_CELLS = 5, // the Stealth Jammer (UNIT_MRJ)
+    TF_TESLA_TANK_SENSE_CELLS = 3,
+    TF_SPY_PLANE_SENSE_CELLS = 9, // the spy plane photo's own reveal radius
+    TF_SPY_PLANE_SENSE_FRAMES = TICKS_PER_SECOND * 5,
+    TF_MAX_SENSE_REVEALS = 16
+};
+
+struct TFSenseReveal
+{
+    COORDINATE Where;
+    HouseClass const* Owner;
+    long From;
+    long Until;
+};
+static TFSenseReveal TFSenseReveals[TF_MAX_SENSE_REVEALS];
+
+// A spy plane's photo senses cloaked and buried objects round the coordinate for its house and allies, a few
+// seconds long.
+void TF_Spy_Plane_Senses(HouseClass const* house, COORDINATE coord)
+{
+    int slot = 0;
+    for (int i = 0; i < TF_MAX_SENSE_REVEALS; i++) {
+        if (TFSenseReveals[i].Until < TFSenseReveals[slot].Until) {
+            slot = i;
+        }
+    }
+    TFSenseReveals[slot].Where = coord;
+    TFSenseReveals[slot].Owner = house;
+    TFSenseReveals[slot].From = Frame;
+    TFSenseReveals[slot].Until = Frame + TF_SPY_PLANE_SENSE_FRAMES;
+}
+
+// True when a sensor of this house or an ally covers the coordinate: a working Sensor Array, a Stealth Jammer, a
+// Tesla Tank or a fresh spy plane photo. Cloaked and buried objects there are visible to that house and targetable.
 bool TF_Is_Sensed(HouseClass const* house, COORDINATE coord)
 {
     enum
     {
-        MAX_SENSORS = 64
+        MAX_SENSORS = 128
     };
     static long gathered = -1;
     static int count = 0;
     static COORDINATE where[MAX_SENSORS];
     static HouseClass const* owner[MAX_SENSORS];
+    static int reach[MAX_SENSORS];
 
     if (house == NULL) {
         return (false);
     }
     if (gathered != Frame) {
+        if (Frame < gathered) {
+            memset(TFSenseReveals, 0, sizeof(TFSenseReveals));
+        }
         gathered = Frame;
         count = 0;
         for (int i = 0; i < Buildings.Count() && count < MAX_SENSORS; i++) {
@@ -1893,13 +1932,30 @@ bool TF_Is_Sensed(HouseClass const* house, COORDINATE coord)
                 && b->BState != BSTATE_CONSTRUCTION && b->Mission != MISSION_UNLOAD) {
                 where[count] = b->Center_Coord();
                 owner[count] = b->House;
-                count++;
+                reach[count++] = TF_SENSOR_RADIUS_CELLS * CELL_LEPTON_W;
+            }
+        }
+        for (int i = 0; i < Units.Count() && count < MAX_SENSORS; i++) {
+            UnitClass const* u = Units.Ptr(i);
+            if (u != NULL && (*u == UNIT_MRJ || *u == UNIT_TESLATANK) && u->IsActive && !u->IsInLimbo
+                && u->Strength > 0) {
+                where[count] = u->Center_Coord();
+                owner[count] = u->House;
+                reach[count++] =
+                    (*u == UNIT_MRJ ? TF_STEALTH_JAMMER_SENSE_CELLS : TF_TESLA_TANK_SENSE_CELLS) * CELL_LEPTON_W;
+            }
+        }
+        for (int i = 0; i < TF_MAX_SENSE_REVEALS && count < MAX_SENSORS; i++) {
+            TFSenseReveal const& reveal = TFSenseReveals[i];
+            if (reveal.Owner != NULL && Frame >= reveal.From && Frame < reveal.Until) {
+                where[count] = reveal.Where;
+                owner[count] = reveal.Owner;
+                reach[count++] = TF_SPY_PLANE_SENSE_CELLS * CELL_LEPTON_W;
             }
         }
     }
     for (int i = 0; i < count; i++) {
-        if ((owner[i] == house || owner[i]->Is_Ally(house))
-            && ::Distance(where[i], coord) < TF_SENSOR_RADIUS_CELLS * CELL_LEPTON_W) {
+        if ((owner[i] == house || owner[i]->Is_Ally(house)) && ::Distance(where[i], coord) < reach[i]) {
             return (true);
         }
     }
