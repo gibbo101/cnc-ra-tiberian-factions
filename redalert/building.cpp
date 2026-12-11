@@ -1886,6 +1886,14 @@ struct TFSenseReveal
     long Until;
 };
 static TFSenseReveal TF_Sense_Reveals[TF_MAX_SENSE_REVEALS];
+static long TF_Sensors_Gathered = -1;
+
+// Forgets every spy plane photo and the sensors gathered this frame, for a new or loaded scenario.
+void TF_Sensors_Clear(void)
+{
+    memset(TF_Sense_Reveals, 0, sizeof(TF_Sense_Reveals));
+    TF_Sensors_Gathered = -1;
+}
 
 // A spy plane's photo senses cloaked and buried objects round the coordinate for its house and allies, a few
 // seconds long.
@@ -1911,51 +1919,56 @@ bool TF_Is_Sensed(HouseClass const* house, COORDINATE coord)
     {
         MAX_SENSORS = 128
     };
-    static long gathered = -1;
     static int count = 0;
+    static unsigned served = 0;
     static COORDINATE where[MAX_SENSORS];
-    static HouseClass const* owner[MAX_SENSORS];
+    static unsigned sees[MAX_SENSORS];
     static int reach[MAX_SENSORS];
 
     if (house == NULL) {
         return (false);
     }
-    if (gathered != Frame) {
-        if (Frame < gathered) {
-            memset(TF_Sense_Reveals, 0, sizeof(TF_Sense_Reveals));
-        }
-        gathered = Frame;
+    if (TF_Sensors_Gathered != Frame) {
+        TF_Sensors_Gathered = Frame;
         count = 0;
-        for (int i = 0; i < Buildings.Count() && count < MAX_SENSORS; i++) {
-            BuildingClass const* b = Buildings.Ptr(i);
-            if (b != NULL && *b == STRUCT_TSDPSA && b->IsActive && !b->IsInLimbo && b->Strength > 0
-                && b->BState != BSTATE_CONSTRUCTION && b->Mission != MISSION_UNLOAD) {
-                where[count] = b->Center_Coord();
-                owner[count] = b->House;
-                reach[count++] = TF_SENSOR_RADIUS_CELLS * CELL_LEPTON_W;
+        served = 0;
+        auto add = [](COORDINATE at, HouseClass const* by, int cells) {
+            if (count < MAX_SENSORS) {
+                where[count] = at;
+                sees[count] = by->Get_Allies() | (1U << by->Class->House);
+                served |= sees[count];
+                reach[count++] = cells * CELL_LEPTON_W;
             }
-        }
-        for (int i = 0; i < Units.Count() && count < MAX_SENSORS; i++) {
-            UnitClass const* u = Units.Ptr(i);
-            if (u != NULL && (*u == UNIT_MRJ || *u == UNIT_TESLATANK) && u->IsActive && !u->IsInLimbo
-                && u->Strength > 0) {
-                where[count] = u->Center_Coord();
-                owner[count] = u->House;
-                reach[count++] =
-                    (*u == UNIT_MRJ ? TF_STEALTH_JAMMER_SENSE_CELLS : TF_TESLA_TANK_SENSE_CELLS) * CELL_LEPTON_W;
-            }
-        }
-        for (int i = 0; i < TF_MAX_SENSE_REVEALS && count < MAX_SENSORS; i++) {
+        };
+        for (int i = 0; i < TF_MAX_SENSE_REVEALS; i++) {
             TFSenseReveal const& reveal = TF_Sense_Reveals[i];
             if (reveal.Owner != NULL && Frame >= reveal.From && Frame < reveal.Until) {
-                where[count] = reveal.Where;
-                owner[count] = reveal.Owner;
-                reach[count++] = TF_SPY_PLANE_SENSE_CELLS * CELL_LEPTON_W;
+                add(reveal.Where, reveal.Owner, TF_SPY_PLANE_SENSE_CELLS);
+            }
+        }
+        for (int i = 0; i < Buildings.Count(); i++) {
+            BuildingClass const* b = Buildings.Ptr(i);
+            if (b != NULL && *b == STRUCT_TSDPSA && b->IsActive && !b->IsInLimbo && b->Strength > 0
+                && b->BState != BSTATE_CONSTRUCTION && b->Mission != MISSION_UNLOAD && !b->Is_Immobilized()) {
+                add(b->Center_Coord(), b->House, TF_SENSOR_RADIUS_CELLS);
+            }
+        }
+        for (int i = 0; i < Units.Count(); i++) {
+            UnitClass const* u = Units.Ptr(i);
+            if (u != NULL && (*u == UNIT_MRJ || *u == UNIT_TESLATANK) && u->IsActive && !u->IsInLimbo && u->Strength > 0
+                && !u->Is_Immobilized()) {
+                add(u->Center_Coord(),
+                    u->House,
+                    *u == UNIT_MRJ ? TF_STEALTH_JAMMER_SENSE_CELLS : TF_TESLA_TANK_SENSE_CELLS);
             }
         }
     }
+    unsigned const bit = 1U << house->Class->House;
+    if ((served & bit) == 0) {
+        return (false);
+    }
     for (int i = 0; i < count; i++) {
-        if ((owner[i] == house || owner[i]->Is_Ally(house)) && ::Distance(where[i], coord) < reach[i]) {
+        if ((sees[i] & bit) != 0 && ::Distance(where[i], coord) < reach[i]) {
             return (true);
         }
     }
