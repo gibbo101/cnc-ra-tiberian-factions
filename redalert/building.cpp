@@ -6364,7 +6364,7 @@ int BuildingClass::Mission_Attack(void)
         */
         case SAM_READY:
             // TF: a powered-down SAM stands idle as on low power.
-            if ((Class->IsPowered && !TF_Has_Power()) || IsPoweredDown || IsJammed) {
+            if ((Class->IsPowered && House->Power_Fraction() < 1) || IsPoweredDown || IsJammed) {
                 return (1);
             }
             if (!TF_SAM_Air_Target(TarCom)) {
