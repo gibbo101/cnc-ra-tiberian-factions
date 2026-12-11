@@ -5913,6 +5913,7 @@ static const SIZE_T SOUND_PLAY = 0x15E6150;
 static const int INPUT_AIMING = 4;
 static const int INPUT_AIM_RTTI = 0x1C; // the aimed cameo's RTTI, on ClientG's input
 static const int INPUT_AIM_ID = 0x20;   // and its ID
+static const int SOUND_GROUP_UI = 2;    // the group most of ClientG's own interface sounds pass
 static const int SOUND_MODE_ON = 0x12;
 static const int SOUND_MODE_OFF = 0x13;
 static const char* const HUD_POWER_BUTTON = "TF_BtnPower_Icon_Button";
@@ -5973,15 +5974,13 @@ static void __fastcall Hud_Power_Click(void*, void*, int)
         return;
     }
     bool const aiming = Aiming_Power(input);
-    ((SoundPlayFn)SOUND_PLAY)(((HudSoundFn)HUD_SOUND)(2, aiming ? SOUND_MODE_OFF : SOUND_MODE_ON), 0);
+    ((SoundPlayFn)SOUND_PLAY)(((HudSoundFn)HUD_SOUND)(SOUND_GROUP_UI, aiming ? SOUND_MODE_OFF : SOUND_MODE_ON), 0);
     if (aiming) {
         ((InputFn)INPUT_CANCEL_AIM)(input);
         return;
     }
     AimEntry entry = {};
-    strcpy(entry.Name.buf, "SW_TFPower");
-    entry.Name.size = (unsigned)strlen(entry.Name.buf);
-    entry.Name.capacity = 15;
+    entry.Name = Lent_String("SW_TFPower");
     entry.BuildableType = RTTI_SPECIAL;
     entry.BuildableId = SPC_TF_POWER;
     entry.SuperWeaponType = SW_SPY_MISSION;
