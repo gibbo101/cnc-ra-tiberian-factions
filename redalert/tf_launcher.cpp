@@ -6018,11 +6018,14 @@ enum
     POINTER_ION_CANNON = 0x76,
     POINTER_NUKE = 0x77,
     POINTER_CHRONO_TARGET = 0x7C,
-    POINTER_POWER = 0x5F,        // POINTER_LOOT, retextured
-    POINTER_NO_POWER = 0x60,     // POINTER_LOOT_INACTIVE
-    POINTER_EM_PULSE = 0x61,     // POINTER_VENDOR
-    POINTER_TS_NUKE = 0x68,      // POINTER_OPEN_TREASURE
-    POINTER_TS_AIR_STRIKE = 0x69 // POINTER_OPEN_TREASURE_INACTIVE
+    POINTER_POWER = 0x5F,          // POINTER_LOOT, retextured
+    POINTER_NO_POWER = 0x60,       // POINTER_LOOT_INACTIVE
+    POINTER_EM_PULSE = 0x61,       // POINTER_VENDOR
+    POINTER_EM_PULSE_RANGE = 0x62, // POINTER_VENDOR_INACTIVE
+    POINTER_TS_NUKE = 0x68,        // POINTER_OPEN_TREASURE
+    POINTER_TS_AIR_STRIKE = 0x69,  // POINTER_OPEN_TREASURE_INACTIVE
+    POINTER_RADAR_SCAN = 0x66,     // POINTER_NPC_DIALOG_INACTIVE
+    POINTER_RADAR_SCAN_NOD = 0x67  // POINTER_CHAT
 };
 
 typedef const char*(__thiscall* LauncherObjectFn)(void* handle);
@@ -6076,6 +6079,10 @@ static int __stdcall Aim_Pointer(int type, const char* player, DWORD building)
         case SPC_TS_ION_CANNON:
         case SPC_TS_DROPPODS:
             return POINTER_TS_AIR_STRIKE;
+        case SPC_TS_GDI_SCAN:
+            return POINTER_RADAR_SCAN;
+        case SPC_TS_NOD_SCAN:
+            return POINTER_RADAR_SCAN_NOD;
         default:
             break;
         }
@@ -6126,7 +6133,7 @@ static const char* Superweapon_Cursors(void)
 /*
 **	While the player places a building or aims the E.M. Pulse, the launcher's cursor update reports it, with the
 **	ghost's cell, to the host, which draws the range rings (docs/range-rings.md). The same update shows TS's tote
-**	where a selected Carryall would lift a vehicle (launcher-vs-dll-ownership.md).
+**	where a selected Carryall would lift a vehicle, and TS's out-of-range E.M. Pulse (launcher-vs-dll-ownership.md).
 */
 static const SIZE_T CURSOR_UPDATE_HOOK = 0x168DA5B; // mov [ecx+0x8C],esi / mov ecx,0x20E8C70
 static const SIZE_T CURSOR_UPDATE_CAVE = 0x1BE97A0;
@@ -6135,6 +6142,13 @@ static const DWORD PLACEMENT_GHOST_X = 0x664;
 static const DWORD PLACEMENT_GHOST_Y = 0x668;
 static const int INPUT_PLACING = 1;
 static const DWORD CURSOR_SELECTED = 0x8; // [ebp+0x8]: the selected object the cursor update asks about
+static const DWORD CURSOR_MAP = 0x1C;     // [ebp-0x1C]: the map
+static const DWORD CURSOR_CELL_X = 0x2C;  // [ebp-0x2C] and [ebp-0x28]: the cell under the cursor
+static const DWORD CURSOR_CELL_Y = 0x28;
+static const DWORD MAP_WIDTH = 0x54;
+static const DWORD MAP_LEFT = 0x5C;
+static const DWORD MAP_TOP = 0x60;
+static const DWORD PLAYER_CELL_ACTIONS = 0xAC; // the player's per-cell DAT bytes, begin and end pointers
 enum
 {
     POINTER_BOARD_TRANSPORT = 0x78, // the launcher's pointer for DAT_ENTER
@@ -6143,8 +6157,27 @@ enum
 
 typedef const char*(__cdecl* PlacementViewFn)(void);
 
+// The DLL's action for the player's selection at the cell under the cursor, read as ClientG's cursor update reads
+// it (edi = the player), or DAT_NONE.
+static int Cursor_Cell_Action(const DWORD* regs)
+{
+    const char* frame = (const char*)regs[2];
+    const char* player = (const char*)regs[0];
+    const char* map = *(const char* const*)(frame - CURSOR_MAP);
+    if (map == NULL || player == NULL || IsBadReadPtr(map + MAP_WIDTH, MAP_TOP + 4 - MAP_WIDTH)
+        || IsBadReadPtr(player + PLAYER_CELL_ACTIONS, 8)) {
+        return DAT_NONE;
+    }
+    int const x = *(const int*)(frame - CURSOR_CELL_X) - *(const int*)(map + MAP_LEFT);
+    int const y = *(const int*)(frame - CURSOR_CELL_Y) - *(const int*)(map + MAP_TOP);
+    unsigned const index = y * *(const int*)(map + MAP_WIDTH) + x;
+    const unsigned char* begin = *(const unsigned char* const*)(player + PLAYER_CELL_ACTIONS);
+    const unsigned char* end = *(const unsigned char* const*)(player + PLAYER_CELL_ACTIONS + 4);
+    return begin != NULL && end > begin && index < (unsigned)(end - begin) ? begin[index] : DAT_NONE;
+}
+
 // Sends the host the player's ring state when it changes (placing, with the ghost's cell, aiming the pulse, or
-// neither), and turns the enter pointer of a selected Carryall into TS's tote.
+// neither). Turns a selected Carryall's enter pointer into TS's tote, and the pulse's into out-of-range past reach.
 static void __stdcall Cursor_Update_Hit(DWORD* regs)
 {
     if (regs[1] == POINTER_BOARD_TRANSPORT) {
@@ -6152,6 +6185,8 @@ static void __stdcall Cursor_Update_Hit(DWORD* regs)
         if (name != NULL && _stricmp(name, "TSCARRY") == 0) {
             regs[1] = POINTER_TOTE; // esi: the popad behind this hook hands it to the pointer store
         }
+    } else if (regs[1] == POINTER_EM_PULSE && Cursor_Cell_Action(regs) == DAT_ATTACK_OUT_OF_RANGE) {
+        regs[1] = POINTER_EM_PULSE_RANGE;
     }
     static int reported = TF_Ring_Cursor_Pack(TF_RING_CURSOR_NONE, 0, 0);
     const char* input = *(const char* const*)(regs[2] - 0x8); // the cursor update's input, [ebp-0x8]
