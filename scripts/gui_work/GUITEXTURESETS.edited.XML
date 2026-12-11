@@ -29,6 +29,65 @@
     <Float Value="Mouse_Down_Modifier"> 0.0 </Float>
   </TextureSet>
 
+  <TextureSet GUIType="Icon_Button" Name="TF_SideBar_Button_RepairN">
+    <Texture Quad="Background"> TF_UI_Sidebar_Button_RepairN_On.tga </Texture>
+    <Texture Quad="Clock"> Empty.tga </Texture>
+    <Texture Quad="Toggled_On"> TF_UI_Sidebar_Button_RepairN_Pressed.tga </Texture>
+    <Texture Quad="Mouse_Over"> TF_UI_Sidebar_Button_RepairN_Hover.tga </Texture>
+    <Texture Quad="Mouse_Down"> TF_UI_Sidebar_Button_RepairN_Press.tga </Texture>
+    <Float Value="Disabled_Button_Alpha"> 0.0 </Float>
+    <Float Value="Mouse_Over_Modifier"> 0.0 </Float>
+    <Float Value="Mouse_Down_Modifier"> 0.0 </Float>
+  </TextureSet>
+
+
+  <TextureSet GUIType="Icon_Button" Name="TF_SideBar_Button_SellN">
+    <Texture Quad="Background"> TF_UI_Sidebar_Button_SellN_On.tga </Texture>
+    <Texture Quad="Clock"> Empty.tga </Texture>
+    <Texture Quad="Toggled_On"> TF_UI_Sidebar_Button_SellN_Pressed.tga </Texture>
+    <Texture Quad="Mouse_Over"> TF_UI_Sidebar_Button_SellN_Hover.tga </Texture>
+    <Texture Quad="Mouse_Down"> TF_UI_Sidebar_Button_SellN_Press.tga </Texture>
+    <Float Value="Disabled_Button_Alpha"> 0.0 </Float>
+    <Float Value="Mouse_Over_Modifier"> 0.0 </Float>
+    <Float Value="Mouse_Down_Modifier"> 0.0 </Float>
+  </TextureSet>
+
+
+  <TextureSet GUIType="Icon_Button" Name="TF_SideBar_Button_PowerN">
+    <Texture Quad="Background"> TF_UI_Sidebar_Button_PowerN_On.tga </Texture>
+    <Texture Quad="Clock"> Empty.tga </Texture>
+    <Texture Quad="Toggled_On"> TF_UI_Sidebar_Button_PowerN_Pressed.tga </Texture>
+    <Texture Quad="Mouse_Over"> TF_UI_Sidebar_Button_PowerN_Hover.tga </Texture>
+    <Texture Quad="Mouse_Down"> TF_UI_Sidebar_Button_PowerN_Press.tga </Texture>
+    <Float Value="Disabled_Button_Alpha"> 0.0 </Float>
+    <Float Value="Mouse_Over_Modifier"> 0.0 </Float>
+    <Float Value="Mouse_Down_Modifier"> 0.0 </Float>
+  </TextureSet>
+
+
+  <TextureSet GUIType="Icon_Button" Name="TF_SideBar_Button_MapN">
+    <Texture Quad="Background"> TF_UI_Sidebar_Button_MapN_On.tga </Texture>
+    <Texture Quad="Clock"> Empty.tga </Texture>
+    <Texture Quad="Toggled_On"> TF_UI_Sidebar_Button_MapN_On.tga </Texture>
+    <Texture Quad="Mouse_Over"> TF_UI_Sidebar_Button_MapN_Hover.tga </Texture>
+    <Texture Quad="Mouse_Down"> TF_UI_Sidebar_Button_MapN_Press.tga </Texture>
+    <Float Value="Disabled_Button_Alpha"> 0.0 </Float>
+    <Float Value="Mouse_Over_Modifier"> 0.0 </Float>
+    <Float Value="Mouse_Down_Modifier"> 0.0 </Float>
+  </TextureSet>
+
+
+  <TextureSet GUIType="Icon_Button" Name="TF_SideBar_RA_Button_Power">
+    <Texture Quad="Background"> TF_UI_RA_Sidebar_Button_Power_On.tga </Texture>
+    <Texture Quad="Clock"> Empty.tga </Texture>
+    <Texture Quad="Toggled_On"> TF_UI_RA_Sidebar_Button_Power_Pressed.tga </Texture>
+    <Texture Quad="Mouse_Over"> TF_UI_RA_Sidebar_Button_Power_Hover.tga </Texture>
+    <Texture Quad="Mouse_Down"> TF_UI_RA_Sidebar_Button_Power_Press.tga </Texture>
+    <Float Value="Disabled_Button_Alpha"> 0.0 </Float>
+    <Float Value="Mouse_Over_Modifier"> 0.0 </Float>
+    <Float Value="Mouse_Down_Modifier"> 0.0 </Float>
+  </TextureSet>
+
 
 
 	<!-- ******************************************************************** -->
@@ -1295,11 +1354,6 @@
     <Float	Value="Mouse_Down_Modifier"> 0 </Float>
     <Float	Value="Disabled_Button_Alpha"> 0 </Float>
 
-    <!-- Collision Margins are pixel values, positive inward, and reduce the area of the control which is considered for mouse-over collision -->
-    <!--<Integer Value="Collision_Margin_Left"> 10 </Integer>
-		<Integer Value="Collision_Margin_Right"> 10 </Integer>
-		<Integer Value="Collision_Margin_Top"> 10 </Integer>
-		<Integer Value="Collision_Margin_Bottom"> 10 </Integer>-->
   </TextureSet>
    
   <TextureSet GUIType="Frame" Name="RA_Observer_List">
@@ -1523,9 +1577,7 @@
     <Texture Quad="Disabled_Row"> Empty.tga </Texture>
   </TextureSet>
     
-<!--End of Menu UI Assets-->
 
-<!--Start of Bonus Content UI Assets-->
   
   <TextureSet GUIType="Icon_Button" Name="RA_Pause_BTN">
     <Texture Quad="Background"> UI_RA_Bonus_Pause_Btn_Normal.tga </Texture>
@@ -1845,9 +1897,7 @@
     <Float	Value="Mouse_Down_Modifier"> 0.0 </Float>
   </TextureSet>
 
-<!--End of Bonus Content UI Assets-->
   
-<!-- Start Mission Select Assets-->
   
   <TextureSet GUIType="Icon_Button" Name="Mission_Select_GDI_Button">
     <Texture Quad="Background"> UI_MissionSelect_TabIcon_GDI_Off.tga </Texture>
@@ -2088,9 +2138,7 @@
     <Texture Quad="Disabled_Row"> Empty.tga </Texture>
   </TextureSet>
   
-<!-- End Mission Select Assets-->
 
-<!-- Start Map Select Buttons Assets-->
 
   <TextureSet GUIType="Icon_Button" Name="GDI02_MapSelect">
     <Texture Quad="Background"> UI_MapArrow_GDI02_Off.tga </Texture>
@@ -2644,9 +2692,7 @@
   </TextureSet>
 
 
-<!-- End Map Select Buttons Assets-->
 
-<!-- Start RED ALERT Map Select Buttons Assets-->
 
   <TextureSet GUIType="Icon_Button" Name="RA_Allies_01_MapSelect">
     <Texture Quad="Background"> UI_RA_MapArrow_Allies01_Off.tga </Texture>
@@ -3111,9 +3157,7 @@
     <Float	Value="Mouse_Down_Modifier"> 0.50 </Float>
   </TextureSet>
 
-<!-- End RED ALERT Map Select Buttons Assets-->
   
-<!--Start Multiplayer Assets-->
 
   <TextureSet GUIType="Frame" Name="RA_MapListFrame">
     <Texture Quad="Top_Left"> Empty.tga </Texture>
@@ -3612,16 +3656,10 @@
     <Texture Quad="Toggled_On_Left"> RA_UI_Square_RadioBTN_Left.tga </Texture>
     <Texture Quad="Toggled_On_Middle"> RA_UI_Square_RadioBTN_Middle.tga </Texture>
     <Texture Quad="Toggled_On_Right"> RA_UI_Square_RadioBTN_Right.tga </Texture>
-    <!--<String Value="Mouse_On_Overlay_Effect_Name"> Sheen </String>-->
     <Float	Value="Mouse_Over_Modifier"> 0.25 </Float>
     <Float	Value="Mouse_Down_Modifier"> -0.25 </Float>
     <Float	Value="Disabled_Button_Alpha"> 0.25 </Float>
 
-    <!-- Collision Margins are pixel values, positive inward, and reduce the area of the control which is considered for mouse-over collision -->
-    <!--<Integer Value="Collision_Margin_Left"> 10 </Integer>
-		<Integer Value="Collision_Margin_Right"> 10 </Integer>
-		<Integer Value="Collision_Margin_Top"> 10 </Integer>
-		<Integer Value="Collision_Margin_Bottom"> 10 </Integer>-->
   </TextureSet>
 
   <TextureSet GUIType="Text_Button" Name="UI_Replay_Selection_Button">
@@ -3634,16 +3672,10 @@
     <Texture Quad="Toggled_On_Left"> UI_FlatGreenTextButton_On_Left.tga </Texture>
     <Texture Quad="Toggled_On_Middle"> UI_FlatGreenTextButton_On_Mid.tga </Texture>
     <Texture Quad="Toggled_On_Right"> UI_FlatGreenTextButton_On_Right.tga </Texture>
-    <!--<String Value="Mouse_On_Overlay_Effect_Name"> Sheen </String>-->
     <Float	Value="Mouse_Over_Modifier"> 0.25 </Float>
     <Float	Value="Mouse_Down_Modifier"> -0.25 </Float>
     <Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
 
-    <!-- Collision Margins are pixel values, positive inward, and reduce the area of the control which is considered for mouse-over collision -->
-    <!--<Integer Value="Collision_Margin_Left"> 10 </Integer>
-		<Integer Value="Collision_Margin_Right"> 10 </Integer>
-		<Integer Value="Collision_Margin_Top"> 10 </Integer>
-		<Integer Value="Collision_Margin_Bottom"> 10 </Integer>-->
   </TextureSet>
 
   <TextureSet GUIType="Text_Button" Name="RA_Replay_Selection_Button">
@@ -3656,16 +3688,10 @@
     <Texture Quad="Toggled_On_Left"> RA_UI_Square_RadioBTN_Left.tga </Texture>
     <Texture Quad="Toggled_On_Middle"> RA_UI_Square_RadioBTN_Middle.tga </Texture>
     <Texture Quad="Toggled_On_Right"> RA_UI_Square_RadioBTN_Right.tga </Texture>
-    <!--<String Value="Mouse_On_Overlay_Effect_Name"> Sheen </String>-->
     <Float	Value="Mouse_Over_Modifier"> 0.25 </Float>
     <Float	Value="Mouse_Down_Modifier"> -0.25 </Float>
     <Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
 
-    <!-- Collision Margins are pixel values, positive inward, and reduce the area of the control which is considered for mouse-over collision -->
-    <!--<Integer Value="Collision_Margin_Left"> 10 </Integer>
-		<Integer Value="Collision_Margin_Right"> 10 </Integer>
-		<Integer Value="Collision_Margin_Top"> 10 </Integer>
-		<Integer Value="Collision_Margin_Bottom"> 10 </Integer>-->
   </TextureSet>
 
   <TextureSet GUIType="Text_Button" Name="FlatGreenTextButton">
@@ -3678,16 +3704,10 @@
     <Texture Quad="Toggled_On_Left"> UI_FlatGreenTextButton_On_Left.tga </Texture>
     <Texture Quad="Toggled_On_Middle"> UI_FlatGreenTextButton_On_Mid.tga </Texture>
     <Texture Quad="Toggled_On_Right"> UI_FlatGreenTextButton_On_Right.tga </Texture>
-    <!--<String Value="Mouse_On_Overlay_Effect_Name"> Sheen </String>-->
     <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
     <Float	Value="Mouse_Down_Modifier"> -0.25 </Float>
     <Float	Value="Disabled_Button_Alpha"> 0.25 </Float>
 
-    <!-- Collision Margins are pixel values, positive inward, and reduce the area of the control which is considered for mouse-over collision -->
-    <!--<Integer Value="Collision_Margin_Left"> 10 </Integer>
-		<Integer Value="Collision_Margin_Right"> 10 </Integer>
-		<Integer Value="Collision_Margin_Top"> 10 </Integer>
-		<Integer Value="Collision_Margin_Bottom"> 10 </Integer>-->
   </TextureSet>
 
   <TextureSet GUIType="Text_Button" Name="FlatGreenTextButton_Large">
@@ -3700,16 +3720,10 @@
     <Texture Quad="Toggled_On_Left"> UI_FlatGreenTextButton_Large_On_Left.tga </Texture>
     <Texture Quad="Toggled_On_Middle"> UI_FlatGreenTextButton_Large_On_Mid.tga </Texture>
     <Texture Quad="Toggled_On_Right"> UI_FlatGreenTextButton_Large_On_Right.tga </Texture>
-    <!--<String Value="Mouse_On_Overlay_Effect_Name"> Sheen </String>-->
     <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
     <Float	Value="Mouse_Down_Modifier"> -0.25 </Float>
     <Float	Value="Disabled_Button_Alpha"> 0.25 </Float>
 
-    <!-- Collision Margins are pixel values, positive inward, and reduce the area of the control which is considered for mouse-over collision -->
-    <!--<Integer Value="Collision_Margin_Left"> 10 </Integer>
-		<Integer Value="Collision_Margin_Right"> 10 </Integer>
-		<Integer Value="Collision_Margin_Top"> 10 </Integer>
-		<Integer Value="Collision_Margin_Bottom"> 10 </Integer>-->
   </TextureSet>
 
   <TextureSet GUIType="Text_Button" Name="MenuGreenTextButton">
@@ -3722,7 +3736,6 @@
     <Texture Quad="Toggled_On_Left"> UI_Menu_GreenTextButton_On_Left.tga </Texture>
     <Texture Quad="Toggled_On_Middle"> UI_Menu_GreenTextButton_On_Mid.tga </Texture>
     <Texture Quad="Toggled_On_Right"> UI_Menu_GreenTextButton_On_Right.tga </Texture>
-    <!--<String Value="Mouse_On_Overlay_Effect_Name"> Sheen </String>-->
     <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
     <Float	Value="Mouse_Down_Modifier"> -0.25 </Float>
     <Float	Value="Disabled_Button_Alpha"> 0.25 </Float>
@@ -4656,4 +4669,4 @@
 		<Texture Quad="Right"> UI_Button_Splat00_Empty_LR.tga </Texture>
 	</TextureSet>
 
-                                                                                                      </TextureSets>
+                                                                                                             </TextureSets>
