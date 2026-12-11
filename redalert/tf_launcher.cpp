@@ -6149,10 +6149,10 @@ static int __stdcall Aim_Pointer(int type, const char* player, DWORD building)
 }
 
 /*
-**	The launcher's power meter fills each level as power over 1500. With the switch on, the level is power over
-**	the power made, so the full bar is the player's output and the fill the share in use (player-settings.md).
+**	The launcher's power meter fills each level as power over 1500. With the switch on, the full bar is the power
+**	made, or the drain while that is higher, so low power shows its shortfall in red (player-settings.md).
 */
-static const SIZE_T METER_SCALE = 0x6FF360; // movss xmm1,[METER_STOCK_SCALE]; ebx is the power made
+static const SIZE_T METER_SCALE = 0x6FF360; // movss xmm1,[METER_STOCK_SCALE]; ebx is the power made, edi the player
 static const SIZE_T METER_STOCK_SCALE = 0x1C1E5BC;
 static const SIZE_T METER_ONE = 0x1C01F54; // 1.0f, the meter's clamp
 static const SIZE_T METER_CAVE = 0x1BE97C0;
@@ -6160,23 +6160,24 @@ static const SIZE_T METER_CAVE = 0x1BE97C0;
 static const char* Power_Meter_Install(void)
 {
     static const unsigned char stock[8] = {0xF3, 0x0F, 0x10, 0x0D, 0xBC, 0xE5, 0xC1, 0x01};
-    // cmp byte [PowerMeterPercent],0 / je stock / eax = max(ebx,1) / xmm1 = 1.0 / eax / jmp back /
-    // stock: movss xmm1,[METER_STOCK_SCALE] / jmp back
-    unsigned char cave[58] = {0x80, 0x3D, 0,    0,    0,    0,    0x00, 0x74, 0x24, 0x8B, 0xC3, 0x83, 0xF8, 0x01, 0x7D,
-                              0x05, 0xB8, 0x01, 0x00, 0x00, 0x00, 0xF3, 0x0F, 0x2A, 0xC8, 0xF3, 0x0F, 0x10, 0x05, 0,
-                              0,    0,    0,    0xF3, 0x0F, 0x5E, 0xC1, 0x0F, 0x28, 0xC8, 0xE9, 0,    0,    0,    0,
+    // cmp byte [PowerMeterPercent],0 / je stock / eax = max([edi+0x4C] drain, ebx, 1) / xmm1 = 1.0 / eax /
+    // jmp back / stock: movss xmm1,[METER_STOCK_SCALE] / jmp back
+    unsigned char cave[65] = {0x80, 0x3D, 0,    0,    0,    0,    0x00, 0x74, 0x2B, 0x8B, 0x47, 0x4C, 0x3B,
+                              0xC3, 0x7D, 0x02, 0x8B, 0xC3, 0x83, 0xF8, 0x01, 0x7D, 0x05, 0xB8, 0x01, 0x00,
+                              0x00, 0x00, 0xF3, 0x0F, 0x2A, 0xC8, 0xF3, 0x0F, 0x10, 0x05, 0,    0,    0,
+                              0,    0xF3, 0x0F, 0x5E, 0xC1, 0x0F, 0x28, 0xC8, 0xE9, 0,    0,    0,    0,
                               0xF3, 0x0F, 0x10, 0x0D, 0xBC, 0xE5, 0xC1, 0x01, 0xE9, 0,    0,    0,    0};
     *(DWORD*)(cave + 2) = (DWORD)(SIZE_T)&PowerMeterPercent;
-    *(DWORD*)(cave + 29) = (DWORD)METER_ONE;
-    TF_Put_Rel32(cave + 41, METER_CAVE + 45, METER_SCALE + sizeof(stock));
-    TF_Put_Rel32(cave + 54, METER_CAVE + 58, METER_SCALE + sizeof(stock));
+    *(DWORD*)(cave + 36) = (DWORD)METER_ONE;
+    TF_Put_Rel32(cave + 48, METER_CAVE + 52, METER_SCALE + sizeof(stock));
+    TF_Put_Rel32(cave + 61, METER_CAVE + 65, METER_SCALE + sizeof(stock));
     unsigned char jump[sizeof(stock)] = {0xE9, 0, 0, 0, 0, 0x90, 0x90, 0x90};
     TF_Put_Rel32(jump + 1, METER_SCALE + 5, METER_CAVE);
     if (memcmp((const void*)METER_SCALE, stock, sizeof(stock)) != 0 || !Cave_Is_Free(METER_CAVE, sizeof(cave))) {
         return "power meter: unknown launcher build, left alone";
     }
     return TF_Write_Own_Code(METER_CAVE, cave, sizeof(cave)) && TF_Write_Own_Code(METER_SCALE, jump, sizeof(jump))
-               ? "power meter: fills as a share of the power made"
+               ? "power meter: fills as a share of the power made or the drain"
                : "power meter: could not patch";
 }
 
