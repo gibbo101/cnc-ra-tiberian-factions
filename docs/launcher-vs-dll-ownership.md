@@ -195,8 +195,9 @@ lookup filtered to buildings), puts the answer in esi and leaves through `0x168D
   The building's owner byte is `+0xFD` against the player's `+0xE2`; its type name is the MSVC string behind the
   interned handle at `+0x4C`, checked against `TF_Power_Stays_On`. The sim is in another process on a LAN game,
   so the cursor asks no sim state.
-- **The EMP Cannon:** TS's EM pulse. **The Multi-Missile:** TS's nuke. **The TS Ion Cannon and the Drop Pods:**
-  TS's air strike, as TS aims both.
+- **The EMP Cannon:** TS's EM pulse, and its out-of-range pulse where no cannon reaches. **The Multi-Missile:**
+  TS's nuke. **The TS Ion Cannon and the Drop Pods:** TS's air strike, as TS aims both. **The Radar Scans:** the
+  scan cameo's green sweep circling, ringed gold for GDI and red for Nod.
 - **Every other type:** TD's choice for the nuke, Air Strike and Ion Cannon, Red Alert's for the two
   Chronosphere types, else the plain crosshair, so the TD Ion Cannon shows TD's Ion Cannon cursor.
 
@@ -213,9 +214,14 @@ TS's no-tote cursor shows only over a vehicle in the shroud's shadow, which the 
 The TS pointers are ClientG's unused RPG pointers, retextured by loose `MOUSEPOINTERS.XML` and `MOUSEPOINTERSX2.XML`
 written by `scripts/ts_cursor_art.py`. `scripts/ts_cursor_hd.py` draws them in HD after TS's `MOUSE.SHP`, seen from
 above as TD's are: `POINTER_LOOT` (0x5F, the bolt), `POINTER_LOOT_INACTIVE` (0x60, crossed), `POINTER_VENDOR`
-(0x61, EM pulse), `POINTER_VENDOR_INACTIVE` (0x62, the EM pulse out of range, unused while the cursor can't see the
-cannons' reach), `POINTER_OPEN_TREASURE` (0x68, nuke), `POINTER_OPEN_TREASURE_INACTIVE` (0x69, air strike) and
-`POINTER_NPC_DIALOG` (0x65, tote).
+(0x61, EM pulse), `POINTER_VENDOR_INACTIVE` (0x62, the EM pulse out of range), `POINTER_OPEN_TREASURE` (0x68, nuke),
+`POINTER_OPEN_TREASURE_INACTIVE` (0x69, air strike) and `POINTER_NPC_DIALOG` (0x65, tote). TF's own Radar Scan
+sweeps take `POINTER_NPC_DIALOG_INACTIVE` (0x66, GDI) and `POINTER_CHAT` (0x67, Nod).
+
+The E.M. Pulse's out-of-range pointer needs the cannons' reach, which only the host knows. While a player aims the
+pulse, the host fills that player's per-cell action array with `DAT_ATTACK` where a live cannon reaches and
+`DAT_ATTACK_OUT_OF_RANGE` elsewhere (`TF_EMP_Reach_Actions`). The rings hook reads the byte under the cursor from the
+player's copy (`+0xAC`, begin and end) and swaps 0x61 for 0x62.
 
 ### Launcher-resident patches: LAN joiners get every launcher patch
 
