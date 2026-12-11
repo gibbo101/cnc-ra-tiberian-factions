@@ -3420,6 +3420,21 @@ static void TF_Apply_AI_Difficulties(DiffType global_diff, const int* slot_diff,
     }
 }
 
+// Starts fn on a thread holding a reference on this DLL, so an unload mid-scan waits for it to finish. fn
+// receives the module and must end with FreeLibraryAndExitThread((HMODULE)param, 0).
+static HANDLE TF_Start_Pinned_Worker(LPTHREAD_START_ROUTINE fn)
+{
+    HMODULE self = NULL;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)fn, &self)) {
+        return NULL;
+    }
+    HANDLE thread = CreateThread(NULL, 0, fn, self, 0, NULL);
+    if (thread == NULL) {
+        FreeLibrary(self);
+    }
+    return thread;
+}
+
 // Deferred re-scans run on a worker thread, one at a time: each reads hundreds of MB of ClientG and would
 // stall the simulation for seconds. The game thread applies the result it posts.
 static HANDLE TFLobbyScanThread = NULL;
@@ -3427,11 +3442,12 @@ static volatile LONG TFLobbyScanDone = 0;
 static int TFLobbyScanSlots[TF_LOBBY_MAX_AI_SLOTS + 1];
 static int TFLobbyScanRead = 0;
 
-static DWORD WINAPI TF_Lobby_Scan_Thread(LPVOID)
+static DWORD WINAPI TF_Lobby_Scan_Thread(LPVOID self)
 {
     memset(TFLobbyScanSlots, 0, sizeof(TFLobbyScanSlots));
     TFLobbyScanRead = TF_Read_Lobby_AI_Difficulties(TFLobbyScanSlots);
     InterlockedExchange(&TFLobbyScanDone, 1);
+    FreeLibraryAndExitThread((HMODULE)self, 0);
     return 0;
 }
 
@@ -3468,7 +3484,7 @@ static void TF_Lobby_Difficulty_Retry()
             return;
         }
         TFLobbyRetriesLeft--;
-        TFLobbyScanThread = CreateThread(NULL, 0, TF_Lobby_Scan_Thread, NULL, 0, NULL);
+        TFLobbyScanThread = TF_Start_Pinned_Worker(TF_Lobby_Scan_Thread);
         if (TFLobbyScanThread != NULL) {
             return;
         }
@@ -3953,7 +3969,7 @@ static int TF_Eva_Era(HousesType act_like)
 static volatile LONG TFEvaScanEra = -1;
 static volatile LONG TFEvaScanBusy = 0;
 
-static DWORD WINAPI TF_Eva_Scan_Thread(LPVOID)
+static DWORD WINAPI TF_Eva_Scan_Thread(LPVOID self)
 {
     for (;;) {
         LONG era = InterlockedExchange(&TFEvaScanEra, -1);
@@ -3964,7 +3980,7 @@ static DWORD WINAPI TF_Eva_Scan_Thread(LPVOID)
         InterlockedExchange(&TFEvaScanBusy, 0);
         // Trap: without this re-check, a request queued between the two exchanges is never scanned.
         if (TFEvaScanEra < 0 || InterlockedCompareExchange(&TFEvaScanBusy, 1, 0) != 0) {
-            return 0;
+            FreeLibraryAndExitThread((HMODULE)self, 0);
         }
     }
 }
@@ -3975,7 +3991,7 @@ static void TF_Eva_Request_Scan(int era)
     if (InterlockedCompareExchange(&TFEvaScanBusy, 1, 0) != 0) {
         return;
     }
-    HANDLE thread = CreateThread(NULL, 0, TF_Eva_Scan_Thread, NULL, 0, NULL);
+    HANDLE thread = TF_Start_Pinned_Worker(TF_Eva_Scan_Thread);
     if (thread == NULL) {
         InterlockedExchange(&TFEvaScanBusy, 0);
         LONG queued = InterlockedExchange(&TFEvaScanEra, -1);
@@ -4788,10 +4804,11 @@ static void TF_Patch_ClientG_Crest(void)
 static TF_CrestSlot TF_CrestScanSlots[TF_CREST_SLOTS];
 static volatile LONG TF_CrestScanBusy = 0;
 
-static DWORD WINAPI TF_Crest_Scan_Thread(LPVOID)
+static DWORD WINAPI TF_Crest_Scan_Thread(LPVOID self)
 {
     TF_Crest_Full_Scan(TF_CrestScanSlots);
     InterlockedExchange(&TF_CrestScanBusy, 0);
+    FreeLibraryAndExitThread((HMODULE)self, 0);
     return 0;
 }
 
@@ -4813,7 +4830,7 @@ static void TF_Crest_Request_Scan(void)
                                     : (slots[s].want == slots[s].tsgdi) ? TF_CrestScanSlots[s].tsgdi
                                                                         : TF_CrestScanSlots[s].stock;
     }
-    HANDLE thread = CreateThread(NULL, 0, TF_Crest_Scan_Thread, NULL, 0, NULL);
+    HANDLE thread = TF_Start_Pinned_Worker(TF_Crest_Scan_Thread);
     if (thread == NULL) {
         InterlockedExchange(&TF_CrestScanBusy, 0);
         return;
