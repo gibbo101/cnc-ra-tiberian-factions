@@ -1218,9 +1218,9 @@ int BuildingClass::Shape_Number(void) const
         return (96 + ((Health_Ratio() <= Rule.ConditionYellow) ? 1 : 0));
     }
 
-    // TF: a powered TS building's idle animation rests on its first frame on low power, as TS's do.
+    // TF: a powered TS building's idle animation rests on its first frame without power, as TS's do.
     if (Class->IsPowered && Class->Is_TS_Era() && !Class->IsTurretEquipped && BState == BSTATE_IDLE
-        && House->Power_Fraction() < 1) {
+        && !TF_Has_Power()) {
         return ((Health_Ratio() <= Rule.ConditionYellow) ? Class->Anims[BSTATE_IDLE].Count : 0);
     }
 
