@@ -134,7 +134,7 @@ tests read `IsOn`, which the pulse leaves set, and never `Is_Powered_On`.
   gone, `Special_Weapon_AI` picks the densest enemy vehicle/base cluster.
 - Launcher routing (`dllinterface.cpp` Convert_Special_Weapon_Type, as in the field manual's
   [Air delivery and fleets](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/behaviours/air-delivery-and-fleets.md#support-powers)):
-  `SW_ION_CANNON`; `AssetName "SW_TSEmp"` -> RABUILDABLES `RA_SW_TSEMP` with BuildIcon_TS_EMP
+  `SW_SPY_MISSION`; the launcher patch shows TS's EM pulse cursor while it is aimed (`launcher-vs-dll-ownership.md`); `AssetName "SW_TSEmp"` -> RABUILDABLES `RA_SW_TSEMP` with BuildIcon_TS_EMP
   (PulsIcon art) and TS text "E.M. Pulse".
 - Discharge (`house.cpp` Place_Special_Blast case): find the house's TSPULS in range
   (Range 40 cells ~ map-wide; TS picks the nearest powered cannon), set its `EMPDest`,

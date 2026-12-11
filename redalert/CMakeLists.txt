@@ -209,6 +209,7 @@ if(BUILD_REMASTERRA)
         tf_music_codec.cpp
         tf_music_import.cpp
         tf_settings.cpp
+        tf_range_rings.cpp
         tf_compressed_art.cpp
         tf_lan_bridge.cpp
         tf_online.cpp

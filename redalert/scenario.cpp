@@ -932,6 +932,8 @@ void Post_Load_Game(int load_multi)
 void Clear_Scenario(void)
 {
     TF_Ts_Maps_Clear(); // TF: nothing of the last TS map carries into the next scenario
+    TF_Sensors_Clear(); // TF: nor do the last scenario's spy plane photos
+    TF_Ring_Cursors_Clear(); // TF: nor any player's placing or aiming
     // TCTCTC -- possibly just use in-place new of scenario object?
     ChronalVortex.Stop();
 

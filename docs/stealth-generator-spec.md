@@ -4,9 +4,11 @@
 
 Each Nod builds its own: TD Nod the Stealth Generator (`STRUCT_TDSTEALTH`, `[TDSTEAL]`) behind its Temple, and TS
 Nod the TS Nod Stealth Generator (`STRUCT_TSNSTLH`, `[TSNSTLH]`). They share their rules. Each cloaks friendly
-buildings and units within 10 cells (`TF_STEALTH_RADIUS_CELLS` in `building.cpp`). Detectors (`IsScanner`) within 3
-cells reveal them, armed defences ambush, and bibs hide at render time. The TS Mobile Sensor Array
-also shows cloaked units to its owner (`emp-cannon-design.md`). The driver is
+buildings and units within 10 cells (`TF_STEALTH_RADIUS_CELLS` in `defines.h`). Detectors (`IsScanner`) within 3
+cells reveal them, armed defences ambush, and bibs hide at render time. Sensors show cloaked and buried units
+to their owner and allies, who can then target them (`TF_Is_Sensed`, `building.cpp`): the TS Mobile Sensor Array
+(`emp-cannon-design.md`), the Stealth Jammer (the Allied and TD GDI `[MRJ]`, which jams no radar or SAM site; TD GDI's Communications Center stands in for its Radar Dome) within 5 cells,
+the Tesla Tank within 3, and a spy plane's photo within 9 cells for 5 seconds. An EMP'd sensor senses nothing. The driver is
 `BuildingClass::Process_Stealth_Generators` / `TF_Stealth_Drive` (`building.cpp`), called once a
 frame from `LogicClass::AI`.
 

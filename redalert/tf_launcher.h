@@ -44,6 +44,11 @@ bool TF_Call_Ready(SIZE_T site, SIZE_T stock_target);
 bool TF_Redirect_Call(SIZE_T site, SIZE_T hook);
 
 /*
+**	Sends mod command 4 with x and y from this launcher's player to the host; false when nothing was sent.
+*/
+bool TF_Launcher_Send_Mod_Command_4(int x, int y);
+
+/*
 **	Installs the mod's launcher hooks; runs once when the launcher loads the DLL. Returns a
 **	one-line result for the dev log.
 */

@@ -916,7 +916,7 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             if (turret != NULL) {
                 Techno_Draw_Object_Virtual(shp, Shape_Number(), x, y, window, DIR_N, 0x0100, turret);
             }
-            if (House->Power_Fraction() >= 1) {
+            if (TF_Has_Power()) {
                 Techno_Draw_Object_Virtual(shp, 20 + 1 + (Frame / 4) % 5, x, y, window, DIR_N, 0x0100, "TSCTWRX");
             }
         }
@@ -1214,13 +1214,13 @@ int BuildingClass::Shape_Number(void) const
     int shapenum = Fetch_Stage();
 
     // TF: the Firestorm generator stands still on low power, as TS's powered anims do: the frames after its loops.
-    if (*this == STRUCT_TSFGEN && BState != BSTATE_CONSTRUCTION && House->Power_Fraction() < 1) {
+    if (*this == STRUCT_TSFGEN && BState != BSTATE_CONSTRUCTION && !TF_Has_Power()) {
         return (96 + ((Health_Ratio() <= Rule.ConditionYellow) ? 1 : 0));
     }
 
-    // TF: a powered TS building's idle animation rests on its first frame on low power, as TS's do.
+    // TF: a powered TS building's idle animation rests on its first frame without power, as TS's do.
     if (Class->IsPowered && Class->Is_TS_Era() && !Class->IsTurretEquipped && BState == BSTATE_IDLE
-        && House->Power_Fraction() < 1) {
+        && !TF_Has_Power()) {
         return ((Health_Ratio() <= Rule.ConditionYellow) ? Class->Anims[BSTATE_IDLE].Count : 0);
     }
 
@@ -1772,13 +1772,14 @@ void BuildingClass::AI(void)
             Arm = TICKS_PER_MINUTE * Rule.GapRegenInterval + Random_Pick(1, TICKS_PER_SECOND);
         }
 
+        // TF: a powered-down generator stops jamming, as on low power.
         if (!IsJamming) {
-            if (House->Power_Fraction() >= 1 && !Is_Immobilized()) {
+            if (TF_Has_Power() && !Is_Immobilized()) {
                 Map.Jam_From(Coord_Cell(Center_Coord()), Rule.GapShroudRadius, House);
                 IsJamming = true;
             }
         } else {
-            if (House->Power_Fraction() < 1 || Is_Immobilized()) {
+            if (!TF_Has_Power() || Is_Immobilized()) {
                 IsJamming = false;
                 Map.UnJam_From(Coord_Cell(Center_Coord()), Rule.GapShroudRadius, House);
             }
@@ -1795,8 +1796,9 @@ void BuildingClass::AI(void)
         IsJammed = false;
         for (int index = 0; index < Units.Count(); index++) {
             UnitClass* obj = Units.Ptr(index);
+            // TF: the Stealth Jammer (UNIT_MRJ) senses stealth instead (TF_Is_Sensed); the Tesla Tank still jams.
             if (obj != NULL && !obj->IsInLimbo && !obj->House->Is_Ally(House) && obj->Class->IsJammer
-                && Distance(obj) <= Rule.RadarJamRadius) {
+                && *obj != UNIT_MRJ && Distance(obj) <= Rule.RadarJamRadius) {
 
                 IsJammed = true;
                 break;
@@ -1862,44 +1864,108 @@ void BuildingClass::AI(void)
 // hides them. docs/stealth-generator-spec.md.
 enum
 {
-    TF_STEALTH_RADIUS_CELLS = 10,       // coverage radius around the generator
-    TF_MOBILE_STEALTH_RADIUS_CELLS = 6, // Firestorm [MSTL] CloakRadiusInCells=6
-    TF_STEALTH_DETECT_CELLS = 3,        // how close an enemy detector must be to reveal a covered object
-    TF_STEALTH_REVEAL_HOLD = 15         // frames a forced reveal is held before Cloaking_AI may recloak
+    TF_STEALTH_DETECT_CELLS = 3, // how close an enemy detector must be to reveal a covered object
+    TF_STEALTH_REVEAL_HOLD = 15  // frames a forced reveal is held before Cloaking_AI may recloak
 };
 
-// True when a working Sensor Array of this house or an ally covers the coordinate: cloaked and buried
-// objects there are visible to that house and targetable by it.
+enum
+{
+    TF_SPY_PLANE_SENSE_CELLS = 9, // the spy plane photo's own reveal radius
+    TF_SPY_PLANE_SENSE_FRAMES = TICKS_PER_SECOND * 5,
+    TF_MAX_SENSE_REVEALS = 16
+};
+
+struct TFSenseReveal
+{
+    COORDINATE Where;
+    HouseClass const* Owner;
+    long From;
+    long Until;
+};
+static TFSenseReveal TF_Sense_Reveals[TF_MAX_SENSE_REVEALS];
+static long TF_Sensors_Gathered = -1;
+
+// Forgets every spy plane photo and the sensors gathered this frame, for a new or loaded scenario.
+void TF_Sensors_Clear(void)
+{
+    memset(TF_Sense_Reveals, 0, sizeof(TF_Sense_Reveals));
+    TF_Sensors_Gathered = -1;
+}
+
+// A spy plane's photo senses cloaked and buried objects round the coordinate for its house and allies, a few
+// seconds long.
+void TF_Spy_Plane_Senses(HouseClass const* house, COORDINATE coord)
+{
+    int slot = 0;
+    for (int i = 0; i < TF_MAX_SENSE_REVEALS; i++) {
+        if (TF_Sense_Reveals[i].Until < TF_Sense_Reveals[slot].Until) {
+            slot = i;
+        }
+    }
+    TF_Sense_Reveals[slot].Where = coord;
+    TF_Sense_Reveals[slot].Owner = house;
+    TF_Sense_Reveals[slot].From = Frame;
+    TF_Sense_Reveals[slot].Until = Frame + TF_SPY_PLANE_SENSE_FRAMES;
+}
+
+// True when a sensor of this house or an ally covers the coordinate: a working Sensor Array, a Stealth Jammer, a
+// Tesla Tank or a fresh spy plane photo. Cloaked and buried objects there are visible to that house and targetable.
 bool TF_Is_Sensed(HouseClass const* house, COORDINATE coord)
 {
     enum
     {
-        MAX_SENSORS = 64
+        MAX_SENSORS = 128
     };
-    static long gathered = -1;
     static int count = 0;
+    static unsigned served = 0;
     static COORDINATE where[MAX_SENSORS];
-    static HouseClass const* owner[MAX_SENSORS];
+    static unsigned sees[MAX_SENSORS];
+    static int reach[MAX_SENSORS];
 
     if (house == NULL) {
         return (false);
     }
-    if (gathered != Frame) {
-        gathered = Frame;
+    if (TF_Sensors_Gathered != Frame) {
+        TF_Sensors_Gathered = Frame;
         count = 0;
-        for (int i = 0; i < Buildings.Count() && count < MAX_SENSORS; i++) {
+        served = 0;
+        auto add = [](COORDINATE at, HouseClass const* by, int cells) {
+            if (count < MAX_SENSORS) {
+                where[count] = at;
+                sees[count] = by->Get_Allies() | (1U << by->Class->House);
+                served |= sees[count];
+                reach[count++] = cells * CELL_LEPTON_W;
+            }
+        };
+        for (int i = 0; i < TF_MAX_SENSE_REVEALS; i++) {
+            TFSenseReveal const& reveal = TF_Sense_Reveals[i];
+            if (reveal.Owner != NULL && Frame >= reveal.From && Frame < reveal.Until) {
+                add(reveal.Where, reveal.Owner, TF_SPY_PLANE_SENSE_CELLS);
+            }
+        }
+        for (int i = 0; i < Buildings.Count(); i++) {
             BuildingClass const* b = Buildings.Ptr(i);
             if (b != NULL && *b == STRUCT_TSDPSA && b->IsActive && !b->IsInLimbo && b->Strength > 0
-                && b->BState != BSTATE_CONSTRUCTION && b->Mission != MISSION_UNLOAD) {
-                where[count] = b->Center_Coord();
-                owner[count] = b->House;
-                count++;
+                && b->BState != BSTATE_CONSTRUCTION && b->Mission != MISSION_UNLOAD && !b->Is_Immobilized()) {
+                add(b->Center_Coord(), b->House, TF_SENSOR_RADIUS_CELLS);
+            }
+        }
+        for (int i = 0; i < Units.Count(); i++) {
+            UnitClass const* u = Units.Ptr(i);
+            if (u != NULL && (*u == UNIT_MRJ || *u == UNIT_TESLATANK) && u->IsActive && !u->IsInLimbo && u->Strength > 0
+                && !u->Is_Immobilized()) {
+                add(u->Center_Coord(),
+                    u->House,
+                    *u == UNIT_MRJ ? TF_STEALTH_JAMMER_SENSE_CELLS : TF_TESLA_TANK_SENSE_CELLS);
             }
         }
     }
+    unsigned const bit = 1U << house->Class->House;
+    if ((served & bit) == 0) {
+        return (false);
+    }
     for (int i = 0; i < count; i++) {
-        if ((owner[i] == house || owner[i]->Is_Ally(house))
-            && ::Distance(where[i], coord) < TF_SENSOR_RADIUS_CELLS * CELL_LEPTON_W) {
+        if ((sees[i] & bit) != 0 && ::Distance(where[i], coord) < reach[i]) {
             return (true);
         }
     }
@@ -2114,7 +2180,7 @@ void BuildingClass::Process_Stealth_Generators(void)
         if (gen == NULL || !gen->IsActive || gen->IsInLimbo || gen->Is_Immobilized()) {
             continue;
         }
-        bool base_gen = (*gen == STRUCT_TDSTEALTH || *gen == STRUCT_TSNSTLH) && gen->House->Power_Fraction() >= 1;
+        bool base_gen = (*gen == STRUCT_TDSTEALTH || *gen == STRUCT_TSNSTLH) && gen->TF_Has_Power();
         bool mobile_gen =
             *gen == STRUCT_TSSGEND && gen->BState != BSTATE_CONSTRUCTION && gen->Mission != MISSION_UNLOAD;
         if (base_gen || mobile_gen) {
@@ -2267,7 +2333,7 @@ bool BuildingClass::Unlimbo(COORDINATE coord, DirType dir)
             int oldpower = host->Power_Output();
             host->UpgradeTypes[host->UpgradeLevel++] = Class->Type;
             host->House->Adjust_Power(host->Power_Output() - oldpower);
-            host->House->Adjust_Drain(Class->Drain);
+            host->House->Adjust_Drain(host->IsPoweredDown ? 0 : Class->Drain); // TF: a powered-down host draws none
             host->Strength = host->Class->MaxStrength;
             host->House->IsRecalcNeeded = true;
             host->Mark(MARK_CHANGE);
@@ -2906,6 +2972,7 @@ BuildingClass::BuildingClass(BuildingTypeClass const* typeptr, HousesType house)
     , UpgradeLevel(0)
     , IsCaptured(false)
     , IsJamming(false)
+    , IsPoweredDown(false)
     , IsJammed(false)
     , HasFired(false)
     , HasOpened(false)
@@ -4156,7 +4223,7 @@ bool BuildingClass::Limbo(void)
         **	Update the power status of the owner's house.
         */
         House->Adjust_Power(-Power_Output());
-        House->Adjust_Drain(-(Class->Drain + Upgrade_Drain()));
+        House->Adjust_Drain(-TF_Drain()); // TF: a powered-down building returns no drain
         House->Adjust_Capacity(-Class->Capacity, true);
         if (House == PlayerPtr) {
             Map.PowerClass::IsToRedraw = true;
@@ -4314,7 +4381,7 @@ void BuildingClass::Grand_Opening(bool captured)
         **	this building has.
         */
         // TF: installed addon plugs add their drain too, which matters when a captured building reopens.
-        House->Adjust_Drain(Class->Drain + Upgrade_Drain());
+        House->Adjust_Drain(TF_Drain());
         House->Adjust_Capacity(Class->Capacity);
         House->IsRecalcNeeded = true;
 
@@ -4819,6 +4886,12 @@ COORDINATE BuildingClass::Center_Coord(void) const
     return (Coord_Add(Coord, CenterOffset[Class->Size]));
 }
 
+// Where a building of the size would centre with its top-left at coord.
+COORDINATE BuildingClass::Center_Of_Plot(COORDINATE coord, BSizeType size)
+{
+    return (Coord_Add(coord, CenterOffset[size]));
+}
+
 /***********************************************************************************************
  * BuildingClass::Docking_Coord -- Fetches the coordinate to use for docking.                  *
  *                                                                                             *
@@ -4923,7 +4996,8 @@ FireErrorType BuildingClass::Can_Fire(TARGET target, int which) const
         /*
         **	Certain buildings cannot fire if there is insufficient power.
         */
-        if (Class->IsPowered && House->Power_Fraction() < 1) {
+        // TF: nor can any building its owner has powered down.
+        if ((Class->IsPowered && House->Power_Fraction() < 1) || IsPoweredDown) {
             return (FIRE_BUSY);
         }
 
@@ -5087,7 +5161,9 @@ bool BuildingClass::Captured(HouseClass* newowner)
 
         House->Adjust_Power(-Power_Output());
         LastStrength = 0;
-        House->Adjust_Drain(-(Class->Drain + Upgrade_Drain()));
+        // TF: a captured building comes back on for its new owner.
+        House->Adjust_Drain(-TF_Drain());
+        IsPoweredDown = false;
         int booty = House->Adjust_Capacity(-Class->Capacity, true);
 
         /*
@@ -5357,7 +5433,7 @@ void BuildingClass::Gate_AI(void)
         Mark(MARK_CHANGE_REDRAW);
     }
 
-    if (gate->NeedsPower && House->Power_Fraction() < 1) {
+    if (gate->NeedsPower && !TF_Has_Power()) {
         GateHold = TF_GATE_HOLD;
         if ((Reopen_Door() || (Is_Door_Closed() && Open_Door(gate->Rate, gate->Stages))) && gate->OpenSound != VOC_NONE) {
             Sound_Effect(gate->OpenSound, Center_Coord());
@@ -6293,7 +6369,8 @@ int BuildingClass::Mission_Attack(void)
         **	to face the current TarCom of the launcher.
         */
         case SAM_READY:
-            if ((Class->IsPowered && House->Power_Fraction() < 1) || IsJammed) {
+            // TF: a powered-down SAM stands idle as on low power.
+            if ((Class->IsPowered && House->Power_Fraction() < 1) || IsPoweredDown || IsJammed) {
                 return (1);
             }
             if (!TF_SAM_Air_Target(TarCom)) {
@@ -8121,6 +8198,60 @@ int BuildingClass::Upgrade_Drain(void) const
     return (drain);
 }
 
+int BuildingClass::TF_Drain(void) const
+{
+    return (IsPoweredDown ? 0 : Class->Drain + Upgrade_Drain());
+}
+
+// The types TS keeps on (TogglePower=no), and those that draw no power (power plants, the Power Turbine, walls), by
+// IniName: the power button can't switch them, and its cursor shows the crossed bolt over them.
+static char const* const TFPowerStaysOn[] = {
+    "FACT",    "AFACT",  "SFACT",  "TDFACT",  "TDGFACT", "TDNFACT", "TSFACT", "TSNFACT", "PROC",   "TDPROC",
+    "TSPROC",  "SILO",   "TDSILO", "TSSILO",  "ATEK",    "STEK",    "TSTECH", "TSNTECH", "TSDPSA", "TSNWAST",
+    "TSNFNCE", "TSFSDF", "TSTICK", "TSART2D", "POWR",    "APWR",    "TDNUKE", "TDNUK2",  "TSPOWR", "TSNPOWR",
+    "TSNAPWR", "TSTURB", "BRIK",   "CYCL",    "FENC",    "SBAG",    "TSWALL", "TSNWALL"};
+
+bool TF_Power_Stays_On(char const* ini_name)
+{
+    for (unsigned i = 0; ini_name != NULL && i < ARRAY_SIZE(TFPowerStaysOn); i++) {
+        if (stricmp(ini_name, TFPowerStaysOn[i]) == 0) {
+            return (true);
+        }
+    }
+    return (false);
+}
+
+bool BuildingClass::TF_Power_Toggles(void) const
+{
+    return (!TF_Power_Stays_On(Class->IniName) && Class->Drain + Upgrade_Drain() > 0);
+}
+
+bool BuildingClass::TF_Toggle_Power(void)
+{
+    if (!TF_Power_Toggles() || IsInLimbo || Strength <= 0 || !HasOpened || BState == BSTATE_CONSTRUCTION
+        || Mission == MISSION_DECONSTRUCTION) {
+        return (false);
+    }
+    House->Adjust_Drain(-TF_Drain());
+    IsPoweredDown = !IsPoweredDown;
+    House->Adjust_Drain(TF_Drain());
+    House->IsRecalcNeeded = true;
+    if (IsPoweredDown) {
+        Assign_Target(TARGET_NONE);
+    }
+    if (House == PlayerPtr) {
+        Map.PowerClass::IsToRedraw = true;
+        Map.Flag_To_Redraw(false);
+    }
+    Mark(MARK_CHANGE);
+    return (true);
+}
+
+bool BuildingClass::TF_Has_Power(void) const
+{
+    return (!IsPoweredDown && House->Power_Fraction() >= 1);
+}
+
 /*
 **	Selling a building also refunds the addon plugs installed in it, each at
 **	the same sell-back rate as the building itself.
@@ -9003,7 +9134,8 @@ void BuildingClass::Factory_AI(void)
 void BuildingClass::Rotation_AI(void)
 {
     if ((Class->IsTurretEquipped || *this == STRUCT_TSPULS) && Mission != MISSION_CONSTRUCTION
-        && Mission != MISSION_DECONSTRUCTION && (!Class->IsPowered || House->Power_Fraction() >= 1)) {
+        && Mission != MISSION_DECONSTRUCTION && !IsPoweredDown // TF: a powered-down turret stops turning
+        && (!Class->IsPowered || House->Power_Fraction() >= 1)) {
 
         /*
         **	Rotate turret to match desired facing.
@@ -9040,7 +9172,7 @@ void BuildingClass::Charging_AI(void)
     // TF: the TS Obelisk charges its crystal on its own counter and leaves the building's stage to the sweeping eye.
     if (TF_Is_TS_Obelisk(Class->Type) && Class->PrimaryWeapon != NULL && Class->PrimaryWeapon->IsElectric
         && BState != BSTATE_CONSTRUCTION) {
-        if (Target_Legal(TarCom) && House->Power_Fraction() >= 1) {
+        if (Target_Legal(TarCom) && TF_Has_Power()) {
             if (IsCharging && ++TsChargeTick >= TS_OBELISK_CHARGE_TICKS) {
                 TsChargeTick = 0;
                 Mark(MARK_CHANGE);
@@ -9062,7 +9194,8 @@ void BuildingClass::Charging_AI(void)
         return;
     }
     if (Class->PrimaryWeapon != NULL && Class->PrimaryWeapon->IsElectric && BState != BSTATE_CONSTRUCTION) {
-        if (Target_Legal(TarCom) && House->Power_Fraction() >= 1) {
+        // TF: a powered-down coil or obelisk holds no charge.
+        if (Target_Legal(TarCom) && TF_Has_Power()) {
             if (!IsCharged) {
                 if (IsCharging) {
                     //					if (stagechange) {

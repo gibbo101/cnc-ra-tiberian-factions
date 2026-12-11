@@ -827,10 +827,16 @@ HouseClass::HouseClass(HousesType house)
     new (&SuperWeapon[SPC_TS_NOD_SCAN]) SuperClass(
         TICKS_PER_MINUTE * Rule.TFRadarScanTime, true, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_INSUFFICIENT_POWER);
 
+    // TF: the power button's slot: never granted, its clicks come from the HUD (Place_Special_Blast).
+    new (&SuperWeapon[SPC_TF_POWER]) SuperClass(1, false, VOX_NONE, VOX_NONE, VOX_NONE, VOX_NONE);
+
     memset(UnitsKilled, '\0', sizeof(UnitsKilled));
     memset(BuildingsKilled, '\0', sizeof(BuildingsKilled));
     memset(BQuantity, '\0', sizeof(BQuantity));
     memset(ActiveBQuantity, '\0', sizeof(ActiveBQuantity));
+    DownBScan = 0; // TF: the powered-down buildings, counted apart from the active ones
+    memset(DownBQuantity, '\0', sizeof(DownBQuantity));
+    DownBTotal = 0;
     memset(UQuantity, '\0', sizeof(UQuantity));
     memset(IQuantity, '\0', sizeof(IQuantity));
     memset(AQuantity, '\0', sizeof(AQuantity));
@@ -956,6 +962,86 @@ static BuildingClass* TF_Hunter_Seeker_Host(HouseClass const* house)
     return (host);
 }
 
+// The specials one building type grants on its own: the Nod Nuclear Strike, the TS Multi-Missile and the TS
+// Radar Scans.
+static struct
+{
+    SpecialWeaponType Special;
+    StructType Source;
+} const TF_Single_Building_Specials[] = {{SPC_TD_NUKE, STRUCT_TDTMPL},
+                                         {SPC_TS_MULTIMISSILE, STRUCT_TSNMISL},
+                                         {SPC_TS_GDI_SCAN, STRUCT_TSRADR},
+                                         {SPC_TS_NOD_SCAN, STRUCT_TSNRADR}};
+
+// True when the building holds the special: by its type, or by the addon plug it carries.
+static bool TF_Building_Holds_Special(BuildingClass const* b, SpecialWeaponType special)
+{
+    for (int i = 0; i < (int)ARRAY_SIZE(TF_Single_Building_Specials); i++) {
+        if (TF_Single_Building_Specials[i].Special == special) {
+            return (*b == TF_Single_Building_Specials[i].Source);
+        }
+    }
+    StructType plug = STRUCT_NONE;
+    switch (special) {
+    case SPC_NUCLEAR_BOMB:
+        return (*b == STRUCT_MSLO);
+    case SPC_CHRONOSPHERE:
+        return (*b == STRUCT_CHRONOSPHERE);
+    case SPC_IRON_CURTAIN:
+        return (*b == STRUCT_IRON_CURTAIN);
+    case SPC_GPS:
+        return (*b == STRUCT_ADVANCED_TECH || *b == STRUCT_TDEYE);
+    case SPC_TD_ION_CANNON:
+        return (*b == STRUCT_TDEYE);
+    case SPC_TS_EMP:
+        return (*b == STRUCT_TSPULS);
+    case SPC_TS_FIRESTORM:
+        return (*b == STRUCT_TSFGEN);
+    case SPC_TS_ION_CANNON:
+        plug = STRUCT_TSPION;
+        break;
+    case SPC_TS_DROPPODS:
+        plug = STRUCT_TSPODS;
+        break;
+    case SPC_TS_HUNTSEEK:
+        plug = STRUCT_TSSEEK;
+        if (*b == STRUCT_TSNTMPL) {
+            return (true);
+        }
+        break;
+    default:
+        return (false);
+    }
+    for (int u = 0; u < b->UpgradeLevel; u++) {
+        if (b->UpgradeTypes[u] == plug) {
+            return (true);
+        }
+    }
+    return (false);
+}
+
+/*
+**	True when the house holds the special only in powered-down buildings: TS pauses a powered special's charge then.
+*/
+bool HouseClass::TF_Special_Hosts_Down(SpecialWeaponType special) const
+{
+    if (DownBTotal == 0) {
+        return (false);
+    }
+    bool held = false;
+    for (int i = 0; i < Buildings.Count(); i++) {
+        BuildingClass const* b = Buildings.Ptr(i);
+        if (b != NULL && b->IsActive && !b->IsInLimbo && b->House == this && b->Strength > 0
+            && TF_Building_Holds_Special(b, special)) {
+            if (!b->IsPoweredDown) {
+                return (false);
+            }
+            held = true;
+        }
+    }
+    return (held);
+}
+
 // True when Prerequisite= names a TS-tree building: the TS yard, the TS power plant or the TS enum block.
 // Can_Build's faction-yard gate skips these types (a TS yard gates them) and the sidebar badges them by TS side.
 bool TF_Is_TS_Tree_Type(TechnoTypeClass const* type)
@@ -992,13 +1078,13 @@ bool TF_Is_Dropship_Delivered(UnitTypeClass const* type)
 }
 
 /*
-**	Whether the house has a radar building that an E.M. Pulse has not stunned.
+**	Whether the house has a radar building that an E.M. Pulse has not stunned and its owner has not powered down.
 */
 bool HouseClass::Has_Working_Radar(void) const
 {
     for (int index = 0; index < Buildings.Count(); index++) {
         BuildingClass const* b = Buildings.Ptr(index);
-        if (b != NULL && b->House == this && !b->IsInLimbo && !b->Is_Immobilized()
+        if (b != NULL && b->House == this && !b->IsInLimbo && !b->Is_Immobilized() && !b->IsPoweredDown
             && (TF_Building_Scan_Bit(b->Class->Type) & STRUCTF_RADAR)) {
             return (true);
         }
@@ -1006,28 +1092,45 @@ bool HouseClass::Has_Working_Radar(void) const
     return (false);
 }
 
-// The house's nearest built, powered and unstunned EMP Cannon with the cell in reach, or NULL. TS
-// [EMPulseWeapon] Range=40 cells, measured on cell deltas as TS does (OpenTS suprtype.cpp).
-BuildingClass* TF_EMP_Launch_Site(HouseClass const* house, CELL cell)
+// The house's built, unstunned and switched-on EMP Cannons, up to max, or none while its power is short.
+int TF_EMP_Live_Cannons(HouseClass const* house, BuildingClass** cannons, int max)
 {
-    enum { EMP_RANGE_CELLS = 40 };
-    if (house == NULL || cell <= 0 || house->Power_Fraction() < 1) {
-        return (NULL);
+    int count = 0;
+    if (house == NULL || house->Power_Fraction() < 1) {
+        return (0);
     }
-    BuildingClass* best = NULL;
-    int bestdist = 0;
-    for (int index = 0; index < Buildings.Count(); index++) {
+    for (int index = 0; index < Buildings.Count() && count < max; index++) {
         BuildingClass* b = Buildings.Ptr(index);
         if (b == NULL || *b != STRUCT_TSPULS || b->House != house || b->IsInLimbo || b->Strength <= 0
-            || b->BState == BSTATE_CONSTRUCTION || b->Is_Immobilized()) {
+            || b->BState == BSTATE_CONSTRUCTION || b->Is_Immobilized() || b->IsPoweredDown) {
             continue;
         }
-        CELL bc = Coord_Cell(b->Center_Coord());
-        int dx = Cell_X(cell) - Cell_X(bc);
-        int dy = Cell_Y(cell) - Cell_Y(bc);
-        int dist = dx * dx + dy * dy;
-        if (dist < EMP_RANGE_CELLS * EMP_RANGE_CELLS && (best == NULL || dist < bestdist)) {
-            best = b;
+        cannons[count++] = b;
+    }
+    return (count);
+}
+
+// The squared cell distance from an EMP Cannon to a target cell, or -1 past its reach. TS [EMPulseWeapon]
+// Range=40 cells, measured on cell deltas as TS does (OpenTS suprtype.cpp).
+int TF_EMP_Reach(CELL cannon, CELL cell)
+{
+    return TF_EMP_Reach_Offset(Cell_X(cell) - Cell_X(cannon), Cell_Y(cell) - Cell_Y(cannon));
+}
+
+// The house's nearest live EMP Cannon with the cell in reach, or NULL.
+BuildingClass* TF_EMP_Launch_Site(HouseClass const* house, CELL cell)
+{
+    if (cell <= 0) {
+        return (NULL);
+    }
+    BuildingClass* cannons[TF_EMP_CANNONS_MAX];
+    int const count = TF_EMP_Live_Cannons(house, cannons, ARRAY_SIZE(cannons));
+    BuildingClass* best = NULL;
+    int bestdist = 0;
+    for (int index = 0; index < count; index++) {
+        int const dist = TF_EMP_Reach(Coord_Cell(cannons[index]->Center_Coord()), cell);
+        if (dist >= 0 && (best == NULL || dist < bestdist)) {
+            best = cannons[index];
             bestdist = dist;
         }
     }
@@ -1765,7 +1868,7 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
                 || Has_Building_Active(STRUCT_TDNFACT)))
             continue;
         // TF: other eras' and factions' buildings satisfy vanilla tokens: production tokens within one faction,
-        // power and refinery across eras. Radar never substitutes; tech centres only for TD types on 'atek'.
+        // power and refinery across eras. Radar only for the Stealth Jammer; tech centres only for TD types on 'atek'.
         {
             static int tdpyle_type = -2;  // -2 = unresolved, -1 = absent
             static int tdhand_type = -2;
@@ -1900,6 +2003,10 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
                 if (Has_Building_Active(STRUCT_TSPOWR))
                     continue;
             }
+            // TF: TD GDI's Stealth Jammer takes its Communications Center for the Radar Dome it names.
+            if (t == STRUCT_RADAR && (own & HOUSEF_GDI) && tdhq_type >= 0 && Has_Building_Active(tdhq_type)
+                && type->What_Am_I() == RTTI_UNITTYPE && ((UnitTypeClass const*)type)->Type == UNIT_MRJ)
+                continue;
             if (t == STRUCT_SHIP_YARD && (own & HOUSEF_GDI) && tdgyard_type >= 0 && Has_Building_Active(tdgyard_type))
                 continue;
             if (t == STRUCT_SUB_PEN && (own & HOUSEF_NOD) && tdnpen_type >= 0 && Has_Building_Active(tdnpen_type))
@@ -2442,7 +2549,7 @@ void HouseClass::AI(void)
             for (int ri = 0; ri < Buildings.Count(); ri++) {
                 BuildingClass* rb = Buildings.Ptr(ri);
                 if (rb != NULL && !rb->IsInLimbo && rb->House == PlayerPtr && !rb->Is_Immobilized()
-                    && TF_Is_Radar(*rb)) {
+                    && !rb->IsPoweredDown && TF_Is_Radar(*rb)) {
                     radar_count++;
                 }
             }
@@ -2587,14 +2694,15 @@ void HouseClass::Super_Weapon_Handler(void)
             **	is insufficient power available.
             */
             if (!super->Is_Ready() && super->Is_Powered() && !super->Is_One_Time() && !super->Is_Draining()) {
-                super->Suspend(Power_Fraction() < 1);
+                // TF: the charge also pauses while every building holding the special is powered down (TS).
+                super->Suspend(Power_Fraction() < 1 || TF_Special_Hosts_Down(special));
             }
         }
     }
 
     // TF: GDI's Advanced Comm Centre (TDEYE) grants the GPS as the Allied tech centre does, tested by type since
     // it lies past the 32-bit BScan mask. The Temple of Nod grants none.
-    bool has_gps_techcenter = ((ActiveBScan & STRUCTF_ADVANCED_TECH) != 0) || Has_Building_Active(STRUCT_TDEYE);
+    bool has_gps_techcenter = ((Held_BScan() & STRUCTF_ADVANCED_TECH) != 0) || Has_Building_Held(STRUCT_TDEYE);
 
     /*
     ** Check to see if they have launched the GPS, but subsequently lost their
@@ -2651,7 +2759,8 @@ void HouseClass::Super_Weapon_Handler(void)
             /*
             ** Auto-fire the GPS satellite if it's charged up.
             */
-            if (SuperWeapon[SPC_GPS].Is_Ready()) {
+            // TF: held back while every tech centre holding it is powered down.
+            if (SuperWeapon[SPC_GPS].Is_Ready() && !TF_Special_Hosts_Down(SPC_GPS)) {
                 SuperWeapon[SPC_GPS].Discharged(this == PlayerPtr);
                 if (SuperWeapon[SPC_GPS].Remove()) {
                     if (this == PlayerPtr)
@@ -2674,7 +2783,7 @@ void HouseClass::Super_Weapon_Handler(void)
         **	If there is no GPS satellite present, but there is a GPS satellite
         **	facility available, then make the GPS satellite available as well.
         */
-        if (((ActiveBScan & STRUCTF_ADVANCED_TECH) != 0 || Has_Building_Active(STRUCT_TDEYE)) && !IsGPSActive
+        if (((Held_BScan() & STRUCTF_ADVANCED_TECH) != 0 || Has_Building_Held(STRUCT_TDEYE)) && !IsGPSActive
             && Control.TechLevel >= Rule.GPSTechLevel && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
 
             // TF: the Advanced Comm Centre grants the GPS as well (see has_gps_techcenter).
@@ -2718,7 +2827,8 @@ void HouseClass::Super_Weapon_Handler(void)
     **	being destroyed is a good example of this.
     */
     if (SuperWeapon[SPC_CHRONOSPHERE].Is_Present()) {
-        if ((!(ActiveBScan & STRUCTF_CHRONOSPHERE) && !SuperWeapon[SPC_CHRONOSPHERE].Is_One_Time()) || IsDefeated) {
+        // TF: a powered-down building still holds its special (TS).
+        if ((!(Held_BScan() & STRUCTF_CHRONOSPHERE) && !SuperWeapon[SPC_CHRONOSPHERE].Is_One_Time()) || IsDefeated) {
 
             /*
             **	Remove the chronosphere when there is no chronosphere facility.
@@ -2754,7 +2864,8 @@ void HouseClass::Super_Weapon_Handler(void)
         **	If there is no chronosphere present, but there is a chronosphere
         **	facility available, then make the chronosphere available as well.
         */
-        if ((ActiveBScan & STRUCTF_CHRONOSPHERE) &&
+        // TF: a powered-down building still holds its special (TS).
+        if ((Held_BScan() & STRUCTF_CHRONOSPHERE) &&
             //			(ActLike == HOUSE_GOOD || Session.Type != GAME_NORMAL) &&
             (unsigned)Control.TechLevel >= BuildingTypeClass::As_Reference(STRUCT_CHRONOSPHERE).Level &&
             //			Control.TechLevel >= Rule.ChronoTechLevel &&
@@ -2787,7 +2898,8 @@ void HouseClass::Super_Weapon_Handler(void)
     **	being destroyed is a good example of this.
     */
     if (SuperWeapon[SPC_IRON_CURTAIN].Is_Present()) {
-        if ((!(ActiveBScan & STRUCTF_IRON_CURTAIN) && !SuperWeapon[SPC_IRON_CURTAIN].Is_One_Time()) || IsDefeated) {
+        // TF: a powered-down building still holds its special (TS).
+        if ((!(Held_BScan() & STRUCTF_IRON_CURTAIN) && !SuperWeapon[SPC_IRON_CURTAIN].Is_One_Time()) || IsDefeated) {
 
             /*
             **	Remove the iron curtain when there is no iron curtain facility.
@@ -2808,7 +2920,8 @@ void HouseClass::Super_Weapon_Handler(void)
         **	If there is no iron curtain present, but there is an iron curtain
         **	facility available, then make the iron curtain available as well.
         */
-        if ((ActiveBScan & STRUCTF_IRON_CURTAIN)
+        // TF: a powered-down building still holds its special (TS).
+        if ((Held_BScan() & STRUCTF_IRON_CURTAIN)
             && (ActLike == HOUSE_USSR || ActLike == HOUSE_UKRAINE || Session.Type != GAME_NORMAL)
             && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
 
@@ -2870,7 +2983,8 @@ void HouseClass::Super_Weapon_Handler(void)
     **	being destroyed is a good example of this.
     */
     if (SuperWeapon[SPC_NUCLEAR_BOMB].Is_Present()) {
-        if ((!(ActiveBScan & STRUCTF_MSLO) && !SuperWeapon[SPC_NUCLEAR_BOMB].Is_One_Time()) || IsDefeated) {
+        // TF: a powered-down building still holds its special (TS).
+        if ((!(Held_BScan() & STRUCTF_MSLO) && !SuperWeapon[SPC_NUCLEAR_BOMB].Is_One_Time()) || IsDefeated) {
 
             /*
             **	Remove the nuke when there is no missile silo.
@@ -2900,7 +3014,8 @@ void HouseClass::Super_Weapon_Handler(void)
         **	If there is no nuclear missile present, but there is a missile
         **	silo available, then make the missile available as well.
         */
-        if ((ActiveBScan & STRUCTF_MSLO)
+        // TF: a powered-down building still holds its special (TS).
+        if ((Held_BScan() & STRUCTF_MSLO)
             && ((ActLike != HOUSE_USSR && ActLike != HOUSE_UKRAINE) || Session.Type != GAME_NORMAL)
             && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
 
@@ -2927,7 +3042,7 @@ void HouseClass::Super_Weapon_Handler(void)
 
     // TF: GDI Ion Cannon, granted while the house holds an Advanced Comm Centre (TDEYE), on the nuke's pattern.
     // TDEYE lies past the 32-bit BScan mask, so it is tested by type.
-    bool ion_host = Has_Building_Active(STRUCT_TDEYE);
+    bool ion_host = Has_Building_Held(STRUCT_TDEYE);
     if (SuperWeapon[SPC_TD_ION_CANNON].Is_Present()) {
         if ((!ion_host && !SuperWeapon[SPC_TD_ION_CANNON].Is_One_Time()) || IsDefeated) {
             if (SuperWeapon[SPC_TD_ION_CANNON].Remove()) {
@@ -3000,7 +3115,7 @@ void HouseClass::Super_Weapon_Handler(void)
 
     // TF: TS E.M. Pulse, granted while an EMP Cannon of the house stands (one in production doesn't count); range and
     // power are checked when it fires.
-    bool ts_emp_host = Has_Building_Active(STRUCT_TSPULS);
+    bool ts_emp_host = Has_Building_Held(STRUCT_TSPULS);
     if (SuperWeapon[SPC_TS_EMP].Is_Present()) {
         if ((!ts_emp_host && !SuperWeapon[SPC_TS_EMP].Is_One_Time()) || IsDefeated) {
             if (SuperWeapon[SPC_TS_EMP].Remove()) {
@@ -3036,10 +3151,11 @@ void HouseClass::Super_Weapon_Handler(void)
     }
 
     // TF: TS Firestorm Defense, granted while a Firestorm Generator of the house stands. The field drops when its
-    // drain runs out, power falls short or the last generator goes; low power restarts a charge from zero (TS).
-    bool ts_fs_host = Has_Building_Active(STRUCT_TSFGEN);
+    // drain runs out or no generator is powered; an unpowered spell restarts the charge from zero (TS).
+    bool ts_fs_host = Has_Building_Held(STRUCT_TSFGEN);
+    bool const ts_fs_up = Has_Building_Active(STRUCT_TSFGEN) && Power_Fraction() >= 1;
     SuperClass& firestorm = SuperWeapon[SPC_TS_FIRESTORM];
-    if (IsFirestormLive && (!ts_fs_host || Power_Fraction() < 1 || firestorm.Drain_Expired() || IsDefeated)) {
+    if (IsFirestormLive && (!ts_fs_up || firestorm.Drain_Expired() || IsDefeated)) {
         TF_Firestorm_Set(this, false);
         firestorm.End_Drain(this == PlayerPtr);
         if (this == PlayerPtr) {
@@ -3050,7 +3166,7 @@ void HouseClass::Super_Weapon_Handler(void)
         TF_Firestorm_Burn(this);
     }
     if (firestorm.Is_Present() && !firestorm.Is_Draining() && !firestorm.Is_Ready()) {
-        if (Power_Fraction() < 1) {
+        if (!ts_fs_up) {
             IsFirestormPowerLow = true;
         } else if (IsFirestormPowerLow) {
             IsFirestormPowerLow = false;
@@ -3161,18 +3277,10 @@ void HouseClass::Super_Weapon_Handler(void)
     }
 
     // TF: specials granted while the house holds one building, tested by type since some lie past the 32-bit
-    // BScan mask: the Nod Nuclear Strike, the TS Multi-Missile and the TS Radar Scans.
-    static struct
-    {
-        SpecialWeaponType Special;
-        StructType Source;
-    } const tf_granted[] = {{SPC_TD_NUKE, STRUCT_TDTMPL},
-                            {SPC_TS_MULTIMISSILE, STRUCT_TSNMISL},
-                            {SPC_TS_GDI_SCAN, STRUCT_TSRADR},
-                            {SPC_TS_NOD_SCAN, STRUCT_TSNRADR}};
-    for (int i = 0; i < (int)ARRAY_SIZE(tf_granted); i++) {
-        SpecialWeaponType const special = tf_granted[i].Special;
-        bool const held = Has_Building_Active(tf_granted[i].Source);
+    // BScan mask (TF_Single_Building_Specials).
+    for (int i = 0; i < (int)ARRAY_SIZE(TF_Single_Building_Specials); i++) {
+        SpecialWeaponType const special = TF_Single_Building_Specials[i].Special;
+        bool const held = Has_Building_Held(TF_Single_Building_Specials[i].Source);
         if (SuperWeapon[special].Is_Present()) {
             if ((!held && !SuperWeapon[special].Is_One_Time()) || IsDefeated) {
                 if (SuperWeapon[special].Remove()) {
@@ -3207,7 +3315,7 @@ void HouseClass::Super_Weapon_Handler(void)
     // TF: the spy plane is per era: the Soviet airfield grants it and the Nod airstrip its own recon flight. Both
     // test the real building, since the TD airfields shadow STRUCTF_AIRSTRIP in the scan.
     if (SuperWeapon[SPC_SPY_MISSION].Is_Present()) {
-        if (!Has_Building_Active(STRUCT_AIRSTRIP)) {
+        if (!Has_Building_Held(STRUCT_AIRSTRIP)) {
             if (SuperWeapon[SPC_SPY_MISSION].Remove()) {
                 if (this == PlayerPtr)
                     Map.Column[1].Flag_To_Redraw();
@@ -3222,8 +3330,7 @@ void HouseClass::Super_Weapon_Handler(void)
             }
         }
     } else {
-        if (Has_Building_Active(STRUCT_AIRSTRIP) && !Scen.IsNoSpyPlane
-            && Control.TechLevel >= Rule.SpyPlaneTechLevel) {
+        if (Has_Building_Held(STRUCT_AIRSTRIP) && !Scen.IsNoSpyPlane && Control.TechLevel >= Rule.SpyPlaneTechLevel) {
             SuperWeapon[SPC_SPY_MISSION].Enable(false, this == PlayerPtr, false);
             // Add to Glyphx multiplayer sidebar. ST - 8/7/2019 10:13AM
             if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
@@ -3242,7 +3349,7 @@ void HouseClass::Super_Weapon_Handler(void)
     }
 
     if (SuperWeapon[SPC_TD_SPY_MISSION].Is_Present()) {
-        if (!Has_Building_Active(STRUCT_TDAFLD)) {
+        if (!Has_Building_Held(STRUCT_TDAFLD)) {
             if (SuperWeapon[SPC_TD_SPY_MISSION].Remove()) {
                 if (this == PlayerPtr)
                     Map.Column[1].Flag_To_Redraw();
@@ -3257,8 +3364,7 @@ void HouseClass::Super_Weapon_Handler(void)
             }
         }
     } else {
-        if (Has_Building_Active(STRUCT_TDAFLD) && !Scen.IsNoSpyPlane
-            && Control.TechLevel >= Rule.SpyPlaneTechLevel) {
+        if (Has_Building_Held(STRUCT_TDAFLD) && !Scen.IsNoSpyPlane && Control.TechLevel >= Rule.SpyPlaneTechLevel) {
             SuperWeapon[SPC_TD_SPY_MISSION].Enable(false, this == PlayerPtr, false);
             if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
                 if (IsHuman) {
@@ -3278,7 +3384,7 @@ void HouseClass::Super_Weapon_Handler(void)
     // TF: parabombs are the Soviet airfield's power in every session type, not just campaigns. It tests the real
     // building, since the TD airfields shadow STRUCTF_AIRSTRIP in the scan.
     if (SuperWeapon[SPC_PARA_BOMB].Is_Present()) {
-        if (!Has_Building_Active(STRUCT_AIRSTRIP)) {
+        if (!Has_Building_Held(STRUCT_AIRSTRIP)) {
             if (SuperWeapon[SPC_PARA_BOMB].Remove()) {
                 if (this == PlayerPtr)
                     Map.Column[1].Flag_To_Redraw();
@@ -3290,7 +3396,7 @@ void HouseClass::Super_Weapon_Handler(void)
             }
         }
     } else {
-        if (Has_Building_Active(STRUCT_AIRSTRIP) && Control.TechLevel >= Rule.ParaBombTechLevel) {
+        if (Has_Building_Held(STRUCT_AIRSTRIP) && Control.TechLevel >= Rule.ParaBombTechLevel) {
             SuperWeapon[SPC_PARA_BOMB].Enable(false, this == PlayerPtr, false);
             // Add to Glyphx multiplayer sidebar. ST - 8/7/2019 10:13AM
             if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
@@ -3311,7 +3417,7 @@ void HouseClass::Super_Weapon_Handler(void)
     // TF: paratroops are per era: the Soviet airfield grants the RA drop, the Nod airstrip and Hand of Nod the TD
     // drop. Both test the real buildings, since the TD airfields shadow STRUCTF_AIRSTRIP in the scan. An RA2 map's
     // captured Tech Airport grants the RA drop too.
-    bool airfield = Has_Building_Active(STRUCT_AIRSTRIP) || TF_Ra2_Owns_Tech_Airport(this);
+    bool airfield = Has_Building_Held(STRUCT_AIRSTRIP) || TF_Ra2_Owns_Tech_Airport(this);
     if (SuperWeapon[SPC_PARA_INFANTRY].Is_Present()) {
         if (!airfield) {
             if (SuperWeapon[SPC_PARA_INFANTRY].Remove()) {
@@ -3344,7 +3450,7 @@ void HouseClass::Super_Weapon_Handler(void)
     }
 
     if (SuperWeapon[SPC_TD_PARA_INFANTRY].Is_Present()) {
-        if (!Has_Building_Active(STRUCT_TDAFLD) || !Has_Building_Active(STRUCT_TDHAND)) {
+        if (!Has_Building_Held(STRUCT_TDAFLD) || !Has_Building_Held(STRUCT_TDHAND)) {
             if (SuperWeapon[SPC_TD_PARA_INFANTRY].Remove()) {
                 if (this == PlayerPtr)
                     Map.Column[1].Flag_To_Redraw();
@@ -3356,7 +3462,7 @@ void HouseClass::Super_Weapon_Handler(void)
             }
         }
     } else {
-        if (Has_Building_Active(STRUCT_TDAFLD) && Has_Building_Active(STRUCT_TDHAND)
+        if (Has_Building_Held(STRUCT_TDAFLD) && Has_Building_Held(STRUCT_TDHAND)
             && Control.TechLevel >= Rule.ParaInfantryTechLevel) {
             SuperWeapon[SPC_TD_PARA_INFANTRY].Enable(false, this == PlayerPtr, false);
             if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
@@ -4360,6 +4466,28 @@ extern void Logic_Switch_Player_Context(ObjectClass* object);
 extern void Logic_Switch_Player_Context(HouseClass* object);
 extern void On_Special_Weapon_Targetting(const HouseClass* player_ptr, SpecialWeaponType weapon_type);
 
+// The house's standing building on the cell: the one occupying it, else the one whose foundation takes it in.
+static BuildingClass* TF_Own_Building_At(HouseClass const* house, CELL cell)
+{
+    BuildingClass* building = Map[cell].Cell_Building();
+    if (building != NULL && building->House == house) {
+        return (building);
+    }
+    for (int i = 0; i < Buildings.Count(); i++) {
+        BuildingClass* b = Buildings.Ptr(i);
+        if (b == NULL || b->House != house || b->IsInLimbo) {
+            continue;
+        }
+        CELL const origin = Coord_Cell(b->Coord);
+        int const dx = Cell_X(cell) - Cell_X(origin);
+        int const dy = Cell_Y(cell) - Cell_Y(origin);
+        if (dx >= 0 && dy >= 0 && dx < b->Class->Width() && dy < b->Class->Height(true)) {
+            return (b);
+        }
+    }
+    return (NULL);
+}
+
 // Lifts the shroud in a TF_RADAR_SCAN_RADIUS circle round the cell for the house and every ally, as the spy
 // plane's photo does.
 static void TF_Radar_Scan(HouseClass* house, CELL cell)
@@ -4389,6 +4517,17 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
 
     BuildingClass* launchsite = 0;
     AnimClass* anim = 0;
+
+    // TF: a special whose every holder is powered down is on hold and fires nothing, however charged (TS
+    // SuperClass::Can_Place). A one-time special, such as a crate's, has no holder.
+    if (!SuperWeapon[id].Is_One_Time() && TF_Special_Hosts_Down(id)) {
+        if (this == PlayerPtr) {
+            Speak(VOX_INSUFFICIENT_POWER);
+            Map.IsTargettingMode = SPC_NONE;
+        }
+        return (false);
+    }
+
     switch (id) {
     case SPC_SONAR_PULSE:
         // Automatically discharge the sonar pulse and uncloak all subs.
@@ -4752,6 +4891,9 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
     case SPC_TS_NOD_SCAN:
         if (SuperWeapon[id].Is_Ready()) {
             TF_Radar_Scan(this, cell);
+            if (IsHuman) {
+                TF_Sound_Effect_For(this, VOC_SONAR, 0); // TF: RA's sonar ping, for the scanning player only
+            }
             if (this == PlayerPtr) {
                 Map.IsTargettingMode = SPC_NONE;
             }
@@ -4759,6 +4901,16 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
             IsRecalcNeeded = true;
             fired = true;
             what = "RADARSCAN";
+        }
+        break;
+
+    // TF: the HUD's power button powers the house's building at the cell down, or back up.
+    case SPC_TF_POWER:
+        if (IsHuman && TF_Has_Power_Button(Class->House)) {
+            BuildingClass* building = TF_Own_Building_At(this, cell);
+            if (building != NULL) {
+                building->TF_Toggle_Power();
+            }
         }
         break;
 
@@ -12157,6 +12309,9 @@ void HouseClass::Recalc_Attributes(void)
             house->BScan = 0;
             house->ActiveBScan = 0;
             memset(house->ActiveBQuantity, '\0', sizeof(house->ActiveBQuantity));
+            house->DownBScan = 0;
+            memset(house->DownBQuantity, '\0', sizeof(house->DownBQuantity));
+            house->DownBTotal = 0;
             house->IScan = 0;
             house->ActiveIScan = 0;
             house->UScan = 0;
@@ -12210,11 +12365,17 @@ void HouseClass::Recalc_Attributes(void)
         building->House->BScan |= scanbit;
         if (building->IsLocked
             && (Session.Type != GAME_NORMAL || !building->House->IsHuman || building->IsDiscoveredByPlayer)) {
-            if (!building->IsInLimbo) {
+            if (!building->IsInLimbo && !building->IsPoweredDown) { // TF: a powered-down building grants nothing
                 building->House->ActiveBScan |= scanbit;
                 building->House->OldBScan |= scanbit;
                 if (btype >= 0 && btype < MAX_BUILDING_TYPES) {
                     building->House->ActiveBQuantity[btype]++;
+                }
+            } else if (!building->IsInLimbo) { // TF: powered down, it is counted apart, still holding its special
+                building->House->DownBScan |= scanbit;
+                building->House->DownBTotal++;
+                if (btype >= 0 && btype < MAX_BUILDING_TYPES) {
+                    building->House->DownBQuantity[btype]++;
                 }
             }
         }

@@ -6,7 +6,7 @@ usage: encyclopedia_text.py
 From scripts/encyclopedia_work/descriptions.json (each entry's text from the original manuals, or written for TF
 where no manual has one, each faction's overview, and each weapon's readable name), writes TEXT_TF_ENC_<INI>,
 TEXT_TF_ENC_ABOUT_<FACTION> and TEXT_TF_ENC_WEAPON_<WEAPON, in capitals> rows between this script's markers in
-resources/.../Data/ModText.csv, replacing the block it wrote last time, and warns about any entry in
+resources/.../Data/ModText.csv, in place of the block it wrote last time, and warns about any entry in
 scripts/encyclopedia_work/entries.tsv still without a description, or a weapon (from the mod's CCDATA INIs)
 without a name.
 License: GPL v3.
@@ -55,13 +55,14 @@ def main():
     text = CSV.read_bytes().decode('utf-16')
     eol = '\r\n' if '\r\n' in text else '\n'
     lines = text.split(eol)
-    if BEGIN + ',' * (LANGUAGES + 3) in lines:
-        start = lines.index(BEGIN + ',' * (LANGUAGES + 3))
-        stop = lines.index(END + ',' * (LANGUAGES + 3))
-        del lines[start:stop + 1]
-    while lines and lines[-1] == '':
-        lines.pop()
-    lines += [BEGIN + ',' * (LANGUAGES + 3)] + rows + [END + ',' * (LANGUAGES + 3), '']
+    block = [BEGIN + ',' * (LANGUAGES + 3)] + rows + [END + ',' * (LANGUAGES + 3)]
+    if block[0] in lines:
+        start = lines.index(block[0])
+        lines[start:lines.index(block[-1]) + 1] = block
+    else:
+        while lines and lines[-1] == '':
+            lines.pop()
+        lines += block + ['']
     CSV.write_bytes(eol.join(lines).encode('utf-16'))
     print(f'wrote {len(rows)} encyclopedia rows to {CSV.name}')
     listed = {line.split('\t')[2] for line in ENTRIES.read_text().splitlines() if line}

@@ -98,6 +98,8 @@ extern void Init_SpeechTD(void);
 #include "tf_garrison.h"
 #include "tf_eva_mailbox.h"
 #include "tf_asset_pack.h"
+#include "tf_range_rings.h"
+#include "tf_ring_line_art.h"
 #include "tf_see_through.h"
 #include "tf_launcher.h"
 #include "tf_encyclopedia.h"
@@ -271,6 +273,37 @@ public:
     static void Convert_Type(const ObjectClass* object, CNCObjectStruct& object_out);
     static void Add_Sensor_Ghosts(ObjectClass const* object, unsigned int buffer_size);
     static void Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned int buffer_size); // TF: cloaked bibs online
+    static void Gather_Range_Rings(void);                                                    // TF: range rings
+    static void Add_Range_Ring(ObjectClass const* object, unsigned int buffer_size);         // TF: range rings
+    static void Take_Ring_Cursor(int state);                                                 // TF: range rings
+    static bool Add_Ring_Piece(ObjectClass const* carrier,
+                               int ring,
+                               int x,
+                               int y,
+                               int vx,
+                               int vy,
+                               unsigned int buffer_size); // TF: range rings
+    static bool Add_Ring_Run(ObjectClass const* carrier,
+                             int ring,
+                             int& x,
+                             int& y,
+                             int sx,
+                             int sy,
+                             int count,
+                             int longest,
+                             unsigned int buffer_size);                                           // TF: range rings
+    static void Add_Ring_Outline(ObjectClass const* carrier, int ring, unsigned int buffer_size); // TF: range rings
+    static void Add_Power_Off_Sign(ObjectClass const* object, unsigned int buffer_size);     // TF: power button
+    static bool Add_Owner_Overlay(ObjectClass const* object,
+                                  char const* shape,
+                                  int frame,
+                                  int x,
+                                  int y,
+                                  int size,
+                                  HousesType colour,
+                                  HousesType owner,
+                                  unsigned int sort,
+                                  unsigned int buffer_size); // TF: range rings and the power-off sign
     static void DLL_Draw_Intercept(int shape_number,
                                    int x,
                                    int y,
@@ -4892,9 +4925,9 @@ static bool TF_Parse_Hex64(const char* text, unsigned long long& value)
     return true;
 }
 
-// In ClientG: sends this player's sidebar switches to the host as mod command 4, built and queued as the launcher's
-// own mod-command send at 0x168AC2E builds and queues one (docs/player-settings.md).
-static void TF_Launcher_Send_Sidebar_Choices(void)
+// In ClientG: sends mod command 4 with x and y to the host for this player, built and queued as the launcher's own
+// mod-command send at 0x168AC2E builds and queues one. False when nothing was sent.
+bool TF_Launcher_Send_Mod_Command_4(int x, int y)
 {
     static const SIZE_T INIT_CALL = 0x168ACA0;
     static const SIZE_T SEND_CALL = 0x168ACBA;
@@ -4914,24 +4947,31 @@ static void TF_Launcher_Send_Sidebar_Choices(void)
     // Trap: these calls are ClientG 1.153's; on any other build the call sites differ and nothing is sent.
     if (*(unsigned char const*)INIT_CALL != 0xE8 || INIT_CALL + 5 + *(int const*)(INIT_CALL + 1) != EVENT_INIT
         || *(unsigned char const*)SEND_CALL != 0xE8 || SEND_CALL + 5 + *(int const*)(SEND_CALL + 1) != EVENT_SEND) {
-        return;
+        return false;
     }
     if (*(volatile unsigned char const*)MOD_COMMANDS_ON != 1) {
-        return;
+        return false;
     }
     void* session = ((SessionFn)SESSION)();
     if (session == NULL) {
-        return;
+        return false;
     }
     void* player = ((SessionPlayerFn)(*(void***)session)[0x60 / 4])(session);
     if (player == NULL) {
-        return;
+        return false;
     }
     alignas(16) unsigned char event[0x100] = {};
-    ((EventInitFn)EVENT_INIT)(event, MOD_COMMAND_4, TF_SIDEBAR_CHOICE_MARK, TF_Settings_Sidebar_Bits(), -1, -1);
+    ((EventInitFn)EVENT_INIT)(event, MOD_COMMAND_4, x, y, -1, -1);
     ((EventSendFn)EVENT_SEND)(event, *(int const*)((unsigned char const*)player + 0x1E8), 0);
     ((EventFn)EVENT_POST)(event);
     ((EventFn)EVENT_FREE)(event);
+    return true;
+}
+
+// In ClientG: sends this player's sidebar switches to the host (docs/player-settings.md).
+static void TF_Launcher_Send_Sidebar_Choices(void)
+{
+    TF_Launcher_Send_Mod_Command_4(TF_SIDEBAR_CHOICE_MARK, TF_Settings_Sidebar_Bits());
 }
 
 extern "C" void __cdecl TF_Launcher_Event_Hook(unsigned char* event)
@@ -6449,11 +6489,13 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
                                         char override_owner)
 {
     // TF: a building with ShapeSize= draws at that size, since without a classic SHP the launcher sizes it by
-    // its TGA. Rally-point dots (DOT*) drawn for the building keep their own size.
+    // its TGA. Rally-point dots (DOT*), the power-off sign and range ring pieces it carries keep their own size.
     if (object != NULL && object->What_Am_I() == RTTI_BUILDING) {
-        bool is_rally_marker = (shape_file_name != NULL && strncmp(shape_file_name, "DOT", 3) == 0);
+        bool keeps_own_size = (shape_file_name != NULL
+                               && (strncmp(shape_file_name, "DOT", 3) == 0 || strcmp(shape_file_name, "TFPWROFF") == 0
+                                   || strcmp(shape_file_name, "TFRLINE") == 0));
         BuildingTypeClass const* btc_for_size = (BuildingTypeClass const*)&object->Class_Of();
-        if (!is_rally_marker && btc_for_size->ShapeWidth > 0 && btc_for_size->ShapeHeight > 0) {
+        if (!keeps_own_size && btc_for_size->ShapeWidth > 0 && btc_for_size->ShapeHeight > 0) {
             width  = btc_for_size->ShapeWidth;
             height = btc_for_size->ShapeHeight;
         }
@@ -7173,8 +7215,8 @@ void DLLExportClass::DLL_Draw_Line_Intercept(int x, int y, int x1, int y1, unsig
  *
  * History: 1/29/2019 11:37AM - ST
  **************************************************************************************************/
-// Exports a cloaked or buried object again, uncloaked and translucent, to each enemy house whose Sensor
-// Array covers it (TF_Is_Sensed). The copies keep the owner's colour, can't be selected and use spare IDs.
+// Exports a cloaked or buried object again, uncloaked and translucent, to each enemy house whose sensor
+// covers it (TF_Is_Sensed). The copies keep the owner's colour, can't be selected and use spare IDs.
 void DLLExportClass::Add_Sensor_Ghosts(ObjectClass const* object, unsigned int buffer_size)
 {
     enum
@@ -7221,6 +7263,8 @@ void DLLExportClass::Add_Sensor_Ghosts(ObjectClass const* object, unsigned int b
 bool DLLExportClass::Get_Layer_State(uint64 player_id, unsigned char* buffer_in, unsigned int buffer_size)
 {
     player_id;
+
+    Gather_Range_Rings(); // TF: range rings
 
     static int _export_count = 0;
 
@@ -7375,6 +7419,8 @@ bool DLLExportClass::Get_Layer_State(uint64 player_id, unsigned char* buffer_in,
                     // TF: before the ghosts, so a sensed cloaked building's ghost keeps its bib.
                     Add_Cloaked_Ground_Art(object, buffer_size);
                     Add_Sensor_Ghosts(object, buffer_size);
+                    Add_Range_Ring(object, buffer_size); // TF: range rings
+                    Add_Power_Off_Sign(object, buffer_size); // TF: power button
 
                     TotalObjectCount += CurrentDrawCount;
                 }
@@ -7664,6 +7710,11 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
         // TF: mod command 4 with the sidebar mark is a launcher's sidebar switches for its own house, not a click.
         if (input_event == INPUT_REQUEST_MOD_GAME_COMMAND_4_AT_POSITION && x1 == TF_SIDEBAR_CHOICE_MARK) {
             TF_Take_Sidebar_Choices(y1);
+            break;
+        }
+        // TF: mod command 4 with the ring mark is a launcher's report of its player placing or aiming the pulse.
+        if (input_event == INPUT_REQUEST_MOD_GAME_COMMAND_4_AT_POSITION && x1 == TF_RING_CURSOR_MARK) {
+            DLLExportClass::Take_Ring_Cursor(y1);
             break;
         }
         DLLExportClass::Adjust_Internal_View();
@@ -8915,8 +8966,9 @@ void DLLExportClass::Convert_Special_Weapon_Type(SpecialWeaponType weapon_type,
         }
         break;
     case SPC_TS_EMP:
-        // TF: the EMP Cannon's pulse uses the Ion Cannon's targeting; "SW_TSEmp" names its own cameo entry.
-        dll_weapon_type = SW_ION_CANNON;
+        // TF: the EMP Cannon's pulse uses the spy plane's cell targeting, keeping the plain crosshair while the
+        // Ion Cannons get theirs; "SW_TSEmp" names its own cameo entry.
+        dll_weapon_type = SW_SPY_MISSION;
         if (weapon_name != NULL) {
             strncpy(weapon_name, "SW_TSEmp", 16);
         }
@@ -10419,6 +10471,8 @@ bool DLLExportClass::Get_Occupier_State(uint64 player_id, unsigned char* buffer_
  *
  * History: 4/22/2019 10:33AM - ST
  **************************************************************************************************/
+static void TF_EMP_Reach_Actions(CNCPlayerInfoStruct* player_info, int player);
+
 bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buffer_in, unsigned int buffer_size)
 {
     if (!DLLExportClass::Set_Player_Context(player_id)) {
@@ -10578,6 +10632,8 @@ bool DLLExportClass::Get_Player_Info_State(uint64 player_id, unsigned char* buff
         player_info->SelectedType = UNKNOWN;
         player_info->ActionWithSelectedCount = 0U;
     }
+    TF_EMP_Reach_Actions(
+        player_info, CurrentLocalPlayerIndex); // TF: the out-of-range E.M. Pulse cursor reads these cells while aiming
 
     // Screen shake
     player_info->ScreenShake = PlayerPtr->ScreenShakeTime;
@@ -10940,6 +10996,498 @@ void DLLExportClass::Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned 
         entry.ProductionAssetName[0] = '\0';
         CurrentDrawCount++;
     }
+}
+
+enum
+{
+    TF_RING_WANTS = 64,
+    TF_RING_SHAPES = 128,
+    TF_RING_DOT_BUDGET = 384, // segments in one export: too many shapes crash the launcher, as EA's rally line notes
+};
+
+struct TFRingWant
+{
+    HousesType House;
+    RTTIType What;
+    int Type;
+};
+static TFRingWant TFRingWants[TF_RING_WANTS];
+static int TFRingWantCount = 0;
+static int TFRingDotsLeft = 0;
+static int TFRingCursor[MAX_PLAYERS];
+
+// Forgets every player's placing and aiming, so none carries into the next scenario.
+void TF_Ring_Cursors_Clear(void)
+{
+    memset(TFRingCursor, 0, sizeof(TFRingCursor));
+}
+
+// A ring to draw this export: its centre in pixels, the reach asked for and the reach its pieces trace, and the
+// object that carries it (NULL for a placing ghost's, carried by the first of its house's objects exported).
+struct TFRingShape
+{
+    HousesType House;
+    ObjectClass const* Carrier;
+    int X;
+    int Y;
+    int Radius;
+    int Reach;
+    bool Octagon;
+    bool Thin;
+    bool Drawn;
+};
+static TFRingShape TFRingShapes[TF_RING_SHAPES];
+static const unsigned int TF_SORT_RINGS = 0x1FFFFF00;      // owner-only overlays sort above the layer's objects,
+static const unsigned int TF_SORT_POWER_SIGN = 0x1FFFFF80; // the power-off sign above the rings
+static int TFRingShapeCount = 0;
+static void TF_Gather_Ring_Shapes(BuildingTypeClass* const* placing);
+
+// True when the house wants rings for the type this export.
+static bool TF_Ring_Wanted(HousesType house, RTTIType what, int type)
+{
+    type = TF_Range_Ring_Type(what, type);
+    for (int i = 0; i < TFRingWantCount; i++) {
+        if (TFRingWants[i].House == house && TFRingWants[i].What == what && TFRingWants[i].Type == type) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void TF_Want_Range_Ring(HousesType house, RTTIType what, int type)
+{
+    if (!TF_Shows_Range_Rings(house) || TF_Ring_Wanted(house, what, type)) {
+        return;
+    }
+    type = TF_Range_Ring_Type(what, type);
+    if (TFRingWantCount < TF_RING_WANTS) {
+        TFRingWant const want = {house, what, type};
+        TFRingWants[TFRingWantCount++] = want;
+    }
+}
+
+// The house of a player slot, as the export keys rings; HOUSE_NONE for an empty one.
+static HousesType TF_Ring_Player_House(int index)
+{
+    if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
+        return (index < MULTIPLAYER_COUNT) ? Session.Players[index]->Player.ID : HOUSE_NONE;
+    }
+    return (index == 0 && PlayerPtr != NULL) ? PlayerPtr->Class->House : HOUSE_NONE;
+}
+
+// Keeps the current player's launcher report of placing a building or aiming the pulse (TF_Ring_Cursor_Pack).
+void DLLExportClass::Take_Ring_Cursor(int state)
+{
+    if (CurrentLocalPlayerIndex >= 0 && CurrentLocalPlayerIndex < MAX_PLAYERS) {
+        TFRingCursor[CurrentLocalPlayerIndex] = state;
+    }
+}
+
+// While the player in that slot aims the E.M. Pulse, each cell's action says whether one of its cannons reaches it:
+// the launcher shows TS's out-of-range cursor over DAT_ATTACK_OUT_OF_RANGE (launcher-vs-dll-ownership.md).
+static void TF_EMP_Reach_Actions(CNCPlayerInfoStruct* player_info, int player)
+{
+    if (player < 0 || player >= MAX_PLAYERS || TF_Ring_Cursor_Kind(TFRingCursor[player]) != TF_RING_CURSOR_EMP) {
+        return;
+    }
+    DllActionTypeEnum* actions = TF_Megamap_Actions(player_info, Map.MapCellWidth * Map.MapCellHeight);
+    if (actions == NULL) {
+        return;
+    }
+    BuildingClass* cannons[TF_EMP_CANNONS_MAX];
+    int const count = TF_EMP_Live_Cannons(PlayerPtr, cannons, ARRAY_SIZE(cannons));
+    int site_x[TF_EMP_CANNONS_MAX];
+    int site_y[TF_EMP_CANNONS_MAX];
+    for (int i = 0; i < count; i++) {
+        CELL const site = Coord_Cell(cannons[i]->Center_Coord());
+        site_x[i] = Cell_X(site);
+        site_y[i] = Cell_Y(site);
+    }
+    int index = 0;
+    for (int y = Map.MapCellY; y < Map.MapCellY + Map.MapCellHeight; ++y) {
+        for (int x = Map.MapCellX; x < Map.MapCellX + Map.MapCellWidth; ++x, ++index) {
+            bool reach = false;
+            for (int i = 0; i < count && !reach; i++) {
+                reach = TF_EMP_Reach_Offset(x - site_x[i], y - site_y[i]) >= 0;
+            }
+            actions[index] = reach ? DAT_ATTACK : DAT_ATTACK_OUT_OF_RANGE;
+        }
+    }
+    player_info->ActionWithSelectedCount = Map.MapCellWidth * Map.MapCellHeight;
+}
+
+// For placing, the plot origin of the ghost at the cell the launcher reported, found as DLLExportClass::Place finds
+// it from the same cell.
+static CELL TF_Ring_Cursor_Plot(int state, BuildingTypeClass const* type)
+{
+    int map_x = Map.MapCellX;
+    int map_y = Map.MapCellY;
+    if (map_x > 0) {
+        map_x--;
+    }
+    if (map_y > 0) {
+        map_y--;
+    }
+    CELL const cell = XY_Cell(map_x + TF_Ring_Cursor_X(state), map_y + TF_Ring_Cursor_Y(state));
+    return (CELL)(cell - type->Placement_Ghost_Rows_Above() * MAP_CELL_W);
+}
+
+// Notes, once an export, which types each house wants rings for: one of its own selected, the building its player
+// is placing, or its EMP Cannons while its player aims the pulse.
+void DLLExportClass::Gather_Range_Rings(void)
+{
+    TFRingWantCount = 0;
+    TFRingDotsLeft = TF_RING_DOT_BUDGET;
+    for (int i = 0; i < MAX_PLAYERS; i++) {
+        HousesType const house = TF_Ring_Player_House(i);
+        if (house == HOUSE_NONE) {
+            continue;
+        }
+        if (PlacementType[i] != NULL) {
+            TF_Want_Range_Ring(house, RTTI_BUILDING, PlacementType[i]->Type);
+        }
+        if (TF_Ring_Cursor_Kind(TFRingCursor[i]) == TF_RING_CURSOR_EMP) {
+            TF_Want_Range_Ring(house, RTTI_BUILDING, STRUCT_TSPULS);
+        }
+    }
+    for (int i = 0; i < Buildings.Count(); i++) {
+        BuildingClass* building = Buildings.Ptr(i);
+        if (building != NULL && building->IsActive && !building->IsInLimbo
+            && building->Is_Selected_By_Player(building->House) && TF_Range_Ring_Leptons(building) > 0) {
+            TF_Want_Range_Ring(building->House->Class->House, RTTI_BUILDING, building->Class->Type);
+        }
+    }
+    for (int i = 0; i < Units.Count(); i++) {
+        UnitClass* unit = Units.Ptr(i);
+        if (unit != NULL && unit->IsActive && !unit->IsInLimbo && unit->Is_Selected_By_Player(unit->House)
+            && TF_Range_Ring_Leptons(unit) > 0) {
+            TF_Want_Range_Ring(unit->House->Class->House, RTTI_UNIT, unit->Class->Type);
+        }
+    }
+    TF_Gather_Ring_Shapes(PlacementType);
+}
+
+// Half a piece's step rounded down, as scripts/range_ring_art.py centres each piece on its canvas.
+static int TF_Ring_Half(int v)
+{
+    return (v - (v & 1)) / 2;
+}
+
+// The steps of each kind in one eighth of a circle ring of this radius, in pixels; returns the reach they trace.
+static int TF_Ring_Circle_Counts(int radius, int count[TF_RING_CIRCLE_STEPS])
+{
+    float const edge = 2.0f * radius * sinf(3.14159f / 32);
+    int reach = 0;
+    for (int i = 0; i < TF_RING_CIRCLE_STEPS; i++) {
+        float const step = sqrtf(
+            (float)(TFRingCircleStep[i][0] * TFRingCircleStep[i][0] + TFRingCircleStep[i][1] * TFRingCircleStep[i][1]));
+        count[i] = std::max(1, (int)(edge / step + 0.5f));
+        reach += count[i] * (TFRingCircleStep[i][0] + TFRingCircleStep[i][1]);
+    }
+    float const fit = (float)radius / reach;
+    reach = 0;
+    for (int i = 0; i < TF_RING_CIRCLE_STEPS; i++) {
+        count[i] = std::max(1, (int)(count[i] * fit + 0.5f));
+        reach += count[i] * (TFRingCircleStep[i][0] + TFRingCircleStep[i][1]);
+    }
+    return reach;
+}
+
+// The octagon's size: its corners sit at (3m, 0) and (2m, 2m), Distance's octagon of reach 3m.
+static int TF_Ring_Octagon_Unit(int radius)
+{
+    return std::max(1, (radius + 1) / 3);
+}
+
+static void
+TF_Add_Ring_Shape(HousesType house, ObjectClass const* carrier, int x, int y, int radius, bool octagon, bool thin)
+{
+    if (radius <= 0 || TFRingShapeCount >= TF_RING_SHAPES) {
+        return;
+    }
+    int count[TF_RING_CIRCLE_STEPS];
+    TFRingShape& ring = TFRingShapes[TFRingShapeCount++];
+    ring.House = house;
+    ring.Carrier = carrier;
+    ring.X = x;
+    ring.Y = y;
+    ring.Radius = radius;
+    ring.Reach = octagon ? 3 * TF_Ring_Octagon_Unit(radius) : TF_Ring_Circle_Counts(radius, count);
+    ring.Octagon = octagon;
+    ring.Thin = thin;
+    ring.Drawn = false;
+}
+
+// Lists every ring this export draws: the ghost of each player placing a building (placing, per player), and each
+// object's whose owner wants its type.
+static void TF_Gather_Ring_Shapes(BuildingTypeClass* const* placing)
+{
+    TFRingShapeCount = 0;
+    for (int i = 0; i < MAX_PLAYERS; i++) {
+        HousesType const house = TF_Ring_Player_House(i);
+        if (house == HOUSE_NONE || placing[i] == NULL || !TF_Shows_Range_Rings(house)
+            || TF_Ring_Cursor_Kind(TFRingCursor[i]) != TF_RING_CURSOR_PLACING) {
+            continue;
+        }
+        bool octagon = false;
+        BuildingTypeClass const* type = placing[i];
+        int const leptons = TF_Range_Ring_Leptons(RTTI_BUILDING, type->Type, &octagon);
+        COORDINATE const plot = type->Coord_Fixup(Cell_Coord(TF_Ring_Cursor_Plot(TFRingCursor[i], type)));
+        int cx = 0;
+        int cy = 0;
+        Map.Coord_To_Pixel(
+            TF_Range_Ring_Centre(type, BuildingClass::Center_Of_Plot(plot, type->Size), octagon), cx, cy);
+        TF_Add_Ring_Shape(house, NULL, cx, cy, leptons * CELL_PIXEL_W / CELL_LEPTON_W, octagon, false);
+    }
+    if (TFRingWantCount == 0) {
+        return;
+    }
+    for (int i = 0; i < Logic.Count(); i++) {
+        ObjectClass const* object = Logic[i];
+        if (object == NULL || !object->Is_Techno() || object->IsInLimbo) {
+            continue;
+        }
+        RTTIType const what = object->What_Am_I();
+        if (what != RTTI_BUILDING && what != RTTI_UNIT) {
+            continue;
+        }
+        TechnoClass const* techno = (TechnoClass const*)object;
+        HousesType const house = techno->House->Class->House;
+        int const type = what == RTTI_BUILDING ? ((BuildingClass const*)techno)->Class->Type
+                                               : ((UnitClass const*)techno)->Class->Type;
+        if (!TF_Ring_Wanted(house, what, type)) {
+            continue;
+        }
+        bool octagon = false;
+        int const radius = TF_Range_Ring_Leptons(techno, &octagon) * CELL_PIXEL_W / CELL_LEPTON_W;
+        int cx = 0;
+        int cy = 0;
+        Map.Coord_To_Pixel(TF_Range_Ring_Centre(techno, octagon), cx, cy);
+        TF_Add_Ring_Shape(house, object, cx, cy, radius, octagon, what != RTTI_BUILDING);
+    }
+}
+
+// True when the point, in half pixels, lies inside another of its house's rings, so the outline there is hidden.
+static bool TF_Ring_Point_Covered(int ring, int x2, int y2)
+{
+    TFRingShape const& self = TFRingShapes[ring];
+    for (int k = 0; k < TFRingShapeCount; k++) {
+        TFRingShape const& other = TFRingShapes[k];
+        if (k == ring || other.House != self.House) {
+            continue;
+        }
+        int const dx = std::abs(x2 - 2 * other.X);
+        int const dy = std::abs(y2 - 2 * other.Y);
+        int const reach = 2 * other.Reach;
+        if (other.Octagon ? (2 * std::max(dx, dy) + std::min(dx, dy) < 2 * reach)
+                          : ((long long)dx * dx + (long long)dy * dy < (long long)reach * reach)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Draws one TFRLINE piece from start (relative to the ring's centre) along a whole-pixel step; false once the
+// export is full.
+bool DLLExportClass::Add_Ring_Piece(ObjectClass const* carrier,
+                                    int ring,
+                                    int x,
+                                    int y,
+                                    int vx,
+                                    int vy,
+                                    unsigned int buffer_size)
+{
+    TFRingShape const& shape = TFRingShapes[ring];
+    if (vy < 0 || (vy == 0 && vx < 0)) {
+        x += vx;
+        y += vy;
+        vx = -vx;
+        vy = -vy;
+    }
+    int piece = 0;
+    while (piece < TF_RING_LINE_PIECES && (TFRingLinePieces[piece].X != vx || TFRingLinePieces[piece].Y != vy)) {
+        piece++;
+    }
+    if (piece == TF_RING_LINE_PIECES || TFRingDotsLeft <= 0) {
+        return false;
+    }
+    TFRingDotsLeft--;
+    return Add_Owner_Overlay(carrier,
+                             "TFRLINE",
+                             (shape.Thin ? TF_RING_LINE_PIECES : 0) + piece,
+                             shape.X + x + TF_Ring_Half(vx),
+                             shape.Y + y + TF_Ring_Half(vy),
+                             TFRingLinePieces[piece].Canvas,
+                             shape.House,
+                             shape.House,
+                             TF_SORT_RINGS,
+                             buffer_size);
+}
+
+// Lays count whole-pixel steps (sx, sy) from (x, y), skipping steps inside another ring of the house, each stretch
+// as the fewest pieces, longest first; false once the export is full. Moves (x, y) to the run's end.
+bool DLLExportClass::Add_Ring_Run(ObjectClass const* carrier,
+                                  int ring,
+                                  int& x,
+                                  int& y,
+                                  int sx,
+                                  int sy,
+                                  int count,
+                                  int longest,
+                                  unsigned int buffer_size)
+{
+    TFRingShape const& shape = TFRingShapes[ring];
+    while (count > 0) {
+        int shown = 0;
+        while (
+            shown < count
+            && !TF_Ring_Point_Covered(ring, 2 * (shape.X + x + shown * sx) + sx, 2 * (shape.Y + y + shown * sy) + sy)) {
+            shown++;
+        }
+        count -= shown;
+        for (int run = longest; shown > 0; run = std::max(1, run / 2)) {
+            while (shown >= run) {
+                if (!Add_Ring_Piece(carrier, ring, x, y, sx * run, sy * run, buffer_size)) {
+                    return false;
+                }
+                x += sx * run;
+                y += sy * run;
+                shown -= run;
+            }
+        }
+        while (count > 0 && TF_Ring_Point_Covered(ring, 2 * (shape.X + x) + sx, 2 * (shape.Y + y) + sy)) {
+            x += sx;
+            y += sy;
+            count--;
+        }
+    }
+    return true;
+}
+
+// Draws one listed ring for its house only, from TFRLINE pieces meeting on whole pixels, hiding what falls inside
+// the house's other rings. A weapon's ring is Distance's octagon; a field's a circle, mirrored by eighths.
+void DLLExportClass::Add_Ring_Outline(ObjectClass const* carrier, int ring, unsigned int buffer_size)
+{
+    TFRingShape const& shape = TFRingShapes[ring];
+    if (shape.Octagon) {
+        int const m = TF_Ring_Octagon_Unit(shape.Radius);
+        static int const CORNER[8][2] = {{3, 0}, {2, 2}, {0, 3}, {-2, 2}, {-3, 0}, {-2, -2}, {0, -3}, {2, -2}};
+        for (int k = 0; k < 8; k++) {
+            int const next = (k + 1) % 8;
+            int x = CORNER[k][0] * m;
+            int y = CORNER[k][1] * m;
+            int const sx = CORNER[next][0] - CORNER[k][0];
+            int const sy = CORNER[next][1] - CORNER[k][1];
+            if (!Add_Ring_Run(carrier, ring, x, y, sx, sy, m, TF_RING_OCTAGON_LONGEST_RUN, buffer_size)) {
+                return;
+            }
+        }
+        return;
+    }
+    int count[TF_RING_CIRCLE_STEPS];
+    int const reach = TF_Ring_Circle_Counts(shape.Radius, count);
+    for (int eighth = 0; eighth < 8; eighth++) {
+        int const flip_x = (eighth & 1) ? -1 : 1;
+        int const flip_y = (eighth & 2) ? -1 : 1;
+        bool const swap = (eighth & 4) != 0;
+        int x = reach;
+        int y = 0;
+        for (int i = 0; i < TF_RING_CIRCLE_STEPS; i++) {
+            int const sx = -TFRingCircleStep[i][0];
+            int const sy = TFRingCircleStep[i][1];
+            int tx = (swap ? y : x) * flip_x;
+            int ty = (swap ? x : y) * flip_y;
+            if (!Add_Ring_Run(carrier,
+                              ring,
+                              tx,
+                              ty,
+                              (swap ? sy : sx) * flip_x,
+                              (swap ? sx : sy) * flip_y,
+                              count[i],
+                              TF_RING_CIRCLE_LONGEST_RUN,
+                              buffer_size)) {
+                return;
+            }
+            x += sx * count[i];
+            y += sy * count[i];
+        }
+    }
+}
+
+// Draws the rings this object carries: its own, and, for the first of a placing player's objects exported, the
+// ghost's. Owner only.
+void DLLExportClass::Add_Range_Ring(ObjectClass const* object, unsigned int buffer_size)
+{
+    if (CurrentDrawCount <= 0 || TFRingShapeCount == 0 || TFRingDotsLeft <= 0 || !object->Is_Techno()) {
+        return;
+    }
+    HousesType const house = ((TechnoClass const*)object)->House->Class->House;
+    for (int i = 0; i < TFRingShapeCount; i++) {
+        TFRingShape& ring = TFRingShapes[i];
+        if (!ring.Drawn && (ring.Carrier == object || (ring.Carrier == NULL && ring.House == house))) {
+            ring.Drawn = true;
+            Add_Ring_Outline(object, i, buffer_size);
+        }
+    }
+}
+
+// TS's blinking power-off sign over a building its owner has powered down, seen by the owner only.
+void DLLExportClass::Add_Power_Off_Sign(ObjectClass const* object, unsigned int buffer_size)
+{
+    enum
+    {
+        TF_POWER_SIGN_CYCLE = 30, // frames in one blink
+        TF_POWER_SIGN_SHOWN = 22, // frames of it the sign shows
+        TF_POWER_SIGN_SIZE = 12   // classic pixels: power_button_art.py's 96 px canvas
+    };
+    if (CurrentDrawCount <= 0 || object->What_Am_I() != RTTI_BUILDING || !((BuildingClass const*)object)->IsPoweredDown
+        || Frame % TF_POWER_SIGN_CYCLE >= TF_POWER_SIGN_SHOWN) {
+        return;
+    }
+    BuildingClass const* building = (BuildingClass const*)object;
+    int cx = 0;
+    int cy = 0;
+    Map.Coord_To_Pixel(building->Center_Coord(), cx, cy);
+    Add_Owner_Overlay(object,
+                      "TFPWROFF",
+                      0,
+                      cx,
+                      cy,
+                      TF_POWER_SIGN_SIZE,
+                      HOUSE_NONE,
+                      building->House->Class->House,
+                      TF_SORT_POWER_SIGN,
+                      buffer_size);
+}
+
+// Draws one frame of shape centred at (x, y) over object, in colour's team colours, seen by owner only and above
+// the layer's objects at sort; false when the export is full or nothing was drawn.
+bool DLLExportClass::Add_Owner_Overlay(ObjectClass const* object,
+                                       char const* shape,
+                                       int frame,
+                                       int x,
+                                       int y,
+                                       int size,
+                                       HousesType colour,
+                                       HousesType owner,
+                                       unsigned int sort,
+                                       unsigned int buffer_size)
+{
+    unsigned int memory_needed = sizeof(CNCObjectListStruct);
+    memory_needed += (TotalObjectCount + CurrentDrawCount + 10) * sizeof(CNCObjectStruct);
+    if (memory_needed >= buffer_size) {
+        return false;
+    }
+    int const drawn = CurrentDrawCount;
+    DLL_Draw_Intercept(frame, x, y, size, size, SHAPE_WIN_REL | SHAPE_CENTER, object, DIR_N, 0x0100, shape, colour);
+    if (CurrentDrawCount == drawn) {
+        return false;
+    }
+    CNCObjectStruct& out = ObjectList->Objects[TotalObjectCount + drawn];
+    out.VisibleFlags = 1U << owner;
+    out.IsSelectable = false;
+    out.SortOrder = (ExportLayer << 29) + sort;
+    return true;
 }
 
 void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,

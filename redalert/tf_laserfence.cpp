@@ -15,7 +15,7 @@ enum
 static bool Is_Live_Post(BuildingClass const* b)
 {
     return (b != NULL && b->IsActive && !b->IsInLimbo && *b == STRUCT_TSNPOST && b->BState != BSTATE_CONSTRUCTION
-            && b->Strength > 0 && b->House->Power_Fraction() >= 1);
+            && b->Strength > 0 && b->TF_Has_Power());
 }
 
 static bool Is_Section_Of(BuildingClass const* b, HouseClass const* house)

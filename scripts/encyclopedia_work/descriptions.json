@@ -269,9 +269,8 @@
       "manual_heading": "AT MINE LAYER"
     },
     "MRJ": {
-      "text": "The Mobile Radar Jammer (MRJ) disrupts enemy radar functions, shutting down transmissions and display. The range of this unit allows it to hide a good distance away from the enemy base while other forces use the radar blackout to attack.",
-      "source": "ra",
-      "manual_heading": "MRJ"
+      "text": "The Stealth Jammer turns the old Mobile Radar Jammer's transmitters on stealth fields instead of radar. Cloaked and buried units within five cells of it show to its owner and allies, and can be targeted.",
+      "source": "tf"
     },
     "MSLO": {
       "text": "Once built, the Silo readies an Atomic Bomb that can be launched onto the battlefield, causing massive destruction to structures and infantry. The more heavily armored units will fare better, but not by much.",
@@ -969,8 +968,8 @@
       "manual_heading": "GDI WAR FACTORY"
     },
     "TTNK": {
-      "text": "Taking the Tesla Coil's destruction into the field, the Tesla Tank is a valuable addition to the Soviet arsenal. With its long range and powerful electrical discharges, the Tesla Tank is effective in both offensive and defensive roles. As an added bonus, the electrical discharge from the Tesla Tank also jams enemy radar.",
-      "source": "aftermath",
+      "text": "Taking the Tesla Coil's destruction into the field, the Tesla Tank is a valuable addition to the Soviet arsenal. With its long range and powerful electrical discharges, it is effective in both offensive and defensive roles. Its discharge field also jams enemy radar and reveals cloaked and buried units within three cells.",
+      "source": "tf",
       "manual_heading": "TESLA TANK"
     },
     "V2RL": {
@@ -992,6 +991,226 @@
       "text": "The Mammoth Mk. I, GDI's heavy tank from the First Tiberium War, kept in reserve depots long after the Titan replaced it. Twin cannons and missile pods still make it a slow, heavily armoured spearhead, and GDI's dropships deliver it in pairs.",
       "source": "tf",
       "manual_heading": ""
+    },
+    "TSCYBORG": {
+      "text": "Cyborg infantry are the result of recent Nod experiments in melding Tiberium mutated humans with machines. They are armed with heavy body armour and a high-power pulse rifle.",
+      "source": "ts",
+      "manual_heading": "CYBORG INFANTRY"
+    },
+    "TSE3": {
+      "text": "Nod's heavy infantry carry a shoulder mounted rocket launcher that is effective against vehicles, structures, infantry and aircraft. Because of the increased weight of the rocket launcher, rocket infantry are slower than light battle infantry but are more heavily armoured.",
+      "source": "ts",
+      "manual_heading": "ROCKET INFANTRY"
+    },
+    "TSCYC2": {
+      "text": "Those cyborgs that perform well are further modified and promoted to the Nod Cyborg Commando ranks. Packing enough firepower to take out entire bases, the Cyborg Commando is a large threat on the battlefield. Armed with a chain gun and flame-thrower, the Commando can make quick work of vehicles, infantry and structures.",
+      "source": "ts",
+      "manual_heading": "CYBORG COMMANDO"
+    },
+    "TSMHIJACK": {
+      "text": "Another of the mutant commandos, the hijacker has the ability to commandeer any vehicle he wishes. When the hijacker is selected and the cursor is placed over an enemy vehicle, the cursor becomes an 'enter' cursor to signify the vehicle can be stolen. Clicking on a vehicle when the cursor is in this stage sends the hijacker to the unit to steal it.",
+      "source": "ts",
+      "manual_heading": "MUTANT HIJACKER"
+    },
+    "TSSAPC": {
+      "text": "The Subterranean APC is capable of carrying up to five units underground to a target. When underground the subterranean APC is invisible to the enemy but can be detected by a GDI Deployable Sensor Array. The APC cannot surface from under certain terrain types, such as rough terrain, water, etc.",
+      "source": "ts",
+      "manual_heading": "SUBTERRANEAN APC"
+    },
+    "TSBIKE": {
+      "text": "Primarily used as a scouting unit, the Attack Cycle is Nod's fastest ground unit. Although it trades armour for speed, the Cycle is capable of sustaining moderate damage before being destroyed. It carries twin rocket launchers capable of hitting both air and ground units.",
+      "source": "ts",
+      "manual_heading": "ATTACK CYCLE"
+    },
+    "TSWEED": {
+      "text": "This Nod vehicle is essentially a massive lawnmower that is used to harvest Tiberium veins for use in a Chemical Missile. The Weed Eater behaves like a Harvester but with two differences. It harvests Tiberium veins, not Tiberium crystals and dumps its cargo at a Tiberium waste facility, not a refinery.",
+      "source": "ts",
+      "manual_heading": "WEED EATER"
+    },
+    "TSTTNK": {
+      "text": "This light battle tank has the ability to burrow itself into the ground to increase its defences and perform mobile battery defence. When burrowed, only the turret and a small part of the unit remains above ground.",
+      "source": "ts",
+      "manual_heading": "TICK TANK"
+    },
+    "TSSTNK": {
+      "text": "The newest in covert warfare, the stealth tank is a light battle tank that is able to cloak itself in order to remain undetected by enemies. The tank is unable to remain cloaked while firing due to the enormous power drain of the stealth generator.",
+      "source": "ts",
+      "manual_heading": "STEALTH TANK"
+    },
+    "TSART2": {
+      "text": "Realising they needed a way to deliver damage without fear of retaliation, Nod developed a new long-range artillery platform. Because of the recoil involved, the unit is unable to fire while undeployed and cannot move while deployed.",
+      "source": "ts",
+      "manual_heading": "ARTILLERY"
+    },
+    "TSAPACHE": {
+      "text": "Excellent against infantry and lightly armoured vehicles, the Harpy is newest generation of combat helicopters. Like all flying units, the Harpy must return to a helipad in order to reload its weapons.",
+      "source": "ts",
+      "manual_heading": "HARPY"
+    },
+    "TSREPAIR": {
+      "text": "This robotic vehicle is capable of repairing damaged vehicles on the battlefield. The repair bot features an extendable arm which houses all of the tools needed to repair a vehicle to battle readiness. Placing this unit in guard mode will enable it to automatically repair any units in its immediate vicinity.",
+      "source": "ts",
+      "manual_heading": "MOBILE REPAIR VEHICLE"
+    },
+    "TSSCRIN": {
+      "text": "Experiments with recovered alien technology has allowed Nod to develop the next generation of fighting aircraft. Code-named the Banshee, this sleek craft is capable of decimating any unit or structure with its twin plasma cannons.",
+      "source": "ts",
+      "manual_heading": "BANSHEE"
+    },
+    "TSSUBTANK": {
+      "text": "Terror is a formidable weapon and the sheer sight of this nightmarish unit is enough to cause GDI troops to tremble. Capable of burrowing through all but the hardest of substances, the Devil's Tongue can unleash deadly jets of flame on unsuspecting targets with impunity.",
+      "source": "ts",
+      "manual_heading": "DEVIL'S TONGUE FLAME TANK"
+    },
+    "TSNPOWR": {
+      "text": "Power Plants supply power to all structures in a base. Without enough power, structures will either not function at all or will function in a reduced capacity.",
+      "source": "ts",
+      "manual_heading": "POWER PLANT"
+    },
+    "TSNHAND": {
+      "text": "The Hand of Nod is where Nod infantry units are trained. The Hand of Nod is also a prerequisite to building base defences.",
+      "source": "ts",
+      "manual_heading": "HAND OF NOD"
+    },
+    "TSNRADR": {
+      "text": "A Radar Installation allows commanders to view the battlefield and the relative locations of friendly and enemy units. In order for the radar view to remain active, the Radar Installation must be constantly powered.",
+      "source": "ts",
+      "manual_heading": "NOD RADAR"
+    },
+    "TSNAPWR": {
+      "text": "The Advanced Power Plant functions exactly like a regular Power Plant in that it generates power and supplies it to a base. However, due to its greater size and efficiency, an Advanced Power Plant generates twice as much power as a regular power plant.",
+      "source": "ts",
+      "manual_heading": "ADVANCED POWER PLANT"
+    },
+    "TSNWEAP": {
+      "text": "This structure allows for the construction of vehicles. Certain advanced vehicles require additional structures before they can be built by a War Factory.",
+      "source": "ts",
+      "manual_heading": "NOD WAR FACTORY"
+    },
+    "TSNWAST": {
+      "text": "The Tiberium waste facility serves as the drop-off point for the Weed Eater unit. This structure refines and concentrates harvested Tiberium veins for use in the Chemical Missile.",
+      "source": "ts",
+      "manual_heading": "TIBERIUM WASTE FACILITY"
+    },
+    "TSNLASR": {
+      "text": "The Laser is Nod's main base defence. Like its larger cousin, the Obelisk of Light, the laser fires a focused laser beam at enemy units.",
+      "source": "ts",
+      "manual_heading": "LASER"
+    },
+    "TSNSAM": {
+      "text": "The Surface to Air Missile site, or SAM site, is the primary defence against enemy aircraft. It can only be used against flying units.",
+      "source": "ts",
+      "manual_heading": "SAM SITE"
+    },
+    "TSNOBEL": {
+      "text": "The Obelisk of Light is a frighteningly powerful weapon. It has undergone significant improvement since it was last seen on the battlefield. Power output has been increased and few units can survive a single hit from an obelisk laser bolt.",
+      "source": "ts",
+      "manual_heading": "OBELISK OF LIGHT"
+    },
+    "TSNTECH": {
+      "text": "The Tech Centre is where Nod conducts its high tech. weapons research. This structure is required prior to the construction of certain high tech units and structures.",
+      "source": "ts",
+      "manual_heading": "NOD TECH CENTRE"
+    },
+    "TSNHPAD": {
+      "text": "The helipad allows for the construction and rearming of the Banshee and Harpy aircraft. Without the landing pad, aircraft cannot be constructed and cannot be rearmed when returning from an attack.",
+      "source": "ts",
+      "manual_heading": "NOD HELIPAD"
+    },
+    "TSNTMPL": {
+      "text": "Within the halls of this mysterious structure, Nod continues its Tiberium experiments and conducts cutting-edge research. Construction of the temple enables the Hunter-Seeker drone and allows the recruitment of the Cyborg Commando and the Mutant Hijacker.",
+      "source": "ts",
+      "manual_heading": "TEMPLE OF NOD"
+    },
+    "TSNWALL": {
+      "text": "This basic base defence structure is effective in stopping both infantry and vehicles. Only certain units can fire over Nod walls.",
+      "source": "ts",
+      "manual_heading": "NOD WALLS"
+    },
+    "TSNPOST": {
+      "text": "Laser Fencing consists of emitter posts that project a continuous laser beam between one another, effectively stopping vehicles and infantry.",
+      "source": "ts",
+      "manual_heading": "LASER FENCING"
+    },
+    "TSNGATEH": {
+      "text": "This structure prevents enemy units and Tiberium growth from entering a base. The gate automatically opens to allow friendly units to pass but will not open for enemy units.",
+      "source": "ts",
+      "manual_heading": "NOD AUTOMATIC GATE"
+    },
+    "TSNGATEV": {
+      "text": "This structure prevents enemy units and Tiberium growth from entering a base. The gate automatically opens to allow friendly units to pass but will not open for enemy units.",
+      "source": "ts",
+      "manual_heading": "NOD AUTOMATIC GATE"
+    },
+    "TSNFNCE": {
+      "text": "Laser Fencing consists of emitter posts that project a continuous laser beam between one another, effectively stopping vehicles and infantry.",
+      "source": "ts",
+      "manual_heading": "LASER FENCING"
+    },
+    "TSNOBELN": {
+      "text": "The Obelisk of Light is a frighteningly powerful weapon. It has undergone significant improvement since it was last seen on the battlefield. Power output has been increased and few units can survive a single hit from an obelisk laser bolt.",
+      "source": "ts",
+      "manual_heading": "OBELISK OF LIGHT"
+    },
+    "TSNOBELE": {
+      "text": "The Obelisk of Light is a frighteningly powerful weapon. It has undergone significant improvement since it was last seen on the battlefield. Power output has been increased and few units can survive a single hit from an obelisk laser bolt.",
+      "source": "ts",
+      "manual_heading": "OBELISK OF LIGHT"
+    },
+    "TSNOBELW": {
+      "text": "The Obelisk of Light is a frighteningly powerful weapon. It has undergone significant improvement since it was last seen on the battlefield. Power output has been increased and few units can survive a single hit from an obelisk laser bolt.",
+      "source": "ts",
+      "manual_heading": "OBELISK OF LIGHT"
+    },
+    "TSART2D": {
+      "text": "Realising they needed a way to deliver damage without fear of retaliation, Nod developed a new long-range artillery platform. Because of the recoil involved, the unit is unable to fire while undeployed and cannot move while deployed.",
+      "source": "ts",
+      "manual_heading": "ARTILLERY"
+    },
+    "TSNMCV": {
+      "text": "The foundation of any base starts with the Mobile Construction Vehicle (MCV). Able to deploy itself into a fully functioning Construction Yard, the MCV is a highly prized piece of equipment for both GDI and Nod.",
+      "source": "ts",
+      "manual_heading": "MOBILE CONSTRUCTION VEHICLE"
+    },
+    "TSNFACT": {
+      "text": "The Construction Yard is where all life begins. It allows the player to build other structures, so defending it should be a top priority of any successful commander. In some missions, the player starts with an MCV, which can be deployed into a Construction Yard. In other missions, the Construction Yard has already been placed.",
+      "source": "ts",
+      "manual_heading": "CONSTRUCTION YARD"
+    },
+    "TSNSTLH": {
+      "text": "The Stealth Generator can cloak all units and structures in a large area. The base will remain cloaked until the stealth generator is turned off, the base becomes underpowered or the stealth generator is destroyed. Base defences and units under the effect will uncloak only when firing or leaving the area of effect.",
+      "source": "ts",
+      "manual_heading": "STEALTH GENERATOR"
+    },
+    "TSBGGY": {
+      "text": "Nod's fast, lightly armoured raider. Its rapid-fire cannon cuts down infantry, and its speed suits scouting and hit-and-run attacks.",
+      "source": "tf",
+      "manual_heading": null
+    },
+    "TSFIST": {
+      "text": "Nod's war factory on tracks. The Fist of Nod drives to the front and deploys into a working War Factory, building vehicles far from the main base.",
+      "source": "tf",
+      "manual_heading": null
+    },
+    "TSREAPER": {
+      "text": "A Firestorm cyborg walker. Its quad missile launcher splits each volley into a cluster of rockets, and its net launcher traps enemy infantry where they stand.",
+      "source": "tf",
+      "manual_heading": null
+    },
+    "TSSGEN": {
+      "text": "A vehicle carrying a stealth generator. Deployed, it cloaks every friendly unit and structure within six cells, until it packs up to move on.",
+      "source": "tf",
+      "manual_heading": null
+    },
+    "TSNMISL": {
+      "text": "The Missile Silo launches Nod's long-range Multi-Missile, which bursts over its target into a cluster of ten rockets.",
+      "source": "tf",
+      "manual_heading": null
+    },
+    "TSSGEND": {
+      "text": "A vehicle carrying a stealth generator. Deployed, it cloaks every friendly unit and structure within six cells, until it packs up to move on.",
+      "source": "tf",
+      "manual_heading": null
     }
   },
   "flags": [

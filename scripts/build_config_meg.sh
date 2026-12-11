@@ -8,6 +8,8 @@
 #  - loose beside it: the main menu with the ADD-ONS row and the add-ons notice (bui_mainmenu_pack_notice.py), the
 #    notice's and the ADD-ONS screen's art (pack_panel_art.py), the ADD-ONS screen (bui_addons_build.py) and the
 #    Settings page (bui_settings_build.py)
+#  - loose beside it: both tactical HUD scenes with the power button in the Repair and Sell row
+#    (bui_hud_power_build.py; their textures come from power_button_art.py)
 #  - the menu's confirmation box (RA_DIALOGBOX_SOVIET.BUI) in TD's green frame with the
 #    menu's steel buttons, rebuilt from its base by scripts/bui_dialogbox_build.py
 #  - the loading screen's spinner as the faction emblem row with a glint
@@ -130,6 +132,8 @@ python3 scripts/fontlib_build.py "$BASE_FONT" "$EDIT_FONT"
 
 echo "==> Rebuilding edited RA_TACTICAL_UI.BUI from base (side label under the crest hidden)"
 python3 scripts/bui_work/hud_label_hide_build.py "$BASE_HUD" "$EDIT_HUD"
+echo "==> Writing the loose tactical HUD scenes, the power button in the Repair and Sell row"
+python3 scripts/bui_hud_power_build.py scripts/bui_work/TACTICAL_UI.base.BUI "$EDIT_HUD" "$DATA_DIR/ART/GUI"
 
 echo "==> Rebuilding edited MUSICEVENTS.XML from base (skirmish playlist)"
 python3 scripts/musicevents_build.py "$BASE_MUS" "$MUS_LIST" "$EDIT_MUS"
@@ -142,7 +146,7 @@ python3 scripts/music_jukebox_build.py scripts/music_work/AUDIO_SYSTEM_CONSTANTS
 echo "==> Rebuilding edited MASTERTEXTFILE_EN-US.LOC from base (Unholy Alliance checkbox)"
 python3 scripts/loc_relabel.py "$BASE_LOC" "$EDIT_LOC" @scripts/loc_work/mastertext.edits.txt "${LOC_OVERRIDES[@]}"
 
-echo "==> Rebuilding GUITEXTURESETS.XML from base (the main menu's steel buttons, the CAMPAIGNS row sets)"
+echo "==> Rebuilding GUITEXTURESETS.XML from base (the main menu's steel buttons, the CAMPAIGNS row sets, the HUD row)"
 python3 scripts/gui_texturesets_build.py "$BASE_GUI" "$EDIT_GUI"
 
 echo "==> Repacking $MEG with the edited BUI + MUSICEVENTS + MASTERTEXT (in place)"

@@ -532,7 +532,20 @@ void TF_Encyclopedia_Stats(const char* ini, TFEncStats* out)
     }
 }
 
-int TF_Encyclopedia_Needs(const char* ini, char (*keys)[64], int max)
+// The building TD GDI builds where a shared type names an RA one, as HouseClass::Can_Build accepts it; else the type.
+static const char* Needs_Name(int faction, int index, TechnoTypeClass const* type)
+{
+    if (faction == TF_FACTION_GDI && index == STRUCT_WEAP) {
+        return "TDWEAP";
+    }
+    if (faction == TF_FACTION_GDI && index == STRUCT_RADAR && type->What_Am_I() == RTTI_UNITTYPE
+        && ((UnitTypeClass const*)type)->Type == UNIT_MRJ) {
+        return "TDHQ";
+    }
+    return BuildingTypes.Ptr(index)->IniName;
+}
+
+int TF_Encyclopedia_Needs(const char* ini, int faction, char (*keys)[64], int max)
 {
     TechnoTypeClass const* type = Type_For(ini);
     int count = 0;
@@ -541,7 +554,7 @@ int TF_Encyclopedia_Needs(const char* ini, char (*keys)[64], int max)
         if (index < 0 || index >= BuildingTypes.Count()) {
             continue;
         }
-        const XmlEntry* entry = Entry_For(BuildingTypes.Ptr(index)->IniName);
+        const XmlEntry* entry = Entry_For(Needs_Name(faction, index, type));
         if (entry != NULL && !entry->NameKey.empty()) {
             snprintf(keys[count++], 64, "%s", entry->NameKey.c_str());
         }
@@ -564,7 +577,16 @@ void Dump_Entries(void)
         return;
     }
     static const int factions[] = {
-        TF_FACTION_ALLIES, TF_FACTION_SOVIET, TF_FACTION_GDI, TF_FACTION_NOD, TF_FACTION_TSGDI};
+        TF_FACTION_ALLIES,
+        TF_FACTION_SOVIET,
+        TF_FACTION_GDI,
+        TF_FACTION_NOD,
+        TF_FACTION_TSGDI
+#if TF_TS_NOD_FACTION
+        ,
+        TF_FACTION_TSNOD
+#endif
+    };
     static TFEncEntry entries[200];
     for (size_t i = 0; i < sizeof(factions) / sizeof(factions[0]); i++) {
         int count = TF_Encyclopedia_Entries(factions[i], entries, 200);

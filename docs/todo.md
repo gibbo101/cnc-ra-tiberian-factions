@@ -81,8 +81,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **TS Service Depot seat:** the drive-on to the pad's centre catches only some approaches. When
   the HD depot's pad ring is centred on the middle cell, `TS_DEPOT_SEAT_EAST_PX`/`SOUTH_PX` go to
   0 and the drive-on rail comes out (`firestorm-design.md`).
-- **Wall line-fill placement preview:** can the DLL see the cursor cell while a wall is placed?
-  `INPUT_REQUEST_MOUSE_MOVE` returns early without legacy rendering.
+- **Wall line-fill placement preview:** the launcher reports the ghost's cell while its player places
+  (`TF_RING_CURSOR_MARK`, `range-rings.md`), which a wall's line fill could use.
 - **EMP Cannon layer pops on** about a second after the build-up ends: it is gated on
   `BState != BSTATE_CONSTRUCTION` (`building.cpp`).
 - **Devil's Tongue side-nozzle jet seats** are still the placeholder values in `udata.cpp`
@@ -122,6 +122,10 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
 ## UI polish
 
+- **Full UI pass: a layout grid for every TF screen.** Text sits in hand-set rects, so a long line runs into its
+  neighbour: a Settings description (`TF_ST_Desc`, x 708, 350 wide) runs under the buttons at x 905. Lay each screen
+  out as a web page: columns and field areas set once, each text field sized to its column, text wrapped or fitted.
+  Every `bui_*_build.py` screen, the CAMPAIGNS page and the HUD row; check each page, row and tab on Deck and desktop.
 - **User Maps tiles:** the Workshop browser (TD's `UI_WORKSHOPMAP_BROWSE`) shows each tile under
   a light green title bar with white text. Darken the bar and give the title a green style, as in
   the lobbies (`lobby_art.py`, `fontlib_build.py`, `bui_lobby_build.py`; tile file
@@ -154,9 +158,9 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **TS Nod, in this order:** play-test the Reaper (split missiles, net, death), the Cyborgs, then the AI: its Hand
   of Nod count, its Artillery at an enemy base, and the Temple and Missile Silo going up and firing.
 - **Yard logos:** the TS yard's in the `ts-yard-logos` hand-off; TD and RA yards and MCVs (sprites only) after TS Nod.
-- **Stealth counters** (`TF_Is_Sensed`, permanent, no switch): the Stealth Jammer (the Radar Jammer renamed, Allies
-  and TD GDI) senses cloaked and buried units in 5 cells instead of jamming radar, Tesla Tanks in 3, a Soviet or TD
-  Nod spy plane's reveal for ~5 s. Deck: see-through VRAM.
+- **Stealth counters, in test:** the Stealth Jammer, Tesla Tank and spy plane photo sensors
+  (`stealth-generator-spec.md`), alone and online. Deck: see-through VRAM.
+- **Online test:** rings and power-off signs show to their owner only; a joiner's Ion Cannon cursor and power button.
 - **TS Nod: the Cyborg and Cyborg Commando:** new models and animations, with a legless crawl for TS's leg loss
   (in the code); art in the `ts-cyborg-hd-all` and `ts-cyc2-hd-all` hand-offs. Play-test the leg loss and healing.
 - **TS Nod review leftovers:** a dying Reaper stays selectable; the Hijacker's scan drops a stealable vehicle that an
@@ -180,7 +184,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **A real TS sidebar** (TS uses TD's HUD scene with its own crest for now). Probes, cheapest
   first: (1) can a tactical scene widget take a standalone loose DDS instead of an atlas region;
   (2) is a third scene loadable (copy `Tactical_UI.bui` under a new name and point one faction at
-  it). A loose `.MTD` is ignored, but the atlas can grow (`ui-atlas-modding.md`).
+  it). A loose `.MTD` is ignored, but the atlas can grow (`ui-atlas-modding.md`). Probe (1) is
+  `scripts/probes/ts_hud_texture_probe.py`.
 - **TS buildings' snow art:** TS ships per-theatre variants (GT/NT temperate, GA/NA arctic). We
   pack only temperate. Needs the theatre-specific-art flag, a second HD set per building and the
   arctic decode (UNITSNO.PAL). Cosmetic.
@@ -189,6 +194,9 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
 ## Features and ideas
 
+- **TD Gunboat, HD:** a community TD Gunboat for RA (16-facing hull `PT.shp`, turret `mgun.shp`, built in
+  Blender) is the base for an HD rebuild by an art chat; the zip is in the Desktop's `td-gunboat` folder. Credit
+  its author, named in the zip's `Read_Me.txt`, in the release's credits.
 - **Players online on the TF Online page** (`tf-online.md`): a count of players with the page open or in a game,
   no names. Steam's own player count covers all of Remastered, not TF, so it needs our own count, for example a
   hidden lobby each player on the page joins, summed with the members of the listed games. Probe it first.
@@ -211,13 +219,6 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   as TS does it: `****ESTABLISHING BATTLEFIELD CONTROL****.........Standby!`, then `****BATTLEFIELD CONTROL
   ESTABLISHED****`. Keep it to about 5 s; AI TS players arrive the same way. Fallback look: the RA2 Chronosphere
   warp per unit.
-- **Range rings for defences:** a ring round a selected defence, and following the cursor while one is placed;
-  the same pass draws the Sensor Array's and the EMP Cannon's reach. The DLL hears everything it needs
-  (`SIDEBAR_REQUEST_START_PLACEMENT`, `INPUT_REQUEST_MOUSE_MOVE`, `SIDEBAR_REQUEST_PLACE` /
-  `SIDEBAR_CANCEL_PLACE`). Draw with the launcher line renderer (`CNCObjectStruct::Lines`, 3 per object, frames
-  0-4) on carrier entries visible to the owner only. Prove one clean circle round a selected turret first. An
-  aiming-only ring for the E.M. Pulse has to read ClientG's input mode from inside the player's launcher
-  (`launcher-vs-dll-ownership.md`, "Aiming is invisible to the sim").
 - **Resource spill on destruction:** silos and refineries (TS and TD) spill Tiberium when
   destroyed, RA's spill Ore. Settle how much, where, and whether harvesters get TS's cargo
   scatter. The Ghost Stalker's own death spill isn't ported either.
@@ -230,10 +231,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   Chronosphere, Iron Curtain, paradrops, recon.
 - **Era-scoped build times:** RA rules for RA buildings, TD for TD, TS for TS, like the era door
   rule. Read the TD and TS sources first (TS = a per-1000-credits rate plus a multi-factory bonus).
-- **TS depower button and waypoint mode:** both DLL-side. The PING button arrives as a beacon
-  request with a cell (`CNC_Handle_Beacon_Request`) and beacons are useless in skirmish, so a
-  re-skinned PING can toggle power on the building at that cell. Waypoints stay a hotkey mode
-  unless another DLL-reaching command turns up.
+- **TS waypoint mode:** a hotkey mode for now. A HUD button bound as the power button's is (`power-button.md`)
+  reaches the DLL with a cell, so it could switch the mode.
 - **Crates that give another faction's construction yard,** so a wiped player can come back as a different faction.
   The faction MCVs exist now (AMCV, SMCV, TDGMCV, TDNMCV, TSMCV); the crate hands one out. `CrateType` (defines.h) is a plain enum.
 - **Harvester cargo:** Tiberium banks as Gold (`unit.cpp`, the `OVERLAY_TIB01` case), so a

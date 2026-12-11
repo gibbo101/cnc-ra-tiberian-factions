@@ -55,6 +55,11 @@ For the text's quoting rules see the field manual's
 The description wraps at spaces into 7 lines beside the picture and 3 under it (`DESC_RIGHT_CHARS`,
 `DESC_BELOW_CHARS` in `tf_launcher.cpp`).
 
+The NEEDS line names each prerequisite as the tab's faction builds it: on the GDI tab a shared unit's War Factory
+and Radar Dome read as GDI's War Factory and Communications Center, the stand-ins its build check takes
+(`Needs_Name`, `tf_encyclopedia.cpp`). Hand-written rows such as the Stealth Jammer's name sit outside the
+generated block in `ModText.csv`, which the script replaces whole.
+
 ## Adding or changing an entry
 
 The list, names, cameos, stats and pictures follow the game's own data and art with no step. A new entry's

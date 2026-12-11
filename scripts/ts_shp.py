@@ -12,13 +12,20 @@ from PIL import Image
 
 
 def load_pal(path):
-    raw = open(path, 'rb').read()
-    pal = [tuple(min(255, b * 255 // 63) for b in raw[i * 3:i * 3 + 3]) for i in range(256)]
-    return pal
+    return pal_from_bytes(open(path, 'rb').read())
+
+
+def pal_from_bytes(raw):
+    """A 6-bit VGA palette as 256 8-bit RGB tuples."""
+    return [tuple(min(255, b * 255 // 63) for b in raw[i * 3:i * 3 + 3]) for i in range(256)]
 
 
 def decode_shp(path):
-    d = open(path, 'rb').read()
+    return decode_shp_bytes(open(path, 'rb').read())
+
+
+def decode_shp_bytes(d):
+    """A TS SHP's canvas size and its frames as (x, y, w, h, W, H, pixels)."""
     zero, W, H, count = struct.unpack_from('<HHHH', d, 0)
     frames = []
     for f in range(count):

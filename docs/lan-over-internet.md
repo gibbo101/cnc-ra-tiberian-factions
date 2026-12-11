@@ -2,7 +2,7 @@
 
 **Status:** Design. A launcher hook carries LAN lobby broadcasts to listed players on other networks; a
 two-player match has run between a home network and a phone hotspot over Tailscale. Ships in 5.8.0, idle until a
-player writes `tf_lan_peers.txt`; `[Lan] Internet=0` in `tf_settings.ini` turns it off.
+player lists someone in `tf_lan_peers.txt`; emptying or deleting the file turns it off.
 **Open:** none.
 
 With a mod enabled the base game turns its online multiplayer off, so a modded match is a LAN match. This
@@ -41,9 +41,9 @@ socket to each address in `Documents/CnCRemastered/tf_lan_peers.txt` (one addres
 sender's private-network address and answers there; the instance connection follows, because it uses the
 launch message's source.
 
-No file, or an empty one, sends no copies, though the hellos below still go out. The Settings page's GENERAL > LAN switch, FRIENDS
-ELSEWHERE (key `[Lan] Internet` in `tf_settings.ini`, on by default), turns the bridge off: the launcher is
-then exactly stock, hellos included. It is each player's own, read every 5 s, so it applies without a restart.
+No file, or an empty one, sends no copies and no hellos: the launcher is then exactly stock. The file is the
+opt-in, with no Settings switch (`player-settings.md`); it is each player's own, read every 5 s, so a change applies
+without a restart.
 
 Every player on the far side of the link needs the hook and lists the players across the link, since the
 lobby needs everyone's broadcasts, not just the host's. Players on the same network as the host list no
@@ -57,15 +57,15 @@ private-network copy lands after the joiner has already connected over the LAN, 
 the other address, the host rejects a second connection for that Steam ID, and the joiner drops out of the
 match.
 
-The bridge guards against it with hellos. Every 5 s while a launcher sends lobby broadcasts, it also
-broadcasts a hello on UDP 24299 on its own network: `TFLB`, a random id, then each of its IPv4 addresses
+The bridge guards against it with hellos. Every 5 s while a launcher sends lobby broadcasts and its peers file
+lists anyone, it also broadcasts a hello on UDP 24299 on its own network: `TFLB`, a random id, then each of its IPv4 addresses
 (every adapter's, the private network's included). Each bridged launcher listens on 24299, and while a hello
 from its network has listed a peer's address in the last 30 s, it sends that peer nothing. Broadcasts don't
 cross a router or Tailscale, so only players who really share the network are left out, and they hear each
 other over the LAN as vanilla does.
 
-A player sharing the network who has the switch off sends no hellos, so listing them still doubles their
-messages: list only players on other networks.
+A player sharing the network who lists no one sends no hellos, so listing them still doubles their messages:
+list only players on other networks.
 
 ## Trying it without the DLL
 

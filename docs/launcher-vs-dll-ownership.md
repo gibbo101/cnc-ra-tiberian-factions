@@ -176,6 +176,53 @@ manual's page):
 **LAN:** the patch also goes in at each launcher's own startup load of the DLL, so a joiner's
 launcher gets it too (see "Launcher-resident patches" below).
 
+### Superweapon aiming cursors: chosen by game type in launcher code
+
+While a player aims a superweapon, the launcher picks the cursor from the type the DLL reported
+(`Convert_Special_Weapon_Type`) and the game type. The choice is at `0x168D8B4` in ClientG:
+- **TD:** the nuke, Air Strike and Ion Cannon types get their own cursors (`POINTER_PLAYER_SUPERWEAPON_NUKE`,
+  `_AIRSTRIKE`, `_IONCANNON` in `MOUSEPOINTERS.XML`); every other type gets the plain crosshair
+  (`POINTER_PLAYER_SUPERWEAPON`).
+- **Red Alert:** the nuke and the two Chronosphere types get their own; every other type, the Ion Cannon's
+  included, gets the plain crosshair.
+
+**TF's patch** is `Superweapon_Cursors` (`tf_launcher.cpp`), in each launcher's startup load. It replaces the 15
+bytes of Red Alert's choice at `0x168D8C5` (eax = the reported type) with a jump to a cave at `0x1BE9780`, which
+calls `Aim_Pointer` with the type, the player (edi) and the building under the cursor (`[ebp-0x10]`, the hover
+lookup filtered to buildings), puts the answer in esi and leaves through `0x168DA59` with `ecx = [ebp-0x8]`.
+`Aim_Pointer` reads which special is aimed from the launcher's input (the fields the power button reads):
+- **The power button:** TS's bolt over the player's own building of a type it switches, else TS's crossed bolt.
+  The building's owner byte is `+0xFD` against the player's `+0xE2`; its type name is the MSVC string behind the
+  interned handle at `+0x4C`, checked against `TF_Power_Stays_On`. The sim is in another process on a LAN game,
+  so the cursor asks no sim state.
+- **The EMP Cannon:** TS's EM pulse, and its out-of-range pulse where no cannon reaches. **The Multi-Missile:**
+  TS's nuke. **The TS Ion Cannon and the Drop Pods:** TS's air strike, as TS aims both. **The Radar Scans:** the
+  scan cameo's green sweep circling, ringed gold for GDI and red for Nod.
+- **Every other type:** TD's choice for the nuke, Air Strike and Ion Cannon, Red Alert's for the two
+  Chronosphere types, else the plain crosshair, so the TD Ion Cannon shows TD's Ion Cannon cursor.
+
+### The Carryall's tote: an action pointer swapped in the cursor update
+
+Outside aiming, the cursor update maps the DLL's per-object action (`DAT_*`, read at `+0x14A` of the launcher object)
+to a pointer through a jump table at `0x168DA78`, indexed by the action less one. `DAT_ENTER` and `DAT_CAPTURE` both
+land on `POINTER_BOARD_TRANSPORT` (0x78), and actions past `DAT_CANT_REPAIR` fall to the plain arrow, so the DLL has
+no action of its own to send. The rings hook at `0x168DA5B` (`Cursor_Update_Hit`) sees the chosen pointer in esi
+just before ClientG stores it: when it is 0x78 and the selected object the update asks about (`[ebp+0x8]`) is a
+`TSCARRY`, it sets TS's tote. The Carryall's `What_Action` answers `ACTION_ENTER` over any vehicle it can lift.
+TS's no-tote cursor shows only over a vehicle in the shroud's shadow, which the launcher hides, so TF has none.
+
+The TS pointers are ClientG's unused RPG pointers, retextured by loose `MOUSEPOINTERS.XML` and `MOUSEPOINTERSX2.XML`
+written by `scripts/ts_cursor_art.py`. `scripts/ts_cursor_hd.py` draws them in HD after TS's `MOUSE.SHP`, seen from
+above as TD's are: `POINTER_LOOT` (0x5F, the bolt), `POINTER_LOOT_INACTIVE` (0x60, crossed), `POINTER_VENDOR`
+(0x61, EM pulse), `POINTER_VENDOR_INACTIVE` (0x62, the EM pulse out of range), `POINTER_OPEN_TREASURE` (0x68, nuke),
+`POINTER_OPEN_TREASURE_INACTIVE` (0x69, air strike) and `POINTER_NPC_DIALOG` (0x65, tote). TF's own Radar Scan
+sweeps take `POINTER_NPC_DIALOG_INACTIVE` (0x66, GDI) and `POINTER_CHAT` (0x67, Nod).
+
+The E.M. Pulse's out-of-range pointer needs the cannons' reach, which only the host knows. While a player aims the
+pulse, the host fills that player's per-cell action array with `DAT_ATTACK` where a live cannon reaches and
+`DAT_ATTACK_OUT_OF_RANGE` elsewhere (`TF_EMP_Reach_Actions`). The rings hook reads the byte under the cursor from the
+player's copy (`+0xAC`, begin and end) and swaps 0x61 for 0x62.
+
 ### Launcher-resident patches: LAN joiners get every launcher patch
 
 Only the host simulates a LAN game, so a patch made from the simulation (crest, TD tab icons, era EVA lines, click

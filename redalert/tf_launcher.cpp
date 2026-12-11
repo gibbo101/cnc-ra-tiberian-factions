@@ -5,12 +5,14 @@
 */
 #include "function.h"
 #include "tf_launcher.h"
+#include "dllinterface.h"
 #include "tf_encyclopedia.h"
 #include "tf_asset_pack.h"
 #include "tf_music.h"
 #include "tf_music_import.h"
 #include "tf_settings.h"
 #include "tf_see_through.h"
+#include "tf_range_rings.h"
 #include "tf_compressed_art.h"
 #include "tf_lan_bridge.h"
 #include "tf_online.h"
@@ -190,6 +192,26 @@ bool Snapshot_Hook(SIZE_T at, const unsigned char* stock, size_t length, SIZE_T 
     jump[0] = 0xE9;
     TF_Put_Rel32(jump + 1, at + 5, cave);
     return TF_Write_Own_Code(cave, stub, 15 + length) && TF_Write_Own_Code(at, jump, length);
+}
+
+/*
+**	True when `at` starts with `stock` and `cave` has `cave_length` free bytes for code of our own.
+*/
+bool Cave_Ready(SIZE_T at, const unsigned char* stock, size_t length, SIZE_T cave, size_t cave_length)
+{
+    return memcmp((const void*)at, stock, length) == 0 && Cave_Is_Free(cave, (int)cave_length);
+}
+
+/*
+**	Writes `code` into `cave`, then a jump to it over the `length` stock bytes at `at` (5 to 32), the rest NOPs.
+*/
+bool Jump_To_Cave(SIZE_T at, size_t length, SIZE_T cave, const unsigned char* code, size_t code_length)
+{
+    unsigned char jump[32];
+    memset(jump, 0x90, length);
+    jump[0] = 0xE9;
+    TF_Put_Rel32(jump + 1, at + 5, cave);
+    return TF_Write_Own_Code(cave, code, code_length) && TF_Write_Own_Code(at, jump, length);
 }
 
 /*
@@ -2860,7 +2882,7 @@ void Enc_Show_Row(int row)
     if (entry) {
         TF_Encyclopedia_Stats(e->Ini, &stats);
         char needs[PREREQUISITE_MAX][64];
-        int count = TF_Encyclopedia_Needs(e->Ini, needs, PREREQUISITE_MAX);
+        int count = TF_Encyclopedia_Needs(e->Ini, ENC_TABS_INFO[EncTab].Faction, needs, PREREQUISITE_MAX);
         for (int i = 0; i < count; i++) {
             wchar_t building[48];
             Lookup_Text(needs[i], building, 48);
@@ -3100,24 +3122,30 @@ struct SwitchInfo
 
 const SwitchInfo SIDEBAR_SWITCHES[] = {
     {"Sidebar",
-     "SortByPrice",
+     "VanillaOrder",
      L"SORTING",
-     {{L"COST", true, L"Cheapest first"}, {L"VANILLA", false, L"In the order they unlock"}}},
+     {{L"VANILLA", true, L"In the order they unlock"}, {L"COST", false, L"Cheapest first"}}},
     {"Sidebar",
      "FactionBadges",
      L"FACTION BADGES",
-     {{L"ON", true, L"Marks each cameo's faction"}, {L"OFF", false, L"Plain cameos"}}}};
+     {{L"ON", true, L"Marks each cameo's faction"}, {L"OFF", false, L"Plain cameos"}}},
+    {"Sidebar",
+     "PowerButton",
+     L"POWER BUTTON",
+     {{L"ON", true, L"Switches buildings off and on"}, {L"OFF", false, L"No power button, as vanilla"}}},
+    {"Sidebar",
+     "PowerMeter",
+     L"POWER METER",
+     {{L"PERCENT", true, L"Shows the share of power in use"}, {L"VANILLA", false, L"Fixed scale, as vanilla"}}}};
 
-const SwitchInfo LAN_SWITCHES[] = {
-    {"Lan",
-     "Internet",
-     L"FRIENDS ELSEWHERE",
-     {{L"ON", true, L"Lobby reaches listed friends"}, {L"OFF", false, L"This network only"}}}};
-
-const SwitchInfo CLASSIC_AI_SWITCHES[] = {
-    {"AI", "TFAI", L"AI", {{L"TF AI", true, L"Tiberian Factions' AI"}, {L"CLASSIC", false, L"Stock Red Alert's AI"}}}};
+const SwitchInfo BATTLEFIELD_SWITCHES[] = {
+    {"Battlefield",
+     "RangeRings",
+     L"RANGE RINGS",
+     {{L"ON", true, L"Reach of defences and fields"}, {L"OFF", false, L"No rings, as vanilla"}}}};
 
 const SwitchInfo TF_AI_SWITCHES[] = {
+    {"AI", "TFAI", L"AI", {{L"TF AI", true, L"Tiberian Factions' AI"}, {L"CLASSIC", false, L"Stock Red Alert's AI"}}},
     {"AI", "FairFog", L"FAIR FOG", {{L"ON", true, L"Scouts to find you"}, {L"OFF", false, L"Sees the whole map"}}},
     {"AI", "StagedWaves", L"ATTACK WAVES", {{L"ON", true, L"Masses, then strikes"}, {L"OFF", false, L"Random hunts"}}},
     {"AI", "Naval", L"NAVAL", {{L"ON", true, L"Builds a navy, ferries"}, {L"OFF", false, L"Never builds ships"}}},
@@ -3134,26 +3162,18 @@ struct CategoryInfo
     const SwitchInfo* Switches; // NULL for the music rows
     int SwitchCount;
     const wchar_t* Note[2];     // under the category list
-    const SwitchInfo* Master;   // while this switch is off, so are the category's switches
+    const SwitchInfo* Master;   // while this switch is off, so are the category's other switches
     const wchar_t* MasterOff;   // what each row reads then
 };
 
 const CategoryInfo GENERAL_CATEGORIES[] = {
     {L"AUDIO", L"Skirmish music for each faction", NULL, NULL, 0, {NULL, NULL}, NULL, NULL},
     {L"SIDEBAR",
-     L"Cameo order and faction badges",
+     L"Cameos, badges, power button and meter",
      L"SIDEBAR",
      SIDEBAR_SWITCHES,
      ARRAY_SIZE(SIDEBAR_SWITCHES),
      {NULL, NULL},
-     NULL,
-     NULL},
-    {L"LAN",
-     L"LAN games over the internet",
-     L"LAN",
-     LAN_SWITCHES,
-     ARRAY_SIZE(LAN_SWITCHES),
-     {L"List friends on other networks", L"in tf_lan_peers.txt."},
      NULL,
      NULL}};
 
@@ -3175,35 +3195,33 @@ const SwitchInfo UNITS_SWITCHES[] = {
      L"STEALTH",
      {{L"ON", true, L"Yours see-through, as TS"}, {L"OFF", false, L"Grey shimmer, as vanilla"}}}};
 
-const CategoryInfo GAMEPLAY_CATEGORIES[] = {
-    {L"CLASSIC AI",
-     L"Stock Red Alert's computer",
-     L"CLASSIC AI",
-     CLASSIC_AI_SWITCHES,
-     ARRAY_SIZE(CLASSIC_AI_SWITCHES),
-     {L"In a LAN game the host's settings", L"apply to every player."},
-     NULL,
-     NULL},
-    {L"TF AI",
-     L"Fog, waves, navy and radar",
-     L"TF AI",
-     TF_AI_SWITCHES,
-     ARRAY_SIZE(TF_AI_SWITCHES),
-     {L"In a LAN game the host's settings", L"apply to every player."},
-     &CLASSIC_AI_SWITCHES[0],
-     L"Off with Classic AI"},
-    {L"UNITS",
-     L"Paths, harvesters, stealth",
-     L"UNITS",
-     UNITS_SWITCHES,
-     ARRAY_SIZE(UNITS_SWITCHES),
-     {L"In a LAN game the host's settings", L"apply to every player."},
-     NULL,
-     NULL}};
+const CategoryInfo GAMEPLAY_CATEGORIES[] = {{L"TF AI",
+                                             L"Classic, fog, waves, navy, radar",
+                                             L"TF AI",
+                                             TF_AI_SWITCHES,
+                                             ARRAY_SIZE(TF_AI_SWITCHES),
+                                             {L"In a LAN game the host's settings", L"apply to every player."},
+                                             &TF_AI_SWITCHES[0],
+                                             L"Off with Classic AI"},
+                                            {L"UNITS",
+                                             L"Paths, harvesters, stealth",
+                                             L"UNITS",
+                                             UNITS_SWITCHES,
+                                             ARRAY_SIZE(UNITS_SWITCHES),
+                                             {L"In a LAN game the host's settings", L"apply to every player."},
+                                             NULL,
+                                             NULL},
+                                            {L"BATTLEFIELD",
+                                             L"Range rings",
+                                             L"BATTLEFIELD",
+                                             BATTLEFIELD_SWITCHES,
+                                             ARRAY_SIZE(BATTLEFIELD_SWITCHES),
+                                             {L"Each player's own choice,", L"in LAN games too."},
+                                             NULL,
+                                             NULL}};
 
 static_assert(ARRAY_SIZE(SIDEBAR_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
-static_assert(ARRAY_SIZE(LAN_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
-static_assert(ARRAY_SIZE(CLASSIC_AI_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
+static_assert(ARRAY_SIZE(BATTLEFIELD_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(TF_AI_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(UNITS_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(GENERAL_CATEGORIES) <= SETTINGS_CATEGORIES, "the page lists at most SETTINGS_CATEGORIES");
@@ -3351,9 +3369,10 @@ void Refresh_Settings(void)
             ticked = row == chosen;
         } else if (option != NULL) {
             name = option->Name;
-            about = mastered ? shown->MasterOff : option->Choices[picked].About;
-            warn = mastered;
-            option = mastered ? NULL : option;
+            bool const off = mastered && option != shown->Master;
+            about = off ? shown->MasterOff : option->Choices[picked].About;
+            warn = off;
+            option = off ? NULL : option;
         }
         bool checkbox = audio && !warn;
         Set_Hidden(Indexed_Widget(screen, "TF_ST_Glow", row, AS_QUAD), !ticked);
@@ -5856,6 +5875,419 @@ static const char* Keep_Splash_Preload(void)
                                                                         : "preload: could not patch";
 }
 
+/*
+**	The power button in the tactical HUD's Repair and Sell row (docs/power-button.md), a widget of the loose HUD
+**	scenes: bound when the HUD binds its own buttons, lit in the HUD's button sync while the player aims it.
+*/
+static const SIZE_T HUD_BIND_HOOK = 0x7409E8; // after the Map button's bind: push 0xB / push "Ping_Button"
+static const SIZE_T HUD_BIND_CAVE = 0x1BE9700;
+static const SIZE_T HUD_SYNC_HOOK = 0x74479F; // the button sync, after Sell's: cmp dword [edi+0xC4], 0
+static const SIZE_T HUD_SYNC_CAVE = 0x1BE9740;
+static const DWORD HUD_SYNC_SIDEBAR = 0xD4;   // [ebp-0xD4]: the DLL's sidebar state the sync reads
+static const int SIDEBAR_SELL_ENABLED = 0x45; // CNCSidebarStruct::SellBtnEnabled
+static const SIZE_T HUD_BIND_EVENT = 0x738370;
+static const SIZE_T HUD_AS_BUTTON = 0x5F90E0;
+static const SIZE_T INPUT_INDEX = 0x1F827E0;
+static const SIZE_T INPUT_LIST = 0x5EB100;
+static const SIZE_T INPUT_AT = 0xEC3940;
+static const SIZE_T INPUT_MODE = 0x20F1C90;
+static const SIZE_T INPUT_AIM = 0x1689200;
+static const SIZE_T INPUT_CANCEL_AIM = 0x168A0D0;
+static const SIZE_T HUD_SOUND = 0x60A600;
+static const SIZE_T SOUND_PLAY = 0x15E6150;
+static const int INPUT_AIMING = 4;
+static const int INPUT_AIM_RTTI = 0x1C; // the aimed cameo's RTTI, on ClientG's input
+static const int INPUT_AIM_ID = 0x20;   // and its ID
+static const int SOUND_GROUP_UI = 2;    // the group most of ClientG's own interface sounds pass
+static const int SOUND_MODE_ON = 0x12;
+static const int SOUND_MODE_OFF = 0x13;
+static const char* const HUD_POWER_BUTTON = "TF_BtnPower_Icon_Button";
+static const char* const HUD_POWER_QUAD = "TF_BtnPower_Disabled_Quad";
+
+// What ClientG's aiming mode reads from a superweapon cameo's entry; it keeps the three numbers and the name.
+struct AimEntry
+{
+    MsvcString Name;
+    int BuildableType;
+    int BuildableId;
+    int Unused;
+    int SuperWeaponType;
+};
+
+typedef void*(__cdecl* InputListFn)(void);
+typedef void*(__thiscall* InputAtFn)(void* list, int index);
+typedef void(__thiscall* InputAimFn)(void* input, const AimEntry* entry);
+typedef void(__thiscall* InputFn)(void* input);
+typedef void*(__stdcall* HudSoundFn)(int group, int sound);
+typedef void(__thiscall* SoundPlayFn)(void* sound, int zero);
+
+static void* HudPowerOwner = NULL;
+static void* HudPowerButton = NULL;
+static volatile bool PowerMeterPercent = true; // read by the meter's cave, so it stays one byte
+static bool PowerButtonOn = true;
+static bool HudPowerShown = false;
+static bool HudPowerEnabled = false;
+
+static void* Hud_Input(void)
+{
+    void* list = ((InputListFn)INPUT_LIST)();
+    return list == NULL ? NULL : ((InputAtFn)INPUT_AT)(list, *(const int*)INPUT_INDEX);
+}
+
+// The special the input's cameo names, or -1 when it names none.
+static int Aimed_Special(const void* input)
+{
+    const char* fields = (const char*)input;
+    return fields != NULL && *(const int*)(fields + INPUT_AIM_RTTI) == RTTI_SPECIAL
+               ? *(const int*)(fields + INPUT_AIM_ID)
+               : -1;
+}
+
+// True while ClientG aims the power button.
+static bool Aiming_Power(const void* input)
+{
+    return *(const int*)INPUT_MODE == INPUT_AIMING && Aimed_Special(input) == SPC_TF_POWER;
+}
+
+/*
+**	Aims the power button as a superweapon cameo's click aims its weapon, or puts the aim away when it is out.
+*/
+static void __fastcall Hud_Power_Click(void*, void*, int)
+{
+    void* input = Hud_Input();
+    if (input == NULL || !PowerButtonOn) {
+        return;
+    }
+    bool const aiming = Aiming_Power(input);
+    ((SoundPlayFn)SOUND_PLAY)(((HudSoundFn)HUD_SOUND)(SOUND_GROUP_UI, aiming ? SOUND_MODE_OFF : SOUND_MODE_ON), 0);
+    if (aiming) {
+        ((InputFn)INPUT_CANCEL_AIM)(input);
+        return;
+    }
+    AimEntry entry = {};
+    entry.Name = Lent_String("SW_TFPower");
+    entry.BuildableType = RTTI_SPECIAL;
+    entry.BuildableId = SPC_TF_POWER;
+    entry.SuperWeaponType = SW_SPY_MISSION;
+    ((InputAimFn)INPUT_AIM)(input, &entry);
+}
+
+// Binds the power button's click, and has the next button sync show it as the player's switch says.
+static void __stdcall Hud_Bind_Hit(const DWORD* regs)
+{
+    void* hud = (void*)regs[0];
+    HudPowerOwner = hud;
+    HudPowerButton = Find_Widget(hud, HUD_POWER_BUTTON, HUD_AS_BUTTON);
+    if (HudPowerButton != NULL) {
+        ((BindEventFn)HUD_BIND_EVENT)(hud, CLICK_EVENT, HudPowerButton, (void*)&Hud_Power_Click, 0);
+    }
+    HudPowerShown = false;
+    PowerButtonOn = TF_Setting_On("Sidebar", "PowerButton");
+    PowerMeterPercent = TF_Setting_On("Sidebar", "PowerMeter");
+}
+
+// Shows the power button as the player's switch says, enabled and lit as Sell is (while the player has a building),
+// and lights it while it is aimed.
+static void __stdcall Hud_Sync_Hit(const DWORD* regs)
+{
+    if ((void*)regs[0] != HudPowerOwner || HudPowerButton == NULL) {
+        return;
+    }
+    const char* sidebar = *(const char* const*)(regs[2] - HUD_SYNC_SIDEBAR);
+    bool const enabled = PowerButtonOn && sidebar != NULL && sidebar[SIDEBAR_SELL_ENABLED] != 0;
+    if (!HudPowerShown || enabled != HudPowerEnabled) {
+        HudPowerShown = true;
+        HudPowerEnabled = enabled;
+        Set_Hidden(HudPowerButton, !PowerButtonOn);
+        Set_Enabled(HudPowerButton, enabled);
+        Set_Hidden(Find_Raw_Widget(HudPowerOwner, HUD_POWER_QUAD), enabled || !PowerButtonOn);
+    }
+    void* input = Hud_Input();
+    ((SetToggledFn)SET_TOGGLED)(HudPowerButton, Aiming_Power(input), 0, 1);
+}
+
+/*
+**	After a left click sends a superweapon's order, ClientG ends the aim. The power button's aim stays up for the next
+**	building instead, until a right click or the button puts it away.
+*/
+static const SIZE_T AIM_SENT_CANCELS[] = {0x168AE9D, 0x168BB7E}; // call INPUT_CANCEL_AIM after the order is sent
+
+static void __fastcall Aim_Sent(void* input)
+{
+    if (!Aiming_Power(input)) {
+        ((InputFn)INPUT_CANCEL_AIM)(input);
+    }
+}
+
+static const char* Power_Aim_Stays_Install(void)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(AIM_SENT_CANCELS); i++) {
+        if (!TF_Call_Ready(AIM_SENT_CANCELS[i], INPUT_CANCEL_AIM)) {
+            return "power aim: unknown launcher build, left alone";
+        }
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(AIM_SENT_CANCELS); i++) {
+        if (!TF_Redirect_Call(AIM_SENT_CANCELS[i], (SIZE_T)&Aim_Sent)) {
+            return "power aim: could not patch";
+        }
+    }
+    return "power aim: stays up between buildings";
+}
+
+static const char* Hud_Power_Install(void)
+{
+    static const unsigned char bind_stock[] = {0x6A, 0x0B, 0x68, 0x50, 0x22, 0xC2, 0x01};
+    static const unsigned char sync_stock[] = {0x83, 0xBF, 0xC4, 0x00, 0x00, 0x00, 0x00};
+    if (!Snapshot_Ready(HUD_BIND_HOOK, bind_stock, sizeof(bind_stock), HUD_BIND_CAVE)
+        || !Snapshot_Ready(HUD_SYNC_HOOK, sync_stock, sizeof(sync_stock), HUD_SYNC_CAVE)) {
+        return "power button: unknown launcher build, left alone";
+    }
+    if (!Snapshot_Hook(HUD_BIND_HOOK, bind_stock, sizeof(bind_stock), HUD_BIND_CAVE, (SIZE_T)&Hud_Bind_Hit)
+        || !Snapshot_Hook(HUD_SYNC_HOOK, sync_stock, sizeof(sync_stock), HUD_SYNC_CAVE, (SIZE_T)&Hud_Sync_Hit)) {
+        return "power button: could not hook";
+    }
+    return "power button: in the HUD row";
+}
+
+/*
+**	Red Alert's choice of aiming pointer, handed to Aim_Pointer through a cave: TS's pointers for TF's specials,
+**	TD's for the other superweapons (launcher-vs-dll-ownership.md).
+*/
+static const SIZE_T AIM_CHOICE = 0x168D8C5; // eax = the superweapon type, edi = the player, [ebp-0x10] = the building
+static const SIZE_T AIM_CAVE = 0x1BE9780;
+static const SIZE_T AIM_EXIT = 0x168DA59; // shows the pointer in esi; wants ecx = [ebp-0x8]
+static const SIZE_T LAUNCHER_OBJECT = 0x16874C0;
+static const DWORD OBJECT_OWNER = 0xFD;
+static const DWORD OBJECT_TYPE_NAME = 0x4C;
+static const DWORD PLAYER_OWNER = 0xE2;
+enum
+{
+    POINTER_SUPERWEAPON = 0x73,
+    POINTER_CHRONO_SELECT = 0x74,
+    POINTER_AIR_STRIKE = 0x75,
+    POINTER_ION_CANNON = 0x76,
+    POINTER_NUKE = 0x77,
+    POINTER_CHRONO_TARGET = 0x7C,
+    POINTER_POWER = 0x5F,          // POINTER_LOOT, retextured
+    POINTER_NO_POWER = 0x60,       // POINTER_LOOT_INACTIVE
+    POINTER_EM_PULSE = 0x61,       // POINTER_VENDOR
+    POINTER_EM_PULSE_RANGE = 0x62, // POINTER_VENDOR_INACTIVE
+    POINTER_TS_NUKE = 0x68,        // POINTER_OPEN_TREASURE
+    POINTER_TS_AIR_STRIKE = 0x69,  // POINTER_OPEN_TREASURE_INACTIVE
+    POINTER_RADAR_SCAN = 0x66,     // POINTER_NPC_DIALOG_INACTIVE
+    POINTER_RADAR_SCAN_NOD = 0x67  // POINTER_CHAT
+};
+
+typedef const char*(__thiscall* LauncherObjectFn)(void* handle);
+
+// The launcher's object behind a handle, or NULL.
+static const char* Launcher_Object(DWORD handle)
+{
+    return handle == 0 ? NULL : ((LauncherObjectFn)LAUNCHER_OBJECT)((void*)handle);
+}
+
+// The INI name of a launcher object's type, or NULL.
+static const char* Launcher_Type_Name(const char* object)
+{
+    if (object == NULL || IsBadReadPtr(object + OBJECT_TYPE_NAME, sizeof(void*))) {
+        return NULL;
+    }
+    const MsvcString* const* entry = *(const MsvcString* const* const*)(object + OBJECT_TYPE_NAME);
+    if (IsBadReadPtr(entry, sizeof(*entry)) || IsBadReadPtr(*entry, sizeof(MsvcString)) || (*entry)->size >= 32) {
+        return NULL;
+    }
+    return TF_String_Chars(*entry);
+}
+
+// True when the launcher building behind the handle is the player's own and of a type the power button switches.
+static bool Power_Switches(const char* player, DWORD building)
+{
+    if (IsBadReadPtr(player + PLAYER_OWNER, 1)) {
+        return false;
+    }
+    const char* object = Launcher_Object(building);
+    if (object == NULL || IsBadReadPtr(object, OBJECT_OWNER + 1) || object[OBJECT_OWNER] != player[PLAYER_OWNER]) {
+        return false;
+    }
+    const char* name = Launcher_Type_Name(object);
+    return name != NULL && !TF_Power_Stays_On(name);
+}
+
+// The pointer ClientG shows while the player aims a superweapon of the type, the building under the cursor known.
+static int __stdcall Aim_Pointer(int type, const char* player, DWORD building)
+{
+    switch (Aimed_Special(Hud_Input())) {
+    case SPC_TF_POWER:
+        return Power_Switches(player, building) ? POINTER_POWER : POINTER_NO_POWER;
+    case SPC_TS_EMP:
+        return POINTER_EM_PULSE;
+    case SPC_TS_MULTIMISSILE:
+        return POINTER_TS_NUKE;
+    case SPC_TS_ION_CANNON:
+    case SPC_TS_DROPPODS:
+        return POINTER_TS_AIR_STRIKE;
+    case SPC_TS_GDI_SCAN:
+        return POINTER_RADAR_SCAN;
+    case SPC_TS_NOD_SCAN:
+        return POINTER_RADAR_SCAN_NOD;
+    default:
+        break;
+    }
+    switch (type) {
+    case SW_NUKE:
+        return POINTER_NUKE;
+    case SW_AIR_STRIKE:
+        return POINTER_AIR_STRIKE;
+    case SW_ION_CANNON:
+        return POINTER_ION_CANNON;
+    case SW_CHRONOSPHERE:
+        return POINTER_CHRONO_SELECT;
+    case SW_CHRONOSPHERE_DESTINATION:
+        return POINTER_CHRONO_TARGET;
+    default:
+        return POINTER_SUPERWEAPON;
+    }
+}
+
+/*
+**	The launcher's power meter fills each level as power over 1500. With the switch on, the full bar is the power
+**	made, or the drain while that is higher, so low power shows its shortfall in red (player-settings.md).
+*/
+static const SIZE_T METER_SCALE = 0x6FF360; // movss xmm1,[METER_STOCK_SCALE]; ebx is the power made, edi the player
+static const SIZE_T METER_STOCK_SCALE = 0x1C1E5BC;
+static const SIZE_T METER_ONE = 0x1C01F54; // 1.0f, the meter's clamp
+static const SIZE_T METER_CAVE = 0x1BE97C0;
+
+static const char* Power_Meter_Install(void)
+{
+    static const unsigned char stock[8] = {0xF3, 0x0F, 0x10, 0x0D, 0xBC, 0xE5, 0xC1, 0x01};
+    // cmp byte [PowerMeterPercent],0 / je stock / eax = max([edi+0x4C] drain, ebx, 1) / xmm1 = 1.0 / eax /
+    // jmp back / stock: movss xmm1,[METER_STOCK_SCALE] / jmp back
+    unsigned char cave[65] = {0x80, 0x3D, 0,    0,    0,    0,    0x00, 0x74, 0x2B, 0x8B, 0x47, 0x4C, 0x3B,
+                              0xC3, 0x7D, 0x02, 0x8B, 0xC3, 0x83, 0xF8, 0x01, 0x7D, 0x05, 0xB8, 0x01, 0x00,
+                              0x00, 0x00, 0xF3, 0x0F, 0x2A, 0xC8, 0xF3, 0x0F, 0x10, 0x05, 0,    0,    0,
+                              0,    0xF3, 0x0F, 0x5E, 0xC1, 0x0F, 0x28, 0xC8, 0xE9, 0,    0,    0,    0,
+                              0xF3, 0x0F, 0x10, 0x0D, 0xBC, 0xE5, 0xC1, 0x01, 0xE9, 0,    0,    0,    0};
+    *(DWORD*)(cave + 2) = (DWORD)(SIZE_T)&PowerMeterPercent;
+    *(DWORD*)(cave + 36) = (DWORD)METER_ONE;
+    TF_Put_Rel32(cave + 48, METER_CAVE + 52, METER_SCALE + sizeof(stock));
+    TF_Put_Rel32(cave + 61, METER_CAVE + 65, METER_SCALE + sizeof(stock));
+    if (!Cave_Ready(METER_SCALE, stock, sizeof(stock), METER_CAVE, sizeof(cave))) {
+        return "power meter: unknown launcher build, left alone";
+    }
+    return Jump_To_Cave(METER_SCALE, sizeof(stock), METER_CAVE, cave, sizeof(cave))
+               ? "power meter: fills as a share of the power made or the drain"
+               : "power meter: could not patch";
+}
+
+static const char* Superweapon_Cursors(void)
+{
+    static const unsigned char stock[] = {
+        0x83, 0xE8, 0x02, 0x74, 0x49, 0x83, 0xE8, 0x04, 0x74, 0x19, 0x83, 0xE8, 0x06, 0x74, 0x0A};
+    // pushad / push [ebp-0x10] / push edi / push eax / call Aim_Pointer / mov [esp+4],eax / popad /
+    // mov ecx,[ebp-0x8] / push AIM_EXIT / ret
+    unsigned char cave[25] = {0x60, 0xFF, 0x75, 0xF0, 0x57, 0x50, 0xE8, 0, 0, 0, 0, 0x89, 0x44,
+                              0x24, 0x04, 0x61, 0x8B, 0x4D, 0xF8, 0x68, 0, 0, 0, 0, 0xC3};
+    TF_Put_Rel32(cave + 7, AIM_CAVE + 11, (SIZE_T)&Aim_Pointer);
+    DWORD const exit = AIM_EXIT;
+    memcpy(cave + 20, &exit, 4);
+    if (!Cave_Ready(AIM_CHOICE, stock, sizeof(stock), AIM_CAVE, sizeof(cave))) {
+        return "cursors: unknown launcher build, left alone";
+    }
+    return Jump_To_Cave(AIM_CHOICE, sizeof(stock), AIM_CAVE, cave, sizeof(cave))
+               ? "cursors: TS's and TD's superweapon cursors"
+               : "cursors: could not patch";
+}
+
+/*
+**	The cursor update reports placing and aiming the E.M. Pulse to the host for the range rings (range-rings.md),
+**	and shows TS's tote and out-of-range pulse (launcher-vs-dll-ownership.md).
+*/
+static const SIZE_T CURSOR_UPDATE_HOOK = 0x168DA5B; // mov [ecx+0x8C],esi / mov ecx,0x20E8C70
+static const SIZE_T CURSOR_UPDATE_CAVE = 0x1BE97A0;
+static const SIZE_T PLACEMENT_VIEW = 0x70C680;
+static const DWORD PLACEMENT_GHOST_X = 0x664;
+static const DWORD PLACEMENT_GHOST_Y = 0x668;
+static const int INPUT_PLACING = 1;
+static const int CURSOR_POINTER = 1;      // regs[1], esi: the pointer the update stores, written back by the popad
+static const DWORD CURSOR_SELECTED = 0x8; // [ebp+0x8]: the selected object the cursor update asks about
+static const DWORD CURSOR_INPUT = 0x8;    // [ebp-0x8]: the cursor update's input
+static const DWORD CURSOR_MAP = 0x1C;     // [ebp-0x1C]: the map
+static const DWORD CURSOR_CELL_X = 0x2C;  // [ebp-0x2C] and [ebp-0x28]: the cell under the cursor
+static const DWORD CURSOR_CELL_Y = 0x28;
+static const DWORD MAP_WIDTH = 0x54;
+static const DWORD MAP_LEFT = 0x5C;
+static const DWORD MAP_TOP = 0x60;
+static const DWORD PLAYER_CELL_ACTIONS = 0xAC; // the player's per-cell DAT bytes, begin and end pointers
+enum
+{
+    POINTER_BOARD_TRANSPORT = 0x78, // the launcher's pointer for DAT_ENTER
+    POINTER_TOTE = 0x65             // POINTER_NPC_DIALOG
+};
+
+typedef const char*(__cdecl* PlacementViewFn)(void);
+
+// The DLL's action for the player's selection at the cell under the cursor, read as ClientG's cursor update reads
+// it (edi = the player), or DAT_NONE.
+static int Cursor_Cell_Action(const DWORD* regs)
+{
+    const char* frame = (const char*)regs[2];
+    const char* player = (const char*)regs[0];
+    const char* map = *(const char* const*)(frame - CURSOR_MAP);
+    if (map == NULL || player == NULL || IsBadReadPtr(map + MAP_WIDTH, MAP_TOP + 4 - MAP_WIDTH)
+        || IsBadReadPtr(player + PLAYER_CELL_ACTIONS, 8)) {
+        return DAT_NONE;
+    }
+    int const x = *(const int*)(frame - CURSOR_CELL_X) - *(const int*)(map + MAP_LEFT);
+    int const y = *(const int*)(frame - CURSOR_CELL_Y) - *(const int*)(map + MAP_TOP);
+    unsigned const index = y * *(const int*)(map + MAP_WIDTH) + x;
+    const unsigned char* begin = *(const unsigned char* const*)(player + PLAYER_CELL_ACTIONS);
+    const unsigned char* end = *(const unsigned char* const*)(player + PLAYER_CELL_ACTIONS + 4);
+    return begin != NULL && end > begin && index < (unsigned)(end - begin) ? begin[index] : DAT_NONE;
+}
+
+// Sends the host the player's ring state when it changes (placing, with the ghost's cell, aiming the pulse, or
+// neither). Turns a selected Carryall's enter pointer into TS's tote, and the pulse's into out-of-range past reach.
+static void __stdcall Cursor_Update_Hit(DWORD* regs)
+{
+    if (regs[CURSOR_POINTER] == POINTER_BOARD_TRANSPORT) {
+        const char* name = Launcher_Type_Name(Launcher_Object(*(const DWORD*)(regs[2] + CURSOR_SELECTED)));
+        if (name != NULL && _stricmp(name, "TSCARRY") == 0) {
+            regs[CURSOR_POINTER] = POINTER_TOTE;
+        }
+    } else if (regs[CURSOR_POINTER] == POINTER_EM_PULSE && Cursor_Cell_Action(regs) == DAT_ATTACK_OUT_OF_RANGE) {
+        regs[CURSOR_POINTER] = POINTER_EM_PULSE_RANGE;
+    }
+    static int reported = TF_Ring_Cursor_Pack(TF_RING_CURSOR_NONE, 0, 0);
+    const char* input = *(const char* const*)(regs[2] - CURSOR_INPUT);
+    int state = TF_Ring_Cursor_Pack(TF_RING_CURSOR_NONE, 0, 0);
+    int const mode = *(const int*)INPUT_MODE;
+    if (mode == INPUT_PLACING) {
+        const char* view = ((PlacementViewFn)PLACEMENT_VIEW)();
+        int const x = view != NULL ? *(const int*)(view + PLACEMENT_GHOST_X) : -1;
+        int const y = view != NULL ? *(const int*)(view + PLACEMENT_GHOST_Y) : -1;
+        if (x >= 0 && y >= 0) {
+            state = TF_Ring_Cursor_Pack(TF_RING_CURSOR_PLACING, x, y);
+        }
+    } else if (mode == INPUT_AIMING && Aimed_Special(input) == SPC_TS_EMP) {
+        state = TF_Ring_Cursor_Pack(TF_RING_CURSOR_EMP, 0, 0);
+    }
+    if (state != reported && TF_Launcher_Send_Mod_Command_4(TF_RING_CURSOR_MARK, state)) {
+        reported = state;
+    }
+}
+
+static const char* Cursor_Rings_Install(void)
+{
+    static const unsigned char stock[] = {0x89, 0xB1, 0x8C, 0x00, 0x00, 0x00, 0xB9, 0x70, 0x8C, 0x0E, 0x02};
+    if (!Snapshot_Ready(CURSOR_UPDATE_HOOK, stock, sizeof(stock), CURSOR_UPDATE_CAVE)) {
+        return "rings: unknown launcher build, left alone";
+    }
+    return Snapshot_Hook(CURSOR_UPDATE_HOOK, stock, sizeof(stock), CURSOR_UPDATE_CAVE, (SIZE_T)&Cursor_Update_Hit)
+               ? "rings: placing and aiming reported, the Carryall's tote shown"
+               : "rings: could not hook";
+}
+
 const char* TF_Launcher_Install(void)
 {
     /*
@@ -5875,10 +6307,15 @@ const char* TF_Launcher_Install(void)
     const char* lan = TF_Lan_Bridge_Install();
     const char* online = TF_Lan_Bridge_Hooked() ? TF_Online_Install() : "online: needs the LAN bridge's hook, off";
     const char* see_through = TF_See_Through_Install();
-    static char result[448];
+    const char* cursors = Superweapon_Cursors();
+    const char* power = Hud_Power_Install();
+    const char* rings = Cursor_Rings_Install();
+    const char* meter = Power_Meter_Install();
+    const char* power_aim = Power_Aim_Stays_Install();
+    static char result[512];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -5887,7 +6324,12 @@ const char* TF_Launcher_Install(void)
              art,
              lan,
              online,
-             see_through);
+             see_through,
+             cursors,
+             power,
+             rings,
+             meter,
+             power_aim);
     return result;
 }
 

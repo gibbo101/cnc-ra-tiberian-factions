@@ -62,8 +62,10 @@ The page saves to two files in `Documents/CnCRemastered/`, which you can also ed
 
 | Section | Key | `0` means |
 |---|---|---|
-| `[Sidebar]` | `SortByPrice` | cameos in vanilla's arrival order instead of by cost |
+| `[Sidebar]` | `VanillaOrder` | cameos sorted by cost, cheapest first, instead of vanilla's arrival order |
 | `[Sidebar]` | `FactionBadges` | no faction badges on cameos |
+| `[Sidebar]` | `PowerButton` | no power button in the HUD row |
+| `[Sidebar]` | `PowerMeter` | the power meter fills against 1500, as vanilla, instead of against the power you make |
 | `[AI]` | `TFAI` | Classic AI: Red Alert's own AI, which turns the other `[AI]` keys off |
 | `[AI]` | `FairFog` | the AI sees the whole map and never scouts |
 | `[AI]` | `StagedWaves` | vanilla's attacks instead of staged waves |
@@ -73,10 +75,11 @@ The page saves to two files in `Documents/CnCRemastered/`, which you can also ed
 | `[Units]` | `GiveWay` | units don't give way in narrow passages |
 | `[Units]` | `Harvesters` | vanilla's harvester logic |
 | `[Units]` | `SeeThrough` | your cloaked units and buildings shimmer grey, as vanilla, instead of see-through |
+| `[Battlefield]` | `RangeRings` | no range rings round defences and fields |
 
 ```ini
-[Sidebar]
-SortByPrice=0
+[Battlefield]
+RangeRings=0
 [AI]
 TFAI=0
 ```

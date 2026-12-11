@@ -56,6 +56,12 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
 - Fix shape, once it is seen in play: re-issue the man's mission and destination once he has stepped
   aside. Pushing only men with no order brings back the head-on jam the shove exists to break.
 
+### The EMP Cannon's pulse lands short of a far target over water (6.1)
+- **Severity:** major (seen in play).
+- Aimed far away over water, the cannon fires but the pulse comes down well short of the click. The order is
+  inside the cannon's reach, since `TF_EMP_Launch_Site` refuses any target past 40 cells, so the shell falls short
+  in flight. Test: log the cannon's cell, `TFEMPDest` and where the pulse goes off for a far shot over water.
+
 ---
 
 ## Audio and launcher art

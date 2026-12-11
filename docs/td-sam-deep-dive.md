@@ -111,7 +111,7 @@ in one test, with a comment. The shared sites:
 
 | Site | What both SAMs share |
 |---|---|
-| `building.cpp:1727` | jammed by a mobile radar jammer |
+| `building.cpp:1727` | jammed by a Tesla Tank |
 | `building.cpp:2687` | no auto-retaliation |
 | `building.cpp:3207` | the assign-target range bypass |
 | `building.cpp:4572` | `What_Action`'s attack test |

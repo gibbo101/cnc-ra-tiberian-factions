@@ -607,6 +607,11 @@ private:
     // standing buildings, as ActiveBScan does, and is what Prerequisite= checks read.
     int BQuantity[MAX_BUILDING_TYPES];
     int ActiveBQuantity[MAX_BUILDING_TYPES];
+    // TF: standing buildings that are powered down, which ActiveBScan and ActiveBQuantity leave out. They still
+    // hold their specials, charging paused (TS).
+    unsigned int DownBScan;
+    int DownBQuantity[MAX_BUILDING_TYPES];
+    int DownBTotal;
 #ifdef FIXIT_ANTS
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
     int UQuantity[UNIT_RA_COUNT - 3];
@@ -742,6 +747,7 @@ public:
     int TF_Eco_Harvester_Target(int refineries) const;
     bool TF_Eco_Below_Target(int* refwant = NULL, int* harvwant = NULL, int* refhave = NULL) const;
     bool TF_Has_Income(void) const;
+    bool TF_Special_Hosts_Down(SpecialWeaponType special) const;
     bool TF_Naval_Assessment(int& zone, int& size, bool& enemy_coastal) const;
     int TF_Naval_Fleet_Cap(bool enemy_coastal, int* enemy_navy = NULL) const;
     bool TF_Ferry_Route_Blocked(int* enemyland = NULL) const;
@@ -1048,6 +1054,17 @@ public:
     bool Has_Building_Active(int type_index) const
     {
         return (type_index >= 0 && type_index < MAX_BUILDING_TYPES && ActiveBQuantity[type_index] > 0);
+    }
+    // True if the house has a standing building of this type, powered down or not: what keeps its special.
+    bool Has_Building_Held(int type_index) const
+    {
+        return (Has_Building_Active(type_index)
+                || (type_index >= 0 && type_index < MAX_BUILDING_TYPES && DownBQuantity[type_index] > 0));
+    }
+    // ActiveBScan with the powered-down buildings in.
+    unsigned int Held_BScan(void) const
+    {
+        return (ActiveBScan | DownBScan);
     }
     // Counts a building as it unlimbos, so prerequisite checks see it before the next Recalc_Attributes.
     void Active_Building_Add(int type_index)

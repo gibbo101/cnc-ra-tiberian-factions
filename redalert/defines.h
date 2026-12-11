@@ -782,6 +782,7 @@ typedef enum SpecialWeaponType : char
     SPC_TS_MULTIMISSILE,  // TS Multi-Missile, launched by the TS Missile Silo (STRUCT_TSNMISL): bursts into ten rockets
     SPC_TS_GDI_SCAN, // TS GDI Radar Scan: lifts the shroud around the target, sourced from the TS Radar (STRUCT_TSRADR)
     SPC_TS_NOD_SCAN, // TS Nod Radar Scan: the same, sourced from the TS Nod Radar (STRUCT_TSNRADR)
+    SPC_TF_POWER,    // the power button: powers the player's building at the target down, or back up (TS's)
 
     SPC_COUNT,
     SPC_FIRST = 0,
@@ -1707,6 +1708,18 @@ typedef enum StructType : short
 **	The Sensor Array's reach (TS [GADPSA] CloakRadiusInCells=25).
 */
 #define TF_SENSOR_RADIUS_CELLS 25
+
+/*
+**	The stealth fields' and stealth sensors' reach: the Nod Stealth Generators, the Mobile Stealth Generator
+**	(Firestorm [MSTL] CloakRadiusInCells=6), the Stealth Jammer and the Tesla Tank (docs/stealth-generator-spec.md).
+*/
+#define TF_STEALTH_RADIUS_CELLS        10
+#define TF_MOBILE_STEALTH_RADIUS_CELLS 6
+#define TF_STEALTH_JAMMER_SENSE_CELLS  5
+#define TF_TESLA_TANK_SENSE_CELLS      3
+
+// The EMP Cannon's reach (TS [EMPulseWeapon] Range=40), measured as a true circle from the cannon's cell.
+#define TF_EMP_CANNON_RANGE_CELLS 40
 
 // The Multi-Missile's burst height, drawn as leptons north of its target: the falling missile bursts there.
 #define TF_MULTI_BURST_RISE 0x200

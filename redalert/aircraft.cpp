@@ -1841,6 +1841,9 @@ BulletClass* AircraftClass::Fire_At(TARGET target, int which)
             }
         }
 
+        // TF: the photo also senses cloaked and buried objects round it for a few seconds.
+        TF_Spy_Plane_Senses(House, Center_Coord());
+
         Ammo = 0;
         Arm = Rearm_Delay(IsSecondShot);
         return (0);
