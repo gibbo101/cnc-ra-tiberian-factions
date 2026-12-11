@@ -47,6 +47,8 @@ packs against the rest before building them.
   the same job share a helper. EA and VC duplication stays as it is.
 - The repo's own `min`/`max` (`jshell.h`) take ints: floats passed through them are
   truncated without a warning. Float code uses `std::min`/`std::max` or its own templates.
+- git clang-format re-indents a whole anonymous namespace when an edit deletes lines at its top. Check the staged
+  diff's size after formatting, and drop any re-indent of untouched lines.
 
 ## Player settings
 - Every behaviour change from vanilla Red Alert, other than balance, content and bug fixes,
