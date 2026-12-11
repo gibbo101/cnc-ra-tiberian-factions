@@ -13,15 +13,14 @@ SIDEBAR page's RANGE RINGS switch turns the rings off (`player-settings.md`).
 - **Placing** a building draws its ring round the ghost and the rings of the ones of that type already built, so a
   new tower can be spaced against the old.
 - **Aiming the E.M. Pulse** from the superweapon tab draws the ring of every EMP Cannon its owner has.
-- **Deploy-to-fire units:** a deployed Juggernaut shows its reach. A packed TS Artillery shows the reach it would
-  have set down, but only while everything selected fires that way. A dug-in Tick Tank shows its ring as a
-  building; a mobile one, which fires as it drives, shows none.
+- **Deploying units:** a deployed Juggernaut shows its reach, and a set-down TS Artillery or dug-in Tick Tank shows
+  its ring as a building. Packed, none of them shows one.
 
 ## What has a ring
 | What | Radius |
 |---|---|
 | Any building with a weapon (towers, coils, SAMs, the Obelisk) | its primary weapon's range plus `PrimaryOffset`, round its fire point |
-| Juggernaut, TS Artillery | the same, as deployed or set down |
+| Juggernaut, deployed | the same |
 | Gap Generator | `Rule.GapShroudRadius` |
 | Nod Stealth Generator, TS Nod Stealth Generator | `TF_STEALTH_RADIUS_CELLS` (10) |
 | TS Mobile Stealth Generator, deployed | `TF_MOBILE_STEALTH_RADIUS_CELLS` (6) |
