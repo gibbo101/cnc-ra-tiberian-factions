@@ -111,9 +111,10 @@ const char* TF_Encyclopedia_Root(int index);
 bool TF_Encyclopedia_Render(const char* ini, int faction, unsigned char* rgba, int width, int height);
 
 /*
-**	The prerequisites of `ini`: up to `max` XML name keys of the buildings it needs; returns how many.
+**	The prerequisites of `ini` for a faction: up to `max` XML name keys of the buildings it needs, each named as
+**	the faction's own stand-in where it has one; returns how many.
 */
-int TF_Encyclopedia_Needs(const char* ini, char (*keys)[64], int max);
+int TF_Encyclopedia_Needs(const char* ini, int faction, char (*keys)[64], int max);
 
 class CCINIClass;
 

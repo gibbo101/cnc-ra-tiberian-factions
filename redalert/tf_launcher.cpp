@@ -2861,7 +2861,7 @@ void Enc_Show_Row(int row)
     if (entry) {
         TF_Encyclopedia_Stats(e->Ini, &stats);
         char needs[PREREQUISITE_MAX][64];
-        int count = TF_Encyclopedia_Needs(e->Ini, needs, PREREQUISITE_MAX);
+        int count = TF_Encyclopedia_Needs(e->Ini, ENC_TABS_INFO[EncTab].Faction, needs, PREREQUISITE_MAX);
         for (int i = 0; i < count; i++) {
             wchar_t building[48];
             Lookup_Text(needs[i], building, 48);
