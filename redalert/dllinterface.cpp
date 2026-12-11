@@ -274,7 +274,7 @@ public:
     static void Add_Cloaked_Ground_Art(ObjectClass const* object, unsigned int buffer_size); // TF: cloaked bibs online
     static void Gather_Range_Rings(void);                                                    // TF: range rings
     static void Add_Range_Ring(ObjectClass const* object, unsigned int buffer_size);         // TF: range rings
-    static void Note_Placing_Cursor(int x, int y);                                           // TF: range rings
+    static void Take_Ring_Cursor(int state);                                                 // TF: range rings
     static void Add_Ring_Outline(ObjectClass const* carrier,
                                  int cx,
                                  int cy,
@@ -7456,7 +7456,6 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
     */
     case INPUT_REQUEST_MOUSE_MOVE: {
         if (!DLLExportClass::Legacy_Render_Enabled()) {
-            DLLExportClass::Note_Placing_Cursor(x1, y1); // TF: range rings
             break;
         }
 
@@ -7616,6 +7615,11 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Input(InputRequestEnum 
         // TF: mod command 4 with the sidebar mark is a launcher's sidebar switches for its own house, not a click.
         if (input_event == INPUT_REQUEST_MOD_GAME_COMMAND_4_AT_POSITION && x1 == TF_SIDEBAR_CHOICE_MARK) {
             TF_Take_Sidebar_Choices(y1);
+            break;
+        }
+        // TF: mod command 4 with the ring mark is a launcher's report of its player placing or aiming the pulse.
+        if (input_event == INPUT_REQUEST_MOD_GAME_COMMAND_4_AT_POSITION && x1 == TF_RING_CURSOR_MARK) {
+            DLLExportClass::Take_Ring_Cursor(y1);
             break;
         }
         DLLExportClass::Adjust_Internal_View();
@@ -10915,7 +10919,7 @@ struct TFRingWant
 static TFRingWant TFRingWants[TF_RING_WANTS];
 static int TFRingWantCount = 0;
 static int TFRingDotsLeft = 0;
-static COORDINATE TFPlacingCursor[MAX_PLAYERS];
+static int TFRingCursor[MAX_PLAYERS];
 static bool TFCursorRingDrawn[MAX_PLAYERS];
 
 static void TF_Want_Range_Ring(HousesType house, RTTIType what, int type)
@@ -10941,22 +10945,37 @@ static HousesType TF_Ring_Player_House(int index)
     return (index == 0 && PlayerPtr != NULL) ? PlayerPtr->Class->House : HOUSE_NONE;
 }
 
-// Notes where the current player's cursor is while it places a building, for the ring that follows it.
-void DLLExportClass::Note_Placing_Cursor(int x, int y)
+// Keeps the current player's launcher report of placing a building or aiming the pulse (TF_Ring_Cursor_Pack).
+void DLLExportClass::Take_Ring_Cursor(int state)
 {
-    int const index = CurrentLocalPlayerIndex;
-    if (index < 0 || index >= MAX_PLAYERS) {
-        return;
-    }
-    TFPlacingCursor[index] = 0;
-    if (PlacementType[index] != NULL) {
-        Adjust_Internal_View();
-        TFPlacingCursor[index] = Map.Pixel_To_Coord(x, y);
+    if (CurrentLocalPlayerIndex >= 0 && CurrentLocalPlayerIndex < MAX_PLAYERS) {
+        TFRingCursor[CurrentLocalPlayerIndex] = state;
     }
 }
 
-// Notes, once an export, which types each house wants rings for: one of its own selected, or the building its
-// player is placing.
+// The ring state's kind, and for placing, the plot origin of the ghost at the cell the launcher reported, found as
+// DLLExportClass::Place finds it from the same cell.
+static int TF_Ring_Cursor_Kind(int state)
+{
+    return state >> 24;
+}
+
+static CELL TF_Ring_Cursor_Plot(int state, BuildingTypeClass const* type)
+{
+    int map_x = Map.MapCellX;
+    int map_y = Map.MapCellY;
+    if (map_x > 0) {
+        map_x--;
+    }
+    if (map_y > 0) {
+        map_y--;
+    }
+    CELL const cell = XY_Cell(map_x + (state & 0xFFF), map_y + ((state >> 12) & 0xFFF));
+    return (CELL)(cell - type->Placement_Ghost_Rows_Above() * MAP_CELL_W);
+}
+
+// Notes, once an export, which types each house wants rings for: one of its own selected, the building its player
+// is placing, or its EMP Cannons while its player aims the pulse.
 void DLLExportClass::Gather_Range_Rings(void)
 {
     TFRingWantCount = 0;
@@ -10964,10 +10983,14 @@ void DLLExportClass::Gather_Range_Rings(void)
     for (int i = 0; i < MAX_PLAYERS; i++) {
         TFCursorRingDrawn[i] = false;
         HousesType const house = TF_Ring_Player_House(i);
-        if (PlacementType[i] == NULL) {
-            TFPlacingCursor[i] = 0;
-        } else if (house != HOUSE_NONE) {
+        if (house == HOUSE_NONE) {
+            continue;
+        }
+        if (PlacementType[i] != NULL) {
             TF_Want_Range_Ring(house, RTTI_BUILDING, PlacementType[i]->Type);
+        }
+        if (TF_Ring_Cursor_Kind(TFRingCursor[i]) == TF_RING_CURSOR_EMP) {
+            TF_Want_Range_Ring(house, RTTI_BUILDING, STRUCT_TSPULS);
         }
     }
     for (int i = 0; i < Buildings.Count(); i++) {
@@ -11052,16 +11075,18 @@ void DLLExportClass::Add_Range_Ring(ObjectClass const* object, unsigned int buff
         return;
     }
     for (int i = 0; i < MAX_PLAYERS; i++) {
-        if (TFCursorRingDrawn[i] || TFPlacingCursor[i] == 0 || PlacementType[i] == NULL
-            || TF_Ring_Player_House(i) != house) {
+        if (TFCursorRingDrawn[i] || PlacementType[i] == NULL
+            || TF_Ring_Cursor_Kind(TFRingCursor[i]) != TF_RING_CURSOR_PLACING || TF_Ring_Player_House(i) != house) {
             continue;
         }
         TFCursorRingDrawn[i] = true;
         bool octagon = false;
-        int const leptons = TF_Range_Ring_Leptons(RTTI_BUILDING, PlacementType[i]->Type, &octagon);
+        BuildingTypeClass const* type = PlacementType[i];
+        int const leptons = TF_Range_Ring_Leptons(RTTI_BUILDING, type->Type, &octagon);
+        COORDINATE const plot = type->Coord_Fixup(Cell_Coord(TF_Ring_Cursor_Plot(TFRingCursor[i], type)));
         int cx = 0;
         int cy = 0;
-        Map.Coord_To_Pixel(Coord_Snap(TFPlacingCursor[i]), cx, cy);
+        Map.Coord_To_Pixel(BuildingClass::Center_Of_Plot(plot, type->Size), cx, cy);
         Add_Ring_Outline(object, cx, cy, leptons * CELL_PIXEL_W / CELL_LEPTON_W, octagon, house, buffer_size);
     }
     int const type =
