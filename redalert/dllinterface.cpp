@@ -579,6 +579,7 @@ static int TFLobbyRetriesLeft = 0;
 static long TFLobbyRetryFrame = 0;
 static int TFLobbyPrevSlots[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
 static int TFLobbyPrevRead = 0;
+static void TF_Lobby_Scan_Wait(void);
 
 bool MPSuperWeaponDisable = false;
 bool ShareAllyVisibility = true;
@@ -1004,6 +1005,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Set_Multiplayer_Data(int scena
         Session.Players.Delete(Session.Players[0]);
     }
 
+    // TF: a deferred lobby re-scan reads the roster tables below from its own thread; let it finish first.
+    TF_Lobby_Scan_Wait();
     memset(TF_AILobbySlotByHouse, 0, sizeof(TF_AILobbySlotByHouse));
     TF_LobbyAIRosterMask = 0;
     for (int slot_index = 0; slot_index <= TF_LOBBY_MAX_AI_SLOTS; slot_index++) {
@@ -3432,6 +3435,7 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
 // Forgets the last match's lobby difficulty, so a campaign after a skirmish doesn't inherit it.
 static void TF_Lobby_Difficulty_Reset(void)
 {
+    TF_Lobby_Scan_Wait();
     TFLobbyAIDifficultySet = false;
     Scen.CDifficulty = DIFF_NORMAL;
 }
@@ -3472,18 +3476,61 @@ static void TF_Apply_AI_Difficulties(DiffType global_diff, const int* slot_diff,
     }
 }
 
-// Called every frame: runs an owed lobby re-scan, TF_LOBBY_RETRY_FRAME_GAP frames apart. A read is applied
-// once two in a row agree, or on the last attempt; running out leaves the global tier.
-static void TF_Lobby_Difficulty_Retry()
+// Deferred re-scans run on a worker thread, one at a time: each reads hundreds of MB of ClientG and would
+// stall the simulation for seconds. The game thread applies the result it posts.
+static HANDLE TFLobbyScanThread = NULL;
+static volatile LONG TFLobbyScanDone = 0;
+static int TFLobbyScanSlots[TF_LOBBY_MAX_AI_SLOTS + 1];
+static int TFLobbyScanRead = 0;
+
+static DWORD WINAPI TF_Lobby_Scan_Thread(LPVOID)
 {
-    if (TFLobbyRetriesLeft <= 0 || Frame < TFLobbyRetryFrame) {
+    memset(TFLobbyScanSlots, 0, sizeof(TFLobbyScanSlots));
+    TFLobbyScanRead = TF_Read_Lobby_AI_Difficulties(TFLobbyScanSlots);
+    InterlockedExchange(&TFLobbyScanDone, 1);
+    return 0;
+}
+
+// Blocks until any running re-scan ends and drops its result. Called before the lobby tables change or
+// another scan starts, as the scan reads both and shares its buffers.
+static void TF_Lobby_Scan_Wait(void)
+{
+    if (TFLobbyScanThread == NULL) {
         return;
     }
+    WaitForSingleObject(TFLobbyScanThread, INFINITE);
+    CloseHandle(TFLobbyScanThread);
+    TFLobbyScanThread = NULL;
+    InterlockedExchange(&TFLobbyScanDone, 0);
+}
 
+// Called every frame: starts an owed lobby re-scan, TF_LOBBY_RETRY_FRAME_GAP frames after the last one ended,
+// and applies a read once two in a row agree, or on the last attempt; running out leaves the global tier.
+static void TF_Lobby_Difficulty_Retry()
+{
     int slot_diff[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
-    int slots_read = TF_Read_Lobby_AI_Difficulties(slot_diff);
+    int slots_read = 0;
+    if (TFLobbyScanThread != NULL) {
+        if (TFLobbyScanDone == 0) {
+            return;
+        }
+        memcpy(slot_diff, TFLobbyScanSlots, sizeof(slot_diff));
+        slots_read = TFLobbyScanRead;
+        CloseHandle(TFLobbyScanThread);
+        TFLobbyScanThread = NULL;
+        InterlockedExchange(&TFLobbyScanDone, 0);
+    } else {
+        if (TFLobbyRetriesLeft <= 0 || Frame < TFLobbyRetryFrame) {
+            return;
+        }
+        TFLobbyRetriesLeft--;
+        TFLobbyScanThread = CreateThread(NULL, 0, TF_Lobby_Scan_Thread, NULL, 0, NULL);
+        if (TFLobbyScanThread != NULL) {
+            return;
+        }
+        slots_read = TF_Read_Lobby_AI_Difficulties(slot_diff);
+    }
 
-    TFLobbyRetriesLeft--;
     TFLobbyRetryFrame = Frame + TF_LOBBY_RETRY_FRAME_GAP;
 
     if (slots_read > 0) {
@@ -3542,6 +3589,7 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Set_Difficulty(int difficulty)
         }
     }
 
+    TF_Lobby_Scan_Wait();
     int slot_diff[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
     int slots_read = TF_Read_Lobby_AI_Difficulties(slot_diff);
 
