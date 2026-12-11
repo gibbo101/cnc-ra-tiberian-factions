@@ -24,8 +24,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **The map editor on TD theatres,** after maps past 128x128. `cnc-map-editor` knows RA's three theatres only: it needs
   `Desert`, `TDTemperate` and `Winter` with TD's tilesets, and the desert terrain types (`T04`,
   `T09`, `T18`, `ROCK1` to `ROCK7`) in `mapeditor.json` (`td-base-art.md`).
-- **TS and RA2 music from the player's own copies** (`music-import.md`), on `music-import`, reviewed and play-tested, Deck Game Mode included: to merge. Then the Random
-  lobby pick plays Mix whatever the faction's choice, its faction known only after the host's `@@TFL`.
+- **Imported music on a Random lobby pick** (`music-import.md`): it plays Mix whatever the faction's choice, as the
+  faction is known only after the host's `@@TFL`.
 - **Tech Center wedge shadow** (the `ts-to-ra-hd-art` canvas rule): whether it may be cut so the canvas fits
   the box. Every other TS HD building is on whole cells; Helipad, Silo, Firestorm Generator and section, Limpet
   Mine, Tick Tank and the big six are larger than their boxes, which keep today's placement grids.
@@ -155,14 +155,12 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   the Mk. II railgun and Hover MLRS reach 8 cells, the Disruptor and Titan 6, against an RA heavy tank at 4.75 and a TD
   medium at about 4. Range first, then damage, ROF, HP, cost, speed and the Devil's Tongue stream. Known deviation:
   the Mk. II AA tusks carry RA MammothTusk stats (7.5 range) instead of TS's 6.
-- **TS Nod, in this order:** play-test the Reaper (split missiles, net, death), the Cyborgs, then the AI: its Hand
-  of Nod count, its Artillery at an enemy base, and the Temple and Missile Silo going up and firing.
 - **Yard logos:** the TS yard's in the `ts-yard-logos` hand-off; TD and RA yards and MCVs (sprites only) after TS Nod.
 - **Stealth counters, in test:** the Stealth Jammer, Tesla Tank and spy plane photo sensors
   (`stealth-generator-spec.md`), alone and online. Deck: see-through VRAM.
 - **Online test:** rings and power-off signs show to their owner only; a joiner's Ion Cannon cursor and power button.
-- **TS Nod: the Cyborg and Cyborg Commando:** new models and animations, with a legless crawl for TS's leg loss
-  (in the code); art in the `ts-cyborg-hd-all` and `ts-cyc2-hd-all` hand-offs. Play-test the leg loss and healing.
+- **TS Nod: the Cyborg and Cyborg Commando walks:** the legless crawl plays right; the legged walks don't. The
+  Cyborg scurries on short quick steps, and the Commando walks upright where TS's crouches. Fixes go to the art chat.
 - **TS Nod review leftovers:** a dying Reaper stays selectable; the Hijacker's scan drops a stealable vehicle that an
   unstealable one outranks; `wf_bay_sim.py` leaves probes; the Reaper's tube flip; name the walker-clear numbers.
 - **ModDB blogs, each once its work is done:** Bringing Nod to HD (TS beside HD), big maps, TS theatres.
