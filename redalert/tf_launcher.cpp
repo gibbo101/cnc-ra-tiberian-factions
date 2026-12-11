@@ -5891,6 +5891,8 @@ static const SIZE_T INPUT_CANCEL_AIM = 0x168A0D0;
 static const SIZE_T HUD_SOUND = 0x60A600;
 static const SIZE_T SOUND_PLAY = 0x15E6150;
 static const int INPUT_AIMING = 4;
+static const int INPUT_AIM_RTTI = 0x1C; // the aimed cameo's RTTI, on ClientG's input
+static const int INPUT_AIM_ID = 0x20;   // and its ID
 static const int SOUND_MODE_ON = 0x12;
 static const int SOUND_MODE_OFF = 0x13;
 static const char* const HUD_POWER_BUTTON = "TF_BtnPower_Icon_Button";
@@ -5926,12 +5928,19 @@ static void* Hud_Input(void)
     return list == NULL ? NULL : ((InputAtFn)INPUT_AT)(list, *(const int*)INPUT_INDEX);
 }
 
+// The special the input's cameo names, or -1 when it names none.
+static int Aimed_Special(const void* input)
+{
+    const char* fields = (const char*)input;
+    return fields != NULL && *(const int*)(fields + INPUT_AIM_RTTI) == RTTI_SPECIAL
+               ? *(const int*)(fields + INPUT_AIM_ID)
+               : -1;
+}
+
 // True while ClientG aims the power button.
 static bool Aiming_Power(const void* input)
 {
-    const char* fields = (const char*)input;
-    return *(const int*)INPUT_MODE == INPUT_AIMING && *(const int*)(fields + 0x1C) == RTTI_SPECIAL
-           && *(const int*)(fields + 0x20) == SPC_TF_POWER;
+    return *(const int*)INPUT_MODE == INPUT_AIMING && Aimed_Special(input) == SPC_TF_POWER;
 }
 
 /*
@@ -5990,7 +5999,7 @@ static void __stdcall Hud_Sync_Hit(const DWORD* regs)
         Set_Hidden(Find_Raw_Widget(HudPowerOwner, HUD_POWER_QUAD), enabled || !PowerButtonOn);
     }
     void* input = Hud_Input();
-    ((SetToggledFn)SET_TOGGLED)(HudPowerButton, input != NULL && Aiming_Power(input), 0, 1);
+    ((SetToggledFn)SET_TOGGLED)(HudPowerButton, Aiming_Power(input), 0, 1);
 }
 
 /*
@@ -6107,26 +6116,22 @@ static bool Power_Switches(const char* player, DWORD building)
 // The pointer ClientG shows while the player aims a superweapon of the type, the building under the cursor known.
 static int __stdcall Aim_Pointer(int type, const char* player, DWORD building)
 {
-    void* input = Hud_Input();
-    const char* fields = (const char*)input;
-    if (input != NULL && *(const int*)(fields + 0x1C) == RTTI_SPECIAL) {
-        switch (*(const int*)(fields + 0x20)) {
-        case SPC_TF_POWER:
-            return Power_Switches(player, building) ? POINTER_POWER : POINTER_NO_POWER;
-        case SPC_TS_EMP:
-            return POINTER_EM_PULSE;
-        case SPC_TS_MULTIMISSILE:
-            return POINTER_TS_NUKE;
-        case SPC_TS_ION_CANNON:
-        case SPC_TS_DROPPODS:
-            return POINTER_TS_AIR_STRIKE;
-        case SPC_TS_GDI_SCAN:
-            return POINTER_RADAR_SCAN;
-        case SPC_TS_NOD_SCAN:
-            return POINTER_RADAR_SCAN_NOD;
-        default:
-            break;
-        }
+    switch (Aimed_Special(Hud_Input())) {
+    case SPC_TF_POWER:
+        return Power_Switches(player, building) ? POINTER_POWER : POINTER_NO_POWER;
+    case SPC_TS_EMP:
+        return POINTER_EM_PULSE;
+    case SPC_TS_MULTIMISSILE:
+        return POINTER_TS_NUKE;
+    case SPC_TS_ION_CANNON:
+    case SPC_TS_DROPPODS:
+        return POINTER_TS_AIR_STRIKE;
+    case SPC_TS_GDI_SCAN:
+        return POINTER_RADAR_SCAN;
+    case SPC_TS_NOD_SCAN:
+        return POINTER_RADAR_SCAN_NOD;
+    default:
+        break;
     }
     switch (type) {
     case SW_NUKE:
@@ -6274,8 +6279,7 @@ static void __stdcall Cursor_Update_Hit(DWORD* regs)
         if (x >= 0 && y >= 0) {
             state = TF_Ring_Cursor_Pack(TF_RING_CURSOR_PLACING, x, y);
         }
-    } else if (mode == INPUT_AIMING && input != NULL && *(const int*)(input + 0x1C) == RTTI_SPECIAL
-               && *(const int*)(input + 0x20) == SPC_TS_EMP) {
+    } else if (mode == INPUT_AIMING && Aimed_Special(input) == SPC_TS_EMP) {
         state = TF_Ring_Cursor_Pack(TF_RING_CURSOR_EMP, 0, 0);
     }
     if (state != reported && TF_Launcher_Send_Mod_Command_4(TF_RING_CURSOR_MARK, state)) {
