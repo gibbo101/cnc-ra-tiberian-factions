@@ -11022,16 +11022,19 @@ static void TF_EMP_Reach_Actions(CNCPlayerInfoStruct* player_info, int player)
     }
     BuildingClass* cannons[TF_EMP_CANNONS_MAX];
     int const count = TF_EMP_Live_Cannons(PlayerPtr, cannons, ARRAY_SIZE(cannons));
-    CELL sites[TF_EMP_CANNONS_MAX];
+    int site_x[TF_EMP_CANNONS_MAX];
+    int site_y[TF_EMP_CANNONS_MAX];
     for (int i = 0; i < count; i++) {
-        sites[i] = Coord_Cell(cannons[i]->Center_Coord());
+        CELL const site = Coord_Cell(cannons[i]->Center_Coord());
+        site_x[i] = Cell_X(site);
+        site_y[i] = Cell_Y(site);
     }
     int index = 0;
     for (int y = Map.MapCellY; y < Map.MapCellY + Map.MapCellHeight; ++y) {
         for (int x = Map.MapCellX; x < Map.MapCellX + Map.MapCellWidth; ++x, ++index) {
             bool reach = false;
             for (int i = 0; i < count && !reach; i++) {
-                reach = TF_EMP_Reach(sites[i], XY_Cell(x, y)) >= 0;
+                reach = TF_EMP_Reach_Offset(x - site_x[i], y - site_y[i]) >= 0;
             }
             actions[index] = reach ? DAT_ATTACK : DAT_ATTACK_OUT_OF_RANGE;
         }
@@ -11093,7 +11096,7 @@ void DLLExportClass::Gather_Range_Rings(void)
 // Half a piece's step rounded down, as scripts/range_ring_art.py centres each piece on its canvas.
 static int TF_Ring_Half(int v)
 {
-    return (v - (((v % 2) + 2) % 2)) / 2;
+    return (v - (v & 1)) / 2;
 }
 
 // The steps of each kind in one eighth of a circle ring of this radius, in pixels; returns the reach they trace.
