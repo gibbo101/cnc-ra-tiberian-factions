@@ -605,10 +605,10 @@
 
 	<!-- Mouse pointer for when you your treasure chest is inactive -->
 	<MousePointerDataClass Name="POINTER_OPEN_TREASURE_INACTIVE">
-		<BaseTextureName> icon_pointer.TGA </BaseTextureName>
-		<HotX> 0 </HotX>
-		<HotY> 0 </HotY>
-		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<BaseTextureName> icon_tf_air_strike.tga </BaseTextureName>
+		<HotX> 24 </HotX>
+		<HotY> 24 </HotY>
+		<AnimDelaySeconds> 0.133 </AnimDelaySeconds>
 		<ControllerTargeting> No </ControllerTargeting>
 	</MousePointerDataClass>
 
@@ -659,10 +659,10 @@
 
 	<!-- Mouse pointer for selecting a PVP leaderboard -->
 	<MousePointerDataClass Name="POINTER_NPC_DIALOG">
-		<BaseTextureName> icon_pointer.TGA </BaseTextureName>
-		<HotX> 0 </HotX>
-		<HotY> 0 </HotY>
-		<AnimDelaySeconds> 0.03 </AnimDelaySeconds>
+		<BaseTextureName> icon_tf_tote.tga </BaseTextureName>
+		<HotX> 24 </HotX>
+		<HotY> 24 </HotY>
+		<AnimDelaySeconds> 0.133 </AnimDelaySeconds>
 		<ControllerTargeting> No </ControllerTargeting>
 	</MousePointerDataClass>
 

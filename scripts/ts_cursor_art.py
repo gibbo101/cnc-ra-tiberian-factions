@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Write TS's aiming cursors as launcher pointers (docs/power-button.md): the power bolt, the crossed bolt, the EM
-pulse and the nuke, cut from TS's own MOUSE.SHP, on spare RPG pointers of loose MOUSEPOINTERS(X2).XML.
+"""Write TS's cursors as launcher pointers (docs/launcher-vs-dll-ownership.md): the power bolts, the EM pulse, the
+nuke, the air strike and the Carryall's tote, drawn in HD by scripts/ts_cursor_hd.py, on spare RPG pointers of loose
+MOUSEPOINTERS(X2).XML.
 
-usage: ts_cursor_art.py [--preview OUT.png]
+usage: ts_cursor_art.py
 
 The launcher layer (redalert/tf_launcher.cpp, Aim_Pointer) picks these pointer ids. License: GPL v3.
 """
 import os
 import re
 import struct
-import sys
 
 from PIL import Image
 
 import meg_extract
 import steam_library
+import ts_cursor_hd
 import ts_mix
 from power_button_art import OUT, REPO, write_dds
 
@@ -29,6 +30,8 @@ POINTERS = {
     "POINTER_VENDOR": ("icon_tf_em_pulse", 357, 20, 0.1),  # MOUSE_EM_PULSE
     "POINTER_VENDOR_INACTIVE": ("icon_tf_em_pulse_range", 377, 1, 0.1),  # MOUSE_EM_PULSE_RANGE
     "POINTER_OPEN_TREASURE": ("icon_tf_ts_nuke", 319, 10, 0.133),  # MOUSE_NUCLEAR_BOMB
+    "POINTER_OPEN_TREASURE_INACTIVE": ("icon_tf_air_strike", 279, 20, 0.133),  # MOUSE_AIR_STRIKE
+    "POINTER_NPC_DIALOG": ("icon_tf_tote", 78, 10, 0.133),  # MOUSE_TOTE
 }
 X2 = 96  # the X2 pointer canvas; the plain one is half
 
@@ -81,30 +84,6 @@ def rgba(canvas, frame, palette):
     return im
 
 
-def reach(canvas, ims):
-    """How far any frame's pixels run from TS's hotspot, the canvas centre."""
-    cx, cy = canvas[0] / 2, canvas[1] / 2
-    far = 1
-    for im in ims:
-        box = im.getbbox()
-        if box:
-            far = max(far, cx - box[0], box[2] - cx, cy - box[1], box[3] - cy)
-    return far
-
-
-def pointer_frames(canvas, ims, scale):
-    """The pointer's frames centred on TS's hotspot at one scale for every pointer, so they keep TS's sizes."""
-    cx, cy = canvas[0] / 2, canvas[1] / 2
-    out = []
-    for im in ims:
-        crisp = im.resize((canvas[0] * 4, canvas[1] * 4), Image.NEAREST)
-        big = crisp.resize((round(canvas[0] * scale), round(canvas[1] * scale)), Image.LANCZOS)
-        tile = Image.new("RGBA", (X2, X2), (0, 0, 0, 0))
-        tile.paste(big, (round(X2 / 2 - cx * scale), round(X2 / 2 - cy * scale)), big)
-        out.append(tile)
-    return out
-
-
 def rewrite_entry(xml, name, texture, hot, delay):
     pattern = re.compile(r'(<MousePointerDataClass Name="%s">.*?</MousePointerDataClass>)' % name, re.S)
     entry = pattern.search(xml)
@@ -118,19 +97,10 @@ def rewrite_entry(xml, name, texture, hot, delay):
     return xml[:entry.start()] + body + xml[entry.end():]
 
 
-def main(argv):
-    (canvas, frames), palette = load_ts()
-    cut = {name: [rgba(canvas, frames[first + i], palette) for i in range(count)]
-           for name, (_, first, count, _) in POINTERS.items()}
-    scale = (X2 / 2 - 2) / max(reach(canvas, ims) for ims in cut.values())
-    made = {name: pointer_frames(canvas, ims, scale) for name, ims in cut.items()}
-    if "--preview" in argv:
-        row = [im for ims in made.values() for im in ims[:1]]
-        sheet = Image.new("RGBA", (X2 * len(row), X2), (60, 60, 60, 255))
-        for i, im in enumerate(row):
-            sheet.paste(im, (i * X2, 0), im)
-        sheet.save(argv[argv.index("--preview") + 1])
-        return
+def main():
+    made = {name: ts_cursor_hd.DRAW[name]() for name in POINTERS}
+    for name, ims in made.items():
+        assert len(ims) == POINTERS[name][2], name
     for name, ims in made.items():
         base = POINTERS[name][0].upper()
         for i, im in enumerate(ims):
@@ -148,4 +118,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    main()
