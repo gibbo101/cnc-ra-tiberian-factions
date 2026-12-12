@@ -19,7 +19,7 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 ### Changed
 - A tidier settings menu.
 - The sidebar starts in Red Alert's order, with cost order as an option.
-- Big infantry battles no longer slow the game to a crawl.
+- Long games stay responsive: the AI no longer builds thousands of infantry.
 
 ### Fixed
 - No more lag at the start of LAN and online games.
