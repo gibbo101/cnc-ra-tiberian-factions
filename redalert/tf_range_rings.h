@@ -10,11 +10,11 @@ typedef unsigned int COORDINATE;
 int TF_Range_Ring_Type(RTTIType what, int type);
 
 // The radius in leptons of the ring a type or techno shows (docs/range-rings.md), 0 for none: a weapon's range plus
-// its barrel offset, as In_Range measures, and octagon set; a field or sensor's radius, a true circle.
-int TF_Range_Ring_Leptons(RTTIType what, int type, bool* octagon = NULL);
+// its barrel offset (weapon set), or a field or sensor's radius. Octagon is set where `Distance` measures the reach.
+int TF_Range_Ring_Leptons(RTTIType what, int type, bool* octagon = NULL, bool* weapon = NULL);
 
 // As above for an object: a deploy-to-fire vehicle (the Juggernaut) shows its reach only while deployed.
-int TF_Range_Ring_Leptons(TechnoClass const* techno, bool* octagon = NULL);
+int TF_Range_Ring_Leptons(TechnoClass const* techno, bool* octagon = NULL, bool* weapon = NULL);
 
 // Where a ring centres: a weapon's reach (weapon, the octagon) at its fire point, as In_Range measures, and a
 // field's or sensor's at the object. The type form is a building not yet standing, centred at centre.
