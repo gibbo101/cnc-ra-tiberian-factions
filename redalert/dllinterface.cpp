@@ -11514,13 +11514,13 @@ static void TF_Gather_Ring_Shapes(BuildingTypeClass* const* placing)
             continue;
         }
         bool octagon = false;
+        bool weapon = false;
         BuildingTypeClass const* type = placing[i];
-        int const leptons = TF_Range_Ring_Leptons(RTTI_BUILDING, type->Type, &octagon);
+        int const leptons = TF_Range_Ring_Leptons(RTTI_BUILDING, type->Type, &octagon, &weapon);
         COORDINATE const plot = type->Coord_Fixup(Cell_Coord(TF_Ring_Cursor_Plot(TFRingCursor[i], type)));
         int cx = 0;
         int cy = 0;
-        Map.Coord_To_Pixel(
-            TF_Range_Ring_Centre(type, BuildingClass::Center_Of_Plot(plot, type->Size), octagon), cx, cy);
+        Map.Coord_To_Pixel(TF_Range_Ring_Centre(type, BuildingClass::Center_Of_Plot(plot, type->Size), weapon), cx, cy);
         TF_Add_Ring_Shape(house, NULL, cx, cy, leptons * CELL_PIXEL_W / CELL_LEPTON_W, octagon, false);
     }
     if (TFRingWantCount == 0) {
@@ -11543,10 +11543,11 @@ static void TF_Gather_Ring_Shapes(BuildingTypeClass* const* placing)
             continue;
         }
         bool octagon = false;
-        int const radius = TF_Range_Ring_Leptons(techno, &octagon) * CELL_PIXEL_W / CELL_LEPTON_W;
+        bool weapon = false;
+        int const radius = TF_Range_Ring_Leptons(techno, &octagon, &weapon) * CELL_PIXEL_W / CELL_LEPTON_W;
         int cx = 0;
         int cy = 0;
-        Map.Coord_To_Pixel(TF_Range_Ring_Centre(techno, octagon), cx, cy);
+        Map.Coord_To_Pixel(TF_Range_Ring_Centre(techno, weapon), cx, cy);
         TF_Add_Ring_Shape(house, object, cx, cy, radius, octagon, what != RTTI_BUILDING);
     }
 }
