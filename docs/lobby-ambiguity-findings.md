@@ -32,12 +32,12 @@ The anchor is the candidate's record for its first roster AI (the lowest-numbere
 `anchor_n` in `TF_Scan_Process_For_Lobby_Difficulty`), since names carry on across lobbies.
 
 1. **V, vector triple.** The sweep looks for pointers to the candidate's array base
-   (`anchor − TF_HumanPlayerCount × 168`) and `TF_Read_Vector_Triple` checks each hit: `begin == base`,
+   (`anchor − 168` per human record directly before the anchor, `TF_Lobby_Humans_Before`) and `TF_Read_Vector_Triple` checks each hit: `begin == base`,
    `begin < end <= capacity`, `(end − begin) % 168 == 0`, and `(end − begin) / 168` equal to humans plus roster
    AIs. Any candidate with a valid triple counts as live. DontCryJustDie's replication saw two such triples per
    array; two owning vectors can't share a buffer, so at least one is a copy or a non-owning view.
 2. **R, exact referrer** (`refeq`): pointers exactly on the candidate's anchor record. Present in about 20 of
-   the 28 ambiguous scans and always on the live copy. The array base sits a stride per human before that record,
+   the 28 ambiguous scans and always on the live copy. The array base sits a stride per human seated before the first AI,
    which is likely why `refeq` missed the rest.
 3. **F, freshness** (`refwin`): pointers into a window from four strides before the record to two after. The stale
    copy read about 35, the live ones 1 to 13. Candidates at or under `4 × min + 2` survive.

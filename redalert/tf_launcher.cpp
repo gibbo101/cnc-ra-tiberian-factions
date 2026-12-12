@@ -15,6 +15,7 @@
 #include "tf_range_rings.h"
 #include "tf_compressed_art.h"
 #include "tf_lan_bridge.h"
+#include "tf_lobby_colours.h"
 #include "tf_online.h"
 
 extern "C" {
@@ -6312,10 +6313,11 @@ const char* TF_Launcher_Install(void)
     const char* rings = Cursor_Rings_Install();
     const char* meter = Power_Meter_Install();
     const char* power_aim = Power_Aim_Stays_Install();
-    static char result[512];
+    const char* colours = TF_Lobby_Colours_Install();
+    static char result[640];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -6329,7 +6331,8 @@ const char* TF_Launcher_Install(void)
              power,
              rings,
              meter,
-             power_aim);
+             power_aim,
+             colours);
     return result;
 }
 
