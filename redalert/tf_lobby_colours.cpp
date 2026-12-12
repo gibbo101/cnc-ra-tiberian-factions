@@ -3,6 +3,7 @@
 **	colour request swaps with the holder only for the host; the patched check also swaps when the holder is an AI.
 */
 #include "tf_lobby_colours.h"
+#include "tf_launcher.h"
 
 #include <cstring>
 #include <windows.h>
@@ -37,13 +38,7 @@ const char* TF_Lobby_Colours_Install(void)
     if (memcmp(site, STOCK, COLOUR_HELD_BYTES) != 0) {
         return "lobby colours: unknown launcher build, left alone";
     }
-    DWORD old_protect = 0;
-    if (!VirtualProtect(site, COLOUR_HELD_BYTES, PAGE_EXECUTE_READWRITE, &old_protect)) {
-        return "lobby colours: could not unprotect, left alone";
-    }
-    memcpy(site, SWAP_WITH_AI, COLOUR_HELD_BYTES);
-    DWORD unused = 0;
-    VirtualProtect(site, COLOUR_HELD_BYTES, old_protect, &unused);
-    FlushInstructionCache(GetCurrentProcess(), site, COLOUR_HELD_BYTES);
-    return "lobby colours: a joiner can take an AI's colour";
+    return TF_Write_Own_Code(COLOUR_HELD, SWAP_WITH_AI, COLOUR_HELD_BYTES)
+               ? "lobby colours: a joiner can take an AI's colour"
+               : "lobby colours: could not unprotect, left alone";
 }
