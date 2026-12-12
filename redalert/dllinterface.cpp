@@ -4373,7 +4373,7 @@ static void TF_Patch_ClientG_Cache(int era)
     }
 #endif
 
-    auto patch = [&](HANDLE proc, int r, SIZE_T blob, SIZE_T hit) {
+    auto patch = [&](HANDLE proc, int r, SIZE_T blob, SIZE_T hit) -> bool {
         char wrong_path[MAX_PATH];
         char path[MAX_PATH];
         snprintf(wrong_path, sizeof(wrong_path), "%s\\%s", dir, rows[r].wrong_file);
@@ -4387,10 +4387,17 @@ static void TF_Patch_ClientG_Cache(int era)
                     (unsigned int)hit,
                     rows[r].correct_file);
         }
+        return ok;
     };
+    SIZE_T needle_end = 0;
+    for (int r = 0; r < row_count; r++) {
+        SIZE_T const end = (SIZE_T)rows[r].wrong_fileoff + TF_EVA_NEEDLE_LEN;
+        needle_end = (rows[r].wrong_fileoff >= 0 && end > needle_end) ? end : needle_end;
+    }
 
     static unsigned char scratch[1 << 20];
     static TF_CachedSample cached[1024];
+    static unsigned char lead[1 << 16];
     const int overlap = 32;
 
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -4421,13 +4428,21 @@ static void TF_Patch_ClientG_Cache(int era)
                 fprintf(log, "  sample cache: %d\n", cached_count);
             }
             for (int c = 0; c < cached_count; c++) {
+                SIZE_T want = needle_end < cached[c].size ? needle_end : cached[c].size;
+                want = want < sizeof(lead) ? want : sizeof(lead);
+                SIZE_T const got = TF_Read_Remote(proc, cached[c].data, lead, want) ? want : 0;
                 for (int r = 0; r < row_count; r++) {
+                    SIZE_T const off = (SIZE_T)rows[r].wrong_fileoff;
                     unsigned char at[TF_EVA_NEEDLE_LEN];
-                    SIZE_T const hit = cached[c].data + rows[r].wrong_fileoff;
-                    if ((SIZE_T)rows[r].wrong_fileoff + TF_EVA_NEEDLE_LEN <= cached[c].size
-                        && TF_Read_Remote(proc, hit, at, sizeof(at))
-                        && memcmp(at, rows[r].wrong_needle, sizeof(at)) == 0) {
-                        patch(proc, r, cached[c].data, hit);
+                    if (rows[r].wrong_fileoff < 0 || off + TF_EVA_NEEDLE_LEN > cached[c].size) {
+                        continue;
+                    }
+                    bool const found = off + TF_EVA_NEEDLE_LEN <= got
+                                           ? memcmp(lead + off, rows[r].wrong_needle, TF_EVA_NEEDLE_LEN) == 0
+                                           : TF_Read_Remote(proc, cached[c].data + off, at, sizeof(at))
+                                                 && memcmp(at, rows[r].wrong_needle, sizeof(at)) == 0;
+                    if (found && patch(proc, r, cached[c].data, cached[c].data + off)) {
+                        break;
                     }
                 }
             }
