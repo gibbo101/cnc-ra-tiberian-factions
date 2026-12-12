@@ -572,6 +572,7 @@ static int TF_AILobbySlotByHouse[MAX_PLAYERS];
 #define TF_LOBBY_OFF_DIFF 0x64
 // +0x68 is the lobby colour, which ties a record array to this match.
 #define TF_LOBBY_OFF_COLOR 0x68
+// +0x5C is a byte, non-zero in an AI's record and 0 in a human's.
 #define TF_LOBBY_OFF_IS_AI  0x5C
 #define TF_LOBBY_MAX_COLORS 8
 
@@ -1062,8 +1063,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Set_Multiplayer_Data(int scena
     for (int i = 0; i < num_players; i++) {
         CNCPlayerInfoStruct& player_info = player_list[i];
 
-        // TF: note this lobby's AIPLAYERn names, colours and countries for the difficulty scan, the country before
-        // the Spain/Greece hijack below, as the client's records hold the country as picked.
+        // TF: note this lobby's AIPLAYERn names, colours and countries and the humans' colours for the difficulty
+        // scan, the country before the Spain/Greece hijack below, as the client's records hold it as picked.
         if (player_info.IsAI) {
             int roster_n = 0;
             if (sscanf(player_info.Name, "AIPLAYER%d", &roster_n) == 1 && roster_n >= 1
@@ -3138,8 +3139,8 @@ static int TF_Lobby_Humans_Before(HANDLE proc, SIZE_T anchor, int max_humans)
     return humans;
 }
 
-// ClientG 1.153's lobby managers, each held by a fixed pointer, and their player vectors;
-// docs/lobby-difficulty-ram-spike.md.
+// The PE timestamp of ClientG 1.153, whose fixed addresses TF reads, then its lobby managers, each held by a
+// fixed pointer, and their player vectors; docs/lobby-difficulty-ram-spike.md.
 #define TF_CLIENTG_STAMP 0x6706BD87
 struct TF_LobbyVectorSite
 {
@@ -4274,7 +4275,7 @@ static void TF_Mailbox_Write_EVA_Voice(void)
 #define TF_AUDIO_PTR       0x1FA3FB0
 #define TF_AUDIO_CACHE_2D  0xAC
 #define TF_CACHE_LIST      0x10 // the list's sentinel node, its count following
-#define TF_CACHE_NODE_DATA 0x20 // a list node's entry: the whole WAV's address, its size following
+#define TF_CACHE_NODE_DATA 0x20 // a list node's pointer to its entry: the whole WAV's address, its size following
 
 struct TF_CachedSample
 {
