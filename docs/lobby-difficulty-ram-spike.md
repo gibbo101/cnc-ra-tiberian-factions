@@ -22,9 +22,11 @@ All in `redalert/dllinterface.cpp`:
   skips the country test. TF compares the country against `player_info.House`, captured in
   `CNC_Set_Multiplayer_Data` before the Spain/Greece hijack rewrites it.
 - **Humans between AIs:** ClientG keeps every player's record in slot order, so a joiner seated between two AIs
-  sits inside the AI run. The validator steps over a non-AI record whose colour is a human's in this lobby
-  (`TF_LobbyHumanColorMask`, colours being unique per lobby), at most one per human, and counts it only when an AI
-  record follows. The vector-triple base backs off only the humans before the first AI.
+  sits inside the AI run. A human's record carries the player's name, difficulty 0, the AI flag (`+0x5C`) clear
+  and the player's colour. `TF_Lobby_Record_Is_Human` takes a record as a human's when all of those hold, the colour
+  is a human's in this lobby (`TF_LobbyHumanColorMask`) and no other stepped-over record has it. The validator steps
+  over such records, counts them only when an AI follows, and stops at the first non-AI once the roster is complete.
+  `TF_Lobby_Humans_Before` counts the human records directly before the anchor, which sets the vector-triple base.
 - **Slot to house** (the manual's method, step 5): `TF_AILobbySlotByHouse`, captured in the assign loop before the
   name is overwritten, reset each match in `CNC_Set_Multiplayer_Data`.
 - **Difficulty to IQ:** `TF_AI_IQ_From_Difficulty` (`redalert/house.cpp`): Easy IQ 3, Medium IQ 4, Hard
@@ -63,6 +65,8 @@ constraints from transport code.
 - A two-human LAN lobby set Easy/Easy/Easy/Hard read `s2=1 s3=1 s4=1 s5=3`, no permutation of the cached values, so
   a live read.
 - Re-read mid-match: the array intact and unchanged.
+- A LAN lobby with the joiner seated between AIs (host, Easy, Hard, Medium, Hard, joiner, Medium; the joiner's
+  colour swapped in from an AI) read `1 3 2 3 2` on the first scan at frame 0, stepping over the joiner's record.
 
 ## Reference tooling
 
