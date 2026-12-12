@@ -112,7 +112,13 @@ per recording, the whole-recording compare before each write) and its traps are 
 [EVA voice lines the launcher plays](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/sound-and-music/launcher-eva-lines-by-faction.md#part-two-overwrite-the-cached-copy), Part one, Part two and Traps. The cross-process
 calls are on its [Re-pointing launcher UI art in memory](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/clientg-ram/repointing-atlas-regions.md#the-method), The method.
 In TF, `TF_Replace_File_In_Process` does the compare and the write, the same cross-process shape as the
-lobby resolver (`lobby-ambiguity-findings.md`). Why Linux's `ptrace_scope` doesn't block it is on the same
+lobby resolver (`lobby-ambiguity-findings.md`).
+
+The copies to fix are the entries of ClientG's 2D sample cache. On ClientG 1.153 (`TF_ClientG_Is_Known`) the patch
+walks the cache's list instead of the heap: the AudioClass pointer at `0x1FA3FB0`, its cache at `+0xAC`, the list's
+sentinel and count at `+0x10`, each node's entry at `+0x20` holding the whole WAV's address and size. The needle is
+checked at each entry, then the whole-recording compare. On another build, or when the list doesn't close, it walks
+the heap as before. Why Linux's `ptrace_scope` doesn't block it is on the same
 method section.
 
 #### The findings, as TF applies them
@@ -138,7 +144,7 @@ method section.
 - When the process, a needle or a whole payload is not found, or a write is refused, the patch leaves memory alone
   and the line keeps the seed-file voice (right on its first play in a session, stale after a switch).
   Diagnostic logging (`Documents/CnCRemastered/tf_cache_probe.log`) is `TF_DEV_BUILD`-only: `PATCH OK` = replaced,
-  `PATCH FAIL` = left alone.
+  `PATCH FAIL` = left alone, `sample cache: N` = entries read from the cache (`-1` = the heap walk ran).
 - `scripts/eva_mailbox_payload.py` builds one TD + RA payload pair and prints its needle lines.
 - Needles and offsets are regenerated whenever a payload is re-padded (the re-encode or pad changes the bytes). The
   generator picks a high-entropy 20-byte slice from the real audio (never the leading silence) and records its file
