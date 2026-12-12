@@ -159,8 +159,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **Stealth counters, in test:** the Stealth Jammer, Tesla Tank and spy plane photo sensors
   (`stealth-generator-spec.md`), alone and online. Deck: see-through VRAM.
 - **Online test:** rings and power-off signs show to their owner only; a joiner's Ion Cannon cursor and power button.
-- **TS Nod: the Cyborg and Cyborg Commando walks:** the legless crawl plays right; the legged walks don't. The
-  Cyborg scurries on short quick steps, and the Commando walks upright where TS's crouches. Fixes go to the art chat.
+- **TS Nod: the Cyborg and Cyborg Commando walks and crawls** want more work: the Cyborg scurries on short quick
+  steps, the Commando walks upright where TS's crouches, and the legless crawls need polish. Fixes go to the art chat.
 - **TS Nod review leftovers:** a dying Reaper stays selectable; the Hijacker's scan drops a stealable vehicle that an
   unstealable one outranks; `wf_bay_sim.py` leaves probes; the Reaper's tube flip; name the walker-clear numbers.
 - **ModDB blogs, each once its work is done:** Bringing Nod to HD (TS beside HD), big maps, TS theatres.
