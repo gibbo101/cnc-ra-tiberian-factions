@@ -5,7 +5,7 @@ records.
 
 The radar-slot crest (shown while the player has no radar building) follows the picked faction:
 GDI the TD eagle, Nod the TD scorpion, TS GDI its own eagle, Allied the RA chevron, Soviet the RA
-pentagon. GDI, Nod and TS GDI play on TD's HUD scene (`faction-select-identity.md`), which picks
+pentagon. GDI, Nod and the TS sides play on TD's HUD scene or copies of it (`faction-select-identity.md`), which pick
 its logo by RA side, so the DLL re-points ClientG's two cached TD-logo records at the faction's
 rect; Allied and Soviet draw RA's stock crests. It reaches every player: on the host the sim's DLL
 patches ClientG across processes, and each launcher's startup-load copy of the DLL patches it for
@@ -96,11 +96,10 @@ is the method; what TF's version held:
 
 ## Can the launcher HUD gain new buttons?
 
-Not by this patch, and not by data; whether the main menu's route (`pack-panel.md`) works on the in-match HUD is
-open. See the manual's
+Not by this patch. A cloned widget and a launcher patch add one (`power-button.md`). See the manual's
 [Traps](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/clientg-ram/repointing-atlas-regions.md#traps)
 and [What the launcher owns](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/engine/what-the-launcher-owns.md).
-Until that route is tried, a future TS sidebar means re-skinning and re-arranging RA's widgets, not adding to them.
+The TS sides' sidebars are scenes of their own (`ts-sidebar.md`), not re-pointed RA widgets.
 
 ## Standing rule
 

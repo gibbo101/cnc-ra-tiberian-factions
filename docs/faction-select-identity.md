@@ -100,9 +100,10 @@ nothing on the loading screen.
 
 The scene swap is on the manual's
 [The launcher's data for the row](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/engine/adding-a-faction.md#the-launchers-data-for-the-row).
-`factions_build.py` (`TD_HUD`) swaps the two scene names inside the GDI, Nod and TS GDI entries, so those factions
-load TD's whole HUD scene: the wide sell/repair/map bar, TD's pip power meter, TD tab icons, green credits,
-no side label. Allies and Soviets keep RA's scene.
+`factions_build.py` (`TD_HUD`) swaps the two scene names inside the GDI, Nod, TS GDI and TS Nod entries, so those
+factions load TD's HUD layout: the wide sell/repair/map bar, TD's pip power meter, TD tab icons, green credits,
+no side label. GDI and Nod load TD's scene itself, TS GDI and TS Nod their own copies of it on Tiberian Sun's
+sidebar art (`ts-sidebar.md`). Allies and Soviets keep RA's scene.
 
 Two consequences:
 - TD's scene picks its faction logo by RA side (Allied the eagle, Soviet the scorpion), and Nod and TS GDI sit on the Allied side, so the crest RAM patch

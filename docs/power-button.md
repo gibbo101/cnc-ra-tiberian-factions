@@ -37,7 +37,8 @@ Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWE
 
 ## How it works
 - The button is a clone of the Map button in both loose HUD scenes, `TACTICAL_UI.BUI` and `RA_TACTICAL_UI.BUI`,
-  written by `scripts/bui_hud_power_build.py` on textures from `scripts/power_button_art.py`.
+  written by `scripts/bui_hud_power_build.py` on textures from `scripts/power_button_art.py`. The TS sides' scenes
+  are copies of TD's and carry it too (`ts-sidebar.md`).
 - The launcher layer (`tf_launcher.cpp`) binds its click as the HUD binds Map's, and shows it by the switch at the
   first sync. A click aims the launcher's input as a spy-plane special (`SPC_TF_POWER`); the click on the map comes
   back through `Place_Special_Blast`. The cursor is TS's, chosen in the launcher (`launcher-vs-dll-ownership.md`).
