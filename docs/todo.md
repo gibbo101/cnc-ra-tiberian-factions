@@ -29,9 +29,7 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **Tech Center wedge shadow** (the `ts-to-ra-hd-art` canvas rule): whether it may be cut so the canvas fits
   the box. Every other TS HD building is on whole cells; Helipad, Silo, Firestorm Generator and section, Limpet
   Mine, Tick Tank and the big six are larger than their boxes, which keep today's placement grids.
-- **Check `asset-packs/` for unused files.** The rest of the checkout has been through it: every
-  tracked script and art source is named by a build step, script or doc. The asset-pack instance
-  owns `asset-packs/`, so it checks that folder.
+- **Check `asset-packs/` for unused files** (its own instance checks it); the rest of the checkout is clean.
 - **Shrink the package.** Players with 4 to 6 GB cards lag (`known-issues.md`: about 4.7 GB of video memory at the menu
   in TF against 2.3 GB in vanilla); compressed sprites (`sprite-memory.md`, shipped) took about 2 GB off. Other leads: `TSWEAP2.ZIP` (2.5 MB), the war factory overlay
   the game never draws, once the map editor's factory overlay (`editor_manifest.py`) reads the current layers.
@@ -122,6 +120,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
 ## UI polish
 
+- **6.1: buildings with an art-only top row** (Gap Generator, AA Gun, Advanced Power Plant, Hand of Nod, Temple)
+  place as the tall TS ones: the mouse on the ghost, the top map row allowed (`Placement_Ghost_Rows_Above`), switchable.
 - **Full UI pass: a layout grid for every TF screen.** Text sits in hand-set rects, so a long line runs into its
   neighbour: a Settings description (`TF_ST_Desc`, x 708, 350 wide) runs under the buttons at x 905. Lay each screen
   out as a web page: columns and field areas set once, each text field sized to its column, text wrapped or fitted.
