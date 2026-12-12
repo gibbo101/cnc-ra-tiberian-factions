@@ -1,6 +1,6 @@
-# ModDB page copy (current: v5.8.0)
+# ModDB page copy (current: v6.0.0)
 
-**Status:** Reference. The ModDB page text for the current release, 5.8.0.
+**Status:** Reference. The ModDB page text for the current release, 6.0.0.
 
 **Live page: https://www.moddb.com/mods/tiberian-factions-for-red-alert**
 (ModDB serves 403 to automated fetches, so the live page can only be checked in a browser.)
@@ -36,18 +36,25 @@ releases.
 
 ## Summary (short field, keep under ~300 chars)
 
-Adds GDI and Nod from Tiberian Dawn, and GDI from Tiberian Sun, as fully playable factions in
+Adds GDI and Nod from Tiberian Dawn, and GDI and Nod from Tiberian Sun, as fully playable factions in
 Red Alert Remastered: complete tech trees, authentic units and superweapons, working skirmish AI,
-authentic art and sound. Five factions on the same map.
+authentic art and sound. Six factions on the same map.
 
 ## Description (ModDB supports basic HTML: h2/b/i/ul/li/a)
 
+<p><b>EA has not endorsed and does not support this product.</b></p>
+
 <p><i>My son asked me who would win if GDI battled the Soviets. Now we can find out.</i></p>
+
+<h2>Now with online play!</h2>
+
+<p><b>Making your own mod?</b> Everything building this one taught us is in the
+<a href="https://gibbo101.github.io/remastered-modding-field-manual/">Red Alert Remastered Modding Field Manual</a>.</p>
 
 <h2>What this mod adds</h2>
 <p>GDI and Nod are not reskins. They are complete factions with their own bases, armies,
 navies, superweapons and computer opponents, built from authentic Tiberian Dawn art and
-sound. Tiberian Sun's GDI joins them as a fifth faction. All five are playable alongside the
+sound. Tiberian Sun's GDI and Nod join them as a fifth and sixth faction. All six are playable alongside the
 original Allies and Soviets in any skirmish mix.</p>
 <ul>
 <li><b>Two Tiberian Dawn factions with full tech trees.</b> GDI: Construction Yard, Power Plants,
@@ -56,6 +63,8 @@ Helipad, Airfield, Naval Yard and Service Depot, defended by Guard Towers and Ad
 Towers. Nod: Construction Yard, Power Plants, Tiberium Refinery, Hand of Nod, Airstrip,
 Communications Center, Temple of Nod, Helipad, Sub Pen, Stealth Generator and Flame Bunker,
 defended by Gun Turrets, SAM Sites and the Obelisk of Light.</li>
+<li><b>Tiberian Sun Nod, a sixth faction.</b> Tiberian Sun's Brotherhood in HD, with CABAL as its EVA.
+Iconic units such as the Tick Tank, Cyborg Commando and Mutant Hijacker return.</li>
 <li><b>Tiberian Sun GDI, a fifth faction.</b> Its own Tiberian Sun base, from the Construction
 Yard to the Upgrade Center and Dropship Bay, and its own army: Light Infantry, Disc Throwers,
 Medics, Jumpjet Infantry and the Ghost Stalker; Wolverines, Titans, Hover MLRS, Disruptors,
@@ -88,15 +97,18 @@ placing a wall in line with another of its kind, up to five cells away, fills th
 harms infantry, with a chance of Visceroids from Tiberium deaths. Most of Red Alert's own
 skirmish maps now mix Tiberium with ore.</li>
 <li><b>Unholy Alliance mode.</b> A lobby option that starts every player, human and AI, with
-an Allied, Soviet, GDI, Nod and Tiberian Sun GDI MCV.</li>
+an Allied, Soviet, GDI, Nod, Tiberian Sun GDI and Tiberian Sun Nod MCV.</li>
 <li><b>Crates.</b> The unit pool now covers every faction.</li>
-<li><b>Computer opponents for all five factions</b>, each AI on its own Easy, Medium or Hard
+<li><b>Computer opponents for all six factions</b>, each AI on its own Easy, Medium or Hard
 setting from its lobby slot.</li>
 <li><b>Authentic look and sound</b>: Tiberian Dawn and Tiberian Sun EVA, unit voices, building
 and weapon sounds, including the Obelisk charge-up and the Ion Cannon strike.</li>
 <li><b>Quality of life</b>: attack-move, rally points, A* pathfinding, smarter harvesters,
-repair bay queueing and extra zoom levels (adapted from CFE Patch Redux, GPL v3). The Deploy key
-works on every faction's MCVs and transports, and select-all leaves harvesters and MCVs out.</li>
+repair bay queueing and extra zoom levels (adapted from CFE Patch Redux, GPL v3), range rings, and
+Tiberian Sun's Power button with a power meter. The Deploy key works on every faction's MCVs and transports,
+and select-all leaves harvesters and MCVs out.</li>
+<li><b>Your own soundtracks.</b> Bring in the Tiberian Sun and Red Alert 2 music from your own copies.</li>
+<li><b>Play your way!</b> Switch any of the mod's gameplay changes back to vanilla, the AI included.</li>
 </ul>
 
 <h2>How to play</h2>
@@ -104,7 +116,7 @@ works on every faction's MCVs and transports, and select-all leaves harvesters a
 <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3729834253">Steam Workshop</a>
 and enable "Tiberian Factions for Red Alert" from the mod list when launching Red Alert in
 C&amp;C Remastered. Or download the release zip (here or from GitHub) and extract it into
-<b>Documents/CnCRemastered/Mods/Red_Alert/</b>. Start a skirmish and pick GDI, Nod or TS GDI
+<b>Documents/CnCRemastered/Mods/Red_Alert/</b>. Start a skirmish and pick GDI, Nod, TS GDI or TS Nod
 from the faction list, for yourself and for the AI.</p>
 <p><b>This mod is HD (Remastered) graphics only.</b> Its units, buildings and terrain have no
 classic art, so classic mode is locked out while the mod is enabled rather than left to render
@@ -116,31 +128,26 @@ badly.</p>
 RedAlert.dll (for example CFE Patch Redux). Disable other DLL mods first.</li>
 <li>Single-player skirmish is the main tested mode. LAN and online play work, and every player
 gets their own faction's crest, EVA and hotkeys.</li>
-<li>Saved games from earlier versions of the mod will not load in 5.0.</li>
-<li>The TS GDI AI does not use Firestorm Defense or build the EMP Cannon, and builds no
-transports or navy on maps split by water (a TS GDI navy may come later). No faction's AI
+<li>Saved games from before 5.5 will not load; Load Game greys them out.</li>
+<li>The Tiberian Sun AIs don't yet use every special building, such as Firestorm Defense, and
+build no navy or transports, so they can't cross water on maps split by sea. No faction's AI
 builds walls or gates.</li>
 <li>German and French players hear English voices while the mod is enabled.</li>
 </ul>
 
 <h2>Planned</h2>
 <ul>
-<li><b>Tiberian Sun Nod</b> as a playable faction.</li>
-<li><b>A balance pass for TS GDI and TS Nod.</b> 5.0 uses Tiberian Sun's exact values.</li>
-<li><b>Smarter AI</b>, including naval invasions.</li>
-<li><b>The Tiberian Dawn maps</b> back as a separate download.</li>
-<li><b>GDI and Nod campaigns.</b></li>
+<li><b>A balance pass for TS GDI and TS Nod.</b></li>
+<li><b>Further AI improvements.</b></li>
+<li><b>Tiberian Factions campaigns.</b></li>
 <li><b>Co-op missions</b> for two players.</li>
 </ul>
 
 <h2>My other C&amp;C projects</h2>
 <ul>
-<li><a href="https://gibbo101.github.io/remastered-modding-field-manual/">Red Alert Remastered Modding Field Manual</a>: what building Tiberian Factions taught us, written up for anyone modding C&amp;C Remastered.</li>
-<li><a href="https://github.com/gibbo101/renegade-pad">Renegade Pad</a>: C&amp;C Renegade's campaign played like a console shooter on the Steam Deck, with a full controller scheme.</li>
-<li><a href="https://github.com/gibbo101/opents-pad">OpenTS Pad</a>: OpenTS, the open-source Tiberian Sun, on a controller, in the style of Red Alert: Retaliation on the PlayStation.</li>
+<li>Asset packs for modders: <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3819642604">Tiberian Sun HD Assets</a>, <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3819308290">Red Alert 2 HD Assets</a> and <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3819308545">C&amp;C3 Tiberium Wars Assets</a>.</li>
 <li><a href="https://github.com/gibbo101/ra2-decomp">ra2-decomp</a>: a matching decompilation of Red Alert 2: Yuri's Revenge, C++ that builds back into the original game.</li>
 <li><a href="https://github.com/gibbo101/cnc-map-editor">C&amp;C Remastered Map Editor</a>: a Linux-native map editor for Red Alert and Tiberian Dawn that understands mods, Tiberian Factions included.</li>
-<li><a href="https://github.com/gibbo101/ps1-lan-link">PS1 Link Cable</a>: two-player link-cable play between two Steam Decks over wifi, for Red Alert: Retaliation, Dune 2000 and more.</li>
 </ul>
 
 <h2>Source and licensing</h2>
@@ -166,43 +173,52 @@ layout behind the per slot AI difficulty),
 <b>Bast75</b> and <b>xXMini FrankiXx</b> (skirmish AI ideas) and
 <b>ChthonVII</b> with cfehunter and Root-Core (CFE Patch Redux, source of the rally points,
 harvester, repair bay and zoom features, GPL v3).</p>
-<p>EA has not endorsed and does not support this product.</p>
 
 ---
 
-# 5.8.0 release article
+# 6.0.0 release article
 
-**Title:** Version 5.8.0: Tiberian Factions Online
+**Title:** Version 6.0.0: KANE LIVES!
 
-**Summary field (short):** Mods have always meant LAN only in Remastered. Not any more: host or join
-Tiberian Factions games online, over Steam.
+**Summary field (short):** Tiberian Sun Nod joins as the sixth faction, with CABAL at the helm.
 
 **Body:**
 
 <p><b>EA has not endorsed and does not support this product.</b></p>
 
-<p>Mods have always meant LAN only in Remastered. Not any more.</p>
+<p>Tiberian Sun Nod joins the war.</p>
 <ul>
-<li>TIBERIAN FACTIONS ONLINE on the main menu: host a game or join one over Steam!</li>
-<li>Up to 2 GB less video memory: the mod's art and Tiberian Sun HD Assets' reach your graphics card
-compressed, and the menu opens sooner.</li>
-<li>Adjusted various UI screens.</li>
+<li>Tiberian Sun Nod joins as the sixth faction, rebuilt in HD. Iconic units such as the Tick Tank and Cyborg
+Commando return!</li>
+<li>CABAL returns as Nod's EVA.</li>
+<li>Stealth the Tiberian Sun way: your cloaked units show see-through for you and vanish for everyone else.</li>
+<li>Range rings show how far your defences reach.</li>
+<li>Tiberian Sun's Power button: switch buildings off to save power.</li>
+<li>A power meter shows how much of your power is in use.</li>
+<li>Bring in your own Tiberian Sun and Red Alert 2 soundtracks.</li>
+<li>Tiberian Sun's superweapon cursors in HD, Radar Scans and HD sidebar icons for Nod.</li>
+<li>A tidier settings menu.</li>
 </ul>
-<p>Online play needs the Steam version of C&amp;C Remastered, signed in to Steam.</p>
+<p><b>Bug fixes</b></p>
+<ul>
+<li>Fixed an issue that could make long games lag when the AI built huge infantry armies.</li>
+<li>Fixed an issue that could cause lag at the start of a LAN or online game when a player sat between AI players in the lobby.</li>
+<li>Fixed an issue where a lobby colour could flip back in online games, and where players couldn't take a colour an AI held.</li>
+</ul>
 
 <p>Making a Remastered mod of your own? What we learned building this one is in the
 <a href="https://gibbo101.github.io/remastered-modding-field-manual/">Red Alert Remastered Modding Field Manual</a>.</p>
 
 ---
 
-# 5.8.0 download entry
+# 6.0.0 download entry
 
 | Field | Value |
 |---|---|
-| Name | Tiberian Factions for Red Alert 5.8.0 |
-| Filename | `TiberianFactions-5.8.0.zip`, 705,480,647 bytes (673 MB) |
+| Name | Tiberian Factions for Red Alert 6.0.0 |
+| Filename | `TiberianFactions-6.0.0.zip` |
 | Category | Full Version |
-| Description | Version 5.8.0, with Tiberian Sun HD Assets 1.2 included. Extract both folders into Documents/CnCRemastered/Mods/Red_Alert/, enable both, then restart the game. |
+| Description | Version 6.0.0, with Tiberian Sun HD Assets 1.3 included. Extract both folders into Documents/CnCRemastered/Mods/Red_Alert/, enable both, then restart the game. |
 
 ---
 

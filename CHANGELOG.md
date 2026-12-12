@@ -2,6 +2,36 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
+## [6.0.0] — 2026-12-12
+
+### Added
+- Tiberian Sun Nod joins as the sixth faction, rebuilt in HD. Iconic units such as the Tick Tank and the Cyborg
+  Commando return!
+- CABAL returns as Nod's EVA.
+- Stealth done right: your cloaked units and buildings show see-through for you and vanish for everyone else.
+- Range rings show how far your defences reach.
+- Tiberian Sun's Power button, with a power meter, for every faction.
+- Tiberian Sun's superweapon cursors, in HD.
+- Radar Scans for both Tiberian Sun sides.
+- Bring in your own Tiberian Sun and Red Alert 2 soundtracks.
+- HD sidebar icons for Nod.
+
+### Changed
+- A tidier settings menu.
+- The sidebar starts in Red Alert's order, with cost order as an option.
+
+### Fixed
+- Fixed an issue that could cause lag at the start of a LAN or online game when a player sat between AI
+  players in the lobby.
+- Fixed an issue where AI players could ignore the difficulty set for them when a player sat between them in the
+  lobby.
+- Fixed an issue that could make long games lag when the AI built huge infantry armies.
+- Fixed an issue where a lobby colour could flip back in online games, and where players couldn't take a colour an
+  AI held.
+- Fixed an issue where Cyborgs could be crushed, and where medics could heal enemies.
+- Fixed an issue where deployed Tiberian Sun vehicles set off "base under attack".
+- Fixed an issue where a cloaked building could give itself away in online games.
+
 ## [5.8.0] — 2026-12-06
 
 ### Added

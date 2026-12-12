@@ -207,7 +207,7 @@ in-game mod list), writes `tools/workshop-uploader/packs/<Item>.json` with the i
 its BBCode description, and writes `tools/workshop-uploader/packs/<Item>.jpg` from the pack's
 in-game shot in `resources/workshop-previews/<mod>.jpg`, or tiles its art when it has none. A
 manifest that already exists keeps its `publishedfileid` and `visibility`; a new one starts
-Private (`2`). The item's shape data, frame layouts and file lists grow with the pack, so they
+Private (`2`). The item's shape data, turret seats, frame layouts and file lists grow with the pack, so they
 stay in the README in the item's folder and off the page. When a page would pass the Workshop's
 8,000 characters, its long lists give their count.
 

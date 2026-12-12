@@ -10613,11 +10613,14 @@ int HouseClass::AI_Building(void)
             }
         }
 
-        // TF: Nod builds one Stealth Generator in its own slot, as the gap generator slot above is Allied.
-        if (ActLike == HOUSE_BAD) {
-            current = BQuantity[STRUCT_TDSTEALTH];
+        // TF: each Nod builds one Stealth Generator of its own in this slot, as the gap generator slot above is Allied.
+        StructType tf_stealth = (ActLike == HOUSE_BAD) ? STRUCT_TDSTEALTH
+                                : Is_TS_Nod(ActLike)   ? STRUCT_TSNSTLH
+                                                       : STRUCT_NONE;
+        if (tf_stealth != STRUCT_NONE) {
+            current = BQuantity[tf_stealth];
             if (current < 1 && Power_Fraction() >= 1 && hasincome) {
-                b = &BuildingTypeClass::As_Reference(STRUCT_TDSTEALTH);
+                b = &BuildingTypeClass::As_Reference(tf_stealth);
                 if (Can_Build(b, ActLike) && (b->Cost_Of() < money || hasincome)) {
                     choiceptr = BuildChoice.Alloc();
                     if (choiceptr != NULL) {

@@ -1710,10 +1710,12 @@ typedef enum StructType : short
 #define TF_SENSOR_RADIUS_CELLS 25
 
 /*
-**	The stealth fields' and stealth sensors' reach: the Nod Stealth Generators, the Mobile Stealth Generator
-**	(Firestorm [MSTL] CloakRadiusInCells=6), the Stealth Jammer and the Tesla Tank (docs/stealth-generator-spec.md).
+**	The stealth fields' and stealth sensors' reach: TD Nod's Stealth Generator, TS Nod's (TS [NASTLH]
+**	CloakRadiusInCells=12), the Mobile Stealth Generator (Firestorm [MSTL] CloakRadiusInCells=6), the Stealth Jammer
+**	and the Tesla Tank (docs/stealth-generator-spec.md).
 */
-#define TF_STEALTH_RADIUS_CELLS        10
+#define TF_STEALTH_RADIUS_CELLS        8
+#define TF_TS_STEALTH_RADIUS_CELLS     12
 #define TF_MOBILE_STEALTH_RADIUS_CELLS 6
 #define TF_STEALTH_JAMMER_SENSE_CELLS  5
 #define TF_TESLA_TANK_SENSE_CELLS      3

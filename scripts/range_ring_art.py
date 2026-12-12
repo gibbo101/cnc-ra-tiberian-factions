@@ -6,7 +6,7 @@ table the DLL lays rings from.
 usage: range_ring_art.py
 
 The launcher draws a sprite unrotated and centred on a whole classic pixel, so a ring is laid from pieces whose
-ends fall on whole pixels and meet without overlapping. Each piece is a whole-pixel step: a weapon's octagon edge
+ends fall on whole pixels and meet without overlapping. Each piece is a whole-pixel step: an octagon edge
 is a run of (1, 2) or (2, 1) steps, and a circle's eighth runs four steps near its 32-gon's edges.
 License: GPL v3.
 """
