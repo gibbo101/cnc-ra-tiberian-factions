@@ -81,15 +81,18 @@ int TF_Range_Ring_Leptons(TechnoClass const* techno, bool* octagon, bool* weapon
     return TF_Range_Ring_Leptons(RTTI_UNIT, unit->Class->Type, octagon, weapon);
 }
 
-// True for a building whose reach the game measures from the centre of the cell it stands on.
-static bool TF_Ring_From_Cell(StructType type)
+// True for a type whose reach the game measures from the centre of the cell it stands on.
+static bool TF_Ring_From_Cell(RTTIType what, int type)
 {
-    return type == STRUCT_GAP || type == STRUCT_TSPULS;
+    if (what == RTTI_BUILDING) {
+        return type == STRUCT_GAP || type == STRUCT_TSPULS;
+    }
+    return what == RTTI_UNIT && type >= 0 && type < UNIT_COUNT && UnitTypeClass::As_Reference((UnitType)type).IsGapper;
 }
 
 COORDINATE TF_Range_Ring_Centre(BuildingTypeClass const* type, COORDINATE centre, bool weapon)
 {
-    if (TF_Ring_From_Cell(type->Type)) {
+    if (TF_Ring_From_Cell(RTTI_BUILDING, type->Type)) {
         return Cell_Coord(Coord_Cell(centre));
     }
     if (!weapon) {
@@ -101,9 +104,10 @@ COORDINATE TF_Range_Ring_Centre(BuildingTypeClass const* type, COORDINATE centre
 COORDINATE TF_Range_Ring_Centre(TechnoClass const* techno, bool weapon)
 {
     RTTIType const what = techno->What_Am_I();
-    bool const from_cell = (what == RTTI_BUILDING && TF_Ring_From_Cell(((BuildingClass const*)techno)->Class->Type))
-                           || (what == RTTI_UNIT && ((UnitClass const*)techno)->Class->IsGapper);
-    if (from_cell) {
+    int const type = (what == RTTI_BUILDING) ? (int)((BuildingClass const*)techno)->Class->Type
+                     : (what == RTTI_UNIT)   ? (int)((UnitClass const*)techno)->Class->Type
+                                             : -1;
+    if (TF_Ring_From_Cell(what, type)) {
         return Cell_Coord(Coord_Cell(techno->Center_Coord()));
     }
     return weapon ? techno->Fire_Data(0).Center : techno->Center_Coord();
