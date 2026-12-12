@@ -186,7 +186,7 @@ harvester, repair bay and zoom features, GPL v3).</p>
 <li>Tiberian Sun Nod joins as the sixth faction, rebuilt in HD. Iconic units such as the Tick Tank and Cyborg
 Commando return!</li>
 <li>CABAL returns as Nod's EVA.</li>
-<li>Stealth done right: your cloaked units show see-through for you and vanish for everyone else.</li>
+<li>Stealth the Tiberian Sun way: your cloaked units show see-through for you and vanish for everyone else.</li>
 <li>Range rings, and Tiberian Sun's Power button.</li>
 <li>Bring in your own Tiberian Sun and Red Alert 2 soundtracks.</li>
 <li>Faster big battles, lag-free LAN starts and lobby colours that stick.</li>
