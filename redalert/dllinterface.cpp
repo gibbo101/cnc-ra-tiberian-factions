@@ -3146,6 +3146,107 @@ static int TF_Lobby_Humans_Before(HANDLE proc, SIZE_T anchor, int max_humans)
     return humans;
 }
 
+// ClientG 1.153's lobby managers, each held by a fixed pointer, and their player vectors;
+// docs/lobby-difficulty-ram-spike.md.
+#define TF_CLIENTG_STAMP 0x6706BD87
+struct TF_LobbyVectorSite
+{
+    SIZE_T manager; // fixed address of the manager pointer
+    SIZE_T vector;  // offset of the player vector's begin, end following
+    SIZE_T state;   // offset of the lobby state, 0 = none
+    int hosting;    // state value when this machine hosts
+};
+static const TF_LobbyVectorSite TF_LOBBY_VECTOR_SITES[] = {
+    {0x1FA5A6C, 0x4C, 0, 0},      // SkirmishGameManagerClass
+    {0x1FA8874, 0x1F0, 0x224, 3}, // LANMultiplayerManagerClass
+};
+
+// Reads len bytes at another process's address; false unless all of them arrive.
+static bool TF_Read_Remote(HANDLE proc, SIZE_T at, void* out, SIZE_T len)
+{
+    SIZE_T got = 0;
+    return ReadProcessMemory(proc, (LPCVOID)at, out, len, &got) && got == len;
+}
+
+// Reads the AI difficulties straight from one lobby manager's player vector in proc into diff_by_n[], when the
+// vector holds exactly this match's players in slot order. Returns false when it doesn't.
+static bool TF_Read_Lobby_Vector(HANDLE proc, const TF_LobbyVectorSite& site, int roster_ais, int* diff_by_n)
+{
+    SIZE_T manager = 0;
+    if (!TF_Read_Remote(proc, site.manager, &manager, 4) || manager == 0) {
+        return false;
+    }
+    if (site.state != 0) {
+        int state = 0;
+        if (!TF_Read_Remote(proc, manager + site.state, &state, 4) || state != site.hosting) {
+            return false;
+        }
+    }
+    unsigned span[2] = {0, 0};
+    if (!TF_Read_Remote(proc, manager + site.vector, span, sizeof(span)) || span[1] <= span[0]) {
+        return false;
+    }
+    SIZE_T bytes = span[1] - span[0];
+    int players = TF_HumanPlayerCount + roster_ais;
+    if (bytes != (SIZE_T)players * TF_LOBBY_RECORD_STRIDE || players > TF_LOBBY_MAX_AI_SLOTS) {
+        return false;
+    }
+    unsigned char rec[TF_LOBBY_MAX_AI_SLOTS * TF_LOBBY_RECORD_STRIDE];
+    if (!TF_Read_Remote(proc, span[0], rec, bytes)) {
+        return false;
+    }
+    unsigned seen = 0;
+    int first_ai = 0;
+    while (first_ai < players && memcmp(rec + first_ai * TF_LOBBY_RECORD_STRIDE, "AIPLAYER", 8) != 0) {
+        if (!TF_Lobby_Record_Is_Human(rec + first_ai * TF_LOBBY_RECORD_STRIDE, &seen)) {
+            return false;
+        }
+        first_ai++;
+    }
+    unsigned mask = 0;
+    int humans_between = 0;
+    int count = TF_Validate_Lobby_Records(rec + first_ai * TF_LOBBY_RECORD_STRIDE,
+                                          bytes - (SIZE_T)first_ai * TF_LOBBY_RECORD_STRIDE,
+                                          diff_by_n,
+                                          &mask,
+                                          &humans_between);
+    return count == roster_ais && (mask & TF_LobbyAIRosterMask) == TF_LobbyAIRosterMask;
+}
+
+// Reads the difficulties from whichever lobby manager in proc holds this match, into best[]. Returns false when
+// none does, or two disagree, and the caller scans instead.
+static bool TF_Read_Lobby_Vectors(HANDLE proc, int* best)
+{
+    DWORD pe_offset = 0, stamp = 0;
+    if (!TF_Read_Remote(proc, 0x40003C, &pe_offset, 4) || !TF_Read_Remote(proc, 0x400008 + pe_offset, &stamp, 4)
+        || stamp != TF_CLIENTG_STAMP) {
+        return false;
+    }
+    int roster_ais = 0;
+    for (int n = 1; n <= TF_LOBBY_MAX_AI_SLOTS; n++) {
+        if (TF_LobbyAIRosterMask & (1u << n)) {
+            roster_ais++;
+        }
+    }
+    bool found = false;
+    for (size_t i = 0; i < sizeof(TF_LOBBY_VECTOR_SITES) / sizeof(TF_LOBBY_VECTOR_SITES[0]); i++) {
+        int diff[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
+        if (!TF_Read_Lobby_Vector(proc, TF_LOBBY_VECTOR_SITES[i], roster_ais, diff)) {
+            continue;
+        }
+        if (found) {
+            for (int n = 1; n <= TF_LOBBY_MAX_AI_SLOTS; n++) {
+                if ((TF_LobbyAIRosterMask & (1u << n)) && best[n] != diff[n]) {
+                    return false;
+                }
+            }
+        }
+        memcpy(best, diff, sizeof(diff));
+        found = true;
+    }
+    return found;
+}
+
 // Scans one ClientG's private writable memory for full-roster record arrays, registering each for the resolver;
 // best takes the first one's difficulties and ambiguous is set when a later one disagrees on a roster slot.
 static void TF_Scan_Process_For_Lobby_Difficulty(HANDLE proc,
@@ -3270,6 +3371,7 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
     int best[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
     int best_count = 0;
     bool ambiguous = false;
+    bool from_vector = false;
 
     // Static: a 1 MB buffer would overflow the game's 1 MB thread stack.
     static unsigned char scratch[1 << 20];
@@ -3300,6 +3402,12 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
             }
             procs_opened++;
             TF_LobbyScanPid = pe.th32ProcessID;
+            if (TF_Read_Lobby_Vectors(proc, best)) {
+                from_vector = true;
+                best_count = 1;
+                CloseHandle(proc);
+                break;
+            }
             TF_Scan_Process_For_Lobby_Difficulty(proc, best, &best_count, &ambiguous, scratch, sizeof(scratch));
             CloseHandle(proc);
         } while (Process32NextW(snap, &pe));
@@ -3311,11 +3419,13 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
         FILE* f = TF_AI_Diag_File();
         if (f != NULL) {
             fprintf(f,
-                    "  LOBBYSCAN site=%d frame=%d procs=%d/%d sighits=%d best_count=%d ambiguous=%d roster=%08x\n",
+                    "  LOBBYSCAN site=%d frame=%d procs=%d/%d vector=%d sighits=%d best_count=%d ambiguous=%d "
+                    "roster=%08x\n",
                     TF_LobbyProbeTag,
                     (int)Frame,
                     procs_opened,
                     procs_seen,
+                    (int)from_vector,
                     TF_LobbyDiagHits,
                     best_count,
                     (int)ambiguous,
