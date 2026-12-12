@@ -16,7 +16,7 @@ int TF_Range_Ring_Leptons(RTTIType what, int type, bool* octagon = NULL, bool* w
 // As above for an object: a deploy-to-fire vehicle (the Juggernaut) shows its reach only while deployed.
 int TF_Range_Ring_Leptons(TechnoClass const* techno, bool* octagon = NULL, bool* weapon = NULL);
 
-// Where a ring centres: a weapon's reach (weapon, the octagon) at its fire point, as In_Range measures, and a
+// Where a ring centres: a weapon's reach (weapon) at its fire point, as In_Range measures, and a
 // field's or sensor's at the object. The type form is a building not yet standing, centred at centre.
 COORDINATE TF_Range_Ring_Centre(TechnoClass const* techno, bool weapon);
 COORDINATE TF_Range_Ring_Centre(BuildingTypeClass const* type, COORDINATE centre, bool weapon);

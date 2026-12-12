@@ -11650,7 +11650,7 @@ bool DLLExportClass::Add_Ring_Run(ObjectClass const* carrier,
 }
 
 // Draws one listed ring for its house only, from TFRLINE pieces meeting on whole pixels, hiding what falls inside
-// the house's other rings. A weapon's ring is Distance's octagon; a field's a circle, mirrored by eighths.
+// the house's other rings. A reach Distance measures is its octagon; any other a circle, mirrored by eighths.
 void DLLExportClass::Add_Ring_Outline(ObjectClass const* carrier, int ring, unsigned int buffer_size)
 {
     TFRingShape const& shape = TFRingShapes[ring];
