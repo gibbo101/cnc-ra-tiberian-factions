@@ -591,6 +591,9 @@ static int TF_LobbyAIColorBySlot[TF_LOBBY_MAX_AI_SLOTS + 1];
 // against the record's +0x54. -1 = unknown, which skips that gate.
 static int TF_LobbyAIHouseBySlot[TF_LOBBY_MAX_AI_SLOTS + 1];
 
+// Bit c set = a human in this lobby plays colour c; lets the scan step over a human's record between AIs.
+static unsigned TF_LobbyHumanColorMask = 0;
+
 #if TF_DEV_BUILD
 // Which call site invoked the forensic scan: 0 = CNC_Set_Difficulty (the shipped
 // scan site, post-consolidation), 1 = CNC_Set_Multiplayer_Data (earlier in the
@@ -1039,6 +1042,7 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Set_Multiplayer_Data(int scena
     TF_Lobby_Scan_Wait();
     memset(TF_AILobbySlotByHouse, 0, sizeof(TF_AILobbySlotByHouse));
     TF_LobbyAIRosterMask = 0;
+    TF_LobbyHumanColorMask = 0;
     for (int slot_index = 0; slot_index <= TF_LOBBY_MAX_AI_SLOTS; slot_index++) {
         TF_LobbyAIColorBySlot[slot_index] = -1;
         TF_LobbyAIHouseBySlot[slot_index] = -1;
@@ -1067,6 +1071,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Set_Multiplayer_Data(int scena
                 TF_LobbyAIColorBySlot[roster_n] = player_info.ColorIndex;
                 TF_LobbyAIHouseBySlot[roster_n] = player_info.House;
             }
+        } else if (player_info.ColorIndex >= 0 && player_info.ColorIndex < TF_LOBBY_MAX_COLORS) {
+            TF_LobbyHumanColorMask |= (1u << player_info.ColorIndex);
         }
 
         NodeNameType* who = new NodeNameType;
@@ -2803,13 +2809,19 @@ static void TF_Log_Lobby_Record(int k, int n, int team, int diff, int color, int
 }
 #endif
 
-// Validates the records in rec, stopping at the first bad one: fills diff_by_n[] by AIPLAYERn number and
-// found_mask with bit n, and returns the count. Gates: docs/lobby-difficulty-ram-spike.md.
-static int TF_Validate_Lobby_Records(const unsigned char* rec, SIZE_T len, int* diff_by_n, unsigned* found_mask)
+// Validates the records in rec, stopping at the first bad one and stepping over humans' records between AIs:
+// fills diff_by_n[], found_mask and humans_between, and returns the AI count. docs/lobby-difficulty-ram-spike.md.
+static int TF_Validate_Lobby_Records(const unsigned char* rec,
+                                     SIZE_T len,
+                                     int* diff_by_n,
+                                     unsigned* found_mask,
+                                     int* humans_between)
 {
     int count = 0;
     int prev_n = 0;
+    int pending_humans = 0;
     *found_mask = 0;
+    *humans_between = 0;
     for (int k = 0; k < TF_LOBBY_MAX_AI_SLOTS; k++) {
         SIZE_T base = (SIZE_T)k * TF_LOBBY_RECORD_STRIDE;
         if (base + TF_LOBBY_RECORD_STRIDE > len) {
@@ -2822,7 +2834,22 @@ static int TF_Validate_Lobby_Records(const unsigned char* rec, SIZE_T len, int* 
         int n = 0;
         char tail = 0;
         if (sscanf(name, "AIPLAYER%d%c", &n, &tail) != 1) {
-            break;
+            int human_team, human_color;
+            memcpy(&human_team, r + TF_LOBBY_OFF_TEAM, sizeof(human_team));
+            memcpy(&human_color, r + TF_LOBBY_OFF_COLOR, sizeof(human_color));
+            bool human = count > 0 && *humans_between + pending_humans < TF_HumanPlayerCount && human_team >= 0
+                         && human_team <= TF_LOBBY_MAX_TEAM && human_color >= 0 && human_color < TF_LOBBY_MAX_COLORS
+                         && (TF_LobbyHumanColorMask & (1u << human_color)) != 0;
+#if TF_DEV_BUILD
+            if (count > 0) {
+                TF_Log_Lobby_Record(k, -1, human_team, -1, human_color, -1, human ? "skip human" : "REJECT name");
+            }
+#endif
+            if (!human) {
+                break;
+            }
+            pending_humans++;
+            continue;
         }
         if (n < 1 || n > TF_LOBBY_MAX_AI_SLOTS || n <= prev_n) {
 #if TF_DEV_BUILD
@@ -2871,6 +2898,8 @@ static int TF_Validate_Lobby_Records(const unsigned char* rec, SIZE_T len, int* 
         *found_mask |= (1u << n);
         prev_n = n;
         count++;
+        *humans_between += pending_humans;
+        pending_humans = 0;
     }
     return count;
 }
@@ -2886,6 +2915,7 @@ struct TF_LobbyCandRec {
     SIZE_T region_size;
     DWORD protect;
     int diff[TF_LOBBY_MAX_AI_SLOTS + 1];
+    int humans_between; // humans' records stepped over after the anchor
     bool pre_ok;
     unsigned char pre[TF_LOBBY_PRE_BYTES];
     unsigned char rec2[2 * TF_LOBBY_RECORD_STRIDE]; // anchor record + the one after it
@@ -3127,10 +3157,11 @@ static void TF_Scan_Process_For_Lobby_Difficulty(HANDLE proc,
                     }
                     int cand[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
                     unsigned cand_mask = 0;
+                    int cand_humans_between = 0;
 #if TF_DEV_BUILD
                     TF_LobbyDiagHits++;
 #endif
-                    int cand_count = TF_Validate_Lobby_Records(rec, rec_got, cand, &cand_mask);
+                    int cand_count = TF_Validate_Lobby_Records(rec, rec_got, cand, &cand_mask, &cand_humans_between);
                     if (cand_count <= 0) {
                         continue;
                     }
@@ -3154,6 +3185,7 @@ static void TF_Scan_Process_For_Lobby_Difficulty(HANDLE proc,
                         c.region_size = region_size;
                         c.protect = mbi.Protect;
                         memcpy(c.diff, cand, sizeof(c.diff));
+                        c.humans_between = cand_humans_between;
                         memcpy(c.rec2, rec, sizeof(c.rec2));
                         c.pre_ok = false;
                         if (c.address >= TF_LOBBY_PRE_BYTES) {
@@ -3276,7 +3308,8 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
         int expected_players = TF_HumanPlayerCount + roster_ais;
         for (int a = 0; a < TF_LobbyCandN; a++) {
             TF_LobbyCandRec& c = TF_LobbyCands[a];
-            SIZE_T back = (SIZE_T)TF_HumanPlayerCount * TF_LOBBY_RECORD_STRIDE;
+            int humans_before = TF_HumanPlayerCount - c.humans_between;
+            SIZE_T back = (SIZE_T)(humans_before > 0 ? humans_before : 0) * TF_LOBBY_RECORD_STRIDE;
             cand_vecref[a] = 0;
             if (c.address > back) {
                 cand_base[a] = c.address - back;
