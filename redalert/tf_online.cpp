@@ -310,28 +310,6 @@ void Note(const char*, ...)
 #endif
 
 /*
-**	Logs one lobby datagram (where it went, its size and bytes, all of a short one), the first 3000 of a session.
-*/
-void Note_Datagram(const char* what, ULONG address, unsigned short port, const char* buf, int len)
-{
-#if TF_DEV_BUILD || TF_BETA_BUILD
-    static LONG noted = 0;
-    if (InterlockedIncrement(&noted) > 3000) {
-        return;
-    }
-    int shown = len <= 120 ? len : 16;
-    char bytes[3 * 120 + 1] = "";
-    for (int i = 0; i < shown; ++i) {
-        snprintf(bytes + 3 * i, 4, "%02X ", (unsigned char)buf[i]);
-    }
-    Note("%s %lu.%lu.%lu.%lu:%u len %d: %s", what, address & 0xFF, (address >> 8) & 0xFF, (address >> 16) & 0xFF,
-         address >> 24, port, len, bytes);
-#else
-    (void)what, (void)address, (void)port, (void)buf, (void)len;
-#endif
-}
-
-/*
 **	Milliseconds from `then` to `now`; a `then` stamped a moment later on another thread counts as no time.
 */
 LONG Elapsed(DWORD now, DWORD then)
@@ -567,7 +545,6 @@ void Take_Messages(void)
             EnterCriticalSection(&Lock);
             Remote* r = InGame ? Remote_Of(from) : NULL;
             if (r != NULL && channels[c] == CHANNEL_LOBBY) {
-                Note_Datagram("lobby in from", r->Address, LOBBY_PORT, data, size);
                 sockaddr_in launcher = Address_Of(Loopback(1), LOBBY_PORT);
                 RealSendto(r->Lobby, data, size, 0, (const sockaddr*)&launcher, sizeof(launcher));
                 Count(1);
@@ -1309,9 +1286,6 @@ void Post(LONG command)
 
 bool TF_Online_Sendto(SOCKET s, const char* buf, int len, const sockaddr_in* to)
 {
-    if (to->sin_port == Swap(LOBBY_PORT) || s == LobbySocket) {
-        Note_Datagram(InGame ? "send to" : "lan send to", to->sin_addr.s_addr, Swap(to->sin_port), buf, len);
-    }
     if (!InGame) {
         return false;
     }
