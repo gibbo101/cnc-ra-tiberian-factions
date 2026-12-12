@@ -34,6 +34,7 @@ def retexture(node, textures, counts):
 
 
 def main(td_bui, out_dir):
+    """Writes each TS side's scene into out_dir, failing if a piece's stock texture isn't in the TD scene."""
     for scene, (prefix, _) in SIDES.items():
         textures = {b'ui_sidebar_' + p.encode(): f'{prefix}_{p}'.encode() for p in PIECES}
         base, roots = load(td_bui)

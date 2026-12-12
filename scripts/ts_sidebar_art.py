@@ -60,6 +60,7 @@ def frame_indices(frame):
 
 
 def to_rgba(idx, pal):
+    """A palette-index array as an RGBA image, index 0 transparent."""
     lut = np.array([(*c, 255) for c in pal], np.uint8)
     lut[0, 3] = 0
     return Image.fromarray(lut[idx], 'RGBA')
@@ -107,12 +108,13 @@ def recolour(stock, colours):
 
 
 def side_art(tmp):
-    """{name: (canvas size, frames)} and the palette of one TS side's sidebar, extracted into tmp."""
+    """{name: (canvas size, frames)} and the palette of one TS side's sidebar, read from tmp."""
     pal = ts_shp.load_pal(os.path.join(tmp, 'SIDEBAR.PAL'))
     return {n: ts_shp.decode_shp(os.path.join(tmp, n + '.SHP')) for n in SHPS}, pal
 
 
 def extract(mix, tmp):
+    """The TS side's sidebar SHPs and palette, from mix inside TIBSUN.MIX, into tmp."""
     tool = asset_packs.workspace_tool("tools/ts_extract.py", required=True)
     tib = steam_library.path(f"{TS_DIR}/TIBSUN.MIX")
     if not os.path.exists(tib):
@@ -126,6 +128,7 @@ def extract(mix, tmp):
 
 
 def build():
+    """{texture name: image} for every TS scene's pieces."""
     stock = atlas_regions(['UI_SIDEBAR_' + p.upper() for p in PIECES])
     made = {}
     for prefix, mix in SIDES.values():
@@ -142,6 +145,7 @@ def build():
 
 
 def main(argv):
+    """Writes the textures as DDS, or with --preview one sheet of them all as a PNG."""
     made = build()
     if '--preview' in argv:
         imgs = list(made.values())
