@@ -14,17 +14,19 @@ import sys
 from bui_tree import load, string_body, string_value, write_loose
 from ts_sidebar_art import PIECES, SIDES
 
+TEXTURE, NAME_LIST, NAME = 4, 1, 2  # a quad's texture node, its name list, the name's string leaf
+
 
 def retexture(node, textures, counts):
     """Points every quad whose texture is a textures key at its TS texture, counting the swaps by stock name."""
     nid, body = node
     if not isinstance(body, list):
         return
-    if nid == 4:
+    if nid == TEXTURE:
         for t in body:
-            if t[0] == 1 and isinstance(t[1], list):
+            if t[0] == NAME_LIST and isinstance(t[1], list):
                 for leaf in t[1]:
-                    if leaf[0] == 2 and not isinstance(leaf[1], list):
+                    if leaf[0] == NAME and not isinstance(leaf[1], list):
                         name = string_value(leaf[1])
                         if name in textures:
                             leaf[1][:] = string_body(textures[name])
