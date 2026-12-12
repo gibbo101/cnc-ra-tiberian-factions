@@ -9,7 +9,7 @@
 #    notice's and the ADD-ONS screen's art (pack_panel_art.py), the ADD-ONS screen (bui_addons_build.py) and the
 #    Settings page (bui_settings_build.py)
 #  - loose beside it: both tactical HUD scenes with the power button in the Repair and Sell row
-#    (bui_hud_power_build.py; their textures come from power_button_art.py), and the TS sides' scene, TD's on
+#    (bui_hud_power_build.py; their textures come from power_button_art.py), and the TS sides' scenes, TD's on
 #    their own art (bui_hud_ts_build.py, ts_sidebar_art.py)
 #  - the menu's confirmation box (RA_DIALOGBOX_SOVIET.BUI) in TD's green frame with the
 #    menu's steel buttons, rebuilt from its base by scripts/bui_dialogbox_build.py
@@ -135,7 +135,7 @@ echo "==> Rebuilding edited RA_TACTICAL_UI.BUI from base (side label under the c
 python3 scripts/bui_work/hud_label_hide_build.py "$BASE_HUD" "$EDIT_HUD"
 echo "==> Writing the loose tactical HUD scenes, the power button in the Repair and Sell row"
 python3 scripts/bui_hud_power_build.py scripts/bui_work/TACTICAL_UI.base.BUI "$EDIT_HUD" "$DATA_DIR/ART/GUI"
-echo "==> Writing the loose TS HUD scene and its art, TD's scene on the TS sides' own textures"
+echo "==> Writing the loose TS HUD scenes and their art, TD's scene on each TS side's own textures"
 python3 scripts/ts_sidebar_art.py
 python3 scripts/bui_hud_ts_build.py "$DATA_DIR/ART/GUI/TACTICAL_UI.BUI" "$DATA_DIR/ART/GUI"
 

@@ -4887,7 +4887,7 @@
 			</TopLevelGUIList>
 			<TopLevelGUIListAlt network="client">
 				<entry>
-					<SceneName>Art/GUI/TS_Tactical.bui</SceneName>
+					<SceneName>Art/GUI/TN_Tactical.bui</SceneName>
 					<SortValue>Command_Bar</SortValue>
 					<LoadContext>Tactical</LoadContext>
 					<AcceptsInput>true</AcceptsInput>
