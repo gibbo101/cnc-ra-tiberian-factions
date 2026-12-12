@@ -9,9 +9,9 @@ Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWE
 
 ## What the player sees
 - A **Power** button in the row under the radar, between Sell and the map: Repair, Sell, Power, Map. TD's scene
-  (GDI, Nod and both TS sides) narrows its four plates to a build tab's width and stands each over a tab, with the
-  power bar raised beside them to the crest's panel; RA's scene adds a fourth tile on RA's own plate, its bolt
-  in embossed gold like Sell's dollar.
+  (GDI, Nod and both TS sides) narrows its four plates to a build tab's width and stands each over a tab, both rows
+  spread evenly over the cameo grid and its scroll bar, with the power bar raised beside them to the crest's panel;
+  RA's scene adds a fourth tile on RA's own plate, its bolt in embossed gold like Sell's dollar.
 - Click it, then click your buildings one after another: the aim stays up between them. It lights while it
   aims; a right click or a second click on it puts the aim away.
 - It greys out with Repair and Sell while the player has no buildings (the DLL's `SellBtnEnabled`).
