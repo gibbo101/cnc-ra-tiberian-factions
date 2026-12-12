@@ -572,6 +572,7 @@ static int TF_AILobbySlotByHouse[MAX_PLAYERS];
 #define TF_LOBBY_OFF_DIFF 0x64
 // +0x68 is the lobby colour, which ties a record array to this match.
 #define TF_LOBBY_OFF_COLOR 0x68
+#define TF_LOBBY_OFF_IS_AI  0x5C
 #define TF_LOBBY_MAX_COLORS 8
 
 // +0x54 is the AI's country in the client's numbering, HousesType + 2, or 42 for a random pick.
@@ -2809,6 +2810,23 @@ static void TF_Log_Lobby_Record(int k, int n, int team, int diff, int color, int
 }
 #endif
 
+// True when the record at r is a human player's in this lobby, of a colour not in seen_colours: no difficulty, the
+// AI flag clear, a team in range and a human's colour. Adds its colour to seen_colours.
+static bool TF_Lobby_Record_Is_Human(const unsigned char* r, unsigned* seen_colours)
+{
+    int team, diff, color;
+    memcpy(&team, r + TF_LOBBY_OFF_TEAM, sizeof(team));
+    memcpy(&diff, r + TF_LOBBY_OFF_DIFF, sizeof(diff));
+    memcpy(&color, r + TF_LOBBY_OFF_COLOR, sizeof(color));
+    if (diff != 0 || r[TF_LOBBY_OFF_IS_AI] != 0 || team < 0 || team > TF_LOBBY_MAX_TEAM || color < 0
+        || color >= TF_LOBBY_MAX_COLORS || (TF_LobbyHumanColorMask & (1u << color)) == 0
+        || (*seen_colours & (1u << color)) != 0) {
+        return false;
+    }
+    *seen_colours |= (1u << color);
+    return true;
+}
+
 // Validates the records in rec, stopping at the first bad one and stepping over humans' records between AIs:
 // fills diff_by_n[], found_mask and humans_between, and returns the AI count. docs/lobby-difficulty-ram-spike.md.
 static int TF_Validate_Lobby_Records(const unsigned char* rec,
@@ -2820,6 +2838,7 @@ static int TF_Validate_Lobby_Records(const unsigned char* rec,
     int count = 0;
     int prev_n = 0;
     int pending_humans = 0;
+    unsigned human_colours = 0;
     *found_mask = 0;
     *humans_between = 0;
     for (int k = 0; k < TF_LOBBY_MAX_AI_SLOTS; k++) {
@@ -2834,15 +2853,12 @@ static int TF_Validate_Lobby_Records(const unsigned char* rec,
         int n = 0;
         char tail = 0;
         if (sscanf(name, "AIPLAYER%d%c", &n, &tail) != 1) {
-            int human_team, human_color;
-            memcpy(&human_team, r + TF_LOBBY_OFF_TEAM, sizeof(human_team));
-            memcpy(&human_color, r + TF_LOBBY_OFF_COLOR, sizeof(human_color));
-            bool human = count > 0 && *humans_between + pending_humans < TF_HumanPlayerCount && human_team >= 0
-                         && human_team <= TF_LOBBY_MAX_TEAM && human_color >= 0 && human_color < TF_LOBBY_MAX_COLORS
-                         && (TF_LobbyHumanColorMask & (1u << human_color)) != 0;
+            bool roster_done = (*found_mask & TF_LobbyAIRosterMask) == TF_LobbyAIRosterMask;
+            bool human = count > 0 && !roster_done && *humans_between + pending_humans < TF_HumanPlayerCount
+                         && TF_Lobby_Record_Is_Human(r, &human_colours);
 #if TF_DEV_BUILD
-            if (count > 0) {
-                TF_Log_Lobby_Record(k, -1, human_team, -1, human_color, -1, human ? "skip human" : "REJECT name");
+            if (count > 0 && !roster_done) {
+                TF_Log_Lobby_Record(k, -1, -1, -1, -1, -1, human ? "skip human" : "REJECT name");
             }
 #endif
             if (!human) {
@@ -2915,7 +2931,7 @@ struct TF_LobbyCandRec {
     SIZE_T region_size;
     DWORD protect;
     int diff[TF_LOBBY_MAX_AI_SLOTS + 1];
-    int humans_between; // humans' records stepped over after the anchor
+    int humans_before; // humans' records directly before the anchor
     bool pre_ok;
     unsigned char pre[TF_LOBBY_PRE_BYTES];
     unsigned char rec2[2 * TF_LOBBY_RECORD_STRIDE]; // anchor record + the one after it
@@ -3105,6 +3121,31 @@ static char TF_Resolve_Lobby_Ambiguity(const int* vecref, const int* refeq, cons
     return 'U';
 }
 
+// Counts the human records directly before the record at anchor in proc, reading back at most max_humans; the
+// vector triple's base is that many records before the anchor.
+static int TF_Lobby_Humans_Before(HANDLE proc, SIZE_T anchor, int max_humans)
+{
+    if (max_humans <= 0 || anchor < (SIZE_T)max_humans * TF_LOBBY_RECORD_STRIDE) {
+        return 0;
+    }
+    unsigned char rec[TF_LOBBY_MAX_AI_SLOTS * TF_LOBBY_RECORD_STRIDE];
+    if (max_humans > TF_LOBBY_MAX_AI_SLOTS) {
+        max_humans = TF_LOBBY_MAX_AI_SLOTS;
+    }
+    SIZE_T span = (SIZE_T)max_humans * TF_LOBBY_RECORD_STRIDE;
+    SIZE_T got = 0;
+    if (!ReadProcessMemory(proc, (LPCVOID)(anchor - span), rec, span, &got) || got != span) {
+        return 0;
+    }
+    unsigned seen = 0;
+    int humans = 0;
+    while (humans < max_humans
+           && TF_Lobby_Record_Is_Human(rec + span - (SIZE_T)(humans + 1) * TF_LOBBY_RECORD_STRIDE, &seen)) {
+        humans++;
+    }
+    return humans;
+}
+
 // Scans one ClientG's private writable memory for full-roster record arrays, registering each for the resolver;
 // best takes the first one's difficulties and ambiguous is set when a later one disagrees on a roster slot.
 static void TF_Scan_Process_For_Lobby_Difficulty(HANDLE proc,
@@ -3185,7 +3226,8 @@ static void TF_Scan_Process_For_Lobby_Difficulty(HANDLE proc,
                         c.region_size = region_size;
                         c.protect = mbi.Protect;
                         memcpy(c.diff, cand, sizeof(c.diff));
-                        c.humans_between = cand_humans_between;
+                        c.humans_before =
+                            TF_Lobby_Humans_Before(proc, c.address, TF_HumanPlayerCount - cand_humans_between);
                         memcpy(c.rec2, rec, sizeof(c.rec2));
                         c.pre_ok = false;
                         if (c.address >= TF_LOBBY_PRE_BYTES) {
@@ -3308,8 +3350,7 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
         int expected_players = TF_HumanPlayerCount + roster_ais;
         for (int a = 0; a < TF_LobbyCandN; a++) {
             TF_LobbyCandRec& c = TF_LobbyCands[a];
-            int humans_before = TF_HumanPlayerCount - c.humans_between;
-            SIZE_T back = (SIZE_T)(humans_before > 0 ? humans_before : 0) * TF_LOBBY_RECORD_STRIDE;
+            SIZE_T back = (SIZE_T)c.humans_before * TF_LOBBY_RECORD_STRIDE;
             cand_vecref[a] = 0;
             if (c.address > back) {
                 cand_base[a] = c.address - back;
