@@ -3,8 +3,9 @@
 **Status:** Reference; shipped in 4.0.0, TS art in 4.1.0, TS Nod's generator (TSNSTLH) and see-through cloaking in 6.0.0.
 
 Each Nod builds its own: TD Nod the Stealth Generator (`STRUCT_TDSTEALTH`, `[TDSTEAL]`) behind its Temple, and TS
-Nod the TS Nod Stealth Generator (`STRUCT_TSNSTLH`, `[TSNSTLH]`). They share their rules. Each cloaks friendly
-buildings and units within 10 cells (`TF_STEALTH_RADIUS_CELLS` in `defines.h`). Detectors (`IsScanner`) within 3
+Nod the TS Nod Stealth Generator (`STRUCT_TSNSTLH`, `[TSNSTLH]`). They share their rules but not their reach: TD's
+cloaks friendly buildings and units within 10 cells and stays visible itself, and TS's within 12 cells, itself
+included, as in TS (`TF_Stealth_Field_Cells`, `building.cpp`). Detectors (`IsScanner`) within 3
 cells reveal them, armed defences ambush, and bibs hide at render time. Sensors show cloaked and buried units
 to their owner and allies, who can then target them (`TF_Is_Sensed`, `building.cpp`): the TS Mobile Sensor Array
 (`emp-cannon-design.md`), the Stealth Jammer (the Allied and TD GDI `[MRJ]`, which jams no radar or SAM site; TD GDI's Communications Center stands in for its Radar Dome) within 5 cells,
@@ -29,7 +30,7 @@ frame from `LogicClass::AI`.
 | # | Behaviour | Nature of work |
 |---|-----------|----------------|
 | 1 | Cloak friendly **buildings + units** inside the coverage radius | free — drive the existing `TechnoClass` cloak system |
-| 2 | **The generator cloaks itself**, as TS's does: its own field covers it; native cloakers (Stealth Tank) keep vanilla rules | 1 guard in the driver |
+| 2 | **TS's generator cloaks itself**, as in TS; TD's stays visible. Native cloakers (Stealth Tank) keep vanilla rules | 1 guard in the driver |
 | 3 | Hidden from **everyone incl. the AI** | free (`Is_Cloaked` hides from non-allies) |
 | 4 | **No generic auto-reveal.** Reveal on **fire** and on **taking damage** | free (`FIRE_CLOAKED`, units and buildings alike; `Take_Damage`→`Do_Shimmer`) |
 | 5 | **Detector reveal**: any enemy techno with `IsScanner` within reveal range of a stealthed object → `Do_Shimmer` it | small custom scan (see Engine facts) + 1 INI line for the Jammer |
@@ -94,7 +95,7 @@ The driver does the minimum and `Cloaking_AI` does the rest:
 1. **Gather** active, powered, non-limbo `STRUCT_TDSTEALTH` generators (coord + house).
    Power gate: `House->Power_Fraction() >= 1` (low power drops the gen → restore).
 2. **Cover pass** over friendly buildings + units + infantry within a generator's radius
-   (`Is_Ally` to the gen), skipping: the generator type itself (#2), native cloakers
+   (`Is_Ally` to the gen), skipping: TD's generator (#2), native cloakers
    (`Techno_Type_Class()->IsCloakable`, the Stealth Tank).
    - Covered object: `IsCloakable = true`. **Do not force `Do_Cloak`** — let `Cloaking_AI` cloak it.
      (Optionally nudge with a single `Do_Cloak` only if `Is_Ready_To_Cloak()` and not in radio
@@ -110,7 +111,8 @@ The driver does the minimum and `Cloaking_AI` does the rest:
 6. **Owner warp render** (#7): `Visual_Character` owner-side branch → warped stage instead of
    `VISUAL_SHADOWY`; tune in-game.
 7. **Data:** `[TDSTEAL]` Power −100; `[MRJ]` (Radar Jammer) `Sensors=yes`. The radius is the
-   driver's own `TF_STEALTH_RADIUS_CELLS` = 10, not `Rule.GapShroudRadius`.
+   driver's own: `TF_STEALTH_RADIUS_CELLS` = 10 for TD's, `TF_TS_STEALTH_RADIUS_CELLS` = 12 for TS's, not
+   `Rule.GapShroudRadius`.
 
 ### AI
 - **Nod AI build rule.** A `STRUCT_TDSTEALTH` slot mirrors the `STRUCT_GAP` block
