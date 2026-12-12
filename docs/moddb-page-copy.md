@@ -173,7 +173,7 @@ harvester, repair bay and zoom features, GPL v3).</p>
 
 # 6.0.0 release article
 
-**Title:** Version 6.0.0: Tiberian Sun Nod
+**Title:** Version 6.0.0: KANE LIVES!
 
 **Summary field (short):** Tiberian Sun Nod joins as the sixth faction, with CABAL at the helm.
 
