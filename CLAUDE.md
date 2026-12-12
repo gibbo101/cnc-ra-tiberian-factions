@@ -40,7 +40,8 @@ packs against the rest before building them.
 
 ## Conventions
 - C++ follows the repo's `.clang-format` (Vanilla Conquer's, clang-format 14). Format only
-  the lines you changed (`git clang-format`); never reformat EA or VC lines.
+  the lines you changed (`git clang-format`); never reformat EA or VC lines. Ubuntu's
+  `clang-format-14` package names it `git-clang-format-14 --binary clang-format-14`.
 - Naming follows the surrounding code: `Class::Method_Name`, `IsX` / `HasX` members, `TF_`
   on our free functions and globals. Python follows PEP 8.
 - DRY within our code: use an existing helper before writing one, and two TF blocks doing
