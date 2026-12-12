@@ -92,7 +92,8 @@ from `SubmergeDelay`; there is no `CloakDelay=` key.
 
 The driver does the minimum and `Cloaking_AI` does the rest:
 
-1. **Gather** active, powered, non-limbo `STRUCT_TDSTEALTH` generators (coord + house).
+1. **Gather** active, non-limbo generators (coord, house, radius): powered `STRUCT_TDSTEALTH` and `STRUCT_TSNSTLH`,
+   and a deployed `STRUCT_TSSGEND`, each with `TF_Stealth_Field_Cells`.
    Power gate: `House->Power_Fraction() >= 1` (low power drops the gen → restore).
 2. **Cover pass** over friendly buildings + units + infantry within a generator's radius
    (`Is_Ally` to the gen), skipping: TD's generator (#2), native cloakers
