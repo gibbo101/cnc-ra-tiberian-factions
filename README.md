@@ -24,13 +24,13 @@ GDI and Nod aren't reskins. They're complete factions with their own bases, armi
 
 **Tiberian Sun GDI, a fifth faction.** Its own tech tree, army, and superweapons, in Tiberian Sun's own art and sound: Light Infantry, Disc Throwers, Medics, Ghost Stalkers and Jumpjet Infantry; Wolverines, Titans, the Disruptor, the Hover MLRS, the Juggernaut and the Amphibious APC; Orcas and the Carryall; the Mammoth Mk. II and the Mech Division delivered by dropship. Its Upgrade Center hosts the Tiberian Sun **Ion Cannon**, **drop pods** and the **Hunter Seeker**, alongside **Firestorm Defense**, the **EMP Cannon**, component towers with Vulcan, RPG and SAM turrets, and the Mobile War Factory, Sensor Array, EMP and Limpet Drone.
 
-**Tiberian Sun Nod, a sixth faction.** Tiberian Sun's Brotherhood in HD, with CABAL as its EVA: Cyborgs and the Cyborg Commando, the Mutant Hijacker that steals enemy vehicles, the Cyborg Reaper with its net and splitting missiles, Attack Buggies and Cycles, Tick Tanks, Stealth Tanks, the Devil's Tongue, the Subterranean APC, the Harpy and Banshee, and the Mobile Stealth Generator and Artillery that deploy. The Temple of Nod launches the Hunter Seeker and the Missile Silo the Multi-Missile.
+**Tiberian Sun Nod, a sixth faction.** Tiberian Sun's Brotherhood in HD, with CABAL as its EVA. Iconic units such as the Tick Tank, Cyborg Commando and Mutant Hijacker return.
 
 **Every faction looks and sounds like itself.** GDI and Nod play on Tiberian Dawn's own HUD, and each faction has its own radar crest, sidebar tab icons, and EVA lines, in LAN games too. The lobby's faction picker shows each faction's emblem.
 
 **A new front end:** the Tiberian Factions title, main menu, intro, loading screen, and lobbies.
 
-**See your defences and your power.** Select or place a defence to see its range ring, and switch buildings off and on with the Power button, as in Tiberian Sun. Your own cloaked units and buildings show see-through, and everyone else's stay hidden.
+**Range rings and the Power button.** See how far your defences reach, and switch buildings off and on as in Tiberian Sun. Your cloaked units and buildings show see-through for you and vanish for everyone else.
 
 **Your own soundtracks.** ADD-ONS > MUSIC brings in the Tiberian Sun and Red Alert 2 music from your own copies; the mod ships none.
 

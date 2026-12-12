@@ -56,10 +56,8 @@ Helipad, Airfield, Naval Yard and Service Depot, defended by Guard Towers and Ad
 Towers. Nod: Construction Yard, Power Plants, Tiberium Refinery, Hand of Nod, Airstrip,
 Communications Center, Temple of Nod, Helipad, Sub Pen, Stealth Generator and Flame Bunker,
 defended by Gun Turrets, SAM Sites and the Obelisk of Light.</li>
-<li><b>Tiberian Sun Nod, a sixth faction.</b> Tiberian Sun's Brotherhood in HD, with CABAL as its EVA:
-Cyborgs and the Cyborg Commando, the Mutant Hijacker that steals enemy vehicles, the Cyborg Reaper
-with its net and splitting missiles, Stealth Tanks, the Devil's Tongue, the Subterranean APC, the
-Harpy and Banshee, and the Hunter Seeker and Multi-Missile.</li>
+<li><b>Tiberian Sun Nod, a sixth faction.</b> Tiberian Sun's Brotherhood in HD, with CABAL as its EVA.
+Iconic units such as the Tick Tank, Cyborg Commando and Mutant Hijacker return.</li>
 <li><b>Tiberian Sun GDI, a fifth faction.</b> Its own Tiberian Sun base, from the Construction
 Yard to the Upgrade Center and Dropship Bay, and its own army: Light Infantry, Disc Throwers,
 Medics, Jumpjet Infantry and the Ghost Stalker; Wolverines, Titans, Hover MLRS, Disruptors,
@@ -177,24 +175,21 @@ harvester, repair bay and zoom features, GPL v3).</p>
 
 **Title:** Version 6.0.0: Tiberian Sun Nod
 
-**Summary field (short):** CABAL's Brotherhood joins the war: Tiberian Sun Nod, the sixth faction,
-rebuilt in HD.
+**Summary field (short):** Tiberian Sun Nod joins as the sixth faction, with CABAL at the helm.
 
 **Body:**
 
 <p><b>EA has not endorsed and does not support this product.</b></p>
 
-<p>CABAL's Brotherhood joins the war.</p>
+<p>Tiberian Sun Nod joins the war.</p>
 <ul>
-<li>Tiberian Sun Nod, the sixth faction, rebuilt in HD.</li>
-<li>Cyborgs, the Cyborg Commando, the Mutant Hijacker that steals your tanks, and the Cyborg Reaper's
-nets and splitting missiles.</li>
-<li>Stealth done right: your cloaked units and buildings show see-through for you and vanish for
-everyone else.</li>
-<li>Range rings show exactly how far your defences reach.</li>
-<li>The Power button switches buildings off and on, with a power meter.</li>
-<li>Bring your own Tiberian Sun and Red Alert 2 soundtracks in from ADD-ONS.</li>
-<li>Big battles run faster, LAN games start without the lag, and lobby colours stay picked.</li>
+<li>Tiberian Sun Nod joins as the sixth faction, rebuilt in HD. Iconic units such as the Tick Tank and Cyborg
+Commando return!</li>
+<li>CABAL returns as Nod's EVA.</li>
+<li>Stealth done right: your cloaked units show see-through for you and vanish for everyone else.</li>
+<li>Range rings, and Tiberian Sun's Power button.</li>
+<li>Bring in your own Tiberian Sun and Red Alert 2 soundtracks.</li>
+<li>Faster big battles, lag-free LAN starts and lobby colours that stick.</li>
 </ul>
 
 <p>Making a Remastered mod of your own? What we learned building this one is in the

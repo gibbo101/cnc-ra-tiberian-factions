@@ -5,44 +5,30 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 ## [6.0.0] — 2026-12-12
 
 ### Added
-- Tiberian Sun Nod, the sixth faction, with Tiberian Sun HD Assets 1.3: Tiberian Sun's Nod buildings, vehicles,
-  aircraft and infantry in HD, with Tiberian Sun's weapons and rules. Its army includes the Attack Buggy, Attack
-  Cycle, Tick Tank, Artillery, Stealth Tank, Devil's Tongue, Subterranean APC, Mobile Repair Vehicle, Mobile Stealth
-  Generator, Fist of Nod, Harpy, Banshee, Cyborg Reaper, Cyborg, Cyborg Commando and Mutant Hijacker.
-- CABAL speaks for Tiberian Sun Nod. The Temple of Nod grants the Hunter Seeker and the Missile Silo the
-  Multi-Missile, which announces "cluster missile ready" and warns other Tiberian Sun players of a launch.
-- The Mutant Hijacker steals an enemy vehicle by walking into it. The Cyborg Reaper's missiles split into two homing
-  rockets, and its net pins soldiers where they stand.
-- The Artillery and the Mobile Stealth Generator deploy as in Tiberian Sun.
-- Cloaked units and buildings draw see-through for their own side and stay hidden from everyone else, as in
-  Tiberian Sun, on every faction. UNITS > STEALTH switches back to vanilla's shimmer.
-- Range rings: select or place a defence to see how far it reaches, and the reach of every other one of its type.
-  Overlapping rings draw as one outline. GAMEPLAY > BATTLEFIELD > RANGE RINGS turns them off.
-- The Power button on every faction's sidebar switches buildings off and on, as in Tiberian Sun, and the power meter
-  shows how much of your power is in use. SIDEBAR > POWER BUTTON turns it off.
+- Tiberian Sun Nod joins as the sixth faction, in HD with Tiberian Sun HD Assets 1.3. Iconic units such as the Tick
+  Tank and the Cyborg Commando return!
+- CABAL returns as Nod's EVA.
+- Cloaked units and buildings show see-through for their own side and vanish for everyone else. UNITS > STEALTH
+  turns it off.
+- Range rings show how far your defences reach. BATTLEFIELD > RANGE RINGS turns them off.
+- Tiberian Sun's Power button, on every faction's sidebar, with a power meter. SIDEBAR > POWER BUTTON turns it off.
 - Tiberian Sun's superweapon cursors, in HD.
-- Both Tiberian Sun radars grant a Radar Scan: click anywhere to lift the shroud 5 cells round it, for you and your
-  allies. It recharges every 3 minutes while the radar has power.
-- ADD-ONS > MUSIC brings your own Tiberian Sun and Red Alert 2 soundtracks into skirmish and the jukebox, Firestorm
-  and Yuri's Revenge included. The mod ships no music: the themes are converted from your copy, on your machine.
-- HD sidebar icons for Nod's units and buildings.
+- Both Tiberian Sun radars grant a Radar Scan that maps the area round a click.
+- ADD-ONS > MUSIC brings in the Tiberian Sun and Red Alert 2 soundtracks from your own copies.
+- HD sidebar icons for Nod.
 
 ### Changed
-- TIBERIAN FACTIONS SETTINGS: GENERAL holds AUDIO and SIDEBAR, and GAMEPLAY holds TF AI, UNITS and BATTLEFIELD.
-- The sidebar starts in vanilla's order, with cost order as the option.
-- The AI keeps its infantry to a share of Red Alert's limit and paces its pathfinding, so infantry crowds no longer
-  slow the game to a crawl.
-- The add-ons notice counts music found on your machine, and DISMISS takes any add-on out of it.
-- Deployed Tiberian Sun vehicles no longer sound "base under attack", as in Tiberian Sun.
+- The settings are regrouped: GENERAL holds AUDIO and SIDEBAR, GAMEPLAY holds TF AI, UNITS and BATTLEFIELD.
+- The sidebar starts in vanilla's order, with cost order as an option.
+- Big infantry battles no longer slow the game to a crawl.
+- The add-ons notice counts your music, and DISMISS hides any add-on from it.
+- Deployed Tiberian Sun vehicles no longer set off "base under attack".
 
 ### Fixed
-- LAN and online matches start without the lag when a human sits between AI players, and each AI plays at the
-  difficulty set for it.
-- In an online lobby the host's colour stays picked, and a player who isn't the host can take a colour an AI holds,
-  the two swapping.
+- LAN and online matches start without lag when a human sits between AI players, and each AI plays its own difficulty.
+- Online lobby colours stay picked, and joiners can swap colours with AIs.
 - Cyborgs can't be crushed, and healers never heal enemies.
-- With two or more human players, a cloaked building's foundation shows for its own side and stays hidden from
-  everyone else.
+- Cloaked buildings' foundations stay hidden from other players.
 
 ## [5.8.0] — 2026-12-06
 
