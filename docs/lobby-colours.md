@@ -1,7 +1,6 @@
 # Lobby colours
 
 **Status:** Reference; ships in 6.0.0.
-**Open:** the stock Steam-lobby handler keeps the stock rule; TF Online and LAN do not use it.
 
 In a LAN or TF Online lobby a joiner can pick a colour an AI holds, and the two swap, as the host always could. A
 colour another human holds is refused, as in stock: the pick reverts on every screen.
@@ -17,7 +16,10 @@ colour another human holds is refused, as in stock: the pick reverts on every sc
   the launcher's own code.
 - The patch goes in once, at ClientG's load of the DLL (`TF_Launcher_Install`), on every machine. Only the host's
   copy matters, as only the host handles colour requests. On another launcher build it leaves the bytes alone.
-- TF Online carries the LAN lobby through its relay (`tf-online.md`), so the same handler serves it.
+- TF Online carries the LAN lobby through its relay (`tf-online.md`), so the same handler serves it. The stock
+  Steam-lobby handler (`CoordinatorMultiplayerManagerClass`) keeps the stock rule; neither LAN nor TF Online uses it.
+- When the host lets players set others' colours (a lobby flag the stock handler checks first), a joiner can also
+  move another human into an AI's colour, as stock already lets them give another player a free colour.
 
 ## Not a switch
 It is a bug fix: players took the revert for a fault. It has no Settings row (`player-settings.md`).
