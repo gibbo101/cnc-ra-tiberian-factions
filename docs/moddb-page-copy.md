@@ -119,8 +119,8 @@ RedAlert.dll (for example CFE Patch Redux). Disable other DLL mods first.</li>
 <li>Single-player skirmish is the main tested mode. LAN and online play work, and every player
 gets their own faction's crest, EVA and hotkeys.</li>
 <li>Saved games from earlier versions of the mod will not load in 5.0.</li>
-<li>The TS GDI AI does not use Firestorm Defense or build the EMP Cannon, and builds no
-transports or navy on maps split by water (a TS GDI navy may come later). No faction's AI
+<li>The Tiberian Sun AIs don't yet use every special building, such as Firestorm Defense, and
+build no navy or transports, so they can't cross water on maps split by sea. No faction's AI
 builds walls or gates.</li>
 <li>German and French players hear English voices while the mod is enabled.</li>
 </ul>
