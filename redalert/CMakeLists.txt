@@ -201,6 +201,7 @@ if(BUILD_REMASTERRA)
         dllinterface.cpp
         dllinterfaceeditor.cpp
         tf_launcher.cpp
+        tf_lobby_colours.cpp
         tf_see_through.cpp
         tf_encyclopedia.cpp
         tf_encyclopedia_art.cpp
