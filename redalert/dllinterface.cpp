@@ -3172,8 +3172,8 @@ static bool TF_Read_Remote(HANDLE proc, SIZE_T at, void* out, SIZE_T len)
 // vector holds exactly this match's players in slot order. Returns false when it doesn't.
 static bool TF_Read_Lobby_Vector(HANDLE proc, const TF_LobbyVectorSite& site, int roster_ais, int* diff_by_n)
 {
-    SIZE_T manager = 0;
-    if (!TF_Read_Remote(proc, site.manager, &manager, 4) || manager == 0) {
+    DWORD manager = 0;
+    if (!TF_Read_Remote(proc, site.manager, &manager, sizeof(manager)) || manager == 0) {
         return false;
     }
     if (site.state != 0) {
@@ -3210,7 +3210,16 @@ static bool TF_Read_Lobby_Vector(HANDLE proc, const TF_LobbyVectorSite& site, in
                                           diff_by_n,
                                           &mask,
                                           &humans_between);
-    return count == roster_ais && (mask & TF_LobbyAIRosterMask) == TF_LobbyAIRosterMask;
+    if (count != roster_ais || (mask & TF_LobbyAIRosterMask) != TF_LobbyAIRosterMask) {
+        return false;
+    }
+    unsigned trailing_seen = 0;
+    for (int k = first_ai + roster_ais + humans_between; k < players; k++) {
+        if (!TF_Lobby_Record_Is_Human(rec + k * TF_LOBBY_RECORD_STRIDE, &trailing_seen)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 // Reads the difficulties from whichever lobby manager in proc holds this match, into best[]. Returns false when
@@ -3229,6 +3238,7 @@ static bool TF_Read_Lobby_Vectors(HANDLE proc, int* best)
         }
     }
     bool found = false;
+    int read[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
     for (size_t i = 0; i < sizeof(TF_LOBBY_VECTOR_SITES) / sizeof(TF_LOBBY_VECTOR_SITES[0]); i++) {
         int diff[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
         if (!TF_Read_Lobby_Vector(proc, TF_LOBBY_VECTOR_SITES[i], roster_ais, diff)) {
@@ -3236,13 +3246,16 @@ static bool TF_Read_Lobby_Vectors(HANDLE proc, int* best)
         }
         if (found) {
             for (int n = 1; n <= TF_LOBBY_MAX_AI_SLOTS; n++) {
-                if ((TF_LobbyAIRosterMask & (1u << n)) && best[n] != diff[n]) {
+                if ((TF_LobbyAIRosterMask & (1u << n)) && read[n] != diff[n]) {
                     return false;
                 }
             }
         }
-        memcpy(best, diff, sizeof(diff));
+        memcpy(read, diff, sizeof(diff));
         found = true;
+    }
+    if (found) {
+        memcpy(best, read, sizeof(read));
     }
     return found;
 }
@@ -3371,7 +3384,9 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
     int best[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
     int best_count = 0;
     bool ambiguous = false;
+#if TF_DEV_BUILD
     bool from_vector = false;
+#endif
 
     // Static: a 1 MB buffer would overflow the game's 1 MB thread stack.
     static unsigned char scratch[1 << 20];
@@ -3403,8 +3418,12 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
             procs_opened++;
             TF_LobbyScanPid = pe.th32ProcessID;
             if (TF_Read_Lobby_Vectors(proc, best)) {
+#if TF_DEV_BUILD
                 from_vector = true;
+#endif
                 best_count = 1;
+                ambiguous = false;
+                TF_LobbyCandN = 0;
                 CloseHandle(proc);
                 break;
             }
