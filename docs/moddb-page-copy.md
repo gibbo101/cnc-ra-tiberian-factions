@@ -46,6 +46,11 @@ authentic art and sound. Six factions on the same map.
 
 <p><i>My son asked me who would win if GDI battled the Soviets. Now we can find out.</i></p>
 
+<h2>Now with online play!</h2>
+
+<p><b>Making your own mod?</b> Everything building this one taught us is in the
+<a href="https://gibbo101.github.io/remastered-modding-field-manual/">Red Alert Remastered Modding Field Manual</a>.</p>
+
 <h2>What this mod adds</h2>
 <p>GDI and Nod are not reskins. They are complete factions with their own bases, armies,
 navies, superweapons and computer opponents, built from authentic Tiberian Dawn art and
@@ -99,8 +104,11 @@ setting from its lobby slot.</li>
 <li><b>Authentic look and sound</b>: Tiberian Dawn and Tiberian Sun EVA, unit voices, building
 and weapon sounds, including the Obelisk charge-up and the Ion Cannon strike.</li>
 <li><b>Quality of life</b>: attack-move, rally points, A* pathfinding, smarter harvesters,
-repair bay queueing and extra zoom levels (adapted from CFE Patch Redux, GPL v3). The Deploy key
-works on every faction's MCVs and transports, and select-all leaves harvesters and MCVs out.</li>
+repair bay queueing and extra zoom levels (adapted from CFE Patch Redux, GPL v3), range rings, and
+Tiberian Sun's Power button with a power meter. The Deploy key works on every faction's MCVs and transports,
+and select-all leaves harvesters and MCVs out.</li>
+<li><b>Your own soundtracks.</b> Bring in the Tiberian Sun and Red Alert 2 music from your own copies.</li>
+<li><b>Play your way!</b> Switch any of the mod's gameplay changes back to vanilla, the AI included.</li>
 </ul>
 
 <h2>How to play</h2>
@@ -120,7 +128,7 @@ badly.</p>
 RedAlert.dll (for example CFE Patch Redux). Disable other DLL mods first.</li>
 <li>Single-player skirmish is the main tested mode. LAN and online play work, and every player
 gets their own faction's crest, EVA and hotkeys.</li>
-<li>Saved games from earlier versions of the mod will not load in 5.0.</li>
+<li>Saved games from before 5.5 will not load; Load Game greys them out.</li>
 <li>The Tiberian Sun AIs don't yet use every special building, such as Firestorm Defense, and
 build no navy or transports, so they can't cross water on maps split by sea. No faction's AI
 builds walls or gates.</li>
@@ -129,21 +137,17 @@ builds walls or gates.</li>
 
 <h2>Planned</h2>
 <ul>
-<li><b>A balance pass for TS GDI and TS Nod.</b> 5.0 uses Tiberian Sun's exact values.</li>
-<li><b>Smarter AI</b>, including naval invasions.</li>
-<li><b>The Tiberian Dawn maps</b> back as a separate download.</li>
-<li><b>GDI and Nod campaigns.</b></li>
+<li><b>A balance pass for TS GDI and TS Nod.</b></li>
+<li><b>Further AI improvements.</b></li>
+<li><b>Tiberian Factions campaigns.</b></li>
 <li><b>Co-op missions</b> for two players.</li>
 </ul>
 
 <h2>My other C&amp;C projects</h2>
 <ul>
-<li><a href="https://gibbo101.github.io/remastered-modding-field-manual/">Red Alert Remastered Modding Field Manual</a>: what building Tiberian Factions taught us, written up for anyone modding C&amp;C Remastered.</li>
-<li><a href="https://github.com/gibbo101/renegade-pad">Renegade Pad</a>: C&amp;C Renegade's campaign played like a console shooter on the Steam Deck, with a full controller scheme.</li>
-<li><a href="https://github.com/gibbo101/opents-pad">OpenTS Pad</a>: OpenTS, the open-source Tiberian Sun, on a controller, in the style of Red Alert: Retaliation on the PlayStation.</li>
+<li>Asset packs for modders: <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3819642604">Tiberian Sun HD Assets</a>, <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3819308290">Red Alert 2 HD Assets</a> and <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3819308545">C&amp;C3 Tiberium Wars Assets</a>.</li>
 <li><a href="https://github.com/gibbo101/ra2-decomp">ra2-decomp</a>: a matching decompilation of Red Alert 2: Yuri's Revenge, C++ that builds back into the original game.</li>
 <li><a href="https://github.com/gibbo101/cnc-map-editor">C&amp;C Remastered Map Editor</a>: a Linux-native map editor for Red Alert and Tiberian Dawn that understands mods, Tiberian Factions included.</li>
-<li><a href="https://github.com/gibbo101/ps1-lan-link">PS1 Link Cable</a>: two-player link-cable play between two Steam Decks over wifi, for Red Alert: Retaliation, Dune 2000 and more.</li>
 </ul>
 
 <h2>Source and licensing</h2>
