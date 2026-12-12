@@ -25,7 +25,7 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
   players in the lobby.
 - Fixed an issue where AI players could ignore the difficulty set for them when a player sat between them in the
   lobby.
-- Fixed an issue that could make long games lag when the AI built thousands of infantry.
+- Fixed an issue that could make long games lag when the AI built huge infantry armies.
 - Fixed an issue where a lobby colour could flip back in online games, and where players couldn't take a colour an
   AI held.
 - Fixed an issue where Cyborgs could be crushed, and where medics could heal enemies.

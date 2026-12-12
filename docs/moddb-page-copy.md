@@ -192,7 +192,7 @@ Commando return!</li>
 </ul>
 <p><b>Bug fixes</b></p>
 <ul>
-<li>Fixed an issue that could make long games lag when the AI built thousands of infantry.</li>
+<li>Fixed an issue that could make long games lag when the AI built huge infantry armies.</li>
 <li>Fixed an issue that could cause lag at the start of a LAN or online game when a player sat between AI players in the lobby.</li>
 <li>Fixed an issue where a lobby colour could flip back in online games, and where players couldn't take a colour an AI held.</li>
 </ul>
