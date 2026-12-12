@@ -12,7 +12,7 @@ namespace
 {
 
     // LANMultiplayerManagerClass's BCSetPlayerColorMessage handler, at the branch taken when another player holds the
-    // colour: ecx is the holder's colour field, edx the requester's player entry, ebx free.
+    // colour: ecx is the holder's colour field, edx the target's player entry, ebx free.
     const SIZE_T COLOUR_HELD = 0x79D0F8;
     const int COLOUR_HELD_BYTES = 35;
 
