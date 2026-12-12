@@ -19,16 +19,18 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 ### Changed
 - A tidier settings menu.
 - The sidebar starts in Red Alert's order, with cost order as an option.
-- Long games stay responsive: the AI no longer builds thousands of infantry.
 
 ### Fixed
 - Fixed an issue that could cause lag at the start of a LAN or online game when a player sat between AI
   players in the lobby.
-- AI players play at the difficulty you set for them.
-- Lobby colours stay picked online, and you can take a colour an AI holds.
-- Cyborgs can't be crushed, and medics no longer heal enemies.
-- Deployed Tiberian Sun vehicles no longer set off "base under attack".
-- Cloaked buildings no longer give themselves away online.
+- Fixed an issue where AI players could ignore the difficulty set for them when a player sat between them in the
+  lobby.
+- Fixed an issue that could make long games lag when the AI built thousands of infantry.
+- Fixed an issue where a lobby colour could flip back in online games, and where players couldn't take a colour an
+  AI held.
+- Fixed an issue where Cyborgs could be crushed, and where medics could heal enemies.
+- Fixed an issue where deployed Tiberian Sun vehicles set off "base under attack".
+- Fixed an issue where a cloaked building could give itself away in online games.
 
 ## [5.8.0] — 2026-12-06
 
