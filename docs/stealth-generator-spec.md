@@ -116,10 +116,10 @@ The driver does the minimum and `Cloaking_AI` does the rest:
    `Rule.GapShroudRadius`.
 
 ### AI
-- **Nod AI build rule.** A `STRUCT_TDSTEALTH` slot mirrors the `STRUCT_GAP` block
-  (house.cpp, `ActLike==HOUSE_BAD`, gated on full power + income); `Can_Build` enforces the
-  `TDTMPL` prerequisite, so the AI builds the Stealth Generator organically after the Temple of
-  Nod, itself Nod's mapped tech center via `TF_Skirmish_Equivalent`.
+- **Nod AI build rule.** One Stealth Generator slot mirrors the `STRUCT_GAP` block (house.cpp, gated on full
+  power + income): `STRUCT_TDSTEALTH` for TD Nod (`ActLike==HOUSE_BAD`), `STRUCT_TSNSTLH` for TS Nod (`Is_TS_Nod`).
+  `Can_Build` enforces the prerequisites, so TD Nod's AI builds it after the Temple of Nod, itself Nod's mapped
+  tech center via `TF_Skirmish_Equivalent`, and TS Nod's after its refinery and Tech Center.
 
 ---
 
