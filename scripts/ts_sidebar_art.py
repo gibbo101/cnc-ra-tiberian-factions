@@ -5,7 +5,8 @@ Each texture is drawn at the size of the stock region it replaces, so the scenes
 panel is Tiberian Sun's own radar frame, upscaled. The button strip and build grid keep TD's shapes,
 which line up with the scene's buttons and cells, recoloured to the TS side's sidebar art.
 
-Reads SIDEC01.MIX (GDI) and SIDEC02.MIX (Nod) from the Steam Tiberian Sun install; writes TF_TS*_SIDEBAR_*.DDS.
+Reads SIDEC01.MIX (GDI) and SIDEC02.MIX (Nod) from the Steam Tiberian Sun install; writes TF_TS*_SIDEBAR_*.DDS,
+which are committed. Run by hand after changing it, as power_button_art.py is.
 Usage: ts_sidebar_art.py [--preview OUT.png]
 License: GPL v3.
 """
@@ -97,11 +98,10 @@ def recolour(stock, colours):
     px = np.asarray(stock, dtype=np.float32).copy()
     lum = px[..., :3].mean(axis=2)
     seen = px[..., 3] > 0
+    levels, which, counts = np.unique(lum[seen], return_inverse=True, return_counts=True)
+    below = (np.cumsum(counts) - counts) / max(seen.sum() - 1, 1)  # equal brightness, equal rank
     rank = np.zeros(lum.shape)
-    order = np.argsort(lum[seen], kind='stable')
-    rank_seen = np.empty(order.size)
-    rank_seen[order] = np.linspace(0, 1, order.size) ** DARKEN * 255
-    rank[seen] = rank_seen
+    rank[seen] = below[which] ** DARKEN * 255
     px[..., :3] = colours[rank.astype(int)]
     return Image.fromarray(px.astype(np.uint8), 'RGBA')
 
@@ -115,6 +115,8 @@ def side_art(tmp):
 def extract(mix, tmp):
     tool = asset_packs.workspace_tool("tools/ts_extract.py", required=True)
     tib = steam_library.path(f"{TS_DIR}/TIBSUN.MIX")
+    if not os.path.exists(tib):
+        sys.exit(f"ts_sidebar_art.py: Tiberian Sun is not installed ({tib} not found)")
     names = [n + '.SHP' for n in SHPS] + ['SIDEBAR.PAL']
     subprocess.run([sys.executable, tool, tib, mix, "extract", tmp, *names], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
