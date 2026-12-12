@@ -4,7 +4,7 @@
 
 Each Nod builds its own: TD Nod the Stealth Generator (`STRUCT_TDSTEALTH`, `[TDSTEAL]`) behind its Temple, and TS
 Nod the TS Nod Stealth Generator (`STRUCT_TSNSTLH`, `[TSNSTLH]`). They share their rules but not their reach: TD's
-cloaks friendly buildings and units within 10 cells and stays visible itself, and TS's within 12 cells, itself
+cloaks friendly buildings and units within 8 cells and stays visible itself, and TS's within 12 cells, itself
 included, as in TS (`TF_Stealth_Field_Cells`, `building.cpp`). Detectors (`IsScanner`) within 3
 cells reveal them, armed defences ambush, and bibs hide at render time. Sensors show cloaked and buried units
 to their owner and allies, who can then target them (`TF_Is_Sensed`, `building.cpp`): the TS Mobile Sensor Array
@@ -112,7 +112,7 @@ The driver does the minimum and `Cloaking_AI` does the rest:
 6. **Owner warp render** (#7): `Visual_Character` owner-side branch → warped stage instead of
    `VISUAL_SHADOWY`; tune in-game.
 7. **Data:** `[TDSTEAL]` Power −100; `[MRJ]` (Radar Jammer) `Sensors=yes`. The radius is the
-   driver's own: `TF_STEALTH_RADIUS_CELLS` = 10 for TD's, `TF_TS_STEALTH_RADIUS_CELLS` = 12 for TS's, not
+   driver's own: `TF_STEALTH_RADIUS_CELLS` = 8 for TD's, `TF_TS_STEALTH_RADIUS_CELLS` = 12 for TS's, not
    `Rule.GapShroudRadius`.
 
 ### AI

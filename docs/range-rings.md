@@ -22,7 +22,7 @@ GAMEPLAY page's BATTLEFIELD category holds the RANGE RINGS switch that turns the
 | Any building with a weapon (towers, coils, SAMs, the Obelisk) | its primary weapon's range plus `PrimaryOffset`, round its fire point |
 | Juggernaut, deployed | the same |
 | Gap Generator | `Rule.GapShroudRadius` |
-| Nod Stealth Generator | `TF_STEALTH_RADIUS_CELLS` (10) |
+| Nod Stealth Generator | `TF_STEALTH_RADIUS_CELLS` (8) |
 | TS Nod Stealth Generator | `TF_TS_STEALTH_RADIUS_CELLS` (12) |
 | TS Mobile Stealth Generator, deployed | `TF_MOBILE_STEALTH_RADIUS_CELLS` (6) |
 | Mobile Sensor Array, deployed | `TF_SENSOR_RADIUS_CELLS` (25) |
