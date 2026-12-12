@@ -27,6 +27,12 @@ All in `redalert/dllinterface.cpp`:
   is a human's in this lobby (`TF_LobbyHumanColorMask`) and no other stepped-over record has it. The validator steps
   over such records, counts them only when an AI follows, and stops at the first non-AI once the roster is complete.
   `TF_Lobby_Humans_Before` counts the human records directly before the anchor, which sets the vector-triple base.
+- **Straight from the manager:** before scanning, `TF_Read_Lobby_Vectors` reads the player vector of ClientG
+  1.153's skirmish manager (pointer at `0x1FA5A6C`, vector at `+0x4C`) and LAN manager (`0x1FA8874`, vector at
+  `+0x1F0`, state `+0x224` = 3 when hosting). Both are created once per process. A vector counts only when it holds
+  exactly this match's humans and roster AIs and its records pass the same validator, with the build checked by
+  ClientG's PE timestamp. The skirmish vector empties about 4 s after launch, so the match-start read gets it and a
+  re-scan usually doesn't. Any doubt falls back to the scan below.
 - **Slot to house** (the manual's method, step 5): `TF_AILobbySlotByHouse`, captured in the assign loop before the
   name is overwritten, reset each match in `CNC_Set_Multiplayer_Data`.
 - **Difficulty to IQ:** `TF_AI_IQ_From_Difficulty` (`redalert/house.cpp`): Easy IQ 3, Medium IQ 4, Hard
@@ -67,6 +73,8 @@ constraints from transport code.
 - Re-read mid-match: the array intact and unchanged.
 - A LAN lobby with the joiner seated between AIs (host, Easy, Hard, Medium, Hard, joiner, Medium; the joiner's
   colour swapped in from an AI) read `1 3 2 3 2` on the first scan at frame 0, stepping over the joiner's record.
+- Read straight from the manager, with no scan: a skirmish (Medium, Easy) and a LAN lobby with the joiner between
+  AIs (Easy, joiner, Hard, Medium), at both match-start read sites.
 
 ## Reference tooling
 
