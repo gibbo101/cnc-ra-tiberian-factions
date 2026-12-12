@@ -4270,8 +4270,44 @@ static void TF_Mailbox_Write_EVA_Voice(void)
     TF_Eva_Request_Scan(era);
 }
 
+// ClientG 1.153's 2D sample cache, which owns every cached WAV: the AudioClass pointer, its cache, the cache's
+// name list (docs/td-audio-routing-recipe.md).
+#define TF_AUDIO_PTR       0x1FA3FB0
+#define TF_AUDIO_CACHE_2D  0xAC
+#define TF_CACHE_LIST      0x10 // the list's sentinel node, its count following
+#define TF_CACHE_NODE_DATA 0x20 // a list node's entry: the whole WAV's address, its size following
+
+struct TF_CachedSample
+{
+    SIZE_T data;
+    SIZE_T size;
+};
+
+// Fills out with every sample in ClientG's 2D cache and returns the count, or -1 when the chain doesn't hold
+// (another build, no cache yet, more than max, a list that doesn't close): then only a heap walk finds them.
+static int TF_Sample_Cache(HANDLE proc, TF_CachedSample* out, int max)
+{
+    DWORD audio = 0, cache = 0, list[2] = {0, 0}, node = 0;
+    if (!TF_ClientG_Is_Known(proc) || !TF_Read_Remote(proc, TF_AUDIO_PTR, &audio, 4) || audio == 0
+        || !TF_Read_Remote(proc, audio + TF_AUDIO_CACHE_2D, &cache, 4) || cache == 0
+        || !TF_Read_Remote(proc, cache + TF_CACHE_LIST, list, sizeof(list)) || list[0] == 0 || list[1] > (DWORD)max
+        || !TF_Read_Remote(proc, list[0], &node, 4)) {
+        return -1;
+    }
+    for (DWORD i = 0; i < list[1]; i++) {
+        DWORD entry = 0, sample[2] = {0, 0};
+        if (node == list[0] || !TF_Read_Remote(proc, node + TF_CACHE_NODE_DATA, &entry, 4) || entry == 0
+            || !TF_Read_Remote(proc, entry, sample, sizeof(sample)) || !TF_Read_Remote(proc, node, &node, 4)) {
+            return -1;
+        }
+        out[i].data = sample[0];
+        out[i].size = sample[1];
+    }
+    return node == list[0] ? (int)list[1] : -1;
+}
+
 // Finds each cached copy of another era's EVA payload in ClientG and writes ours over it where the whole copy
-// is still there. A line's payloads are all one length, so the write covers the copy exactly.
+// is still there: from the sample cache when its chain holds, else by walking the heap.
 static void TF_Patch_ClientG_Cache(int era)
 {
     if (TF_ModRootPath[0] == 0) {
@@ -4337,7 +4373,24 @@ static void TF_Patch_ClientG_Cache(int era)
     }
 #endif
 
+    auto patch = [&](HANDLE proc, int r, SIZE_T blob, SIZE_T hit) {
+        char wrong_path[MAX_PATH];
+        char path[MAX_PATH];
+        snprintf(wrong_path, sizeof(wrong_path), "%s\\%s", dir, rows[r].wrong_file);
+        snprintf(path, sizeof(path), "%s\\%s", dir, rows[r].correct_file);
+        bool ok = TF_Replace_File_In_Process(proc, blob, wrong_path, path);
+        if (log) {
+            fprintf(log,
+                    "  PATCH %s @blob %08x (hit %08x) -> %s\n",
+                    ok ? "OK" : "FAIL",
+                    (unsigned int)blob,
+                    (unsigned int)hit,
+                    rows[r].correct_file);
+        }
+    };
+
     static unsigned char scratch[1 << 20];
+    static TF_CachedSample cached[1024];
     const int overlap = 32;
 
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -4363,9 +4416,24 @@ static void TF_Patch_ClientG_Cache(int era)
                 }
                 continue;
             }
+            int const cached_count = TF_Sample_Cache(proc, cached, (int)(sizeof(cached) / sizeof(cached[0])));
+            if (log) {
+                fprintf(log, "  sample cache: %d\n", cached_count);
+            }
+            for (int c = 0; c < cached_count; c++) {
+                for (int r = 0; r < row_count; r++) {
+                    unsigned char at[TF_EVA_NEEDLE_LEN];
+                    SIZE_T const hit = cached[c].data + rows[r].wrong_fileoff;
+                    if ((SIZE_T)rows[r].wrong_fileoff + TF_EVA_NEEDLE_LEN <= cached[c].size
+                        && TF_Read_Remote(proc, hit, at, sizeof(at))
+                        && memcmp(at, rows[r].wrong_needle, sizeof(at)) == 0) {
+                        patch(proc, r, cached[c].data, hit);
+                    }
+                }
+            }
             SIZE_T addr = 0;
             MEMORY_BASIC_INFORMATION mbi;
-            while (VirtualQueryEx(proc, (LPCVOID)addr, &mbi, sizeof(mbi)) == sizeof(mbi)) {
+            while (cached_count < 0 && VirtualQueryEx(proc, (LPCVOID)addr, &mbi, sizeof(mbi)) == sizeof(mbi)) {
                 SIZE_T region_base = (SIZE_T)mbi.BaseAddress;
                 SIZE_T region_size = mbi.RegionSize;
                 bool writable = (mbi.State == MEM_COMMIT)
@@ -4391,17 +4459,7 @@ static void TF_Patch_ClientG_Cache(int era)
                                         continue;
                                     }
                                     SIZE_T hit = region_base + off + i;
-                                    SIZE_T blob = hit - rows[r].wrong_fileoff;
-                                    char wrong_path[MAX_PATH];
-                                    char path[MAX_PATH];
-                                    snprintf(wrong_path, sizeof(wrong_path), "%s\\%s", dir, rows[r].wrong_file);
-                                    snprintf(path, sizeof(path), "%s\\%s", dir, rows[r].correct_file);
-                                    bool ok = TF_Replace_File_In_Process(proc, blob, wrong_path, path);
-                                    if (log) {
-                                        fprintf(log, "  PATCH %s @blob %08x (hit %08x) -> %s\n",
-                                                ok ? "OK" : "FAIL", (unsigned int)blob, (unsigned int)hit,
-                                                rows[r].correct_file);
-                                    }
+                                    patch(proc, r, hit - rows[r].wrong_fileoff, hit);
                                 }
                             }
                         }
