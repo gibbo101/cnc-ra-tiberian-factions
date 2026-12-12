@@ -42,6 +42,8 @@ authentic art and sound. Six factions on the same map.
 
 ## Description (ModDB supports basic HTML: h2/b/i/ul/li/a)
 
+<p><b>EA has not endorsed and does not support this product.</b></p>
+
 <p><i>My son asked me who would win if GDI battled the Soviets. Now we can find out.</i></p>
 
 <h2>What this mod adds</h2>
@@ -167,7 +169,6 @@ layout behind the per slot AI difficulty),
 <b>Bast75</b> and <b>xXMini FrankiXx</b> (skirmish AI ideas) and
 <b>ChthonVII</b> with cfehunter and Root-Core (CFE Patch Redux, source of the rally points,
 harvester, repair bay and zoom features, GPL v3).</p>
-<p>EA has not endorsed and does not support this product.</p>
 
 ---
 
