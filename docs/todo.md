@@ -284,6 +284,9 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **Co-op missions** (`coop-missions-design.md`).
 - **Maps past 128x128,** up to 253x253: built on branch `ts-maps` with the TS maps, its doc megamaps.md. Left: a
   253x253 AI match to measure its sector routing, LAN with a joiner, and format 4 in `cnc-map-editor`.
+- **A client of our own (an interest).** Draws the remaster DLL's export with Remastered's HD art, or classic RA's
+  art standalone, redoing the launcher's jobs, not its code; online through CnCNet. One core, run inside ClientG
+  from a Workshop mod or on its own. First spike: one skirmish frame drawn outside ClientG.
 
 ## Decided: not doing
 
