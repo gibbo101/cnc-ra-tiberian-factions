@@ -23,9 +23,10 @@ All in `redalert/dllinterface.cpp`:
   skips the country test. TF compares the country against `player_info.House`, captured in
   `CNC_Set_Multiplayer_Data` before the Spain/Greece hijack rewrites it.
 - **Humans between AIs:** ClientG keeps every player's record in slot order, so a joiner seated between two AIs
-  sits inside the AI run. A human's record carries the player's name, difficulty 0, the AI flag (`+0x5C`) clear
+  sits inside the AI run. A human's record has no `AIPLAYERn` name, difficulty 0, the AI flag (`+0x5C`) clear
   and the player's colour. `TF_Lobby_Record_Is_Human` takes a record as a human's when all of those hold, the colour
-  is a human's in this lobby (`TF_LobbyHumanColorMask`) and no other stepped-over record has it. The validator steps
+  is a human's in this lobby (`TF_LobbyHumanColorMask`) and no other human record in the array has it. The name
+  isn't checked, so the array's exact player count, or the vector triple, decides where it ends. The validator steps
   over such records, counts them only when an AI follows, and stops at the first non-AI once the roster is complete.
   `TF_Lobby_Humans_Before` counts the human records directly before the anchor, which sets the vector-triple base.
 - **Straight from the manager:** before scanning, `TF_Read_Lobby_Vectors` reads the player vector of ClientG 1.153's

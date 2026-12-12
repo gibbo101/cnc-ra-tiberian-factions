@@ -117,7 +117,8 @@ method section.
 
 The copies to fix are the entries of ClientG's 2D sample cache. On ClientG 1.153 (`TF_ClientG_Is_Known`) the patch
 walks the cache's list instead of the heap: the AudioClass pointer at `0x1FA3FB0`, its cache at `+0xAC`, the list's
-sentinel and count at `+0x10`, each node's entry at `+0x20` holding the whole WAV's address and size. The needle is
+sentinel and count at `+0x10`, each node's pointer at `+0x20` to an entry whose first two words are the whole WAV's
+address and size. An entry whose size isn't the payload's is left alone. The needle is
 checked at each entry, then the whole-recording compare. A copy outside the 2D cache is not patched there; the 3D
 caches (`+0x104`, `+0x154`) stay empty in play. On another build, or when the list doesn't close, it walks the heap.
 
