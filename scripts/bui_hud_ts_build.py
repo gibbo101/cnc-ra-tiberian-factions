@@ -4,35 +4,22 @@
 usage: bui_hud_ts_build.py <loose TACTICAL_UI.BUI> <out GUI dir>
 
 Each TS side loads its own scene (factions_build.py). It is TD's scene, power button and all, so every widget the
-launcher binds by name works unchanged; only its art differs: the quads drawing a stock piece in
-ts_sidebar_art.PIECES draw the side's own texture instead. A loose file is not size-locked.
+launcher binds by name works unchanged; only its art differs: the quads drawing a stock piece in PIECES draw the
+side's own texture, which ts_sidebar_art.py paints. A loose file is not size-locked.
 License: GPL v3.
 """
 import os
 import sys
 
-from bui_tree import load, string_body, string_value, write_loose
-from ts_sidebar_art import PIECES, SIDES
+from bui_tree import load, swap_strings, write_loose
 
-TEXTURE, NAME_LIST, NAME = 4, 1, 2  # a quad's texture node, its name list, the name's string leaf
-
-
-def retexture(node, textures, counts):
-    """Points every quad whose texture is a textures key at its TS texture, counting the swaps by stock name."""
-    nid, body = node
-    if not isinstance(body, list):
-        return
-    if nid == TEXTURE:
-        for t in body:
-            if t[0] == NAME_LIST and isinstance(t[1], list):
-                for leaf in t[1]:
-                    if leaf[0] == NAME and not isinstance(leaf[1], list):
-                        name = string_value(leaf[1])
-                        if name in textures:
-                            leaf[1][:] = string_body(textures[name])
-                            counts[name] = counts.get(name, 0) + 1
-    for child in body:
-        retexture(child, textures, counts)
+# Scene -> (its texture prefix, the TS side's sidebar MIX inside TIBSUN.MIX).
+SIDES = {
+    'TS_TACTICAL.BUI': ('tf_tsgdi_sidebar', 'SIDEC01.MIX'),
+    'TN_TACTICAL.BUI': ('tf_tsnod_sidebar', 'SIDEC02.MIX'),
+}
+# The stock textures each scene replaces, by the part after ui_sidebar_.
+PIECES = ('radarbg', 'sellrepairbg', 'buildbarbg')
 
 
 def main(td_bui, out_dir):
@@ -42,7 +29,7 @@ def main(td_bui, out_dir):
         base, roots = load(td_bui)
         counts = {}
         for root in roots:
-            retexture(root, textures, counts)
+            swap_strings(root, textures, counts)
         missing = [name for name in textures if name not in counts]
         assert not missing, ('textures not in the scene', missing)
         out = os.path.join(out_dir, scene)

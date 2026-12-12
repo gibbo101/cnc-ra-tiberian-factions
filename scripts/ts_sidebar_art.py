@@ -5,8 +5,8 @@ Each texture is drawn at the size of the stock region it replaces, so the scenes
 panel is Tiberian Sun's own radar frame, upscaled. The button strip and build grid keep TD's shapes,
 which line up with the scene's buttons and cells, recoloured to the TS side's sidebar art.
 
-Reads SIDEC01.MIX (GDI) and SIDEC02.MIX (Nod) from the Steam Tiberian Sun install; writes TF_TS*_SIDEBAR_*.DDS,
-which are committed. Run by hand after changing it, as power_button_art.py is.
+Reads SIDEC01.MIX (GDI) and SIDEC02.MIX (Nod) from the Steam Tiberian Sun install and the stock regions from
+power_button_art's atlas copy; writes TF_TS*_SIDEBAR_*.DDS, committed. Run by hand after changing it.
 Usage: ts_sidebar_art.py [--preview OUT.png]
 License: GPL v3.
 """
@@ -22,20 +22,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import asset_packs  # noqa: E402
 import steam_library  # noqa: E402
 import ts_shp  # noqa: E402
+from bui_hud_ts_build import PIECES, SIDES  # noqa: E402
 from power_button_art import OUT, atlas_regions  # noqa: E402
 from title_logo_build import dds_bytes  # noqa: E402
+from ts_nod_sidebar import TS_DIR  # noqa: E402
 
-TS_DIR = "common/Command & Conquer Tiberian Sun"
-# Scene -> (its texture prefix, the TS side's sidebar MIX inside TIBSUN.MIX).
-SIDES = {
-    'TS_TACTICAL.BUI': ('tf_tsgdi_sidebar', 'SIDEC01.MIX'),
-    'TN_TACTICAL.BUI': ('tf_tsnod_sidebar', 'SIDEC02.MIX'),
-}
-# The stock textures each scene replaces, by the part after ui_sidebar_.
-PIECES = ('radarbg', 'sellrepairbg', 'buildbarbg')
 CHROME = ('SIDE2', 'SIDE3', 'TABS', 'ADDON')  # the TS sidebar art whose colours the recoloured pieces take
 SHPS = ['RADAR', *CHROME]
 DARKEN = 1.8  # brightness ranks to this power: TD's cells come out as dark as TS's cameo wells
+OPEN_RADAR = -1  # the RADAR frame of the open radar's empty screen, where the crest and the map draw
 
 
 def scale2x(a):
@@ -51,7 +46,7 @@ def scale2x(a):
 
 
 def frame_indices(frame):
-    """A decoded TS SHP frame as a palette-index array of its whole canvas."""
+    """A decoded TS SHP frame as a palette-index array of its whole canvas, for Scale2x."""
     x, y, w, h, cw, ch, pix = frame
     canvas = np.zeros((ch, cw), np.uint8)
     if w and h:
@@ -70,6 +65,7 @@ def opaque_rows(img):
     """img cropped to its rows that are at least 90% opaque, from the first to the last."""
     a = np.asarray(img)[..., 3] > 0
     rows = np.nonzero(a.mean(axis=1) >= 0.9)[0]
+    assert len(rows), 'opaque_rows: no row is 90% opaque'
     return img.crop((0, int(rows[0]), img.size[0], int(rows[-1]) + 1))
 
 
@@ -78,6 +74,7 @@ def fit(img, size):
     w, h = size
     img = img.resize((w, round(img.size[1] * w / img.size[0])), Image.LANCZOS)
     top, bottom = round(img.size[1] * 0.3), round(img.size[1] * 0.7)
+    assert h - top - (img.size[1] - bottom) > 0, ('fit: the ends alone are taller than', size)
     mid = img.crop((0, top, w, bottom)).resize((w, h - top - (img.size[1] - bottom)), Image.LANCZOS)
     out = Image.new('RGBA', size)
     out.paste(img.crop((0, 0, w, top)), (0, 0))
@@ -90,20 +87,22 @@ def ramp(images):
     """256 colours, dark to light: the TS art's opaque pixels by brightness, each step their mean colour."""
     px = np.concatenate([np.asarray(i.convert('RGBA')).reshape(-1, 4) for i in images])
     px = px[px[:, 3] > 0, :3].astype(np.float32)
+    assert len(px) >= 256, ('ramp: too few opaque pixels', len(px))
     px = px[np.argsort(px.mean(axis=1), kind='stable')]
     return np.array([band.mean(axis=0) for band in np.array_split(px, 256)])
 
 
 def recolour(stock, colours):
-    """The stock region with each pixel's brightness rank mapped onto colours; alpha kept."""
+    """The stock region with each pixel's brightness rank mapped onto colours; alpha kept, equal brightness
+    taking one rank."""
     px = np.asarray(stock, dtype=np.float32).copy()
     lum = px[..., :3].mean(axis=2)
     seen = px[..., 3] > 0
     levels, which, counts = np.unique(lum[seen], return_inverse=True, return_counts=True)
-    below = (np.cumsum(counts) - counts) / max(seen.sum() - 1, 1)  # equal brightness, equal rank
+    below = (np.cumsum(counts) - counts) / max(seen.sum() - 1, 1)
     rank = np.zeros(lum.shape)
     rank[seen] = below[which] ** DARKEN * 255
-    px[..., :3] = colours[rank.astype(int)]
+    px[..., :3] = colours[np.rint(rank).astype(int)]
     return Image.fromarray(px.astype(np.uint8), 'RGBA')
 
 
@@ -120,8 +119,7 @@ def extract(mix, tmp):
     if not os.path.exists(tib):
         sys.exit(f"ts_sidebar_art.py: Tiberian Sun is not installed ({tib} not found)")
     names = [n + '.SHP' for n in SHPS] + ['SIDEBAR.PAL']
-    subprocess.run([sys.executable, tool, tib, mix, "extract", tmp, *names], check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run([sys.executable, tool, tib, mix, "extract", tmp, *names], check=True, stdout=subprocess.DEVNULL)
     lost = [n for n in names if not os.path.exists(os.path.join(tmp, n))]
     if lost:
         sys.exit(f"ts_sidebar_art.py: not in Tiberian Sun's {mix}: {' '.join(lost)}")
@@ -135,10 +133,10 @@ def build():
         with tempfile.TemporaryDirectory() as tmp:
             extract(mix, tmp)
             shps, pal = side_art(tmp)
-        radar = shps['RADAR'][1][-1]  # the open radar's empty screen: the crest and the map draw on it
+        radar = shps['RADAR'][1][OPEN_RADAR]
         big = to_rgba(scale2x(scale2x(frame_indices(radar))), pal)
         made[f'{prefix}_radarbg'] = fit(opaque_rows(big), stock['UI_SIDEBAR_RADARBG'].size)
-        colours = ramp([to_rgba(frame_indices(f), pal) for n in CHROME for f in shps[n][1]])
+        colours = ramp([ts_shp.frame_to_rgba(f, pal) for n in CHROME for f in shps[n][1]])
         for piece in PIECES[1:]:
             made[f'{prefix}_{piece}'] = recolour(stock['UI_SIDEBAR_' + piece.upper()], colours)
     return made
