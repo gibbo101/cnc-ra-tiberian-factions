@@ -2,7 +2,7 @@
 """Build the mod's FACTIONS.XML (lobby faction picker) from the base copy, same-size.
 
 The RA launcher populates the picker from the ObjectTypeClass entries in FACTIONS.XML (in the
-shipped CONFIG.MEG). Three edits, all byte-length-neutral because CONFIG.MEG members must not
+shipped CONFIG.MEG). These edits, all byte-length-neutral because CONFIG.MEG members must not
 change size (offsets resolve against the base archive):
 
   * ICONS: Spain (Faction3, GDI) and Turkey (Faction10, an Allied duplicate) point at their
