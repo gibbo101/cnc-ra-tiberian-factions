@@ -9,8 +9,10 @@ Superweapons) and draws its side's own art.
 
 ## How it works
 - **The scene is data.** `factions_build.py` names each side's scene in its entry's `TopLevelGUIListAlt`, as long as
-  TD's name, so `FACTIONS.XML` keeps its size in `CONFIG.MEG`. The launcher loads a loose scene of any name; see the
-  manual's [BUI screens](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/bui-screens.md).
+  TD's name, so `FACTIONS.XML` keeps its size in `CONFIG.MEG`. The launcher loads a loose scene under a new name as
+  readily as one at a stock path (the manual's
+  [BUI screens](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/bui-screens.md)
+  covers the stock paths).
 - **Same widgets, so same behaviour.** `bui_hud_ts_build.py` copies the loose TD scene that `bui_hud_power_build.py`
   writes, power button included. The launcher binds HUD behaviour to widget names, so every button, tab and the
   crest patch (`radar-crest-ram-spike.md`) work unchanged.
