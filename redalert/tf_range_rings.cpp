@@ -28,10 +28,8 @@ int TF_Range_Ring_Leptons(RTTIType what, int type, bool* octagon)
         BuildingTypeClass const& building = BuildingTypeClass::As_Reference((StructType)type);
         if (type == STRUCT_GAP) {
             cells = Rule.GapShroudRadius;
-        } else if (type == STRUCT_TDSTEALTH || type == STRUCT_TSNSTLH) {
-            cells = TF_STEALTH_RADIUS_CELLS;
-        } else if (type == STRUCT_TSSGEND) {
-            cells = TF_MOBILE_STEALTH_RADIUS_CELLS;
+        } else if (TF_Stealth_Field_Cells((StructType)type) > 0) {
+            cells = TF_Stealth_Field_Cells((StructType)type);
         } else if (type == STRUCT_TSDPSA) {
             cells = TF_SENSOR_RADIUS_CELLS;
         } else if (type == STRUCT_TSPULS) {
