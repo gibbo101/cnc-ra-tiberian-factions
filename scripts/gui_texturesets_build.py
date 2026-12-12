@@ -5,13 +5,14 @@ Adds the texture set the main-menu buttons draw with. The stock menu buttons use
 TacticalSidebarSellRepairButton, which the in-game sidebar's sell/repair buttons share, so the
 menu gets its own set instead: steel button art (menu_art.py paints it into TD main-menu
 button regions that only TD's own main menu draws), with the stock transparent edges. It also
-adds the CAMPAIGNS page's own row sets, drawn from campaigns_row_art.py's loose textures, and the HUD row's sets
-for the power button and TD's narrowed plates (bui_hud_power_build.py), drawn from power_button_art.py's.
+adds the CAMPAIGNS page's own row sets, drawn from campaigns_row_art.py's loose textures, the HUD row's sets
+for the power button and TD's narrowed plates (bui_hud_power_build.py), drawn from power_button_art.py's, and TS Nod's
+own sidebar sets (bui_hud_ts_build.py).
 
 The set's name is exactly as long as the stock one so RA_MAIN_MENU.BUI can name it in place.
 Every CONFIG.MEG member must keep its exact byte size (docs/config-meg-mod-delivery.md), so
-whole comment blocks are dropped from the end of the file to make room and the remainder is
-padded with whitespace before the closing tag.
+whole comment blocks are dropped from the end of the file to make room, then line indentation if
+that is not enough, and the remainder is padded with whitespace before the closing tag.
 
 usage: gui_texturesets_build.py <base GUITEXTURESETS.XML> <out>
 """
@@ -34,7 +35,20 @@ HUD_SETS = [('TF_SideBar_Button_RepairN', 'TF_UI_Sidebar_Button_RepairN', 'Press
             ('TF_SideBar_Button_SellN', 'TF_UI_Sidebar_Button_SellN', 'Pressed'),
             ('TF_SideBar_Button_PowerN', 'TF_UI_Sidebar_Button_PowerN', 'Pressed'),
             ('TF_SideBar_Button_MapN', 'TF_UI_Sidebar_Button_MapN', 'On'),
-            ('TF_SideBar_RA_Button_Power', 'TF_UI_RA_Sidebar_Button_Power', 'Pressed')]
+            ('TF_SideBar_RA_Button_Power', 'TF_UI_RA_Sidebar_Button_Power', 'Pressed'),
+            ('TF_SideBar_Button_RepairT', 'TF_UI_Sidebar_Button_RepairT', 'Pressed'),
+            ('TF_SideBar_Button_SellT', 'TF_UI_Sidebar_Button_SellT', 'Pressed'),
+            ('TF_SideBar_Button_PowerT', 'TF_UI_Sidebar_Button_PowerT', 'Pressed'),
+            ('TF_SideBar_Button_MapT', 'TF_UI_Sidebar_Button_MapT', 'On')]
+
+# TS Nod's own sidebar sets (bui_hud_ts_build.py names them): copies of the stock sets, by name, with textures swapped.
+TN_SETS = {
+    'SideBar_Button_Menu': ('TF_SideBar_Button_MenuT', 'UI_Sidebar_MenuButton', 'TF_TSNod_Sidebar_MenuButton'),
+    'SideBar_Button_Players': ('TF_SideBar_Button_PlayersT', 'UI_Sidebar_PlayerButton', 'TF_TSNod_Sidebar_PlayerButton'),
+    'SideBar_Button_Ping': ('TF_SideBar_Button_PingT', 'UI_Sidebar_PingButton', 'TF_TSNod_Sidebar_PingButton'),
+    'SideBar_TabButton_Base': ('TF_SideBar_TabButton_TN', 'UI_Sidebar_TabButton', 'TF_TSNod_TabButton'),
+    'SideBar_TD_BuildList': ('TF_SideBar_TN_BuildList', 'UI_MissionSelect_ScrollBar_01_Fill', 'TF_TSNod_ScrollBar_Fill'),
+}
 
 
 def menu_set():
@@ -79,21 +93,38 @@ def hud_sets():
     return '\r\n'.join(lines).encode('ascii')
 
 
+def tn_sets(base):
+    """TS Nod's sets, copied from base without indentation: the file is size-locked."""
+    out = []
+    for stock, (name, texture, ours) in TN_SETS.items():
+        blocks = re.findall(rb'<TextureSet[^>]*Name="' + stock.encode() + rb'">.*?</TextureSet>', base, re.S)
+        assert blocks, ('no stock set', stock)
+        for block in blocks:
+            block = block.replace(f'Name="{stock}"'.encode(), f'Name="{name}"'.encode())
+            block = block.replace(texture.encode(), ours.encode())
+            out.append(re.sub(rb'\n[ \t]+', b'\n', block))
+    return b'\r\n'.join(out) + b'\r\n'
+
+
 def main(base_path, out_path):
     assert len(MENU_SET) == len(STOCK_SET)
     base = open(base_path, 'rb').read()
     head = b'<TextureSets>\r\n'
     at = base.index(head) + len(head)
-    text = base[:at] + menu_set() + row_sets() + hud_sets() + base[at:]
+    text = base[:at] + menu_set() + row_sets() + hud_sets() + tn_sets(base) + base[at:]
     comments = list(re.finditer(rb'[ \t]*<!--.*?-->(\r\n)?', text, re.S))
-    while len(text) > len(base):
+    while len(text) > len(base) and comments:
         c = comments.pop()
         text = text[:c.start()] + text[c.end():]
+    if len(text) > len(base):
+        text = re.sub(rb'\n[ \t]+', b'\n', text)
+    assert len(text) <= len(base), ('GUITEXTURESETS.XML is still too long by', len(text) - len(base))
     close = text.rindex(b'</TextureSets>')
     text = text[:close] + b' ' * (len(base) - len(text)) + text[close:]
     assert len(text) == len(base)
     root = ET.fromstring(text)
-    for name in [MENU_SET] + [n for n, _ in ROW_SETS] + [n for n, _, _ in HUD_SETS]:
+    ours = [MENU_SET] + [n for n, _ in ROW_SETS] + [n for n, _, _ in HUD_SETS] + [n for n, _, _ in TN_SETS.values()]
+    for name in ours:
         assert root.find(f"TextureSet[@Name='{name}']") is not None
     open(out_path, 'wb').write(text)
     print(f'wrote {out_path}: {len(text)} bytes (base {len(base)})')

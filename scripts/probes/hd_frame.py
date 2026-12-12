@@ -61,8 +61,9 @@ class Canvas:
 def blur(m, r):
     return np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r))) / 255
 
-def plate(w, h, lit=False, rim_rgb=(165, 165, 176)):
-    """A button plate w x h: dark (or Nod red when lit) rounded body with a gloss band and a steel bevelled rim."""
+def plate(w, h, lit=False, rim_rgb=(165, 165, 176), scale=1):
+    """A button plate w x h units, drawn scale px a unit: dark (or Nod red when lit) rounded body with a gloss band
+    and a steel bevelled rim."""
     c = Canvas(w, h); r = min(6, h * .18)
     outer = c.rrect(0, 0, w, h, r); c.paint(outer, (10, 9, 9))
     rimm = c.rrect(1, 1, w - 1, h - 1, r - 1); c.paint(rimm, c.vgrad(1, h - 1, tuple(min(255, v * 1.25) for v in rim_rgb), tuple(v * .55 for v in rim_rgb)))
@@ -72,5 +73,6 @@ def plate(w, h, lit=False, rim_rgb=(165, 165, 176)):
     gl = c.rrect(5, 3.5, w - 5, 3.5 + (h - 7) * .42, max(1, r - 3)); c.paint(blur(gl, SS) * body, (255, 255, 255), .10 if not lit else .16)
     c.inset(body, 1.0, lo=.55, hi=.18)
     edge = c.rrect(4, h - 4.5, w - 4, h - 3.2, 1); c.paint(edge * body, (200, 30, 24) if not lit else (255, 120, 100), .6)
-    img = c.image(); a = Image.fromarray((outer * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS)
+    size = (round(w * scale), round(h * scale))
+    img = c.image(size); a = Image.fromarray((outer * 255).astype(np.uint8)).resize(size, Image.LANCZOS)
     img.putalpha(a); return img
