@@ -189,7 +189,12 @@ Commando return!</li>
 <li>Stealth the Tiberian Sun way: your cloaked units show see-through for you and vanish for everyone else.</li>
 <li>Range rings, and Tiberian Sun's Power button.</li>
 <li>Bring in your own Tiberian Sun and Red Alert 2 soundtracks.</li>
-<li>Faster big battles, lag-free LAN starts and lobby colours that stick.</li>
+</ul>
+<p><b>Bug fixes</b></p>
+<ul>
+<li>Big infantry battles no longer slow the game down.</li>
+<li>No more lag at the start of LAN and online games.</li>
+<li>Lobby colours stay picked, and you can take a colour an AI holds.</li>
 </ul>
 
 <p>Making a Remastered mod of your own? What we learned building this one is in the
