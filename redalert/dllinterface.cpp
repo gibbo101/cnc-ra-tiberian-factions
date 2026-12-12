@@ -3168,6 +3168,14 @@ static bool TF_Read_Remote(HANDLE proc, SIZE_T at, void* out, SIZE_T len)
     return ReadProcessMemory(proc, (LPCVOID)at, out, len, &got) && got == len;
 }
 
+// True when proc is the ClientG build whose fixed addresses TF reads: its PE timestamp is TF_CLIENTG_STAMP.
+static bool TF_ClientG_Is_Known(HANDLE proc)
+{
+    DWORD pe_offset = 0, stamp = 0;
+    return TF_Read_Remote(proc, 0x40003C, &pe_offset, 4) && TF_Read_Remote(proc, 0x400008 + pe_offset, &stamp, 4)
+           && stamp == TF_CLIENTG_STAMP;
+}
+
 // Reads the AI difficulties straight from one lobby manager's player vector in proc into diff_by_n[], when the
 // vector holds exactly this match's players in slot order. Returns false when it doesn't.
 static bool TF_Read_Lobby_Vector(HANDLE proc, const TF_LobbyVectorSite& site, int roster_ais, int* diff_by_n)
@@ -3226,9 +3234,7 @@ static bool TF_Read_Lobby_Vector(HANDLE proc, const TF_LobbyVectorSite& site, in
 // none does, or two disagree, and the caller scans instead.
 static bool TF_Read_Lobby_Vectors(HANDLE proc, int* best)
 {
-    DWORD pe_offset = 0, stamp = 0;
-    if (!TF_Read_Remote(proc, 0x40003C, &pe_offset, 4) || !TF_Read_Remote(proc, 0x400008 + pe_offset, &stamp, 4)
-        || stamp != TF_CLIENTG_STAMP) {
+    if (!TF_ClientG_Is_Known(proc)) {
         return false;
     }
     int roster_ais = 0;
