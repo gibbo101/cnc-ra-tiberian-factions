@@ -1714,7 +1714,7 @@ typedef enum StructType : short
 **	CloakRadiusInCells=12), the Mobile Stealth Generator (Firestorm [MSTL] CloakRadiusInCells=6), the Stealth Jammer
 **	and the Tesla Tank (docs/stealth-generator-spec.md).
 */
-#define TF_STEALTH_RADIUS_CELLS        10
+#define TF_STEALTH_RADIUS_CELLS        8
 #define TF_TS_STEALTH_RADIUS_CELLS     12
 #define TF_MOBILE_STEALTH_RADIUS_CELLS 6
 #define TF_STEALTH_JAMMER_SENSE_CELLS  5

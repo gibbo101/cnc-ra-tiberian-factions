@@ -22,7 +22,7 @@ GAMEPLAY page's BATTLEFIELD category holds the RANGE RINGS switch that turns the
 | Any building with a weapon (towers, coils, SAMs, the Obelisk) | its primary weapon's range plus `PrimaryOffset`, round its fire point |
 | Juggernaut, deployed | the same |
 | Gap Generator | `Rule.GapShroudRadius` |
-| Nod Stealth Generator | `TF_STEALTH_RADIUS_CELLS` (10) |
+| Nod Stealth Generator | `TF_STEALTH_RADIUS_CELLS` (8) |
 | TS Nod Stealth Generator | `TF_TS_STEALTH_RADIUS_CELLS` (12) |
 | TS Mobile Stealth Generator, deployed | `TF_MOBILE_STEALTH_RADIUS_CELLS` (6) |
 | Mobile Sensor Array, deployed | `TF_SENSOR_RADIUS_CELLS` (25) |
@@ -43,8 +43,9 @@ the fields and sensors themselves.
   its owner, so the launcher draws it in the owner's team colour.
 - The launcher draws a sprite unrotated and centred on a whole pixel, so each piece is a whole-pixel step and
   pieces meet end to end without overlapping: an overlap shows as a bright spot.
-- A weapon's ring is an octagon, the shape `Distance` measures, laid in (1, 2) steps. A field's or sensor's ring
-  is a circle, as they measure true distance: one eighth laid in four steps, mirrored eight ways.
+- A ring is an octagon where its reach is measured with `Distance` (weapons, the stealth fields, the Sensor Array
+  and the Stealth Jammer), laid in (1, 2) steps, and a circle where it is true distance (the Gap Generators' shroud,
+  the EMP Cannon): one eighth laid in four steps, mirrored eight ways. A weapon's ring centres on its fire point.
 - Building rings are drawn heavier than unit rings. At most 384 pieces a frame: EA notes that too many shapes in
   one frame crash the client.
 - Placing and aiming happen in the launcher, which tells the sim nothing until the click. Each launcher hooks its

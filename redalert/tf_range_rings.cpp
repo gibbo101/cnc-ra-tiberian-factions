@@ -18,48 +18,59 @@ int TF_Range_Ring_Type(RTTIType what, int type)
     return type;
 }
 
-int TF_Range_Ring_Leptons(RTTIType what, int type, bool* octagon)
+int TF_Range_Ring_Leptons(RTTIType what, int type, bool* octagon, bool* weapon)
 {
-    if (octagon != NULL) {
-        *octagon = false;
-    }
+    bool is_octagon = false;
+    bool is_weapon = false;
     int cells = 0;
+    int leptons = 0;
     if (what == RTTI_BUILDING && type >= 0 && type < STRUCT_COUNT) {
         BuildingTypeClass const& building = BuildingTypeClass::As_Reference((StructType)type);
         if (type == STRUCT_GAP) {
             cells = Rule.GapShroudRadius;
         } else if (TF_Stealth_Field_Cells((StructType)type) > 0) {
             cells = TF_Stealth_Field_Cells((StructType)type);
+            is_octagon = true;
         } else if (type == STRUCT_TSDPSA) {
             cells = TF_SENSOR_RADIUS_CELLS;
+            is_octagon = true;
         } else if (type == STRUCT_TSPULS) {
             cells = TF_EMP_CANNON_RANGE_CELLS;
         } else if (building.PrimaryWeapon != NULL) {
-            if (octagon != NULL) {
-                *octagon = true;
-            }
-            return building.PrimaryWeapon->Range + building.PrimaryOffset;
+            leptons = building.PrimaryWeapon->Range + building.PrimaryOffset;
+            is_octagon = true;
+            is_weapon = true;
         }
     } else if (what == RTTI_UNIT && type >= 0 && type < UNIT_COUNT) {
         if (UnitTypeClass::As_Reference((UnitType)type).IsGapper) {
             cells = TF_MOBILE_GAP_RADIUS_CELLS;
         } else if (type == UNIT_MRJ) {
             cells = TF_STEALTH_JAMMER_SENSE_CELLS;
+            is_octagon = true;
         }
     }
-    return cells * CELL_LEPTON_W;
+    if (octagon != NULL) {
+        *octagon = is_octagon;
+    }
+    if (weapon != NULL) {
+        *weapon = is_weapon;
+    }
+    return is_weapon ? leptons : cells * CELL_LEPTON_W;
 }
 
-int TF_Range_Ring_Leptons(TechnoClass const* techno, bool* octagon)
+int TF_Range_Ring_Leptons(TechnoClass const* techno, bool* octagon, bool* weapon)
 {
     if (octagon != NULL) {
         *octagon = false;
+    }
+    if (weapon != NULL) {
+        *weapon = false;
     }
     if (techno == NULL) {
         return 0;
     }
     if (techno->What_Am_I() == RTTI_BUILDING) {
-        return TF_Range_Ring_Leptons(RTTI_BUILDING, ((BuildingClass const*)techno)->Class->Type, octagon);
+        return TF_Range_Ring_Leptons(RTTI_BUILDING, ((BuildingClass const*)techno)->Class->Type, octagon, weapon);
     }
     if (techno->What_Am_I() != RTTI_UNIT) {
         return 0;
@@ -70,9 +81,12 @@ int TF_Range_Ring_Leptons(TechnoClass const* techno, bool* octagon)
         if (octagon != NULL) {
             *octagon = true;
         }
+        if (weapon != NULL) {
+            *weapon = true;
+        }
         return unit->Class->PrimaryWeapon->Range + unit->Class->PrimaryOffset;
     }
-    return TF_Range_Ring_Leptons(RTTI_UNIT, unit->Class->Type, octagon);
+    return TF_Range_Ring_Leptons(RTTI_UNIT, unit->Class->Type, octagon, weapon);
 }
 
 COORDINATE TF_Range_Ring_Centre(BuildingTypeClass const* type, COORDINATE centre, bool weapon)
