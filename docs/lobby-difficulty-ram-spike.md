@@ -21,6 +21,10 @@ All in `redalert/dllinterface.cpp`:
   assumed: team is range-checked `0..TF_LOBBY_MAX_TEAM` (8, a random team), and a country of 42 (a random faction)
   skips the country test. TF compares the country against `player_info.House`, captured in
   `CNC_Set_Multiplayer_Data` before the Spain/Greece hijack rewrites it.
+- **Humans between AIs:** ClientG keeps every player's record in slot order, so a joiner seated between two AIs
+  sits inside the AI run. The validator steps over a non-AI record whose colour is a human's in this lobby
+  (`TF_LobbyHumanColorMask`, colours being unique per lobby), at most one per human, and counts it only when an AI
+  record follows. The vector-triple base backs off only the humans before the first AI.
 - **Slot to house** (the manual's method, step 5): `TF_AILobbySlotByHouse`, captured in the assign loop before the
   name is overwritten, reset each match in `CNC_Set_Multiplayer_Data`.
 - **Difficulty to IQ:** `TF_AI_IQ_From_Difficulty` (`redalert/house.cpp`): Easy IQ 3, Medium IQ 4, Hard
