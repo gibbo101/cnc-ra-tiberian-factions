@@ -115,6 +115,13 @@ In TF, `TF_Replace_File_In_Process` does the compare and the write, the same cro
 lobby resolver (`lobby-ambiguity-findings.md`). Why Linux's `ptrace_scope` doesn't block it is on the same
 method section.
 
+The copies to fix are the entries of ClientG's 2D sample cache. On ClientG 1.153 (`TF_ClientG_Is_Known`) the patch
+walks the cache's list instead of the heap: the AudioClass pointer at `0x1FA3FB0`, its cache at `+0xAC`, the list's
+sentinel and count at `+0x10`, each node's pointer at `+0x20` to an entry whose first two words are the whole WAV's
+address and size. An entry whose size isn't the payload's is left alone. The needle is
+checked at each entry, then the whole-recording compare. A copy outside the 2D cache is not patched there; the 3D
+caches (`+0x104`, `+0x154`) stay empty in play. On another build, or when the list doesn't close, it walks the heap.
+
 #### The findings, as TF applies them
 
 1. **The cache holds raw file bytes**, so the patch overwrites in place.
@@ -138,7 +145,7 @@ method section.
 - When the process, a needle or a whole payload is not found, or a write is refused, the patch leaves memory alone
   and the line keeps the seed-file voice (right on its first play in a session, stale after a switch).
   Diagnostic logging (`Documents/CnCRemastered/tf_cache_probe.log`) is `TF_DEV_BUILD`-only: `PATCH OK` = replaced,
-  `PATCH FAIL` = left alone.
+  `PATCH FAIL` = left alone, `sample cache: N` = entries read from the cache (`-1` = the heap walk ran).
 - `scripts/eva_mailbox_payload.py` builds one TD + RA payload pair and prints its needle lines.
 - Needles and offsets are regenerated whenever a payload is re-padded (the re-encode or pad changes the bytes). The
   generator picks a high-entropy 20-byte slice from the real audio (never the leading silence) and records its file

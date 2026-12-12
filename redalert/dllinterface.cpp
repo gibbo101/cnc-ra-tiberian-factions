@@ -572,6 +572,8 @@ static int TF_AILobbySlotByHouse[MAX_PLAYERS];
 #define TF_LOBBY_OFF_DIFF 0x64
 // +0x68 is the lobby colour, which ties a record array to this match.
 #define TF_LOBBY_OFF_COLOR 0x68
+// +0x5C is a byte, non-zero in an AI's record and 0 in a human's.
+#define TF_LOBBY_OFF_IS_AI  0x5C
 #define TF_LOBBY_MAX_COLORS 8
 
 // +0x54 is the AI's country in the client's numbering, HousesType + 2, or 42 for a random pick.
@@ -590,6 +592,9 @@ static int TF_LobbyAIColorBySlot[TF_LOBBY_MAX_AI_SLOTS + 1];
 // Lobby country per AI slot for the current match, taken before the Spain/Greece hijack rewrites it, to check
 // against the record's +0x54. -1 = unknown, which skips that gate.
 static int TF_LobbyAIHouseBySlot[TF_LOBBY_MAX_AI_SLOTS + 1];
+
+// Bit c set = a human in this lobby plays colour c; lets the scan step over a human's record between AIs.
+static unsigned TF_LobbyHumanColorMask = 0;
 
 #if TF_DEV_BUILD
 // Which call site invoked the forensic scan: 0 = CNC_Set_Difficulty (the shipped
@@ -1039,6 +1044,7 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Set_Multiplayer_Data(int scena
     TF_Lobby_Scan_Wait();
     memset(TF_AILobbySlotByHouse, 0, sizeof(TF_AILobbySlotByHouse));
     TF_LobbyAIRosterMask = 0;
+    TF_LobbyHumanColorMask = 0;
     for (int slot_index = 0; slot_index <= TF_LOBBY_MAX_AI_SLOTS; slot_index++) {
         TF_LobbyAIColorBySlot[slot_index] = -1;
         TF_LobbyAIHouseBySlot[slot_index] = -1;
@@ -1057,8 +1063,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Set_Multiplayer_Data(int scena
     for (int i = 0; i < num_players; i++) {
         CNCPlayerInfoStruct& player_info = player_list[i];
 
-        // TF: note this lobby's AIPLAYERn names, colours and countries for the difficulty scan, the country before
-        // the Spain/Greece hijack below, as the client's records hold the country as picked.
+        // TF: note this lobby's AIPLAYERn names, colours and countries and the humans' colours for the difficulty
+        // scan, the country before the Spain/Greece hijack below, as the client's records hold it as picked.
         if (player_info.IsAI) {
             int roster_n = 0;
             if (sscanf(player_info.Name, "AIPLAYER%d", &roster_n) == 1 && roster_n >= 1
@@ -1067,6 +1073,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Set_Multiplayer_Data(int scena
                 TF_LobbyAIColorBySlot[roster_n] = player_info.ColorIndex;
                 TF_LobbyAIHouseBySlot[roster_n] = player_info.House;
             }
+        } else if (player_info.ColorIndex >= 0 && player_info.ColorIndex < TF_LOBBY_MAX_COLORS) {
+            TF_LobbyHumanColorMask |= (1u << player_info.ColorIndex);
         }
 
         NodeNameType* who = new NodeNameType;
@@ -2803,13 +2811,37 @@ static void TF_Log_Lobby_Record(int k, int n, int team, int diff, int color, int
 }
 #endif
 
-// Validates the records in rec, stopping at the first bad one: fills diff_by_n[] by AIPLAYERn number and
-// found_mask with bit n, and returns the count. Gates: docs/lobby-difficulty-ram-spike.md.
-static int TF_Validate_Lobby_Records(const unsigned char* rec, SIZE_T len, int* diff_by_n, unsigned* found_mask)
+// True when the record at r is a human player's in this lobby, of a colour not in seen_colours: no difficulty, the
+// AI flag clear, a team in range and a human's colour. Adds its colour to seen_colours.
+static bool TF_Lobby_Record_Is_Human(const unsigned char* r, unsigned* seen_colours)
+{
+    int team, diff, color;
+    memcpy(&team, r + TF_LOBBY_OFF_TEAM, sizeof(team));
+    memcpy(&diff, r + TF_LOBBY_OFF_DIFF, sizeof(diff));
+    memcpy(&color, r + TF_LOBBY_OFF_COLOR, sizeof(color));
+    if (diff != 0 || r[TF_LOBBY_OFF_IS_AI] != 0 || team < 0 || team > TF_LOBBY_MAX_TEAM || color < 0
+        || color >= TF_LOBBY_MAX_COLORS || (TF_LobbyHumanColorMask & (1u << color)) == 0
+        || (*seen_colours & (1u << color)) != 0) {
+        return false;
+    }
+    *seen_colours |= (1u << color);
+    return true;
+}
+
+// Validates the records in rec, stopping at the first bad one and stepping over humans' records between AIs, whose
+// colours human_colours collects: fills diff_by_n[], found_mask and humans_between, and returns the AI count.
+static int TF_Validate_Lobby_Records(const unsigned char* rec,
+                                     SIZE_T len,
+                                     int* diff_by_n,
+                                     unsigned* found_mask,
+                                     int* humans_between,
+                                     unsigned* human_colours)
 {
     int count = 0;
     int prev_n = 0;
+    int pending_humans = 0;
     *found_mask = 0;
+    *humans_between = 0;
     for (int k = 0; k < TF_LOBBY_MAX_AI_SLOTS; k++) {
         SIZE_T base = (SIZE_T)k * TF_LOBBY_RECORD_STRIDE;
         if (base + TF_LOBBY_RECORD_STRIDE > len) {
@@ -2822,7 +2854,19 @@ static int TF_Validate_Lobby_Records(const unsigned char* rec, SIZE_T len, int* 
         int n = 0;
         char tail = 0;
         if (sscanf(name, "AIPLAYER%d%c", &n, &tail) != 1) {
-            break;
+            bool roster_done = (*found_mask & TF_LobbyAIRosterMask) == TF_LobbyAIRosterMask;
+            bool human = count > 0 && !roster_done && *humans_between + pending_humans < TF_HumanPlayerCount
+                         && TF_Lobby_Record_Is_Human(r, human_colours);
+#if TF_DEV_BUILD
+            if (count > 0 && !roster_done) {
+                TF_Log_Lobby_Record(k, -1, -1, -1, -1, -1, human ? "skip human" : "REJECT name");
+            }
+#endif
+            if (!human) {
+                break;
+            }
+            pending_humans++;
+            continue;
         }
         if (n < 1 || n > TF_LOBBY_MAX_AI_SLOTS || n <= prev_n) {
 #if TF_DEV_BUILD
@@ -2871,6 +2915,8 @@ static int TF_Validate_Lobby_Records(const unsigned char* rec, SIZE_T len, int* 
         *found_mask |= (1u << n);
         prev_n = n;
         count++;
+        *humans_between += pending_humans;
+        pending_humans = 0;
     }
     return count;
 }
@@ -2886,6 +2932,7 @@ struct TF_LobbyCandRec {
     SIZE_T region_size;
     DWORD protect;
     int diff[TF_LOBBY_MAX_AI_SLOTS + 1];
+    int humans_before; // humans' records directly before the anchor
     bool pre_ok;
     unsigned char pre[TF_LOBBY_PRE_BYTES];
     unsigned char rec2[2 * TF_LOBBY_RECORD_STRIDE]; // anchor record + the one after it
@@ -3075,6 +3122,150 @@ static char TF_Resolve_Lobby_Ambiguity(const int* vecref, const int* refeq, cons
     return 'U';
 }
 
+static bool TF_Read_Remote(HANDLE proc, SIZE_T at, void* out, SIZE_T len);
+
+// Counts the human records directly before the record at anchor in proc, reading back one record at a time, at
+// most max_humans; the vector triple's base is that many records before the anchor.
+static int TF_Lobby_Humans_Before(HANDLE proc, SIZE_T anchor, int max_humans)
+{
+    unsigned char rec[TF_LOBBY_RECORD_STRIDE];
+    unsigned seen = 0;
+    int humans = 0;
+    while (humans < max_humans && anchor >= (SIZE_T)(humans + 1) * TF_LOBBY_RECORD_STRIDE
+           && TF_Read_Remote(proc, anchor - (SIZE_T)(humans + 1) * TF_LOBBY_RECORD_STRIDE, rec, sizeof(rec))
+           && TF_Lobby_Record_Is_Human(rec, &seen)) {
+        humans++;
+    }
+    return humans;
+}
+
+// The PE timestamp of ClientG 1.153, whose fixed addresses TF reads, then its lobby managers, each held by a
+// fixed pointer, and their player vectors; docs/lobby-difficulty-ram-spike.md.
+#define TF_CLIENTG_STAMP 0x6706BD87
+struct TF_LobbyVectorSite
+{
+    SIZE_T manager; // fixed address of the manager pointer
+    SIZE_T vector;  // offset of the player vector's begin, end following
+    SIZE_T state;   // offset of the lobby state, 0 = none
+    int hosting;    // state value when this machine hosts
+};
+static const TF_LobbyVectorSite TF_LOBBY_VECTOR_SITES[] = {
+    {0x1FA5A6C, 0x4C, 0, 0},      // SkirmishGameManagerClass
+    {0x1FA8874, 0x1F0, 0x224, 3}, // LANMultiplayerManagerClass
+};
+
+// Reads len bytes at another process's address; false unless all of them arrive.
+static bool TF_Read_Remote(HANDLE proc, SIZE_T at, void* out, SIZE_T len)
+{
+    SIZE_T got = 0;
+    return ReadProcessMemory(proc, (LPCVOID)at, out, len, &got) && got == len;
+}
+
+// True when proc is the ClientG build whose fixed addresses TF reads: its PE timestamp is TF_CLIENTG_STAMP.
+static bool TF_ClientG_Is_Known(HANDLE proc)
+{
+    DWORD pe_offset = 0, stamp = 0;
+    return TF_Read_Remote(proc, 0x40003C, &pe_offset, 4) && TF_Read_Remote(proc, 0x400008 + pe_offset, &stamp, 4)
+           && stamp == TF_CLIENTG_STAMP;
+}
+
+// Reads the AI difficulties straight from one lobby manager's player vector in proc into diff_by_n[], when the
+// vector holds exactly this match's players in slot order. Returns false when it doesn't.
+static bool TF_Read_Lobby_Vector(HANDLE proc, const TF_LobbyVectorSite& site, int roster_ais, int* diff_by_n)
+{
+    DWORD manager = 0;
+    if (!TF_Read_Remote(proc, site.manager, &manager, sizeof(manager)) || manager == 0) {
+        return false;
+    }
+    if (site.state != 0) {
+        int state = 0;
+        if (!TF_Read_Remote(proc, manager + site.state, &state, 4) || state != site.hosting) {
+            return false;
+        }
+    }
+    DWORD span[2] = {0, 0};
+    if (!TF_Read_Remote(proc, manager + site.vector, span, sizeof(span)) || span[1] <= span[0]) {
+        return false;
+    }
+    SIZE_T bytes = span[1] - span[0];
+    int players = TF_HumanPlayerCount + roster_ais;
+    if (bytes != (SIZE_T)players * TF_LOBBY_RECORD_STRIDE || players > TF_LOBBY_MAX_AI_SLOTS) {
+        return false;
+    }
+    unsigned char rec[TF_LOBBY_MAX_AI_SLOTS * TF_LOBBY_RECORD_STRIDE];
+    if (!TF_Read_Remote(proc, span[0], rec, bytes)) {
+        return false;
+    }
+    unsigned seen = 0;
+    int first_ai = 0;
+    while (first_ai < players && memcmp(rec + first_ai * TF_LOBBY_RECORD_STRIDE, "AIPLAYER", 8) != 0) {
+        if (!TF_Lobby_Record_Is_Human(rec + first_ai * TF_LOBBY_RECORD_STRIDE, &seen)) {
+            return false;
+        }
+        first_ai++;
+    }
+    unsigned mask = 0;
+    int humans_between = 0;
+    int count = TF_Validate_Lobby_Records(rec + first_ai * TF_LOBBY_RECORD_STRIDE,
+                                          bytes - (SIZE_T)first_ai * TF_LOBBY_RECORD_STRIDE,
+                                          diff_by_n,
+                                          &mask,
+                                          &humans_between,
+                                          &seen);
+    if (count != roster_ais || (mask & TF_LobbyAIRosterMask) != TF_LobbyAIRosterMask) {
+        return false;
+    }
+    for (int k = first_ai + roster_ais + humans_between; k < players; k++) {
+        if (!TF_Lobby_Record_Is_Human(rec + k * TF_LOBBY_RECORD_STRIDE, &seen)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The number of AIs in this match's lobby roster.
+static int TF_Lobby_Roster_AI_Count(void)
+{
+    int roster_ais = 0;
+    for (int n = 1; n <= TF_LOBBY_MAX_AI_SLOTS; n++) {
+        if (TF_LobbyAIRosterMask & (1u << n)) {
+            roster_ais++;
+        }
+    }
+    return roster_ais;
+}
+
+// Reads the difficulties from whichever lobby manager in proc holds this match, into best[]. Returns false when
+// none does, or two disagree, and the caller scans instead.
+static bool TF_Read_Lobby_Vectors(HANDLE proc, int* best)
+{
+    if (!TF_ClientG_Is_Known(proc)) {
+        return false;
+    }
+    int roster_ais = TF_Lobby_Roster_AI_Count();
+    bool found = false;
+    int read[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
+    for (size_t i = 0; i < sizeof(TF_LOBBY_VECTOR_SITES) / sizeof(TF_LOBBY_VECTOR_SITES[0]); i++) {
+        int diff[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
+        if (!TF_Read_Lobby_Vector(proc, TF_LOBBY_VECTOR_SITES[i], roster_ais, diff)) {
+            continue;
+        }
+        if (found) {
+            for (int n = 1; n <= TF_LOBBY_MAX_AI_SLOTS; n++) {
+                if ((TF_LobbyAIRosterMask & (1u << n)) && read[n] != diff[n]) {
+                    return false;
+                }
+            }
+        }
+        memcpy(read, diff, sizeof(diff));
+        found = true;
+    }
+    if (found) {
+        memcpy(best, read, sizeof(read));
+    }
+    return found;
+}
+
 // Scans one ClientG's private writable memory for full-roster record arrays, registering each for the resolver;
 // best takes the first one's difficulties and ambiguous is set when a later one disagrees on a roster slot.
 static void TF_Scan_Process_For_Lobby_Difficulty(HANDLE proc,
@@ -3127,10 +3318,13 @@ static void TF_Scan_Process_For_Lobby_Difficulty(HANDLE proc,
                     }
                     int cand[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
                     unsigned cand_mask = 0;
+                    int cand_humans_between = 0;
 #if TF_DEV_BUILD
                     TF_LobbyDiagHits++;
 #endif
-                    int cand_count = TF_Validate_Lobby_Records(rec, rec_got, cand, &cand_mask);
+                    unsigned cand_colours = 0;
+                    int cand_count =
+                        TF_Validate_Lobby_Records(rec, rec_got, cand, &cand_mask, &cand_humans_between, &cand_colours);
                     if (cand_count <= 0) {
                         continue;
                     }
@@ -3154,6 +3348,8 @@ static void TF_Scan_Process_For_Lobby_Difficulty(HANDLE proc,
                         c.region_size = region_size;
                         c.protect = mbi.Protect;
                         memcpy(c.diff, cand, sizeof(c.diff));
+                        c.humans_before =
+                            TF_Lobby_Humans_Before(proc, c.address, TF_HumanPlayerCount - cand_humans_between);
                         memcpy(c.rec2, rec, sizeof(c.rec2));
                         c.pre_ok = false;
                         if (c.address >= TF_LOBBY_PRE_BYTES) {
@@ -3196,6 +3392,9 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
     int best[TF_LOBBY_MAX_AI_SLOTS + 1] = {0};
     int best_count = 0;
     bool ambiguous = false;
+#if TF_DEV_BUILD
+    bool from_vector = false;
+#endif
 
     // Static: a 1 MB buffer would overflow the game's 1 MB thread stack.
     static unsigned char scratch[1 << 20];
@@ -3226,6 +3425,16 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
             }
             procs_opened++;
             TF_LobbyScanPid = pe.th32ProcessID;
+            if (TF_Read_Lobby_Vectors(proc, best)) {
+#if TF_DEV_BUILD
+                from_vector = true;
+#endif
+                best_count = 1;
+                ambiguous = false;
+                TF_LobbyCandN = 0;
+                CloseHandle(proc);
+                break;
+            }
             TF_Scan_Process_For_Lobby_Difficulty(proc, best, &best_count, &ambiguous, scratch, sizeof(scratch));
             CloseHandle(proc);
         } while (Process32NextW(snap, &pe));
@@ -3237,11 +3446,13 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
         FILE* f = TF_AI_Diag_File();
         if (f != NULL) {
             fprintf(f,
-                    "  LOBBYSCAN site=%d frame=%d procs=%d/%d sighits=%d best_count=%d ambiguous=%d roster=%08x\n",
+                    "  LOBBYSCAN site=%d frame=%d procs=%d/%d vector=%d sighits=%d best_count=%d ambiguous=%d "
+                    "roster=%08x\n",
                     TF_LobbyProbeTag,
                     (int)Frame,
                     procs_opened,
                     procs_seen,
+                    (int)from_vector,
                     TF_LobbyDiagHits,
                     best_count,
                     (int)ambiguous,
@@ -3267,16 +3478,10 @@ static int TF_Read_Lobby_AI_Difficulties(int* diff_by_slot)
         cand_ntrip[a] = 0;
     }
     if (ambiguous && TF_LobbyCandN > 0) {
-        int roster_ais = 0;
-        for (int n = 1; n <= TF_LOBBY_MAX_AI_SLOTS; n++) {
-            if (TF_LobbyAIRosterMask & (1u << n)) {
-                roster_ais++;
-            }
-        }
-        int expected_players = TF_HumanPlayerCount + roster_ais;
+        int expected_players = TF_HumanPlayerCount + TF_Lobby_Roster_AI_Count();
         for (int a = 0; a < TF_LobbyCandN; a++) {
             TF_LobbyCandRec& c = TF_LobbyCands[a];
-            SIZE_T back = (SIZE_T)TF_HumanPlayerCount * TF_LOBBY_RECORD_STRIDE;
+            SIZE_T back = (SIZE_T)c.humans_before * TF_LOBBY_RECORD_STRIDE;
             cand_vecref[a] = 0;
             if (c.address > back) {
                 cand_base[a] = c.address - back;
@@ -3941,15 +4146,19 @@ static unsigned char* TF_Read_Whole_File(const char* path, long* len_out)
     return buf;
 }
 
-// Writes correct_path's bytes over a copy of wrong_path at dest, only when the files are one length and every
-// byte there is that copy: a needle can also hit a freed, reused heap buffer, where a write corrupts the heap.
-static bool TF_Replace_File_In_Process(HANDLE proc, SIZE_T dest, const char* wrong_path, const char* correct_path)
+// Writes correct_path's bytes over a copy of wrong_path at dest, only when the files are one length, the copy's
+// known size (0 = unknown) is theirs and every byte there is that copy: a stale needle hit must never be written.
+static bool
+TF_Replace_File_In_Process(HANDLE proc, SIZE_T dest, SIZE_T dest_size, const char* wrong_path, const char* correct_path)
 {
     long wrong_len = 0;
     long correct_len = 0;
     unsigned char* wrong = TF_Read_Whole_File(wrong_path, &wrong_len);
     unsigned char* correct = TF_Read_Whole_File(correct_path, &correct_len);
-    unsigned char* live = (wrong != NULL && correct != NULL && wrong_len == correct_len) ? (unsigned char*)malloc(wrong_len) : NULL;
+    unsigned char* live = (wrong != NULL && correct != NULL && wrong_len == correct_len
+                           && (dest_size == 0 || dest_size == (SIZE_T)wrong_len))
+                              ? (unsigned char*)malloc(wrong_len)
+                              : NULL;
     bool ok = false;
     if (live != NULL) {
         SIZE_T got = 0;
@@ -4061,8 +4270,44 @@ static void TF_Mailbox_Write_EVA_Voice(void)
     TF_Eva_Request_Scan(era);
 }
 
+// ClientG 1.153's 2D sample cache, which owns every cached WAV: the AudioClass pointer, its cache, the cache's
+// name list (docs/td-audio-routing-recipe.md).
+#define TF_AUDIO_PTR       0x1FA3FB0
+#define TF_AUDIO_CACHE_2D  0xAC
+#define TF_CACHE_LIST      0x10 // the list's sentinel node, its count following
+#define TF_CACHE_NODE_DATA 0x20 // a list node's pointer to its entry: the whole WAV's address, its size following
+
+struct TF_CachedSample
+{
+    SIZE_T data;
+    SIZE_T size;
+};
+
+// Fills out with every sample in ClientG's 2D cache and returns the count, or -1 when the chain doesn't hold
+// (another build, no cache yet, more than max, a list that doesn't close): then only a heap walk finds them.
+static int TF_Sample_Cache(HANDLE proc, TF_CachedSample* out, int max)
+{
+    DWORD audio = 0, cache = 0, list[2] = {0, 0}, node = 0;
+    if (!TF_ClientG_Is_Known(proc) || !TF_Read_Remote(proc, TF_AUDIO_PTR, &audio, 4) || audio == 0
+        || !TF_Read_Remote(proc, audio + TF_AUDIO_CACHE_2D, &cache, 4) || cache == 0
+        || !TF_Read_Remote(proc, cache + TF_CACHE_LIST, list, sizeof(list)) || list[0] == 0 || list[1] > (DWORD)max
+        || !TF_Read_Remote(proc, list[0], &node, 4)) {
+        return -1;
+    }
+    for (DWORD i = 0; i < list[1]; i++) {
+        DWORD entry = 0, sample[2] = {0, 0};
+        if (node == list[0] || !TF_Read_Remote(proc, node + TF_CACHE_NODE_DATA, &entry, 4) || entry == 0
+            || !TF_Read_Remote(proc, entry, sample, sizeof(sample)) || !TF_Read_Remote(proc, node, &node, 4)) {
+            return -1;
+        }
+        out[i].data = sample[0];
+        out[i].size = sample[1];
+    }
+    return node == list[0] ? (int)list[1] : -1;
+}
+
 // Finds each cached copy of another era's EVA payload in ClientG and writes ours over it where the whole copy
-// is still there. A line's payloads are all one length, so the write covers the copy exactly.
+// is still there: from the sample cache when its chain holds, else by walking the heap.
 static void TF_Patch_ClientG_Cache(int era)
 {
     if (TF_ModRootPath[0] == 0) {
@@ -4128,7 +4373,31 @@ static void TF_Patch_ClientG_Cache(int era)
     }
 #endif
 
+    auto patch = [&](HANDLE proc, int r, SIZE_T blob, SIZE_T blob_size, SIZE_T hit) -> bool {
+        char wrong_path[MAX_PATH];
+        char path[MAX_PATH];
+        snprintf(wrong_path, sizeof(wrong_path), "%s\\%s", dir, rows[r].wrong_file);
+        snprintf(path, sizeof(path), "%s\\%s", dir, rows[r].correct_file);
+        bool ok = TF_Replace_File_In_Process(proc, blob, blob_size, wrong_path, path);
+        if (log) {
+            fprintf(log,
+                    "  PATCH %s @blob %08x (hit %08x) -> %s\n",
+                    ok ? "OK" : "FAIL",
+                    (unsigned int)blob,
+                    (unsigned int)hit,
+                    rows[r].correct_file);
+        }
+        return ok;
+    };
+    SIZE_T needle_end = 0;
+    for (int r = 0; r < row_count; r++) {
+        SIZE_T const end = (SIZE_T)rows[r].wrong_fileoff + TF_EVA_NEEDLE_LEN;
+        needle_end = (rows[r].wrong_fileoff >= 0 && end > needle_end) ? end : needle_end;
+    }
+
     static unsigned char scratch[1 << 20];
+    static TF_CachedSample cached[1024];
+    static unsigned char head[1 << 16];
     const int overlap = 32;
 
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -4154,9 +4423,34 @@ static void TF_Patch_ClientG_Cache(int era)
                 }
                 continue;
             }
+            int const cached_count = TF_Sample_Cache(proc, cached, (int)(sizeof(cached) / sizeof(cached[0])));
+#if TF_DEV_BUILD
+            if (log) {
+                fprintf(log, "  sample cache: %d\n", cached_count);
+            }
+#endif
+            for (int c = 0; c < cached_count; c++) {
+                SIZE_T want = needle_end < cached[c].size ? needle_end : cached[c].size;
+                want = want < sizeof(head) ? want : sizeof(head);
+                SIZE_T const got = TF_Read_Remote(proc, cached[c].data, head, want) ? want : 0;
+                for (int r = 0; r < row_count; r++) {
+                    SIZE_T const off = (SIZE_T)rows[r].wrong_fileoff;
+                    unsigned char at[TF_EVA_NEEDLE_LEN];
+                    if (rows[r].wrong_fileoff < 0 || off + TF_EVA_NEEDLE_LEN > cached[c].size) {
+                        continue;
+                    }
+                    bool const found = off + TF_EVA_NEEDLE_LEN <= got
+                                           ? memcmp(head + off, rows[r].wrong_needle, TF_EVA_NEEDLE_LEN) == 0
+                                           : TF_Read_Remote(proc, cached[c].data + off, at, sizeof(at))
+                                                 && memcmp(at, rows[r].wrong_needle, sizeof(at)) == 0;
+                    if (found && patch(proc, r, cached[c].data, cached[c].size, cached[c].data + off)) {
+                        break;
+                    }
+                }
+            }
             SIZE_T addr = 0;
             MEMORY_BASIC_INFORMATION mbi;
-            while (VirtualQueryEx(proc, (LPCVOID)addr, &mbi, sizeof(mbi)) == sizeof(mbi)) {
+            while (cached_count < 0 && VirtualQueryEx(proc, (LPCVOID)addr, &mbi, sizeof(mbi)) == sizeof(mbi)) {
                 SIZE_T region_base = (SIZE_T)mbi.BaseAddress;
                 SIZE_T region_size = mbi.RegionSize;
                 bool writable = (mbi.State == MEM_COMMIT)
@@ -4182,17 +4476,7 @@ static void TF_Patch_ClientG_Cache(int era)
                                         continue;
                                     }
                                     SIZE_T hit = region_base + off + i;
-                                    SIZE_T blob = hit - rows[r].wrong_fileoff;
-                                    char wrong_path[MAX_PATH];
-                                    char path[MAX_PATH];
-                                    snprintf(wrong_path, sizeof(wrong_path), "%s\\%s", dir, rows[r].wrong_file);
-                                    snprintf(path, sizeof(path), "%s\\%s", dir, rows[r].correct_file);
-                                    bool ok = TF_Replace_File_In_Process(proc, blob, wrong_path, path);
-                                    if (log) {
-                                        fprintf(log, "  PATCH %s @blob %08x (hit %08x) -> %s\n",
-                                                ok ? "OK" : "FAIL", (unsigned int)blob, (unsigned int)hit,
-                                                rows[r].correct_file);
-                                    }
+                                    patch(proc, r, hit - rows[r].wrong_fileoff, 0, hit);
                                 }
                             }
                         }

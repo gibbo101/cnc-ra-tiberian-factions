@@ -6,8 +6,9 @@ Each skirmish AI plays at the difficulty picked for it in the lobby, read from C
 start. Why memory is the only source, the method, the record layout, the gates and the stale-copy problem are
 game-level: see the field manual's
 [Per-AI lobby difficulty](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/maps-and-lobby/per-ai-lobby-difficulty.md).
-DontCryJustDie suggested reading it from the launcher and identified most of the record's fields. TF's read uses
-no hardcoded offset, only the record's shape: addresses change every run.
+DontCryJustDie suggested reading it from the launcher and identified most of the record's fields. TF's heap scan uses
+no hardcoded offset, only the record's shape: heap addresses change every run. The manager read below uses ClientG
+1.153's fixed addresses, checked by its PE timestamp.
 
 ## How TF runs it
 
@@ -21,6 +22,19 @@ All in `redalert/dllinterface.cpp`:
   assumed: team is range-checked `0..TF_LOBBY_MAX_TEAM` (8, a random team), and a country of 42 (a random faction)
   skips the country test. TF compares the country against `player_info.House`, captured in
   `CNC_Set_Multiplayer_Data` before the Spain/Greece hijack rewrites it.
+- **Humans between AIs:** ClientG keeps every player's record in slot order, so a joiner seated between two AIs
+  sits inside the AI run. A human's record has no `AIPLAYERn` name, difficulty 0, the AI flag (`+0x5C`) clear
+  and the player's colour. `TF_Lobby_Record_Is_Human` takes a record as a human's when all of those hold, the colour
+  is a human's in this lobby (`TF_LobbyHumanColorMask`) and no other human record in the array has it. The name
+  isn't checked, so the array's exact player count, or the vector triple, decides where it ends. The validator steps
+  over such records, counts them only when an AI follows, and stops at the first non-AI once the roster is complete.
+  `TF_Lobby_Humans_Before` counts the human records directly before the anchor, which sets the vector-triple base.
+- **Straight from the manager:** before scanning, `TF_Read_Lobby_Vectors` reads the player vector of ClientG 1.153's
+  skirmish manager (pointer at `0x1FA5A6C`, vector at `+0x4C`) and LAN manager (`0x1FA8874`, vector at `+0x1F0`, state
+  `+0x224` = 3 when hosting). Both are created once per process. A vector counts only when it holds exactly this
+  match's player count, every AI record passes the same validator and every other record is a human's, with the build
+  checked by ClientG's PE timestamp. The skirmish vector empties about 4 s after launch, so the match-start read gets
+  it and a re-scan usually doesn't. Any doubt falls back to the scan below.
 - **Slot to house** (the manual's method, step 5): `TF_AILobbySlotByHouse`, captured in the assign loop before the
   name is overwritten, reset each match in `CNC_Set_Multiplayer_Data`.
 - **Difficulty to IQ:** `TF_AI_IQ_From_Difficulty` (`redalert/house.cpp`): Easy IQ 3, Medium IQ 4, Hard
@@ -59,6 +73,10 @@ constraints from transport code.
 - A two-human LAN lobby set Easy/Easy/Easy/Hard read `s2=1 s3=1 s4=1 s5=3`, no permutation of the cached values, so
   a live read.
 - Re-read mid-match: the array intact and unchanged.
+- A LAN lobby with the joiner seated between AIs (host, Easy, Hard, Medium, Hard, joiner, Medium; the joiner's
+  colour swapped in from an AI) read `1 3 2 3 2` on the first scan at frame 0, stepping over the joiner's record.
+- Read straight from the manager, with no scan: a skirmish (Medium, Easy) and a LAN lobby with the joiner between
+  AIs (Easy, joiner, Hard, Medium), at both match-start read sites.
 
 ## Reference tooling
 
