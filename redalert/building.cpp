@@ -2088,8 +2088,23 @@ static bool TF_Stealth_Detector_In_Range(TechnoClass const* obj, TFStealthDetect
     return (false);
 }
 
-// Hides or reveals one object for the stealth generators. Returns true while it still carries cloak state
-// we gave it, so the restore pass keeps running until its multi-frame uncloak finishes.
+// A stealth generator's field radius in cells, 0 for any other building.
+int TF_Stealth_Field_Cells(StructType type)
+{
+    switch (type) {
+    case STRUCT_TDSTEALTH:
+        return TF_STEALTH_RADIUS_CELLS;
+    case STRUCT_TSNSTLH:
+        return TF_TS_STEALTH_RADIUS_CELLS;
+    case STRUCT_TSSGEND:
+        return TF_MOBILE_STEALTH_RADIUS_CELLS;
+    default:
+        return 0;
+    }
+}
+
+// Hides or reveals one object for the stealth generators; TD's generator is never covered, TS's covers itself.
+// Returns true while it still carries cloak state we gave it, so the restore pass runs until it uncloaks.
 static bool TF_Stealth_Drive(TechnoClass* obj,
                              COORDINATE const* gcoord,
                              HouseClass* const* ghouse,
@@ -2106,8 +2121,9 @@ static bool TF_Stealth_Drive(TechnoClass* obj,
     }
 
     bool covered = false;
+    bool coverable = !(obj->What_Am_I() == RTTI_BUILDING && *(BuildingClass*)obj == STRUCT_TDSTEALTH);
     COORDINATE oc = obj->Center_Coord();
-    for (int g = 0; g < gcount; g++) {
+    for (int g = 0; coverable && g < gcount; g++) {
         if (ghouse[g]->Is_Ally(obj->House) && ::Distance(gcoord[g], oc) <= gradius[g]) {
             covered = true;
             break;
@@ -2186,7 +2202,7 @@ void BuildingClass::Process_Stealth_Generators(void)
         if (base_gen || mobile_gen) {
             gcoord[gcount] = gen->Center_Coord();
             ghouse[gcount] = gen->House;
-            gradius[gcount] = (mobile_gen ? TF_MOBILE_STEALTH_RADIUS_CELLS : TF_STEALTH_RADIUS_CELLS) * CELL_LEPTON_W;
+            gradius[gcount] = TF_Stealth_Field_Cells(*gen) * CELL_LEPTON_W;
             gcount++;
         }
     }

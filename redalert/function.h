@@ -147,6 +147,7 @@ extern void Fatal(char const* message, ...);
 extern int TF_Railgun_Beam(bool orange, int sx, int sy, int dx, int dy); // C&C3's railgun shot, an IsRailgun weapon's (tf_railgun.cpp)
 extern void TF_Sensor_Tick(void); // announces newly sensed cloaked/buried enemies (building.cpp)
 extern bool TF_Is_Sensed(HouseClass const* house, COORDINATE coord); // inside a friendly sensor's range (building.cpp)
+extern int TF_Stealth_Field_Cells(StructType type); // a stealth generator's field radius, 0 for others (building.cpp)
 extern void TF_Spy_Plane_Senses(HouseClass const* house, COORDINATE coord); // a spy plane photo's stealth reveal
 extern void TF_Sensors_Clear(void);                            // forgets the photos and gathered sensors (building.cpp)
 extern void TF_Ring_Cursors_Clear(void); // forgets each player's placing and aiming (dllinterface.cpp)
