@@ -43,9 +43,9 @@ the fields and sensors themselves.
   its owner, so the launcher draws it in the owner's team colour.
 - The launcher draws a sprite unrotated and centred on a whole pixel, so each piece is a whole-pixel step and
   pieces meet end to end without overlapping: an overlap shows as a bright spot.
-- A ring is an octagon where its reach is measured with `Distance` (weapons, the stealth fields, the Sensor Array
-  and the Stealth Jammer), laid in (1, 2) steps, and a circle where it is true distance (the Gap Generators' shroud,
-  the EMP Cannon): one eighth laid in four steps, mirrored eight ways. A weapon's ring centres on its fire point.
+- A ring is the octagon `Distance` measures, laid in (1, 2) steps, except the EMP Cannon's: its reach is true
+  distance, as in TS, so its ring is a circle, one eighth laid in four steps, mirrored eight ways. A weapon's ring
+  centres on its fire point, a Gap Generator's or EMP Cannon's on the cell it measures from, any other on the object.
 - Building rings are drawn heavier than unit rings. At most 384 pieces a frame: EA notes that too many shapes in
   one frame crash the client.
 - Placing and aiming happen in the launcher, which tells the sim nothing until the click. Each launcher hooks its
