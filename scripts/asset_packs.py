@@ -61,7 +61,7 @@ PACKS = {
 WORKSHOP = {
     "TS-HD-Assets": {
         "packs": ("TS-HD-Graphics-Pack", "TS-Nod-Graphics-Pack", "TS-SFX-Pack", "TS-EVA-eng", "TS-Voices-eng"),
-        "required": True, "marker": "TSHDPACK.INI", "xml_id": "TSHDAssets", "version": (1, 2), "game": "TS",
+        "required": True, "marker": "TSHDPACK.INI", "xml_id": "TSHDAssets", "version": (1, 3), "game": "TS",
         "prefix": "TS", "hosts": ("RA", "TD"), "workshop_ids": {"RA": "3819642604", "TD": "3819642832"},
         "name": "Tiberian Sun HD Assets",
         "description": "Tiberian Sun units, buildings, effects, sounds and EVA for {host}, in HD.",
@@ -83,8 +83,14 @@ WORKSHOP = {
                      "Component Tower (TSCTWR) with its Vulcan (TSVULCT), RPG (TSROCKT) and SAM (TSCSAMT) tops",
                      "**Effects:** Tiberian Sun's explosions, muzzle flashes, smoke and fire, the Ion Cannon beam, the "
                      "drop pods, the EMP pulse, the Firestorm and the Disruptor's wave",
+                     "**Nod units** (TS and Tiberian Sun's name, such as TSBGGY): Cyborg, Cyborg Commando, Mutant "
+                     "Hijacker, Attack Buggy, Attack Cycle, Tick Tank, Artillery, Stealth Tank, Mobile Repair Vehicle, "
+                     "Weed Eater, Mobile Stealth Generator, Devil's Tongue, Subterranean APC, Cyborg Reaper, Harpy, Banshee",
+                     "**Nod buildings** (TSN and Tiberian Sun's name after NA, such as TSNHAND): Power Plant, Advanced "
+                     "Power Plant, Hand of Nod, War Factory, Radar, Helipad, Tech Center, Stealth Generator, Temple of "
+                     "Nod, Missile Silo, Waste Refinery, Obelisk of Light, Laser Turret, SAM Site, Laser Fence, Wall, Gates",
                      "A sidebar cameo for each unit and building",
-                     "GDI's unit voices, weapon and building sounds, and the EVA"],
+                     "GDI's and Nod's unit voices, weapon and building sounds, GDI's EVA and CABAL"],
     },
     "RA2-HD-Assets": {
         "packs": ("RA2-Graphics-Pack", "RA2-SFX-Pack", "RA2-Voices-eng"),
