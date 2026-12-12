@@ -187,7 +187,8 @@ harvester, repair bay and zoom features, GPL v3).</p>
 Commando return!</li>
 <li>CABAL returns as Nod's EVA.</li>
 <li>Stealth the Tiberian Sun way: your cloaked units show see-through for you and vanish for everyone else.</li>
-<li>Range rings, and Tiberian Sun's Power button.</li>
+<li>Range rings show how far your defences reach.</li>
+<li>Tiberian Sun's Power button: switch buildings off to save power, with a power meter.</li>
 <li>Bring in your own Tiberian Sun and Red Alert 2 soundtracks.</li>
 <li>Tiberian Sun's superweapon cursors in HD, Radar Scans and HD sidebar icons for Nod.</li>
 <li>A tidier settings menu.</li>
