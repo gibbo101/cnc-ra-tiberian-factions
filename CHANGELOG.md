@@ -21,7 +21,8 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 - The Power button on every faction's sidebar switches buildings off and on, as in Tiberian Sun, and the power meter
   shows how much of your power is in use. SIDEBAR > POWER BUTTON turns it off.
 - Tiberian Sun's superweapon cursors, in HD.
-- Both Tiberian Sun radars grant a Radar Scan, which lifts the shroud round a target for a moment.
+- Both Tiberian Sun radars grant a Radar Scan: click anywhere to lift the shroud 5 cells round it, for you and your
+  allies. It recharges every 3 minutes while the radar has power.
 - ADD-ONS > MUSIC brings your own Tiberian Sun and Red Alert 2 soundtracks into skirmish and the jukebox, Firestorm
   and Yuri's Revenge included. The mod ships no music: the themes are converted from your copy, on your machine.
 - HD sidebar icons for Nod's units and buildings.
