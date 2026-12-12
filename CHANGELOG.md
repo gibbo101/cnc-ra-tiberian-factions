@@ -5,30 +5,29 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 ## [6.0.0] — 2026-12-12
 
 ### Added
-- Tiberian Sun Nod joins as the sixth faction, in HD with Tiberian Sun HD Assets 1.3. Iconic units such as the Tick
-  Tank and the Cyborg Commando return!
+- Tiberian Sun Nod joins as the sixth faction, rebuilt in HD. Iconic units such as the Tick Tank and the Cyborg
+  Commando return!
 - CABAL returns as Nod's EVA.
-- Cloaked units and buildings show see-through for their own side and vanish for everyone else. UNITS > STEALTH
-  turns it off.
-- Range rings show how far your defences reach. BATTLEFIELD > RANGE RINGS turns them off.
-- Tiberian Sun's Power button, on every faction's sidebar, with a power meter. SIDEBAR > POWER BUTTON turns it off.
+- Stealth done right: your cloaked units and buildings show see-through for you and vanish for everyone else.
+- Range rings show how far your defences reach.
+- Tiberian Sun's Power button, with a power meter, for every faction.
 - Tiberian Sun's superweapon cursors, in HD.
-- Both Tiberian Sun radars grant a Radar Scan that maps the area round a click.
-- ADD-ONS > MUSIC brings in the Tiberian Sun and Red Alert 2 soundtracks from your own copies.
+- Radar Scans for both Tiberian Sun sides.
+- Bring in your own Tiberian Sun and Red Alert 2 soundtracks.
 - HD sidebar icons for Nod.
 
 ### Changed
-- The settings are regrouped: GENERAL holds AUDIO and SIDEBAR, GAMEPLAY holds TF AI, UNITS and BATTLEFIELD.
-- The sidebar starts in vanilla's order, with cost order as an option.
+- A tidier settings menu.
+- The sidebar starts in Red Alert's order, with cost order as an option.
 - Big infantry battles no longer slow the game to a crawl.
-- The add-ons notice counts your music, and DISMISS hides any add-on from it.
-- Deployed Tiberian Sun vehicles no longer set off "base under attack".
 
 ### Fixed
-- LAN and online matches start without lag when a human sits between AI players, and each AI plays its own difficulty.
-- Online lobby colours stay picked, and joiners can swap colours with AIs.
-- Cyborgs can't be crushed, and healers never heal enemies.
-- Cloaked buildings' foundations stay hidden from other players.
+- No more lag at the start of LAN and online games.
+- AI players play at the difficulty you set for them.
+- Lobby colours stay picked online, and you can take a colour an AI holds.
+- Cyborgs can't be crushed, and medics no longer heal enemies.
+- Deployed Tiberian Sun vehicles no longer set off "base under attack".
+- Cloaked buildings no longer give themselves away online.
 
 ## [5.8.0] — 2026-12-06
 
