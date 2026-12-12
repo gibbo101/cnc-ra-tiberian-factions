@@ -189,6 +189,8 @@ Commando return!</li>
 <li>Stealth the Tiberian Sun way: your cloaked units show see-through for you and vanish for everyone else.</li>
 <li>Range rings, and Tiberian Sun's Power button.</li>
 <li>Bring in your own Tiberian Sun and Red Alert 2 soundtracks.</li>
+<li>Tiberian Sun's superweapon cursors in HD, Radar Scans and HD sidebar icons for Nod.</li>
+<li>A tidier settings menu.</li>
 </ul>
 <p><b>Bug fixes</b></p>
 <ul>
