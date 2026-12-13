@@ -4549,7 +4549,8 @@ struct TF_CrestSlot
     float gdi[4];      // what a GDI player should see instead
     float nod[4];      // what a Nod player should see instead
     float tsgdi[4];    // what a Tiberian Sun GDI player should see instead
-    const float* want; // which of the four the local player should see
+    float tsnod[4];    // what a Tiberian Sun Nod player should see instead
+    const float* want; // which of the five the local player should see
 };
 
 #define TF_CREST_SLOTS 4 // the TD GDI and NOD logos (radar crest), the RA small logos (waypoint and rally marks)
@@ -4577,8 +4578,7 @@ static void TF_Crest_Remember(SIZE_T addr)
 }
 
 // Build the slots for the current local player: the two radar-crest logos and the two small side logos the
-// waypoint and rally markers draw, stretched to a GDI, Nod or TS GDI crest (TS Nod wears Nod's). False with no
-// local player.
+// waypoint and rally markers draw, stretched to a GDI, Nod, TS GDI or TS Nod crest. False with no local player.
 static bool TF_Crest_Slots(TF_CrestSlot slots[TF_CREST_SLOTS])
 {
     HousesType const act_like = TF_Local_ActLike();
@@ -4586,20 +4586,24 @@ static bool TF_Crest_Slots(TF_CrestSlot slots[TF_CREST_SLOTS])
         return false;
     }
     bool gdi = (act_like == HOUSE_GOOD);
-    bool nod = (act_like == HOUSE_BAD || Is_TS_Nod(act_like));
+    bool nod = (act_like == HOUSE_BAD);
     bool tsgdi = Is_TS_GDI(act_like);
+    bool tsnod = Is_TS_Nod(act_like);
 
     static const TF_AtlasRect TD_LOGO_GDI = {1, 1875, 718, 706};    // UI_SIDEBAR_FACTIONLOGO_GDI
     static const TF_AtlasRect TD_LOGO_NOD = {3778, 2221, 660, 660}; // UI_SIDEBAR_FACTIONLOGO_NOD
     static const TF_AtlasRect TS_LOGO_GDI = {4220, 2883, 434, 400}; // painted over UI_OBSERVER_MAP_BG
+    static const TF_AtlasRect TS_LOGO_NOD = {2154, 1900, 495, 489}; // painted over UI_SIDEBAR_FACTIONLOGO_DINO
     TF_Atlas_UV_Record(TD_LOGO_GDI, slots[0].stock);
     TF_Atlas_UV_Record(TD_LOGO_GDI, slots[0].gdi, 1);
     TF_Atlas_UV_Record(TD_LOGO_NOD, slots[0].nod, 1);
     TF_Atlas_UV_Record(TS_LOGO_GDI, slots[0].tsgdi, 1);
+    TF_Atlas_UV_Record(TS_LOGO_NOD, slots[0].tsnod, 1);
     TF_Atlas_UV_Record(TD_LOGO_NOD, slots[1].stock);
     TF_Atlas_UV_Record(TD_LOGO_GDI, slots[1].gdi, 2);
     TF_Atlas_UV_Record(TD_LOGO_NOD, slots[1].nod, 2);
     TF_Atlas_UV_Record(TS_LOGO_GDI, slots[1].tsgdi, 2);
+    TF_Atlas_UV_Record(TS_LOGO_NOD, slots[1].tsnod, 2);
 
     static const TF_AtlasRect RA_SMALL_ALLIED = {1437, 1055, 25, 19}; // RA_UI_ALLIED_LOGO_SMALL
     static const TF_AtlasRect RA_SMALL_SOVIET = {6582, 501, 21, 18};  // RA_UI_SOVIET_LOGO_SMALL
@@ -4607,14 +4611,16 @@ static bool TF_Crest_Slots(TF_CrestSlot slots[TF_CREST_SLOTS])
     TF_Atlas_UV_Record(TD_LOGO_GDI, slots[2].gdi, 3);
     TF_Atlas_UV_Record(TD_LOGO_NOD, slots[2].nod, 3);
     TF_Atlas_UV_Record(TS_LOGO_GDI, slots[2].tsgdi, 3);
+    TF_Atlas_UV_Record(TS_LOGO_NOD, slots[2].tsnod, 3);
     TF_Atlas_UV_Record(RA_SMALL_SOVIET, slots[3].stock);
     TF_Atlas_UV_Record(TD_LOGO_GDI, slots[3].gdi, 4);
     TF_Atlas_UV_Record(TD_LOGO_NOD, slots[3].nod, 4);
     TF_Atlas_UV_Record(TS_LOGO_GDI, slots[3].tsgdi, 4);
+    TF_Atlas_UV_Record(TS_LOGO_NOD, slots[3].tsnod, 4);
 
     for (int s = 0; s < TF_CREST_SLOTS; s++) {
-        slots[s].want = tsgdi ? slots[s].tsgdi
-                              : (gdi ? slots[s].gdi : (nod ? slots[s].nod : slots[s].stock));
+        slots[s].want = tsnod ? slots[s].tsnod
+                              : (tsgdi ? slots[s].tsgdi : (gdi ? slots[s].gdi : (nod ? slots[s].nod : slots[s].stock)));
     }
     return true;
 }
@@ -4731,8 +4737,8 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
     static unsigned char bloom[8192];
     memset(bloom, 0, sizeof(bloom));
     for (int s = 0; s < TF_CREST_SLOTS; s++) {
-        const float* pats[4] = {slots[s].stock, slots[s].gdi, slots[s].nod, slots[s].tsgdi};
-        for (int q = 0; q < 4; q++) {
+        const float* pats[5] = {slots[s].stock, slots[s].gdi, slots[s].nod, slots[s].tsgdi, slots[s].tsnod};
+        for (int q = 0; q < 5; q++) {
             unsigned int u;
             memcpy(&u, pats[q], 4);
             unsigned int key = (u ^ (u >> 16)) & 0xFFFF;
@@ -4785,7 +4791,8 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
                     for (int s = 0; s < TF_CREST_SLOTS && slot < 0; s++) {
                         if (memcmp(scratch + i, slots[s].stock, REC) == 0 || memcmp(scratch + i, slots[s].gdi, REC) == 0
                             || memcmp(scratch + i, slots[s].nod, REC) == 0
-                            || memcmp(scratch + i, slots[s].tsgdi, REC) == 0) {
+                            || memcmp(scratch + i, slots[s].tsgdi, REC) == 0
+                            || memcmp(scratch + i, slots[s].tsnod, REC) == 0) {
                             slot = s;
                         }
                     }
@@ -4837,7 +4844,8 @@ static void TF_Crest_Reverify(void)
         int slot = -1;
         for (int s = 0; s < TF_CREST_SLOTS && slot < 0; s++) {
             if (memcmp(cur, slots[s].stock, REC) == 0 || memcmp(cur, slots[s].gdi, REC) == 0
-                || memcmp(cur, slots[s].nod, REC) == 0 || memcmp(cur, slots[s].tsgdi, REC) == 0) {
+                || memcmp(cur, slots[s].nod, REC) == 0 || memcmp(cur, slots[s].tsgdi, REC) == 0
+                || memcmp(cur, slots[s].tsnod, REC) == 0) {
                 slot = s;
             }
         }
@@ -4849,9 +4857,16 @@ static void TF_Crest_Reverify(void)
     CloseHandle(proc);
 }
 
-// Rewrites ClientG's four RA sidebar tab-icon name prefixes to TD's for a player on TD's HUD scene, or back
-// to RA's, so the launcher looks up that scene's own tab icons (docs/launcher-vs-dll-ownership.md).
-static void TF_Patch_ClientG_Tab_Prefix(bool td_era)
+enum TFTabIcons
+{
+    TF_TAB_ICONS_RA,
+    TF_TAB_ICONS_TD,
+    TF_TAB_ICONS_TS_NOD
+};
+
+// Rewrites ClientG's four RA sidebar tab-icon name prefixes to TD's or TS Nod's for a player on those HUD scenes,
+// or back to RA's, so the launcher looks up that scene's own tab icons (docs/launcher-vs-dll-ownership.md).
+static void TF_Patch_ClientG_Tab_Prefix(TFTabIcons icons)
 {
     static const char* const _ra[4] = {"UI_RA_Sidebar_TabIcon_Structure_",
                                        "UI_RA_Sidebar_TabIcon_Infantry_",
@@ -4861,6 +4876,11 @@ static void TF_Patch_ClientG_Tab_Prefix(bool td_era)
                                        "UI_Sidebar_TabIcon_Infantry_",
                                        "UI_Sidebar_TabIcon_Vehicles_",
                                        "UI_Sidebar_TabIcon_Supers_"};
+    // TS Nod's prefixes are exactly as long as RA's, so they fill the slot with no tail.
+    static const char* const _tn[4] = {"TF_TN_Sidebar_TabIcon_Structure_",
+                                       "TF_TN_Sidebar_TabIcon_Infantry_",
+                                       "TF_TN_Sidebar_TabIcon_Vehicles_",
+                                       "TF_TN_Sidebar_TabIcon_Supers_"};
     // A patched slot holds the TD string with the RA string's tail behind its terminator. Matching that, never
     // the bare TD string, keeps the genuine TD prefix elsewhere in the image from being overwritten.
     SIZE_T where[4] = {0, 0, 0, 0};
@@ -4905,8 +4925,9 @@ static void TF_Patch_ClientG_Tab_Prefix(bool td_era)
                             continue;
                         }
                         for (SIZE_T i = 0; i + n <= got; i++) {
-                            if (scratch[i] == 'U'
-                                && (memcmp(scratch + i, _ra[k], n) == 0 || memcmp(scratch + i, patched[k], n) == 0)) {
+                            if ((scratch[i] == 'U' || scratch[i] == 'T')
+                                && (memcmp(scratch + i, _ra[k], n) == 0 || memcmp(scratch + i, patched[k], n) == 0
+                                    || memcmp(scratch + i, _tn[k], n) == 0)) {
                                 where[k] = region_base + off + i;
                                 break;
                             }
@@ -4925,7 +4946,7 @@ static void TF_Patch_ClientG_Tab_Prefix(bool td_era)
         if (where[k] == 0) {
             continue;
         }
-        const char* want = td_era ? _td[k] : _ra[k];
+        const char* want = icons == TF_TAB_ICONS_TS_NOD ? _tn[k] : (icons == TF_TAB_ICONS_TD ? _td[k] : _ra[k]);
         size_t n = strlen(want) + 1;
         char cur[48];
         SIZE_T got = 0;
@@ -5110,7 +5131,9 @@ static void TF_Patch_ClientG_Crest(void)
 
     TF_CrestSlot slots[TF_CREST_SLOTS];
     if (TF_Crest_Slots(slots)) {
-        TF_Patch_ClientG_Tab_Prefix(slots[0].want != slots[0].stock);
+        TF_Patch_ClientG_Tab_Prefix(Is_TS_Nod(TF_Local_ActLike())
+                                        ? TF_TAB_ICONS_TS_NOD
+                                        : (slots[0].want != slots[0].stock ? TF_TAB_ICONS_TD : TF_TAB_ICONS_RA));
     }
 }
 
@@ -5143,6 +5166,7 @@ static void TF_Crest_Request_Scan(void)
         TF_CrestScanSlots[s].want = (slots[s].want == slots[s].gdi)     ? TF_CrestScanSlots[s].gdi
                                     : (slots[s].want == slots[s].nod)   ? TF_CrestScanSlots[s].nod
                                     : (slots[s].want == slots[s].tsgdi) ? TF_CrestScanSlots[s].tsgdi
+                                    : (slots[s].want == slots[s].tsnod) ? TF_CrestScanSlots[s].tsnod
                                                                         : TF_CrestScanSlots[s].stock;
     }
     HANDLE thread = TF_Start_Pinned_Worker(TF_Crest_Scan_Thread);
