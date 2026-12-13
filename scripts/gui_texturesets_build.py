@@ -48,7 +48,13 @@ TN_SETS = {
     'SideBar_Button_Ping': ('TF_SideBar_Button_PingT', 'UI_Sidebar_PingButton', 'TF_TSNod_Sidebar_PingButton'),
     'SideBar_TabButton_Base': ('TF_SideBar_TabButton_TN', 'UI_Sidebar_TabButton', 'TF_TSNod_TabButton'),
     'SideBar_TD_BuildList': ('TF_SideBar_TN_BuildList', 'UI_MissionSelect_ScrollBar_01_Fill', 'TF_TSNod_ScrollBar_Fill'),
+    'Powerbar_Segment': ('TF_TN_Powerbar_Segment', 'UI_Sidebar_PowerSegment', 'TF_TSNod_PowerSegment'),
 }
+# Edits to a TS Nod set's copy (old, new), made after its indentation goes: the tabs hover and press as the buttons do.
+TN_EDITS = {'SideBar_TabButton_Base': [
+    (b'<Texture Quad="Mouse_Down"> TF_TSNod_TabButton_Disabled.tga',
+     b'<Texture Quad="Mouse_Over"> TF_TSNod_TabButton_Hover.tga </Texture>\r\n'
+     b'<Texture Quad="Mouse_Down"> TF_TSNod_TabButton_Press.tga')]}
 
 
 def menu_set():
@@ -102,7 +108,11 @@ def tn_sets(base):
         for block in blocks:
             block = block.replace(f'Name="{stock}"'.encode(), f'Name="{name}"'.encode())
             block = block.replace(texture.encode(), ours.encode())
-            out.append(re.sub(rb'\n[ \t]+', b'\n', block))
+            block = re.sub(rb'\n[ \t]+', b'\n', block)
+            for old, new in TN_EDITS.get(stock, []):
+                assert block.count(old) == 1, (stock, old)
+                block = block.replace(old, new)
+            out.append(block)
     return b'\r\n'.join(out) + b'\r\n'
 
 

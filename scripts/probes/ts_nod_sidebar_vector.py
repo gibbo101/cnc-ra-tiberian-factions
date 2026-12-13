@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Probe: TS Nod's whole sidebar drawn in vector from the approved mockup, at the scene's native sizes.
 
-Writes the backgrounds over ts_sidebar_art.py's and the header, action plates, tabs, header buttons, power backdrop
-and scroll thumb that TS Nod's own texture sets and sub-scenes name (bui_hud_ts_build.py, gui_texturesets_build.py).
+Writes the backgrounds over ts_sidebar_art.py's and the header, action plates, tabs, tab icons, header buttons,
+power backdrop and segments, and scroll thumb that TS Nod's own texture sets, sub-scenes and tab-icon prefix name
+(bui_hud_ts_build.py, gui_texturesets_build.py, TF_Patch_ClientG_Tab_Prefix).
 Usage: ts_nod_sidebar_vector.py [--preview OUT.png]
 License: GPL v3.
 """
@@ -36,6 +37,7 @@ STEEL = [(40, 40, 46), (100, 100, 110), (170, 170, 182), (240, 240, 250)]
 RED_JEWEL = [(70, 6, 4), (165, 18, 12), (220, 40, 28), (255, 130, 100)]
 SILVER, LIT, DIM, BRIGHT = (205, 205, 215), (255, 250, 248), (120, 115, 115), (250, 250, 255)
 NOD_GLOW = (235, 45, 35)
+HOVER_RIM = 3  # px of Nod's glow round every hovered button, plate, tab or header button alike
 # Each control's texture size and its drawn plate inside it, in mockup units (TD's art fills the same share).
 PLATE_TEX, PLATE_UNITS = (188, 78), (84, 33)
 TAB_TEX, TAB_UNITS = (187, 87), (80, 34)
@@ -160,52 +162,106 @@ def control(tex, units, lit, icon=None, rim=0, rim_only=False):
     return img
 
 
+# Every control's look per state: icon tint, lit (red) plate, hover rim, brightness.
+LOOKS = {
+    'enabled': (SILVER, False, 0, 1.0),
+    'hover': (BRIGHT, False, HOVER_RIM, 1.0),
+    'pressed': (LIT, True, 0, 0.8),
+    'selected': (LIT, True, 0, 1.0),
+    'disabled': (DIM, False, 0, 0.55),
+}
+
+
+def styled(look, tex=None, units=None, icon=None):
+    """A control drawn in LOOKS[look]: icon(tint) on a plate units big in a tex texture, or with no plate the icon
+    alone, so the launcher's separate tab icons dim and light exactly as the plates' icons do."""
+    tint, lit, rim, bright = LOOKS[look]
+    art = icon(tint) if icon else None
+    img = control(tex, units, lit, art, rim=rim) if tex else art
+    return dimmed(img, bright) if bright != 1.0 else img
+
+
 def action_states(name):
     """{state: texture} for one Repair / Sell / Power / Map plate."""
-    out = {}
-    for state in ('ON', 'HOVER', 'PRESS', 'PRESSED', 'OFF'):
-        tint = {'OFF': DIM, 'ON': SILVER, 'HOVER': BRIGHT, 'PRESS': LIT, 'PRESSED': LIT}[state]
-        h = round(PLATE_UNITS[1] * K * 0.6)
-        icon = bolt_icon(tint, h) if name == 'POWER' else hd_icon(name, tint, h)
-        img = control(PLATE_TEX, PLATE_UNITS, state in ('PRESS', 'PRESSED'), icon, rim=3 if state == 'HOVER' else 0)
-        if state == 'OFF':
-            img = dimmed(img, 0.55)
-        if state == 'PRESS':
-            img = dimmed(img, 0.8)
-        out[state] = img
-    return out
+    h = round(PLATE_UNITS[1] * K * 0.6)
+    icon = (lambda t: bolt_icon(t, h)) if name == 'POWER' else (lambda t: hd_icon(name, t, h))
+    looks = {'ON': 'enabled', 'HOVER': 'hover', 'PRESS': 'pressed', 'PRESSED': 'selected', 'OFF': 'disabled'}
+    return {state: styled(look, PLATE_TEX, PLATE_UNITS, icon) for state, look in looks.items()}
 
 
 def tab_states():
-    """The tab plate under the launcher's icon: enabled, selected, disabled, and the pulse rim alone."""
-    plain = control(TAB_TEX, TAB_UNITS, False)
-    return {'ENABLED': plain, 'HIGHLIGHTED': control(TAB_TEX, TAB_UNITS, True), 'DISABLED': dimmed(plain, 0.5),
-            'PULSE': control(TAB_TEX, TAB_UNITS, False, rim=5, rim_only=True)}
-
-
-def square_states(src):
-    out = {}
-    for state, tint in (('OFF', SILVER), ('HOVER', BRIGHT), ('PRESS', LIT)):
-        out[state] = control(SQUARE_TEX, SQUARE_UNITS, state == 'PRESS', square_icon(src, tint, round(SQUARE_UNITS[1] * K * .5)),
-                             rim=2 if state == 'HOVER' else 0)
+    """The tab plate under the launcher's icon, in the same looks, and the pulse rim alone."""
+    looks = {'ENABLED': 'enabled', 'HOVER': 'hover', 'HIGHLIGHTED': 'selected', 'PRESS': 'pressed',
+             'DISABLED': 'disabled'}
+    out = {state: styled(look, TAB_TEX, TAB_UNITS) for state, look in looks.items()}
+    out['PULSE'] = control(TAB_TEX, TAB_UNITS, False, rim=5, rim_only=True)
     return out
 
 
+def square_states(src):
+    """{state: texture} for one header square: Player, Menu or Ping."""
+    icon = lambda t: square_icon(src, t, round(SQUARE_UNITS[1] * K * .5))  # noqa: E731
+    return {state: styled(look, SQUARE_TEX, SQUARE_UNITS, icon)
+            for state, look in (('OFF', 'enabled'), ('HOVER', 'hover'), ('PRESS', 'pressed'))}
+
+
 def header():
-    """The credits strip: dark steel, the credits well where TD's is, Nod's red line under it, red jewels at the ends."""
-    w, h = round(HEADER[0] / K), round(HEADER[1] / K)
-    hc = Canvas(w, h, (0, 0, 0))
-    m = hc.rrect(0, 0.5, w, h - 0.5, 3)
-    hc.paint(m, hc.brushed(hc.vgrad(0, h, (46, 46, 52), (16, 16, 18)), amp=3, seed=7)); hc.bevel(m, 1.2)
-    well = hc.rrect(43, 6, 227, 30.5, 3); hc.paint(well, (5, 5, 6)); hc.inset(well, 1.6, lo=.9, hi=.3)
-    ch = hc.rrect(43, 32.5, 227, 37, 2); hc.paint(ch, (8, 4, 4)); hc.inset(ch, 1.0)
-    hc.glow_line(45, 33.3, 225, 36.2, 2.9, (215, 22, 16), glow=2.5)
+    """The credits strip as the mockup draws it: a steel bar between two raised end blocks with red jewels, the
+    credits well where TD's text sits, and Nod's red line across the bar beneath it."""
+    w, h = round(HEADER[0] / K), HEADER[1] / K
+    hc = Canvas(w, round(h), (0, 0, 0))
+
+    def steel(m, top, bot, seed, b):
+        hc.paint(m, hc.brushed(hc.vgrad(0, round(2085 / K), top, bot), amp=3, seed=seed)); hc.bevel(m, b)
+    steel(hc.rrect(20, 1, w - 20, h - 1, 3), (44, 44, 50), (16, 16, 18), 7, 1.2)
+    ch = hc.rrect(34, h - 8, w - 34, h - 2, 2); hc.paint(ch, (8, 4, 4)); hc.inset(ch, 1.0)
+    hc.glow_line(37, h - 6.5, w - 37, h - 3.5, 3, (215, 22, 16), glow=2.5)
+    for x0 in (0, w - 30):
+        steel(hc.rrect(x0, 0, x0 + 30, h, 4), (64, 64, 72), (24, 24, 28), 11 + x0, 1.3)
+    well = hc.rrect(43, 4, 227, h - 10.5, 3); hc.paint(well, (5, 5, 6)); hc.inset(well, 1.6, lo=.9, hi=.3)
     img = hc.image(HEADER)
-    for cx in (6, w - 6):
-        d = dome(4, socket=False, stops=RED_JEWEL)
+    for cx in (15, w - 15):
+        d = dome(7, stops=RED_JEWEL)
         d = d.resize((round(d.width * K), round(d.height * K)), Image.LANCZOS)
-        img.alpha_composite(d, (round(cx * K - d.width / 2), round(h / 2 * K - d.height / 2)))
+        img.alpha_composite(d, (round(cx * K - d.width / 2), round((h / 2 - 2) * K - d.height / 2)))
     return img
+
+
+def tab_icons():
+    """Each tab's icon in the launcher's three states, in the plates' looks: OFF when the tab is disabled, ON when
+    enabled, BRIGHT when selected, from TD's icons at their sizes."""
+    out = {}
+    for tab in ('STRUCTURE', 'INFANTRY', 'VEHICLES', 'SUPERS'):
+        src = atlas_regions([f'UI_SIDEBAR_TABICON_{tab}_{s}' for s in ('OFF', 'ON', 'BRIGHT')])
+        on = np.asarray(src[f'UI_SIDEBAR_TABICON_{tab}_ON']).astype(float)
+        shape = lambda t: tinted(on[..., 3] / 255, np.clip(on[..., 1] / 255 * 1.15, 0.5, 1), t)  # noqa: E731
+        for state, look in (('OFF', 'disabled'), ('ON', 'enabled'), ('BRIGHT', 'selected')):
+            stock = src[f'UI_SIDEBAR_TABICON_{tab}_{state}']
+            icon = styled(look, icon=shape)
+            img = Image.new('RGBA', stock.size)
+            img.alpha_composite(icon, ((stock.width - icon.width) // 2, 0))
+            out[f'TF_TN_SIDEBAR_TABICON_{tab}_{state}'] = img
+    return out
+
+
+def pips():
+    """The power bar's segments as the mockup's bevelled bars with a gap between: the filled one grey, so the
+    launcher's green, yellow and red tint still shows the power state, the empty one the mockup's dark pip. The
+    launcher draws the texture turned a quarter, its x along the bar, and squeezes each into its segment."""
+    size = (28, 44)
+    out = {}
+    for name, top, bot in (('FILLED', (255, 255, 255), (118, 118, 118)), ('EMPTY', (68, 63, 56), (22, 20, 17))):
+        a = np.zeros(size[::-1] + (4,), np.uint8)
+        x0, x1, y0, y1 = 5, 23, 1, 43  # the pip takes 18 of the 28 along the bar, the mockup's 5 in 8
+        for x in range(x0, x1):
+            t = (x - x0) / (x1 - x0 - 1)
+            a[y0:y1, x, :3] = [round(p + (q - p) * t) for p, q in zip(top, bot)]
+        a[y0:y1, x0, :3] = [min(255, v + 30) for v in top]
+        a[y0, x0:x1, :3] = (a[y0, x0:x1, :3] * .6).astype(np.uint8)
+        a[y1 - 1, x0:x1, :3] = (a[y1 - 1, x0:x1, :3] * .6).astype(np.uint8)
+        a[y0:y1, x0:x1, 3] = 255
+        out[f'TF_TSNOD_POWERSEGMENT_{name}'] = Image.fromarray(a, 'RGBA')
+    return out
 
 
 def power_backdrop():
@@ -234,6 +290,8 @@ def textures():
     out['TF_TSNOD_SIDEBAR_TOPBUTTON'] = header()
     out['TF_TSNOD_SIDEBAR_POWERBG'] = power_backdrop()
     out['TF_TSNOD_SCROLLBAR_FILL'] = scroll_fill()
+    out.update(tab_icons())
+    out.update(pips())
     for name in ('REPAIR', 'SELL', 'POWER', 'MAP'):
         for state, img in action_states(name).items():
             out[f'TF_UI_SIDEBAR_BUTTON_{name}T_{state}'] = img
