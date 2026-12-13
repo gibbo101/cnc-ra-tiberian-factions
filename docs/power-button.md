@@ -1,8 +1,7 @@
 # Power button
 
-**Status:** Reference; ships in 6.0.0.
-**Open:** with the switch off the button hides and leaves its gap in the row, as the scene is a loose file loaded
-before any setting and no runtime lever moves its widgets; no EVA line answers a power-down.
+**Status:** Reference; ships in 6.1.0.
+**Open:** no EVA line answers a power-down.
 
 Tiberian Sun's power toggle, on every faction's sidebar.
 
