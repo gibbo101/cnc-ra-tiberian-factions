@@ -69,8 +69,6 @@ The page saves to two files in `Documents/CnCRemastered/`, which you can also ed
 | Section | Key | `0` means |
 |---|---|---|
 | `[Sidebar]` | `VanillaOrder` | cameos sorted by cost, cheapest first, instead of vanilla's arrival order |
-| `[Sidebar]` | `FactionBadges` | no faction badges on cameos |
-| `[Sidebar]` | `PowerButton` | no power button in the HUD row |
 | `[Sidebar]` | `PowerMeter` | the power meter fills against 1500, as vanilla, instead of against the power you make |
 | `[AI]` | `TFAI` | Classic AI: Red Alert's own AI, which turns the other `[AI]` keys off |
 | `[AI]` | `FairFog` | the AI sees the whole map and never scouts |
