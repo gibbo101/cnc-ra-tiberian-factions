@@ -9609,7 +9609,7 @@ bool DLLExportClass::Passes_Proximity_Check(CELL cell_in,
     **	cells to these are of friendly persuasion, then consider the proximity check to
     **	have been a success.
     */
-    // TF: cell_in is the ghost's top-left. A tall TS building's headroom rows above the ghost are skipped, so
+    // TF: cell_in is the ghost's top-left. A tall building's headroom rows above the ghost are skipped, so
     // reach is measured from the ground the player sees.
     int headroom = placement_type->Placement_Ghost_Rows_Above() * MAP_CELL_W;
     short const* occupy_list = placement_type->Occupy_List(true);
