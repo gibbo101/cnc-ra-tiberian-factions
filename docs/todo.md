@@ -7,7 +7,7 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 
 ---
 
-## 6.1: two fixes
+## 6.2 or 6.1.1: two fixes
 
 - **The EMP Cannon's pulse over water** lands short of a far target (`known-issues.md`).
 - **Gap Generator, AA Gun, Advanced Power Plant, Hand of Nod and Temple place exactly as the tall TS buildings**
