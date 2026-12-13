@@ -59,6 +59,13 @@ def _header(w, h, mips, top_bytes):
             + struct.pack("<4I", caps, 0, 0, 0) + b"\0" * 4)
 
 
+def dxt5_dds(img):
+    """A one-level DXT5 DDS of img, whose sides must be whole 4x4 blocks: Direct3D 11 refuses any other size."""
+    assert img.width % 4 == 0 and img.height % 4 == 0, img.size
+    top = _dxt5_level(img)
+    return _header(img.width, img.height, 1, len(top)) + top
+
+
 def _clear(folder):
     """Deletes a folder the converter wrote: each file, then the emptied folders, as scripts/clear_dir.sh does."""
     for d, _, files in os.walk(folder, topdown=False):

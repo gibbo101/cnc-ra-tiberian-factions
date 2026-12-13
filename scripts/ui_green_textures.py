@@ -14,7 +14,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from campaigns_backgrounds import UNDERLAY_FILL  # noqa: E402
 from menu_art import stock_texture  # noqa: E402
-from sprite_dds import _dxt5_level, _header  # noqa: E402
+from sprite_dds import dxt5_dds  # noqa: E402
 
 LOCK = Path(__file__).resolve().parent / 'ui_green_work' / 'textures.md5'
 
@@ -31,10 +31,14 @@ TEXTURES.update({name: 'UI_SAVEPOPUP_SCANLINES' for name in (
     'RA_UI_SAVEGAMEPOPUP_BG_RED_SCANLINES', 'RA_UI_SAVEGAMEPOPUP_BG_BLUE_SCANLINES')})
 
 
+def blocks(n):
+    """n rounded up to whole 4x4 blocks."""
+    return -(-n // 4) * 4
+
+
 def write_dds(path, img):
-    """Write img as a one-level DXT5 DDS and return the file's md5."""
-    top = _dxt5_level(img)
-    data = _header(*img.size, 1, len(top)) + top
+    """Write img as a one-level DXT5 DDS, stretched to whole blocks, and return the file's md5."""
+    data = dxt5_dds(img.resize((blocks(img.width), blocks(img.height)), Image.LANCZOS))
     with open(path, 'wb') as f:
         f.write(data)
     return hashlib.md5(data).hexdigest()
@@ -45,7 +49,7 @@ def underlay(img):
     alpha = img.getchannel('A')
     out = Image.new('RGBA', img.size, UNDERLAY_FILL)
     out.putalpha(alpha)
-    return out.resize((img.width // 2, img.height // 2), Image.LANCZOS)
+    return out.resize((blocks(img.width // 2), blocks(img.height // 2)), Image.LANCZOS)
 
 
 def fitted(img, td):
