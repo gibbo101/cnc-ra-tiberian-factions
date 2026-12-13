@@ -138,20 +138,21 @@ bool Point_Records(void)
     return true;
 }
 
-// Looks for the records every two seconds until the launcher has read FACTIONS.XML, then re-points them each time
-// a style is saved, searching again if they have moved.
+// Looks for the records at doubling gaps, 2 s to 64 s, until the launcher has read FACTIONS.XML, then re-points
+// them each time a style is saved, searching again if they have moved.
 DWORD WINAPI Theme_Thread(LPVOID)
 {
-    for (int tries = 0;;) {
+    for (DWORD gap = 2000;;) {
         bool pointed = RecordCount > 0 && Point_Records();
         if (!pointed && Find_Records()) {
             pointed = Point_Records();
         }
-        if (pointed || ++tries >= 150) {
+        if (pointed || gap > 64000) {
             WaitForSingleObject(Wake, INFINITE);
-            tries = 0;
+            gap = 2000;
         } else {
-            WaitForSingleObject(Wake, 2000);
+            WaitForSingleObject(Wake, gap);
+            gap *= 2;
         }
     }
     return 0;
