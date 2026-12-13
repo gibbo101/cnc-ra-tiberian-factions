@@ -43,6 +43,7 @@ PLATE_TEX, PLATE_UNITS = (188, 78), (84, 33)
 TAB_TEX, TAB_UNITS = (187, 87), (80, 34)
 SQUARE_TEX, SQUARE_UNITS = (76, 69), (31, 28)
 HEADER = (868, 82)
+CREDITS_WELL = (43, 4, 227, 82 / K - 10.5)  # the header's credits well, in mockup units
 POWERBG = (82, 1212)
 
 
@@ -248,7 +249,7 @@ def header():
     hc.glow_line(37, h - 6.5, w - 37, h - 3.5, 3, (215, 22, 16), glow=2.5)
     for x0 in (0, w - 30):
         steel(hc.rrect(x0, 0, x0 + 30, h, 4), (64, 64, 72), (24, 24, 28), 11 + x0, 1.3)
-    well = hc.rrect(43, 4, 227, h - 10.5, 3); hc.paint(well, (5, 5, 6)); hc.inset(well, 1.6, lo=.9, hi=.3)
+    well = hc.rrect(*CREDITS_WELL, 3); hc.paint(well, (5, 5, 6)); hc.inset(well, 1.6, lo=.9, hi=.3)
     img = hc.image(HEADER)
     for cx in (15, w - 15):
         d = dome(7, stops=RED_JEWEL)
@@ -318,10 +319,12 @@ def worn_header(head):
     and the wear fades out round the credits well so the number reads on clean steel."""
     a = np.asarray(head).astype(float)
     red = (a[..., 0] > 70) & (a[..., 0] > a[..., 1] * 1.8)
-    dark = Image.fromarray(((a[..., :3].max(axis=2) < 12) * 255).astype(np.uint8))
-    near = np.asarray(dark.filter(ImageFilter.MaxFilter(25)).filter(ImageFilter.GaussianBlur(8))).astype(float) / 255
+    x0, y0, x1, y1 = (round(v * K) for v in CREDITS_WELL)
+    clean = Image.new('L', head.size, 0)
+    ImageDraw.Draw(clean).rectangle((x0 - 8, y0 - 6, x1 + 8, y1 + 6), fill=255)
+    near = np.asarray(clean.filter(ImageFilter.GaussianBlur(6))).astype(float) / 255
     steel = (a[..., 3] / 255) * ~red * (1 - near)
-    return weathered(head, steel, seed=21, grit=0.7, scratches=0.5, chips=0.35, dents=0.3, grime=0.6)
+    return weathered(head, steel, seed=21, grit=0.9, scratches=0.8, chips=0.6, dents=0.4, grime=0.7)
 
 
 def textures(worn=True):
