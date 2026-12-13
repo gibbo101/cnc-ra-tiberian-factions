@@ -23,6 +23,8 @@ change size (offsets resolve against the base archive):
     Its skirmish lobby, LAN lobby, LAN match list and Workshop map browser are pointed at Tiberian
     Dawn's own screens, green where RA's are red; each value is shorter, and its line is padded
     with spaces after the closing tag.
+  * DIALOG: every faction opens the Soviet entry's dialog box, which bui_dialogbox_build.py turns green, in place of
+    the blue Allied one.
   * HIDE (optional, off by default): entries named on the command line are wrapped in XML
     comments; the launcher keeps a blank, still-selectable row for each, which is why it is off.
 
@@ -47,6 +49,8 @@ TS_HUD = {name: scene for name, scene in (('Faction8', b'Art/GUI/TS_Tactical.bui
 FRONT_END = {'Faction5': [(b'<Value>RA/RA_UI_%s</Value>' % s, b'<Value>UI_%s</Value>' % s)
                           for s in (b'Skirmish_GameLobby', b'LAN_GameLobby', b'LAN_MultiplayerMenu',
                                     b'WorkshopMap_Browse')]}
+DIALOG = (b'<Value>RA/RA_DialogBox_Allied</Value>', b'<Value>RA/RA_DialogBox_Soviet</Value>')
+assert len(DIALOG[0]) == len(DIALOG[1])
 SCENE_TD = b'Art/GUI/Tactical_UI.bui'
 SCENE_RA = b'Art/GUI/RA_Tactical_UI.bui'
 assert all(len(scene) == len(SCENE_TD) for scene in TS_HUD.values())
@@ -109,6 +113,7 @@ def main(base, out, hide):
         for old, new in FRONT_END.get(name, []):
             assert block.count(old) == 1, (name, old)
             block = block.replace(old, new + b' ' * (len(old) - len(new)))
+        block = block.replace(*DIALOG)
         if name in hide:
             inner = block.replace(b'<!--', b'<!  ').replace(b'-->', b'  >').replace(b'--', b'- ')
             wrapped = b'<!--' + inner + b'-->'
