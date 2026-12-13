@@ -770,11 +770,12 @@ PackState Music_Pack_State(int family)
 /*
 **	A pack's state, from this session's mod roots, the launcher's mod list, its Workshop folder and Steam.
 */
-PackState Pack_State(int pack)
+/*
+**	A marker pack as this session loaded it: enabled, outdated, or missing when no mod root carries its marker. Reads
+**	only the session's mod roots and the marker file, so any thread may ask.
+*/
+PackState Root_Pack_State(int pack)
 {
-    if (PACKS[pack].Music != NOT_MUSIC) {
-        return Music_Pack_State(PACKS[pack].Music);
-    }
     const char* marker = PACKS[pack].Marker;
     const MsvcString* roots = NULL;
     int count = TF_Mod_Roots(&roots);
@@ -785,11 +786,21 @@ PackState Pack_State(int pack)
             int high = -1, low = -1;
             bool current = PACKS[pack].NeededFor == NULL
                            || (TF_Read_Pack_Marker(path, &high, &low) && TF_Pack_Version_Current(high, low));
-            if (!current) {
-                return PACK_OUTDATED;
-            }
-            return Listed_State(marker) == PACK_INSTALLED_OFF ? PACK_OFF_NEXT_START : PACK_ENABLED;
+            return current ? PACK_ENABLED : PACK_OUTDATED;
         }
+    }
+    return PACK_MISSING;
+}
+
+PackState Pack_State(int pack)
+{
+    if (PACKS[pack].Music != NOT_MUSIC) {
+        return Music_Pack_State(PACKS[pack].Music);
+    }
+    const char* marker = PACKS[pack].Marker;
+    PackState loaded = Root_Pack_State(pack);
+    if (loaded != PACK_MISSING) {
+        return loaded == PACK_ENABLED && Listed_State(marker) == PACK_INSTALLED_OFF ? PACK_OFF_NEXT_START : loaded;
     }
     PackState state = Listed_State(marker);
     char folder[MAX_PATH];
