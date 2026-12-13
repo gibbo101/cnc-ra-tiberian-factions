@@ -13,6 +13,30 @@
 #include <cstdlib>
 #include <cstring>
 
+#if TF_DEV_BUILD
+// A line in tf_music_random.log with the tick it was written at; the first 300 a process writes.
+static void TF_Music_Log(const char* format, ...)
+{
+    static int _lines = 0;
+    char path[MAX_PATH];
+    if (_lines >= 300 || !TF_Documents_Path("tf_music_random.log", path, sizeof(path))) {
+        return;
+    }
+    FILE* f = fopen(path, "a");
+    if (f == NULL) {
+        return;
+    }
+    _lines++;
+    fprintf(f, "t=%lu ", (unsigned long)GetTickCount());
+    va_list args;
+    va_start(args, format);
+    vfprintf(f, format, args);
+    va_end(args);
+    fputc('\n', f);
+    fclose(f);
+}
+#endif
+
 namespace {
 
 const SIZE_T AMBIENT_FIND_CALL = 0x169D018;
@@ -126,6 +150,11 @@ void TF_Music_Choice(const char* faction, char* value, DWORD size)
 
 void TF_Music_Resolve_House(int house)
 {
+#if TF_DEV_BUILD
+    if (house != (int)ResolvedHouse) {
+        TF_Music_Log("resolve house=%d key=%s", house, TF_House_Faction_Key(house) ? TF_House_Faction_Key(house) : "-");
+    }
+#endif
     InterlockedExchange(&ResolvedHouse, house);
 }
 
@@ -133,6 +162,11 @@ void TF_Music_Lobby_Shown(void)
 {
     void* session = Installed ? ((ClientSessionFn)CLIENT_SESSION)() : NULL;
     if (session != NULL && ((SessionInstanceFn)(*(void***)session)[SESSION_INSTANCE / 4])(session) == NULL) {
+#if TF_DEV_BUILD
+        if ((int)ResolvedHouse != HOUSE_NONE) {
+            TF_Music_Log("lobby shown: forgot house=%d", (int)ResolvedHouse);
+        }
+#endif
         InterlockedExchange(&ResolvedHouse, HOUSE_NONE);
     }
 }
@@ -224,6 +258,13 @@ void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
     if (name->size == PREFIX_LENGTH + sizeof(SKIRMISH_EVENT) - 1
         && _stricmp(chars + PREFIX_LENGTH, SKIRMISH_EVENT) == 0) {
         const char* playlist = Wanted_Playlist();
+#if TF_DEV_BUILD
+        TF_Music_Log("skirmish lookup %.3s lobby=%d resolved=%d playlist=%s",
+                     chars,
+                     *(const int*)LOBBY_FACTION,
+                     (int)ResolvedHouse,
+                     playlist != NULL ? playlist : "stock");
+#endif
         if (playlist != NULL) {
             static char text[64];
             snprintf(text, sizeof(text), "%.3s_TF_MUS_%s", chars, playlist);
