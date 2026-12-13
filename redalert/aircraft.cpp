@@ -1242,6 +1242,121 @@ void AircraftClass::Init(void)
     Aircraft.Free_All();
 }
 
+#if TF_DEV_BUILD
+// Logs the TD cargo plane's delivery steps to Documents/CnCRemastered/tf_cargo_plane.log, one line per step
+// with the plane's state and radio contact. Capped at 5000 lines a session.
+static void TF_Cargo_Log(AircraftClass const* plane, char const* fmt, ...)
+{
+    static FILE* log = NULL;
+    static bool tried = false;
+    static int lines = 0;
+    if (!tried) {
+        tried = true;
+        char const* h = getenv("USERPROFILE");
+        if (h == NULL) {
+            h = getenv("HOME");
+        }
+        if (h != NULL) {
+            char p[512];
+            snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/tf_cargo_plane.log", h);
+            log = fopen(p, "a");
+            if (log != NULL) {
+                fprintf(log, "--- session\n");
+            }
+        }
+    }
+    if (log == NULL || plane == NULL || lines >= 5000) {
+        return;
+    }
+    lines++;
+    FootClass const* cargo = plane->Attached_Object();
+    TechnoClass const* who = plane->Contact_With_Whom();
+    fprintf(log,
+            "f=%d TDC17#%d mission=%s status=%d nav=%08X tar=%08X at=(%d,%d) h=%d face=%d>%d speed=%d cargo=%s "
+            "contact=",
+            (int)Frame,
+            plane->ID,
+            MissionClass::Mission_Name(plane->Mission),
+            plane->Status,
+            (unsigned)plane->NavCom,
+            (unsigned)plane->TarCom,
+            Coord_X(plane->Coord),
+            Coord_Y(plane->Coord),
+            plane->Height,
+            (int)plane->PrimaryFacing.Current(),
+            (int)plane->PrimaryFacing.Desired(),
+            (int)plane->Speed,
+            (cargo != NULL) ? cargo->Class_Of().IniName : "none");
+    if (who != NULL) {
+        fprintf(log, "%s#%d: ", who->Class_Of().IniName, who->ID);
+    } else {
+        fprintf(log, "none: ");
+    }
+    va_list ap;
+    va_start(ap, fmt);
+    vfprintf(log, fmt, ap);
+    va_end(ap);
+    fprintf(log, "\n");
+    fflush(log);
+}
+
+// Logs one airstrip pick: the strip, how it was chosen, its distance and who holds its radio. A refused hello
+// logs on the first refusal and every eighth after, with the running count.
+static void TF_Cargo_Pick_Log(AircraftClass const* plane, BuildingClass const* strip, char const* how, bool granted)
+{
+    static unsigned short refusals[256];
+    unsigned short& count = refusals[plane->ID & 0xFF];
+    if (granted) {
+        TF_Cargo_Log(plane,
+                     "pick %s#%d (%s) dist=%d: hello granted after %d refusals",
+                     strip->Class->IniName,
+                     strip->ID,
+                     how,
+                     plane->Distance(strip->Docking_Coord()),
+                     count);
+        count = 0;
+        return;
+    }
+    count++;
+    if ((count % 8) != 1) {
+        return;
+    }
+    TechnoClass const* holder = strip->Contact_With_Whom();
+    char held[128] = "nobody";
+    if (holder != NULL) {
+        snprintf(held,
+                 sizeof(held),
+                 "%s#%d mission=%s status=%d dist=%d",
+                 holder->Class_Of().IniName,
+                 holder->ID,
+                 MissionClass::Mission_Name(holder->Mission),
+                 holder->Status,
+                 holder->Distance(strip->Docking_Coord()));
+    }
+    TF_Cargo_Log(plane,
+                 "pick %s#%d (%s) dist=%d: hello refused x%d, strip radio held by %s, strip mission=%s",
+                 strip->Class->IniName,
+                 strip->ID,
+                 how,
+                 plane->Distance(strip->Docking_Coord()),
+                 count,
+                 held,
+                 MissionClass::Mission_Name(strip->Mission));
+}
+
+// Logs the approach every 15 ticks, so an overshoot or orbit shows as a distance that stops falling.
+static void TF_Cargo_Approach_Log(AircraftClass const* plane, int navdist)
+{
+    static int last[256];
+    int& when = last[plane->ID & 0xFF];
+    if ((int)Frame >= when && (int)Frame - when < 15) {
+        return;
+    }
+    when = (int)Frame;
+    TF_Cargo_Log(plane, "approach navdist=%d", navdist);
+}
+#endif
+
 /***********************************************************************************************
  * AircraftClass::Mission_Unload -- Handles unloading cargo.                                   *
  *                                                                                             *
@@ -1284,6 +1399,9 @@ int AircraftClass::Mission_Unload(void)
                 BuildingClass* building = nav_is_airstrip
                                               ? target_building
                                               : Find_Docking_Bay(STRUCT_TDAFLD, false);
+#if TF_DEV_BUILD
+                char const* tf_how = nav_is_airstrip ? "nav" : ((building != NULL) ? "dock" : "house list");
+#endif
 
                 if (building == NULL) {
                     for (int i = 0; i < Buildings.Count(); i++) {
@@ -1307,20 +1425,38 @@ int AircraftClass::Mission_Unload(void)
                         }
                         Status = FLY_TO_AIRSTRIP;
                     }
+#if TF_DEV_BUILD
+                    TF_Cargo_Pick_Log(this, building, tf_how, Status == FLY_TO_AIRSTRIP);
+#endif
                 } else {
+#if TF_DEV_BUILD
+                    TF_Cargo_Log(this, "pick: no airstrip, retreat");
+#endif
                     Assign_Mission(MISSION_RETREAT);
                     return (TICKS_PER_SECOND);
                 }
             } else {
+#if TF_DEV_BUILD
+                TF_Cargo_Log(this, "pick: already in contact with a legal nav, resume approach");
+#endif
                 Status = FLY_TO_AIRSTRIP;
             }
             break;
 
         case FLY_TO_AIRSTRIP:
             if (!Target_Legal(NavCom) || !In_Radio_Contact()) {
+#if TF_DEV_BUILD
+                TF_Cargo_Log(this,
+                             "approach lost: nav legal=%d contact=%d, back to pick",
+                             Target_Legal(NavCom) ? 1 : 0,
+                             In_Radio_Contact() ? 1 : 0);
+#endif
                 Status = PICK_AIRSTRIP;
             } else {
                 if (!Is_Something_Attached()) {
+#if TF_DEV_BUILD
+                    TF_Cargo_Log(this, "approach: no cargo, bug out");
+#endif
                     Status = BUG_OUT;
                     return (1);
                 }
@@ -1335,6 +1471,9 @@ int AircraftClass::Mission_Unload(void)
                 if (navdist < 0x0600) {
                     Height = Fixed_To_Cardinal(FLIGHT_LEVEL, Cardinal_To_Fixed(0x0600, navdist));
                 }
+#if TF_DEV_BUILD
+                TF_Cargo_Approach_Log(this, navdist);
+#endif
 
                 if (navdist < 0x0200) {
                     FootClass* unit = (FootClass*)Detach_Object();
@@ -1345,6 +1484,13 @@ int AircraftClass::Mission_Unload(void)
                             ScenarioInit++;
                             if (!unit->Unlimbo(Cell_Coord(cell))) {
                                 Attach(unit);
+#if TF_DEV_BUILD
+                                TF_Cargo_Log(this,
+                                             "drop at navdist=%d: unlimbo at cell (%d,%d) failed, cargo kept",
+                                             navdist,
+                                             Cell_X(cell),
+                                             Cell_Y(cell));
+#endif
                             } else {
                                 if (*this == AIRCRAFT_TDCARGO && House == PlayerPtr) {
                                     Speak(VOX_REINFORCEMENTS);
@@ -1360,16 +1506,33 @@ int AircraftClass::Mission_Unload(void)
                                 if (!rallied) {
                                     unit->Scatter(0, true);
                                 }
+#if TF_DEV_BUILD
+                                TF_Cargo_Log(this,
+                                             "drop at navdist=%d: %s#%d set down at cell (%d,%d), rallied=%d",
+                                             navdist,
+                                             unit->Class_Of().IniName,
+                                             unit->ID,
+                                             Cell_X(cell),
+                                             Cell_Y(cell),
+                                             rallied ? 1 : 0);
+#endif
                             }
                             ScenarioInit--;
                             Transmit_Message(RADIO_OVER_OUT);
                             Assign_Target(TARGET_NONE);
                         } else {
                             Attach(unit);
+#if TF_DEV_BUILD
+                            TF_Cargo_Log(
+                                this, "drop at navdist=%d: no free exit cell, cargo kept, radio held", navdist);
+#endif
                         }
 
                         Status = BUG_OUT;
                     } else {
+#if TF_DEV_BUILD
+                        TF_Cargo_Log(this, "drop at navdist=%d: nothing to detach", navdist);
+#endif
                         Status = BUG_OUT;
                     }
                 }
@@ -1378,6 +1541,9 @@ int AircraftClass::Mission_Unload(void)
             break;
 
         case BUG_OUT:
+#if TF_DEV_BUILD
+            TF_Cargo_Log(this, "bug out: retreat");
+#endif
             Assign_Mission(MISSION_RETREAT);
             return (1);
         }
@@ -5077,6 +5243,12 @@ bool AircraftClass::Edge_Of_World_AI(void)
         // TF: an empty TD cargo plane leaving the map is deleted like a retreating aircraft, ending its delivery.
         if (Mission == MISSION_RETREAT
             || (*this == AIRCRAFT_TDCARGO && !Is_Something_Attached())) {
+#if TF_DEV_BUILD
+            // TF: logs the cargo plane leaving the map, with any cargo still aboard.
+            if (*this == AIRCRAFT_TDCARGO) {
+                TF_Cargo_Log(this, "left the map: deleted");
+            }
+#endif
 
             /*
             **	Check to see if there are any civilians aboard. If so, then flag the house
