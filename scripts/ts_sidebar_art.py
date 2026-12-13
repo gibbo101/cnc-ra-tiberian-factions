@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Probe: TS Nod's whole sidebar drawn in vector from the approved mockup, at the scene's native sizes.
+"""Art for the TS HUD scenes (docs/ts-sidebar.md): each Tiberian Sun side's whole sidebar, drawn in vector at the
+scene's native sizes in its own theme, with battle wear.
 
-Writes the backgrounds over ts_sidebar_art.py's and the header, action plates, tabs, tab icons, header buttons,
-power backdrop and segments, and scroll thumb that TS Nod's own texture sets, sub-scenes and tab-icon prefix name
-(bui_hud_ts_build.py, gui_texturesets_build.py, TF_Patch_ClientG_Tab_Prefix).
-Usage: ts_nod_sidebar_vector.py [--preview OUT.png]
+Writes, as committed DDS, the backgrounds, header, action plates, tabs, tab icons, header buttons, power backdrop and
+segments, and scroll thumb that each side's texture sets, sub-scenes and tab-icon prefix name (bui_hud_ts_build.py,
+gui_texturesets_build.py, TF_Patch_ClientG_Tab_Prefix). Run by hand after changing it.
+Usage: ts_sidebar_art.py [--preview OUT.png]
 License: GPL v3.
 """
 import os
@@ -15,10 +16,9 @@ from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.dirname(HERE))
-from hd_frame import NOD_PLATE, SS, Canvas, plate  # noqa: E402
-from hd_pieces import dome  # noqa: E402
-from hd_wear import edge_band, fractal, painted_metal, weathered  # noqa: E402
+from sidebar_hd_frame import NOD_PLATE, SS, Canvas, plate  # noqa: E402
+from sidebar_hd_pieces import dome  # noqa: E402
+from sidebar_hd_wear import edge_band, fractal, painted_metal, weathered  # noqa: E402
 from power_button_art import OUT, atlas_regions, bolt_mask  # noqa: E402
 from title_logo_build import dds_bytes  # noqa: E402
 

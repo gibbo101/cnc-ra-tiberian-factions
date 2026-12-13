@@ -10,7 +10,7 @@
 #    Settings page (bui_settings_build.py)
 #  - loose beside it: both tactical HUD scenes with the power button in the Repair and Sell row
 #    (bui_hud_power_build.py; their textures come from power_button_art.py), and the TS sides' scenes, TD's on
-#    their own art, with TS Nod's own tab and power bar scenes (bui_hud_ts_build.py; their textures come from
+#    their own art, each with its own tab and power bar scenes (bui_hud_ts_build.py; their textures come from
 #    ts_sidebar_art.py)
 #  - the menu's confirmation box (RA_DIALOGBOX_SOVIET.BUI) in TD's green frame with the
 #    menu's steel buttons, rebuilt from its base by scripts/bui_dialogbox_build.py

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Composes a TS sidebar theme's whole bar from the textures ts_nod_sidebar_vector.py makes, clean and worn side by
+"""Composes a TS sidebar theme's whole bar from the textures ts_sidebar_art.py makes, clean and worn side by
 side, for the mockup board. Layout as TN_TACTICAL.BUI places the pieces.
 
-usage: ts_nod_wear_sidebar.py <out.png> [nod|gdi]
+usage: ts_sidebar_mockup.py <out.png> [nod|gdi]
 License: GPL v3.
 """
 import os
@@ -13,11 +13,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.dirname(HERE))
-import ts_nod_sidebar_vector as v  # noqa: E402
+import ts_sidebar_art as v  # noqa: E402
 
 K = v.K
-EMBLEMS = {t: os.path.join(os.path.dirname(HERE), 'tab_emblems', f'ts{t}.png') for t in ('nod', 'gdi')}
+EMBLEMS = {t: os.path.join(HERE, 'tab_emblems', f'ts{t}.png') for t in ('nod', 'gdi')}
 CREDITS = {'nod': (225, 51, 41), 'gdi': (240, 196, 72)}
 ROW_X = (54, 145, 236, 327)  # both rows' button left edges in mockup units, 83 wide
 # The action buttons' centres in px: GDI's square ones spaced on its full-width row, as RA's are.

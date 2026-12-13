@@ -1,4 +1,7 @@
-"""Vector drawing at 4x for the HD TS-style sidebar: masks, bevels, brushed metal, glow lines, button plates."""
+"""Vector drawing at 4x for the HD TS-style sidebar: masks, bevels, brushed metal, glow lines, button plates.
+
+License: GPL v3.
+"""
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 SS = 4

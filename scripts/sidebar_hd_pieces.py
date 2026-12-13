@@ -1,4 +1,7 @@
-"""Vector HD sidebar pieces: gold dome rivets and gold or red-and-gold pillar clamps, drawn at 4x then reduced."""
+"""Vector HD sidebar pieces: gold dome rivets and gold or red-and-gold pillar clamps, drawn at 4x then reduced.
+
+License: GPL v3.
+"""
 import numpy as np
 from PIL import Image
 SS = 4
