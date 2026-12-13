@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Loose copies of RA's red and blue screen textures in Tiberian Dawn's green, as DXT5: RA's coloured fills become
-the dark underlay CAMPAIGNS uses, at half size under the frames, and its scanlines take TD's.
+"""Loose copies of RA's red and blue screen textures in Tiberian Dawn's green, as DXT5: RA's coloured fills take the
+CAMPAIGNS page's green box contents, and its scanlines take TD's.
 
 usage: ui_green_textures.py <out dir> [--lock]   the textures must match ui_green_work/textures.md5; --lock records them
 """
@@ -12,13 +12,13 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from campaigns_backgrounds import UNDERLAY_FILL  # noqa: E402
+from campaigns_backgrounds import LIST_HOLE, SCANLINE_SOURCE, UNDERLAY_FILL, tile  # noqa: E402
 from menu_art import stock_texture  # noqa: E402
 from sprite_dds import dxt5_dds  # noqa: E402
 
 LOCK = Path(__file__).resolve().parent / 'ui_green_work' / 'textures.md5'
 
-# RA texture: None for the dark underlay (RA's own alpha), or the TD scanlines fitted to RA's shape.
+# RA texture: None for the CAMPAIGNS page's green box contents in RA's shape, or the TD scanlines fitted to it.
 TEXTURES = {name: None for name in (
     'RA_UI_OPTIONS_BG_RED', 'RA_UI_OPTIONS_BG_BLUE', 'RA_PAUSEMENU_LIST_BG_RED', 'RA_PAUSEMENU_LIST_BG_BLUE',
     'RA_PAUSEMENU_ADDON_BG_RED', 'RA_PAUSEMENU_ADDON_BG_BLUE', 'RA_UI_SAVEGAMEPOPUP_BG_RED',
@@ -44,12 +44,13 @@ def write_dds(path, img):
     return hashlib.md5(data).hexdigest()
 
 
-def underlay(img):
-    """The dark fill in img's shape, at half size: its edges sit under the frame."""
-    alpha = img.getchannel('A')
+def underlay(img, scanlines):
+    """The CAMPAIGNS page's green box contents in img's shape: TD's scanlines tiled at their own pitch over the dark
+    fill."""
     out = Image.new('RGBA', img.size, UNDERLAY_FILL)
-    out.putalpha(alpha)
-    return out.resize((blocks(img.width // 2), blocks(img.height // 2)), Image.LANCZOS)
+    out.alpha_composite(tile(scanlines.crop(LIST_HOLE), img.size))
+    out.putalpha(img.getchannel('A'))
+    return out
 
 
 def fitted(img, td):
@@ -64,9 +65,10 @@ def main(out_dir, lock=False):
     """Write every texture in TEXTURES, then check them against the lock, or record it."""
     os.makedirs(out_dir, exist_ok=True)
     sums = []
+    scanlines = stock_texture(SCANLINE_SOURCE + '.DDS')
     for ra, td in TEXTURES.items():
         img = stock_texture(ra + '.DDS')
-        img = fitted(img, stock_texture(td + '.DDS')) if td else underlay(img)
+        img = fitted(img, stock_texture(td + '.DDS')) if td else underlay(img, scanlines)
         sums.append(f'{write_dds(os.path.join(out_dir, ra + ".DDS"), img)}  {ra}.DDS\n')
     if lock:
         LOCK.parent.mkdir(exist_ok=True)
