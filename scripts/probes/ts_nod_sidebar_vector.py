@@ -18,6 +18,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 from hd_frame import Canvas, plate  # noqa: E402
 from hd_pieces import dome  # noqa: E402
+from hd_wear import edge_band, weathered  # noqa: E402
 from power_button_art import OUT, atlas_regions, bolt_mask  # noqa: E402
 from title_logo_build import dds_bytes  # noqa: E402
 
@@ -33,7 +34,6 @@ PIECES = {
 TRAY = (81, 867)  # the build panel's origin; TD's wells and scroll track below are measured on its own texture
 WELL0, WELL, PITCH = (34, 112), (231, 173), (235, 177.6)
 TRACK = (741, 114, 758, 1174)
-STEEL = [(40, 40, 46), (100, 100, 110), (170, 170, 182), (240, 240, 250)]
 RED_JEWEL = [(70, 6, 4), (165, 18, 12), (220, 40, 28), (255, 130, 100)]
 SILVER, LIT, DIM, BRIGHT = (205, 205, 215), (255, 250, 248), (120, 115, 115), (250, 250, 255)
 NOD_GLOW = (235, 45, 35)
@@ -82,12 +82,40 @@ def draw():
             m = c.rrect(x, y, x + w, y + h, 1); c.paint(m, (2, 2, 3)); c.inset(m, 1.5, lo=.9, hi=.25)
     x0, y0, x1, y1 = (u(TRAY[0] + TRACK[0]), u(TRAY[1] + TRACK[1]), u(TRAY[0] + TRACK[2]), u(TRAY[1] + TRACK[3]))
     tr = c.rrect(x0, y0, x1, y1, 3); c.paint(tr, (4, 4, 5)); c.inset(tr, 1.5, lo=.9, hi=.25)
-    body = c.image(NATIVE)
-    for cx, cy in ((4.5, 4.5), (W - 4.5, 4.5), (4.5, radar_y1 - 4.5), (W - 4.5, radar_y1 - 4.5)):
-        d = dome(3, socket=False, stops=STEEL)
-        d = d.resize((round(d.width * K), round(d.height * K)))
-        body.alpha_composite(d, (round(cx * K - d.width / 2), round(cy * K - d.height / 2)))
-    return body
+    return c.image(NATIVE)
+
+
+def scuffed(img, seed):
+    """A control's plate lightly worn: scuffs and chipped bevels, so its icon and states stay readable."""
+    return weathered(img, seed=seed, grit=0.45, scratches=0.4, chips=0.6, dents=0, grime=0)
+
+
+def worn_body(body):
+    """The frame heavily worn and the radar well faintly; the build grid inside its frame stays clean, as TS
+    keeps it. Chips only on the thick frame edges, never the grid's thin lines."""
+    a = np.asarray(body).astype(float)
+    h, w = a.shape[:2]
+    grid = np.zeros((h, w))
+    t = 6 * K  # the build panel frame's width, as draw() frames it
+    grid[round(TRAY[1] + 1 + t):round(h - t), round(TRAY[0] + t):round(w - t)] = 1
+    metal = (a[..., :3].max(axis=2) > 14) * a[..., 3] / 255 * (1 - grid)
+    m = Image.fromarray((metal * 255).astype(np.uint8))
+    thick = np.asarray(m.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(9))).astype(float) / 255
+    img = weathered(body, metal, seed=31, edges=edge_band(thick, 4))
+    return weathered(img, (1 - metal) * (1 - grid), seed=32, grit=0.5, scratches=0.35, chips=0, dents=0, grime=0.4)
+
+
+def bolted(body):
+    """Nod's red bolts at the radar frame's corners and edge middles and the build panel's corners."""
+    out = body.copy()
+    d = dome(5, socket=True, stops=RED_JEWEL)
+    d = d.resize((round(d.width * K / 2), round(d.height * K / 2)), Image.LANCZOS)
+    f, ry1, x1 = 8 * K / 2, PIECES['radarbg'][3], NATIVE[0]
+    for bx, by in ((f, f), (x1 - f, f), (f, ry1 - f), (x1 - f, ry1 - f), (x1 / 2, f), (x1 / 2, ry1 - f),
+                   (TRAY[0] + 6, TRAY[1] + 3), (x1 - 6, TRAY[1] + 3), (TRAY[0] + 6, NATIVE[1] - 12),
+                   (x1 - 6, NATIVE[1] - 12)):
+        out.alpha_composite(d, (round(bx - d.width / 2), round(by - d.height / 2)))
+    return out
 
 
 A = atlas_regions(['UI_SIDEBAR_BUTTON_MAP_ON', 'UI_SIDEBAR_BUTTON_REPAIR_ON', 'UI_SIDEBAR_BUTTON_SELL_ON',
@@ -149,10 +177,12 @@ def rimmed(img, rgb, t=3, only=False):
     return out
 
 
-def control(tex, units, lit, icon=None, rim=0, rim_only=False):
+def control(tex, units, lit, icon=None, rim=0, rim_only=False, wear=None):
     """A vector plate units big, drawn at K px a unit, centred on a transparent texture tex big, icon on top;
-    rim px of Nod's glow round the plate, or with rim_only the glow alone."""
+    rim px of Nod's glow round the plate, or with rim_only the glow alone; wear, a seed, scuffs the plate."""
     p = plate(*units, lit=lit, scale=K)
+    if wear is not None:
+        p = scuffed(p, wear)
     if icon is not None:
         p.alpha_composite(icon, ((p.width - icon.width) // 2, (p.height - icon.height) // 2))
     if rim:
@@ -172,36 +202,36 @@ LOOKS = {
 }
 
 
-def styled(look, tex=None, units=None, icon=None):
+def styled(look, tex=None, units=None, icon=None, wear=None):
     """A control drawn in LOOKS[look]: icon(tint) on a plate units big in a tex texture, or with no plate the icon
     alone, so the launcher's separate tab icons dim and light exactly as the plates' icons do."""
     tint, lit, rim, bright = LOOKS[look]
     art = icon(tint) if icon else None
-    img = control(tex, units, lit, art, rim=rim) if tex else art
+    img = control(tex, units, lit, art, rim=rim, wear=wear) if tex else art
     return dimmed(img, bright) if bright != 1.0 else img
 
 
-def action_states(name):
-    """{state: texture} for one Repair / Sell / Power / Map plate."""
+def action_states(name, wear=None):
+    """{state: texture} for one Repair / Sell / Power / Map plate; wear, a seed, scuffs every state alike."""
     h = round(PLATE_UNITS[1] * K * 0.6)
     icon = (lambda t: bolt_icon(t, h)) if name == 'POWER' else (lambda t: hd_icon(name, t, h))
     looks = {'ON': 'enabled', 'HOVER': 'hover', 'PRESS': 'pressed', 'PRESSED': 'selected', 'OFF': 'disabled'}
-    return {state: styled(look, PLATE_TEX, PLATE_UNITS, icon) for state, look in looks.items()}
+    return {state: styled(look, PLATE_TEX, PLATE_UNITS, icon, wear) for state, look in looks.items()}
 
 
-def tab_states():
+def tab_states(wear=None):
     """The tab plate under the launcher's icon, in the same looks, and the pulse rim alone."""
     looks = {'ENABLED': 'enabled', 'HOVER': 'hover', 'HIGHLIGHTED': 'selected', 'PRESS': 'pressed',
              'DISABLED': 'disabled'}
-    out = {state: styled(look, TAB_TEX, TAB_UNITS) for state, look in looks.items()}
+    out = {state: styled(look, TAB_TEX, TAB_UNITS, wear=wear) for state, look in looks.items()}
     out['PULSE'] = control(TAB_TEX, TAB_UNITS, False, rim=5, rim_only=True)
     return out
 
 
-def square_states(src):
+def square_states(src, wear=None):
     """{state: texture} for one header square: Player, Menu or Ping."""
     icon = lambda t: square_icon(src, t, round(SQUARE_UNITS[1] * K * .5))  # noqa: E731
-    return {state: styled(look, SQUARE_TEX, SQUARE_UNITS, icon)
+    return {state: styled(look, SQUARE_TEX, SQUARE_UNITS, icon, wear)
             for state, look in (('OFF', 'enabled'), ('HOVER', 'hover'), ('PRESS', 'pressed'))}
 
 
@@ -283,23 +313,38 @@ def scroll_fill():
     return Image.fromarray(out.astype(np.uint8), 'RGBA')
 
 
-def textures():
-    """{texture file stem: image} for everything TS Nod's sidebar draws of its own."""
-    body = draw()
+def worn_header(head):
+    """The header worn lightly on its steel only: the red line, jewels and credits well stay clean, as they are lit,
+    and the wear fades out round the credits well so the number reads on clean steel."""
+    a = np.asarray(head).astype(float)
+    red = (a[..., 0] > 70) & (a[..., 0] > a[..., 1] * 1.8)
+    dark = Image.fromarray(((a[..., :3].max(axis=2) < 12) * 255).astype(np.uint8))
+    near = np.asarray(dark.filter(ImageFilter.MaxFilter(25)).filter(ImageFilter.GaussianBlur(8))).astype(float) / 255
+    steel = (a[..., 3] / 255) * ~red * (1 - near)
+    return weathered(head, steel, seed=21, grit=0.7, scratches=0.5, chips=0.35, dents=0.3, grime=0.6)
+
+
+def textures(worn=True):
+    """{texture file stem: image} for everything TS Nod's sidebar draws of its own, with its battle wear unless
+    worn is False; icons, pips and the build grid are never worn."""
+    body, head, power = draw(), header(), power_backdrop()
+    if worn:
+        body, head, power = bolted(worn_body(body)), worn_header(head), weathered(power, seed=41, dents=0.3)
+    seed = (lambda n: n) if worn else (lambda n: None)
     out = {f'TF_TSNOD_SIDEBAR_{n.upper()}': body.crop(box) for n, box in PIECES.items()}
-    out['TF_TSNOD_SIDEBAR_TOPBUTTON'] = header()
-    out['TF_TSNOD_SIDEBAR_POWERBG'] = power_backdrop()
+    out['TF_TSNOD_SIDEBAR_TOPBUTTON'] = head
+    out['TF_TSNOD_SIDEBAR_POWERBG'] = power
     out['TF_TSNOD_SCROLLBAR_FILL'] = scroll_fill()
     out.update(tab_icons())
     out.update(pips())
-    for name in ('REPAIR', 'SELL', 'POWER', 'MAP'):
-        for state, img in action_states(name).items():
+    for i, name in enumerate(('REPAIR', 'SELL', 'POWER', 'MAP')):
+        for state, img in action_states(name, seed(60 + i)).items():
             out[f'TF_UI_SIDEBAR_BUTTON_{name}T_{state}'] = img
-    for state, img in tab_states().items():
+    for state, img in tab_states(seed(70)).items():
         out[f'TF_TSNOD_TABBUTTON_{state}'] = img
-    for which, src in (('PLAYER', 'UI_SIDEBAR_PLAYERBUTTON_OFF'), ('MENU', 'UI_SIDEBAR_MENUBUTTON_OFF'),
-                       ('PING', 'UI_SIDEBAR_PINGBUTTON_OFF')):
-        for state, img in square_states(src).items():
+    for i, (which, src) in enumerate((('PLAYER', 'UI_SIDEBAR_PLAYERBUTTON_OFF'), ('MENU', 'UI_SIDEBAR_MENUBUTTON_OFF'),
+                                      ('PING', 'UI_SIDEBAR_PINGBUTTON_OFF'))):
+        for state, img in square_states(src, seed(50 + i)).items():
             out[f'TF_TSNOD_SIDEBAR_{which}BUTTON_{state}'] = img
     return out
 
