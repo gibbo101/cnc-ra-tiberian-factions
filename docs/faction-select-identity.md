@@ -103,7 +103,8 @@ The scene swap is on the manual's
 `factions_build.py` (`TD_HUD`) swaps the two scene names inside the GDI, Nod, TS GDI and TS Nod entries, so those
 factions load TD's HUD layout: the wide sell/repair/map bar, TD's pip power meter, TD tab icons, green credits,
 no side label. GDI and Nod load TD's scene itself, TS GDI and TS Nod their own copies of it on Tiberian Sun's
-sidebar art (`ts-sidebar.md`). Allies and Soviets keep RA's scene.
+sidebar art (`ts-sidebar.md`). Allies and Soviets keep RA's scene. Each player can put any faction on
+any of the four scenes instead (`ts-sidebar.md`).
 
 Two consequences:
 - TD's scene picks its faction logo by RA side (Allied the eagle, Soviet the scorpion), and Nod and TS GDI sit on the Allied side, so the crest RAM patch

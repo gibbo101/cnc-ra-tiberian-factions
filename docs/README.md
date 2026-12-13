@@ -107,7 +107,7 @@ sections, and `package-for-workshop.sh` runs it.
 - `bui-front-end-modding.md` — editing the `.bui` screens.
 - `ui-atlas-modding.md` — the UI atlas.
 - `faction-select-identity.md` — the lobby picker, HUD scenes and `ModText.csv` names.
-- `ts-sidebar.md` — the TS sides' own HUD scene and art.
+- `ts-sidebar.md` — the TS sides' own sidebars and the per-faction sidebar styles.
 - `radar-crest-ram-spike.md` — the per-faction radar crest.
 - `main-menu-restyle-guide.md` — the main-menu restyle, written for other modders.
 - `lobby-difficulty-ram-spike.md` — reading lobby difficulty from ClientG.
