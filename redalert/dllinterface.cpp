@@ -105,7 +105,6 @@ extern void Init_SpeechTD(void);
 #include "tf_encyclopedia.h"
 #include "tf_settings.h"
 #include "tf_sidebar_theme.h"
-#include "tf_music.h"
 #include "tf_megamap.h"
 #include "tf_grid.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). A NULL slot is silence.
@@ -4742,8 +4741,6 @@ static int TF_Thread_Stacks(HANDLE proc, TF_AddrRange* out, int max)
     return complete ? count : -1;
 }
 
-// Walks ClientG's private writable heap, remembering every crest record and writing it the wanted rect.
-// Thread stacks are skipped: a rect copy found there may be gone by the write, which then hits a live frame.
 // The slot whose stock record or a faction's crest record a 16-byte record holds; -1 for neither.
 static int TF_Crest_Slot_Of(const TF_CrestSlot* slots, const void* record)
 {
@@ -4757,6 +4754,8 @@ static int TF_Crest_Slot_Of(const TF_CrestSlot* slots, const void* record)
     return -1;
 }
 
+// Walks ClientG's private writable heap, remembering every crest record and writing it the wanted rect.
+// Thread stacks are skipped: a rect copy found there may be gone by the write, which then hits a live frame.
 static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
 {
     static unsigned char bloom[8192];
@@ -4867,17 +4866,9 @@ static void TF_Crest_Reverify(void)
     CloseHandle(proc);
 }
 
-enum TFTabIcons
-{
-    TF_TAB_ICONS_RA,
-    TF_TAB_ICONS_TD,
-    TF_TAB_ICONS_TS_NOD,
-    TF_TAB_ICONS_TS_GDI
-};
-
-// Rewrites ClientG's four RA sidebar tab-icon name prefixes to TD's, TS Nod's or TS GDI's for a player on those HUD
-// scenes, or back to RA's, so the launcher looks up that scene's own tab icons (docs/launcher-vs-dll-ownership.md).
-static void TF_Patch_ClientG_Tab_Prefix(TFTabIcons icons)
+// Rewrites ClientG's four RA sidebar tab-icon name prefixes to the sidebar style's: TD's, TS Nod's, TS GDI's or back
+// to RA's, so the launcher looks up that scene's own tab icons (docs/launcher-vs-dll-ownership.md).
+static void TF_Patch_ClientG_Tab_Prefix(TFSidebarStyle style)
 {
     static const char* const _ra[4] = {"UI_RA_Sidebar_TabIcon_Structure_",
                                        "UI_RA_Sidebar_TabIcon_Infantry_",
@@ -4961,10 +4952,10 @@ static void TF_Patch_ClientG_Tab_Prefix(TFTabIcons icons)
         if (where[k] == 0) {
             continue;
         }
-        const char* want = icons == TF_TAB_ICONS_TS_NOD   ? _tn[k]
-                           : icons == TF_TAB_ICONS_TS_GDI ? _tg[k]
-                           : icons == TF_TAB_ICONS_TD     ? _td[k]
-                                                          : _ra[k];
+        const char* want = style == TF_STYLE_TS_NOD   ? _tn[k]
+                           : style == TF_STYLE_TS_GDI ? _tg[k]
+                           : style == TF_STYLE_TD     ? _td[k]
+                                                      : _ra[k];
         size_t n = strlen(want) + 1;
         char cur[48];
         SIZE_T got = 0;
@@ -5149,10 +5140,8 @@ static void TF_Patch_ClientG_Crest(void)
 
     TF_CrestSlot slots[TF_CREST_SLOTS];
     if (TF_Crest_Slots(slots)) {
-        static const TFTabIcons _icons[TF_STYLE_COUNT] = {
-            TF_TAB_ICONS_RA, TF_TAB_ICONS_TD, TF_TAB_ICONS_TS_GDI, TF_TAB_ICONS_TS_NOD};
         const char* const faction = TF_House_Faction_Key((int)TF_Local_ActLike());
-        TF_Patch_ClientG_Tab_Prefix(faction != NULL ? _icons[TF_Sidebar_Style(faction)] : TF_TAB_ICONS_RA);
+        TF_Patch_ClientG_Tab_Prefix(faction != NULL ? TF_Sidebar_Style(faction) : TF_STYLE_RA);
     }
 }
 
