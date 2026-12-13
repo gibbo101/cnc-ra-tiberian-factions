@@ -13,7 +13,6 @@
 #include <cstdlib>
 #include <cstring>
 
-
 namespace {
 
 const SIZE_T AMBIENT_FIND_CALL = 0x169D018;
@@ -21,6 +20,8 @@ const SIZE_T MUSIC_FIND = 0xE92A90;
 const SIZE_T LOBBY_FACTION = 0x20E0CF8;
 const char SKIRMISH_EVENT[] = "_MUS_RA_MULTIPLAYER_MODE";
 const size_t PREFIX_LENGTH = 3;
+const int LOBBY_RANDOM = 42;
+const DWORD HOUSE_WINDOW_MS = 15000;
 const char* const MUSIC_PROBES[TF_MUSIC_FAMILIES] = {"\\Data\\AUDIO\\MUSIC\\TS_MUS_VALVES.WAV",
                                                      "\\Data\\AUDIO\\MUSIC\\RA2_MUS_GRINDER.WAV"};
 const char* const EXPANSION_PROBES[TF_MUSIC_FAMILIES] = {"\\Data\\AUDIO\\MUSIC\\TS_MUS_ELUSIVE.WAV",
@@ -29,9 +30,10 @@ const char* const BASE_SUFFIXES[TF_MUSIC_FAMILIES] = {"_TSB", "_RA2B"};
 const SIZE_T CLIENT_SESSION = 0x110F6E0;
 const DWORD SESSION_INSTANCE = 0x44;
 volatile LONG ResolvedHouse = HOUSE_NONE;
-const int LOBBY_RANDOM = 42;
 volatile LONG MusicDeferred = 0;
-char DeferredPrefix[4] = "";
+volatile LONG LookupHouse = HOUSE_NONE;
+volatile DWORD LookupTick = 0;
+char MusicPrefix[PREFIX_LENGTH + 1] = "";
 bool Installed = false;
 
 const SIZE_T JUKEBOX_INIT_CALL = 0x15CF40E;
@@ -47,7 +49,7 @@ const SIZE_T MUSIC_MANAGER = 0x5FD430;
 const SIZE_T MUSIC_PLAY = 0xE93FF0;
 typedef void*(__thiscall* MusicFindFn)(void* manager, const MsvcString* name);
 typedef void*(__cdecl* MusicManagerFn)(void);
-typedef void(__thiscall* MusicPlayFn)(void* manager, void* event, int, int, int, int, int, int, int, int);
+typedef void(__thiscall* MusicPlayFn)(void* manager, void* event, int category, int, int, int loop, int, int, int, int);
 typedef bool(__thiscall* JukeboxInitFn)(void* manager, bool start);
 typedef void(__cdecl* ClientFreeFn)(void* block);
 typedef void*(__cdecl* ClientSessionFn)(void);
@@ -102,7 +104,7 @@ bool Other_Mod_Has(const char* file)
     return false;
 }
 
-bool Play_Playlist(const char* prefix);
+bool Play_Skirmish_Music(const char* prefix);
 
 } // namespace
 
@@ -136,9 +138,15 @@ void TF_Music_Choice(const char* faction, char* value, DWORD size)
 
 void TF_Music_Resolve_House(int house)
 {
-    InterlockedExchange(&ResolvedHouse, house);
-    if (InterlockedExchange(&MusicDeferred, 0) != 0) {
-        Play_Playlist(DeferredPrefix);
+    LONG previous = InterlockedExchange(&ResolvedHouse, house);
+    if (GetTickCount() - LookupTick >= HOUSE_WINDOW_MS) {
+        InterlockedExchange(&MusicDeferred, 0);
+        return;
+    }
+    bool stale = previous != house && (int)LookupHouse != HOUSE_NONE && (int)LookupHouse != house;
+    if (InterlockedExchange(&MusicDeferred, 0) != 0 || stale) {
+        InterlockedExchange(&LookupHouse, house);
+        Play_Skirmish_Music(MusicPrefix);
     }
 }
 
@@ -204,7 +212,7 @@ const char* Playlist_For(const char* choice, bool ts, bool ra2)
 const char* Wanted_Playlist(void)
 {
     const char* key = TF_Faction_Key(*(const int*)LOBBY_FACTION);
-    if (key == NULL) {
+    if (*(const int*)LOBBY_FACTION == LOBBY_RANDOM) {
         key = TF_House_Faction_Key((int)ResolvedHouse);
     }
     char choice[16] = "MIX";
@@ -229,66 +237,61 @@ const char* Wanted_Playlist(void)
 }
 
 /*
-**	True while this player's Random lobby pick waits for the host to name its house.
+**	The skirmish music event under prefix: the wanted TF playlist's, else the stock event; NULL when neither is found.
 */
-bool Random_Pick_Pending(void)
+void* Find_Skirmish_Event(void* manager, const char* prefix)
 {
-    return *(const int*)LOBBY_FACTION == LOBBY_RANDOM && (int)ResolvedHouse == HOUSE_NONE;
-}
-
-/*
-**	Plays the TF playlist under prefix, the way the ambient music starts a skirmish event; false when none is found.
-*/
-bool Play_Playlist(const char* prefix)
-{
-    const char* playlist = Wanted_Playlist();
-    void* manager = ((MusicManagerFn)MUSIC_MANAGER)();
-    if (playlist == NULL || manager == NULL) {
-        return false;
-    }
     static char text[64];
-    snprintf(text, sizeof(text), "%.3s_TF_MUS_%s", prefix, playlist);
-    MsvcString ours = {};
-    *(char**)ours.buf = text;
-    ours.size = (unsigned)strlen(text);
-    ours.capacity = sizeof(text) - 1;
-    void* event = ((MusicFindFn)MUSIC_FIND)(manager, &ours);
-    if (event == NULL) {
-        return false;
+    MsvcString name = {};
+    *(char**)name.buf = text;
+    name.capacity = sizeof(text) - 1;
+    const char* playlist = Wanted_Playlist();
+    if (playlist != NULL) {
+        name.size = (unsigned)snprintf(text, sizeof(text), "%.3s_TF_MUS_%s", prefix, playlist);
+        void* event = ((MusicFindFn)MUSIC_FIND)(manager, &name);
+        if (event != NULL) {
+            return event;
+        }
     }
-    ((MusicPlayFn)MUSIC_PLAY)(manager, event, 2, 0, 0, -1, 0, 0, 0, 0);
-    return true;
+    name.size = (unsigned)snprintf(text, sizeof(text), "%.3s%s", prefix, SKIRMISH_EVENT);
+    return ((MusicFindFn)MUSIC_FIND)(manager, &name);
 }
 
 /*
-**	Stands in for the music manager's find-by-name at the ambient-music call: a skirmish event is swapped for the
-**	wanted TF playlist under the same prefix; while a Random pick waits it is none, and the house's arrival plays it.
+**	Starts the skirmish music under prefix the way the ambient music does; false when no event is found.
+*/
+bool Play_Skirmish_Music(const char* prefix)
+{
+    void* manager = ((MusicManagerFn)MUSIC_MANAGER)();
+    void* event = manager != NULL ? Find_Skirmish_Event(manager, prefix) : NULL;
+    if (event != NULL) {
+        ((MusicPlayFn)MUSIC_PLAY)(manager, event, 2, 0, 0, -1, 0, 0, 0, 0);
+    }
+    return event != NULL;
+}
+
+/*
+**	Stands in for the music manager's find-by-name at the ambient-music call, which runs at each skirmish track. A
+**	Random pick whose house is unknown gets no event once, and the house's arrival plays it (skirmish-music.md).
 */
 void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
 {
     const char* chars = TF_String_Chars(name);
-    if (name->size == PREFIX_LENGTH + sizeof(SKIRMISH_EVENT) - 1
-        && _stricmp(chars + PREFIX_LENGTH, SKIRMISH_EVENT) == 0) {
-        if (Random_Pick_Pending()) {
-            memcpy(DeferredPrefix, chars, 3);
-            InterlockedExchange(&MusicDeferred, 1);
-            return NULL;
-        }
-        const char* playlist = Wanted_Playlist();
-        if (playlist != NULL) {
-            static char text[64];
-            snprintf(text, sizeof(text), "%.3s_TF_MUS_%s", chars, playlist);
-            MsvcString ours = {};
-            *(char**)ours.buf = text;
-            ours.size = (unsigned)strlen(text);
-            ours.capacity = sizeof(text) - 1;
-            void* event = ((MusicFindFn)MUSIC_FIND)(manager, &ours);
-            if (event != NULL) {
-                return event;
-            }
-        }
+    if (name->size != PREFIX_LENGTH + sizeof(SKIRMISH_EVENT) - 1
+        || _stricmp(chars + PREFIX_LENGTH, SKIRMISH_EVENT) != 0) {
+        return ((MusicFindFn)MUSIC_FIND)(manager, name);
     }
-    return ((MusicFindFn)MUSIC_FIND)(manager, name);
+    bool random = *(const int*)LOBBY_FACTION == LOBBY_RANDOM;
+    memcpy(MusicPrefix, chars, PREFIX_LENGTH);
+    LookupTick = GetTickCount();
+    // Trap: the second exchange takes the wait back only if the house's arrival hasn't, or both would play.
+    if (random && (int)ResolvedHouse == HOUSE_NONE && InterlockedExchange(&MusicDeferred, 1) == 0
+        && ((int)ResolvedHouse == HOUSE_NONE || InterlockedExchange(&MusicDeferred, 0) == 0)) {
+        return NULL;
+    }
+    InterlockedExchange(&MusicDeferred, 0);
+    InterlockedExchange(&LookupHouse, random ? ResolvedHouse : HOUSE_NONE);
+    return Find_Skirmish_Event(manager, chars);
 }
 
 /*
