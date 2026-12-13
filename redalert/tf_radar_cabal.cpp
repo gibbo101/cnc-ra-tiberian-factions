@@ -13,18 +13,26 @@ namespace {
 const char* const PATCH_FILE = "\\Data\\TF_CABAL_RADAR.BIN";
 const char MAGIC[4] = {'T', 'F', 'C', 'R'};
 const unsigned MAX_PATCHES = 16;
+const unsigned MAX_TEXTURE_SIDE = D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION;
 
 struct Patch
 {
     unsigned X, Y, W, H;
-    const unsigned char* Rgba;
+    unsigned char* Pixels; // RGBA as loaded, in the sheet's order once Match_Order has run
 };
 
 unsigned SheetWidth = 0;
 unsigned SheetHeight = 0;
 unsigned PatchCount = 0;
 Patch Patches[MAX_PATCHES];
-ID3D11Texture2D* Backup = NULL; // the stock pixels under each patch, stacked
+bool PixelsBgra = false;
+
+const void* volatile TextureVtable = NULL;
+ID3D11Texture2D* volatile ScannedSheet = NULL; // published by the scan thread, re-checked before use
+volatile LONG ScanBusy = 0;
+
+ID3D11Texture2D* LaidSheet = NULL; // the sheet Shown and Backup belong to
+ID3D11Texture2D* Backup = NULL;    // the stock pixels under each patch, stacked
 bool Shown = false;
 bool Wanted = false;
 
@@ -62,19 +70,21 @@ bool Load_Patches(void)
     bool read = data != NULL && fread(data, 1, (size_t)size, file) == (size_t)size;
     fclose(file);
     unsigned count = read ? Read_U32(data + 12) : 0;
-    if (!read || memcmp(data, MAGIC, 4) != 0 || count == 0 || count > MAX_PATCHES
-        || 16 + 16 * (size_t)count > (size_t)size) {
+    unsigned width = read ? Read_U32(data + 4) : 0;
+    unsigned height = read ? Read_U32(data + 8) : 0;
+    if (!read || memcmp(data, MAGIC, 4) != 0 || count == 0 || count > MAX_PATCHES || width > MAX_TEXTURE_SIDE
+        || height > MAX_TEXTURE_SIDE || 16 + 16 * (size_t)count > (size_t)size) {
         free(data);
         return false;
     }
-    unsigned width = Read_U32(data + 4);
-    unsigned height = Read_U32(data + 8);
     size_t at = 16 + 16 * (size_t)count;
+    unsigned stacked = 0;
     for (unsigned i = 0; i < count; i++) {
         const unsigned char* rect = data + 16 + 16 * i;
         Patch p = {Read_U32(rect), Read_U32(rect + 4), Read_U32(rect + 8), Read_U32(rect + 12), data + at};
+        stacked += p.H;
         if (p.W == 0 || p.H == 0 || p.W > width || p.H > height || p.X > width - p.W || p.Y > height - p.H
-            || at + (size_t)p.W * p.H * 4 > (size_t)size) {
+            || stacked > MAX_TEXTURE_SIDE || at + (size_t)p.W * p.H * 4 > (size_t)size) {
             free(data);
             return false;
         }
@@ -85,6 +95,25 @@ bool Load_Patches(void)
     SheetHeight = height;
     PatchCount = count;
     return true;
+}
+
+/*
+**	Puts the patches' pixels in the sheet's byte order, swapping red and blue when it differs from theirs.
+*/
+void Match_Order(bool bgra)
+{
+    if (bgra == PixelsBgra) {
+        return;
+    }
+    for (unsigned i = 0; i < PatchCount; i++) {
+        unsigned char* px = Patches[i].Pixels;
+        for (size_t n = (size_t)Patches[i].W * Patches[i].H; n > 0; n--, px += 4) {
+            unsigned char red = px[0];
+            px[0] = px[2];
+            px[2] = red;
+        }
+    }
+    PixelsBgra = bgra;
 }
 
 /*
@@ -106,32 +135,17 @@ bool Make_Backup(ID3D11Device* device, DXGI_FORMAT format)
 }
 
 /*
-**	Saves the stock pixels under each patch, then writes the patch over them, swapping red and blue for a BGRA sheet.
+**	Saves the stock pixels under each patch, then writes the patch over them.
 */
-void Lay_Patches(ID3D11DeviceContext* context, ID3D11Texture2D* sheet, bool bgra)
+void Lay_Patches(ID3D11DeviceContext* context, ID3D11Texture2D* sheet)
 {
-    static unsigned char* swapped = NULL;
     unsigned stacked = 0;
     for (unsigned i = 0; i < PatchCount; i++) {
         const Patch& p = Patches[i];
         D3D11_BOX box = {p.X, p.Y, 0, p.X + p.W, p.Y + p.H, 1};
         context->CopySubresourceRegion(Backup, 0, 0, stacked, 0, sheet, 0, &box);
         stacked += p.H;
-        const unsigned char* pixels = p.Rgba;
-        if (bgra) {
-            swapped = (unsigned char*)realloc(swapped, (size_t)p.W * p.H * 4);
-            if (swapped == NULL) {
-                return;
-            }
-            for (size_t px = 0; px < (size_t)p.W * p.H; px++) {
-                swapped[px * 4] = p.Rgba[px * 4 + 2];
-                swapped[px * 4 + 1] = p.Rgba[px * 4 + 1];
-                swapped[px * 4 + 2] = p.Rgba[px * 4];
-                swapped[px * 4 + 3] = p.Rgba[px * 4 + 3];
-            }
-            pixels = swapped;
-        }
-        context->UpdateSubresource(sheet, 0, &box, pixels, p.W * 4, 0);
+        context->UpdateSubresource(sheet, 0, &box, p.Pixels, p.W * 4, 0);
     }
 }
 
@@ -150,19 +164,13 @@ void Restore_Stock(ID3D11DeviceContext* context, ID3D11Texture2D* sheet)
 }
 
 /*
-**	The vtable every Direct3D texture from this process's d3d11.dll shares, read once from a 1x1 texture on a
-**	throwaway device; NULL when none can be made.
+**	The vtable every Direct3D texture from this process's d3d11.dll shares, read from a 1x1 texture on a throwaway
+**	device; NULL when none can be made.
 */
 const void* Texture_Vtable(void)
 {
     typedef HRESULT(WINAPI * CreateDeviceFn)(IDXGIAdapter*, D3D_DRIVER_TYPE, HMODULE, UINT, const D3D_FEATURE_LEVEL*,
                                              UINT, UINT, ID3D11Device**, D3D_FEATURE_LEVEL*, ID3D11DeviceContext**);
-    static const void* table = NULL;
-    static bool tried = false;
-    if (tried) {
-        return table;
-    }
-    tried = true;
     HMODULE d3d = GetModuleHandleA("d3d11.dll");
     CreateDeviceFn create = d3d != NULL ? (CreateDeviceFn)GetProcAddress(d3d, "D3D11CreateDevice") : NULL;
     ID3D11Device* device = NULL;
@@ -180,6 +188,7 @@ const void* Texture_Vtable(void)
     desc.Usage = D3D11_USAGE_DEFAULT;
     desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
     ID3D11Texture2D* texture = NULL;
+    const void* table = NULL;
     if (SUCCEEDED(device->CreateTexture2D(&desc, NULL, &texture)) && texture != NULL) {
         table = *(const void* const*)texture;
         texture->Release();
@@ -203,33 +212,41 @@ bool Readable(const void* at, size_t size)
     return (SIZE_T)at + size <= (SIZE_T)info.BaseAddress + info.RegionSize;
 }
 
-ID3D11Texture2D* volatile ScannedSheet = NULL; // found by the heap scan; re-checked before use
-volatile LONG ScanBusy = 0;
-
 /*
-**	True when `at` still holds a Direct3D texture the sheet's size; only its vtable is read before it is asked.
+**	True when `at` holds a texture laid out as the sheet: its size, one mip, sampled, 8-bit RGBA or BGRA. Direct3D
+**	is asked only once the whole object lies in readable memory and starts with the texture vtable.
 */
 bool Is_Sheet(ID3D11Texture2D* at, const void* table)
 {
-    if (!Readable(at, 4) || *(const void* const*)at != table) {
+    const size_t OBJECT_SPAN = 0x200;
+    if (table == NULL || !Readable(at, OBJECT_SPAN) || *(const void* const*)at != table) {
         return false;
     }
     D3D11_TEXTURE2D_DESC desc;
     at->GetDesc(&desc);
-    return desc.Width == SheetWidth && desc.Height == SheetHeight;
+    bool rgba = desc.Format == DXGI_FORMAT_R8G8B8A8_UNORM || desc.Format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    bool bgra = desc.Format == DXGI_FORMAT_B8G8R8A8_UNORM || desc.Format == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;
+    return desc.Width == SheetWidth && desc.Height == SheetHeight && desc.MipLevels == 1 && desc.ArraySize == 1
+           && (desc.BindFlags & D3D11_BIND_SHADER_RESOURCE) != 0 && (rgba || bgra);
 }
 
 /*
-**	Off the game thread: reads the launcher's committed private memory for objects with the texture vtable and keeps
-**	the one the sheet's size. Trap: reads go through ReadProcessMemory, which fails where a thread freed the memory.
+**	Off the game thread: loads the patches, then publishes the one texture laid out as the sheet in the launcher's
+**	private memory, or none when two match. Trap: the bulk reads go through ReadProcessMemory, never direct.
 */
 DWORD WINAPI Heap_Scan_Thread(LPVOID)
 {
     static unsigned char chunk[0x10000];
-    const void* table = Texture_Vtable();
+    if (TextureVtable == NULL) {
+        TextureVtable = Texture_Vtable();
+    }
+    const void* table = TextureVtable;
+    ID3D11Texture2D* found = NULL;
+    int matches = 0;
     SIZE_T at = 0x10000;
     MEMORY_BASIC_INFORMATION info;
-    while (table != NULL && at < 0x7FFF0000 && VirtualQuery((LPCVOID)at, &info, sizeof(info)) == sizeof(info)) {
+    bool ready = table != NULL && Load_Patches();
+    while (ready && VirtualQuery((LPCVOID)at, &info, sizeof(info)) == sizeof(info)) {
         SIZE_T next = (SIZE_T)info.BaseAddress + info.RegionSize;
         if (info.State == MEM_COMMIT && info.Type == MEM_PRIVATE && (info.Protect & PAGE_READWRITE) != 0
             && (info.Protect & PAGE_GUARD) == 0) {
@@ -241,12 +258,22 @@ DWORD WINAPI Heap_Scan_Thread(LPVOID)
                 }
                 for (SIZE_T k = 0; k + 4 <= got; k += 4) {
                     if (*(const void* const*)(chunk + k) == table && Is_Sheet((ID3D11Texture2D*)(base + k), table)) {
-                        ScannedSheet = (ID3D11Texture2D*)(base + k);
+                        found = (ID3D11Texture2D*)(base + k);
+                        matches++;
                     }
                 }
             }
         }
+        if (next <= at) {
+            break;
+        }
         at = next;
+    }
+    if (matches == 1 && Is_Sheet(found, table)) {
+        D3D11_TEXTURE2D_DESC desc;
+        found->GetDesc(&desc);
+        Match_Order(desc.Format == DXGI_FORMAT_B8G8R8A8_UNORM || desc.Format == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB);
+        InterlockedExchangePointer((PVOID volatile*)&ScannedSheet, found);
     }
     InterlockedExchange(&ScanBusy, 0);
     return 0;
@@ -270,15 +297,27 @@ void Start_Scan(void)
 
 /*
 **	Lays CABAL in, or puts the stock frames back, as Wanted says; until the sheet is found, starts the search instead.
+**	Any sheet other than the one last laid is taken to hold the stock frames.
 */
 void Apply(void)
 {
+    ID3D11Texture2D* sheet = ScannedSheet;
+    if (sheet != NULL && !Is_Sheet(sheet, TextureVtable)) {
+        sheet = NULL;
+    }
+    if (sheet != LaidSheet) {
+        if (Backup != NULL) {
+            Backup->Release();
+            Backup = NULL;
+        }
+        LaidSheet = NULL;
+        Shown = false;
+    }
     bool const on = Wanted;
-    if (on == Shown || !Load_Patches()) {
+    if (on == Shown) {
         return;
     }
-    ID3D11Texture2D* sheet = ScannedSheet;
-    if (sheet == NULL || !Is_Sheet(sheet, Texture_Vtable())) {
+    if (sheet == NULL) {
         ScannedSheet = NULL;
         Start_Scan();
         return;
@@ -286,13 +325,9 @@ void Apply(void)
     sheet->AddRef();
     D3D11_TEXTURE2D_DESC desc;
     sheet->GetDesc(&desc);
-    bool rgba = desc.Format == DXGI_FORMAT_R8G8B8A8_UNORM || desc.Format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
-    bool bgra = desc.Format == DXGI_FORMAT_B8G8R8A8_UNORM || desc.Format == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;
     ID3D11Device* device = NULL;
     ID3D11DeviceContext* context = NULL;
-    if (desc.Width == SheetWidth && desc.Height == SheetHeight && (rgba || bgra)) {
-        sheet->GetDevice(&device);
-    }
+    sheet->GetDevice(&device);
     if (device != NULL) {
         if (Backup != NULL || Make_Backup(device, desc.Format)) {
             device->GetImmediateContext(&context);
@@ -301,10 +336,11 @@ void Apply(void)
     }
     if (context != NULL) {
         if (on) {
-            Lay_Patches(context, sheet, bgra);
+            Lay_Patches(context, sheet);
         } else {
             Restore_Stock(context, sheet);
         }
+        LaidSheet = sheet;
         Shown = on;
         context->Release();
     }
