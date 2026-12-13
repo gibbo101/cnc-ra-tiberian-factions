@@ -3418,6 +3418,11 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             return (false);
         }
 
+        // TF: a unit playing its death frames is dead, so a click or a box can't pick it up again.
+        if (What_Am_I() == RTTI_UNIT && ((UnitClass const*)this)->Is_Dying()) {
+            return (false);
+        }
+
         if (RadioClass::Select(allow_mixed)) {
 
             /*
