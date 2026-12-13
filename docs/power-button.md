@@ -4,8 +4,7 @@
 **Open:** with the switch off the button hides and leaves its gap in the row, as the scene is a loose file loaded
 before any setting and no runtime lever moves its widgets; no EVA line answers a power-down.
 
-Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWER BUTTON switch turns it off
-(`player-settings.md`).
+Tiberian Sun's power toggle, on every faction's sidebar.
 
 ## What the player sees
 - A **Power** button in the row under the radar, between Sell and the map: Repair, Sell, Power, Map. TD's scene

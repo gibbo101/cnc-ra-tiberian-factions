@@ -3127,14 +3127,6 @@ const SwitchInfo SIDEBAR_SWITCHES[] = {
      L"SORTING",
      {{L"VANILLA", true, L"In the order they unlock"}, {L"COST", false, L"Cheapest first"}}},
     {"Sidebar",
-     "FactionBadges",
-     L"FACTION BADGES",
-     {{L"ON", true, L"Marks each cameo's faction"}, {L"OFF", false, L"Plain cameos"}}},
-    {"Sidebar",
-     "PowerButton",
-     L"POWER BUTTON",
-     {{L"ON", true, L"Switches buildings off and on"}, {L"OFF", false, L"No power button, as vanilla"}}},
-    {"Sidebar",
      "PowerMeter",
      L"POWER METER",
      {{L"PERCENT", true, L"Shows the share of power in use"}, {L"VANILLA", false, L"Fixed scale, as vanilla"}}}};
@@ -3170,7 +3162,7 @@ struct CategoryInfo
 const CategoryInfo GENERAL_CATEGORIES[] = {
     {L"AUDIO", L"Skirmish music for each faction", NULL, NULL, 0, {NULL, NULL}, NULL, NULL},
     {L"SIDEBAR",
-     L"Cameos, badges, power button and meter",
+     L"Cameo order and power meter",
      L"SIDEBAR",
      SIDEBAR_SWITCHES,
      ARRAY_SIZE(SIDEBAR_SWITCHES),
@@ -5925,7 +5917,6 @@ typedef void(__thiscall* SoundPlayFn)(void* sound, int zero);
 static void* HudPowerOwner = NULL;
 static void* HudPowerButton = NULL;
 static volatile bool PowerMeterPercent = true; // read by the meter's cave, so it stays one byte
-static bool PowerButtonOn = true;
 static bool HudPowerShown = false;
 static bool HudPowerEnabled = false;
 
@@ -5956,7 +5947,7 @@ static bool Aiming_Power(const void* input)
 static void __fastcall Hud_Power_Click(void*, void*, int)
 {
     void* input = Hud_Input();
-    if (input == NULL || !PowerButtonOn) {
+    if (input == NULL) {
         return;
     }
     bool const aiming = Aiming_Power(input);
@@ -5973,7 +5964,7 @@ static void __fastcall Hud_Power_Click(void*, void*, int)
     ((InputAimFn)INPUT_AIM)(input, &entry);
 }
 
-// Binds the power button's click, and has the next button sync show it as the player's switch says.
+// Binds the power button's click, and has the next button sync show it.
 static void __stdcall Hud_Bind_Hit(const DWORD* regs)
 {
     void* hud = (void*)regs[0];
@@ -5983,11 +5974,10 @@ static void __stdcall Hud_Bind_Hit(const DWORD* regs)
         ((BindEventFn)HUD_BIND_EVENT)(hud, CLICK_EVENT, HudPowerButton, (void*)&Hud_Power_Click, 0);
     }
     HudPowerShown = false;
-    PowerButtonOn = TF_Setting_On("Sidebar", "PowerButton");
     PowerMeterPercent = TF_Setting_On("Sidebar", "PowerMeter");
 }
 
-// Shows the power button as the player's switch says, enabled and lit as Sell is (while the player has a building),
+// Shows the power button, enabled and lit as Sell is (while the player has a building),
 // and lights it while it is aimed.
 static void __stdcall Hud_Sync_Hit(const DWORD* regs)
 {
@@ -5995,13 +5985,13 @@ static void __stdcall Hud_Sync_Hit(const DWORD* regs)
         return;
     }
     const char* sidebar = *(const char* const*)(regs[2] - HUD_SYNC_SIDEBAR);
-    bool const enabled = PowerButtonOn && sidebar != NULL && sidebar[SIDEBAR_SELL_ENABLED] != 0;
+    bool const enabled = sidebar != NULL && sidebar[SIDEBAR_SELL_ENABLED] != 0;
     if (!HudPowerShown || enabled != HudPowerEnabled) {
         HudPowerShown = true;
         HudPowerEnabled = enabled;
-        Set_Hidden(HudPowerButton, !PowerButtonOn);
+        Set_Hidden(HudPowerButton, false);
         Set_Enabled(HudPowerButton, enabled);
-        Set_Hidden(Find_Raw_Widget(HudPowerOwner, HUD_POWER_QUAD), enabled || !PowerButtonOn);
+        Set_Hidden(Find_Raw_Widget(HudPowerOwner, HUD_POWER_QUAD), enabled);
     }
     void* input = Hud_Input();
     ((SetToggledFn)SET_TOGGLED)(HudPowerButton, Aiming_Power(input), 0, 1);
