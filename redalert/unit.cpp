@@ -1531,10 +1531,11 @@ ResultType UnitClass::Take_Damage(int& damage, int distance, WarheadType warhead
         if (Class->IsTiberiumHeal) {
             TF_Tiberium_Spill(Center_Coord());
         }
-        // TF: a unit with death frames (TS DeathFrames=) stays on its cell, dead and no threat, while they play;
-        // UnitClass::AI removes it.
+        // TF: a unit with death frames (TS DeathFrames=) stays on its cell, dead, no threat and unselected, while
+        // they play, as dying infantry do; UnitClass::AI removes it.
         if (Class->DeathFrames > 0) {
             DeathCounter = 0;
+            Stun();
             Mission = MISSION_NONE;
             Mark(MARK_CHANGE);
             return (res);
