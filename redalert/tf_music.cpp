@@ -52,6 +52,9 @@ const char* const BASE_SUFFIXES[TF_MUSIC_FAMILIES] = {"_TSB", "_RA2B"};
 const SIZE_T CLIENT_SESSION = 0x110F6E0;
 const DWORD SESSION_INSTANCE = 0x44;
 volatile LONG ResolvedHouse = HOUSE_NONE;
+const int LOBBY_RANDOM = 42;
+const DWORD RANDOM_WAIT_MS = 8000;
+DWORD RandomWaitStart = 0;
 bool Installed = false;
 
 const SIZE_T JUKEBOX_INIT_CALL = 0x15CF40E;
@@ -168,6 +171,7 @@ void TF_Music_Lobby_Shown(void)
         }
 #endif
         InterlockedExchange(&ResolvedHouse, HOUSE_NONE);
+        RandomWaitStart = 0;
     }
 }
 
@@ -249,14 +253,33 @@ const char* Wanted_Playlist(void)
 }
 
 /*
-**	Stands in for the music manager's find-by-name at the ambient-music call: a skirmish event
-**	is swapped for the wanted TF playlist under the same prefix when that playlist exists.
+**	True while this player's Random lobby pick waits for the host to name its house, for at most RANDOM_WAIT_MS:
+**	the skirmish music holds off till then, so the first track is the picked faction's.
+*/
+bool Random_Pick_Pending(void)
+{
+    if (*(const int*)LOBBY_FACTION != LOBBY_RANDOM || (int)ResolvedHouse != HOUSE_NONE) {
+        return false;
+    }
+    DWORD now = GetTickCount();
+    if (RandomWaitStart == 0) {
+        RandomWaitStart = now;
+    }
+    return now - RandomWaitStart < RANDOM_WAIT_MS;
+}
+
+/*
+**	Stands in for the music manager's find-by-name at the ambient-music call: a skirmish event is swapped for the
+**	wanted TF playlist under the same prefix, and is none while a Random pick waits, so the manager asks again.
 */
 void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
 {
     const char* chars = TF_String_Chars(name);
     if (name->size == PREFIX_LENGTH + sizeof(SKIRMISH_EVENT) - 1
         && _stricmp(chars + PREFIX_LENGTH, SKIRMISH_EVENT) == 0) {
+        if (Random_Pick_Pending()) {
+            return NULL;
+        }
         const char* playlist = Wanted_Playlist();
 #if TF_DEV_BUILD
         TF_Music_Log("skirmish lookup %.3s lobby=%d resolved=%d playlist=%s",

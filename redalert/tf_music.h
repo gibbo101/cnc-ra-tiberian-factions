@@ -17,7 +17,7 @@ void TF_Music_Choice(const char* faction, char* value, DWORD size);
 
 /*
 **	Records the house the host's message names for this launcher's player: a Random lobby pick plays that house's
-**	music choice from the next skirmish track.
+**	music choice from the first skirmish track, which waits for it.
 */
 void TF_Music_Resolve_House(int house);
 
