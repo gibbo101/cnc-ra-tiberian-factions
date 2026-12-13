@@ -9,7 +9,9 @@ records at atlas regions, so the shipped atlas must hold:
     UI_OBSERVER_MAP_BG -- a plain metal panel that only TD-mode observer view draws, so an RA-mode
     match never renders it. The atlas has no free space left (99% covered), so a fifth faction's
     crest has to claim a region the mod cannot show. TF_Crest_Slots points a TS GDI player's crest
-    at {4220, 2883, 434, 400}.
+    at {4220, 2883, 434, 400}, and
+  * the Tiberian Sun Nod emblem, fitted the same way, in UI_SIDEBAR_FACTIONLOGO_DINO, TD's Funpark crest, which
+    an RA match never draws. TF_Crest_Slots points a TS Nod player's crest at {2154, 1900, 495, 489}.
 
 GDI and Nod need no paint: TF_Crest_Slots points them at the stock TD crests, UI_SIDEBAR_FACTIONLOGO_GDI
 and _NOD.
@@ -34,6 +36,9 @@ GDI = (1, 1875, 718, 706)
 TSGDI = (4220, 2883, 434, 400)
 TSGDI_ART = 'scripts/tab_emblems/tsgdi.png'
 TSGDI_H = 380  # emblem height inside the window, leaving headroom for the launcher's label
+TSNOD = (2154, 1900, 495, 489)
+TSNOD_ART = 'scripts/tab_emblems/tsnod.png'
+TSNOD_H = round(489 * TSGDI_H / 400)  # the same share of its window as TS GDI's
 
 
 def row_off(x, y):
@@ -66,12 +71,12 @@ def rows_of(img, origin):
     return out
 
 
-def ts_crest():
-    """The TS GDI emblem on transparency, fitted to the observer-panel window."""
-    logo = Image.open(TSGDI_ART).convert('RGBA')
+def ts_crest(art=TSGDI_ART, window=TSGDI, height=TSGDI_H):
+    """A TS emblem on transparency, fitted to its window, centred and top-aligned."""
+    logo = Image.open(art).convert('RGBA')
     logo = logo.crop(logo.getbbox())
-    x, y, w, h = TSGDI
-    scale = min(TSGDI_H / logo.height, w / logo.width)
+    x, y, w, h = window
+    scale = min(height / logo.height, w / logo.width)
     logo = logo.resize((max(1, int(logo.width * scale)), max(1, int(logo.height * scale))),
                        Image.LANCZOS)
     out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
@@ -88,6 +93,7 @@ def main(targets):
             src.seek(row_off(x, y + yy))
             rows.append((row_off(x, y + yy), src.read(w * 4)))
     rows += rows_of(ts_crest(), (TSGDI[0], TSGDI[1]))
+    rows += rows_of(ts_crest(TSNOD_ART, TSNOD, TSNOD_H), (TSNOD[0], TSNOD[1]))
     for t in targets:
         with open(t, 'r+b') as f:
             for off, b in rows:
