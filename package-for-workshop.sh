@@ -163,6 +163,11 @@ if ! (cd "$STAGE_DIR/$SUBFOLDER_NAME/Data/ART/TEXTURES/SRGB" && md5sum --quiet -
     exit 1
 fi
 echo "✓ CAMPAIGNS page textures and UI atlas match scripts/campaigns_work/textures.md5"
+if ! (cd "$STAGE_DIR/$SUBFOLDER_NAME/Data/ART/TEXTURES/SRGB" && md5sum --quiet -c -) < scripts/ui_green_work/textures.md5; then
+    echo "ERROR: the staged green screen textures are missing or stale. Build them: scripts/build_config_meg.sh" >&2
+    exit 1
+fi
+echo "✓ Green screen textures match scripts/ui_green_work/textures.md5"
 
 # --- Strip debug symbols from the shipped DLL --------------------------------
 # The remaster preset builds RelWithDebInfo, embedding ~25MB of DWARF debug
