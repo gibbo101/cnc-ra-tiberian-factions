@@ -74,6 +74,41 @@ def ts_edits(side):
 
 TS_SIDES = [(ts_sets('T', 'TN', 'TSNod'), ts_edits('TSNod')), (ts_sets('G', 'TG', 'TSGDI'), ts_edits('TSGDI'))]
 
+# RA's red and blue sets drawn with their Tiberian Dawn counterpart's textures: (RA set, TD set).
+GREEN_SETS = [(f'RA_{part}_{side}', td) for side in ('Soviet', 'Allies')
+              for part, td in (('OptionListBox', 'Option_Menu_List_Box'), ('OptionCheck', 'Option_Menu_Check'),
+                               ('Option_Radio', 'Option_Menu_RadioButton'), ('JukeboxList', 'Option_Menu_List_Box'),
+                               ('Jukebox_Timer_Fill', 'Jukebox_Timer_Fill'), ('UI_ChatFrame', 'UI_ChatFrame'))]
+GREEN_SETS += [(f'RA_{part}_{side}', td) for side in ('Soviet', 'Allied')
+               for part, td in (('Option_Menu_Slider', 'Option_Menu_Slider'),
+                                ('Option_Menu_Slider_Fill', 'Option_Menu_Slider_Fill'),
+                                ('Mission_Select_ListElement', 'Mission_Select_ListElement'))]
+GREEN_SETS += [(f'RA_PauseMenu_{side}_TextButton', 'Option_Menu_TextButton') for side in ('Soviet', 'Allied')]
+GREEN_SETS += [(f'RA_UI_Options_{t}_{side}', f'UI_Options_{t}') for side in ('Soviet', 'Allies')
+               for t in ('PreviousTrack', 'NextTrack')]
+GREEN_SETS += [('RA_Soviet_List', 'BonusItem_List'), ('RA_Soviet_BonusItem_List', 'BonusItem_List'),
+               ('RA_Allied_BonusItem_List', 'BonusItem_List'),
+               ('RA_Replay_Timer_Fill_Soviet', 'Replay_Timer_Fill'), ('RA_UI_ModsFrame_Soviet', 'UI_ModsFrame'),
+               ('RA_RoundedDropdown_Allies_List_Box', 'RoundedDropdown_List_Box'),
+               ('RA_RoundedDropdown_List_Box', 'RoundedDropdown_List_Box'),
+               ('RA_Red_Refresh_Button', 'Green_Refresh_Button'), ('RA_Blue_Refresh_Button', 'Green_Refresh_Button')]
+
+
+def green_sets(text, base):
+    """Each RA set in GREEN_SETS, block by block, given its TD counterpart's body of the same GUIType."""
+    def block(name, typ, src):
+        return re.search(rb'<TextureSet GUIType="' + typ + rb'" Name="' + re.escape(name.encode()) +
+                         rb'">(.*?)</TextureSet>', src, re.S)
+    for ra, td in GREEN_SETS:
+        types = re.findall(rb'<TextureSet GUIType="([^"]+)" Name="' + re.escape(ra.encode()) + rb'">', text)
+        assert types, ('no RA set', ra)
+        for typ in types:
+            src = block(td, typ, base)
+            assert src, ('no TD set', td, typ)
+            m = block(ra, typ, text)
+            text = text[:m.start(1)] + src.group(1) + text[m.end(1):]
+    return text
+
 
 def menu_set():
     lines = [f'  <TextureSet GUIType="Text_Button" Name="{MENU_SET}">']
@@ -147,6 +182,7 @@ def main(base_path, out_path):
     head = b'<TextureSets>\r\n'
     at = base.index(head) + len(head)
     text = base[:at] + menu_set() + row_sets() + hud_sets() + tn_sets(base) + base[at:]
+    text = green_sets(text, base)
     comments = list(re.finditer(rb'[ \t]*<!--.*?-->(\r\n)?', text, re.S))
     while len(text) > len(base) and comments:
         c = comments.pop()

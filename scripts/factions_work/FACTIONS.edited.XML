@@ -1575,7 +1575,7 @@
 			<GUIFileNames network="client">
 				<Entry>
 					<Key>DialogBox</Key>
-					<Value>RA/RA_DialogBox_Allied</Value>
+					<Value>RA/RA_DialogBox_Soviet</Value>
 				</Entry>
 				<Entry>
 					<Key>RevertDialog</Key>
@@ -2120,7 +2120,7 @@
 			<GUIFileNames network="client">
 				<Entry>
 					<Key>DialogBox</Key>
-					<Value>RA/RA_DialogBox_Allied</Value>
+					<Value>RA/RA_DialogBox_Soviet</Value>
 				</Entry>
 				<Entry>
 					<Key>RevertDialog</Key>
@@ -3272,7 +3272,7 @@
 			<GUIFileNames network="client">
 				<Entry>
 					<Key>DialogBox</Key>
-					<Value>RA/RA_DialogBox_Allied</Value>
+					<Value>RA/RA_DialogBox_Soviet</Value>
 				</Entry>
 				<Entry>
 					<Key>RevertDialog</Key>
@@ -4360,7 +4360,7 @@
 			<GUIFileNames network="client">
 				<Entry>
 					<Key>DialogBox</Key>
-					<Value>RA/RA_DialogBox_Allied</Value>
+					<Value>RA/RA_DialogBox_Soviet</Value>
 				</Entry>
 				<Entry>
 					<Key>RevertDialog</Key>
@@ -4904,7 +4904,7 @@
 			<GUIFileNames network="client">
 				<Entry>
 					<Key>DialogBox</Key>
-					<Value>RA/RA_DialogBox_Allied</Value>
+					<Value>RA/RA_DialogBox_Soviet</Value>
 				</Entry>
 				<Entry>
 					<Key>RevertDialog</Key>
@@ -5448,7 +5448,7 @@
 			<GUIFileNames network="client">
 				<Entry>
 					<Key>DialogBox</Key>
-					<Value>RA/RA_DialogBox_Allied</Value>
+					<Value>RA/RA_DialogBox_Soviet</Value>
 				</Entry>
 				<Entry>
 					<Key>RevertDialog</Key>
