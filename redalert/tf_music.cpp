@@ -19,7 +19,7 @@ static void TF_Music_Log(const char* format, ...)
 {
     static int _lines = 0;
     char path[MAX_PATH];
-    if (_lines >= 2000 || !TF_Documents_Path("tf_music_random.log", path, sizeof(path))) {
+    if (_lines >= 3000 || !TF_Documents_Path("tf_music_random.log", path, sizeof(path))) {
         return;
     }
     FILE* f = fopen(path, "a");
@@ -50,19 +50,19 @@ static DWORD WINAPI TF_Music_Id_Scan(LPVOID label)
     static unsigned char buf[1 << 20];
     int hits = 0;
     MEMORY_BASIC_INFORMATION mbi;
-    for (SIZE_T at = 0x10000; at < 0x7FFF0000 && hits < 40 && VirtualQuery((LPCVOID)at, &mbi, sizeof(mbi));
+    for (SIZE_T at = 0x10000; at < 0x7FFF0000 && hits < 400 && VirtualQuery((LPCVOID)at, &mbi, sizeof(mbi));
          at = (SIZE_T)mbi.BaseAddress + mbi.RegionSize) {
         if (mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_READWRITE | PAGE_WRITECOPY)) == 0
             || (mbi.Protect & PAGE_GUARD) != 0) {
             continue;
         }
         SIZE_T end = (SIZE_T)mbi.BaseAddress + mbi.RegionSize;
-        for (SIZE_T chunk = (SIZE_T)mbi.BaseAddress; chunk < end && hits < 40; chunk += sizeof(buf) - 256) {
+        for (SIZE_T chunk = (SIZE_T)mbi.BaseAddress; chunk < end && hits < 400; chunk += sizeof(buf) - 256) {
             SIZE_T len = end - chunk < sizeof(buf) ? end - chunk : sizeof(buf);
             if (!ReadProcessMemory(me, (LPCVOID)chunk, buf, len, &got) || got < 8) {
                 break;
             }
-            for (SIZE_T i = 0x60; i + 0x48 <= got && hits < 40; i += 4) {
+            for (SIZE_T i = 0x60; i + 0x48 <= got && hits < 400; i += 4) {
                 if (*(unsigned long long*)(buf + i) != id || chunk + i == 0x1FB6D48) {
                     continue;
                 }
