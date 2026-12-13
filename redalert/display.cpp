@@ -709,7 +709,7 @@ bool DisplayClass::Passes_Proximity_Check(ObjectTypeClass const* object,
 
     BuildingTypeClass const* building = (BuildingTypeClass const*)object;
 
-    // TF: a tall TS building's headroom rows, above the ghost the player sees, don't count for proximity. A tower
+    // TF: a tall building's headroom rows, above the ghost the player sees, don't count for proximity. A tower
     // or gate placed onto wall segments is in reach on the house's own walls and refused on anyone else's.
     int headroom = building->Placement_Ghost_Rows_Above() * MAP_CELL_W;
 
