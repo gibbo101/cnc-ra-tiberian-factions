@@ -52,11 +52,15 @@ JUKEBOX = {'ra_jukebox_bg': 'ui_jukebox_bg', 'ra_jukebox_bg_scanlinesred': 'ui_j
            'RA_UI_Jukebox_Sliderbar_Fill_Soviet': 'UI_Jukebox_Music_Timer_Fill',
            'RA_UI_Jukebox_Sliderbar_Fill_Allied': 'UI_Jukebox_Music_Timer_Fill'}
 # Scene names that point at the green copies built here.
-SCENES = {'RA_UI_MatchDetails_Soviet', 'RA_UI_MatchDetails_Allies'}
+SCENES = {'RA_UI_MatchDetails_Soviet', 'RA_UI_MatchDetails_Allies', 'RA_UI_ModList_Entry_Soviet',
+          'RA_UI_ModList_Entry_Allies'}
+# The Options screen's texture list names the frame pieces of sets gui_texturesets_build.py turns green.
+OPTIONS_FRAMES = {f'RA_UI_Options_Frame_{side}_{p}' for side in ('Soviet', 'Allies')
+                  for p in ('TL', 'TM', 'TR', 'ML', 'MR', 'BL', 'BM', 'BR')}
 
 # RA screen: (TD screen, its own swaps, names kept). Names ui_green_textures.py replaces are always kept.
 SCREENS = {
-    'RA_UI_GAMEOPTIONSCONSOLIDATED': ('UI_GAMEOPTIONSCONSOLIDATED', {}, set()),
+    'RA_UI_GAMEOPTIONSCONSOLIDATED': ('UI_GAMEOPTIONSCONSOLIDATED', {}, SCENES | OPTIONS_FRAMES),
     'RA_UI_TACTICALPAUSEMENU': ('UI_TACTICALPAUSEMENU', {
         'ra_ui_pause_redbtn_off': 'ui_missionselect_retangle_button_off',
         'ra_ui_pause_bluebtn_off': 'ui_missionselect_retangle_button_off'}, set()),
@@ -194,6 +198,7 @@ def main(out_dir, screens):
         for root in roots:
             swap_strings(root, swaps, counts)
         tints = retint(roots, tree(td))
+        stale = sorted(k for k in explicit if k in names(tree(base)) and k.encode() not in counts and k not in keep)
         covered = {ra for ra, _ in GREEN_SETS}
         left = sorted(n for n in names(roots) - widget_names(roots) - keep - covered
                       if (SIDE.search(n) or STYLE.match(n)) and n.upper() not in TEXTURES)
@@ -203,6 +208,8 @@ def main(out_dir, screens):
         print(f'wrote {screen}: {len(counts)} names swapped, {sum(tints.values())} tints from TD')
         if left:
             print('  still side-coloured:', ', '.join(left))
+        if stale:
+            print('  explicit swaps not made:', ', '.join(stale))
 
 
 if __name__ == '__main__':

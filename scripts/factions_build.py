@@ -124,6 +124,7 @@ def main(base, out, hide):
         parts.append(block + gaps[slot])
     data = head + b''.join(parts) + tail
     assert len(data) == size, (len(data), size)
+    assert DIALOG[0] in head + b''.join(blocks[n][2] for n in order) and DIALOG[0] not in data, 'dialog box swap'
     open(out, 'wb').write(data)
     print('%s: %d bytes, hidden %s' % (out, len(data), hide or 'none'))
 

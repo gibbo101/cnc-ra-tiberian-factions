@@ -19,11 +19,12 @@ scripts/_td_tems/
 resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/RA_UI_MISSIONSELECT_*.DDS
 resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/TF_UI_MISSIONSELECT_*.DDS
 
-# The green stock screens' textures (~15MB, from EA's art) - build via scripts/build_config_meg.sh
+# The green stock screens' textures (~15MB, from EA's art) - build via scripts/ui_green_textures.py
 resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/RA_UI_OPTIONS_BG_*.DDS
-resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/RA_PAUSEMENU_*_BG_*.DDS
+resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/RA_PAUSEMENU_LIST_BG_*.DDS
+resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/RA_PAUSEMENU_ADDON_BG_*.DDS
 resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/RA_UI_SAVEGAMEPOPUP_BG_*.DDS
-resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/RA_UI_LOAD_*_BG_*.DDS
+resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/RA_UI_LOAD_SKIRMISH_BG_*.DDS
 resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/RA_UI_LOAD_BG_ALLIED_*.DDS
 resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/RA_JUKEBOX_BG_*.DDS
 
