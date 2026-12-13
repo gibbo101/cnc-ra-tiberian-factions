@@ -46,6 +46,8 @@ THEMES = {
             'tints': {'enabled': (205, 205, 215), 'hover': (250, 250, 255), 'pressed': (255, 250, 248),
                       'selected': (255, 250, 248), 'disabled': (120, 115, 115)},
             'plate': NOD_PLATE, 'line': ((215, 22, 16), (255, 170, 150)), 'paint': None, 'grime': (58, 20, 14),
+            # The credits well centred on where the game prints the number, the accent line running on from its end.
+            'credits_well': (43, 11.5, 227, 38), 'line_x0': 233,
             'scroll': (1.05, 40 / 255, 30 / 255),
             'accent': lambda r, g, b: (r > 70) & (r > g * 1.8)},
     'gdi': {'prefix': 'TF_TSGDI', 'button': 'G', 'tabicon': 'TF_TG', 'bolt': GDI_BOLT, 'frame_bolts': False, 'end_blocks': False, 'radar_trim': True,
