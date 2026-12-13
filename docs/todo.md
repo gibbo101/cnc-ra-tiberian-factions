@@ -11,6 +11,8 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 
 Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
+- **Urgent bug: powering the radar down with the power button leaves the sidebar radar on.** A radar building
+  switched off by the power button should blank the sidebar's radar as low power does.
 - **TS and RA2 Theatres: rebuild RA style** (`theatres-ra-style.md`), mockup first.
 - **RA2 buildings, each proved in game before it counts as fixed:** a garrison's attack order is cleared by
   `BuildingClass::Assign_Target`'s range check; a unit within 0xC0 of a click on an RA2 building's art wins the click
@@ -131,10 +133,9 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   the lobbies (`lobby_art.py`, `fontlib_build.py`, `bui_lobby_build.py`; tile file
   `UI_WORKSHOPMAP_LISTBOX_ENTRY.BUI`).
 - **Copyright line:** "©2020 Electronic Arts Inc." under the main menu is still red.
-- **Nice to have: the power button's click sound.** It plays the build tabs' click, not Repair's and Sell's.
-  `Hud_Power_Click` already plays Repair's sounds (group 2, 0x12 on, 0x13 off), and giving the button Repair's
-  widget flags changed nothing. Route: a dev log of every sound ClientG looks up (a snapshot hook on its lookup at
-  0x60A600) during one power click, to find the extra one; the aim path and a stock button click are suspects.
+- **Nice to have: the power button's click sound** is the build tabs', not Repair's: `Hud_Power_Click` plays Repair's
+  (group 2, 0x12 / 0x13) and Repair's widget flags changed nothing. Route: log every sound ClientG looks up (a snapshot
+  hook at 0x60A600) over one power click to find the extra one; suspects are the aim path and a stock button click.
 - **CAMPAIGNS page** (`campaigns-page.md`): Continue and Start over in the bottom bar; Start
   greyed on an empty tab; a New Game button with its own campaign-select screen; the TS Nod tab
   once TS Nod exists.
