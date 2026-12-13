@@ -131,6 +131,8 @@ of reach until a specific need appears; it is the one unmapped thread if shell b
   [Where screens live, and which one opens](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/bui-screens.md#where-screens-live-and-which-one-opens).
   `factions_build.py` FRONT_END points each key at TD's screen name (no `RA/` prefix), swapping the skirmish lobby,
   LAN lobby, LAN match list and Workshop browser for TD's.
+- **Stock screens:** RA's red and blue stock screens (pause menu, Options, Save, Load, Jukebox, Replay) ship loose in
+  TD's green on TD's own art, one look for every faction (`bui_green_build.py`, `ui_green_textures.py`).
 - **Text colour:** `FONTLIBRARY.BFD`'s styles are on the manual's The format. Each style is a top-level node
   `[name, font face, properties]`, its colour the properties' `0b 10` RGBA (`fontlib_build.py`, which appends G16,
   G18, G18R and G15R, each a copy of a white stock style in the menu labels' green). The text widgets the launcher recolours include `Combo_Text` and `Map_Name_Text`, so a tint doesn't

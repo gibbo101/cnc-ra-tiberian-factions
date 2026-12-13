@@ -60,7 +60,8 @@ main checkout is guaranteed to hold the current ones.
   `resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/MT_COMMANDBAR_COMMON.TGA` (regenerated
   by the front-end art scripts; compare its md5 with the copy last played) and the startup intro
   `Data/ART/MOVIES/RA/REDINTRO.BK2` (the packager refuses a cut that does not match
-  `scripts/intro_work/REDINTRO.md5`).
+  `scripts/intro_work/REDINTRO.md5`), and the green stock screens' textures (`scripts/ui_green_textures.py` builds
+  them; the packager refuses a set that doesn't match `scripts/ui_green_work/textures.md5`).
 - **Asset packs clean:** `python3 scripts/asset_packs.py check` prints nothing.
 - **Front-end screens open:** TIBERIAN FACTIONS ADD-ONS, TIBERIAN FACTIONS SETTINGS (every faction tab) and every
   Faction Encyclopedia tab, each entry's picture checked (TD art from the base game included), on the build being

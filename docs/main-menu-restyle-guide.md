@@ -332,7 +332,8 @@ will crash the game at boot.
 The same levers reach the rest of the front end. What TF does with them:
 
 - **Exit and confirm dialog.** The menu's dialog is `RA_DIALOGBOX_SOVIET.BUI`, chosen by the
-  `DialogBox` key in `FACTIONS.XML`. The Soviet factions use the same box in game. See
+  `DialogBox` key in `FACTIONS.XML`. Every faction uses the same box in game: `factions_build.py` points the
+  Allied sides' `DialogBox` at it. See
   `bui_dialogbox_build.py`.
 - **Whole screens.** The RA front end opens the screens named in the `GUIFileNames` of the Soviet
   entry (`Faction5`) in `FACTIONS.XML`. Point one at a Tiberian Dawn screen (its name without the
