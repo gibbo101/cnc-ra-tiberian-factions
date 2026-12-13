@@ -84,6 +84,7 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 | Units | Give up on unreachable moves | units retry forever | `TF_Path_No_Progress`, `foot.cpp`, `drive.cpp`, `infantry.cpp` | about five sites |
 | Units | Harvesters | vanilla's refinery choice, field pick and waits | see below | built |
 | Units | Stealth | vanilla's grey shimmer for the owner's cloaked objects | `TF_See_Through_Entry`, `dllinterface.cpp` (`stealth-see-through.md`) | built |
+| Units | Tall buildings | the Gap Generator, AA Gun, Advanced Power Plant and TD's Hand of Nod and Temple of Nod place as vanilla: the cursor on the art-only top row, so their ground never stands on the map's top row. On, they place as the tall TS buildings do (`ts-gdi-tree-plan.md`) | `TF_Art_Top_Rows`, `bdata.cpp` | built |
 | Units | Smarter repair bay | vanilla's queue and exit | `unit.cpp`, `building.cpp` | medium |
 | Units | SAMs retarget before lowering | vanilla's lower-then-raise | `building.cpp` | small |
 | AI | Fair fog | the AI sees the whole map and never scouts | `HouseClass::TF_Knows`, the hunt probe in `foot.cpp` | built |
@@ -139,8 +140,8 @@ GENERAL, GAMEPLAY and GAME RULES. GAME RULES reads COMING SOON. Each page is a c
 - **GENERAL:** AUDIO shows the faction tabs and that faction's music rows (`skirmish-music.md`); SIDEBAR shows its
   switches.
 - **GAMEPLAY:** TF AI holds the master switch at the top, then fair fog, attack waves, naval and radar. UNITS holds
-  A* pathfinding, give way, harvesters and stealth; the LAN note sits under their category list. BATTLEFIELD holds
-  range rings, each player's own choice.
+  A* pathfinding, give way, harvesters, stealth and tall buildings, its five rows full; the LAN note sits under their
+  category list. BATTLEFIELD holds range rings, each player's own choice.
 - **A switch is one row:** its name, a line describing the picked choice, and two buttons in the page tabs' style,
   the picked one lit and the default on the left (VANILLA / COST, ON / OFF). A choice saves at once and takes
   effect from the next match.
