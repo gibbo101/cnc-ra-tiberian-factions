@@ -10,6 +10,12 @@
 const char* TF_Music_Install(void);
 
 /*
+**	A lobby faction value's key in the settings files (ALLIES, SOVIETS, GDI, NOD, TSGDI, TSNOD); the value is the
+**	country row plus two, so a house's is its HousesType plus two. NULL for TD's own rows and anything unknown.
+*/
+const char* TF_Faction_Key(int lobby_faction);
+
+/*
 **	A faction's music choice (MIX, RA, TD, TS or RA2) from tf_music.ini, MIX when unset; `faction` is its key there:
 **	ALLIES, SOVIETS, GDI, NOD or TSGDI.
 */

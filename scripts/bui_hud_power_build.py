@@ -28,6 +28,7 @@ BUILD_LIST = b'Structures_Group'  # the cameo grid and its scroll bar
 TAB_FILL, PLATE_FILL = 80 / 91.2, 84 / 91.0  # the drawn art's share of its widget's width, measured in game
 GAP = 8 / 83  # the gap between two drawn buttons, as a share of one's width
 POWER_BAR = b'PowerBar'
+RA_SHORT = 'RA_TACTICAL.BUI'  # RA's scene again, named as long as TD's for the sidebar styles (factions_build.py)
 
 # Per scene: each button's texture set and disabled quad's texture, by the row's names; None keeps the stock one.
 TD_ART = {
@@ -127,6 +128,8 @@ def main(td_bui, ra_bui, out_dir):
         build(roots)
         out = os.path.join(out_dir, name)
         write_loose(base, roots, out)
+        if name == 'RA_TACTICAL_UI.BUI':
+            write_loose(base, roots, os.path.join(out_dir, RA_SHORT))
         print('wrote', out)
 
 

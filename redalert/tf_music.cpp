@@ -114,6 +114,11 @@ bool TF_Music_Expansion_Present(int family)
            && (TF_Music_Expansion_Loaded(family) || Other_Mod_Has(EXPANSION_PROBES[family]));
 }
 
+const char* TF_Faction_Key(int lobby_faction)
+{
+    return (lobby_faction >= 0 && lobby_faction < (int)ARRAY_SIZE(FACTION_KEYS)) ? FACTION_KEYS[lobby_faction] : NULL;
+}
+
 void TF_Music_Choice(const char* faction, char* value, DWORD size)
 {
     snprintf(value, size, "MIX");
@@ -182,8 +187,7 @@ const char* Playlist_For(const char* choice, bool ts, bool ra2)
 */
 const char* Wanted_Playlist(void)
 {
-    int faction = *(const int*)LOBBY_FACTION;
-    const char* key = (faction >= 0 && faction < (int)ARRAY_SIZE(FACTION_KEYS)) ? FACTION_KEYS[faction] : NULL;
+    const char* key = TF_Faction_Key(*(const int*)LOBBY_FACTION);
     char choice[16] = "MIX";
     if (key != NULL) {
         TF_Music_Choice(key, choice, sizeof(choice));

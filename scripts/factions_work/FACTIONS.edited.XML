@@ -1558,7 +1558,7 @@
 			</TopLevelGUIList>
 			<TopLevelGUIListAlt network="client">
 				<entry>
-					<SceneName>Art/GUI/Tactical_UI.bui</SceneName>
+					<SceneName>Art/gui/Tactical_UI.bui</SceneName>
 					<SortValue>Command_Bar</SortValue>
 					<LoadContext>Tactical</LoadContext>
 					<AcceptsInput>true</AcceptsInput>
@@ -2103,7 +2103,7 @@
 			</TopLevelGUIList>
 			<TopLevelGUIListAlt network="client">
 				<entry>
-					<SceneName>Art/GUI/Tactical_UI.bui</SceneName>
+					<SceneName>ART/gui/Tactical_UI.bui</SceneName>
 					<SortValue>Command_Bar</SortValue>
 					<LoadContext>Tactical</LoadContext>
 					<AcceptsInput>true</AcceptsInput>
@@ -2647,7 +2647,7 @@
 			</TopLevelGUIList>
 			<TopLevelGUIListAlt network="client">
 				<entry>
-					<SceneName>Art/GUI/RA_Tactical_UI.bui</SceneName>
+					<SceneName>aRT/GUI/RA_Tactical.bui</SceneName>   
 					<SortValue>Command_Bar</SortValue>
 					<LoadContext>Tactical</LoadContext>
 					<AcceptsInput>true</AcceptsInput>
@@ -3255,7 +3255,7 @@
 			</TopLevelGUIList>
 			<TopLevelGUIListAlt network="client">
 				<entry>
-					<SceneName>Art/GUI/RA_Tactical_UI.bui</SceneName>
+					<SceneName>ART/GUI/RA_Tactical.bui</SceneName>   
 					<SortValue>Command_Bar</SortValue>
 					<LoadContext>Tactical</LoadContext>
 					<AcceptsInput>true</AcceptsInput>
@@ -3799,7 +3799,7 @@
 			</TopLevelGUIList>
 			<TopLevelGUIListAlt network="client">
 				<entry>
-					<SceneName>Art/GUI/RA_Tactical_UI.bui</SceneName>
+					<SceneName>aRT/GUI/RA_Tactical.bui</SceneName>   
 					<SortValue>Command_Bar</SortValue>
 					<LoadContext>Tactical</LoadContext>
 					<AcceptsInput>true</AcceptsInput>
@@ -4343,7 +4343,7 @@
 			</TopLevelGUIList>
 			<TopLevelGUIListAlt network="client">
 				<entry>
-					<SceneName>Art/GUI/TS_Tactical.bui</SceneName>
+					<SceneName>art/GUI/TS_Tactical.bui</SceneName>
 					<SortValue>Command_Bar</SortValue>
 					<LoadContext>Tactical</LoadContext>
 					<AcceptsInput>true</AcceptsInput>
@@ -4887,7 +4887,7 @@
 			</TopLevelGUIList>
 			<TopLevelGUIListAlt network="client">
 				<entry>
-					<SceneName>Art/GUI/TN_Tactical.bui</SceneName>
+					<SceneName>art/gui/TN_Tactical.bui</SceneName>
 					<SortValue>Command_Bar</SortValue>
 					<LoadContext>Tactical</LoadContext>
 					<AcceptsInput>true</AcceptsInput>
@@ -5431,7 +5431,7 @@
 			</TopLevelGUIList>
 			<TopLevelGUIListAlt network="client">
 				<entry>
-					<SceneName>Art/GUI/RA_Tactical_UI.bui</SceneName>
+					<SceneName>ART/GUI/RA_Tactical.bui</SceneName>   
 					<SortValue>Command_Bar</SortValue>
 					<LoadContext>Tactical</LoadContext>
 					<AcceptsInput>true</AcceptsInput>
