@@ -6999,11 +6999,14 @@ bool BuildingTypeClass::Flush_For_Placement(CELL cell, HouseClass* house) const
     bool again = false;
     if (cell > 0) {
         short const* list = Occupy_List(true);
+        // TF: the art headroom rows above the ground are left out, as Legal_Placement leaves them out.
+        int headroom = Placement_Ghost_Rows_Above() * MAP_CELL_W;
 
         while (*list != REFRESH_EOL) {
-            CELL newcell = cell + *list++;
+            short off = *list++;
+            CELL newcell = cell + off;
 
-            if (Map.In_Radar(newcell)) {
+            if (off >= headroom && Map.In_Radar(newcell)) {
                 TechnoClass* occupier = Map[newcell].Cell_Techno();
                 if (occupier != NULL) {
                     again = true;
