@@ -35,6 +35,44 @@ static void TF_Music_Log(const char* format, ...)
     fputc('\n', f);
     fclose(f);
 }
+
+// Logs every record in the skirmish and LAN lobby managers' player vectors: name, team, house and AI byte.
+static void TF_Music_Log_Lobby_Records(const char* when)
+{
+    static const SIZE_T sites[2][2] = {{0x1FA5A6C, 0x4C}, {0x1FA8874, 0x1F0}};
+    for (int s = 0; s < 2; s++) {
+        DWORD manager = 0, span[2] = {0, 0};
+        SIZE_T got = 0;
+        HANDLE me = GetCurrentProcess();
+        if (!ReadProcessMemory(me, (LPCVOID)sites[s][0], &manager, 4, &got) || manager == 0
+            || !ReadProcessMemory(me, (LPCVOID)(manager + sites[s][1]), span, 8, &got)) {
+            TF_Music_Log("%s site%d: no manager", when, s);
+            continue;
+        }
+        int n = span[1] > span[0] ? (int)((span[1] - span[0]) / 0xA8) : 0;
+        TF_Music_Log("%s site%d: %d records", when, s, n);
+        for (int k = 0; k < n && k < 8; k++) {
+            unsigned char r[0xA8];
+            if (!ReadProcessMemory(me, (LPCVOID)(span[0] + k * 0xA8), r, sizeof(r), &got)) {
+                break;
+            }
+            char name[17];
+            memcpy(name, r, 16);
+            name[16] = 0;
+            for (int c = 0; c < 16; c++) {
+                if (name[c] != 0 && (name[c] < 32 || name[c] > 126)) {
+                    name[c] = '.';
+                }
+            }
+            TF_Music_Log("  rec%d name=%s team=%d house=%d ai=%d",
+                         k,
+                         name,
+                         *(int*)(r + 0x50),
+                         *(int*)(r + 0x54),
+                         r[0x5C]);
+        }
+    }
+}
 #endif
 
 namespace {
@@ -153,6 +191,7 @@ void TF_Music_Resolve_House(int house)
 #if TF_DEV_BUILD
     if (house != (int)ResolvedHouse) {
         TF_Music_Log("resolve house=%d key=%s", house, TF_House_Faction_Key(house) ? TF_House_Faction_Key(house) : "-");
+        TF_Music_Log_Lobby_Records("at resolve");
     }
 #endif
     InterlockedExchange(&ResolvedHouse, house);
@@ -264,6 +303,7 @@ void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
                      *(const int*)LOBBY_FACTION,
                      (int)ResolvedHouse,
                      playlist != NULL ? playlist : "stock");
+        TF_Music_Log_Lobby_Records("at lookup");
 #endif
         if (playlist != NULL) {
             static char text[64];
