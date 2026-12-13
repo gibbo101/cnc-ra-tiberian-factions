@@ -131,6 +131,10 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   the lobbies (`lobby_art.py`, `fontlib_build.py`, `bui_lobby_build.py`; tile file
   `UI_WORKSHOPMAP_LISTBOX_ENTRY.BUI`).
 - **Copyright line:** "©2020 Electronic Arts Inc." under the main menu is still red.
+- **Nice to have: the power button's click sound.** It plays the build tabs' click, not Repair's and Sell's.
+  `Hud_Power_Click` already plays Repair's sounds (group 2, 0x12 on, 0x13 off), and giving the button Repair's
+  widget flags changed nothing. Route: a dev log of every sound ClientG looks up (a snapshot hook on its lookup at
+  0x60A600) during one power click, to find the extra one; the aim path and a stock button click are suspects.
 - **CAMPAIGNS page** (`campaigns-page.md`): Continue and Start over in the bottom bar; Start
   greyed on an empty tab; a New Game button with its own campaign-select screen; the TS Nod tab
   once TS Nod exists.
