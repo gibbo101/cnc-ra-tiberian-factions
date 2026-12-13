@@ -22,3 +22,9 @@
 #define TSDWEAP_SEAT XY_Coord(384, 382)
 #define TSDWEAP_SEAT_MECH XY_Coord(384, 294)
 #define TSDWEAP_WALKER_CLEAR 388
+
+// The Cyborg Reaper's head and pod stand taller than any walker's, so it clears the roof deeper: the War
+// Factory, the deployed Mobile War Factory and TS Nod's War Factory (checked with scripts/wf_bay_sim.py --walk).
+#define TSWEAP3_REAPER_CLEAR 532
+#define TSDWEAP_REAPER_CLEAR 570
+#define TSNWEAP_REAPER_CLEAR 608
