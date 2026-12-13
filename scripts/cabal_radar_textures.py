@@ -3,7 +3,8 @@
 every static frame of the launcher's switch-on sheet, written as the patches the DLL lays over it (tf_radar_cabal.cpp).
 
 usage: cabal_radar_textures.py <out file> [--lock]   the file must match cabal_radar_work/frames.md5; --lock records
-it. Needs Tiberian Sun with Firestorm installed, and ffmpeg.
+it. Needs Tiberian Sun with Firestorm installed, and ffmpeg; another ffmpeg or Pillow can decode or resize the
+briefing differently, which the lock reports.
 """
 import hashlib
 import io
@@ -32,6 +33,7 @@ SHEET, GRID = 'ANIM_RADARON.DDS', 4
 STRENGTH = {6: 0.45, 7: 0.6, 8: 0.7, 9: 0.7, 10: 0.7, 11: 0.7, 12: 0.7, 13: 0.7, 14: 0.7}  # the static frames
 MAGIC = b'TFCR'  # tf_radar_cabal.cpp reads this layout
 SCALE = 0.82  # his head's height against a frame's
+HEAD_COLUMNS = (150, 500)  # the briefing frame's columns that hold his head, clear of the general's picture
 
 
 def briefing_frame():
@@ -54,9 +56,10 @@ def cabal(src):
     """His head's shading (the blue channel) and a soft oval round it, cropped to the head."""
     r, g, b = src[..., 0], src[..., 1], src[..., 2]
     blue = (b - np.maximum(r, g)) > 25
-    ys, xs = np.nonzero(blue[:, 150:500])  # the head, clear of the general's picture at the left
-    box = (int(np.percentile(xs, 1)) + 150, int(np.percentile(ys, 0.5)),
-           int(np.percentile(xs, 99)) + 150, int(np.percentile(ys, 99.5)))
+    left, right = HEAD_COLUMNS
+    ys, xs = np.nonzero(blue[:, left:right])
+    box = (int(np.percentile(xs, 1)) + left, int(np.percentile(ys, 0.5)),
+           int(np.percentile(xs, 99)) + left, int(np.percentile(ys, 99.5)))
     shade = Image.fromarray(b.clip(0, 255).astype('uint8')).crop(box)
     oval = Image.new('L', shade.size, 0)
     ImageDraw.Draw(oval).ellipse((6, 4, shade.width - 6, shade.height - 4), fill=255)
@@ -88,7 +91,8 @@ def haunt(tile, head, strength):
 
 
 def patches(head):
-    """Each static frame's changed rectangle on the stock sheet, with its RGBA pixels: [(x, y, image)]."""
+    """Each static frame's changed rectangle on the stock sheet, with its RGBA pixels: [(x, y, image)]; a frame the
+    face leaves unchanged has none."""
     img = stock_texture(SHEET)
     cw, ch = img.width // GRID, img.height // GRID
     out = []
@@ -97,6 +101,8 @@ def patches(head):
         cell = img.crop((x, y, x + cw, y + ch))
         haunted = haunt(cell, head, strength)
         ys, xs = np.nonzero(np.any(np.asarray(haunted) != np.asarray(cell), axis=2))
+        if xs.size == 0:
+            continue
         box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
         out.append((x + box[0], y + box[1], haunted.crop(box)))
     return img.size, out
@@ -110,18 +116,19 @@ def frames_file(size, rects):
 
 
 def main(out_file, lock=False):
-    """Write the patches file, then check it against the lock, or record it."""
+    """Write the patches file if it matches the lock; with lock, write it and record it."""
     data = frames_file(*patches(cabal(briefing_frame())))
+    line = f'{hashlib.md5(data).hexdigest()}  {os.path.basename(out_file)}\n'
+    if not lock and (not LOCK.exists() or LOCK.read_text() != line):
+        sys.exit(f'ERROR: the patches differ from {LOCK}, so {out_file} is left as it was; if the art changed on '
+                 'purpose, rerun with --lock')
     os.makedirs(os.path.dirname(out_file) or '.', exist_ok=True)
     with open(out_file, 'wb') as f:
         f.write(data)
-    line = f'{hashlib.md5(data).hexdigest()}  {os.path.basename(out_file)}\n'
     if lock:
         LOCK.parent.mkdir(exist_ok=True)
         LOCK.write_text(line)
-        print(f'locked {LOCK}')
-    elif not LOCK.exists() or LOCK.read_text() != line:
-        sys.exit(f'ERROR: {out_file} differs from {LOCK}; if the art changed on purpose, rerun with --lock')
+        print(f'wrote {out_file} and locked {LOCK}')
     else:
         print(f'wrote {out_file} ({len(data)} bytes), matching {LOCK.name}')
 
