@@ -3687,7 +3687,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                     seat = Coord_Add(seat, XY_Coord(0, 18));
                 }
                 // TF: these units' HD art shows past the shut door or over the roof from the seat, so they wait deeper
-                // or (negative) nearer the door, in leptons measured by scripts/probes/wf_bay_sim.py.
+                // or (negative) nearer the door, in leptons measured by scripts/wf_bay_sim.py.
                 if (base->What_Am_I() == RTTI_UNIT) {
                     int pull = 0;
                     switch (((UnitClass*)base)->Class->Type) {

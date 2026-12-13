@@ -25,7 +25,7 @@ import zipfile
 import numpy as np
 from PIL import Image
 
-REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 import asset_packs  # noqa: E402
 
