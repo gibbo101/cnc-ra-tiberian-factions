@@ -1571,6 +1571,8 @@ bool BulletClass::Unlimbo(COORDINATE coord, DirType dir)
                 double adx = (double)((int)Coord_X(tcoord) - (int)Coord_X(Coord));
                 double ady = (double)((int)Coord_Y(tcoord) - (int)Coord_Y(Coord));
                 int dist = (int)(sqrt(adx * adx + ady * ady) + 0.5);
+                // A speed is one MPHType byte: past it the speed wraps and a long lob lands short, so it flies longer.
+                speed = min(speed, (int)MPH_LIGHT_SPEED - 1);
                 int frames = max(4, (dist + speed - 1) / speed);
                 speed = max(1, (dist + frames - 1) / frames);
                 Fly_Speed(255, (MPHType)speed);
