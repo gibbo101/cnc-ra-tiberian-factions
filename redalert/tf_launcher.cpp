@@ -17,6 +17,7 @@
 #include "tf_lan_bridge.h"
 #include "tf_lobby_colours.h"
 #include "tf_online.h"
+#include "tf_sidebar_theme.h"
 
 extern "C" {
 #include "puff.h"
@@ -3092,19 +3093,41 @@ const int MUSIC_MIX_ROW = 0;
 const int MUSIC_TS_ROW = 3;
 const int MUSIC_RA2_ROW = 4;
 
-struct MusicChoiceInfo
+struct TabChoiceInfo
 {
-    const char* Value; // as tf_music.ini stores it (tf_music.h)
+    const char* Value; // as the settings file stores it; NULL where its category saves through its own module
     const wchar_t* Name;
     const wchar_t* About;
 };
 
-const MusicChoiceInfo MUSIC_CHOICES[MUSIC_ROWS] = {
+const TabChoiceInfo MUSIC_CHOICES[MUSIC_ROWS] = {
     {"MIX", L"MIX", L"Every soundtrack, shuffled (the default)"},
     {"RA", L"RED ALERT", L"Red Alert's tracks only"},
     {"TD", L"TIBERIAN DAWN", L"Tiberian Dawn's tracks only"},
     {"TS", L"TIBERIAN SUN", L"Tiberian Sun and Firestorm's tracks only"},
     {"RA2", L"RED ALERT 2", L"Red Alert 2 and Yuri's Revenge's tracks only"}};
+
+// In TFSidebarStyle's order (tf_sidebar_theme.h), which stores the values.
+const TabChoiceInfo STYLE_CHOICES[TF_STYLE_COUNT] = {{NULL, L"RED ALERT", L"Red Alert's sidebar"},
+                                                     {NULL, L"TIBERIAN DAWN", L"Tiberian Dawn's sidebar"},
+                                                     {NULL, L"TIBERIAN SUN GDI", L"Tiberian Sun GDI's sidebar"},
+                                                     {NULL, L"TIBERIAN SUN NOD", L"Tiberian Sun Nod's sidebar"}};
+static_assert(TF_STYLE_COUNT <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
+
+/*
+**	A category of one choice per faction, a row each under the faction tabs: its saved row, the default row, saving
+**	a row, and whether a row can't be picked now (NULL: every row can).
+*/
+struct TabChoiceSet
+{
+    const wchar_t* Heading; // before the faction's name
+    const TabChoiceInfo* Rows;
+    int Count;
+    int (*Row)(const char* faction);
+    int (*Own)(const char* faction);
+    void (*Save)(const char* faction, int row);
+    bool (*Missing)(int row);
+};
 
 struct ChoiceInfo
 {
@@ -3127,17 +3150,9 @@ const SwitchInfo SIDEBAR_SWITCHES[] = {
      L"SORTING",
      {{L"VANILLA", true, L"In the order they unlock"}, {L"COST", false, L"Cheapest first"}}},
     {"Sidebar",
-     "FactionBadges",
-     L"FACTION BADGES",
-     {{L"ON", true, L"Marks each cameo's faction"}, {L"OFF", false, L"Plain cameos"}}},
-    {"Sidebar",
-     "PowerButton",
-     L"POWER BUTTON",
-     {{L"ON", true, L"Switches buildings off and on"}, {L"OFF", false, L"No power button, as vanilla"}}},
-    {"Sidebar",
      "PowerMeter",
      L"POWER METER",
-     {{L"PERCENT", true, L"Shows the share of power in use"}, {L"VANILLA", false, L"Fixed scale, as vanilla"}}}};
+     {{L"PERCENT", true, L"Share of power in use"}, {L"VANILLA", false, L"Fixed scale, as vanilla"}}}};
 
 const SwitchInfo BATTLEFIELD_SWITCHES[] = {
     {"Battlefield",
@@ -3160,23 +3175,63 @@ struct CategoryInfo
     const wchar_t* Name;
     const wchar_t* About;
     const wchar_t* Heading;     // over its options; music names the faction instead
-    const SwitchInfo* Switches; // NULL for the music rows
+    const SwitchInfo* Switches; // NULL for a faction-tab category
     int SwitchCount;
     const wchar_t* Note[2];     // under the category list
     const SwitchInfo* Master;   // while this switch is off, so are the category's other switches
     const wchar_t* MasterOff;   // what each row reads then
+    const TabChoiceSet* Tabs;   // a faction-tab category's rows
 };
 
+// The faction-tab categories' row functions: music's, MIX by default, and the sidebar style's, each faction's own.
+bool Music_Row_Missing(int row);
+int Music_Row(const char* faction);
+int Music_Own(const char*)
+{
+    return MUSIC_MIX_ROW;
+}
+void Music_Save(const char* faction, int row)
+{
+    TF_Music_Set_Choice(faction, MUSIC_CHOICES[row].Value);
+}
+int Style_Row(const char* faction)
+{
+    return TF_Sidebar_Style(faction);
+}
+int Style_Own(const char* faction)
+{
+    return TF_Sidebar_Own_Style(faction);
+}
+void Style_Save(const char* faction, int row)
+{
+    TF_Sidebar_Style_Set(faction, (TFSidebarStyle)row);
+}
+
+const TabChoiceSet MUSIC_TABS =
+    {L"MUSIC", MUSIC_CHOICES, MUSIC_ROWS, Music_Row, Music_Own, Music_Save, Music_Row_Missing};
+const TabChoiceSet STYLE_TABS =
+    {L"SIDEBAR STYLE", STYLE_CHOICES, TF_STYLE_COUNT, Style_Row, Style_Own, Style_Save, NULL};
+
 const CategoryInfo GENERAL_CATEGORIES[] = {
-    {L"AUDIO", L"Skirmish music for each faction", NULL, NULL, 0, {NULL, NULL}, NULL, NULL},
+    {L"AUDIO", L"Skirmish music for each faction", NULL, NULL, 0, {NULL, NULL}, NULL, NULL, &MUSIC_TABS},
     {L"SIDEBAR",
-     L"Cameos, badges, power button and meter",
+     L"Cameo order and power meter",
      L"SIDEBAR",
      SIDEBAR_SWITCHES,
      ARRAY_SIZE(SIDEBAR_SWITCHES),
      {NULL, NULL},
      NULL,
-     NULL}};
+     NULL,
+     NULL},
+    {L"SIDEBAR STYLE",
+     L"Each faction's sidebar look",
+     NULL,
+     NULL,
+     0,
+     {L"Each player's own choice,", L"in LAN games too."},
+     NULL,
+     NULL,
+     &STYLE_TABS}};
 
 const SwitchInfo UNITS_SWITCHES[] = {
     {"Units",
@@ -3266,12 +3321,12 @@ const CategoryInfo* Shown_Category(void)
 }
 
 /*
-**	True while the open category is the music rows.
+**	The open category's faction-tab rows; NULL for switches or an empty page.
 */
-bool Showing_Music(void)
+const TabChoiceSet* Shown_Tabs(void)
 {
     const CategoryInfo* category = Shown_Category();
-    return category != NULL && category->Switches == NULL;
+    return category != NULL ? category->Tabs : NULL;
 }
 
 /*
@@ -3294,12 +3349,12 @@ bool Music_Row_Missing(int row)
 }
 
 /*
-**	The open faction tab's music row: its saved choice, MIX for anything unknown.
+**	A faction's music row: its saved choice, MIX for anything unknown.
 */
-int Music_Row(void)
+int Music_Row(const char* faction)
 {
     char choice[16];
-    TF_Music_Choice(ENC_TABS_INFO[SettingsTab].Suffix, choice, sizeof(choice));
+    TF_Music_Choice(faction, choice, sizeof(choice));
     for (int row = 0; row < MUSIC_ROWS; row++) {
         if (_stricmp(choice, MUSIC_CHOICES[row].Value) == 0) {
             return row;
@@ -3309,8 +3364,8 @@ int Music_Row(void)
 }
 
 /*
-**	Shows the open page: its categories, the picked one lit, and its options: music for the faction tab, switches with
-**	the picked choice lit; amber for a missing imported soundtrack or a category its master switch turns off. Else COMING SOON.
+**	Shows the open page: its categories, the picked one lit, and its options: the faction tab's rows, switches with the
+**	picked choice lit; amber for a row that can't be picked or a category its master switch turns off. Else COMING SOON.
 */
 void Refresh_Settings(void)
 {
@@ -3321,7 +3376,9 @@ void Refresh_Settings(void)
     const PageInfo& page_info = SETTINGS_PAGE_INFO[SettingsPage];
     const CategoryInfo* shown = Shown_Category();
     bool filled = shown != NULL;
-    bool audio = Showing_Music();
+    const TabChoiceSet* tabs = Shown_Tabs();
+    bool tabbed = tabs != NULL;
+    const char* faction = ENC_TABS_INFO[SettingsTab].Suffix;
     int switch_count = 0;
     const SwitchInfo* switches = Shown_Switches(&switch_count);
     for (int page = 0; page < SETTINGS_PAGES; page++) {
@@ -3344,29 +3401,30 @@ void Refresh_Settings(void)
         if (button != NULL) {
             ((SetToggledFn)SET_TOGGLED)(button, tab == SettingsTab, 0, 1);
         }
-        Set_Hidden(button, !audio);
+        Set_Hidden(button, !tabbed);
     }
     wchar_t heading[48];
-    swprintf(heading, ARRAY_SIZE(heading), L"MUSIC: %ls", ENC_TABS_INFO[SettingsTab].Name);
-    Show_Text(screen, "TF_ST_Music", audio ? heading : filled ? shown->Heading : NULL);
+    swprintf(heading, ARRAY_SIZE(heading), L"%ls: %ls", tabbed ? tabs->Heading : L"", ENC_TABS_INFO[SettingsTab].Name);
+    Show_Text(screen, "TF_ST_Music", tabbed ? heading : filled ? shown->Heading : NULL);
     Show_Text(screen, "TF_ST_Note0", filled ? shown->Note[0] : NULL);
     Show_Text(screen, "TF_ST_Note1", filled ? shown->Note[1] : NULL);
     Set_Hidden(Find_Widget(screen, "TF_ST_Soon", AS_TEXT), filled);
     Set_Hidden(Find_Widget(screen, "TF_ST_Plate", AS_QUAD), !filled);
     bool mastered = filled && shown->Master != NULL && !TF_Setting_On(shown->Master->Section, shown->Master->Key);
-    int chosen = Music_Row();
-    chosen = Music_Row_Missing(chosen) ? MUSIC_MIX_ROW : chosen;
+    int own = tabbed ? tabs->Own(faction) : 0;
+    int chosen = tabbed ? tabs->Row(faction) : 0;
+    chosen = tabbed && tabs->Missing != NULL && tabs->Missing(chosen) ? own : chosen;
     for (int row = 0; row < MUSIC_ROWS; row++) {
         const wchar_t* name = NULL;
         const wchar_t* about = NULL;
         bool ticked = false;
         bool warn = false;
-        const SwitchInfo* option = audio || row >= switch_count ? NULL : &switches[row];
+        const SwitchInfo* option = tabbed || row >= switch_count ? NULL : &switches[row];
         int picked = option != NULL ? Picked_Choice(*option) : 0;
-        if (audio) {
-            warn = Music_Row_Missing(row);
-            name = MUSIC_CHOICES[row].Name;
-            about = warn ? L"Not imported: see ADD-ONS" : MUSIC_CHOICES[row].About;
+        if (tabbed && row < tabs->Count) {
+            warn = tabs->Missing != NULL && tabs->Missing(row);
+            name = tabs->Rows[row].Name;
+            about = warn ? L"Not imported: see ADD-ONS" : tabs->Rows[row].About;
             ticked = row == chosen;
         } else if (option != NULL) {
             name = option->Name;
@@ -3375,7 +3433,7 @@ void Refresh_Settings(void)
             warn = off;
             option = off ? NULL : option;
         }
-        bool checkbox = audio && !warn;
+        bool checkbox = tabbed && row < tabs->Count && !warn;
         Set_Hidden(Indexed_Widget(screen, "TF_ST_Glow", row, AS_QUAD), !ticked);
         Set_Hidden(Indexed_Widget(screen, "TF_ST_Row", row, AS_ICON_BUTTON), !checkbox);
         void* check = Indexed_Widget(screen, "TF_ST_Check", row, AS_BUTTON);
@@ -3457,14 +3515,15 @@ void __fastcall Settings_Tab_Click(char* screen_plus_tab, void*, void*)
 }
 
 /*
-**	A music row or its checkbox: saves that music for the open faction, from its next track.
+**	A faction-tab row or its checkbox: saves that choice for the open faction; music plays from its next track.
 */
 void __fastcall Settings_Row_Click(char* screen_plus_row, void*, void*)
 {
     void* screen = Settings_Screen();
     int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
-    if (Showing_Music() && row >= 0 && row < MUSIC_ROWS && !Music_Row_Missing(row)) {
-        TF_Music_Set_Choice(ENC_TABS_INFO[SettingsTab].Suffix, MUSIC_CHOICES[row].Value);
+    const TabChoiceSet* tabs = Shown_Tabs();
+    if (tabs != NULL && row >= 0 && row < tabs->Count && (tabs->Missing == NULL || !tabs->Missing(row))) {
+        tabs->Save(ENC_TABS_INFO[SettingsTab].Suffix, row);
     }
     Refresh_Settings();
 }
@@ -3486,15 +3545,15 @@ void __fastcall Settings_Choice_Click(char* screen_plus_index, void*, void*)
 }
 
 /*
-**	DEFAULTS: the open category back to its defaults, every faction's music to MIX or every switch on.
+**	DEFAULTS: the open category back to its defaults, every faction's row its own (music MIX) or every switch on.
 */
 void __stdcall Settings_Defaults_Click(void*)
 {
-    bool audio = Showing_Music();
+    const TabChoiceSet* tabs = Shown_Tabs();
     int switch_count = 0;
     const SwitchInfo* switches = Shown_Switches(&switch_count);
-    for (int tab = 0; audio && tab < ENC_TABS; tab++) {
-        TF_Music_Set_Choice(ENC_TABS_INFO[tab].Suffix, MUSIC_CHOICES[0].Value);
+    for (int tab = 0; tabs != NULL && tab < ENC_TABS; tab++) {
+        tabs->Save(ENC_TABS_INFO[tab].Suffix, tabs->Own(ENC_TABS_INFO[tab].Suffix));
     }
     for (int row = 0; row < switch_count; row++) {
         TF_Setting_Set(switches[row].Section, switches[row].Key, true);
@@ -5925,7 +5984,6 @@ typedef void(__thiscall* SoundPlayFn)(void* sound, int zero);
 static void* HudPowerOwner = NULL;
 static void* HudPowerButton = NULL;
 static volatile bool PowerMeterPercent = true; // read by the meter's cave, so it stays one byte
-static bool PowerButtonOn = true;
 static bool HudPowerShown = false;
 static bool HudPowerEnabled = false;
 
@@ -5956,7 +6014,7 @@ static bool Aiming_Power(const void* input)
 static void __fastcall Hud_Power_Click(void*, void*, int)
 {
     void* input = Hud_Input();
-    if (input == NULL || !PowerButtonOn) {
+    if (input == NULL) {
         return;
     }
     bool const aiming = Aiming_Power(input);
@@ -5973,7 +6031,7 @@ static void __fastcall Hud_Power_Click(void*, void*, int)
     ((InputAimFn)INPUT_AIM)(input, &entry);
 }
 
-// Binds the power button's click, and has the next button sync show it as the player's switch says.
+// Binds the power button's click, and has the next button sync show it.
 static void __stdcall Hud_Bind_Hit(const DWORD* regs)
 {
     void* hud = (void*)regs[0];
@@ -5983,11 +6041,10 @@ static void __stdcall Hud_Bind_Hit(const DWORD* regs)
         ((BindEventFn)HUD_BIND_EVENT)(hud, CLICK_EVENT, HudPowerButton, (void*)&Hud_Power_Click, 0);
     }
     HudPowerShown = false;
-    PowerButtonOn = TF_Setting_On("Sidebar", "PowerButton");
     PowerMeterPercent = TF_Setting_On("Sidebar", "PowerMeter");
 }
 
-// Shows the power button as the player's switch says, enabled and lit as Sell is (while the player has a building),
+// Shows the power button, enabled and lit as Sell is (while the player has a building),
 // and lights it while it is aimed.
 static void __stdcall Hud_Sync_Hit(const DWORD* regs)
 {
@@ -5995,13 +6052,13 @@ static void __stdcall Hud_Sync_Hit(const DWORD* regs)
         return;
     }
     const char* sidebar = *(const char* const*)(regs[2] - HUD_SYNC_SIDEBAR);
-    bool const enabled = PowerButtonOn && sidebar != NULL && sidebar[SIDEBAR_SELL_ENABLED] != 0;
+    bool const enabled = sidebar != NULL && sidebar[SIDEBAR_SELL_ENABLED] != 0;
     if (!HudPowerShown || enabled != HudPowerEnabled) {
         HudPowerShown = true;
         HudPowerEnabled = enabled;
-        Set_Hidden(HudPowerButton, !PowerButtonOn);
+        Set_Hidden(HudPowerButton, false);
         Set_Enabled(HudPowerButton, enabled);
-        Set_Hidden(Find_Raw_Widget(HudPowerOwner, HUD_POWER_QUAD), enabled || !PowerButtonOn);
+        Set_Hidden(Find_Raw_Widget(HudPowerOwner, HUD_POWER_QUAD), enabled);
     }
     void* input = Hud_Input();
     ((SetToggledFn)SET_TOGGLED)(HudPowerButton, Aiming_Power(input), 0, 1);
@@ -6314,10 +6371,11 @@ const char* TF_Launcher_Install(void)
     const char* meter = Power_Meter_Install();
     const char* power_aim = Power_Aim_Stays_Install();
     const char* colours = TF_Lobby_Colours_Install();
-    static char result[640];
+    const char* styles = TF_Sidebar_Theme_Install();
+    static char result[704];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -6332,7 +6390,8 @@ const char* TF_Launcher_Install(void)
              rings,
              meter,
              power_aim,
-             colours);
+             colours,
+             styles);
     return result;
 }
 

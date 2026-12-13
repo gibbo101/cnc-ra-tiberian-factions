@@ -55,7 +55,7 @@ goes into Tiberian Sun HD Assets (one pack for all of Tiberian Sun), as 1.3.
 ## Phases
 
 1. **The house.** `HOUSEF_TSNOD (HOUSEF_FRANCE)` and `Is_TS_Nod()`, France out of `HOUSEF_ALLIES`, a release
-   switch like `TF_TS_GDI_FACTION`. Picker row "TS Nod" with `tab_emblems/tsnod.png`, the TD HUD scene, a crest
+   switch like `TF_TS_GDI_FACTION`. Picker row "TS Nod" with `tab_emblems/tsnod.png`, its own HUD scene (`ts-sidebar.md`), a crest
    (the atlas grows, `ui-atlas-modding.md`), a starting roster and MCV.
 2. **Buildings,** in batches, each signed off in game before the next.
 3. **Units and aircraft,** then **infantry.** The new mechanics: the Devil's Tongue and Subterranean APC

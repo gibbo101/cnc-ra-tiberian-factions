@@ -4,7 +4,8 @@
 usage: bui_hud_power_build.py <TD TACTICAL_UI.BUI> <edited RA_TACTICAL_UI.BUI> <out GUI dir>
 
 The row reads Repair, Sell, Power, Map. TD's scene (GDI, Nod and both TS sides) fits four plates where it had three,
-on scripts/power_button_art.py's narrowed plates, over the four build tabs, with the power bar raised beside them;
+on scripts/power_button_art.py's narrowed plates, over the four build tabs, both rows spread evenly over the cameo
+grid and its scroll bar, with the power bar raised beside them;
 RA's scene centres four tiles where its three were.
 TF_BtnPower_Icon_Button and TF_BtnPower_Disabled_Quad are clones of the Map button and its quad, and the launcher
 layer (redalert/tf_launcher.cpp) binds the click. A loose file overrides the CONFIG.MEG member at any size.
@@ -14,17 +15,20 @@ import copy
 import os
 import sys
 
-from bui_mainmenu_pack_notice import element_in, rect_of, set_header, set_texture
+from bui_mainmenu_pack_notice import element_in, element_of, rect_of, set_header, set_texture
 from bui_tree import chain_to, last_id, load, renumber, swap_strings, write_loose
 
 GROUP = b'RepairSellButton_Group'
 BUTTONS = (b'BtnRepair', b'BtnSell', b'BtnPower', b'BtnMap')  # the row, left to right
 POWER = b'TF_BtnPower'
 TOOLTIP = (b'TEXT_COMMAND_CNC_RADAR_MAP_TOGGLE', b'TEXT_TF_COMMAND_POWER_TOGGLE')
-TD_PLATE = (260, 188)  # TD's plate width in pixels, stock and narrowed
 TABS = (b'Structures_Tab_Button', b'Infantry_Tab_Button', b'Vehicle_Tab_Button', b'Super_Tab_Button')
 RADAR_PANEL = b'SideBarRadar_BG'
+BUILD_LIST = b'Structures_Group'  # the cameo grid and its scroll bar
+TAB_FILL, PLATE_FILL = 80 / 91.2, 84 / 91.0  # the drawn art's share of its widget's width, measured in game
+GAP = 8 / 83  # the gap between two drawn buttons, as a share of one's width
 POWER_BAR = b'PowerBar'
+RA_SHORT = 'RA_TACTICAL.BUI'  # RA's scene again, named as long as TD's for the sidebar styles (factions_build.py)
 
 # Per scene: each button's texture set and disabled quad's texture, by the row's names; None keeps the stock one.
 TD_ART = {
@@ -80,13 +84,28 @@ def place_row(roots, slots, width, art, map_set):
             set_texture(element_in(roots, quad), off)
 
 
+def even_row(roots):
+    """The four drawn buttons' left edges and width, spread evenly from the grid's left edge to its scroll bar's right."""
+    group = element_in(roots, BUILD_LIST)
+    gx, _, gw, _ = rect_of(group, BUILD_LIST)
+    cx = rect_of(element_of(group, b'Column1_0'), b'Column1_0')[0]
+    sx, _, sw, _ = rect_of(element_of(group, b'Scroll_Bar'), b'Scroll_Bar')
+    left, right = gx + cx * gw, gx + (sx + sw) * gw
+    width = (right - left) / (4 + 3 * GAP)
+    return [left + i * width * (1 + GAP) for i in range(4)], width
+
+
 def td_scene(roots):
-    """The four plates stand over the four build tabs, and the power bar runs up beside them to the crest's panel."""
-    _, _, mw, _ = rect_of(element_in(roots, b'BtnMap_Icon_Button'), b'BtnMap_Icon_Button')
-    width = mw * TD_PLATE[1] / TD_PLATE[0]
-    slots = [rect_of(element_in(roots, tab), tab)[0] for tab in TABS]
+    """The four plates stand over the four build tabs, both rows spread evenly over the grid and its scroll bar, and
+    the power bar runs up beside them to the crest's panel."""
+    lefts, drawn = even_row(roots)
+    for tab, x in zip(TABS, lefts):
+        _, y, _, h = rect_of(element_in(roots, tab), tab)
+        set_header(element_in(roots, tab), tab, tab, (x - drawn * (1 / TAB_FILL - 1) / 2, y, drawn / TAB_FILL, h),
+                   hidden=False)
+    width = drawn / PLATE_FILL
     add_power(roots)
-    place_row(roots, slots, width, TD_ART, b'SideBar_Button_Map')
+    place_row(roots, [x - (width - drawn) / 2 for x in lefts], width, TD_ART, b'SideBar_Button_Map')
     _, panel_y, _, panel_h = rect_of(element_in(roots, RADAR_PANEL), RADAR_PANEL)
     bar = element_in(roots, POWER_BAR)
     x, y, w, h = rect_of(bar, POWER_BAR)
@@ -109,6 +128,8 @@ def main(td_bui, ra_bui, out_dir):
         build(roots)
         out = os.path.join(out_dir, name)
         write_loose(base, roots, out)
+        if name == 'RA_TACTICAL_UI.BUI':
+            write_loose(base, roots, os.path.join(out_dir, RA_SHORT))
         print('wrote', out)
 
 

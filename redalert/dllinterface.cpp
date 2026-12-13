@@ -104,6 +104,7 @@ extern void Init_SpeechTD(void);
 #include "tf_launcher.h"
 #include "tf_encyclopedia.h"
 #include "tf_settings.h"
+#include "tf_sidebar_theme.h"
 #include "tf_megamap.h"
 #include "tf_grid.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). A NULL slot is silence.
@@ -4543,16 +4544,27 @@ static void TF_Atlas_UV_Record(const TF_AtlasRect& r, float out[4], int nudge = 
     out[3] = (float)(r.h / H);
 }
 
-struct TF_CrestSlot
+enum TFCrestVariant
 {
-    float stock[4];    // the region the launcher points this slot at
-    float gdi[4];      // what a GDI player should see instead
-    float nod[4];      // what a Nod player should see instead
-    float tsgdi[4];    // what a Tiberian Sun GDI player should see instead
-    const float* want; // which of the four the local player should see
+    TF_CREST_STOCK, // the region the launcher points the slot at
+    TF_CREST_ALLIES,
+    TF_CREST_SOVIETS,
+    TF_CREST_GDI,
+    TF_CREST_NOD,
+    TF_CREST_TSGDI,
+    TF_CREST_TSNOD,
+    TF_CREST_VARIANTS
 };
 
-#define TF_CREST_SLOTS 4 // the TD GDI and NOD logos (radar crest), the RA small logos (waypoint and rally marks)
+struct TF_CrestSlot
+{
+    float rect[TF_CREST_VARIANTS][4]; // each faction's crest as this slot's record
+    int want;                         // the variant the local player should see
+};
+
+// The TD GDI and Nod logos and the RA Allied and Soviet logos (radar crests, whichever sidebar style draws them),
+// then the RA small logos (waypoint and rally marks).
+#define TF_CREST_SLOTS 6
 
 // ClientG addresses found holding a crest record, re-pointed by TF_Crest_Reverify without a heap scan. Each
 // match makes a fresh record, so each match also runs a burst of full scans (TF_Crest_Tick).
@@ -4576,45 +4588,50 @@ static void TF_Crest_Remember(SIZE_T addr)
     }
 }
 
-// Build the slots for the current local player: the two radar-crest logos and the two small side logos the
-// waypoint and rally markers draw, stretched to a GDI, Nod or TS GDI crest (TS Nod wears Nod's). False with no
-// local player.
+// Build the slots for the current local player: the four radar crests point at its faction's crest, and the two
+// small side logos the waypoint and rally markers draw at a TD or TS faction's. False with no local player.
 static bool TF_Crest_Slots(TF_CrestSlot slots[TF_CREST_SLOTS])
 {
     HousesType const act_like = TF_Local_ActLike();
     if (act_like == HOUSE_NONE) {
         return false;
     }
-    bool gdi = (act_like == HOUSE_GOOD);
-    bool nod = (act_like == HOUSE_BAD || Is_TS_Nod(act_like));
-    bool tsgdi = Is_TS_GDI(act_like);
+    static const struct
+    {
+        const char* Key;
+        int Variant;
+    } _factions[] = {{"ALLIES", TF_CREST_ALLIES},
+                     {"SOVIETS", TF_CREST_SOVIETS},
+                     {"GDI", TF_CREST_GDI},
+                     {"NOD", TF_CREST_NOD},
+                     {"TSGDI", TF_CREST_TSGDI},
+                     {"TSNOD", TF_CREST_TSNOD}};
+    const char* const key = TF_House_Faction_Key((int)act_like);
+    int own = TF_CREST_STOCK;
+    for (int f = 0; key != NULL && f < (int)(sizeof(_factions) / sizeof(_factions[0])); f++) {
+        own = strcmp(key, _factions[f].Key) == 0 ? _factions[f].Variant : own;
+    }
 
     static const TF_AtlasRect TD_LOGO_GDI = {1, 1875, 718, 706};    // UI_SIDEBAR_FACTIONLOGO_GDI
     static const TF_AtlasRect TD_LOGO_NOD = {3778, 2221, 660, 660}; // UI_SIDEBAR_FACTIONLOGO_NOD
+    static const TF_AtlasRect RA_LOGO_ALLIES = {5698, 1706, 794, 713}; // UI_SIDEBAR_FACTIONLOGO_ALLIES
+    static const TF_AtlasRect RA_LOGO_SOVIET = {2684, 1709, 794, 713}; // UI_SIDEBAR_FACTIONLOGO_SOVIET
     static const TF_AtlasRect TS_LOGO_GDI = {4220, 2883, 434, 400}; // painted over UI_OBSERVER_MAP_BG
-    TF_Atlas_UV_Record(TD_LOGO_GDI, slots[0].stock);
-    TF_Atlas_UV_Record(TD_LOGO_GDI, slots[0].gdi, 1);
-    TF_Atlas_UV_Record(TD_LOGO_NOD, slots[0].nod, 1);
-    TF_Atlas_UV_Record(TS_LOGO_GDI, slots[0].tsgdi, 1);
-    TF_Atlas_UV_Record(TD_LOGO_NOD, slots[1].stock);
-    TF_Atlas_UV_Record(TD_LOGO_GDI, slots[1].gdi, 2);
-    TF_Atlas_UV_Record(TD_LOGO_NOD, slots[1].nod, 2);
-    TF_Atlas_UV_Record(TS_LOGO_GDI, slots[1].tsgdi, 2);
-
+    static const TF_AtlasRect TS_LOGO_NOD = {2154, 1900, 495, 489}; // painted over UI_SIDEBAR_FACTIONLOGO_DINO
     static const TF_AtlasRect RA_SMALL_ALLIED = {1437, 1055, 25, 19}; // RA_UI_ALLIED_LOGO_SMALL
     static const TF_AtlasRect RA_SMALL_SOVIET = {6582, 501, 21, 18};  // RA_UI_SOVIET_LOGO_SMALL
-    TF_Atlas_UV_Record(RA_SMALL_ALLIED, slots[2].stock);
-    TF_Atlas_UV_Record(TD_LOGO_GDI, slots[2].gdi, 3);
-    TF_Atlas_UV_Record(TD_LOGO_NOD, slots[2].nod, 3);
-    TF_Atlas_UV_Record(TS_LOGO_GDI, slots[2].tsgdi, 3);
-    TF_Atlas_UV_Record(RA_SMALL_SOVIET, slots[3].stock);
-    TF_Atlas_UV_Record(TD_LOGO_GDI, slots[3].gdi, 4);
-    TF_Atlas_UV_Record(TD_LOGO_NOD, slots[3].nod, 4);
-    TF_Atlas_UV_Record(TS_LOGO_GDI, slots[3].tsgdi, 4);
-
+    static const TF_AtlasRect* const _crests[TF_CREST_VARIANTS] = {
+        NULL, &RA_LOGO_ALLIES, &RA_LOGO_SOVIET, &TD_LOGO_GDI, &TD_LOGO_NOD, &TS_LOGO_GDI, &TS_LOGO_NOD};
+    static const TF_AtlasRect* const _stock[TF_CREST_SLOTS] = {
+        &TD_LOGO_GDI, &TD_LOGO_NOD, &RA_LOGO_ALLIES, &RA_LOGO_SOVIET, &RA_SMALL_ALLIED, &RA_SMALL_SOVIET};
+    bool const ra_faction = own == TF_CREST_ALLIES || own == TF_CREST_SOVIETS;
     for (int s = 0; s < TF_CREST_SLOTS; s++) {
-        slots[s].want = tsgdi ? slots[s].tsgdi
-                              : (gdi ? slots[s].gdi : (nod ? slots[s].nod : slots[s].stock));
+        TF_Atlas_UV_Record(*_stock[s], slots[s].rect[TF_CREST_STOCK]);
+        for (int v = TF_CREST_STOCK + 1; v < TF_CREST_VARIANTS; v++) {
+            TF_Atlas_UV_Record(*_crests[v], slots[s].rect[v], s + 1);
+        }
+        bool const ra_slot = s >= 2;
+        slots[s].want = ra_faction && ra_slot ? TF_CREST_STOCK : own;
     }
     return true;
 }
@@ -4724,6 +4741,19 @@ static int TF_Thread_Stacks(HANDLE proc, TF_AddrRange* out, int max)
     return complete ? count : -1;
 }
 
+// The slot whose stock record or a faction's crest record a 16-byte record holds; -1 for neither.
+static int TF_Crest_Slot_Of(const TF_CrestSlot* slots, const void* record)
+{
+    for (int s = 0; s < TF_CREST_SLOTS; s++) {
+        for (int v = 0; v < TF_CREST_VARIANTS; v++) {
+            if (memcmp(record, slots[s].rect[v], 16) == 0) {
+                return s;
+            }
+        }
+    }
+    return -1;
+}
+
 // Walks ClientG's private writable heap, remembering every crest record and writing it the wanted rect.
 // Thread stacks are skipped: a rect copy found there may be gone by the write, which then hits a live frame.
 static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
@@ -4731,10 +4761,9 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
     static unsigned char bloom[8192];
     memset(bloom, 0, sizeof(bloom));
     for (int s = 0; s < TF_CREST_SLOTS; s++) {
-        const float* pats[4] = {slots[s].stock, slots[s].gdi, slots[s].nod, slots[s].tsgdi};
-        for (int q = 0; q < 4; q++) {
+        for (int q = 0; q < TF_CREST_VARIANTS; q++) {
             unsigned int u;
-            memcpy(&u, pats[q], 4);
+            memcpy(&u, slots[s].rect[q], 4);
             unsigned int key = (u ^ (u >> 16)) & 0xFFFF;
             bloom[key >> 3] |= (unsigned char)(1 << (key & 7));
         }
@@ -4781,24 +4810,18 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
                     if (!(bloom[lkey >> 3] & (1 << (lkey & 7)))) {
                         continue;
                     }
-                    int slot = -1;
-                    for (int s = 0; s < TF_CREST_SLOTS && slot < 0; s++) {
-                        if (memcmp(scratch + i, slots[s].stock, REC) == 0 || memcmp(scratch + i, slots[s].gdi, REC) == 0
-                            || memcmp(scratch + i, slots[s].nod, REC) == 0
-                            || memcmp(scratch + i, slots[s].tsgdi, REC) == 0) {
-                            slot = s;
-                        }
-                    }
+                    int slot = TF_Crest_Slot_Of(slots, scratch + i);
                     if (slot < 0) {
                         continue;
                     }
                     SIZE_T rec_addr = region_base + off + i;
                     TF_Crest_Remember(rec_addr);
-                    if (memcmp(scratch + i, slots[slot].want, REC) == 0) {
+                    const float* want = slots[slot].rect[slots[slot].want];
+                    if (memcmp(scratch + i, want, REC) == 0) {
                         continue;
                     }
                     SIZE_T wrote = 0;
-                    WriteProcessMemory(proc, (LPVOID)rec_addr, slots[slot].want, REC, &wrote);
+                    WriteProcessMemory(proc, (LPVOID)rec_addr, want, REC, &wrote);
                 }
             }
         }
@@ -4834,24 +4857,18 @@ static void TF_Crest_Reverify(void)
         if (!ReadProcessMemory(proc, (LPCVOID)TF_CrestAddr[a], cur, REC, &got) || got != (SIZE_T)REC) {
             continue;
         }
-        int slot = -1;
-        for (int s = 0; s < TF_CREST_SLOTS && slot < 0; s++) {
-            if (memcmp(cur, slots[s].stock, REC) == 0 || memcmp(cur, slots[s].gdi, REC) == 0
-                || memcmp(cur, slots[s].nod, REC) == 0 || memcmp(cur, slots[s].tsgdi, REC) == 0) {
-                slot = s;
-            }
-        }
-        if (slot >= 0 && memcmp(cur, slots[slot].want, REC) != 0) {
+        int slot = TF_Crest_Slot_Of(slots, cur);
+        if (slot >= 0 && memcmp(cur, slots[slot].rect[slots[slot].want], REC) != 0) {
             SIZE_T wrote = 0;
-            WriteProcessMemory(proc, (LPVOID)TF_CrestAddr[a], slots[slot].want, REC, &wrote);
+            WriteProcessMemory(proc, (LPVOID)TF_CrestAddr[a], slots[slot].rect[slots[slot].want], REC, &wrote);
         }
     }
     CloseHandle(proc);
 }
 
-// Rewrites ClientG's four RA sidebar tab-icon name prefixes to TD's for a player on TD's HUD scene, or back
+// Rewrites ClientG's four RA sidebar tab-icon name prefixes to the sidebar style's: TD's, TS Nod's, TS GDI's or back
 // to RA's, so the launcher looks up that scene's own tab icons (docs/launcher-vs-dll-ownership.md).
-static void TF_Patch_ClientG_Tab_Prefix(bool td_era)
+static void TF_Patch_ClientG_Tab_Prefix(TFSidebarStyle style)
 {
     static const char* const _ra[4] = {"UI_RA_Sidebar_TabIcon_Structure_",
                                        "UI_RA_Sidebar_TabIcon_Infantry_",
@@ -4861,6 +4878,15 @@ static void TF_Patch_ClientG_Tab_Prefix(bool td_era)
                                        "UI_Sidebar_TabIcon_Infantry_",
                                        "UI_Sidebar_TabIcon_Vehicles_",
                                        "UI_Sidebar_TabIcon_Supers_"};
+    // The TS sides' prefixes are exactly as long as RA's, so they fill the slot with no tail.
+    static const char* const _tn[4] = {"TF_TN_Sidebar_TabIcon_Structure_",
+                                       "TF_TN_Sidebar_TabIcon_Infantry_",
+                                       "TF_TN_Sidebar_TabIcon_Vehicles_",
+                                       "TF_TN_Sidebar_TabIcon_Supers_"};
+    static const char* const _tg[4] = {"TF_TG_Sidebar_TabIcon_Structure_",
+                                       "TF_TG_Sidebar_TabIcon_Infantry_",
+                                       "TF_TG_Sidebar_TabIcon_Vehicles_",
+                                       "TF_TG_Sidebar_TabIcon_Supers_"};
     // A patched slot holds the TD string with the RA string's tail behind its terminator. Matching that, never
     // the bare TD string, keeps the genuine TD prefix elsewhere in the image from being overwritten.
     SIZE_T where[4] = {0, 0, 0, 0};
@@ -4905,8 +4931,9 @@ static void TF_Patch_ClientG_Tab_Prefix(bool td_era)
                             continue;
                         }
                         for (SIZE_T i = 0; i + n <= got; i++) {
-                            if (scratch[i] == 'U'
-                                && (memcmp(scratch + i, _ra[k], n) == 0 || memcmp(scratch + i, patched[k], n) == 0)) {
+                            if ((scratch[i] == 'U' || scratch[i] == 'T')
+                                && (memcmp(scratch + i, _ra[k], n) == 0 || memcmp(scratch + i, patched[k], n) == 0
+                                    || memcmp(scratch + i, _tn[k], n) == 0 || memcmp(scratch + i, _tg[k], n) == 0)) {
                                 where[k] = region_base + off + i;
                                 break;
                             }
@@ -4925,7 +4952,10 @@ static void TF_Patch_ClientG_Tab_Prefix(bool td_era)
         if (where[k] == 0) {
             continue;
         }
-        const char* want = td_era ? _td[k] : _ra[k];
+        const char* want = style == TF_STYLE_TS_NOD   ? _tn[k]
+                           : style == TF_STYLE_TS_GDI ? _tg[k]
+                           : style == TF_STYLE_TD     ? _td[k]
+                                                      : _ra[k];
         size_t n = strlen(want) + 1;
         char cur[48];
         SIZE_T got = 0;
@@ -5110,7 +5140,8 @@ static void TF_Patch_ClientG_Crest(void)
 
     TF_CrestSlot slots[TF_CREST_SLOTS];
     if (TF_Crest_Slots(slots)) {
-        TF_Patch_ClientG_Tab_Prefix(slots[0].want != slots[0].stock);
+        const char* const faction = TF_House_Faction_Key((int)TF_Local_ActLike());
+        TF_Patch_ClientG_Tab_Prefix(faction != NULL ? TF_Sidebar_Style(faction) : TF_STYLE_RA);
     }
 }
 
@@ -5138,12 +5169,6 @@ static void TF_Crest_Request_Scan(void)
     }
     for (int s = 0; s < TF_CREST_SLOTS; s++) {
         TF_CrestScanSlots[s] = slots[s];
-        // `want` points into its own slot; re-aim it at the copy. Every crest variant needs a case here, or the
-        // scan writes stock while the re-verify writes the faction rect (docs/ts-gdi-faction.md).
-        TF_CrestScanSlots[s].want = (slots[s].want == slots[s].gdi)     ? TF_CrestScanSlots[s].gdi
-                                    : (slots[s].want == slots[s].nod)   ? TF_CrestScanSlots[s].nod
-                                    : (slots[s].want == slots[s].tsgdi) ? TF_CrestScanSlots[s].tsgdi
-                                                                        : TF_CrestScanSlots[s].stock;
     }
     HANDLE thread = TF_Start_Pinned_Worker(TF_Crest_Scan_Thread);
     if (thread == NULL) {
@@ -8432,7 +8457,7 @@ static int TF_Badge_Code(int badge, char* out)
 }
 
 // Appends _<badge code> to a sidebar asset key: the entry's factions among those the player makes its category
-// from; 0 below two such factions or with the player's badges switch off.
+// from; 0 below two such factions.
 static void TF_Apply_Cameo_Badge(char* asset_name, int entry_owner_mask, int held_mask, HouseClass const* house)
 {
     if (asset_name == NULL || asset_name[0] == '\0') {
@@ -8441,7 +8466,7 @@ static void TF_Apply_Cameo_Badge(char* asset_name, int entry_owner_mask, int hel
 
     int badge = 0;
     int held_count = 0;
-    int held = house != NULL && TF_Sidebar_Has_Badges(house->Class->House) ? held_mask : 0;
+    int held = house != NULL ? held_mask : 0;
     for (int bit = 0x1; bit <= TF_FACTION_TSNOD; bit <<= 1) {
         if (held & bit) {
             held_count++;
@@ -8525,11 +8550,10 @@ static int TF_Special_Display_Mask(SpecialWeaponType id, HouseClass* house)
 }
 
 // Rewrites a special's "SW_" key to "S<badge code>_" (TF_Badge_Code) once the house's specials span two or more
-// factions, unless its player's badges switch is off. Specials both TS sides fire carry both TS emblems.
+// factions. Specials both TS sides fire carry both TS emblems.
 static void TF_Apply_Special_Badge(char* asset_name, SpecialWeaponType id, HouseClass* house)
 {
-    if (asset_name == NULL || strncmp(asset_name, "SW_", 3) != 0 || house == NULL
-        || !TF_Sidebar_Has_Badges(house->Class->House)) {
+    if (asset_name == NULL || strncmp(asset_name, "SW_", 3) != 0 || house == NULL) {
         return;
     }
 

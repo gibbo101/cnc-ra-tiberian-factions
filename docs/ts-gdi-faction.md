@@ -118,7 +118,7 @@ dispatched.
 
 1. Picker row 6 reads "TS GDI" with the TS GDI emblem, and starts a match as TS GDI.
 2. Start: TS MCV, Titan, Wolverine, Amphibious APC, Hover MLRS, Disruptor.
-3. Deploy: TS Construction Yard; sidebar on **TD's HUD scene**.
+3. Deploy: TS Construction Yard; sidebar on **TS GDI's own HUD scene** (`ts-sidebar.md`).
 4. Tree: Tiberian Power Plant alone off a bare yard, then Power Turbine + TS Barracks + TS
    Tiberium Refinery once it stands — correctly named, correctly iconed.
 5. Radar crest: the TS GDI eagle. A GDI player in the same build still gets TD's eagle.
@@ -140,7 +140,7 @@ shape. Building with 0 restores the four-faction mod exactly:
 | `HOUSEF_ALLIES` | without Germany | with Germany |
 | `HOUSEF_TSGDI` | `HOUSEF_GERMANY` | `HOUSEF_NONE` |
 | `Is_TS_GDI()` | `house == HOUSE_GERMANY` | constant `false` |
-| Picker row 6 | "TS GDI" + TS emblem, TD HUD scene | "Allies" + Allied crest, RA HUD scene |
+| Picker row 6 | "TS GDI" + TS emblem, its own HUD scene | "Allies" + Allied crest, RA HUD scene |
 | A TS yard | grants the TS tree | grants nothing (see below) |
 
 `Is_TS_GDI()` going constant-false retires the starting roster, the EVA, the unit voices, the side

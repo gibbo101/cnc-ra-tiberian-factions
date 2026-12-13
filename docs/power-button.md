@@ -4,14 +4,13 @@
 **Open:** with the switch off the button hides and leaves its gap in the row, as the scene is a loose file loaded
 before any setting and no runtime lever moves its widgets; no EVA line answers a power-down.
 
-Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWER BUTTON switch turns it off
-(`player-settings.md`).
+Tiberian Sun's power toggle, on every faction's sidebar.
 
 ## What the player sees
 - A **Power** button in the row under the radar, between Sell and the map: Repair, Sell, Power, Map. TD's scene
-  (GDI, Nod and both TS sides) narrows its four plates to a build tab's width and stands each over a tab, with the
-  power bar raised beside them to the crest's panel; RA's scene adds a fourth tile on RA's own plate, its bolt
-  in embossed gold like Sell's dollar.
+  (GDI, Nod and both TS sides) narrows its four plates to a build tab's width and stands each over a tab, both rows
+  spread evenly over the cameo grid and its scroll bar, with the power bar raised beside them to the crest's panel;
+  RA's scene adds a fourth tile on RA's own plate, its bolt in embossed gold like Sell's dollar.
 - Click it, then click your buildings one after another: the aim stays up between them. It lights while it
   aims; a right click or a second click on it puts the aim away.
 - It greys out with Repair and Sell while the player has no buildings (the DLL's `SellBtnEnabled`).
@@ -37,7 +36,8 @@ Tiberian Sun's power toggle, on every faction's sidebar. The SIDEBAR page's POWE
 
 ## How it works
 - The button is a clone of the Map button in both loose HUD scenes, `TACTICAL_UI.BUI` and `RA_TACTICAL_UI.BUI`,
-  written by `scripts/bui_hud_power_build.py` on textures from `scripts/power_button_art.py`.
+  written by `scripts/bui_hud_power_build.py` on textures from `scripts/power_button_art.py`. The TS sides' scenes
+  are copies of TD's and carry it too (`ts-sidebar.md`).
 - The launcher layer (`tf_launcher.cpp`) binds its click as the HUD binds Map's, and shows it by the switch at the
   first sync. A click aims the launcher's input as a spy-plane special (`SPC_TF_POWER`); the click on the map comes
   back through `Place_Special_Blast`. The cursor is TS's, chosen in the launcher (`launcher-vs-dll-ownership.md`).

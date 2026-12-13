@@ -3,13 +3,7 @@
 **Status:** Reference; shipped. The per-faction radar crest and marker logos by RAM patch of ClientG's region
 records.
 
-The radar-slot crest (shown while the player has no radar building) follows the picked faction:
-GDI the TD eagle, Nod the TD scorpion, TS GDI its own eagle, Allied the RA chevron, Soviet the RA
-pentagon. GDI, Nod and TS GDI play on TD's HUD scene (`faction-select-identity.md`), which picks
-its logo by RA side, so the DLL re-points ClientG's two cached TD-logo records at the faction's
-rect; Allied and Soviet draw RA's stock crests. It reaches every player: on the host the sim's DLL
-patches ClientG across processes, and each launcher's startup-load copy of the DLL patches it for
-its own player (`launcher-vs-dll-ownership.md`, "Launcher-resident patches").
+
 
 The method (the record, the scan, the timing, the traps and the fragility box) is on the field manual's
 [Re-pointing launcher UI art in memory](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/clientg-ram/repointing-atlas-regions.md);
@@ -22,10 +16,12 @@ side, as the EVA lines did (`td-audio-routing-recipe.md`, "EVA lines the launche
 
 `TF_Crest_*` in `redalert/dllinterface.cpp`. Logging is `TF_DEV_BUILD`-only.
 
-- `TF_Crest_Slots` builds the four slots (`TF_CREST_SLOTS`) for the local player: the TD GDI and NOD logo records
-  (the radar crest) and the RA small logos (the waypoint and rally markers), each with its stock, GDI, Nod and TS GDI
-  rect. Every written rect carries the per-slot `u0` nudge from the manual's
+- `TF_Crest_Slots` builds the six slots (`TF_CREST_SLOTS`) for the local player: the TD GDI and Nod logos and the
+  RA Allied and Soviet logos (the radar crest, whichever scene draws it), then the RA small logos (the waypoint and
+  rally markers). Each holds its stock rect and every faction's crest (`TFCrestVariant`), with the per-slot `u0`
+  nudge from the manual's
   [Traps](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/clientg-ram/repointing-atlas-regions.md#traps).
+  An RA faction keeps RA's stock logos and small logos.
 - `TF_Crest_Tick` runs every frame from `CNC_Advance_Instance`: it re-points known records every fifth frame
   (`TF_Crest_Reverify`) and requests full heap scans at widening gaps over the first 384 frames of a match (`_scan_at`, about 25 s at 15
   ticks a second).
@@ -36,7 +32,7 @@ side, as the EVA lines did (`td-audio-routing-recipe.md`, "EVA lines the launche
 TF found about two records for each of the two TD logo slots, four in all (the two under-screen slots weren't
 counted), and the per-frame vertex buffers carry the same UVs as the record. TD's scene
 draws the GDI-logo record for every Allied-side player, Nod included, so the DLL points both TD logo slots at the
-faction's rect for GDI, Nod and TS GDI, and both back to stock otherwise. The pixel search that showed the atlas
+faction's crest. The pixel search that showed the atlas
 never returns to RAM tried BGRA, RGBA, ARGB, ABGR and 24-bit, a 4-pixel run and a TGA header. Six stray writes from a
 scan that didn't skip stacks were found in the stack of a ClientG thread that crashed; that crash was the EVA patch
 (`td-audio-routing-recipe.md`).
@@ -96,11 +92,10 @@ is the method; what TF's version held:
 
 ## Can the launcher HUD gain new buttons?
 
-Not by this patch, and not by data; whether the main menu's route (`pack-panel.md`) works on the in-match HUD is
-open. See the manual's
+Not by this patch. A cloned widget and a launcher patch add one (`power-button.md`). See the manual's
 [Traps](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/clientg-ram/repointing-atlas-regions.md#traps)
 and [What the launcher owns](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/engine/what-the-launcher-owns.md).
-Until that route is tried, a future TS sidebar means re-skinning and re-arranging RA's widgets, not adding to them.
+The TS sides' sidebars are scenes of their own (`ts-sidebar.md`), not re-pointed RA widgets.
 
 ## Standing rule
 

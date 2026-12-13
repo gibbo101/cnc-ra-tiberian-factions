@@ -1,8 +1,8 @@
 # Player settings
 
-**Status:** Design; shipped in 5.7.0: `tf_settings.ini`, the GENERAL page (AUDIO and SIDEBAR) with sidebar sorting
-and faction badges, and the GAMEPLAY page's Classic AI, TF AI and UNITS switches. The remaining switch sites come
-from reading the source, unproven in play.
+**Status:** Design; shipped in 5.7.0: `tf_settings.ini`, the GENERAL page (AUDIO and SIDEBAR) with sidebar sorting, and
+the GAMEPLAY page's Classic AI, TF AI and UNITS switches. The remaining switch sites come from reading the source,
+unproven in play.
 **Open:** the LAN lobby line; the remaining units switches and the controls switches; the decisions at the end.
 
 Every behaviour the mod changes from vanilla Red Alert, other than balance, becomes a switch on the TIBERIAN
@@ -69,9 +69,8 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 | Page | Switch | Off means | Where | Size |
 |---|---|---|---|---|
 | Sidebar | Sorting: Vanilla / Cost | cost: cheapest first; the default, vanilla, adds a new cameo at the end of its strip | `TF_Sidebar_Order`, `dllinterface.cpp` | built |
-| Sidebar | Faction badges | plain cameos | `TF_Apply_Cameo_Badge` and `TF_Apply_Special_Badge`, `dllinterface.cpp` | built |
-| Sidebar | Power button | no power button; the row keeps its four-button spacing, with a gap where it stood (`power-button.md`) | `Hud_Sync_Hit`, `tf_launcher.cpp`; `Place_Special_Blast`, `house.cpp` | built |
 | Sidebar | Power meter: Percent / Vanilla (per machine) | vanilla: the bar is full at 1500 power made, so a larger base shows no headroom; Percent makes the full bar the power made and the fill the share in use; in low power the full bar is the drain, and red shows the shortfall | `Power_Meter_Install`, `tf_launcher.cpp` | built |
+| Sidebar | Style: Red Alert / Tiberian Dawn / Tiberian Sun GDI / Tiberian Sun Nod (per machine) | each faction's own sidebar | `TF_Sidebar_Style`, `tf_sidebar_theme.cpp` | built |
 | Battlefield | Range rings (each player's own, carried with the sidebar switches) | no rings, as vanilla (`range-rings.md`) | `Add_Range_Ring`, `dllinterface.cpp` | built |
 | Sidebar | Faction crest and tab icons (per machine) | RA's crest and icons | `TF_Patch_ClientG_Crest`, `TF_Patch_ClientG_Tab_Prefix` | small |
 | Controls | Select-all skips harvesters and MCVs | vanilla select-all | `dllinterface.cpp` | small |

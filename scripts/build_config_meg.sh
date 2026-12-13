@@ -9,7 +9,9 @@
 #    notice's and the ADD-ONS screen's art (pack_panel_art.py), the ADD-ONS screen (bui_addons_build.py) and the
 #    Settings page (bui_settings_build.py)
 #  - loose beside it: both tactical HUD scenes with the power button in the Repair and Sell row
-#    (bui_hud_power_build.py; their textures come from power_button_art.py)
+#    (bui_hud_power_build.py; their textures come from power_button_art.py), and the TS sides' scenes, TD's on
+#    their own art, each with its own tab and power bar scenes (bui_hud_ts_build.py; their textures come from
+#    ts_sidebar_art.py)
 #  - the menu's confirmation box (RA_DIALOGBOX_SOVIET.BUI) in TD's green frame with the
 #    menu's steel buttons, rebuilt from its base by scripts/bui_dialogbox_build.py
 #  - the loading screen's spinner as the faction emblem row with a glint
@@ -134,6 +136,9 @@ echo "==> Rebuilding edited RA_TACTICAL_UI.BUI from base (side label under the c
 python3 scripts/bui_work/hud_label_hide_build.py "$BASE_HUD" "$EDIT_HUD"
 echo "==> Writing the loose tactical HUD scenes, the power button in the Repair and Sell row"
 python3 scripts/bui_hud_power_build.py scripts/bui_work/TACTICAL_UI.base.BUI "$EDIT_HUD" "$DATA_DIR/ART/GUI"
+echo "==> Writing the loose TS HUD scenes, TD's scene on each TS side's own textures"
+python3 scripts/bui_hud_ts_build.py "$DATA_DIR/ART/GUI/TACTICAL_UI.BUI" scripts/bui_work/UI_SIDEBAR_TAB_ENTRY.base.BUI \
+    scripts/bui_work/UI_SIDEBAR_POWERBAR.base.BUI "$DATA_DIR/ART/GUI"
 
 echo "==> Rebuilding edited MUSICEVENTS.XML from base (skirmish playlist)"
 python3 scripts/musicevents_build.py "$BASE_MUS" "$MUS_LIST" "$EDIT_MUS"

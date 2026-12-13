@@ -4906,7 +4906,7 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
 
     // TF: the HUD's power button powers the house's building at the cell down, or back up.
     case SPC_TF_POWER:
-        if (IsHuman && TF_Has_Power_Button(Class->House)) {
+        if (IsHuman) {
             BuildingClass* building = TF_Own_Building_At(this, cell);
             if (building != NULL) {
                 building->TF_Toggle_Power();

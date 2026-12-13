@@ -11,6 +11,8 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 
 Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
+- **Urgent bug: powering the radar down with the power button leaves the sidebar radar on.** A radar building
+  switched off by the power button should blank the sidebar's radar as low power does.
 - **TS and RA2 Theatres: rebuild RA style** (`theatres-ra-style.md`), mockup first.
 - **RA2 buildings, each proved in game before it counts as fixed:** a garrison's attack order is cleared by
   `BuildingClass::Assign_Target`'s range check; a unit within 0xC0 of a click on an RA2 building's art wins the click
@@ -131,6 +133,9 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   the lobbies (`lobby_art.py`, `fontlib_build.py`, `bui_lobby_build.py`; tile file
   `UI_WORKSHOPMAP_LISTBOX_ENTRY.BUI`).
 - **Copyright line:** "©2020 Electronic Arts Inc." under the main menu is still red.
+- **Nice to have: the power button's click sound** is the build tabs', not Repair's: `Hud_Power_Click` plays Repair's
+  (group 2, 0x12 / 0x13) and Repair's widget flags changed nothing. Route: log every sound ClientG looks up (a snapshot
+  hook at 0x60A600) over one power click to find the extra one; suspects are the aim path and a stock button click.
 - **CAMPAIGNS page** (`campaigns-page.md`): Continue and Start over in the bottom bar; Start
   greyed on an empty tab; a New Game button with its own campaign-select screen; the TS Nod tab
   once TS Nod exists.
@@ -179,11 +184,6 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   Control's camera have idle frames, but the TSPLUG loops bake each plug at frame 0, and the plug frames'
   128 px boxes clip the uplink's dish. Needs the art chat's idle frames on the Upgrade Center's own canvas
   at each socket, uncropped; the packer then plays them in the combinations' loops.
-- **A real TS sidebar** (TS uses TD's HUD scene with its own crest for now). Probes, cheapest
-  first: (1) can a tactical scene widget take a standalone loose DDS instead of an atlas region;
-  (2) is a third scene loadable (copy `Tactical_UI.bui` under a new name and point one faction at
-  it). A loose `.MTD` is ignored, but the atlas can grow (`ui-atlas-modding.md`). Probe (1) is
-  `scripts/probes/ts_hud_texture_probe.py`.
 - **TS buildings' snow art:** TS ships per-theatre variants (GT/NT temperate, GA/NA arctic). We
   pack only temperate. Needs the theatre-specific-art flag, a second HD set per building and the
   arctic decode (UNITSNO.PAL). Cosmetic.

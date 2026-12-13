@@ -8,6 +8,19 @@
 **	file once at its start; per-frame sites ask the functions below and never read the file.
 */
 const int TF_SETTINGS_MAX_HOUSES = 32;
+const char TF_SETTINGS_FILE[] = "tf_settings.ini";
+
+/*
+**	A lobby faction value's key in the settings files (ALLIES, SOVIETS, GDI, NOD, TSGDI, TSNOD); the value is the
+**	country row plus two. NULL for TD's own rows and anything unknown.
+*/
+const char* TF_Faction_Key(int lobby_faction);
+
+/*
+**	A house's key in the settings files: GDI and NOD for the houses the lobby's Spain and Greece rows play,
+**	else its lobby value's. NULL for any other house.
+*/
+const char* TF_House_Faction_Key(int house);
 
 /*
 **	The full path of a file in Documents/CnCRemastered; false without a user profile.
@@ -44,9 +57,7 @@ bool TF_Units_See_Through(void);
 */
 const int TF_SIDEBAR_CHOICE_MARK = 0x7E57;
 const int TF_SIDEBAR_SORT_BY_PRICE = 0x1;
-const int TF_SIDEBAR_FACTION_BADGES = 0x2;
 const int TF_SIDEBAR_RANGE_RINGS = 0x4;
-const int TF_SIDEBAR_POWER_BUTTON = 0x8;
 const int TF_SIDEBAR_SENT = 0x100;
 
 /*
@@ -64,9 +75,7 @@ void TF_Settings_Take_Sidebar(int house, int bits);
 **	launcher's choice when sent this match, else the host's file as the match read it.
 */
 bool TF_Sidebar_Sorts_By_Price(int house);
-bool TF_Sidebar_Has_Badges(int house);
 bool TF_Shows_Range_Rings(int house);
-bool TF_Has_Power_Button(int house);
 
 /*
 **	One switch as the file holds it now: on unless its key says 0.

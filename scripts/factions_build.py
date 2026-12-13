@@ -2,7 +2,7 @@
 """Build the mod's FACTIONS.XML (lobby faction picker) from the base copy, same-size.
 
 The RA launcher populates the picker from the ObjectTypeClass entries in FACTIONS.XML (in the
-shipped CONFIG.MEG). Three edits, all byte-length-neutral because CONFIG.MEG members must not
+shipped CONFIG.MEG). These edits, all byte-length-neutral because CONFIG.MEG members must not
 change size (offsets resolve against the base archive):
 
   * ICONS: Spain (Faction3, GDI) and Turkey (Faction10, an Allied duplicate) point at their
@@ -14,6 +14,11 @@ change size (offsets resolve against the base archive):
     swapped, so those factions
     load TD's HUD scene (wide sell/repair/map bar, TD power meter, no side label) while the RA
     sides keep RA's. Same bytes, just exchanged.
+  * TS_HUD: the TS GDI and TS Nod entries then name their own scenes (TS_ and TN_Tactical.bui, as long as
+    TD's name) in TopLevelGUIListAlt instead of TD's, so the TS sides get their own HUD art (bui_hud_ts_build.py).
+  * STYLE: each country's alternate scene is then spelt with its faction's own case of "Art/GUI/", which the DLL
+    finds to point it at the player's sidebar style (redalert/tf_sidebar_theme.cpp); RA's countries name RA's scene
+    by its copy as long as TD's name, RA_Tactical.bui (bui_hud_power_build.py), padded after the tag.
   * FRONT_END: the RA front end takes its screens from the Soviet entry's (Faction5) GUIFileNames.
     Its skirmish lobby, LAN lobby, LAN match list and Workshop map browser are pointed at Tiberian
     Dawn's own screens, green where RA's are red; each value is shorter, and its line is padded
@@ -36,11 +41,23 @@ if os.environ.get('TF_TS_GDI_FACTION', '1') != '0':
 # Faction9 = France = TS Nod, likewise with TF_TS_NOD_FACTION.
 if os.environ.get('TF_TS_NOD_FACTION', '1') != '0':
     TD_HUD.append('Faction9')
+# Each TS side's own HUD scene (bui_hud_ts_build.py), named as long as TD's.
+TS_HUD = {name: scene for name, scene in (('Faction8', b'Art/GUI/TS_Tactical.bui'),
+                                          ('Faction9', b'Art/GUI/TN_Tactical.bui')) if name in TD_HUD}
 FRONT_END = {'Faction5': [(b'<Value>RA/RA_UI_%s</Value>' % s, b'<Value>UI_%s</Value>' % s)
                           for s in (b'Skirmish_GameLobby', b'LAN_GameLobby', b'LAN_MultiplayerMenu',
                                     b'WorkshopMap_Browse')]}
 SCENE_TD = b'Art/GUI/Tactical_UI.bui'
 SCENE_RA = b'Art/GUI/RA_Tactical_UI.bui'
+assert all(len(scene) == len(SCENE_TD) for scene in TS_HUD.values())
+# Each faction's spelling of the scene's folder, as tf_sidebar_theme.cpp's FACTIONS table has it.
+SPELLINGS = {'ALLIES': b'ART/GUI/', 'SOVIETS': b'aRT/GUI/', 'GDI': b'Art/gui/', 'NOD': b'ART/gui/',
+             'TSGDI': b'art/GUI/', 'TSNOD': b'art/gui/'}
+STYLE = {'Faction3': 'GDI', 'Faction4': 'NOD', 'Faction5': 'SOVIETS', 'Faction6': 'ALLIES', 'Faction7': 'SOVIETS',
+         'Faction8': 'TSGDI' if 'Faction8' in TD_HUD else 'ALLIES',
+         'Faction9': 'TSNOD' if 'Faction9' in TD_HUD else 'ALLIES', 'Faction10': 'ALLIES'}
+SCENE_RA_SHORT = b'Art/GUI/RA_Tactical.bui'
+assert len(SCENE_RA_SHORT) == len(SCENE_TD)
 
 
 def blocks_of(data):
@@ -76,6 +93,19 @@ def main(base, out, hide):
             swapped = block.replace(SCENE_TD, b'\0SWAP\0').replace(SCENE_RA, SCENE_TD).replace(b'\0SWAP\0', SCENE_RA)
             assert len(swapped) == len(block), name
             block = swapped
+        if name in TS_HUD:
+            alt = re.search(rb'<TopLevelGUIListAlt[^>]*>.*?</TopLevelGUIListAlt>', block, re.S)
+            assert alt and alt.group(0).count(SCENE_TD) == 1, name
+            block = block[:alt.start()] + alt.group(0).replace(SCENE_TD, TS_HUD[name]) + block[alt.end():]
+        if name in STYLE:
+            alt = re.search(rb'<TopLevelGUIListAlt[^>]*>.*?</TopLevelGUIListAlt>', block, re.S)
+            scene = re.search(rb'<SceneName>([^<]*)</SceneName>', alt.group(0))
+            old = scene.group(1)
+            assert old in (SCENE_TD, SCENE_RA) or old in TS_HUD.values(), (name, old)
+            new = SPELLINGS[STYLE[name]] + (SCENE_RA_SHORT if old == SCENE_RA else old)[len(b'Art/GUI/'):]
+            at = alt.start() + scene.start()
+            tag = b'<SceneName>' + new + b'</SceneName>' + b' ' * (len(old) - len(new))
+            block = block[:at] + tag + block[at + len(scene.group(0)):]
         for old, new in FRONT_END.get(name, []):
             assert block.count(old) == 1, (name, old)
             block = block.replace(old, new + b' ' * (len(old) - len(new)))
