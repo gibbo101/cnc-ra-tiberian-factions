@@ -5,6 +5,7 @@
 */
 #include "function.h"
 #include "tf_sidebar_theme.h"
+#include "tf_asset_pack.h"
 #include "tf_settings.h"
 
 #include <windows.h>
@@ -42,6 +43,7 @@ SIZE_T RecordAt[MAX_RECORDS];
 int RecordFaction[MAX_RECORDS];
 int RecordCount = 0;
 HANDLE Wake = NULL;
+bool (*TS_Allowed)(void) = TF_TS_Pack_Present; // the launcher passes its own at install
 
 const StyleFaction* Faction_Of(const char* key)
 {
@@ -171,6 +173,16 @@ TFSidebarStyle TF_Sidebar_Own_Style(const char* faction)
     return info != NULL ? info->Own : TF_STYLE_RA;
 }
 
+bool TF_Sidebar_TS_Allowed(void)
+{
+    return TS_Allowed();
+}
+
+bool TF_Sidebar_Is_TS(int style)
+{
+    return style == TF_STYLE_TS_GDI || style == TF_STYLE_TS_NOD;
+}
+
 TFSidebarStyle TF_Sidebar_Style(const char* faction)
 {
     TFSidebarStyle own = TF_Sidebar_Own_Style(faction);
@@ -181,7 +193,7 @@ TFSidebarStyle TF_Sidebar_Style(const char* faction)
     GetPrivateProfileStringA("SidebarStyle", faction, "", value, sizeof(value), path);
     for (int s = 0; s < TF_STYLE_COUNT; s++) {
         if (_stricmp(value, VALUES[s]) == 0) {
-            return (TFSidebarStyle)s;
+            return TF_Sidebar_Is_TS(s) && !TS_Allowed() ? own : (TFSidebarStyle)s;
         }
     }
     return own;
@@ -200,8 +212,9 @@ void TF_Sidebar_Style_Set(const char* faction, TFSidebarStyle style)
     }
 }
 
-const char* TF_Sidebar_Theme_Install(void)
+const char* TF_Sidebar_Theme_Install(bool (*ts_allowed)(void))
 {
+    TS_Allowed = ts_allowed != NULL ? ts_allowed : TF_TS_Pack_Present;
     Wake = CreateEventA(NULL, FALSE, FALSE, NULL);
     HANDLE thread = Wake != NULL ? CreateThread(NULL, 0, Theme_Thread, NULL, 0, NULL) : NULL;
     if (thread == NULL) {

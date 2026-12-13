@@ -28,6 +28,7 @@ MUSIC_ROWS = (b'MIX', b'RED ALERT', b'TIBERIAN DAWN', b'TIBERIAN SUN', b'RED ALE
 ROW_TOP, ROW_STEP, ROW_HEIGHT = 362, 74, 66
 RIGHT_STEP, RIGHT_HEIGHT = 61, 56                  # the right-hand rows, five to the plate
 CHOICE_LEFT, CHOICE_STEP, CHOICE_WIDTH, CHOICE_HEIGHT = 905, 84, 76, 30
+GATE_LEFT = 715                                    # the add-on button, centred on the right-hand plate
 
 
 def choice_buttons(roots, menu, row, top):
@@ -91,6 +92,12 @@ def widgets(roots, bonus, menu):
     y = ROW_TOP + CATEGORY_ROWS * ROW_STEP + 12
     out += [text(roots, SMALL_TEXT, b'TF_ST_Note0', (214, y, 397, 22), b'NOTE', GREEN, CENTRE),
             text(roots, SMALL_TEXT, b'TF_ST_Note1', (214, y + 24, 397, 22), b'NOTE', GREEN, CENTRE)]
+    gate = copy.deepcopy(element_in(roots, b'Back_Button'))
+    set_header(gate, b'Back_Button', b'TF_ST_Gate', fit(GATE_LEFT, 470, 300, 36), hidden=True)
+    out += [text(roots, SMALL_TEXT, b'TF_ST_GateNote', (662, 420, 407, 40), b'NOTE', GREEN, CENTRE),
+            gate,
+            text(roots, SMALL_TEXT, b'TF_ST_GateText', (GATE_LEFT, 477, 300, 22), b'GET TIBERIAN SUN HD ASSETS', BRIGHT,
+                 CENTRE)]
     return out
 
 

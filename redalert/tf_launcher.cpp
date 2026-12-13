@@ -792,6 +792,14 @@ PackState Root_Pack_State(int pack)
     return PACK_MISSING;
 }
 
+/*
+**	True when this session loaded a current TS-HD-Assets pack, as the game's TF_TS_Pack_Present asks.
+*/
+bool TS_Pack_Current(void)
+{
+    return Root_Pack_State(TS_HD_PACK) == PACK_ENABLED;
+}
+
 PackState Pack_State(int pack)
 {
     if (PACKS[pack].Music != NOT_MUSIC) {
@@ -3127,7 +3135,7 @@ static_assert(TF_STYLE_COUNT <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS
 
 /*
 **	A category of one choice per faction, a row each under the faction tabs: its saved row, the default row, saving
-**	a row, and whether a row can't be picked now (NULL: every row can).
+**	a row, whether a row shows but can't be picked now, and whether it isn't shown at all (NULL: none).
 */
 struct TabChoiceSet
 {
@@ -3138,6 +3146,7 @@ struct TabChoiceSet
     int (*Own)(const char* faction);
     void (*Save)(const char* faction, int row);
     bool (*Missing)(int row);
+    bool (*Hidden)(int row);
 };
 
 struct ChoiceInfo
@@ -3217,11 +3226,15 @@ void Style_Save(const char* faction, int row)
 {
     TF_Sidebar_Style_Set(faction, (TFSidebarStyle)row);
 }
+bool Style_Row_Hidden(int row)
+{
+    return TF_Sidebar_Is_TS(row) && !TF_Sidebar_TS_Allowed();
+}
 
 const TabChoiceSet MUSIC_TABS =
-    {L"MUSIC", MUSIC_CHOICES, MUSIC_ROWS, Music_Row, Music_Own, Music_Save, Music_Row_Missing};
+    {L"MUSIC", MUSIC_CHOICES, MUSIC_ROWS, Music_Row, Music_Own, Music_Save, Music_Row_Missing, NULL};
 const TabChoiceSet STYLE_TABS =
-    {L"SIDEBAR STYLE", STYLE_CHOICES, TF_STYLE_COUNT, Style_Row, Style_Own, Style_Save, NULL};
+    {L"SIDEBAR STYLE", STYLE_CHOICES, TF_STYLE_COUNT, Style_Row, Style_Own, Style_Save, NULL, Style_Row_Hidden};
 
 const CategoryInfo GENERAL_CATEGORIES[] = {
     {L"AUDIO", L"Skirmish music for each faction", NULL, NULL, 0, {NULL, NULL}, NULL, NULL, &MUSIC_TABS},
@@ -3375,6 +3388,25 @@ int Music_Row(const char* faction)
 }
 
 /*
+**	True when the open faction tab is a Tiberian Sun faction's and the session has no current TS-HD-Assets add-on:
+**	its page shows the add-on link instead of rows.
+*/
+bool Settings_Tab_Needs_Pack(void)
+{
+    return (ENC_TABS_INFO[SettingsTab].Faction & (TF_FACTION_TSGDI | TF_FACTION_TSNOD)) != 0
+           && !TF_Sidebar_TS_Allowed();
+}
+
+/*
+**	True when a faction-tab category shows this row for the open tab.
+*/
+bool Settings_Row_Offered(const TabChoiceSet* tabs, int row)
+{
+    return tabs != NULL && !Settings_Tab_Needs_Pack() && row >= 0 && row < tabs->Count
+           && (tabs->Hidden == NULL || !tabs->Hidden(row));
+}
+
+/*
 **	Shows the open page: its categories, the picked one lit, and its options: the faction tab's rows, switches with the
 **	picked choice lit; amber for a row that can't be picked or a category its master switch turns off. Else COMING SOON.
 */
@@ -3432,7 +3464,8 @@ void Refresh_Settings(void)
         bool warn = false;
         const SwitchInfo* option = tabbed || row >= switch_count ? NULL : &switches[row];
         int picked = option != NULL ? Picked_Choice(*option) : 0;
-        if (tabbed && row < tabs->Count) {
+        bool offered = Settings_Row_Offered(tabs, row);
+        if (offered) {
             warn = tabs->Missing != NULL && tabs->Missing(row);
             name = tabs->Rows[row].Name;
             about = warn ? L"Not imported: see ADD-ONS" : tabs->Rows[row].About;
@@ -3444,7 +3477,7 @@ void Refresh_Settings(void)
             warn = off;
             option = off ? NULL : option;
         }
-        bool checkbox = tabbed && row < tabs->Count && !warn;
+        bool checkbox = offered && !warn;
         Set_Hidden(Indexed_Widget(screen, "TF_ST_Glow", row, AS_QUAD), !ticked);
         Set_Hidden(Indexed_Widget(screen, "TF_ST_Row", row, AS_ICON_BUTTON), !checkbox);
         void* check = Indexed_Widget(screen, "TF_ST_Check", row, AS_BUTTON);
@@ -3471,6 +3504,13 @@ void Refresh_Settings(void)
             Show_Text(screen, bright, lit ? text : NULL);
         }
     }
+    bool gate = tabbed && Settings_Tab_Needs_Pack();
+    const wchar_t* note = ENC_TABS_INFO[SettingsTab].Faction == TF_FACTION_TSNOD
+                              ? L"Tiberian Sun Nod needs the Tiberian Sun HD Assets add-on."
+                              : L"Tiberian Sun GDI needs the Tiberian Sun HD Assets add-on.";
+    Show_Text(screen, "TF_ST_GateNote", gate ? note : NULL);
+    Set_Hidden(Find_Button(screen, "TF_ST_Gate"), !gate);
+    Set_Hidden(Find_Widget(screen, "TF_ST_GateText", AS_TEXT), !gate);
     Set_Hidden(Find_Button(screen, "Start_Button"), !filled);
     Set_Hidden(Find_Widget(screen, "StartButton_Text", AS_TEXT), !filled);
 }
@@ -3533,10 +3573,19 @@ void __fastcall Settings_Row_Click(char* screen_plus_row, void*, void*)
     void* screen = Settings_Screen();
     int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
     const TabChoiceSet* tabs = Shown_Tabs();
-    if (tabs != NULL && row >= 0 && row < tabs->Count && (tabs->Missing == NULL || !tabs->Missing(row))) {
+    if (Settings_Row_Offered(tabs, row) && (tabs->Missing == NULL || !tabs->Missing(row))) {
         tabs->Save(ENC_TABS_INFO[SettingsTab].Suffix, row);
     }
     Refresh_Settings();
+}
+
+/*
+**	The TS faction page's add-on button: opens ADD-ONS on the TS-HD-Assets pack.
+*/
+void __stdcall Settings_Gate_Click(void*)
+{
+    Close_Settings();
+    Open_AddOns(TS_HD_PACK);
 }
 
 /*
@@ -3586,6 +3635,7 @@ void Open_Settings(void)
     }
     Bind_Click(screen, Find_Button(screen, "Back_Button"), (void*)&Settings_Back_Click, 0);
     Bind_Click(screen, Find_Button(screen, "Start_Button"), (void*)&Settings_Defaults_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "TF_ST_Gate"), (void*)&Settings_Gate_Click, 0);
     for (int page = 0; page < SETTINGS_PAGES; page++) {
         Bind_Click(screen, Indexed_Button(screen, "TF_ST_Page", page), (void*)&Settings_Page_Click, page);
     }
@@ -6382,7 +6432,7 @@ const char* TF_Launcher_Install(void)
     const char* meter = Power_Meter_Install();
     const char* power_aim = Power_Aim_Stays_Install();
     const char* colours = TF_Lobby_Colours_Install();
-    const char* styles = TF_Sidebar_Theme_Install();
+    const char* styles = TF_Sidebar_Theme_Install(TS_Pack_Current);
     static char result[704];
     snprintf(result,
              sizeof(result),
