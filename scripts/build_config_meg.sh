@@ -12,6 +12,8 @@
 #    (bui_hud_power_build.py; their textures come from power_button_art.py), and the TS sides' scenes, TD's on
 #    their own art, each with its own tab and power bar scenes (bui_hud_ts_build.py; their textures come from
 #    ts_sidebar_art.py)
+#  - loose beside it: RA's red and blue stock screens (pause menu, Options, Save, Load, Jukebox, Replay) in TD's
+#    green, on TD's own art (bui_green_build.py), and their dark fills and scanlines (ui_green_textures.py)
 #  - the menu's confirmation box (RA_DIALOGBOX_SOVIET.BUI) in TD's green frame with the
 #    menu's steel buttons, rebuilt from its base by scripts/bui_dialogbox_build.py
 #  - the loading screen's spinner as the faction emblem row with a glint
@@ -139,6 +141,10 @@ python3 scripts/bui_hud_power_build.py scripts/bui_work/TACTICAL_UI.base.BUI "$E
 echo "==> Writing the loose TS HUD scenes, TD's scene on each TS side's own textures"
 python3 scripts/bui_hud_ts_build.py "$DATA_DIR/ART/GUI/TACTICAL_UI.BUI" scripts/bui_work/UI_SIDEBAR_TAB_ENTRY.base.BUI \
     scripts/bui_work/UI_SIDEBAR_POWERBAR.base.BUI "$DATA_DIR/ART/GUI"
+
+echo "==> Writing the loose green stock screens and their textures"
+python3 scripts/bui_green_build.py "$DATA_DIR"
+python3 scripts/ui_green_textures.py "$SRGB_DIR"
 
 echo "==> Rebuilding edited MUSICEVENTS.XML from base (skirmish playlist)"
 python3 scripts/musicevents_build.py "$BASE_MUS" "$MUS_LIST" "$EDIT_MUS"
