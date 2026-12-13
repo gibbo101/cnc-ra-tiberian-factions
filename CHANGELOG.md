@@ -2,6 +2,26 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
+## [6.1.0] — 2026-12-13
+
+### Added
+- UI overhaul: the last of Red Alert's red and blue menus go green. The pause menu, Options, Save, Load, Jukebox,
+  Replay and the quit prompt look the same for every faction, on the same panels as the Settings screens.
+- Tiberian Sun GDI and Nod get their own sidebars, built from Tiberian Sun's own art. They come with the
+  TS-HD-Assets add-on.
+- Pick a sidebar for each faction in Settings: play any side on the Red Alert, Tiberian Dawn, TS GDI or TS Nod
+  sidebar.
+
+### Changed
+- Your radar crest and tab icons stay your faction's on any sidebar.
+- Faction badges always show on build icons and specials, so a mixed tech tree always says where each build comes from.
+- The Power button is part of every sidebar.
+- The TS GDI and TS Nod radar crests sit centred in the radar.
+- Tiberian Dawn style sidebars line their tab and action buttons up in one even row.
+
+### Fixed
+- Fixed an issue where POWER METER's line in Settings ran into the PERCENT button on the Steam Deck.
+
 ## [6.0.0] — 2026-12-12
 
 ### Added

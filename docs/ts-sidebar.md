@@ -1,6 +1,6 @@
 # The TS sidebars and sidebar styles
 
-**Status:** Design; built for 6.1. TS GDI and TS Nod each have their own sidebar, and any faction can play on any
+**Status:** Design; ships in 6.1.0. TS GDI and TS Nod each have their own sidebar, and any faction can play on any
 of the four sidebars (Settings, GENERAL > SIDEBAR STYLE).
 **Open:** more styles (Red Alert 2, C&C 3, Red Alert 3).
 
