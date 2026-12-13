@@ -69,15 +69,17 @@ manual's [Music by faction, and the jukebox](https://github.com/gibbo101/remaste
 `redalert/tf_music.cpp` redirects that one lookup (the call at `0x169D018`). For a skirmish event it asks for
 `<prefix>_TF_MUS_<LIST>`, and returns the stock event when that is missing. A choice whose family isn't present
 gets the Mix list. The lobby faction is read from
-`0x20E0CF8`: the picker row plus two (GDI 2, Nod 3, Soviets 4, Allies 5, TS GDI 7; the duplicate rows play
-Soviets' choice at 6 and Allies' at 8 and 9, `FACTION_KEYS` in `tf_settings.cpp`).
+`0x20E0CF8`: the picker row plus two (GDI 2, Nod 3, Soviets 4, Allies 5, TS GDI 7, TS Nod 8; the duplicate rows play
+Soviets' choice at 6 and Allies' at 9, `FACTION_KEYS` in `tf_settings.cpp`).
 
-A Random pick (42) has no faction when the ambient music asks for its event: ClientG learns the rolled house from
-the server, after the music has started. So the hook answers that lookup with no event, and the manager would ask
-again only a minute later. The host's `@@TFL` message names each player's house (`launcher-vs-dll-ownership.md`), and
-its arrival, about a second and a half in, plays that house's choice through ClientG's own play call (`0xE93FF0`,
-manager from `0x5FD430`). A lobby slot showing its faction outside a match forgets the house
-(`TF_Music_Lobby_Shown`), so the next match's Random pick waits again.
+A Random pick (42) has no faction when the ambient music asks for its first event: ClientG learns the rolled house
+from the server after the music has started, and the manager asks again only a minute later. So the hook answers
+that lookup with no event, and the arrival of the host's `@@TFL` message (`launcher-vs-dll-ownership.md`), about a
+second and a half in, plays that house's choice through ClientG's own play call (`0xE93FF0`, manager from
+`0x5FD430`). The house then serves every later track of the match. A lobby slot showing its faction outside a match
+forgets it (`TF_Music_Lobby_Shown`). A restart skips the lobby, so its first track starts on the last roll's house,
+and a different house arriving within 15 seconds of that lookup plays its own choice in its place. A second lookup
+while one still waits plays at once, and when no TF list fits, the stock event plays.
 
 A family counts as present when its import was in TF's own music folder before the DLL loaded
 (`TF_Music_Loaded`), or when its probe track (`Data\AUDIO\MUSIC\TS_MUS_VALVES.WAV` or `RA2_MUS_GRINDER.WAV`) exists
