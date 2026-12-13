@@ -6,8 +6,8 @@ TacticalSidebarSellRepairButton, which the in-game sidebar's sell/repair buttons
 menu gets its own set instead: steel button art (menu_art.py paints it into TD main-menu
 button regions that only TD's own main menu draws), with the stock transparent edges. It also
 adds the CAMPAIGNS page's own row sets, drawn from campaigns_row_art.py's loose textures, the HUD row's sets
-for the power button and TD's narrowed plates (bui_hud_power_build.py), drawn from power_button_art.py's, and TS Nod's
-own sidebar sets (bui_hud_ts_build.py).
+for the power button and TD's narrowed plates (bui_hud_power_build.py), drawn from power_button_art.py's, and the TS
+sides' own sidebar sets (bui_hud_ts_build.py).
 
 The set's name is exactly as long as the stock one so RA_MAIN_MENU.BUI can name it in place.
 Every CONFIG.MEG member must keep its exact byte size (docs/config-meg-mod-delivery.md), so
@@ -39,22 +39,39 @@ HUD_SETS = [('TF_SideBar_Button_RepairN', 'TF_UI_Sidebar_Button_RepairN', 'Press
             ('TF_SideBar_Button_RepairT', 'TF_UI_Sidebar_Button_RepairT', 'Pressed'),
             ('TF_SideBar_Button_SellT', 'TF_UI_Sidebar_Button_SellT', 'Pressed'),
             ('TF_SideBar_Button_PowerT', 'TF_UI_Sidebar_Button_PowerT', 'Pressed'),
-            ('TF_SideBar_Button_MapT', 'TF_UI_Sidebar_Button_MapT', 'On')]
+            ('TF_SideBar_Button_MapT', 'TF_UI_Sidebar_Button_MapT', 'On'),
+            ('TF_SideBar_Button_RepairG', 'TF_UI_Sidebar_Button_RepairG', 'Pressed'),
+            ('TF_SideBar_Button_SellG', 'TF_UI_Sidebar_Button_SellG', 'Pressed'),
+            ('TF_SideBar_Button_PowerG', 'TF_UI_Sidebar_Button_PowerG', 'Pressed'),
+            ('TF_SideBar_Button_MapG', 'TF_UI_Sidebar_Button_MapG', 'On')]
 
-# TS Nod's own sidebar sets (bui_hud_ts_build.py names them): copies of the stock sets, by name, with textures swapped.
-TN_SETS = {
-    'SideBar_Button_Menu': ('TF_SideBar_Button_MenuT', 'UI_Sidebar_MenuButton', 'TF_TSNod_Sidebar_MenuButton'),
-    'SideBar_Button_Players': ('TF_SideBar_Button_PlayersT', 'UI_Sidebar_PlayerButton', 'TF_TSNod_Sidebar_PlayerButton'),
-    'SideBar_Button_Ping': ('TF_SideBar_Button_PingT', 'UI_Sidebar_PingButton', 'TF_TSNod_Sidebar_PingButton'),
-    'SideBar_TabButton_Base': ('TF_SideBar_TabButton_TN', 'UI_Sidebar_TabButton', 'TF_TSNod_TabButton'),
-    'SideBar_TD_BuildList': ('TF_SideBar_TN_BuildList', 'UI_MissionSelect_ScrollBar_01_Fill', 'TF_TSNod_ScrollBar_Fill'),
-    'Powerbar_Segment': ('TF_TN_Powerbar_Segment', 'UI_Sidebar_PowerSegment', 'TF_TSNod_PowerSegment'),
-}
-# Edits to a TS Nod set's copy (old, new), made after its indentation goes: the tabs hover and press as the buttons do.
-TN_EDITS = {'SideBar_TabButton_Base': [
-    (b'<Texture Quad="Mouse_Down"> TF_TSNod_TabButton_Disabled.tga',
-     b'<Texture Quad="Mouse_Over"> TF_TSNod_TabButton_Hover.tga </Texture>\r\n'
-     b'<Texture Quad="Mouse_Down"> TF_TSNod_TabButton_Press.tga')]}
+
+
+def ts_sets(button, tag, side):
+    """A TS side's own sidebar sets (bui_hud_ts_build.py names them): copies of the stock sets, by name, with
+    textures swapped, as {stock: (name, stock texture, ours)}."""
+    return {
+        'SideBar_Button_Menu': (f'TF_SideBar_Button_Menu{button}', 'UI_Sidebar_MenuButton', f'TF_{side}_Sidebar_MenuButton'),
+        'SideBar_Button_Players': (f'TF_SideBar_Button_Players{button}', 'UI_Sidebar_PlayerButton',
+                                   f'TF_{side}_Sidebar_PlayerButton'),
+        'SideBar_Button_Ping': (f'TF_SideBar_Button_Ping{button}', 'UI_Sidebar_PingButton', f'TF_{side}_Sidebar_PingButton'),
+        'SideBar_TabButton_Base': (f'TF_SideBar_TabButton_{tag}', 'UI_Sidebar_TabButton', f'TF_{side}_TabButton'),
+        'SideBar_TD_BuildList': (f'TF_SideBar_{tag}_BuildList', 'UI_MissionSelect_ScrollBar_01_Fill',
+                                 f'TF_{side}_ScrollBar_Fill'),
+        'Powerbar_Segment': (f'TF_{tag}_Powerbar_Segment', 'UI_Sidebar_PowerSegment', f'TF_{side}_PowerSegment'),
+    }
+
+
+def ts_edits(side):
+    """Edits to a TS side's set copies (old, new), made after their indentation goes: the tabs hover and press as the
+    buttons do."""
+    return {'SideBar_TabButton_Base': [
+        (f'<Texture Quad="Mouse_Down"> TF_{side}_TabButton_Disabled.tga'.encode(),
+         f'<Texture Quad="Mouse_Over"> TF_{side}_TabButton_Hover.tga </Texture>\r\n'
+         f'<Texture Quad="Mouse_Down"> TF_{side}_TabButton_Press.tga'.encode())]}
+
+
+TS_SIDES = [(ts_sets('T', 'TN', 'TSNod'), ts_edits('TSNod')), (ts_sets('G', 'TG', 'TSGDI'), ts_edits('TSGDI'))]
 
 
 def menu_set():
@@ -100,20 +117,27 @@ def hud_sets():
 
 
 def tn_sets(base):
-    """TS Nod's sets, copied from base without indentation: the file is size-locked."""
+    """The TS sides' sets, copied from base without indentation: the file is size-locked."""
     out = []
-    for stock, (name, texture, ours) in TN_SETS.items():
+    for sets, edits in TS_SIDES:
+        out += side_sets(base, sets, edits)
+    return b'\r\n'.join(out) + b'\r\n'
+
+
+def side_sets(base, sets, edits):
+    out = []
+    for stock, (name, texture, ours) in sets.items():
         blocks = re.findall(rb'<TextureSet[^>]*Name="' + stock.encode() + rb'">.*?</TextureSet>', base, re.S)
         assert blocks, ('no stock set', stock)
         for block in blocks:
             block = block.replace(f'Name="{stock}"'.encode(), f'Name="{name}"'.encode())
             block = block.replace(texture.encode(), ours.encode())
             block = re.sub(rb'\n[ \t]+', b'\n', block)
-            for old, new in TN_EDITS.get(stock, []):
+            for old, new in edits.get(stock, []):
                 assert block.count(old) == 1, (stock, old)
                 block = block.replace(old, new)
             out.append(block)
-    return b'\r\n'.join(out) + b'\r\n'
+    return out
 
 
 def main(base_path, out_path):
@@ -133,7 +157,7 @@ def main(base_path, out_path):
     text = text[:close] + b' ' * (len(base) - len(text)) + text[close:]
     assert len(text) == len(base)
     root = ET.fromstring(text)
-    ours = [MENU_SET] + [n for n, _ in ROW_SETS] + [n for n, _, _ in HUD_SETS] + [n for n, _, _ in TN_SETS.values()]
+    ours = [MENU_SET] + [n for n, _ in ROW_SETS] + [n for n, _, _ in HUD_SETS] + [n for sets, _ in TS_SIDES for n, _, _ in sets.values()]
     for name in ours:
         assert root.find(f"TextureSet[@Name='{name}']") is not None
     open(out_path, 'wb').write(text)

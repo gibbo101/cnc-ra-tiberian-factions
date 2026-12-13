@@ -136,6 +136,54 @@
 <Float Value="Mouse_Down_Modifier"> 0.0 </Float>
 </TextureSet>
 
+
+<TextureSet GUIType="Icon_Button" Name="TF_SideBar_Button_RepairG">
+<Texture Quad="Background"> TF_UI_Sidebar_Button_RepairG_On.tga </Texture>
+<Texture Quad="Clock"> Empty.tga </Texture>
+<Texture Quad="Toggled_On"> TF_UI_Sidebar_Button_RepairG_Pressed.tga </Texture>
+<Texture Quad="Mouse_Over"> TF_UI_Sidebar_Button_RepairG_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> TF_UI_Sidebar_Button_RepairG_Press.tga </Texture>
+<Float Value="Disabled_Button_Alpha"> 0.0 </Float>
+<Float Value="Mouse_Over_Modifier"> 0.0 </Float>
+<Float Value="Mouse_Down_Modifier"> 0.0 </Float>
+</TextureSet>
+
+
+<TextureSet GUIType="Icon_Button" Name="TF_SideBar_Button_SellG">
+<Texture Quad="Background"> TF_UI_Sidebar_Button_SellG_On.tga </Texture>
+<Texture Quad="Clock"> Empty.tga </Texture>
+<Texture Quad="Toggled_On"> TF_UI_Sidebar_Button_SellG_Pressed.tga </Texture>
+<Texture Quad="Mouse_Over"> TF_UI_Sidebar_Button_SellG_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> TF_UI_Sidebar_Button_SellG_Press.tga </Texture>
+<Float Value="Disabled_Button_Alpha"> 0.0 </Float>
+<Float Value="Mouse_Over_Modifier"> 0.0 </Float>
+<Float Value="Mouse_Down_Modifier"> 0.0 </Float>
+</TextureSet>
+
+
+<TextureSet GUIType="Icon_Button" Name="TF_SideBar_Button_PowerG">
+<Texture Quad="Background"> TF_UI_Sidebar_Button_PowerG_On.tga </Texture>
+<Texture Quad="Clock"> Empty.tga </Texture>
+<Texture Quad="Toggled_On"> TF_UI_Sidebar_Button_PowerG_Pressed.tga </Texture>
+<Texture Quad="Mouse_Over"> TF_UI_Sidebar_Button_PowerG_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> TF_UI_Sidebar_Button_PowerG_Press.tga </Texture>
+<Float Value="Disabled_Button_Alpha"> 0.0 </Float>
+<Float Value="Mouse_Over_Modifier"> 0.0 </Float>
+<Float Value="Mouse_Down_Modifier"> 0.0 </Float>
+</TextureSet>
+
+
+<TextureSet GUIType="Icon_Button" Name="TF_SideBar_Button_MapG">
+<Texture Quad="Background"> TF_UI_Sidebar_Button_MapG_On.tga </Texture>
+<Texture Quad="Clock"> Empty.tga </Texture>
+<Texture Quad="Toggled_On"> TF_UI_Sidebar_Button_MapG_On.tga </Texture>
+<Texture Quad="Mouse_Over"> TF_UI_Sidebar_Button_MapG_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> TF_UI_Sidebar_Button_MapG_Press.tga </Texture>
+<Float Value="Disabled_Button_Alpha"> 0.0 </Float>
+<Float Value="Mouse_Over_Modifier"> 0.0 </Float>
+<Float Value="Mouse_Down_Modifier"> 0.0 </Float>
+</TextureSet>
+
 <TextureSet GUIType="Icon_Button" Name="TF_SideBar_Button_MenuT">
 <Texture Quad="Background"> TF_TSNod_Sidebar_MenuButton_Off.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
@@ -208,6 +256,80 @@
 <Texture Quad="Left">Empty.tga</Texture>
 <Texture Quad="Middle">TF_TSNod_PowerSegment_Empty.tga</Texture>
 <Texture Quad="Filled_Middle"> TF_TSNod_PowerSegment_Filled.tga </Texture>
+<Texture Quad="Right">Empty.tga</Texture>
+</TextureSet>
+<TextureSet GUIType="Icon_Button" Name="TF_SideBar_Button_MenuG">
+<Texture Quad="Background"> TF_TSGDI_Sidebar_MenuButton_Off.tga </Texture>
+<Texture Quad="Clock"> Empty.tga </Texture>
+<Texture Quad="Toggled_On"> TF_TSGDI_Sidebar_MenuButton_Off.tga </Texture>
+<Texture Quad="Mouse_Over"> TF_TSGDI_Sidebar_MenuButton_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> TF_TSGDI_Sidebar_MenuButton_Press.tga </Texture>
+<Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
+<Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
+<Float	Value="Mouse_Down_Modifier"> 0.0 </Float>
+</TextureSet>
+<TextureSet GUIType="Icon_Button" Name="TF_SideBar_Button_PlayersG">
+<Texture Quad="Background"> TF_TSGDI_Sidebar_PlayerButton_Off.tga </Texture>
+<Texture Quad="Clock"> Empty.tga </Texture>
+<Texture Quad="Toggled_On"> TF_TSGDI_Sidebar_PlayerButton_Off.tga </Texture>
+<Texture Quad="Mouse_Over"> TF_TSGDI_Sidebar_PlayerButton_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> TF_TSGDI_Sidebar_PlayerButton_Press.tga </Texture>
+<Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
+<Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
+<Float	Value="Mouse_Down_Modifier"> 0.0 </Float>
+</TextureSet>
+<TextureSet GUIType="Icon_Button" Name="TF_SideBar_Button_PingG">
+<Texture Quad="Background"> TF_TSGDI_Sidebar_PingButton_Off.tga </Texture>
+<Texture Quad="Clock"> Empty.tga </Texture>
+<Texture Quad="Toggled_On"> TF_TSGDI_Sidebar_PingButton_Off.tga </Texture>
+<Texture Quad="Mouse_Over"> TF_TSGDI_Sidebar_PingButton_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> TF_TSGDI_Sidebar_PingButton_Press.tga </Texture>
+<Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
+<Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
+<Float	Value="Mouse_Down_Modifier"> 0.0 </Float>
+</TextureSet>
+<TextureSet GUIType="Icon_Button" Name="TF_SideBar_TabButton_TG">
+<Texture Quad="Background"> TF_TSGDI_TabButton_Enabled.tga </Texture>
+<Texture Quad="Clock"> Empty.tga </Texture>
+<Texture Quad="Toggled_On"> TF_TSGDI_TabButton_Highlighted.tga </Texture>
+<Texture Quad="Mouse_Over"> TF_TSGDI_TabButton_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> TF_TSGDI_TabButton_Press.tga </Texture>
+<Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
+<Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
+<Float	Value="Mouse_Down_Modifier"> 0.0 </Float>
+</TextureSet>
+<TextureSet GUIType="Frame" Name="TF_SideBar_TG_BuildList">
+<Texture Quad="Top_Left"> Empty.tga </Texture>
+<Texture Quad="Top_Middle"> Empty.tga </Texture>
+<Texture Quad="Top_Right"> Empty.tga </Texture>
+<Texture Quad="Middle_Left"> Empty.tga </Texture>
+<Texture Quad="Middle_Right"> Empty.tga </Texture>
+<Texture Quad="Bottom_Left"> Empty.tga </Texture>
+<Texture Quad="Bottom_Middle"> Empty.tga </Texture>
+<Texture Quad="Bottom_Right"> Empty.tga </Texture>
+<Texture Quad="Interior"> Empty.tga </Texture>
+<Integer Value="Interior_Margin_Top"></Integer>
+<Integer Value="Interior_Margin_Bottom"></Integer>
+<Integer Value="Interior_Margin_Left"></Integer>
+<Integer Value="Interior_Margin_Right"></Integer>
+</TextureSet>
+<TextureSet GUIType="Slider_Bar" Name="TF_SideBar_TG_BuildList">
+<Texture Quad="Left"> empty.tga </Texture>
+<Texture Quad="Middle"> Empty </Texture>
+<Texture Quad="Right"> empty.tga </Texture>
+<Texture Quad="Filled_Middle"> empty.tga </Texture>
+<Texture Quad="Up_Button"> Empty.tga </Texture>
+<Texture Quad="Down_Button"> Empty.tga </Texture>
+<Texture Quad="Slider_Button"> TF_TSGDI_ScrollBar_Fill.tga </Texture>
+</TextureSet>
+<TextureSet GUIType="List_Box" Name="TF_SideBar_TG_BuildList">
+<Texture Quad="Selection_Highlight"> Empty.tga </Texture>
+<Texture Quad="Disabled_Row"> Empty.tga </Texture>
+</TextureSet>
+<TextureSet GUIType="Progress_Bar" Name="TF_TG_Powerbar_Segment">
+<Texture Quad="Left">Empty.tga</Texture>
+<Texture Quad="Middle">TF_TSGDI_PowerSegment_Empty.tga</Texture>
+<Texture Quad="Filled_Middle"> TF_TSGDI_PowerSegment_Filled.tga </Texture>
 <Texture Quad="Right">Empty.tga</Texture>
 </TextureSet>
 
@@ -4722,4 +4844,4 @@
 <Texture Quad="Right"> UI_Button_Splat00_Empty_LR.tga </Texture>
 </TextureSet>
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                </TextureSets>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 </TextureSets>

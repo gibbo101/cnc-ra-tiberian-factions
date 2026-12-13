@@ -55,9 +55,30 @@ def scratch_layers(size, count, rng, angles):
     return (np.asarray(light.filter(blur)).astype(float) / 255, np.asarray(dark.filter(blur)).astype(float) / 255)
 
 
-def weathered(img, mask=None, seed=1, grit=1.0, scratches=1.0, chips=1.0, dents=1.0, grime=1.0, edges=None):
+def painted_metal(img, mask=None, seed=1, ramp=(), rust=0.0, rust_rgb=(58, 40, 22)):
+    """img's metal recoloured inside mask (0..1, default its alpha) along ramp, dark to light, by its brightness, so
+    bevels keep their light and shade, with grain, streaks and rust (0..1) blotches of rust_rgb, as TS GDI's plating."""
+    rng = np.random.default_rng(seed)
+    a = np.asarray(img.convert('RGBA')).astype(float)
+    m = (a[..., 3] / 255 if mask is None else mask)[..., None]
+    t = np.clip(a[..., :3].mean(axis=2) / 90, 0, 1)
+    ramp = np.asarray(ramp, float)
+    xs = np.linspace(0, 1, len(ramp))
+    paint = np.stack([np.interp(t, xs, ramp[:, k]) for k in range(3)], -1)
+    grain = 1 + 0.38 * (smooth_noise(img.size, 2, rng) - 0.5) + 0.14 * rng.normal(0, 1, img.size[::-1])
+    streak = 1 - 0.55 * np.clip(fractal(img.size, (60, 20, 6), rng) - 0.4, 0, 1)
+    paint *= (grain * streak)[..., None]
+    if rust:
+        blot = np.clip((fractal(img.size, (70, 28, 10), rng) - 0.5) * 3.5, 0, 1)[..., None] * rust
+        paint += blot * (np.asarray(rust_rgb, float) * (0.6 + 0.8 * t[..., None]) - paint)
+    a[..., :3] = np.clip(a[..., :3] * (1 - m) + paint * m, 0, 255)
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+def weathered(img, mask=None, seed=1, grit=1.0, scratches=1.0, chips=1.0, dents=1.0, grime=1.0, edges=None,
+              grime_rgb=OXIDE):
     """img with wear inside mask (0..1, default its alpha); edges (0..1) marks raised rims that chip, default
-    mask's own edge. Each strength scales one kind of wear; 0 leaves it out."""
+    mask's own edge. Each strength scales one kind of wear; 0 leaves it out; grime_rgb is the dirt's colour."""
     rng = np.random.default_rng(seed)
     a = np.asarray(img.convert('RGBA')).astype(float)
     rgb, alpha = a[..., :3], a[..., 3:]
@@ -92,6 +113,6 @@ def weathered(img, mask=None, seed=1, grit=1.0, scratches=1.0, chips=1.0, dents=
         yy, xx = np.mgrid[:h, :w]
         corner = np.maximum(np.abs(xx / w - 0.5), np.abs(yy / h - 0.5)) * 2
         dirt = np.clip(fractal(size, (90, 25), rng) * corner ** 2 * 1.4 - 0.2, 0, 1)[..., None]
-        rgb += m * dirt * grime * (OXIDE - rgb) * 0.55
+        rgb += m * dirt * grime * (np.asarray(grime_rgb, float) - rgb) * 0.55
     a[..., :3] = np.clip(rgb, 0, 255)
     return Image.fromarray(a.astype(np.uint8), 'RGBA')
