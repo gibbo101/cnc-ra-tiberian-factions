@@ -16,6 +16,17 @@ const char* TF_Music_Install(void);
 void TF_Music_Choice(const char* faction, char* value, DWORD size);
 
 /*
+**	Records the house the host's message names for this launcher's player: a Random lobby pick plays that house's
+**	music choice from the next skirmish track.
+*/
+void TF_Music_Resolve_House(int house);
+
+/*
+**	A lobby slot showing its faction: outside a match, forgets the house the last match resolved.
+*/
+void TF_Music_Lobby_Shown(void);
+
+/*
 **	Saves a faction's music choice; MIX clears its key, the default.
 */
 void TF_Music_Set_Choice(const char* faction, const char* choice);

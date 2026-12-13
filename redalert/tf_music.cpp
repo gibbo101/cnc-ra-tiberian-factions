@@ -25,6 +25,10 @@ const char* const MUSIC_PROBES[TF_MUSIC_FAMILIES] = {"\\Data\\AUDIO\\MUSIC\\TS_M
 const char* const EXPANSION_PROBES[TF_MUSIC_FAMILIES] = {"\\Data\\AUDIO\\MUSIC\\TS_MUS_ELUSIVE.WAV",
                                                          "\\Data\\AUDIO\\MUSIC\\RA2_MUS_BRAIN_FREEZE.WAV"};
 const char* const BASE_SUFFIXES[TF_MUSIC_FAMILIES] = {"_TSB", "_RA2B"};
+const SIZE_T CLIENT_SESSION = 0x110F6E0;
+const DWORD SESSION_INSTANCE = 0x44;
+volatile LONG ResolvedHouse = HOUSE_NONE;
+bool Installed = false;
 
 const SIZE_T JUKEBOX_INIT_CALL = 0x15CF40E;
 const SIZE_T JUKEBOX_INIT = 0xEA3530;
@@ -38,6 +42,8 @@ const SIZE_T CLIENT_FREE = 0x950B20;
 typedef void*(__thiscall* MusicFindFn)(void* manager, const MsvcString* name);
 typedef bool(__thiscall* JukeboxInitFn)(void* manager, bool start);
 typedef void(__cdecl* ClientFreeFn)(void* block);
+typedef void*(__cdecl* ClientSessionFn)(void);
+typedef void*(__thiscall* SessionInstanceFn)(void* session);
 
 /*
 **	The full path of Documents/CnCRemastered/tf_music.ini; false without a user profile.
@@ -118,6 +124,19 @@ void TF_Music_Choice(const char* faction, char* value, DWORD size)
     *end = '\0';
 }
 
+void TF_Music_Resolve_House(int house)
+{
+    InterlockedExchange(&ResolvedHouse, house);
+}
+
+void TF_Music_Lobby_Shown(void)
+{
+    void* session = Installed ? ((ClientSessionFn)CLIENT_SESSION)() : NULL;
+    if (session != NULL && ((SessionInstanceFn)(*(void***)session)[SESSION_INSTANCE / 4])(session) == NULL) {
+        InterlockedExchange(&ResolvedHouse, HOUSE_NONE);
+    }
+}
+
 void TF_Music_Set_Choice(const char* faction, const char* choice)
 {
     char path[MAX_PATH];
@@ -165,12 +184,15 @@ const char* Playlist_For(const char* choice, bool ts, bool ra2)
 }
 
 /*
-**	The TF playlist for this skirmish: the lobby faction's own choice, MIX when unset, in its variant without the
-**	expansion of each soundtrack it plays whose expansion isn't there; NULL keeps the stock rotation.
+**	The TF playlist for this skirmish: the lobby faction's own choice (a Random pick's once the host names its house),
+**	MIX when unset, without the expansion of each soundtrack whose expansion isn't there; NULL keeps the stock rotation.
 */
 const char* Wanted_Playlist(void)
 {
     const char* key = TF_Faction_Key(*(const int*)LOBBY_FACTION);
+    if (key == NULL) {
+        key = TF_House_Faction_Key((int)ResolvedHouse);
+    }
     char choice[16] = "MIX";
     if (key != NULL) {
         TF_Music_Choice(key, choice, sizeof(choice));
@@ -272,8 +294,7 @@ const char* TF_Music_Install(void)
     if (!TF_Call_Ready(AMBIENT_FIND_CALL, MUSIC_FIND) || !TF_Call_Ready(JUKEBOX_INIT_CALL, JUKEBOX_INIT)) {
         return "music: launcher calls not as expected, left alone";
     }
-    return TF_Redirect_Call(AMBIENT_FIND_CALL, (SIZE_T)&Ambient_Find)
-                   && TF_Redirect_Call(JUKEBOX_INIT_CALL, (SIZE_T)&Jukebox_Init)
-               ? "music installed"
-               : "music: write failed";
+    Installed = TF_Redirect_Call(AMBIENT_FIND_CALL, (SIZE_T)&Ambient_Find)
+                && TF_Redirect_Call(JUKEBOX_INIT_CALL, (SIZE_T)&Jukebox_Init);
+    return Installed ? "music installed" : "music: write failed";
 }
