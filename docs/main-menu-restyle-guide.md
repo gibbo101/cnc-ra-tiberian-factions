@@ -61,6 +61,7 @@ The menu screen is `DATA\ART\GUI\RA_MAIN_MENU.BUI` inside `CONFIG.MEG`. Its part
 | Sweep across the box | an effect in the `.BUI` | `Scanline_Sheen_Red` in `GUIEFFECTS.CFX` | name another effect |
 | New-content pulse on Bonus Gallery | `BonusButtonGlow_Quad` | texture `ra_ui_bonusbuttonhighlight` (atlas) | name another texture |
 | BUILD / VERSION lines | `Build`, `Version` | a tint in the `.BUI` | change the tint |
+| Copyright line | `Group_Legal` (`Quad_C`, `Text_Legal`) | its group's tint in the `.BUI`; the text and © quad are white | change the group's tint |
 | EA, Lemon Sky, Petroglyph logos | `Button_*_Logo` | hover art drawn at fixed spots | keep their spots on your background |
 
 Atlas regions are written (x, y, width, height), measured from the atlas's top-left corner.
@@ -267,6 +268,7 @@ What TF changes:
 | Neutral sweep | Effect `Scanline_Sheen_Red` to `Scanline_Sheen`. |
 | Green pulse | Texture `ra_ui_bonusbuttonhighlight` to `ui_bonusbuttonhighlight`. |
 | Green BUILD / VERSION | Their tints from (0.6863, 0, 0) to (0.40, 0.85, 0.40). |
+| Green copyright line | `Group_Legal`'s tint from (1, 0, 0) to (0.40, 0.85, 0.40), its 0.6039 alpha kept. |
 
 How the names are stored (all integers little-endian):
 - text style or label text: a leaf `[u32 3][u32 len+2][u16 len][ascii]`
