@@ -4607,8 +4607,8 @@ static bool TF_Crest_Slots(TF_CrestSlot slots[TF_CREST_SLOTS])
                      {"NOD", TF_CREST_NOD},
                      {"TSGDI", TF_CREST_TSGDI},
                      {"TSNOD", TF_CREST_TSNOD}};
-    const char* const key = TF_Faction_Key((int)act_like + 2);
-    int own = act_like == HOUSE_GOOD ? TF_CREST_GDI : act_like == HOUSE_BAD ? TF_CREST_NOD : TF_CREST_STOCK;
+    const char* const key = TF_House_Faction_Key((int)act_like);
+    int own = TF_CREST_STOCK;
     for (int f = 0; key != NULL && f < (int)(sizeof(_factions) / sizeof(_factions[0])); f++) {
         own = strcmp(key, _factions[f].Key) == 0 ? _factions[f].Variant : own;
     }
@@ -5151,10 +5151,8 @@ static void TF_Patch_ClientG_Crest(void)
     if (TF_Crest_Slots(slots)) {
         static const TFTabIcons _icons[TF_STYLE_COUNT] = {
             TF_TAB_ICONS_RA, TF_TAB_ICONS_TD, TF_TAB_ICONS_TS_GDI, TF_TAB_ICONS_TS_NOD};
-        const char* const faction = TF_Faction_Key((int)TF_Local_ActLike() + 2);
-        TF_Patch_ClientG_Tab_Prefix(faction != NULL                   ? _icons[TF_Sidebar_Style(faction)]
-                                    : slots[0].want != TF_CREST_STOCK ? TF_TAB_ICONS_TD
-                                                                      : TF_TAB_ICONS_RA);
+        const char* const faction = TF_House_Faction_Key((int)TF_Local_ActLike());
+        TF_Patch_ClientG_Tab_Prefix(faction != NULL ? _icons[TF_Sidebar_Style(faction)] : TF_TAB_ICONS_RA);
     }
 }
 
