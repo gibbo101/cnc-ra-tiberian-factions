@@ -891,86 +891,86 @@
 </TextureSet>
 
 <TextureSet GUIType="Frame" Name="RA_OptionListBox_Allies">
-<Texture Quad="Top_Left">RA_UI_Options_Frame_Allies_TL.tga</Texture>
-<Texture Quad="Top_Middle">RA_UI_Options_Frame_Allies_TM.tga</Texture>
-<Texture Quad="Top_Right">RA_UI_Options_Frame_Allies_TR.tga</Texture>
-<Texture Quad="Middle_Left">RA_UI_Options_Frame_Allies_ML.tga</Texture>
-<Texture Quad="Middle_Right">RA_UI_Options_Frame_Allies_MR.tga</Texture>
-<Texture Quad="Bottom_Left">RA_UI_Options_Frame_Allies_BL.tga</Texture>
-<Texture Quad="Bottom_Middle">RA_UI_Options_Frame_Allies_BM.tga</Texture>
-<Texture Quad="Bottom_Right">RA_UI_Options_Frame_Allies_BR.tga</Texture>
+<Texture Quad="Top_Left">UI_Options_Frame_00_TL.tga</Texture>
+<Texture Quad="Top_Middle">UI_Options_Frame_00_TM.tga</Texture>
+<Texture Quad="Top_Right">UI_Options_Frame_00_TR.tga</Texture>
+<Texture Quad="Middle_Left">UI_Options_Frame_00_ML.tga</Texture>
+<Texture Quad="Middle_Right">UI_Options_Frame_00_MR.tga</Texture>
+<Texture Quad="Bottom_Left">UI_Options_Frame_00_BL.tga</Texture>
+<Texture Quad="Bottom_Middle">UI_Options_Frame_00_BM.tga</Texture>
+<Texture Quad="Bottom_Right">UI_Options_Frame_00_BR.tga</Texture>
 <Texture Quad="Interior"> Empty.tga </Texture>
 <Integer Value="Interior_Margin_Top"></Integer>
 <Integer Value="Interior_Margin_Bottom"></Integer>
-<Integer Value="Interior_Margin_Left"></Integer>
+<Integer Value="Interior_Margin_Left">-10</Integer>
 <Integer Value="Interior_Margin_Right"></Integer>
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_OptionListBox_Allies">
-<Texture Quad="Left"> RA_UI_ScrollBar_Border_Allied_Left.tga </Texture>
-<Texture Quad="Middle"> RA_UI_ScrollBar_Border_Allied_Mid.tga </Texture>
-<Texture Quad="Right"> RA_UI_ScrollBar_Border_Allied_Right.tga </Texture>
+<Texture Quad="Left"> UI_BonusItem_ScrollBar_Border_Left.tga </Texture>
+<Texture Quad="Middle"> UI_BonusItem_ScrollBar_Border_Mid.tga </Texture>
+<Texture Quad="Right"> UI_BonusItem_ScrollBar_Border_Right.tga </Texture>
 <Texture Quad="Filled_Middle"> empty.tga </Texture>
 <Texture Quad="Up_Button"> Empty.tga </Texture>
 <Texture Quad="Down_Button"> Empty.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_ScrollBar_Allied_Slider.tga </Texture>
+<Texture Quad="Slider_Button"> UI_BonusItem_ScrollBar_Slider.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="List_Box" Name="RA_OptionListBox_Allies">
-<Texture Quad="Selection_Highlight"> RA_ui_optionlistentry_allies_selected_00.tga </Texture>
+<Texture Quad="Selection_Highlight"> ui_optionlistentry_selected_00.tga </Texture>
 <Texture Quad="Disabled_Row"> Empty.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="Frame" Name="RA_OptionListBox_Soviet">
-<Texture Quad="Top_Left">RA_UI_Options_Frame_Soviet_TL.tga</Texture>
-<Texture Quad="Top_Middle">RA_UI_Options_Frame_Soviet_TM.tga</Texture>
-<Texture Quad="Top_Right">RA_UI_Options_Frame_Soviet_TR.tga</Texture>
-<Texture Quad="Middle_Left">RA_UI_Options_Frame_Soviet_ML.tga</Texture>
-<Texture Quad="Middle_Right">RA_UI_Options_Frame_Soviet_MR.tga</Texture>
-<Texture Quad="Bottom_Left">RA_UI_Options_Frame_Soviet_BL.tga</Texture>
-<Texture Quad="Bottom_Middle">RA_UI_Options_Frame_Soviet_BM.tga</Texture>
-<Texture Quad="Bottom_Right">RA_UI_Options_Frame_Soviet_BR.tga</Texture>
+<Texture Quad="Top_Left">UI_Options_Frame_00_TL.tga</Texture>
+<Texture Quad="Top_Middle">UI_Options_Frame_00_TM.tga</Texture>
+<Texture Quad="Top_Right">UI_Options_Frame_00_TR.tga</Texture>
+<Texture Quad="Middle_Left">UI_Options_Frame_00_ML.tga</Texture>
+<Texture Quad="Middle_Right">UI_Options_Frame_00_MR.tga</Texture>
+<Texture Quad="Bottom_Left">UI_Options_Frame_00_BL.tga</Texture>
+<Texture Quad="Bottom_Middle">UI_Options_Frame_00_BM.tga</Texture>
+<Texture Quad="Bottom_Right">UI_Options_Frame_00_BR.tga</Texture>
 <Texture Quad="Interior"> Empty.tga </Texture>
 <Integer Value="Interior_Margin_Top"></Integer>
 <Integer Value="Interior_Margin_Bottom"></Integer>
-<Integer Value="Interior_Margin_Left"></Integer>
+<Integer Value="Interior_Margin_Left">-10</Integer>
 <Integer Value="Interior_Margin_Right"></Integer>
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_OptionListBox_Soviet">
-<Texture Quad="Left"> RA_UI_Scrollbar_Border_Left.tga </Texture>
-<Texture Quad="Middle"> RA_UI_Scrollbar_Border_Mid.tga </Texture>
-<Texture Quad="Right"> RA_UI_Scrollbar_Border_Right.tga </Texture>
+<Texture Quad="Left"> UI_BonusItem_ScrollBar_Border_Left.tga </Texture>
+<Texture Quad="Middle"> UI_BonusItem_ScrollBar_Border_Mid.tga </Texture>
+<Texture Quad="Right"> UI_BonusItem_ScrollBar_Border_Right.tga </Texture>
 <Texture Quad="Filled_Middle"> empty.tga </Texture>
 <Texture Quad="Up_Button"> Empty.tga </Texture>
 <Texture Quad="Down_Button"> Empty.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_Scrollbar_Slider.tga </Texture>
+<Texture Quad="Slider_Button"> UI_BonusItem_ScrollBar_Slider.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="List_Box" Name="RA_OptionListBox_Soviet">
-<Texture Quad="Selection_Highlight"> RA_ui_optionlistentry_soviet_selected_00.tga </Texture>
+<Texture Quad="Selection_Highlight"> ui_optionlistentry_selected_00.tga </Texture>
 <Texture Quad="Disabled_Row"> Empty.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="Icon_Button" Name="RA_OptionCheck_Allies">
-<Texture Quad="Background"> RA_UI_Options_Check_Box_UncheckedAllies_Up.tga </Texture>
+<Texture Quad="Background"> UI_Options_Check_Box_Unchecked.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
-<Texture Quad="Toggled_On"> RA_UI_Options_Check_Box_Check_Allied.tga </Texture>
-<Texture Quad="Mouse_Over"> Empty.tga </Texture>
-<Texture Quad="Mouse_Down"> RA_UI_Options_Check_Box_Unchecked_Allied.tga </Texture>
+<Texture Quad="Toggled_On"> UI_Options_Check_Box_check.tga </Texture>
+<Texture Quad="Mouse_Over"> UI_Options_Check_Box_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> Empty.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.40 </Float>
-<Float	Value="Mouse_Over_Modifier"> 0.75	</Float>
+<Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
 <Float	Value="Mouse_Down_Modifier"> 0.0 </Float>
 </TextureSet>
 
 <TextureSet GUIType="Icon_Button" Name="RA_OptionCheck_Soviet">
-<Texture Quad="Background"> RA_UI_Options_Check_Box_Unchecked_Up.tga </Texture>
+<Texture Quad="Background"> UI_Options_Check_Box_Unchecked.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
-<Texture Quad="Toggled_On"> RA_UI_Options_Check_Box_Check.tga </Texture>
-<Texture Quad="Mouse_Over"> Empty.tga </Texture>
-<Texture Quad="Mouse_Down"> RA_UI_Options_Check_Box_Unchecked.tga </Texture>
+<Texture Quad="Toggled_On"> UI_Options_Check_Box_check.tga </Texture>
+<Texture Quad="Mouse_Over"> UI_Options_Check_Box_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> Empty.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.40 </Float>
-<Float	Value="Mouse_Over_Modifier"> 0.75 </Float>
+<Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
 <Float	Value="Mouse_Down_Modifier"> 0.0 </Float>
 </TextureSet>
 
@@ -1019,10 +1019,10 @@
 </TextureSet>
 
 <TextureSet GUIType="Icon_Button" Name="RA_Option_Radio_Allies">
-<Texture Quad="Background"> RA_UI_Options_RadioButton_Allies_Unchecked.tga </Texture>
+<Texture Quad="Background"> UI_Options_RadioButton_Unchecked.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
-<Texture Quad="Toggled_On"> RA_UI_Options_RadioButton_Allies_check.tga </Texture>
-<Texture Quad="Mouse_Over"> RA_UI_Options_RadioButton_Allies_Hover.tga </Texture>
+<Texture Quad="Toggled_On"> UI_Options_RadioButton_check.tga </Texture>
+<Texture Quad="Mouse_Over"> UI_Options_RadioButton_Hover.tga </Texture>
 <Texture Quad="Mouse_Down"> Empty.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
@@ -1030,10 +1030,10 @@
 </TextureSet>
 
 <TextureSet GUIType="Icon_Button" Name="RA_Option_Radio_Soviet">
-<Texture Quad="Background"> RA_UI_Options_RadioButton_Soviet_Unchecked.tga </Texture>
+<Texture Quad="Background"> UI_Options_RadioButton_Unchecked.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
-<Texture Quad="Toggled_On"> RA_UI_Options_RadioButton_Soviet_check.tga </Texture>
-<Texture Quad="Mouse_Over"> RA_UI_Options_RadioButton_Soviet_Hover.tga </Texture>
+<Texture Quad="Toggled_On"> UI_Options_RadioButton_check.tga </Texture>
+<Texture Quad="Mouse_Over"> UI_Options_RadioButton_Hover.tga </Texture>
 <Texture Quad="Mouse_Down"> Empty.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
@@ -1145,14 +1145,14 @@
 <TextureSet GUIType="Progress_Bar" Name="RA_Jukebox_Timer_Fill_Soviet">
 <Texture Quad="Left">Empty.tga</Texture>
 <Texture Quad="Middle">Empty.tga</Texture>
-<Texture Quad="Filled_Middle"> RA_UI_Jukebox_Sliderbar_Fill_Soviet.tga </Texture>
+<Texture Quad="Filled_Middle"> UI_Jukebox_Music_Timer_Fill.tga </Texture>
 <Texture Quad="Right">Empty.tga</Texture>
 </TextureSet>
 
 <TextureSet GUIType="Progress_Bar" Name="RA_Jukebox_Timer_Fill_Allies">
 <Texture Quad="Left">Empty.tga</Texture>
 <Texture Quad="Middle">Empty.tga</Texture>
-<Texture Quad="Filled_Middle"> RA_UI_Jukebox_Sliderbar_Fill_Allied.tga </Texture>
+<Texture Quad="Filled_Middle"> UI_Jukebox_Music_Timer_Fill.tga </Texture>
 <Texture Quad="Right">Empty.tga</Texture>
 </TextureSet>
 
@@ -1201,10 +1201,10 @@
 </TextureSet>
 
 <TextureSet GUIType="Icon_Button" Name="RA_UI_Options_PreviousTrack_Allies">
-<Texture Quad="Background"> RA_UI_Options_Button_PreviousTrack_Allies_Off.tga </Texture>
+<Texture Quad="Background"> UI_Options_Button_PreviousTrack_Off.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
-<Texture Quad="Toggled_On"> RA_UI_Options_Button_PreviousTrack_Allies_On.tga </Texture>
-<Texture Quad="Mouse_Over"> RA_UI_Options_Button_PreviousTrack_Allies_On.tga </Texture>
+<Texture Quad="Toggled_On"> UI_Options_Button_PreviousTrack_On.tga </Texture>
+<Texture Quad="Mouse_Over"> UI_Options_Button_PreviousTrack_On.tga </Texture>
 <Texture Quad="Mouse_Down"> Empty.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
@@ -1212,10 +1212,10 @@
 </TextureSet>
 
 <TextureSet GUIType="Icon_Button" Name="RA_UI_Options_NextTrack_Allies">
-<Texture Quad="Background"> RA_UI_Options_Button_NextTrack_Allies_Off.tga </Texture>
+<Texture Quad="Background"> UI_Options_Button_NextTrack_Off.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
-<Texture Quad="Toggled_On"> RA_UI_Options_Button_NextTrack_Allies_On.tga </Texture>
-<Texture Quad="Mouse_Over"> RA_UI_Options_Button_NextTrack_Allies_On.tga </Texture>
+<Texture Quad="Toggled_On"> UI_Options_Button_NextTrack_On.tga </Texture>
+<Texture Quad="Mouse_Over"> UI_Options_Button_NextTrack_On.tga </Texture>
 <Texture Quad="Mouse_Down"> Empty.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
@@ -1223,10 +1223,10 @@
 </TextureSet>
 
 <TextureSet GUIType="Icon_Button" Name="RA_UI_Options_PreviousTrack_Soviet">
-<Texture Quad="Background"> RA_UI_Options_Button_PreviousTrack_Soviet_Off.tga </Texture>
+<Texture Quad="Background"> UI_Options_Button_PreviousTrack_Off.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
-<Texture Quad="Toggled_On"> RA_UI_Options_Button_PreviousTrack_Soviet_On.tga </Texture>
-<Texture Quad="Mouse_Over"> RA_UI_Options_Button_PreviousTrack_Soviet_On.tga </Texture>
+<Texture Quad="Toggled_On"> UI_Options_Button_PreviousTrack_On.tga </Texture>
+<Texture Quad="Mouse_Over"> UI_Options_Button_PreviousTrack_On.tga </Texture>
 <Texture Quad="Mouse_Down"> Empty.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
@@ -1234,10 +1234,10 @@
 </TextureSet>
 
 <TextureSet GUIType="Icon_Button" Name="RA_UI_Options_NextTrack_Soviet">
-<Texture Quad="Background"> RA_UI_Options_Button_NextTrack_Soviet_Off.tga </Texture>
+<Texture Quad="Background"> UI_Options_Button_NextTrack_Off.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
-<Texture Quad="Toggled_On"> RA_UI_Options_Button_NextTrack_Soviet_On.tga </Texture>
-<Texture Quad="Mouse_Over"> RA_UI_Options_Button_NextTrack_Soviet_On.tga </Texture>
+<Texture Quad="Toggled_On"> UI_Options_Button_NextTrack_On.tga </Texture>
+<Texture Quad="Mouse_Over"> UI_Options_Button_NextTrack_On.tga </Texture>
 <Texture Quad="Mouse_Down"> Empty.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
@@ -1279,12 +1279,12 @@
 
 <TextureSet GUIType="Slider_Bar" Name="RA_Option_Menu_Slider_Soviet">
 <Texture Quad="Left"> empty.tga </Texture>
-<Texture Quad="Middle"> RA_UI_Options_SliderBar_BG.tga </Texture>
+<Texture Quad="Middle"> UI_Options_SliderBar_BG.tga </Texture>
 <Texture Quad="Right"> empty.tga </Texture>
-<Texture Quad="Filled_Middle"> RA_UI_Options_SliderBar_Fill.tga </Texture>
+<Texture Quad="Filled_Middle"> UI_Options_SliderBar_Fill.tga </Texture>
 <Texture Quad="Up_Button"> UI_Options_SliderBar_Plus.tga </Texture>
 <Texture Quad="Down_Button"> UI_Options_SliderBar_Minus.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_Options_SliderBar_Ball.tga </Texture>
+<Texture Quad="Slider_Button"> UI_Options_SliderBar_Ball.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.5 </Float>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
 <Float	Value="Mouse_Down_Modifier"> 0.0 </Float>
@@ -1351,7 +1351,7 @@
 <Texture Quad="Left">Empty.tga</Texture>
 <Texture Quad="Middle">Empty.tga</Texture>
 <Texture Quad="Right">Empty.tga</Texture>
-<Texture Quad="Filled_Middle"> ui_RA_Red_Sliderbar.tga </Texture>
+<Texture Quad="Filled_Middle"> UI_Jukebox_Music_Timer_Fill.tga </Texture>
 <Texture Quad="Up_Button"> Empty.tga </Texture>
 <Texture Quad="Down_Button"> Empty.tga </Texture>
 <Texture Quad="Slider_Button"> Empty.tga </Texture>
@@ -1363,18 +1363,18 @@
 <TextureSet GUIType="Progress_Bar" Name="RA_Option_Menu_Slider_Fill_Soviet">
 <Texture Quad="Left"> Empty.tga </Texture>
 <Texture Quad="Middle"> Empty.tga </Texture>
-<Texture Quad="Filled_Middle"> RA_UI_Options_SliderBar_Fill.tga </Texture>
+<Texture Quad="Filled_Middle"> UI_Options_SliderBar_Fill.tga </Texture>
 <Texture Quad="Right"> Empty.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_Option_Menu_Slider_Allied">
 <Texture Quad="Left"> empty.tga </Texture>
-<Texture Quad="Middle"> RA_UI_Options_SliderBar_BG_Blue.tga </Texture>
+<Texture Quad="Middle"> UI_Options_SliderBar_BG.tga </Texture>
 <Texture Quad="Right"> empty.tga </Texture>
-<Texture Quad="Filled_Middle"> RA_UI_Options_SliderBar_Fill_Blue.tga </Texture>
+<Texture Quad="Filled_Middle"> UI_Options_SliderBar_Fill.tga </Texture>
 <Texture Quad="Up_Button"> UI_Options_SliderBar_Plus.tga </Texture>
 <Texture Quad="Down_Button"> UI_Options_SliderBar_Minus.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_Options_SliderBar_Ball_Blue.tga </Texture>
+<Texture Quad="Slider_Button"> UI_Options_SliderBar_Ball.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.5 </Float>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
 <Float	Value="Mouse_Down_Modifier"> 0.0 </Float>
@@ -1383,7 +1383,7 @@
 <TextureSet GUIType="Progress_Bar" Name="RA_Option_Menu_Slider_Fill_Allied">
 <Texture Quad="Left"> Empty.tga </Texture>
 <Texture Quad="Middle"> Empty.tga </Texture>
-<Texture Quad="Filled_Middle"> RA_UI_Options_SliderBar_Fill_Blue.tga </Texture>
+<Texture Quad="Filled_Middle"> UI_Options_SliderBar_Fill.tga </Texture>
 <Texture Quad="Right"> Empty.tga </Texture>
 </TextureSet>
 
@@ -1495,16 +1495,16 @@
 
 <TextureSet GUIType="Text_Button" Name="RA_PauseMenu_Soviet_TextButton">
 <Texture Quad="Background_Left"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
-<Texture Quad="Background_Middle"> RA_UI_Pause_RedBtn_Normal.tga </Texture>
+<Texture Quad="Background_Middle"> UI_MissionSelect_Retangle_Button_On.tga </Texture>
 <Texture Quad="Background_Right"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
 <Texture Quad="Mouse_Over_Left"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
-<Texture Quad="Mouse_Over_Middle"> RA_UI_Pause_RedBtn_Hover.tga </Texture>
+<Texture Quad="Mouse_Over_Middle"> UI_MissionSelect_Retangle_Button_Over.tga </Texture>
 <Texture Quad="Mouse_Over_Right"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
 <Texture Quad="Mouse_Down_Left"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
-<Texture Quad="Mouse_Down_Middle"> RA_UI_Pause_RedBtn_Pressed.tga </Texture>
+<Texture Quad="Mouse_Down_Middle"> UI_MissionSelect_Retangle_Button_Off.tga </Texture>
 <Texture Quad="Mouse_Down_Right"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
 <Texture Quad="Toggled_On_Left"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
-<Texture Quad="Toggled_On_Middle"> RA_UI_Pause_RedBtn_Normal.tga </Texture>
+<Texture Quad="Toggled_On_Middle"> UI_MissionSelect_Retangle_Button_Bright.tga </Texture>
 <Texture Quad="Toggled_On_Right"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
 <Float	Value="Mouse_Down_Modifier"> 0 </Float>
@@ -1514,16 +1514,16 @@
 
 <TextureSet GUIType="Text_Button" Name="RA_PauseMenu_Allied_TextButton">
 <Texture Quad="Background_Left"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
-<Texture Quad="Background_Middle"> RA_UI_Pause_BlueBtn_Normal.tga </Texture>
+<Texture Quad="Background_Middle"> UI_MissionSelect_Retangle_Button_On.tga </Texture>
 <Texture Quad="Background_Right"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
 <Texture Quad="Mouse_Over_Left"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
-<Texture Quad="Mouse_Over_Middle"> RA_UI_Pause_BlueBtn_Hover.tga </Texture>
+<Texture Quad="Mouse_Over_Middle"> UI_MissionSelect_Retangle_Button_Over.tga </Texture>
 <Texture Quad="Mouse_Over_Right"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
 <Texture Quad="Mouse_Down_Left"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
-<Texture Quad="Mouse_Down_Middle"> RA_UI_Pause_BlueBtn_Pressed.tga </Texture>
+<Texture Quad="Mouse_Down_Middle"> UI_MissionSelect_Retangle_Button_Off.tga </Texture>
 <Texture Quad="Mouse_Down_Right"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
 <Texture Quad="Toggled_On_Left"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
-<Texture Quad="Toggled_On_Middle"> RA_UI_Pause_BlueBtn_Normal.tga </Texture>
+<Texture Quad="Toggled_On_Middle"> UI_MissionSelect_Retangle_Button_Bright.tga </Texture>
 <Texture Quad="Toggled_On_Right"> UI_MissionSelect_Retangle_Button_EmptyEdges.tga </Texture>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
 <Float	Value="Mouse_Down_Modifier"> 0 </Float>
@@ -1581,19 +1581,17 @@
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_Soviet_List">
-<Texture Quad="Left"> RA_UI_ScrollBar_Border_Left.tga </Texture>
-<Texture Quad="Middle"> RA_UI_ScrollBar_Border_Mid.tga </Texture>
-<Texture Quad="Right"> RA_UI_ScrollBar_Border_Right.tga </Texture>
+<Texture Quad="Left"> UI_BonusItem_ScrollBar_Border_Left.tga </Texture>
+<Texture Quad="Middle"> UI_BonusItem_ScrollBar_Border_Mid.tga </Texture>
+<Texture Quad="Right"> UI_BonusItem_ScrollBar_Border_Right.tga </Texture>
 <Texture Quad="Filled_Middle"> empty.tga </Texture>
 <Texture Quad="Up_Button"> Empty.tga </Texture>
 <Texture Quad="Down_Button"> Empty.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_ScrollBar_Slider.tga </Texture>
+<Texture Quad="Slider_Button"> UI_BonusItem_ScrollBar_Slider.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="List_Box" Name="RA_Soviet_List">
 <Texture Quad="Selection_Highlight"> Empty.tga </Texture>
-<Texture Quad="Background_Row"> empty.tga </Texture>
-<Texture Quad="Hover"> empty.tga </Texture>
 <Texture Quad="Disabled_Row"> Empty.tga </Texture>
 </TextureSet>
 
@@ -1630,19 +1628,17 @@
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_Soviet_BonusItem_List">
-<Texture Quad="Left"> RA_UI_ScrollBar_Border_Left.tga </Texture>
-<Texture Quad="Middle"> RA_UI_ScrollBar_Border_Mid.tga </Texture>
-<Texture Quad="Right"> RA_UI_ScrollBar_Border_Right.tga </Texture>
+<Texture Quad="Left"> UI_BonusItem_ScrollBar_Border_Left.tga </Texture>
+<Texture Quad="Middle"> UI_BonusItem_ScrollBar_Border_Mid.tga </Texture>
+<Texture Quad="Right"> UI_BonusItem_ScrollBar_Border_Right.tga </Texture>
 <Texture Quad="Filled_Middle"> empty.tga </Texture>
 <Texture Quad="Up_Button"> Empty.tga </Texture>
 <Texture Quad="Down_Button"> Empty.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_ScrollBar_Slider.tga </Texture>
+<Texture Quad="Slider_Button"> UI_BonusItem_ScrollBar_Slider.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="List_Box" Name="RA_Soviet_BonusItem_List">
 <Texture Quad="Selection_Highlight"> Empty.tga </Texture>
-<Texture Quad="Background_Row"> Empty.tga </Texture>
-<Texture Quad="Hover"> Empty.tga </Texture>
 <Texture Quad="Disabled_Row"> Empty.tga </Texture>
 </TextureSet>
 
@@ -1663,13 +1659,13 @@
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_Allied_BonusItem_List">
-<Texture Quad="Left"> RA_UI_ScrollBar_Border_Allied_Left.tga </Texture>
-<Texture Quad="Middle"> RA_UI_ScrollBar_Border_Allied_Mid.tga </Texture>
-<Texture Quad="Right"> RA_UI_ScrollBar_Border_Allied_Right.tga </Texture>
+<Texture Quad="Left"> UI_BonusItem_ScrollBar_Border_Left.tga </Texture>
+<Texture Quad="Middle"> UI_BonusItem_ScrollBar_Border_Mid.tga </Texture>
+<Texture Quad="Right"> UI_BonusItem_ScrollBar_Border_Right.tga </Texture>
 <Texture Quad="Filled_Middle"> empty.tga </Texture>
 <Texture Quad="Up_Button"> Empty.tga </Texture>
 <Texture Quad="Down_Button"> Empty.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_ScrollBar_Allied_Slider.tga </Texture>
+<Texture Quad="Slider_Button"> UI_BonusItem_ScrollBar_Slider.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="List_Box" Name="RA_Allied_BonusItem_List">
@@ -1689,66 +1685,64 @@
 </TextureSet>
 
 <TextureSet GUIType="Frame" Name="RA_JukeboxList_Soviet">
-<Texture Quad="Top_Left"> Empty.tga </Texture>
-<Texture Quad="Top_Middle"> Empty.tga </Texture>
-<Texture Quad="Top_Right"> Empty.tga </Texture>
-<Texture Quad="Middle_Left"> Empty.tga </Texture>
-<Texture Quad="Middle_Right"> Empty.tga </Texture>
-<Texture Quad="Bottom_Left"> Empty.tga </Texture>
-<Texture Quad="Bottom_Middle"> Empty.tga </Texture>
-<Texture Quad="Bottom_Right"> Empty.tga </Texture>
+<Texture Quad="Top_Left">UI_Options_Frame_00_TL.tga</Texture>
+<Texture Quad="Top_Middle">UI_Options_Frame_00_TM.tga</Texture>
+<Texture Quad="Top_Right">UI_Options_Frame_00_TR.tga</Texture>
+<Texture Quad="Middle_Left">UI_Options_Frame_00_ML.tga</Texture>
+<Texture Quad="Middle_Right">UI_Options_Frame_00_MR.tga</Texture>
+<Texture Quad="Bottom_Left">UI_Options_Frame_00_BL.tga</Texture>
+<Texture Quad="Bottom_Middle">UI_Options_Frame_00_BM.tga</Texture>
+<Texture Quad="Bottom_Right">UI_Options_Frame_00_BR.tga</Texture>
 <Texture Quad="Interior"> Empty.tga </Texture>
 <Integer Value="Interior_Margin_Top"></Integer>
 <Integer Value="Interior_Margin_Bottom"></Integer>
-<Integer Value="Interior_Margin_Left"></Integer>
+<Integer Value="Interior_Margin_Left">-10</Integer>
 <Integer Value="Interior_Margin_Right"></Integer>
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_JukeboxList_Soviet">
-<Texture Quad="Left"> RA_UI_ScrollBar_Border_Left.tga </Texture>
-<Texture Quad="Middle"> RA_UI_ScrollBar_Border_Mid.tga </Texture>
-<Texture Quad="Right"> RA_UI_ScrollBar_Border_Right.tga </Texture>
+<Texture Quad="Left"> UI_BonusItem_ScrollBar_Border_Left.tga </Texture>
+<Texture Quad="Middle"> UI_BonusItem_ScrollBar_Border_Mid.tga </Texture>
+<Texture Quad="Right"> UI_BonusItem_ScrollBar_Border_Right.tga </Texture>
 <Texture Quad="Filled_Middle"> empty.tga </Texture>
 <Texture Quad="Up_Button"> Empty.tga </Texture>
 <Texture Quad="Down_Button"> Empty.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_ScrollBar_Slider.tga </Texture>
+<Texture Quad="Slider_Button"> UI_BonusItem_ScrollBar_Slider.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="List_Box" Name="RA_JukeboxList_Soviet">
-<Texture Quad="Selection_Highlight"> RA_ui_optionlistentry_soviet_selected_00.tga </Texture>
-<Texture Quad="Hover"> RA_ui_optionlistentry_soviet_selected_00.tga </Texture>
+<Texture Quad="Selection_Highlight"> ui_optionlistentry_selected_00.tga </Texture>
 <Texture Quad="Disabled_Row"> Empty.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="Frame" Name="RA_JukeboxList_Allies">
-<Texture Quad="Top_Left"> Empty.tga </Texture>
-<Texture Quad="Top_Middle"> Empty.tga </Texture>
-<Texture Quad="Top_Right"> Empty.tga </Texture>
-<Texture Quad="Middle_Left"> Empty.tga </Texture>
-<Texture Quad="Middle_Right"> Empty.tga </Texture>
-<Texture Quad="Bottom_Left"> Empty.tga </Texture>
-<Texture Quad="Bottom_Middle"> Empty.tga </Texture>
-<Texture Quad="Bottom_Right"> Empty.tga </Texture>
+<Texture Quad="Top_Left">UI_Options_Frame_00_TL.tga</Texture>
+<Texture Quad="Top_Middle">UI_Options_Frame_00_TM.tga</Texture>
+<Texture Quad="Top_Right">UI_Options_Frame_00_TR.tga</Texture>
+<Texture Quad="Middle_Left">UI_Options_Frame_00_ML.tga</Texture>
+<Texture Quad="Middle_Right">UI_Options_Frame_00_MR.tga</Texture>
+<Texture Quad="Bottom_Left">UI_Options_Frame_00_BL.tga</Texture>
+<Texture Quad="Bottom_Middle">UI_Options_Frame_00_BM.tga</Texture>
+<Texture Quad="Bottom_Right">UI_Options_Frame_00_BR.tga</Texture>
 <Texture Quad="Interior"> Empty.tga </Texture>
 <Integer Value="Interior_Margin_Top"></Integer>
 <Integer Value="Interior_Margin_Bottom"></Integer>
-<Integer Value="Interior_Margin_Left"></Integer>
+<Integer Value="Interior_Margin_Left">-10</Integer>
 <Integer Value="Interior_Margin_Right"></Integer>
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_JukeboxList_Allies">
-<Texture Quad="Left"> RA_UI_Scrollbar_Border_Allied_Left.tga </Texture>
-<Texture Quad="Middle"> RA_UI_Scrollbar_Border_Allied_Mid </Texture>
-<Texture Quad="Right"> RA_UI_Scrollbar_Border_Allied_Right.tga </Texture>
+<Texture Quad="Left"> UI_BonusItem_ScrollBar_Border_Left.tga </Texture>
+<Texture Quad="Middle"> UI_BonusItem_ScrollBar_Border_Mid.tga </Texture>
+<Texture Quad="Right"> UI_BonusItem_ScrollBar_Border_Right.tga </Texture>
 <Texture Quad="Filled_Middle"> empty.tga </Texture>
 <Texture Quad="Up_Button"> Empty.tga </Texture>
 <Texture Quad="Down_Button"> Empty.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_Scrollbar_Allied_Slider.tga </Texture>
+<Texture Quad="Slider_Button"> UI_BonusItem_ScrollBar_Slider.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="List_Box" Name="RA_JukeboxList_Allies">
-<Texture Quad="Selection_Highlight"> RA_ui_optionlistentry_allies_selected_00.tga </Texture>
-<Texture Quad="Hover"> RA_ui_optionlistentry_allies_selected_00.tga </Texture>
+<Texture Quad="Selection_Highlight"> ui_optionlistentry_selected_00.tga </Texture>
 <Texture Quad="Disabled_Row"> Empty.tga </Texture>
 </TextureSet>
 
@@ -1874,15 +1868,15 @@
 </TextureSet>
 
 <TextureSet GUIType="Frame" Name="RA_RoundedDropdown_List_Box">
-<Texture Quad="Top_Left">RA_UI_RoundedDropdown_TL.tga</Texture>
-<Texture Quad="Top_Middle">RA_UI_RoundedDropdown_TM.tga</Texture>
-<Texture Quad="Top_Right">RA_UI_RoundedDropdown_TR.tga</Texture>
-<Texture Quad="Middle_Left">RA_UI_RoundedDropdown_ML.tga</Texture>
-<Texture Quad="Middle_Right">RA_UI_RoundedDropdown_MR.tga</Texture>
-<Texture Quad="Bottom_Left">RA_UI_RoundedDropdown_BL.tga</Texture>
-<Texture Quad="Bottom_Middle">RA_UI_RoundedDropdown_BM.tga</Texture>
-<Texture Quad="Bottom_Right">RA_UI_RoundedDropdown_BR.tga</Texture>
-<Texture Quad="Interior"> RA_UI_RoundedDropdown_M.tga </Texture>
+<Texture Quad="Top_Left">UI_RoundedDropdown_TL.tga</Texture>
+<Texture Quad="Top_Middle">UI_RoundedDropdown_TM.tga</Texture>
+<Texture Quad="Top_Right">UI_RoundedDropdown_TR.tga</Texture>
+<Texture Quad="Middle_Left">UI_RoundedDropdown_ML.tga</Texture>
+<Texture Quad="Middle_Right">UI_RoundedDropdown_MR.tga</Texture>
+<Texture Quad="Bottom_Left">UI_RoundedDropdown_BL.tga</Texture>
+<Texture Quad="Bottom_Middle">UI_RoundedDropdown_BM.tga</Texture>
+<Texture Quad="Bottom_Right">UI_RoundedDropdown_BR.tga</Texture>
+<Texture Quad="Interior"> UI_RoundedDropdown_M.tga </Texture>
 <Integer Value="Interior_Margin_Top"></Integer>
 <Integer Value="Interior_Margin_Bottom"></Integer>
 <Integer Value="Interior_Margin_Left"></Integer>
@@ -1890,18 +1884,18 @@
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_RoundedDropdown_List_Box">
-<Texture Quad="Left"> RA_UI_Scrollbar_Border_Left.tga </Texture>
-<Texture Quad="Middle"> RA_UI_Scrollbar_Border_Mid </Texture>
-<Texture Quad="Right"> RA_UI_Scrollbar_Border_Right.tga </Texture>
+<Texture Quad="Left"> empty.tga </Texture>
+<Texture Quad="Middle"> empty </Texture>
+<Texture Quad="Right"> empty.tga </Texture>
 <Texture Quad="Filled_Middle"> empty.tga </Texture>
 <Texture Quad="Up_Button"> Empty.tga </Texture>
 <Texture Quad="Down_Button"> Empty.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_Scrollbar_Slider.tga </Texture>
+<Texture Quad="Slider_Button"> empty.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="List_Box" Name="RA_RoundedDropdown_List_Box">
-<Texture Quad="Selection_Highlight"> empty.tga </Texture>
-<Texture Quad="Hover"> RA_ui_optionlistentry_soviet_selected_00.tga </Texture>
+<Texture Quad="Selection_Highlight"> Empty.tga </Texture>
+<Texture Quad="Hover"> UI_ListBox_SquareFrame_Selected.tga </Texture>
 <Texture Quad="Disabled_Row"> Empty.tga </Texture>
 </TextureSet>
 
@@ -1911,15 +1905,15 @@
 </TextureSet>
 
 <TextureSet GUIType="Frame" Name="RA_RoundedDropdown_Allies_List_Box">
-<Texture Quad="Top_Left">RA_UI_RoundedDropdown_Allies_TL.tga</Texture>
-<Texture Quad="Top_Middle">RA_UI_RoundedDropdown_Allies_TM.tga</Texture>
-<Texture Quad="Top_Right">RA_UI_RoundedDropdown_Allies_TR.tga</Texture>
-<Texture Quad="Middle_Left">RA_UI_RoundedDropdown_Allies_ML.tga</Texture>
-<Texture Quad="Middle_Right">RA_UI_RoundedDropdown_Allies_MR.tga</Texture>
-<Texture Quad="Bottom_Left">RA_UI_RoundedDropdown_Allies_BL.tga</Texture>
-<Texture Quad="Bottom_Middle">RA_UI_RoundedDropdown_Allies_BM.tga</Texture>
-<Texture Quad="Bottom_Right">RA_UI_RoundedDropdown_Allies_BR.tga</Texture>
-<Texture Quad="Interior"> RA_UI_RoundedDropdown_Allies_M.tga </Texture>
+<Texture Quad="Top_Left">UI_RoundedDropdown_TL.tga</Texture>
+<Texture Quad="Top_Middle">UI_RoundedDropdown_TM.tga</Texture>
+<Texture Quad="Top_Right">UI_RoundedDropdown_TR.tga</Texture>
+<Texture Quad="Middle_Left">UI_RoundedDropdown_ML.tga</Texture>
+<Texture Quad="Middle_Right">UI_RoundedDropdown_MR.tga</Texture>
+<Texture Quad="Bottom_Left">UI_RoundedDropdown_BL.tga</Texture>
+<Texture Quad="Bottom_Middle">UI_RoundedDropdown_BM.tga</Texture>
+<Texture Quad="Bottom_Right">UI_RoundedDropdown_BR.tga</Texture>
+<Texture Quad="Interior"> UI_RoundedDropdown_M.tga </Texture>
 <Integer Value="Interior_Margin_Top"></Integer>
 <Integer Value="Interior_Margin_Bottom"></Integer>
 <Integer Value="Interior_Margin_Left"></Integer>
@@ -1927,18 +1921,18 @@
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_RoundedDropdown_Allies_List_Box">
-<Texture Quad="Left"> RA_UI_Scrollbar_Border_Allied_Left.tga </Texture>
-<Texture Quad="Middle"> RA_UI_Scrollbar_Border_Allied_Mid </Texture>
-<Texture Quad="Right"> RA_UI_Scrollbar_Border_Allied_Right.tga </Texture>
+<Texture Quad="Left"> empty.tga </Texture>
+<Texture Quad="Middle"> empty </Texture>
+<Texture Quad="Right"> empty.tga </Texture>
 <Texture Quad="Filled_Middle"> empty.tga </Texture>
 <Texture Quad="Up_Button"> Empty.tga </Texture>
 <Texture Quad="Down_Button"> Empty.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_Scrollbar_Allied_Slider.tga </Texture>
+<Texture Quad="Slider_Button"> empty.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="List_Box" Name="RA_RoundedDropdown_Allies_List_Box">
-<Texture Quad="Selection_Highlight"> empty.tga </Texture>
-<Texture Quad="Hover"> RA_ui_optionlistentry_allies_selected_00.tga </Texture>
+<Texture Quad="Selection_Highlight"> Empty.tga </Texture>
+<Texture Quad="Hover"> UI_ListBox_SquareFrame_Selected.tga </Texture>
 <Texture Quad="Disabled_Row"> Empty.tga </Texture>
 </TextureSet>
 
@@ -2240,22 +2234,22 @@
 </TextureSet>
 
 <TextureSet GUIType="Icon_Button" Name="RA_Mission_Select_ListElement_Soviet">
-<Texture Quad="Background"> RA_UI_MissionSelect_ItemList_Soviet_Normal.tga </Texture>
+<Texture Quad="Background"> UI_MissionSelect_ItemList_Off.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
-<Texture Quad="Toggled_On"> RA_UI_MissionSelect_ItemList_Soviet_Selected.tga </Texture>
-<Texture Quad="Mouse_Over"> RA_UI_MissionSelect_ItemList_Soviet_Hover.tga </Texture>
-<Texture Quad="Mouse_Down"> RA_UI_MissionSelect_ItemList_Soviet_Pressed.tga </Texture>
+<Texture Quad="Toggled_On"> UI_MissionSelect_ItemList_Selected.tga </Texture>
+<Texture Quad="Mouse_Over"> UI_MissionSelect_ItemList_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> Empty.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
 <Float	Value="Mouse_Down_Modifier"> 0.0 </Float>
 </TextureSet>
 
 <TextureSet GUIType="Icon_Button" Name="RA_Mission_Select_ListElement_Allied">
-<Texture Quad="Background"> RA_UI_MissionSelect_Itemlist_Allied_Normal.tga </Texture>
+<Texture Quad="Background"> UI_MissionSelect_ItemList_Off.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
-<Texture Quad="Toggled_On"> RA_UI_MissionSelect_Itemlist_Allied_Selected.tga </Texture>
-<Texture Quad="Mouse_Over"> RA_UI_MissionSelect_Itemlist_Allied_Hover.tga </Texture>
-<Texture Quad="Mouse_Down"> RA_UI_MissionSelect_Itemlist_Allied_Pressed.tga </Texture>
+<Texture Quad="Toggled_On"> UI_MissionSelect_ItemList_Selected.tga </Texture>
+<Texture Quad="Mouse_Over"> UI_MissionSelect_ItemList_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> Empty.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.0 </Float>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
 <Float	Value="Mouse_Down_Modifier"> 0.0 </Float>
@@ -3554,15 +3548,15 @@
 </TextureSet>
 
 <TextureSet GUIType="Frame" Name="RA_UI_ChatFrame_Allies">
-<Texture Quad="Top_Left">RA_UI_Options_Frame_Allies_TL.tga</Texture>
-<Texture Quad="Top_Middle">RA_UI_Options_Frame_Allies_TM.tga</Texture>
-<Texture Quad="Top_Right">RA_UI_Options_Frame_Allies_TR.tga</Texture>
-<Texture Quad="Middle_Left">RA_UI_Options_Frame_Allies_ML.tga</Texture>
-<Texture Quad="Middle_Right">RA_UI_Options_Frame_Allies_MR.tga</Texture>
-<Texture Quad="Bottom_Left">RA_UI_Options_Frame_Allies_BL.tga</Texture>
-<Texture Quad="Bottom_Middle">RA_UI_Options_Frame_Allies_BM.tga</Texture>
-<Texture Quad="Bottom_Right">RA_UI_Options_Frame_Allies_BR.tga</Texture>
-<Texture Quad="Interior"> Empty.tga </Texture>
+<Texture Quad="Top_Left"> UI_ChatFrame_TL.tga </Texture>
+<Texture Quad="Top_Middle"> UI_ChatFrame_TM.tga </Texture>
+<Texture Quad="Top_Right"> UI_ChatFrame_TR.tga </Texture>
+<Texture Quad="Middle_Left"> UI_ChatFrame_ML.tga </Texture>
+<Texture Quad="Middle_Right"> UI_ChatFrame_MR.tga </Texture>
+<Texture Quad="Bottom_Left"> UI_ChatFrame_BL.tga </Texture>
+<Texture Quad="Bottom_Middle"> UI_ChatFrame_BM.tga </Texture>
+<Texture Quad="Bottom_Right"> UI_ChatFrame_BR.tga </Texture>
+<Texture Quad="Interior"> UI_ChatFrame_M.tga </Texture>
 <Integer Value="Interior_Margin_Top"></Integer>
 <Integer Value="Interior_Margin_Bottom"></Integer>
 <Integer Value="Interior_Margin_Left"></Integer>
@@ -3570,30 +3564,30 @@
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_UI_ChatFrame_Allies">
-<Texture Quad="Left"> RA_UI_ChatScrollBar_Allied_Left.tga </Texture>
-<Texture Quad="Middle"> RA_UI_ChatScrollBar_Allied_Mid.tga </Texture>
-<Texture Quad="Right"> RA_UI_ChatScrollBar_Allied_Right.tga </Texture>
+<Texture Quad="Left"> UI_ChatFrameScroll_Left.tga </Texture>
+<Texture Quad="Middle"> UI_ChatFrameScroll_Mid.tga </Texture>
+<Texture Quad="Right"> UI_ChatFrameScroll_Right.tga </Texture>
 <Texture Quad="Filled_Middle"> empty.tga </Texture>
-<Texture Quad="Up_Button"> RA_UI_ChatScrollBar_Allied_Up.tga </Texture>
-<Texture Quad="Down_Button"> RA_UI_ChatScrollBar_Allied_Down.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_ChatScrollBar_Allied_Slider.tga </Texture>
+<Texture Quad="Up_Button"> UI_ChatFrameScroll_Up.tga </Texture>
+<Texture Quad="Down_Button"> UI_ChatFrameScroll_Down.tga </Texture>
+<Texture Quad="Slider_Button"> UI_ChatFrameSlider_Tiny.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="List_Box" Name="RA_UI_ChatFrame_Allies">
-<Texture Quad="Selection_Highlight"> RA_ui_optionlistentry_allies_selected_00.tga </Texture>
+<Texture Quad="Selection_Highlight"> Empty.tga </Texture>
 <Texture Quad="Disabled_Row"> Empty.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="Frame" Name="RA_UI_ChatFrame_Soviet">
-<Texture Quad="Top_Left">RA_UI_Options_Frame_Soviet_TL.tga</Texture>
-<Texture Quad="Top_Middle">RA_UI_Options_Frame_Soviet_TM.tga</Texture>
-<Texture Quad="Top_Right">RA_UI_Options_Frame_Soviet_TR.tga</Texture>
-<Texture Quad="Middle_Left">RA_UI_Options_Frame_Soviet_ML.tga</Texture>
-<Texture Quad="Middle_Right">RA_UI_Options_Frame_Soviet_MR.tga</Texture>
-<Texture Quad="Bottom_Left">RA_UI_Options_Frame_Soviet_BL.tga</Texture>
-<Texture Quad="Bottom_Middle">RA_UI_Options_Frame_Soviet_BM.tga</Texture>
-<Texture Quad="Bottom_Right">RA_UI_Options_Frame_Soviet_BR.tga</Texture>
-<Texture Quad="Interior"> Empty.tga </Texture>
+<Texture Quad="Top_Left"> UI_ChatFrame_TL.tga </Texture>
+<Texture Quad="Top_Middle"> UI_ChatFrame_TM.tga </Texture>
+<Texture Quad="Top_Right"> UI_ChatFrame_TR.tga </Texture>
+<Texture Quad="Middle_Left"> UI_ChatFrame_ML.tga </Texture>
+<Texture Quad="Middle_Right"> UI_ChatFrame_MR.tga </Texture>
+<Texture Quad="Bottom_Left"> UI_ChatFrame_BL.tga </Texture>
+<Texture Quad="Bottom_Middle"> UI_ChatFrame_BM.tga </Texture>
+<Texture Quad="Bottom_Right"> UI_ChatFrame_BR.tga </Texture>
+<Texture Quad="Interior"> UI_ChatFrame_M.tga </Texture>
 <Integer Value="Interior_Margin_Top"></Integer>
 <Integer Value="Interior_Margin_Bottom"></Integer>
 <Integer Value="Interior_Margin_Left"></Integer>
@@ -3601,30 +3595,30 @@
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_UI_ChatFrame_Soviet">
-<Texture Quad="Left"> RA_UI_ChatScrollBar_Soviet_Left.tga </Texture>
-<Texture Quad="Middle"> RA_UI_ChatScrollBar_Soviet_Mid.tga </Texture>
-<Texture Quad="Right"> RA_UI_ChatScrollBar_Soviet_Right.tga </Texture>
+<Texture Quad="Left"> UI_ChatFrameScroll_Left.tga </Texture>
+<Texture Quad="Middle"> UI_ChatFrameScroll_Mid.tga </Texture>
+<Texture Quad="Right"> UI_ChatFrameScroll_Right.tga </Texture>
 <Texture Quad="Filled_Middle"> empty.tga </Texture>
-<Texture Quad="Up_Button"> RA_UI_ChatScrollBar_Soviet_Up.tga </Texture>
-<Texture Quad="Down_Button"> RA_UI_ChatScrollBar_Soviet_Down.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_ChatScrollBar_Soviet_Slider.tga </Texture>
+<Texture Quad="Up_Button"> UI_ChatFrameScroll_Up.tga </Texture>
+<Texture Quad="Down_Button"> UI_ChatFrameScroll_Down.tga </Texture>
+<Texture Quad="Slider_Button"> UI_ChatFrameSlider_Tiny.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="List_Box" Name="RA_UI_ChatFrame_Soviet">
-<Texture Quad="Selection_Highlight"> RA_ui_optionlistentry_soviet_selected_00.tga </Texture>
+<Texture Quad="Selection_Highlight"> Empty.tga </Texture>
 <Texture Quad="Disabled_Row"> Empty.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="Frame" Name="RA_UI_ModsFrame_Soviet">
-<Texture Quad="Top_Left">RA_UI_Options_Frame_Soviet_TL.tga</Texture>
-<Texture Quad="Top_Middle">RA_UI_Options_Frame_Soviet_TM.tga</Texture>
-<Texture Quad="Top_Right">RA_UI_Options_Frame_Soviet_TR.tga</Texture>
-<Texture Quad="Middle_Left">RA_UI_Options_Frame_Soviet_ML.tga</Texture>
-<Texture Quad="Middle_Right">RA_UI_Options_Frame_Soviet_MR.tga</Texture>
-<Texture Quad="Bottom_Left">RA_UI_Options_Frame_Soviet_BL.tga</Texture>
-<Texture Quad="Bottom_Middle">RA_UI_Options_Frame_Soviet_BM.tga</Texture>
-<Texture Quad="Bottom_Right">RA_UI_Options_Frame_Soviet_BR.tga</Texture>
-<Texture Quad="Interior"> Empty.tga </Texture>
+<Texture Quad="Top_Left"> UI_ChatFrame_TL.tga </Texture>
+<Texture Quad="Top_Middle"> UI_ChatFrame_TM.tga </Texture>
+<Texture Quad="Top_Right"> UI_ChatFrame_TR.tga </Texture>
+<Texture Quad="Middle_Left"> UI_ChatFrame_ML.tga </Texture>
+<Texture Quad="Middle_Right"> UI_ChatFrame_MR.tga </Texture>
+<Texture Quad="Bottom_Left"> UI_ChatFrame_BL.tga </Texture>
+<Texture Quad="Bottom_Middle"> UI_ChatFrame_BM.tga </Texture>
+<Texture Quad="Bottom_Right"> UI_ChatFrame_BR.tga </Texture>
+<Texture Quad="Interior"> UI_ChatFrame_M.tga </Texture>
 <Integer Value="Interior_Margin_Top"></Integer>
 <Integer Value="Interior_Margin_Bottom"></Integer>
 <Integer Value="Interior_Margin_Left"></Integer>
@@ -3632,13 +3626,13 @@
 </TextureSet>
 
 <TextureSet GUIType="Slider_Bar" Name="RA_UI_ModsFrame_Soviet">
-<Texture Quad="Left"> RA_UI_ChatScrollBar_Soviet_Left.tga </Texture>
-<Texture Quad="Middle"> RA_UI_ChatScrollBar_Soviet_Mid.tga </Texture>
-<Texture Quad="Right"> RA_UI_ChatScrollBar_Soviet_Right.tga </Texture>
+<Texture Quad="Left"> UI_ChatFrameScroll_Left.tga </Texture>
+<Texture Quad="Middle"> UI_ChatFrameScroll_Mid.tga </Texture>
+<Texture Quad="Right"> UI_ChatFrameScroll_Right.tga </Texture>
 <Texture Quad="Filled_Middle"> empty.tga </Texture>
 <Texture Quad="Up_Button"> Empty.tga </Texture>
 <Texture Quad="Down_Button"> Empty.tga </Texture>
-<Texture Quad="Slider_Button"> RA_UI_ChatScrollBar_Soviet_Slider.tga </Texture>
+<Texture Quad="Slider_Button"> UI_ChatFrameSlider_Tiny.tga </Texture>
 </TextureSet>
 
 <TextureSet GUIType="List_Box" Name="RA_UI_ModsFrame_Soviet">
@@ -3929,22 +3923,22 @@
 </TextureSet>
 
 <TextureSet GUIType="Icon_Button" Name="RA_Blue_Refresh_Button">
-<Texture Quad="Background"> UI_RA_Search_RefreshButton_Blue_Normal.tga </Texture>
+<Texture Quad="Background"> UI_Menu_GreenRefreshButton_Off.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
-<Texture Quad="Toggled_On"> UI_RA_Search_RefreshButton_Blue_Normal.tga </Texture>
-<Texture Quad="Mouse_Over"> UI_RA_Search_RefreshButton_Blue_Hover.tga </Texture>
-<Texture Quad="Mouse_Down"> UI_RA_Search_RefreshButton_Blue_Pressed.tga </Texture>
+<Texture Quad="Toggled_On"> UI_Menu_GreenRefreshButton_Off.tga </Texture>
+<Texture Quad="Mouse_Over"> UI_Menu_GreenRefreshButton_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> UI_Menu_GreenRefreshButton_On.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.25 </Float>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
 <Float	Value="Mouse_Down_Modifier"> -0.25 </Float>
 </TextureSet>
 
 <TextureSet GUIType="Icon_Button" Name="RA_Red_Refresh_Button">
-<Texture Quad="Background"> UI_RA_Search_RefreshButton_Red_Normal.tga </Texture>
+<Texture Quad="Background"> UI_Menu_GreenRefreshButton_Off.tga </Texture>
 <Texture Quad="Clock"> Empty.tga </Texture>
-<Texture Quad="Toggled_On"> UI_RA_Search_RefreshButton_Red_Normal.tga </Texture>
-<Texture Quad="Mouse_Over"> UI_RA_Search_RefreshButton_Red_Hover.tga </Texture>
-<Texture Quad="Mouse_Down"> UI_RA_Search_RefreshButton_Red_Pressed.tga </Texture>
+<Texture Quad="Toggled_On"> UI_Menu_GreenRefreshButton_Off.tga </Texture>
+<Texture Quad="Mouse_Over"> UI_Menu_GreenRefreshButton_Hover.tga </Texture>
+<Texture Quad="Mouse_Down"> UI_Menu_GreenRefreshButton_On.tga </Texture>
 <Float	Value="Disabled_Button_Alpha"> 0.25 </Float>
 <Float	Value="Mouse_Over_Modifier"> 0.0 </Float>
 <Float	Value="Mouse_Down_Modifier"> -0.25 </Float>
@@ -4844,4 +4838,4 @@
 <Texture Quad="Right"> UI_Button_Splat00_Empty_LR.tga </Texture>
 </TextureSet>
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 </TextureSets>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     </TextureSets>
