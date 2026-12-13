@@ -132,6 +132,7 @@
 
 #include "function.h"
 #include "tf_garrison.h"
+#include "tf_hijack.h"
 #include <math.h>
 #include "tstitn_muzzle.h"
 #include "ts4tnk_muzzle.h"
@@ -2092,6 +2093,13 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
     **	object isn't a capturable building.
     */
     if ((method & THREAT_CAPTURE) && (otype != RTTI_BUILDING || !object->Can_Capture())) {
+        BEnd(BENCH_EVAL_OBJECT);
+        return (false);
+    }
+
+    // TF: a Mutant Hijacker weighs only vehicles it can steal, so one it can't never outranks one it can.
+    if (What_Am_I() == RTTI_INFANTRY && TF_Is_Hijacker((InfantryClass const*)this)
+        && !TF_Can_Hijack((InfantryClass const*)this, object)) {
         BEnd(BENCH_EVAL_OBJECT);
         return (false);
     }
