@@ -17,8 +17,6 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 
 Order: the Theatres rebuild, AI pass, campaigns.
 
-- **Urgent bug: powering the radar down with the power button leaves the sidebar radar on.** A radar building
-  switched off by the power button should blank the sidebar's radar as low power does.
 - **TS and RA2 Theatres: rebuild RA style** (`theatres-ra-style.md`), mockup first.
 - **RA2 buildings, each proved in game before it counts as fixed:** a garrison's attack order is cleared by
   `BuildingClass::Assign_Target`'s range check; a unit within 0xC0 of a click on an RA2 building's art wins the click
