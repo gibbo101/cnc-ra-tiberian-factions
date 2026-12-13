@@ -2,8 +2,6 @@
 
 **Status:** Reference. The mod's skirmish, jukebox and menu music: TF's playlists, music by faction, and the
 Tiberian Sun and Red Alert 2 themes imported from the player's own copies (`music-import.md`, 6.0.0).
-**Open:** whether a Random lobby pick's first track is picked before or after the host names its faction (Mix
-before, its faction's choice after) is not yet play-tested.
 
 ## What ships
 
@@ -74,10 +72,12 @@ gets the Mix list. The lobby faction is read from
 `0x20E0CF8`: the picker row plus two (GDI 2, Nod 3, Soviets 4, Allies 5, TS GDI 7; the duplicate rows play
 Soviets' choice at 6 and Allies' at 8 and 9, `FACTION_KEYS` in `tf_settings.cpp`).
 
-A Random pick (42) has no faction until the match starts. The host's `@@TFL` message names each player's house
-(`launcher-vs-dll-ownership.md`), and the hook then plays that house's choice from the next track it picks: a track
-already playing finishes first, and one picked before the message plays Mix. A lobby slot showing its faction outside
-a match forgets the house (`TF_Music_Lobby_Shown`), so the next match's Random pick starts again from Mix.
+A Random pick (42) has no faction when the ambient music asks for its event: ClientG learns the rolled house from
+the server, after the music has started. So the hook answers that lookup with no event, and the manager would ask
+again only a minute later. The host's `@@TFL` message names each player's house (`launcher-vs-dll-ownership.md`), and
+its arrival, about a second and a half in, plays that house's choice through ClientG's own play call (`0xE93FF0`,
+manager from `0x5FD430`). A lobby slot showing its faction outside a match forgets the house
+(`TF_Music_Lobby_Shown`), so the next match's Random pick waits again.
 
 A family counts as present when its import was in TF's own music folder before the DLL loaded
 (`TF_Music_Loaded`), or when its probe track (`Data\AUDIO\MUSIC\TS_MUS_VALVES.WAV` or `RA2_MUS_GRINDER.WAV`) exists
