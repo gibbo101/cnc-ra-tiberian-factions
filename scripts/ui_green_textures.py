@@ -6,20 +6,17 @@ usage: ui_green_textures.py <out dir> [--lock]   the textures must match ui_gree
 """
 import hashlib
 import os
-import struct
 import sys
 from pathlib import Path
 
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import meg_extract  # noqa: E402
-import steam_library  # noqa: E402
+from campaigns_backgrounds import UNDERLAY_FILL  # noqa: E402
+from menu_art import stock_texture  # noqa: E402
 from sprite_dds import _dxt5_level, _header  # noqa: E402
 
 LOCK = Path(__file__).resolve().parent / 'ui_green_work' / 'textures.md5'
-
-UNDERLAY_FILL = (14, 18, 16)
 
 # RA texture: None for the dark underlay (RA's own alpha), or the TD scanlines fitted to RA's shape.
 TEXTURES = {name: None for name in (
@@ -38,14 +35,15 @@ def write_dds(path, img):
     """Write img as a one-level DXT5 DDS and return the file's md5."""
     top = _dxt5_level(img)
     data = _header(*img.size, 1, len(top)) + top
-    open(path, 'wb').write(data)
+    with open(path, 'wb') as f:
+        f.write(data)
     return hashlib.md5(data).hexdigest()
 
 
 def underlay(img):
     """The dark fill in img's shape, at half size: its edges sit under the frame."""
     alpha = img.getchannel('A')
-    out = Image.new('RGBA', img.size, UNDERLAY_FILL + (255,))
+    out = Image.new('RGBA', img.size, UNDERLAY_FILL)
     out.putalpha(alpha)
     return out.resize((img.width // 2, img.height // 2), Image.LANCZOS)
 
@@ -58,21 +56,13 @@ def fitted(img, td):
     return out
 
 
-def texture(meg, name):
-    """A stock uncompressed texture from the game's TEXTURES_SRGB.MEG."""
-    b = meg_extract.read_member(meg, f'DATA\\ART\\TEXTURES\\SRGB\\{name}.DDS')
-    h, w = struct.unpack_from('<II', b, 12)
-    return Image.frombuffer('RGBA', (w, h), b[128:128 + w * h * 4], 'raw', 'BGRA', 0, 1).copy()
-
-
 def main(out_dir, lock=False):
     """Write every texture in TEXTURES, then check them against the lock, or record it."""
-    meg = steam_library.path('common/CnCRemastered/Data/TEXTURES_SRGB.MEG')
     os.makedirs(out_dir, exist_ok=True)
     sums = []
     for ra, td in TEXTURES.items():
-        img = texture(meg, ra)
-        img = fitted(img, texture(meg, td)) if td else underlay(img)
+        img = stock_texture(ra + '.DDS')
+        img = fitted(img, stock_texture(td + '.DDS')) if td else underlay(img)
         sums.append(f'{write_dds(os.path.join(out_dir, ra + ".DDS"), img)}  {ra}.DDS\n')
     if lock:
         LOCK.parent.mkdir(exist_ok=True)
