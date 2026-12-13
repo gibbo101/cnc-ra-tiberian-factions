@@ -82,7 +82,7 @@ left. Engine reference: OpenTS (`reference/OpenTS/code/`); data: TS's own `RULES
   0-13, drawn while BSTATE_ACTIVE; GADEPT_C1-C3 are ART.INI sections that draw the one `GADEPT_C` SHP). The pad ring's centre is 6 px
   east and 9 px south of the middle cell, and `DriveClass::Start_Of_Move` drives the last step onto
   it (`Rail_To`), but only some approaches get there. Once the HD depot's ring is centred on the
-  middle cell, `TS_DEPOT_SEAT_EAST_PX` / `_SOUTH_PX` (`building.h`) go to 0 and the drive-on rail
+  middle cell, `TS_DEPOT_SEAT_X_LEP` / `_Y_LEP` (`building.h`) go to 0 and the drive-on rail
   comes out. Glide approaches were rejected.
 
 ## TS ground truth
