@@ -566,9 +566,8 @@ TD counterpart. Baseline: the Nod Stealth Generator. Per building:
 
 ## Open queue
 
-1. **Mk. II cap to 3** (`TF_MK2_CAP`, one constant; `todo.md`).
-2. **`ts_pack_tree.py`'s blank-apron warning is stale:** aprons draw from building geometry, so a
+1. **`ts_pack_tree.py`'s blank-apron warning is stale:** aprons draw from building geometry, so a
    blank tile no longer stamps over a neighbour's bib; it is only a wasted entry.
-3. **NTREFN_C** (Nod's refinery anim, a 144-canvas anim on a 192x168 building, needs offset
+2. **NTREFN_C** (Nod's refinery anim, a 144-canvas anim on a 192x168 building, needs offset
    compositing) is unported; it comes with TS Nod.
-4. Component tower animations and weapon geometry (`todo.md`).
+3. Component tower animations and weapon geometry (`todo.md`).

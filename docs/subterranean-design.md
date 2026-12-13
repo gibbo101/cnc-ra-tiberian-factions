@@ -1,8 +1,7 @@
 # Subterranean units
 
 **Status:** Reference; shipped in 5.0.0.
-**Open:** the Devil's Tongue side-nozzle jet seats (`todo.md`); save/load of the tunnel state has
-never been tested.
+**Open:** save/load of the tunnel state has never been tested.
 
 The Devil's Tongue (`UNIT_TSSUBTANK`) and Subterranean APC (`UNIT_TSSAPC`) are Nod units in TS, so
 here they are crate-only finds (`_ts_goodies` in `cell.cpp` `Goodie_Check`, `TechLevel=-1`). They dig
@@ -36,8 +35,8 @@ has what they do: the dig test's numbers, the straight 19-lepton line, the surfa
   It is delivered unscaled through `WARHEAD_TSFLAMEHIT`, because RA's 24 px cells would scale the
   same formula by 400 instead of 80. A particle's state advance is sized so it reaches its target at
   state 14 and dies five states later. A dead target falls back to `TFDwell` (the field manual's
-  [dead-target trap](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/troubleshooting/known-engine-traps.md#a-dead-targets-coordinate-is-the-maps-origin)). The jet seats are still `PrimaryOffset` 0x80 forward and 0x30 lateral
-  (`udata.cpp`) and want measuring off the side nozzles of the packed N frame.
+  [dead-target trap](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/troubleshooting/known-engine-traps.md#a-dead-targets-coordinate-is-the-maps-origin)). Each jet leaves its side cannon at a point per hull frame
+  measured off the art (`tssubtank_muzzle.h`).
 - **Detection and the EMP:** the Mobile Sensor Array's ghosts are as in `emp-cannon-design.md`; the
   E.M. Pulse surfaces a digger through `Tunnel_Explode`. See the field manual's
   [Subterranean units](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/behaviours/subterranean-units.md#detection-and-the-emp), detection and the EMP.

@@ -41,8 +41,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
   the game never draws, once the map editor's factory overlay (`editor_manifest.py`) reads the current layers.
   Movies (67 MB), lobby thumbnails (51 MB) and CONFIG.MEG (43 MB) are EA's sizes. Restage clean
   (`stage_asset_packs.py --full`) before measuring.
-- **Check in play: "Unable to comply, building in progress"** speaks in the picked side's voice
-  (the era mailbox's ninth line), including after a faction switch between matches.
 - **Check in play: a spy in TD and TS buildings.** In an enemy TD or TS power plant, refinery or silo, the
   spy's owner sees that enemy's power or money (any building that makes power or stores Tiberium counts).
   Decision: whether Nod's Airstrip or the TS Helipad give a bonus as RA's Airfield (parabombs) and Sub Pen do.
@@ -82,7 +80,7 @@ Order: the Theatres rebuild, AI pass, campaigns.
   only rockets, missiles and artillery leave them (MLRS craters on a TD slot, `td-base-art.md`).
   Decide whether TD cannons crater, and check every TS weapon's impact animation the same way.
 - **TS Service Depot seat:** the drive-on to the pad's centre catches only some approaches. When
-  the HD depot's pad ring is centred on the middle cell, `TS_DEPOT_SEAT_EAST_PX`/`SOUTH_PX` go to
+  the HD depot's pad ring is centred on the middle cell, `TS_DEPOT_SEAT_X_LEP`/`Y_LEP` go to
   0 and the drive-on rail comes out (`firestorm-design.md`).
 - **The placing ring over cells a building can't take** (water, off the map, outside build range): check in play that
   the ghost's ring still follows it there (`range-rings.md`), and draw it there if not.
@@ -90,21 +88,16 @@ Order: the Theatres rebuild, AI pass, campaigns.
   (`TF_RING_CURSOR_MARK`, `range-rings.md`), which a wall's line fill could use.
 - **EMP Cannon layer pops on** about a second after the build-up ends: it is gated on
   `BState != BSTATE_CONSTRUCTION` (`building.cpp`).
-- **Devil's Tongue side-nozzle jet seats** are still the placeholder values in `udata.cpp` (`subterranean-design.md`).
 - **TS infantry fire points:** the Ghost Stalker's beam starts at his chest (facing west it looks like his head). A
   table from TS's `PrimaryFireFLH` (100,0,100) projected per facing is ready and waits on the maintainer's OK, with
   the question of whether Light Infantry (80,0,85), Disc Thrower (60,0,100) and Jumpjet (100,0,120) get theirs too.
 - **Jumpjet checks never made:** ground-only weapons refuse it; it bursts (S_BANG34) when shot down; its shadow.
-- **TS GDI AI in play:** a TS GDI AI at Normal or Hard should build the Upgrade Center, the Ion
-  Cannon Uplink, then Drop Pods or Seeker Control. Confirm with the `PROD start TSPLUG` /
-  `TSPION` / `TSPODS` / `TSSEEK` lines in `MOD_DEBUG_AI.txt`.
 - **Drop-pod targeting:** the AI aims its pods at the enemy's most valuable building
   (`Special_Weapon_AI`), which lands infantry on the strongest point of a base.
 - **Component tower:** animations and weapon geometry for the Vulcan, RPG and SAM plugs. Confirm
   what is still wanted now the HD tower is in.
-- **Mk. II cap:** `TF_MK2_CAP` is 1; it goes to 3 on the maintainer's word.
 - **Code tidy:** the rest of the dead-code pass, the comments left inside the
-  ts-buildings-hd branch's ranges, and phase 2: `code-tidy.md`. Also `defines.h:589` rounds
+  ts-buildings-hd branch's ranges, and phase 2: `code-tidy.md`. Also `defines.h:579` rounds
   `MAP_REGION_HEIGHT` with `REGION_WIDTH` (harmless while both are equal).
 
 ## Investigate before touching
@@ -163,14 +156,9 @@ Order: the Theatres rebuild, AI pass, campaigns.
   steps, the Commando walks upright where TS's crouches, and the legless crawls need polish. Fixes go to the art chat.
 - **TS Nod review leftovers:** a dying Reaper stays selectable; the Hijacker's scan drops a stealable vehicle that an
   unstealable one outranks; `wf_bay_sim.py` leaves probes; the Reaper's tube flip; name the walker-clear numbers.
-- **ModDB blogs, each once its work is done:** Bringing Nod to HD (TS beside HD), big maps, TS theatres.
 - **TS Pavement (GAPAVE).** It turns cells into pavement: it keeps Tiberium off build space and blocks subterranean
   units. Costs: placement logic like the wall divert (the building becomes ground) and square-grid ground art, since
   TS's is isometric (as the HD Firestorm sections are, `scripts/ts_pack_hd_buildings.py`).
-- **The deployed Mobile War Factory loses units:** of three APCs ordered one after another, only the third
-  rolled out; Titans have teleported or never arrived, and a finished unit can wait seconds for the doors.
-  The exit runs on the per-unit rail (`drive.cpp`) and the doorstep table in `building.cpp`; log each
-  delivery's seat, rail and doorstep before changing either.
 - **TS Barracks infantry appear left of the door:** they snap to the nearest of their cell's five spots
   (`Closest_Free_Spot`), and the exit point `XYP_COORD(32, 26)` in `ClassTsPile` still lands them off the
   door's centre line in play. Measure where one appears against the doorway before moving the point.
@@ -216,7 +204,7 @@ Order: the Theatres rebuild, AI pass, campaigns.
   to about 5 s; AI TS players arrive the same way. Fallback look: the RA2 Chronosphere warp per unit.
 - **Resource spill on destruction:** silos and refineries (TS and TD) spill Tiberium when
   destroyed, RA's spill Ore. Settle how much, where, and whether harvesters get TS's cargo
-  scatter. The Ghost Stalker's own death spill isn't ported either.
+  scatter.
 - **Hybrid maps: Tiberium eats Ore where fields meet.** Today neither converts the other (`CellClass::Spread_Tiberium`
   keeps them apart). To decide first: the rate (only full-density Tiberium, on the spread tick), whether gems are
   eaten, and whether a converted cell starts thin or keeps the Ore's value.
@@ -272,7 +260,7 @@ Order: the Theatres rebuild, AI pass, campaigns.
   milestone. First task: a launch route that ships, either the mission carrier reading its missions from data or
   a hijacked Aftermath slot given `<House>GDI</House>`, then GDI mission 1 for real on the GDI tab, with a map,
   briefing and win/lose conditions, before committing to all nine. With it, flatten the difficulty stat
-  multipliers: `CCDATA/rules.ini` `[Easy]`/`[Difficult]` still carry the stock spread (Easy Firepower 1.2 / Armor
+  multipliers: `resources/remaster_mods/Vanilla_RA/CCDATA/rules.ini` `[Easy]`/`[Difficult]` still carry the stock spread (Easy Firepower 1.2 / Armor
   1.2 / ROF .8 / Cost .8), and difficulty is meant to be behavioural only. Skirmish never reads them: every house
   gets `Assign_Handicap(Scen.Difficulty)`, Normal, and `CNC_Set_Difficulty` acts only in `GAME_NORMAL`.
 - **Co-op missions** (`coop-missions-design.md`).
