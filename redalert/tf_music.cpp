@@ -26,13 +26,10 @@ const char* const MUSIC_PROBES[TF_MUSIC_FAMILIES] = {"\\Data\\AUDIO\\MUSIC\\TS_M
 const char* const EXPANSION_PROBES[TF_MUSIC_FAMILIES] = {"\\Data\\AUDIO\\MUSIC\\TS_MUS_ELUSIVE.WAV",
                                                          "\\Data\\AUDIO\\MUSIC\\RA2_MUS_BRAIN_FREEZE.WAV"};
 const char* const BASE_SUFFIXES[TF_MUSIC_FAMILIES] = {"_TSB", "_RA2B"};
-const SIZE_T CLIENT_SESSION = 0x110F6E0;
-const DWORD SESSION_INSTANCE = 0x44;
 volatile LONG ResolvedHouse = HOUSE_NONE;
 const int LOBBY_RANDOM = 42;
 volatile LONG MusicDeferred = 0;
 char DeferredPrefix[4] = "";
-bool Installed = false;
 
 const SIZE_T JUKEBOX_INIT_CALL = 0x15CF40E;
 const SIZE_T JUKEBOX_INIT = 0xEA3530;
@@ -50,8 +47,6 @@ typedef void*(__cdecl* MusicManagerFn)(void);
 typedef void(__thiscall* MusicPlayFn)(void* manager, void* event, int, int, int, int, int, int, int, int);
 typedef bool(__thiscall* JukeboxInitFn)(void* manager, bool start);
 typedef void(__cdecl* ClientFreeFn)(void* block);
-typedef void*(__cdecl* ClientSessionFn)(void);
-typedef void*(__thiscall* SessionInstanceFn)(void* session);
 
 /*
 **	The full path of Documents/CnCRemastered/tf_music.ini; false without a user profile.
@@ -139,15 +134,6 @@ void TF_Music_Resolve_House(int house)
     InterlockedExchange(&ResolvedHouse, house);
     if (InterlockedExchange(&MusicDeferred, 0) != 0) {
         Play_Playlist(DeferredPrefix);
-    }
-}
-
-void TF_Music_Lobby_Shown(void)
-{
-    void* session = Installed ? ((ClientSessionFn)CLIENT_SESSION)() : NULL;
-    if (session != NULL && ((SessionInstanceFn)(*(void***)session)[SESSION_INSTANCE / 4])(session) == NULL) {
-        InterlockedExchange(&ResolvedHouse, HOUSE_NONE);
-        InterlockedExchange(&MusicDeferred, 0);
     }
 }
 
@@ -262,13 +248,17 @@ bool Play_Playlist(const char* prefix)
 
 /*
 **	Stands in for the music manager's find-by-name at the ambient-music call: a skirmish event is swapped for the
-**	wanted TF playlist under the same prefix; while a Random pick waits it is none, and the house's arrival plays it.
+**	wanted TF playlist under the same prefix. A match asks once, at its start, so a Random pick forgets the last
+**	match's house and gets no event; the house's arrival plays it.
 */
 void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
 {
     const char* chars = TF_String_Chars(name);
     if (name->size == PREFIX_LENGTH + sizeof(SKIRMISH_EVENT) - 1
         && _stricmp(chars + PREFIX_LENGTH, SKIRMISH_EVENT) == 0) {
+        if (*(const int*)LOBBY_FACTION == LOBBY_RANDOM) {
+            InterlockedExchange(&ResolvedHouse, HOUSE_NONE);
+        }
         if (Random_Pick_Pending()) {
             memcpy(DeferredPrefix, chars, 3);
             InterlockedExchange(&MusicDeferred, 1);
@@ -345,7 +335,8 @@ const char* TF_Music_Install(void)
     if (!TF_Call_Ready(AMBIENT_FIND_CALL, MUSIC_FIND) || !TF_Call_Ready(JUKEBOX_INIT_CALL, JUKEBOX_INIT)) {
         return "music: launcher calls not as expected, left alone";
     }
-    Installed = TF_Redirect_Call(AMBIENT_FIND_CALL, (SIZE_T)&Ambient_Find)
-                && TF_Redirect_Call(JUKEBOX_INIT_CALL, (SIZE_T)&Jukebox_Init);
-    return Installed ? "music installed" : "music: write failed";
+    return TF_Redirect_Call(AMBIENT_FIND_CALL, (SIZE_T)&Ambient_Find)
+                   && TF_Redirect_Call(JUKEBOX_INIT_CALL, (SIZE_T)&Jukebox_Init)
+               ? "music installed"
+               : "music: write failed";
 }

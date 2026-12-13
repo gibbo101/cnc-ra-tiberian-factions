@@ -1167,8 +1167,8 @@ int Listed_Faction(int faction)
 }
 
 /*
-**	A lobby slot taking its faction from the lobby's settings as the lobby opens or updates: the last match's Random
-**	music forgotten, the faction list trimmed, then the faction shown as a row the list holds.
+**	A lobby slot taking its faction from the lobby's settings as the lobby opens or updates: the faction list
+**	trimmed first, then the faction shown as a row the list holds.
 */
 const SIZE_T SLOT_SET_FACTION = 0x677950;
 const SIZE_T SLOT_SET_FACTION_CAVE = 0x1BE9650;
@@ -1177,7 +1177,6 @@ typedef void(__thiscall* SlotSetFactionFn)(void* slot, int faction);
 
 void __fastcall Slot_Set_Faction(void* slot, void*, int faction)
 {
-    TF_Music_Lobby_Shown();
     Trim_Faction_List(slot);
     if (Faction_List_Calls_Match()) {
         faction = Listed_Faction(faction);
