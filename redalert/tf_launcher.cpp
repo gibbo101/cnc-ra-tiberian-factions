@@ -3152,7 +3152,7 @@ const SwitchInfo SIDEBAR_SWITCHES[] = {
     {"Sidebar",
      "PowerMeter",
      L"POWER METER",
-     {{L"PERCENT", true, L"Shows the share of power in use"}, {L"VANILLA", false, L"Fixed scale, as vanilla"}}}};
+     {{L"PERCENT", true, L"Share of power in use"}, {L"VANILLA", false, L"Fixed scale, as vanilla"}}}};
 
 const SwitchInfo BATTLEFIELD_SWITCHES[] = {
     {"Battlefield",
