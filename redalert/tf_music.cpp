@@ -40,18 +40,6 @@ typedef bool(__thiscall* JukeboxInitFn)(void* manager, bool start);
 typedef void(__cdecl* ClientFreeFn)(void* block);
 
 /*
-**	Each lobby faction value's key in tf_music.ini: the lobby value is the country row plus two (GDI,
-**	Nod, Soviets, Allies, then the duplicate rows, TS GDI on Germany's and TS Nod on France's).
-*/
-const char* const FACTION_KEYS[] = {NULL, NULL, "GDI", "NOD", "SOVIETS", "ALLIES", "SOVIETS", "TSGDI",
-#if TF_TS_NOD_FACTION
-                                    "TSNOD",
-#else
-                                    "ALLIES",
-#endif
-                                    "ALLIES"};
-
-/*
 **	The full path of Documents/CnCRemastered/tf_music.ini; false without a user profile.
 */
 bool Settings_Path(char* path, size_t size)
@@ -112,11 +100,6 @@ bool TF_Music_Expansion_Present(int family)
 {
     return family >= 0 && family < TF_MUSIC_FAMILIES
            && (TF_Music_Expansion_Loaded(family) || Other_Mod_Has(EXPANSION_PROBES[family]));
-}
-
-const char* TF_Faction_Key(int lobby_faction)
-{
-    return (lobby_faction >= 0 && lobby_faction < (int)ARRAY_SIZE(FACTION_KEYS)) ? FACTION_KEYS[lobby_faction] : NULL;
 }
 
 void TF_Music_Choice(const char* faction, char* value, DWORD size)

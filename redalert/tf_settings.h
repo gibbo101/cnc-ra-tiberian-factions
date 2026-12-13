@@ -8,6 +8,13 @@
 **	file once at its start; per-frame sites ask the functions below and never read the file.
 */
 const int TF_SETTINGS_MAX_HOUSES = 32;
+const char TF_SETTINGS_FILE[] = "tf_settings.ini";
+
+/*
+**	A lobby faction value's key in the settings files (ALLIES, SOVIETS, GDI, NOD, TSGDI, TSNOD); the value is the
+**	country row plus two, so a house's is its HousesType plus two. NULL for TD's own rows and anything unknown.
+*/
+const char* TF_Faction_Key(int lobby_faction);
 
 /*
 **	The full path of a file in Documents/CnCRemastered; false without a user profile.

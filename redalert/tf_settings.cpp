@@ -1,6 +1,7 @@
 /*
 **	The player settings file, Documents/CnCRemastered/tf_settings.ini, described in docs/player-settings.md.
 */
+#include "function.h"
 #include "tf_settings.h"
 
 #include <windows.h>
@@ -10,7 +11,17 @@
 
 namespace {
 
-const char SETTINGS_FILE[] = "tf_settings.ini";
+/*
+**	Each lobby faction value's key: the lobby value is the country row plus two (GDI, Nod, Soviets, Allies, then the
+**	duplicate rows, TS GDI on Germany's and TS Nod on France's).
+*/
+const char* const FACTION_KEYS[] = {NULL, NULL, "GDI", "NOD", "SOVIETS", "ALLIES", "SOVIETS", "TSGDI",
+#if TF_TS_NOD_FACTION
+                                    "TSNOD",
+#else
+                                    "ALLIES",
+#endif
+                                    "ALLIES"};
 
 int HostSidebar = TF_SIDEBAR_SENT | TF_SIDEBAR_RANGE_RINGS;
 int HouseSidebar[TF_SETTINGS_MAX_HOUSES];
@@ -35,6 +46,11 @@ int Sidebar_Bits(int house)
 
 } // namespace
 
+const char* TF_Faction_Key(int lobby_faction)
+{
+    return (lobby_faction >= 0 && lobby_faction < (int)ARRAY_SIZE(FACTION_KEYS)) ? FACTION_KEYS[lobby_faction] : NULL;
+}
+
 bool TF_Documents_Path(const char* file, char* path, size_t size)
 {
     const char* up = getenv("USERPROFILE");
@@ -48,7 +64,7 @@ bool TF_Documents_Path(const char* file, char* path, size_t size)
 bool TF_Setting_On(const char* section, const char* key)
 {
     char path[MAX_PATH];
-    if (!TF_Documents_Path(SETTINGS_FILE, path, sizeof(path))) {
+    if (!TF_Documents_Path(TF_SETTINGS_FILE, path, sizeof(path))) {
         return true;
     }
     return GetPrivateProfileIntA(section, key, 1, path) != 0;
@@ -57,7 +73,7 @@ bool TF_Setting_On(const char* section, const char* key)
 void TF_Setting_Set(const char* section, const char* key, bool on)
 {
     char path[MAX_PATH];
-    if (TF_Documents_Path(SETTINGS_FILE, path, sizeof(path))) {
+    if (TF_Documents_Path(TF_SETTINGS_FILE, path, sizeof(path))) {
         WritePrivateProfileStringA(section, key, on ? NULL : "0", path);
     }
 }

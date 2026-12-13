@@ -159,7 +159,7 @@ DWORD WINAPI Theme_Thread(LPVOID)
 
 bool Settings_Path(char* path, size_t size)
 {
-    return TF_Documents_Path("tf_settings.ini", path, size);
+    return TF_Documents_Path(TF_SETTINGS_FILE, path, size);
 }
 
 } // namespace
