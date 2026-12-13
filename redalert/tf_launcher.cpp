@@ -3273,7 +3273,11 @@ const SwitchInfo UNITS_SWITCHES[] = {
     {"Units",
      "SeeThrough",
      L"STEALTH",
-     {{L"ON", true, L"Yours see-through, as TS"}, {L"OFF", false, L"Grey shimmer, as vanilla"}}}};
+     {{L"ON", true, L"Yours see-through, as TS"}, {L"OFF", false, L"Grey shimmer, as vanilla"}}},
+    {"Units",
+     "TallBuildings",
+     L"TALL BUILDINGS",
+     {{L"ON", true, L"Cursor on the base, as TS"}, {L"OFF", false, L"Cursor on top, as vanilla"}}}};
 
 const CategoryInfo GAMEPLAY_CATEGORIES[] = {{L"TF AI",
                                              L"Classic, fog, waves, navy, radar",
@@ -3284,7 +3288,7 @@ const CategoryInfo GAMEPLAY_CATEGORIES[] = {{L"TF AI",
                                              &TF_AI_SWITCHES[0],
                                              L"Off with Classic AI"},
                                             {L"UNITS",
-                                             L"Paths, harvesters, stealth",
+                                             L"Units and tall buildings",
                                              L"UNITS",
                                              UNITS_SWITCHES,
                                              ARRAY_SIZE(UNITS_SWITCHES),
