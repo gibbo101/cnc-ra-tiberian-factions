@@ -53,8 +53,8 @@ const SIZE_T CLIENT_SESSION = 0x110F6E0;
 const DWORD SESSION_INSTANCE = 0x44;
 volatile LONG ResolvedHouse = HOUSE_NONE;
 const int LOBBY_RANDOM = 42;
-const DWORD RANDOM_WAIT_MS = 8000;
-DWORD RandomWaitStart = 0;
+volatile LONG MusicDeferred = 0;
+char DeferredPrefix[4] = "";
 bool Installed = false;
 
 const SIZE_T JUKEBOX_INIT_CALL = 0x15CF40E;
@@ -66,7 +66,11 @@ const DWORD JUKEBOX_TRACK_STRINGS[] = {0x00, 0x1C, 0x34};
 const DWORD JUKEBOX_TRACK_FILE = 0x1C;
 const SIZE_T CLIENT_FREE = 0x950B20;
 
+const SIZE_T MUSIC_MANAGER = 0x5FD430;
+const SIZE_T MUSIC_PLAY = 0xE93FF0;
 typedef void*(__thiscall* MusicFindFn)(void* manager, const MsvcString* name);
+typedef void*(__cdecl* MusicManagerFn)(void);
+typedef void(__thiscall* MusicPlayFn)(void* manager, void* event, int, int, int, int, int, int, int, int);
 typedef bool(__thiscall* JukeboxInitFn)(void* manager, bool start);
 typedef void(__cdecl* ClientFreeFn)(void* block);
 typedef void*(__cdecl* ClientSessionFn)(void);
@@ -121,6 +125,8 @@ bool Other_Mod_Has(const char* file)
     return false;
 }
 
+bool Play_Playlist(const char* prefix);
+
 } // namespace
 
 bool TF_Music_Present(int family)
@@ -159,6 +165,14 @@ void TF_Music_Resolve_House(int house)
     }
 #endif
     InterlockedExchange(&ResolvedHouse, house);
+    if (InterlockedExchange(&MusicDeferred, 0) != 0) {
+        bool played = Play_Playlist(DeferredPrefix);
+#if TF_DEV_BUILD
+        TF_Music_Log("deferred music for house=%d played=%d", house, (int)played);
+#else
+        (void)played;
+#endif
+    }
 }
 
 void TF_Music_Lobby_Shown(void)
@@ -171,7 +185,7 @@ void TF_Music_Lobby_Shown(void)
         }
 #endif
         InterlockedExchange(&ResolvedHouse, HOUSE_NONE);
-        RandomWaitStart = 0;
+        InterlockedExchange(&MusicDeferred, 0);
     }
 }
 
@@ -253,24 +267,40 @@ const char* Wanted_Playlist(void)
 }
 
 /*
-**	True while this player's Random lobby pick waits for the host to name its house, for at most RANDOM_WAIT_MS:
-**	the skirmish music holds off till then, so the first track is the picked faction's.
+**	True while this player's Random lobby pick waits for the host to name its house.
 */
 bool Random_Pick_Pending(void)
 {
-    if (*(const int*)LOBBY_FACTION != LOBBY_RANDOM || (int)ResolvedHouse != HOUSE_NONE) {
+    return *(const int*)LOBBY_FACTION == LOBBY_RANDOM && (int)ResolvedHouse == HOUSE_NONE;
+}
+
+/*
+**	Plays the TF playlist under prefix, the way the ambient music starts a skirmish event; false when none is found.
+*/
+bool Play_Playlist(const char* prefix)
+{
+    const char* playlist = Wanted_Playlist();
+    void* manager = ((MusicManagerFn)MUSIC_MANAGER)();
+    if (playlist == NULL || manager == NULL) {
         return false;
     }
-    DWORD now = GetTickCount();
-    if (RandomWaitStart == 0) {
-        RandomWaitStart = now;
+    static char text[64];
+    snprintf(text, sizeof(text), "%.3s_TF_MUS_%s", prefix, playlist);
+    MsvcString ours = {};
+    *(char**)ours.buf = text;
+    ours.size = (unsigned)strlen(text);
+    ours.capacity = sizeof(text) - 1;
+    void* event = ((MusicFindFn)MUSIC_FIND)(manager, &ours);
+    if (event == NULL) {
+        return false;
     }
-    return now - RandomWaitStart < RANDOM_WAIT_MS;
+    ((MusicPlayFn)MUSIC_PLAY)(manager, event, 2, 0, 0, -1, 0, 0, 0, 0);
+    return true;
 }
 
 /*
 **	Stands in for the music manager's find-by-name at the ambient-music call: a skirmish event is swapped for the
-**	wanted TF playlist under the same prefix, and is none while a Random pick waits, so the manager asks again.
+**	wanted TF playlist under the same prefix; while a Random pick waits it is none, and the house's arrival plays it.
 */
 void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
 {
@@ -278,6 +308,8 @@ void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
     if (name->size == PREFIX_LENGTH + sizeof(SKIRMISH_EVENT) - 1
         && _stricmp(chars + PREFIX_LENGTH, SKIRMISH_EVENT) == 0) {
         if (Random_Pick_Pending()) {
+            memcpy(DeferredPrefix, chars, 3);
+            InterlockedExchange(&MusicDeferred, 1);
             return NULL;
         }
         const char* playlist = Wanted_Playlist();
