@@ -4861,11 +4861,12 @@ enum TFTabIcons
 {
     TF_TAB_ICONS_RA,
     TF_TAB_ICONS_TD,
-    TF_TAB_ICONS_TS_NOD
+    TF_TAB_ICONS_TS_NOD,
+    TF_TAB_ICONS_TS_GDI
 };
 
-// Rewrites ClientG's four RA sidebar tab-icon name prefixes to TD's or TS Nod's for a player on those HUD scenes,
-// or back to RA's, so the launcher looks up that scene's own tab icons (docs/launcher-vs-dll-ownership.md).
+// Rewrites ClientG's four RA sidebar tab-icon name prefixes to TD's, TS Nod's or TS GDI's for a player on those HUD
+// scenes, or back to RA's, so the launcher looks up that scene's own tab icons (docs/launcher-vs-dll-ownership.md).
 static void TF_Patch_ClientG_Tab_Prefix(TFTabIcons icons)
 {
     static const char* const _ra[4] = {"UI_RA_Sidebar_TabIcon_Structure_",
@@ -4876,11 +4877,15 @@ static void TF_Patch_ClientG_Tab_Prefix(TFTabIcons icons)
                                        "UI_Sidebar_TabIcon_Infantry_",
                                        "UI_Sidebar_TabIcon_Vehicles_",
                                        "UI_Sidebar_TabIcon_Supers_"};
-    // TS Nod's prefixes are exactly as long as RA's, so they fill the slot with no tail.
+    // The TS sides' prefixes are exactly as long as RA's, so they fill the slot with no tail.
     static const char* const _tn[4] = {"TF_TN_Sidebar_TabIcon_Structure_",
                                        "TF_TN_Sidebar_TabIcon_Infantry_",
                                        "TF_TN_Sidebar_TabIcon_Vehicles_",
                                        "TF_TN_Sidebar_TabIcon_Supers_"};
+    static const char* const _tg[4] = {"TF_TG_Sidebar_TabIcon_Structure_",
+                                       "TF_TG_Sidebar_TabIcon_Infantry_",
+                                       "TF_TG_Sidebar_TabIcon_Vehicles_",
+                                       "TF_TG_Sidebar_TabIcon_Supers_"};
     // A patched slot holds the TD string with the RA string's tail behind its terminator. Matching that, never
     // the bare TD string, keeps the genuine TD prefix elsewhere in the image from being overwritten.
     SIZE_T where[4] = {0, 0, 0, 0};
@@ -4927,7 +4932,7 @@ static void TF_Patch_ClientG_Tab_Prefix(TFTabIcons icons)
                         for (SIZE_T i = 0; i + n <= got; i++) {
                             if ((scratch[i] == 'U' || scratch[i] == 'T')
                                 && (memcmp(scratch + i, _ra[k], n) == 0 || memcmp(scratch + i, patched[k], n) == 0
-                                    || memcmp(scratch + i, _tn[k], n) == 0)) {
+                                    || memcmp(scratch + i, _tn[k], n) == 0 || memcmp(scratch + i, _tg[k], n) == 0)) {
                                 where[k] = region_base + off + i;
                                 break;
                             }
@@ -4946,7 +4951,10 @@ static void TF_Patch_ClientG_Tab_Prefix(TFTabIcons icons)
         if (where[k] == 0) {
             continue;
         }
-        const char* want = icons == TF_TAB_ICONS_TS_NOD ? _tn[k] : (icons == TF_TAB_ICONS_TD ? _td[k] : _ra[k]);
+        const char* want = icons == TF_TAB_ICONS_TS_NOD   ? _tn[k]
+                           : icons == TF_TAB_ICONS_TS_GDI ? _tg[k]
+                           : icons == TF_TAB_ICONS_TD     ? _td[k]
+                                                          : _ra[k];
         size_t n = strlen(want) + 1;
         char cur[48];
         SIZE_T got = 0;
@@ -5131,9 +5139,14 @@ static void TF_Patch_ClientG_Crest(void)
 
     TF_CrestSlot slots[TF_CREST_SLOTS];
     if (TF_Crest_Slots(slots)) {
-        TF_Patch_ClientG_Tab_Prefix(Is_TS_Nod(TF_Local_ActLike())
-                                        ? TF_TAB_ICONS_TS_NOD
-                                        : (slots[0].want != slots[0].stock ? TF_TAB_ICONS_TD : TF_TAB_ICONS_RA));
+        HousesType const act_like = TF_Local_ActLike();
+        TFTabIcons icons = slots[0].want != slots[0].stock ? TF_TAB_ICONS_TD : TF_TAB_ICONS_RA;
+        if (Is_TS_Nod(act_like)) {
+            icons = TF_TAB_ICONS_TS_NOD;
+        } else if (Is_TS_GDI(act_like)) {
+            icons = TF_TAB_ICONS_TS_GDI;
+        }
+        TF_Patch_ClientG_Tab_Prefix(icons);
     }
 }
 
