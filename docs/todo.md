@@ -7,9 +7,15 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 
 ---
 
+## 6.1: two fixes
+
+- **The EMP Cannon's pulse over water** lands short of a far target (`known-issues.md`).
+- **Gap Generator, AA Gun, Advanced Power Plant, Hand of Nod and Temple place exactly as the tall TS buildings**
+  (the TS GDI Radar), switchable: the ghost draws the art-only top row, the mouse sits on it, the top map row is allowed.
+
 ## Next version: first jobs
 
-Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
+Order: the Theatres rebuild, AI pass, campaigns.
 
 - **Urgent bug: powering the radar down with the power button leaves the sidebar radar on.** A radar building
   switched off by the power button should blank the sidebar's radar as low power does.
@@ -20,7 +26,7 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   Never proved in play: captured tech colour, garrison against garrison, the red-health exit, the paradrop, the Tech
   Power Plant and Outpost, ore under fallen walls, the AI's garrison count.
 - **Pack updates in ADD-ONS:** keep the hard minimum per pack (`PACK_NEEDS_*`, 1.0) and add the current
-  version (TS-HD 1.2). An older installed pack shows its version and UPDATE AVAILABLE, and ADD-ONS asks Steam to
+  version (TS-HD 1.3). An older installed pack shows its version and UPDATE AVAILABLE, and ADD-ONS asks Steam to
   download it at high priority; if it is still old once that finishes, unsubscribe and resubscribe it. Steam can
   sit on an update for hours.
 - **The map editor on TD theatres,** after maps past 128x128. `cnc-map-editor` knows RA's three theatres only: it needs
@@ -42,12 +48,11 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **Check in play: a spy in TD and TS buildings.** In an enemy TD or TS power plant, refinery or silo, the
   spy's owner sees that enemy's power or money (any building that makes power or stores Tiberium counts).
   Decision: whether Nod's Airstrip or the TS Helipad give a bonus as RA's Airfield (parabombs) and Sub Pen do.
-- **Lobby faction picker in timeline order:** RA Allies, Soviets, TD GDI, Nod, TS GDI (TS Nod when
-  it lands). The rows follow the launcher's country order (`faction-select-identity.md`), and the
-  launcher keys HUD colour, EVA channel and crest slot on each country's RA side, so the Soviets can
-  only sit on USSR (row 3) or Ukraine (row 5). Either make the launcher read an Allied-side row as
-  Soviet (a RAM patch, like the crest and EVA ones) or settle a nearest layout; then the DLL remap,
-  `mastertext.edits.txt` names and `picker_emblems_paint.py` plates move with it.
+- **Lobby faction picker in timeline order:** RA Allies, Soviets, TD GDI, Nod, TS GDI, TS Nod. The rows follow the
+  launcher's country order (`faction-select-identity.md`), and the launcher keys HUD colour, EVA channel and crest
+  slot on each country's RA side, so the Soviets can only sit on USSR (row 3) or Ukraine (row 5). Either make the
+  launcher read an Allied-side row as Soviet (a RAM patch, like the crest and EVA ones) or settle a nearest layout;
+  then the DLL remap, `mastertext.edits.txt` names and `picker_emblems_paint.py` plates move with it.
 - **Nod's cargo plane circles the airstrip** (`known-issues.md`): find why the TDC17 sometimes
   misses its landing on `TDAFLD` and fix it, with a play test of several deliveries.
 - **Save compatibility, before campaigns ship.** Autosave at every campaign mission start, so a layout-changing
@@ -67,7 +72,7 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
 ## Needs a LAN game with a second human
 
-- **Online:** an enemy sees no cloaked building's bib or apron. **The deploy key failed** for host and joiner (H?):
+- **Online: the deploy key failed** for host and joiner (H?):
   beta builds log the key patch and the host's commands to `tf_deploy_key.log`; read both players' after a game.
 - **Firestorm against an enemy:** shots fired across a live wall die at it in sparks, machine guns included; enemy
   units can't path across, aircraft over it die; eaten shots don't shorten the field, damage on a section does.
@@ -81,18 +86,17 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **TS Service Depot seat:** the drive-on to the pad's centre catches only some approaches. When
   the HD depot's pad ring is centred on the middle cell, `TS_DEPOT_SEAT_EAST_PX`/`SOUTH_PX` go to
   0 and the drive-on rail comes out (`firestorm-design.md`).
+- **The placing ring over cells a building can't take** (water, off the map, outside build range): check in play that
+  the ghost's ring still follows it there (`range-rings.md`), and draw it there if not.
 - **Wall line-fill placement preview:** the launcher reports the ghost's cell while its player places
   (`TF_RING_CURSOR_MARK`, `range-rings.md`), which a wall's line fill could use.
 - **EMP Cannon layer pops on** about a second after the build-up ends: it is gated on
   `BState != BSTATE_CONSTRUCTION` (`building.cpp`).
-- **Devil's Tongue side-nozzle jet seats** are still the placeholder values in `udata.cpp`
-  (`subterranean-design.md`).
-- **TS infantry fire points:** the Ghost Stalker's beam starts at his chest (facing west it
-  looks like his head). A table from TS's `PrimaryFireFLH` (100,0,100) projected per facing is
-  ready and waits on the maintainer's OK, with the question of whether Light Infantry (80,0,85), Disc
-  Thrower (60,0,100) and Jumpjet (100,0,120) get theirs too.
-- **Jumpjet checks never made:** ground-only weapons refuse it; it bursts (S_BANG34) when shot
-  down; its shadow.
+- **Devil's Tongue side-nozzle jet seats** are still the placeholder values in `udata.cpp` (`subterranean-design.md`).
+- **TS infantry fire points:** the Ghost Stalker's beam starts at his chest (facing west it looks like his head). A
+  table from TS's `PrimaryFireFLH` (100,0,100) projected per facing is ready and waits on the maintainer's OK, with
+  the question of whether Light Infantry (80,0,85), Disc Thrower (60,0,100) and Jumpjet (100,0,120) get theirs too.
+- **Jumpjet checks never made:** ground-only weapons refuse it; it bursts (S_BANG34) when shot down; its shadow.
 - **TS GDI AI in play:** a TS GDI AI at Normal or Hard should build the Upgrade Center, the Ion
   Cannon Uplink, then Drop Pods or Seeker Control. Confirm with the `PROD start TSPLUG` /
   `TSPION` / `TSPODS` / `TSSEEK` lines in `MOD_DEBUG_AI.txt`.
@@ -109,7 +113,6 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
 - **Zoomed-out art looks rough (after the next release):** compare one spot at full zoom-out on 5.7.2 and on a
   compressed-pack build (one mip, `sprite-memory.md`); rough only with the pack calls for mips in `TFBC7.PAK`.
-
 - **The Nod SAM's missile flies at all:** `[TDNike]` `Speed=100` reads as light speed
   (`_Scale_To_256`), and `Unlimbo_TD` makes a visible light-speed missile immobile, yet play
   shows it flying and hitting. Look before changing any TD-port bullet speed.
@@ -122,57 +125,53 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 
 ## UI polish
 
-- **6.1: buildings with an art-only top row** (Gap Generator, AA Gun, Advanced Power Plant, Hand of Nod, Temple)
-  place as the tall TS ones: the mouse on the ghost, the top map row allowed (`Placement_Ghost_Rows_Above`), switchable.
 - **Full UI pass: a layout grid for every TF screen.** Text sits in hand-set rects, so a long line runs into its
   neighbour: a Settings description (`TF_ST_Desc`, x 708, 350 wide) runs under the buttons at x 905. Lay each screen
   out as a web page: columns and field areas set once, each text field sized to its column, text wrapped or fitted.
   Every `bui_*_build.py` screen, the CAMPAIGNS page and the HUD row; check each page, row and tab on Deck and desktop.
-- **User Maps tiles:** the Workshop browser (TD's `UI_WORKSHOPMAP_BROWSE`) shows each tile under
-  a light green title bar with white text. Darken the bar and give the title a green style, as in
-  the lobbies (`lobby_art.py`, `fontlib_build.py`, `bui_lobby_build.py`; tile file
-  `UI_WORKSHOPMAP_LISTBOX_ENTRY.BUI`).
+- **User Maps tiles:** the Workshop browser (TD's `UI_WORKSHOPMAP_BROWSE`) shows each tile under a light green title
+  bar with white text. Darken the bar and give the title a green style, as in the lobbies (`lobby_art.py`,
+  `fontlib_build.py`, `bui_lobby_build.py`; tile file `UI_WORKSHOPMAP_LISTBOX_ENTRY.BUI`).
+- **TS Nod only: CABAL in the radar static.** A power change plays `ANIM_RADARON.DDS` (4x4 grid, 15 frames: the screen
+  switching on, then static) and `ANIM_RADARSTATIC.DDS` (2x2), named by `RadarMapAnimate_Quad` and `RadarMapStatic_Quad`.
+  Cut CABAL's face into a few static frames of copies only `TN_TACTICAL.BUI` names; probe first that a renamed sheet keeps its grid.
+- **Ultrawide screens:** black bars sit between the battlefield and the sidebar. Find what caps the tactical view's width
+  (the launcher's layout or the DLL's view size) before changing anything; check 21:9 and 32:9.
 - **Copyright line:** "©2020 Electronic Arts Inc." under the main menu is still red.
 - **Nice to have: the power button's click sound** is the build tabs', not Repair's: `Hud_Power_Click` plays Repair's
   (group 2, 0x12 / 0x13) and Repair's widget flags changed nothing. Route: log every sound ClientG looks up (a snapshot
   hook at 0x60A600) over one power click to find the extra one; suspects are the aim path and a stock button click.
 - **CAMPAIGNS page** (`campaigns-page.md`): Continue and Start over in the bottom bar; Start
-  greyed on an empty tab; a New Game button with its own campaign-select screen; the TS Nod tab
-  once TS Nod exists.
-- **Spike: the intro freeze on the Deck.** About 4 s into any startup movie the launcher hashes
-  every local custom map on its main thread (`[PGUGC::UGC::Recalculate_Values] SHA256`, about
-  17 ms a map, 0.8 s on the Deck), after its Workshop database reply. No data setting moves it.
-  Route: a launcher-resident patch that holds the reply, or the hashing, until the movie dialog
-  closes. Test the Workshop map browser, custom-map lists and a LAN game afterwards.
-- **Spike: smoke beside the intro from its first frame.** On screens that aren't 16:9 the bands
-  beside the intro stay black until the main menu is revealed behind it (about 10 s), then switch
-  to the menu's smoke. Every Bink movie plays on `UI_FULL_SCREEN_MOVIE_BINK_DIALOG.BUI`, whose
-  `Background_Quad` is a plain black tint, and campaign movies keep black bars, so no data edit
-  can do it. Route: an intro-only in-process patch that gives that background the menu's smoke
-  and restores it before any other movie.
+  greyed on an empty tab; a New Game button with its own campaign-select screen; a ClientG
+  category of TS Nod's own (its tab borrows category 10).
+- **Spike: the intro freeze on the Deck.** About 4 s into any startup movie the launcher hashes every local custom map
+  on its main thread (`[PGUGC::UGC::Recalculate_Values] SHA256`, about 17 ms a map, 0.8 s on the Deck), after its
+  Workshop database reply. No data setting moves it. Route: a launcher-resident patch that holds the reply, or the
+  hashing, until the movie dialog closes. Test the Workshop map browser, custom-map lists and a LAN game afterwards.
+- **Spike: smoke beside the intro from its first frame.** On screens that aren't 16:9 the bands beside the intro stay
+  black until the main menu is revealed behind it (about 10 s), then switch to the menu's smoke. Every Bink movie
+  plays on `UI_FULL_SCREEN_MOVIE_BINK_DIALOG.BUI`, whose `Background_Quad` is a plain black tint, and campaign movies
+  keep black bars, so no data edit can do it. Route: an intro-only in-process patch that gives that background the
+  menu's smoke and restores it before any other movie.
 - **Crest label colour on the TD plate** (only if asked): the launcher's "GDI"/"Nod" text under
   the radar crest reads dark on grey. Probe: find the cached text-style record ClientG draws it
   from (the `radar-crest-ram-spike.md` method).
 
 ## Tiberian Sun
 
-- **The TS roster balance pass, once TS Nod has shipped.** Every TS unit ships TS's exact stats at TS's bigger scale:
+- **The TS roster balance pass, after 6.1.** Every TS unit ships TS's exact stats at TS's bigger scale:
   the Mk. II railgun and Hover MLRS reach 8 cells, the Disruptor and Titan 6, against an RA heavy tank at 4.75 and a TD
   medium at about 4. Range first, then damage, ROF, HP, cost, speed and the Devil's Tongue stream. Known deviation:
   the Mk. II AA tusks carry RA MammothTusk stats (7.5 range) instead of TS's 6.
-- **Yard logos:** the TS yard's in the `ts-yard-logos` hand-off; TD and RA yards and MCVs (sprites only) after TS Nod.
-- **Stealth counters, in test:** the Stealth Jammer, Tesla Tank and spy plane photo sensors
-  (`stealth-generator-spec.md`), alone and online. Deck: see-through VRAM.
-- **Online test:** rings and power-off signs show to their owner only; a joiner's Ion Cannon cursor and power button.
+- **Yard logos:** the TS yard's in the `ts-yard-logos` hand-off; TD and RA yards and MCVs (sprites only) next.
 - **TS Nod: the Cyborg and Cyborg Commando walks and crawls** want more work: the Cyborg scurries on short quick
   steps, the Commando walks upright where TS's crouches, and the legless crawls need polish. Fixes go to the art chat.
 - **TS Nod review leftovers:** a dying Reaper stays selectable; the Hijacker's scan drops a stealable vehicle that an
   unstealable one outranks; `wf_bay_sim.py` leaves probes; the Reaper's tube flip; name the walker-clear numbers.
 - **ModDB blogs, each once its work is done:** Bringing Nod to HD (TS beside HD), big maps, TS theatres.
-- **TS Pavement (GAPAVE), alongside TS Nod.** It turns cells into pavement: it keeps Tiberium off
-  build space and blocks subterranean units. Costs: placement logic like the wall divert (the
-  building becomes ground) and square-grid ground art, since TS's is isometric (as the HD Firestorm
-  sections are, `scripts/ts_pack_hd_buildings.py`).
+- **TS Pavement (GAPAVE).** It turns cells into pavement: it keeps Tiberium off build space and blocks subterranean
+  units. Costs: placement logic like the wall divert (the building becomes ground) and square-grid ground art, since
+  TS's is isometric (as the HD Firestorm sections are, `scripts/ts_pack_hd_buildings.py`).
 - **The deployed Mobile War Factory loses units:** of three APCs ordered one after another, only the third
   rolled out; Titans have teleported or never arrived, and a finished unit can wait seconds for the doors.
   The exit runs on the per-unit rail (`drive.cpp`) and the doorstep table in `building.cpp`; log each
@@ -184,9 +183,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   Control's camera have idle frames, but the TSPLUG loops bake each plug at frame 0, and the plug frames'
   128 px boxes clip the uplink's dish. Needs the art chat's idle frames on the Upgrade Center's own canvas
   at each socket, uncropped; the packer then plays them in the combinations' loops.
-- **TS buildings' snow art:** TS ships per-theatre variants (GT/NT temperate, GA/NA arctic). We
-  pack only temperate. Needs the theatre-specific-art flag, a second HD set per building and the
-  arctic decode (UNITSNO.PAL). Cosmetic.
+- **TS buildings' snow art:** TS ships per-theatre variants (GT/NT temperate, GA/NA arctic). We pack only temperate.
+  Needs the theatre-specific-art flag, a second HD set per building and the arctic decode (UNITSNO.PAL). Cosmetic.
 - **Decision: how RA and TD factions detect diggers.** Only the TS Sensor Array senses them; a
   Nod digger under an Allied or GDI base is invisible. The leaning is "they can't".
 
@@ -195,6 +193,12 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **TD Gunboat, HD:** a community TD Gunboat for RA (16-facing hull `PT.shp`, turret `mgun.shp`, built in
   Blender) is the base for an HD rebuild by an art chat; the zip is in the Desktop's `td-gunboat` folder. Credit
   its author, named in the zip's `Read_Me.txt`, in the release's credits.
+- **Online, after 6.1: the best host hosts.** Only the host runs the game, so its connection sets every joiner's lag: in a
+  three-way test one host lagged nobody, another lagged both joiners. Measure each seat and make the best one host at launch.
+- **Online, after 6.1: joiners' clicks** reach the host as screen positions, resolved when they arrive, so a click on a moving
+  unit can land on empty ground (`CNC_Handle_Input`). Spike: resolve a joiner's click against recent unit positions.
+- **Online: a Deck joiner falls behind at max speed** once its ClientG main thread nears 95% (ping fine; normal speed keeps
+  up). The launcher owns game speed, not the DLL: look for a CONFIG.MEG lobby speed lever, then cap online speed or tip.
 - **Players online on the TF Online page** (`tf-online.md`): a count of players with the page open or in a game,
   no names. Steam's own player count covers all of Remastered, not TF, so it needs our own count, for example a
   hidden lobby each player on the page joins, summed with the members of the listed games. Probe it first.
@@ -202,31 +206,27 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
   rules (a Settings page tab), DEFAULT / CUSTOM and reset always shown. First: a
   hand-written `tf_rules.ini` changing one value in a skirmish, then the slider probe.
 - **Player settings** (`player-settings.md`): the controls switches and the remaining units switches.
-- **RA and TD campaign maps in the skirmish list.** After TD's multiplayer maps (`td-base-art.md`, build plan
-  step 4), read from the players' own files: keep terrain, resources, trees, smudges and civilian buildings as
-  neutral; strip triggers, teams, scripted units and the mission's bases; the player starts where the mission put
-  them and the AI where the enemy base stood (single player, so no fairness pass). Each needs a rendered
-  thumbnail; leave out maps that can't play, such as interior missions without ore. Listed as "Campaign: <mission
-  name>".
-- **TS chrono arrival at skirmish start.** A TS player's opening units are held back while a chrono vortex opens
-  on their start, then come through one by one and fan out. The vortex is launcher-drawn and the DLL can place it
-  (`launcher-render-contracts.md` 10: `VortexActive/X/Y` in `Get_Dynamic_Map_State`, about 350 px, one per map,
-  so stagger two TS players). Send it only to players who see the start cell (`Get_Dynamic_Map_State` gets
-  `player_id`). Voice: "Establishing battlefield control. Stand by." is `00-I200` in both EVA (SPEECH01) and
-  CABAL (SPEECH02); EVA never recorded "established", CABAL has "Battle control established" as `01-N008`. Text
-  as TS does it: `****ESTABLISHING BATTLEFIELD CONTROL****.........Standby!`, then `****BATTLEFIELD CONTROL
-  ESTABLISHED****`. Keep it to about 5 s; AI TS players arrive the same way. Fallback look: the RA2 Chronosphere
-  warp per unit.
+- **RA and TD campaign maps in the skirmish list.** After TD's multiplayer maps (`td-base-art.md`, build plan step 4),
+  read from the players' own files: keep terrain, resources, trees, smudges and civilian buildings as neutral; strip
+  triggers, teams, scripted units and the mission's bases; the player starts where the mission put them and the AI
+  where the enemy base stood (single player, so no fairness pass). Each needs a rendered thumbnail; leave out maps
+  that can't play, such as interior missions without ore. Listed as "Campaign: <mission name>".
+- **TS chrono arrival at skirmish start.** A TS player's opening units are held back while a chrono vortex opens on
+  their start, then come through one by one and fan out. The vortex is launcher-drawn and the DLL can place it
+  (`launcher-render-contracts.md` 10: `VortexActive/X/Y` in `Get_Dynamic_Map_State`, about 350 px, one per map, so
+  stagger two TS players). Send it only to players who see the start cell (`Get_Dynamic_Map_State` gets `player_id`).
+  Voice: "Establishing battlefield control. Stand by." is `00-I200` in both EVA (SPEECH01) and CABAL (SPEECH02); EVA
+  never recorded "established", CABAL has "Battle control established" as `01-N008`. Text as TS does it:
+  `****ESTABLISHING BATTLEFIELD CONTROL****.........Standby!`, then `****BATTLEFIELD CONTROL ESTABLISHED****`. Keep it
+  to about 5 s; AI TS players arrive the same way. Fallback look: the RA2 Chronosphere warp per unit.
 - **Resource spill on destruction:** silos and refineries (TS and TD) spill Tiberium when
   destroyed, RA's spill Ore. Settle how much, where, and whether harvesters get TS's cargo
   scatter. The Ghost Stalker's own death spill isn't ported either.
-- **Hybrid maps: Tiberium eats Ore where fields meet.** Today neither converts the other
-  (`CellClass::Spread_Tiberium` keeps them apart). To decide first: the rate (only
-  full-density Tiberium, on the spread tick), whether gems are eaten, and whether a converted cell
-  starts thin or keeps the Ore's value.
-- **Superweapon power pass:** after the TS Ion Cannon (600 centre + 300 x 8 ring), the other
-  superweapons should be more powerful too, each with its own identity. RA nuke, TD nuke,
-  Chronosphere, Iron Curtain, paradrops, recon.
+- **Hybrid maps: Tiberium eats Ore where fields meet.** Today neither converts the other (`CellClass::Spread_Tiberium`
+  keeps them apart). To decide first: the rate (only full-density Tiberium, on the spread tick), whether gems are
+  eaten, and whether a converted cell starts thin or keeps the Ore's value.
+- **Superweapon power pass:** after the TS Ion Cannon (600 centre + 300 x 8 ring), the other superweapons should be
+  more powerful too, each with its own identity. RA nuke, TD nuke, Chronosphere, Iron Curtain, paradrops, recon.
 - **Era-scoped build times:** RA rules for RA buildings, TD for TD, TS for TS, like the era door
   rule. Read the TD and TS sources first (TS = a per-1000-credits rate plus a multi-factory bonus).
 - **TS waypoint mode:** a hotkey mode for now. A HUD button bound as the power button's is (`power-button.md`)
@@ -258,9 +258,8 @@ Order: the Theatres rebuild, TS Nod (6.0.0), AI pass, campaigns.
 - **One Hard 1v1 against a human** (Keep off the Grass, GDI vs Nod, `tf_dev_reveal.flag` only)
   reading ECO-HOLD / WAVE-STAGE / WAVE-RELEASE; both have fired only in AI-only Docklands games.
 - **Medium AI on a connected map** must log zero FERRY lines.
-- **Naval:** a funding floor (a house fire-sold its yard while fielding a fleet); stop land
-  attack teams at land-unreachable enemies; a transient `SYRD/APWR no-location` PLACE-FAIL about
-  once a match, always self-recovered.
+- **Naval:** a funding floor (a house fire-sold its yard while fielding a fleet); stop land attack teams at
+  land-unreachable enemies; a transient `SYRD/APWR no-location` PLACE-FAIL about once a match, always self-recovered.
 - **Air doctrine against siege hulls** (CA/TDCA/MSUB/TDMSUB): a weighted aircraft target bias once
   intel has seen one. **Gap-generator fairness:** AI aircraft attack things under a gap field.
   **Sub detection:** a choice between B (sonar radius) and C (a detector hull).
