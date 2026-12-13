@@ -93,6 +93,7 @@ for off in (11977, 12271):
     struct.pack_into('<4f', raw, off + 2, 0.40, 0.85, 0.40, 1.0)
 
 # --- the copyright line: its group's red tint colours the white text and (c) quad; same green, stock alpha
+assert raw[33228:33230] == b'\x02\x10' and raw[33246:33248] == b'\x03\x10', 'legal group tags moved'
 assert rd(33228) == (0.3198, 0.9685, 0.3568, 0.0167) and rd(33246) == (1.0, 0.0, 0.0, 0.6039), 'legal group moved'
 struct.pack_into('<3f', raw, 33246 + 2, 0.40, 0.85, 0.40)
 
