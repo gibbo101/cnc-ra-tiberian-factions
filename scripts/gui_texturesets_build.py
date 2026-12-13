@@ -46,15 +46,16 @@ HUD_SETS = [('TF_SideBar_Button_RepairN', 'TF_UI_Sidebar_Button_RepairN', 'Press
             ('TF_SideBar_Button_MapG', 'TF_UI_Sidebar_Button_MapG', 'On')]
 
 
-
 def ts_sets(button, tag, side):
     """A TS side's own sidebar sets (bui_hud_ts_build.py names them): copies of the stock sets, by name, with
     textures swapped, as {stock: (name, stock texture, ours)}."""
     return {
-        'SideBar_Button_Menu': (f'TF_SideBar_Button_Menu{button}', 'UI_Sidebar_MenuButton', f'TF_{side}_Sidebar_MenuButton'),
+        'SideBar_Button_Menu': (f'TF_SideBar_Button_Menu{button}', 'UI_Sidebar_MenuButton',
+                                f'TF_{side}_Sidebar_MenuButton'),
         'SideBar_Button_Players': (f'TF_SideBar_Button_Players{button}', 'UI_Sidebar_PlayerButton',
                                    f'TF_{side}_Sidebar_PlayerButton'),
-        'SideBar_Button_Ping': (f'TF_SideBar_Button_Ping{button}', 'UI_Sidebar_PingButton', f'TF_{side}_Sidebar_PingButton'),
+        'SideBar_Button_Ping': (f'TF_SideBar_Button_Ping{button}', 'UI_Sidebar_PingButton',
+                                f'TF_{side}_Sidebar_PingButton'),
         'SideBar_TabButton_Base': (f'TF_SideBar_TabButton_{tag}', 'UI_Sidebar_TabButton', f'TF_{side}_TabButton'),
         'SideBar_TD_BuildList': (f'TF_SideBar_{tag}_BuildList', 'UI_MissionSelect_ScrollBar_01_Fill',
                                  f'TF_{side}_ScrollBar_Fill'),
@@ -157,7 +158,8 @@ def main(base_path, out_path):
     text = text[:close] + b' ' * (len(base) - len(text)) + text[close:]
     assert len(text) == len(base)
     root = ET.fromstring(text)
-    ours = [MENU_SET] + [n for n, _ in ROW_SETS] + [n for n, _, _ in HUD_SETS] + [n for sets, _ in TS_SIDES for n, _, _ in sets.values()]
+    ours = [MENU_SET] + [n for n, _ in ROW_SETS] + [n for n, _, _ in HUD_SETS]
+    ours += [n for sets, _ in TS_SIDES for n, _, _ in sets.values()]
     for name in ours:
         assert root.find(f"TextureSet[@Name='{name}']") is not None
     open(out_path, 'wb').write(text)

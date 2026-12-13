@@ -3377,7 +3377,7 @@ void Refresh_Settings(void)
     const CategoryInfo* shown = Shown_Category();
     bool filled = shown != NULL;
     const TabChoiceSet* tabs = Shown_Tabs();
-    bool audio = tabs != NULL;
+    bool tabbed = tabs != NULL;
     const char* faction = ENC_TABS_INFO[SettingsTab].Suffix;
     int switch_count = 0;
     const SwitchInfo* switches = Shown_Switches(&switch_count);
@@ -3401,27 +3401,27 @@ void Refresh_Settings(void)
         if (button != NULL) {
             ((SetToggledFn)SET_TOGGLED)(button, tab == SettingsTab, 0, 1);
         }
-        Set_Hidden(button, !audio);
+        Set_Hidden(button, !tabbed);
     }
     wchar_t heading[48];
-    swprintf(heading, ARRAY_SIZE(heading), L"%ls: %ls", audio ? tabs->Heading : L"", ENC_TABS_INFO[SettingsTab].Name);
-    Show_Text(screen, "TF_ST_Music", audio ? heading : filled ? shown->Heading : NULL);
+    swprintf(heading, ARRAY_SIZE(heading), L"%ls: %ls", tabbed ? tabs->Heading : L"", ENC_TABS_INFO[SettingsTab].Name);
+    Show_Text(screen, "TF_ST_Music", tabbed ? heading : filled ? shown->Heading : NULL);
     Show_Text(screen, "TF_ST_Note0", filled ? shown->Note[0] : NULL);
     Show_Text(screen, "TF_ST_Note1", filled ? shown->Note[1] : NULL);
     Set_Hidden(Find_Widget(screen, "TF_ST_Soon", AS_TEXT), filled);
     Set_Hidden(Find_Widget(screen, "TF_ST_Plate", AS_QUAD), !filled);
     bool mastered = filled && shown->Master != NULL && !TF_Setting_On(shown->Master->Section, shown->Master->Key);
-    int own = audio ? tabs->Own(faction) : 0;
-    int chosen = audio ? tabs->Row(faction) : 0;
-    chosen = audio && tabs->Missing != NULL && tabs->Missing(chosen) ? own : chosen;
+    int own = tabbed ? tabs->Own(faction) : 0;
+    int chosen = tabbed ? tabs->Row(faction) : 0;
+    chosen = tabbed && tabs->Missing != NULL && tabs->Missing(chosen) ? own : chosen;
     for (int row = 0; row < MUSIC_ROWS; row++) {
         const wchar_t* name = NULL;
         const wchar_t* about = NULL;
         bool ticked = false;
         bool warn = false;
-        const SwitchInfo* option = audio || row >= switch_count ? NULL : &switches[row];
+        const SwitchInfo* option = tabbed || row >= switch_count ? NULL : &switches[row];
         int picked = option != NULL ? Picked_Choice(*option) : 0;
-        if (audio && row < tabs->Count) {
+        if (tabbed && row < tabs->Count) {
             warn = tabs->Missing != NULL && tabs->Missing(row);
             name = tabs->Rows[row].Name;
             about = warn ? L"Not imported: see ADD-ONS" : tabs->Rows[row].About;
@@ -3433,7 +3433,7 @@ void Refresh_Settings(void)
             warn = off;
             option = off ? NULL : option;
         }
-        bool checkbox = audio && row < tabs->Count && !warn;
+        bool checkbox = tabbed && row < tabs->Count && !warn;
         Set_Hidden(Indexed_Widget(screen, "TF_ST_Glow", row, AS_QUAD), !ticked);
         Set_Hidden(Indexed_Widget(screen, "TF_ST_Row", row, AS_ICON_BUTTON), !checkbox);
         void* check = Indexed_Widget(screen, "TF_ST_Check", row, AS_BUTTON);
