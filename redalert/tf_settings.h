@@ -12,9 +12,15 @@ const char TF_SETTINGS_FILE[] = "tf_settings.ini";
 
 /*
 **	A lobby faction value's key in the settings files (ALLIES, SOVIETS, GDI, NOD, TSGDI, TSNOD); the value is the
-**	country row plus two, so a house's is its HousesType plus two. NULL for TD's own rows and anything unknown.
+**	country row plus two. NULL for TD's own rows and anything unknown.
 */
 const char* TF_Faction_Key(int lobby_faction);
+
+/*
+**	A house's key in the settings files: GDI and NOD for the houses the lobby's Spain and Greece rows play,
+**	else its lobby value's. NULL for any other house.
+*/
+const char* TF_House_Faction_Key(int house);
 
 /*
 **	The full path of a file in Documents/CnCRemastered; false without a user profile.

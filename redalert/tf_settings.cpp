@@ -51,6 +51,11 @@ const char* TF_Faction_Key(int lobby_faction)
     return (lobby_faction >= 0 && lobby_faction < (int)ARRAY_SIZE(FACTION_KEYS)) ? FACTION_KEYS[lobby_faction] : NULL;
 }
 
+const char* TF_House_Faction_Key(int house)
+{
+    return house == HOUSE_GOOD ? "GDI" : house == HOUSE_BAD ? "NOD" : TF_Faction_Key(house + 2);
+}
+
 bool TF_Documents_Path(const char* file, char* path, size_t size)
 {
     const char* up = getenv("USERPROFILE");
