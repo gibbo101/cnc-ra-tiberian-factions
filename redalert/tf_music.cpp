@@ -19,7 +19,7 @@ static void TF_Music_Log(const char* format, ...)
 {
     static int _lines = 0;
     char path[MAX_PATH];
-    if (_lines >= 300 || !TF_Documents_Path("tf_music_random.log", path, sizeof(path))) {
+    if (_lines >= 2000 || !TF_Documents_Path("tf_music_random.log", path, sizeof(path))) {
         return;
     }
     FILE* f = fopen(path, "a");
@@ -34,6 +34,52 @@ static void TF_Music_Log(const char* format, ...)
     va_end(args);
     fputc('\n', f);
     fclose(f);
+}
+
+// Worker thread: finds every copy of the local player's GlyphX ID in this process and logs the bytes round it.
+static DWORD WINAPI TF_Music_Id_Scan(LPVOID label)
+{
+    unsigned long long id = 0;
+    SIZE_T got = 0;
+    HANDLE me = GetCurrentProcess();
+    if (!ReadProcessMemory(me, (LPCVOID)0x1FB6D48, &id, 8, &got) || id == 0) {
+        TF_Music_Log("%s idscan: no local id", (const char*)label);
+        return 0;
+    }
+    TF_Music_Log("%s idscan: id=%08x%08x", (const char*)label, (unsigned)(id >> 32), (unsigned)id);
+    static unsigned char buf[1 << 20];
+    int hits = 0;
+    MEMORY_BASIC_INFORMATION mbi;
+    for (SIZE_T at = 0x10000; at < 0x7FFF0000 && hits < 40 && VirtualQuery((LPCVOID)at, &mbi, sizeof(mbi));
+         at = (SIZE_T)mbi.BaseAddress + mbi.RegionSize) {
+        if (mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_READWRITE | PAGE_WRITECOPY)) == 0
+            || (mbi.Protect & PAGE_GUARD) != 0) {
+            continue;
+        }
+        SIZE_T end = (SIZE_T)mbi.BaseAddress + mbi.RegionSize;
+        for (SIZE_T chunk = (SIZE_T)mbi.BaseAddress; chunk < end && hits < 40; chunk += sizeof(buf) - 256) {
+            SIZE_T len = end - chunk < sizeof(buf) ? end - chunk : sizeof(buf);
+            if (!ReadProcessMemory(me, (LPCVOID)chunk, buf, len, &got) || got < 8) {
+                break;
+            }
+            for (SIZE_T i = 0x60; i + 0x48 <= got && hits < 40; i += 4) {
+                if (*(unsigned long long*)(buf + i) != id || chunk + i == 0x1FB6D48) {
+                    continue;
+                }
+                char hex[3 * 0xA8 + 1];
+                for (int b = 0; b < 0xA8; b++) {
+                    snprintf(hex + 3 * b, 4, "%02x ", buf[i - 0x60 + b]);
+                }
+                TF_Music_Log("%s hit @%08x (-0x60): %s", (const char*)label, (unsigned)(chunk + i), hex);
+                hits++;
+            }
+            if (len < sizeof(buf)) {
+                break;
+            }
+        }
+    }
+    TF_Music_Log("%s idscan done: %d hits", (const char*)label, hits);
+    return 0;
 }
 
 // Logs every record in the skirmish and LAN lobby managers' player vectors: name, team, house and AI byte.
@@ -192,6 +238,7 @@ void TF_Music_Resolve_House(int house)
     if (house != (int)ResolvedHouse) {
         TF_Music_Log("resolve house=%d key=%s", house, TF_House_Faction_Key(house) ? TF_House_Faction_Key(house) : "-");
         TF_Music_Log_Lobby_Records("at resolve");
+        CloseHandle(CreateThread(NULL, 0, TF_Music_Id_Scan, (LPVOID) "resolve", 0, NULL));
     }
 #endif
     InterlockedExchange(&ResolvedHouse, house);
@@ -304,6 +351,7 @@ void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
                      (int)ResolvedHouse,
                      playlist != NULL ? playlist : "stock");
         TF_Music_Log_Lobby_Records("at lookup");
+        CloseHandle(CreateThread(NULL, 0, TF_Music_Id_Scan, (LPVOID) "lookup", 0, NULL));
 #endif
         if (playlist != NULL) {
             static char text[64];
