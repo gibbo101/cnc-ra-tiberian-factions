@@ -47,6 +47,10 @@ included. The method is on the manual's
   faction's chosen scene, at start-up and on every change. The style reaches the next match.
 - The tab icons follow the style; the crest follows the faction.
 
+Without a current TS-HD-Assets add-on the TS GDI and TS Nod sidebars aren't offered: their rows are hidden, the TS
+factions' tabs show a link to ADD-ONS instead of rows, and a faction saved on a TS sidebar plays its own. The saved
+choice stays and returns with the add-on.
+
 ## More styles
 A new style is a scene with its textures, a 15-character scene file name (`SCENES`), a row in `TFSidebarStyle`
 and `STYLE_CHOICES` (the Settings page shows up to five), and a tab-icon prefix. A new side of its own is a scene
