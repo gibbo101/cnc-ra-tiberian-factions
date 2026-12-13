@@ -6371,11 +6371,11 @@ const char* TF_Launcher_Install(void)
     const char* meter = Power_Meter_Install();
     const char* power_aim = Power_Aim_Stays_Install();
     const char* colours = TF_Lobby_Colours_Install();
-    TF_Sidebar_Theme_Install();
-    static char result[640];
+    const char* styles = TF_Sidebar_Theme_Install();
+    static char result[704];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -6390,7 +6390,8 @@ const char* TF_Launcher_Install(void)
              rings,
              meter,
              power_aim,
-             colours);
+             colours,
+             styles);
     return result;
 }
 
