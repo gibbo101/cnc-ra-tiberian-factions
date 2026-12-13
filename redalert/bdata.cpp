@@ -59,7 +59,6 @@
 
 #include "function.h"
 #include "keyframe.h"
-#include "tf_settings.h"
 
 #define FATSHIP
 
@@ -6606,13 +6605,9 @@ BuildingTypeClass& BuildingTypeClass::As_Reference(StructType type)
     return (*BuildingTypes.Ptr(type));
 }
 
-// The art-only top row of the RA and TD buildings that place as the tall TS buildings do while the tall buildings
-// switch is on, else none.
+// The art-only top row of the RA and TD buildings that place as the tall TS buildings do, else none.
 static int TF_Art_Top_Rows(StructType type)
 {
-    if (!TF_Units_Tall_Buildings()) {
-        return (0);
-    }
     switch (type) {
     case STRUCT_GAP:
     case STRUCT_AAGUN:
