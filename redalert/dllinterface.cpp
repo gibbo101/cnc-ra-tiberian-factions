@@ -105,6 +105,7 @@ extern void Init_SpeechTD(void);
 #include "tf_encyclopedia.h"
 #include "tf_settings.h"
 #include "tf_sidebar_theme.h"
+#include "tf_radar_cabal.h"
 #include "tf_megamap.h"
 #include "tf_grid.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). A NULL slot is silence.
@@ -5311,6 +5312,8 @@ extern "C" void __cdecl TF_Launcher_Event_Hook(unsigned char* event)
     }
     InterlockedExchange(&TF_LauncherActLike, house);
     InterlockedExchange(&TF_LauncherRequest, 1);
+    const char* const faction = TF_House_Faction_Key(house);
+    TF_Radar_Cabal_Want(faction != NULL && strcmp(faction, "TSNOD") == 0);
     TF_Launcher_Send_Sidebar_Choices();
     if (TF_LauncherWake == NULL) {
         TF_LauncherWake = CreateEventA(NULL, FALSE, FALSE, NULL);

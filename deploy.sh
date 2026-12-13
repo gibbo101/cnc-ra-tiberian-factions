@@ -129,6 +129,7 @@ while read -r want name; do
     check_locked "${LOCAL_OUTPUT}Data/ART/TEXTURES/SRGB/$name" "$want"
 done < scripts/campaigns_work/textures.md5
 check_locked "${LOCAL_OUTPUT}Data/ART/MOVIES/RA/REDINTRO.BK2" "$(cat scripts/intro_work/REDINTRO.md5)"
+check_locked "${LOCAL_OUTPUT}Data/TF_CABAL_RADAR.BIN" "$(cut -d' ' -f1 scripts/cabal_radar_work/frames.md5)"
 
 # A malformed XML override does not get skipped by the launcher -- it asserts and the
 # game dies at startup, so it must never reach a device. Plain resources are copied

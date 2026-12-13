@@ -132,9 +132,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **User Maps tiles:** the Workshop browser (TD's `UI_WORKSHOPMAP_BROWSE`) shows each tile under a light green title
   bar with white text. Darken the bar and give the title a green style, as in the lobbies (`lobby_art.py`,
   `fontlib_build.py`, `bui_lobby_build.py`; tile file `UI_WORKSHOPMAP_LISTBOX_ENTRY.BUI`).
-- **TS Nod only: CABAL in the radar static.** A power change plays `ANIM_RADARON.DDS` (4x4 grid, 15 frames: the screen
-  switching on, then static) and `ANIM_RADARSTATIC.DDS` (2x2), named by `RadarMapAnimate_Quad` and `RadarMapStatic_Quad`.
-  Cut CABAL's face into a few static frames of copies only `TN_TACTICAL.BUI` names; probe first that a renamed sheet keeps its grid.
 - **Ultrawide screens:** black bars sit between the battlefield and the sidebar. Find what caps the tactical view's width
   (the launcher's layout or the DLL's view size) before changing anything; check 21:9 and 32:9.
 - **Copyright line:** "©2020 Electronic Arts Inc." under the main menu is still red.

@@ -34,3 +34,6 @@ scripts/cameo_work/MT_COMMANDBAR_COMMON.TGA
 scripts/cameo_work/MT_COMMANDBAR_COMMON.MTD
 scripts/cameo_work/pristine/
 asset-packs/TS-Music/Data/AUDIO/MUSIC/
+
+# TS Nod's radar static with CABAL, made from EA's and Firestorm's art: build via scripts/cabal_radar_textures.py
+resources/remaster_mods/Vanilla_RA/Data/TF_CABAL_RADAR.BIN

@@ -211,6 +211,7 @@ if(BUILD_REMASTERRA)
         tf_music_import.cpp
         tf_settings.cpp
         tf_sidebar_theme.cpp
+        tf_radar_cabal.cpp
         tf_range_rings.cpp
         tf_compressed_art.cpp
         tf_lan_bridge.cpp

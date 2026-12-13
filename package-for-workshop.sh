@@ -152,6 +152,14 @@ if [[ "$(md5sum "$STAGED_INTRO" | cut -d' ' -f1)" != "$WANT_INTRO" ]]; then
 fi
 echo "✓ Startup intro is the locked cut ($WANT_INTRO)"
 
+# --- TS Nod's CABAL radar static: gitignored, so make sure the locked patches ship ---
+if ! (cd "$STAGE_DIR/$SUBFOLDER_NAME/Data" && md5sum --quiet -c -) < scripts/cabal_radar_work/frames.md5; then
+    echo "ERROR: the staged CABAL radar patches are missing or stale. Build them:" \
+        "scripts/cabal_radar_textures.py resources/remaster_mods/Vanilla_RA/Data/TF_CABAL_RADAR.BIN" >&2
+    exit 1
+fi
+echo "✓ CABAL radar patches match scripts/cabal_radar_work/frames.md5"
+
 # --- CAMPAIGNS page textures and the UI atlas: gitignored, so make sure the locked set ships ---
 # Staging ships the UI atlas as DDS (scripts/sprite_dds.py), so its lock checks the source TGA it came from.
 if ! (cd "$STAGE_DIR/$SUBFOLDER_NAME/Data/ART/TEXTURES/SRGB" && md5sum --quiet -c -) \
