@@ -3095,7 +3095,7 @@ const int MUSIC_RA2_ROW = 4;
 
 struct TabChoiceInfo
 {
-    const char* Value; // as the settings file stores it
+    const char* Value; // as the settings file stores it; NULL where its category saves through its own module
     const wchar_t* Name;
     const wchar_t* About;
 };
@@ -3108,10 +3108,10 @@ const TabChoiceInfo MUSIC_CHOICES[MUSIC_ROWS] = {
     {"RA2", L"RED ALERT 2", L"Red Alert 2 and Yuri's Revenge's tracks only"}};
 
 // In TFSidebarStyle's order (tf_sidebar_theme.h), which stores the values.
-const TabChoiceInfo STYLE_CHOICES[TF_STYLE_COUNT] = {{"RA", L"RED ALERT", L"Red Alert's sidebar"},
-                                                     {"TD", L"TIBERIAN DAWN", L"Tiberian Dawn's sidebar"},
-                                                     {"TSGDI", L"TIBERIAN SUN GDI", L"Tiberian Sun GDI's sidebar"},
-                                                     {"TSNOD", L"TIBERIAN SUN NOD", L"Tiberian Sun Nod's sidebar"}};
+const TabChoiceInfo STYLE_CHOICES[TF_STYLE_COUNT] = {{NULL, L"RED ALERT", L"Red Alert's sidebar"},
+                                                     {NULL, L"TIBERIAN DAWN", L"Tiberian Dawn's sidebar"},
+                                                     {NULL, L"TIBERIAN SUN GDI", L"Tiberian Sun GDI's sidebar"},
+                                                     {NULL, L"TIBERIAN SUN NOD", L"Tiberian Sun Nod's sidebar"}};
 static_assert(TF_STYLE_COUNT <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 
 /*

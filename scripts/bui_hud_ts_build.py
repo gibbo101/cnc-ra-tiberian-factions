@@ -5,7 +5,7 @@ usage: bui_hud_ts_build.py <loose TACTICAL_UI.BUI> <tab entry base BUI> <power b
 
 Each TS side loads its own scene (factions_build.py). It is TD's scene, power button and all, so every widget the
 launcher binds by name works unchanged; only its art differs: the quads drawing a stock piece in PIECES draw the
-side's own texture, which ts_sidebar_art.py paints. A side with its own controls (OWN_CONTROLS) also names its own
+side's own texture, which ts_sidebar_art.py paints. Each side (OWN_CONTROLS) also names its own
 texture sets (gui_texturesets_build.py), its own copies of the tab and power bar scenes, its own colours and its own
 header button places. A loose file is not size-locked.
 License: GPL v3.
@@ -18,10 +18,10 @@ import sys
 from bui_mainmenu_pack_notice import element_in, rect_of, set_header
 from bui_tree import chain_to, headers, last_id, load, micro_floats, renumber, swap_strings, write_loose
 
-# Scene -> (its texture prefix, the TS side's sidebar MIX inside TIBSUN.MIX).
+# Scene -> its texture prefix.
 SIDES = {
-    'TS_TACTICAL.BUI': ('tf_tsgdi_sidebar', 'SIDEC01.MIX'),
-    'TN_TACTICAL.BUI': ('tf_tsnod_sidebar', 'SIDEC02.MIX'),
+    'TS_TACTICAL.BUI': 'tf_tsgdi_sidebar',
+    'TN_TACTICAL.BUI': 'tf_tsnod_sidebar',
 }
 # The stock textures each scene replaces, by the part after ui_sidebar_.
 PIECES = ('radarbg', 'sellrepairbg', 'buildbarbg')
@@ -215,13 +215,10 @@ def swapped(src, mapping, out, edit=None):
 
 
 def main(td_bui, tab_bui, power_bui, out_dir):
-    """Writes each TS side's scene, and the sub-scenes of a side with its own controls, into out_dir."""
-    for scene, (prefix, _) in SIDES.items():
+    """Writes each TS side's scene and its own tab and power bar scenes into out_dir."""
+    for scene, prefix in SIDES.items():
         mapping = {b'ui_sidebar_' + p.encode(): f'{prefix}_{p}'.encode() for p in PIECES}
-        own = OWN_CONTROLS.get(scene)
-        if not own:
-            swapped(td_bui, mapping, os.path.join(out_dir, scene))
-            continue
+        own = OWN_CONTROLS[scene]
         mapping.update(own['scene'])
         (tab_out, tab_swaps), (power_out, power_swaps) = own['tab_entry'], own['power_bar']
         mapping[TAB_ENTRY] = f'Art\\GUI\\{tab_out}'.encode()

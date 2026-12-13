@@ -88,7 +88,7 @@ bool Find_Records(void)
             break;
         }
         if (mbi.State != MEM_COMMIT || mbi.Type != MEM_PRIVATE || (mbi.Protect & PAGE_READWRITE) == 0
-            || (mbi.Protect & PAGE_GUARD) != 0 || ((SIZE_T)chunk >= base && (SIZE_T)chunk < addr)) {
+            || (mbi.Protect & PAGE_GUARD) != 0) {
             continue;
         }
         for (SIZE_T off = 0; off < size && RecordCount < MAX_RECORDS; off += sizeof(chunk) - overlap) {
