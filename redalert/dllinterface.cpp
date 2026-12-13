@@ -8469,7 +8469,7 @@ static int TF_Badge_Code(int badge, char* out)
 }
 
 // Appends _<badge code> to a sidebar asset key: the entry's factions among those the player makes its category
-// from; 0 below two such factions or with the player's badges switch off.
+// from; 0 below two such factions.
 static void TF_Apply_Cameo_Badge(char* asset_name, int entry_owner_mask, int held_mask, HouseClass const* house)
 {
     if (asset_name == NULL || asset_name[0] == '\0') {
@@ -8478,7 +8478,7 @@ static void TF_Apply_Cameo_Badge(char* asset_name, int entry_owner_mask, int hel
 
     int badge = 0;
     int held_count = 0;
-    int held = house != NULL && TF_Sidebar_Has_Badges(house->Class->House) ? held_mask : 0;
+    int held = house != NULL ? held_mask : 0;
     for (int bit = 0x1; bit <= TF_FACTION_TSNOD; bit <<= 1) {
         if (held & bit) {
             held_count++;
@@ -8562,11 +8562,10 @@ static int TF_Special_Display_Mask(SpecialWeaponType id, HouseClass* house)
 }
 
 // Rewrites a special's "SW_" key to "S<badge code>_" (TF_Badge_Code) once the house's specials span two or more
-// factions, unless its player's badges switch is off. Specials both TS sides fire carry both TS emblems.
+// factions. Specials both TS sides fire carry both TS emblems.
 static void TF_Apply_Special_Badge(char* asset_name, SpecialWeaponType id, HouseClass* house)
 {
-    if (asset_name == NULL || strncmp(asset_name, "SW_", 3) != 0 || house == NULL
-        || !TF_Sidebar_Has_Badges(house->Class->House)) {
+    if (asset_name == NULL || strncmp(asset_name, "SW_", 3) != 0 || house == NULL) {
         return;
     }
 
