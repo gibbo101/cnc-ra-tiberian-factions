@@ -76,8 +76,8 @@ A Random pick (42) has no faction when the ambient music asks for its event: Cli
 the server, after the music has started. So the hook answers that lookup with no event, and the manager would ask
 again only a minute later. The host's `@@TFL` message names each player's house (`launcher-vs-dll-ownership.md`), and
 its arrival, about a second and a half in, plays that house's choice through ClientG's own play call (`0xE93FF0`,
-manager from `0x5FD430`). A lobby slot showing its faction outside a match forgets the house
-(`TF_Music_Lobby_Shown`), so the next match's Random pick waits again.
+manager from `0x5FD430`). A match asks for its music once, at its start, so that lookup forgets the last match's house,
+restarts included; a house that arrives before it comes again with the host's resends at frames 45 and 150.
 
 A family counts as present when its import was in TF's own music folder before the DLL loaded
 (`TF_Music_Loaded`), or when its probe track (`Data\AUDIO\MUSIC\TS_MUS_VALVES.WAV` or `RA2_MUS_GRINDER.WAV`) exists
