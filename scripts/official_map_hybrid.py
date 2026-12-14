@@ -237,7 +237,9 @@ def make_hybrid(src, entry):
 
     packed = [f"{k}={v}" for k, v in codec.uublock_encode(codec.lcw_block_compress(bytes(overlay)))]
     existing = [l for l in by_name.get("structures", []) if "=" in l]
-    blossoms = [f"{len(existing) + i}=Neutral,TDBLOSSOM,256,{m},0,None" for i, m in enumerate(mines)]
+    # A blossom's plot is TD's 2x2 SPLIT2 box holding its lower-left cell, so the plot starts a row up and the trunk
+    # stands on the mine's cell.
+    blossoms = [f"{len(existing) + i}=Neutral,TDBLOSSOM,256,{m - 128},0,None" for i, m in enumerate(mines)]
 
     out = []
     for header, body in sections:
