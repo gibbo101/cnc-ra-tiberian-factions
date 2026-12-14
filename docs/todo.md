@@ -48,8 +48,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
   slot on each country's RA side, so the Soviets can only sit on USSR (row 3) or Ukraine (row 5). Either make the
   launcher read an Allied-side row as Soviet (a RAM patch, like the crest and EVA ones) or settle a nearest layout;
   then the DLL remap, `mastertext.edits.txt` names and `picker_emblems_paint.py` plates move with it.
-- **Nod's cargo plane circles the airstrip** (`known-issues.md`): find why the TDC17 sometimes
-  misses its landing on `TDAFLD` and fix it, with a play test of several deliveries.
 - **Save compatibility, before campaigns ship.** Autosave at every campaign mission start, so a layout-changing
   update costs at most the mission in progress (Load Game already greys out a save that needs the TS-HD-Assets pack
   while it is off, `pack-panel.md`). A reorder of equal length still passes the save version. Campaigns wait for a

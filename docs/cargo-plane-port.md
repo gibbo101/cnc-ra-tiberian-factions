@@ -59,8 +59,10 @@ TD's fixed-wing state machine (`tiberiandawn/aircraft.cpp:1044-1180`), gated to 
 U2, MiG and Yak keep RA's hunt:
 
 - **`PICK_AIRSTRIP`:** the strip from `NavCom`, else `Find_Docking_Bay(STRUCT_TDAFLD)`, else any TDAFLD or airstrip
-  the house owns; fly at it at full speed, facing it, and retry `RADIO_HELLO` each tick until it answers, then
-  `FLY_TO_AIRSTRIP`. Straight in, never circling (playbook §3.19). With no strip at all, `MISSION_RETREAT`.
+  the house owns; fly at it at full speed, facing it, and send `RADIO_HELLO` once inside `0x0A00` leptons, then
+  `FLY_TO_AIRSTRIP`. The strip's radio serves one plane at a time, so booking only on final approach, outside the
+  `0x0600` descent, keeps a plane far out from holding it; a refused plane orbits the strip, re-aiming at it on each
+  pass, until it frees. With no strip at all, `MISSION_RETREAT`.
 - **`FLY_TO_AIRSTRIP`:** face `NavCom` each tick, and within `0x0600` leptons bring `Height` down from
   `FLIGHT_LEVEL` (`Fixed_To_Cardinal(FLIGHT_LEVEL, Cardinal_To_Fixed(0x0600, navdist))`). At `navdist < 0x0200`
   (`aircraft.cpp:1322`) set the vehicle down: `Detach_Object`, then `Unlimbo` at
