@@ -54,6 +54,7 @@ packs against the rest before building them.
 ## Player settings
 - Every behaviour change from vanilla Red Alert, other than balance, content and bug fixes,
   ships with a switch on the Settings page (`docs/player-settings.md`), in the same branch.
+- A bug fix never gets a switch, and a new switch waits on the maintainer's OK before it is built.
 - New AI and unit behaviour branches from vanilla's code instead of replacing it, so the
   switch turning it off gives vanilla's behaviour exactly.
 - A switch is on by default. A site asks `tf_settings.h` and never reads the file. Sim

@@ -466,12 +466,12 @@ bool Do_Reinforcements(TeamTypeClass const* teamtype)
         }
 
         // TF: the TD cargo plane enters at the east edge level with its airstrip's dock and flies west, as in TD.
-        // A busy strip still sets the course, and the plane circles until it frees (docs/cargo-plane-port.md).
+        // With every strip busy, the plane still heads for one and circles until it frees (docs/cargo-plane-port.md).
         COORDINATE override_coord = 0;
         DirType override_facing = desiredfacing;
         bool use_override = false;
         if (object->What_Am_I() == RTTI_AIRCRAFT && *((AircraftClass*)object) == AIRCRAFT_TDCARGO) {
-            BuildingClass const* building = ((AircraftClass*)object)->Find_Docking_Bay(STRUCT_TDAFLD, false);
+            BuildingClass const* building = ((AircraftClass*)object)->TF_Cargo_Airstrip();
             if (building == NULL) {
                 HousesType house_id = HouseClass::As_Pointer(teamtype->House)->Class->House;
                 for (int i = 0; i < Buildings.Count(); i++) {

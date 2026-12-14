@@ -11,9 +11,31 @@ const char* TF_Music_Install(void);
 
 /*
 **	A faction's music choice (MIX, RA, TD, TS or RA2) from tf_music.ini, MIX when unset; `faction` is its key there:
-**	ALLIES, SOVIETS, GDI, NOD or TSGDI.
+**	ALLIES, SOVIETS, GDI, NOD, TSGDI or TSNOD.
 */
 void TF_Music_Choice(const char* faction, char* value, DWORD size);
+
+/*
+**	This launcher sending a match launch (a new match or a restart): a Random pick's music waits for its house.
+*/
+void TF_Music_Match_Launched(void);
+
+/*
+**	A lobby slot showing its faction: outside a match, forgets the house the last match resolved.
+*/
+void TF_Music_Lobby_Shown(void);
+
+/*
+**	Records the house the host's message names for this launcher's player: a Random pick's waiting first track plays
+**	its choice, and one served under another house's list in the last 10 seconds (a loaded save) is replaced.
+*/
+void TF_Music_Resolve_House(int house);
+
+/*
+**	On ClientG's thread at each launcher event: plays a replaced first track a quarter second after its house came,
+**	and a Random pick's music still waiting for its house 5 seconds on as MIX's choice; the match then stops waiting.
+*/
+void TF_Music_Launcher_Tick(void);
 
 /*
 **	Saves a faction's music choice; MIX clears its key, the default.
