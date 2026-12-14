@@ -1093,7 +1093,7 @@ bool HouseClass::Has_Working_Radar(void) const
     for (int index = 0; index < Buildings.Count(); index++) {
         BuildingClass const* b = Buildings.Ptr(index);
         if (b != NULL && b->House == this && !b->IsInLimbo && !b->Is_Immobilized() && !b->IsPoweredDown
-            && (TF_Building_Scan_Bit(b->Class->Type) & STRUCTF_RADAR)) {
+            && TF_Is_Radar(*b)) {
             return (true);
         }
     }
