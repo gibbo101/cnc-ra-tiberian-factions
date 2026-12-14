@@ -107,8 +107,7 @@ A picture that can't be drawn shows the cameo. The About row shows the faction's
 `TF_ENC_ABOUT_<FACTION>.TGA`, written with the canvas by `scripts/encyclopedia_logos.py`.
 
 The list leaves out shared MCVs, and a shared factory (Construction Yard, War Factory, Helipad) wherever the faction
-has its own factory building the same kind. `UNLISTED` (`tf_encyclopedia.cpp`) keeps a skirmish-only entry off a
-faction's list: Tanya for the Soviets.
+has its own factory building the same kind.
 
 ## The screen
 

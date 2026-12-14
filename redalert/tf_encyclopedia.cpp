@@ -205,14 +205,6 @@ struct Reserve
 };
 const Reserve RESERVES[] = {{"TS4PAIR", "TS4TNK"}, {"TSMDIV", NULL}};
 
-// Entries a faction can field in skirmish that its campaign roster doesn't have: the list leaves them out.
-struct Unlisted
-{
-    const char* Ini;
-    int Faction;
-};
-const Unlisted UNLISTED[] = {{"E7", TF_FACTION_SOVIET}};
-
 /*
 **	The unit a reserve token delivers, the token's own type for any other type, or NULL for a token of mixed units.
 */
@@ -253,18 +245,13 @@ bool Has_Own_Factory(int faction, RTTIType what)
 }
 
 /*
-**	True when `type` is listed for `faction`: in reach, not on UNLISTED, and not a shared MCV or a shared factory
-**	(yard, war factory, helipad) the faction has its own of.
+**	True when `type` is listed for `faction`: in reach, and not a shared MCV or a shared factory (yard, war factory,
+**	helipad) the faction has its own of.
 */
 bool Buildable_By(TechnoTypeClass const* type, int faction)
 {
     if (!In_Reach(type, faction)) {
         return false;
-    }
-    for (size_t i = 0; i < sizeof(UNLISTED) / sizeof(UNLISTED[0]); i++) {
-        if (UNLISTED[i].Faction == faction && stricmp(type->IniName, UNLISTED[i].Ini) == 0) {
-            return false;
-        }
     }
     int mask = TF_Entry_Faction_Mask(type);
     if ((mask & (mask - 1)) == 0) {
