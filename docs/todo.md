@@ -85,6 +85,9 @@ Order: the Theatres rebuild, AI pass, campaigns.
   (`Special_Weapon_AI`), which lands infantry on the strongest point of a base.
 - **Component tower:** animations and weapon geometry for the Vulcan, RPG and SAM plugs. Confirm
   what is still wanted now the HD tower is in.
+- **Skirmish music after a menu load with a fixed lobby pick:** the last lobby pick's list plays, not the save's
+  faction's. A Random pick already takes the save's house from the @@TFL message (`skirmish-music.md`); decide
+  whether a fixed pick should too.
 - **Code tidy:** the rest of the dead-code pass, the comments left inside the
   ts-buildings-hd branch's ranges, and phase 2: `code-tidy.md`. Also `defines.h:579` rounds
   `MAP_REGION_HEIGHT` with `REGION_WIDTH` (harmless while both are equal).
