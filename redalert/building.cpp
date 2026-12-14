@@ -1814,7 +1814,7 @@ void BuildingClass::AI(void)
     }
 
     // TF: the TD blossom tree is an inert Neutral building, as terrain takes no HD art. It sheds spores twice
-    // every 30 s and, when Tiberium grows, grows TIB01 around itself, never the ore or gems beside it.
+    // every 30 s and, when Tiberium grows, grows TIB01 around its trunk, never the ore or gems beside it.
     if (*this == STRUCT_TDBLOSSOM) {
         enum
         {
@@ -1837,10 +1837,10 @@ void BuildingClass::AI(void)
 
         if ((Session.Type == GAME_NORMAL || Session.Options.Tiberium)
             && (Frame % (Rule.GrowthRate * TICKS_PER_MINUTE)) == 0) {
-            CELL center = Coord_Cell(Center_Coord());
+            CELL trunk = Coord_Cell(Coord) + MAP_CELL_W;
             bool spread = false;
             for (FacingType i = FACING_N; i < FACING_COUNT; i++) {
-                CellClass* nc = Map[center].Adjacent_Cell(i);
+                CellClass* nc = Map[trunk].Adjacent_Cell(i);
                 if (nc != NULL && TF_Is_Tiberium(nc->Overlay) && nc->Spread_Tiberium(true)) {
                     spread = true;
                     break;
@@ -1848,9 +1848,9 @@ void BuildingClass::AI(void)
             }
             if (!spread) {
                 for (FacingType i = FACING_N; i < FACING_COUNT; i++) {
-                    CellClass* nc = Map[center].Adjacent_Cell(i);
+                    CellClass* nc = Map[trunk].Adjacent_Cell(i);
                     if (nc != NULL && nc->Can_Tiberium_Germinate()) {
-                        new OverlayClass(TF_Tiberium_To_Plant(center), nc->Cell_Number());
+                        new OverlayClass(TF_Tiberium_To_Plant(trunk), nc->Cell_Number());
                         nc->OverlayData = 0;
                         break;
                     }

@@ -18,7 +18,10 @@ lobby's Tiberium option.
 ## Blossom trees
 
 A blossom tree is a building, `STRUCT_TDBLOSSOM`, owned by `HOUSE_NEUTRAL`, drawn with TD's SPLIT2
-sprite (`build_tiberium_hd.py`). Its growth-tick spread is in `building.cpp`, and the rule that turns an
+sprite (`build_tiberium_hd.py`). It takes SPLIT2's own box: 2x2, holding only the lower-left cell, where the
+trunk is drawn, so the launcher, which centres the art on the box, stands the trunk on the cell the tree holds and
+Tiberium grows under the rest of the canopy. A map's blossom line names the box's top-left cell, as TD's terrain
+line does. Its growth-tick spread, round the trunk, is in `building.cpp`, and the rule that turns an
 ordinary tree with Tiberium in six or more of its eight neighbours into one is in `terrain.cpp`: see the field
 manual's [The Tiberium ecosystem](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/behaviours/tiberium-ecosystem.md#blossom-trees).
 The blossom tree's frame comes from `Frame` plus an ID-based stagger, so it needs
