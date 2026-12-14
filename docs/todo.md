@@ -38,8 +38,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Check in play: a spy in TD and TS buildings.** In an enemy TD or TS power plant, refinery or silo, the
   spy's owner sees that enemy's power or money (any building that makes power or stores Tiberium counts).
   Decision: whether Nod's Airstrip or the TS Helipad give a bonus as RA's Airfield (parabombs) and Sub Pen do.
-- **Nod's cargo plane circles the airstrip** (`known-issues.md`): find why the TDC17 sometimes
-  misses its landing on `TDAFLD` and fix it, with a play test of several deliveries.
 - **Save compatibility, before campaigns ship.** Autosave at every campaign mission start, so a layout-changing
   update costs at most the mission in progress (Load Game already greys out a save that needs the TS-HD-Assets pack
   while it is off, `pack-panel.md`). A reorder of equal length still passes the save version. Campaigns wait for a
