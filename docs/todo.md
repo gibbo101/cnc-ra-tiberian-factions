@@ -262,9 +262,17 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Co-op missions** (`coop-missions-design.md`).
 - **Maps past 128x128,** up to 253x253: built on branch `ts-maps` with the TS maps, its doc megamaps.md. Left: a
   253x253 AI match to measure its sector routing, LAN with a joiner, and format 4 in `cnc-map-editor`.
-- **A client of our own (an interest).** Draws the remaster DLL's export with Remastered's HD art, or classic RA's
-  art standalone, redoing the launcher's jobs, not its code; online through CnCNet. One core, run inside ClientG
-  from a Workshop mod or on its own. First spike: one skirmish frame drawn outside ClientG.
+- **A client of our own (an interest, not started).** An open-source client that replaces ClientG: ClientG loads the
+  mod's DLL once, the DLL starts the client and ClientG closes, so no launcher patch or RAM write is left. One core
+  plays any remaster DLL (TF, stock RA and TD, other mods) with HD art from the player's own install, or classic RA's
+  art standalone. It redoes the launcher's jobs, not its code: ClientG is a reference to compare screenshots against.
+  Lockstep over RA's own network code; online through CnCNet's client, opened from the game's Online button.
+  - Requirements: at least today's performance on the Deck (fps, frame time, load, click delay, a megamap start)
+    before it replaces anything; UI and features as data, with a versioned mod interface for other modders; nothing
+    that exposes players (no credentials handled, relayed IPs, fuzzed packet and map parsers, no telemetry).
+  - Settle first: lockstep determinism in TF's code, and playing Remastered's Bink 2 movies. Spikes: our program
+    draws one HD skirmish frame; the hand-off on the Deck in Game Mode. The patch table in
+    `launcher-vs-dll-ownership.md` is the list it must match before ClientG retires.
 
 ## Decided: not doing
 
