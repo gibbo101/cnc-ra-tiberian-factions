@@ -1166,8 +1166,8 @@ int Listed_Faction(int faction)
 }
 
 /*
-**	A lobby slot taking its faction from the lobby's settings as the lobby opens or updates: the last match's Random
-**	music forgotten, the faction list trimmed, then the faction shown as a row the list holds.
+**	A lobby slot taking its faction from the lobby's settings as the lobby opens or updates: outside a match, the last
+**	match's Random music forgotten; the faction list trimmed, then the faction shown as a row the list holds.
 */
 const SIZE_T SLOT_SET_FACTION = 0x677950;
 const SIZE_T SLOT_SET_FACTION_CAVE = 0x1BE9650;

@@ -16,7 +16,7 @@ const char* TF_Music_Install(void);
 void TF_Music_Choice(const char* faction, char* value, DWORD size);
 
 /*
-**	This launcher sending a match launch (a new match, restart or load): a Random pick's music waits for its house.
+**	This launcher sending a match launch (a new match or a restart): a Random pick's music waits for its house.
 */
 void TF_Music_Match_Launched(void);
 
