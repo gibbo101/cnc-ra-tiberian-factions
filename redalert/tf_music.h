@@ -33,7 +33,7 @@ void TF_Music_Resolve_House(int house);
 
 /*
 **	On ClientG's thread at each launcher event: plays a replaced first track a quarter second after its house came,
-**	and a Random pick's music still waiting for its house 5 seconds on as MIX's choice.
+**	and a Random pick's music still waiting for its house 5 seconds on as MIX's choice, as the match's later tracks.
 */
 void TF_Music_Launcher_Tick(void);
 

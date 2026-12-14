@@ -35,6 +35,7 @@ volatile LONG MusicDeferred = 0;
 volatile DWORD FallbackDue = 0;
 const char* volatile ServedKey = NULL;
 volatile LONG ServedTick = 0;
+volatile LONG HouseLate = 0;
 DWORD ReplayDue = 0;
 char MusicPrefix[PREFIX_LENGTH + 1] = "";
 bool Installed = false;
@@ -111,6 +112,19 @@ void Play_Skirmish_Music(const char* prefix, const char* key);
 bool Keys_Play_Different_Lists(const char* a, const char* b);
 const char* Skirmish_Faction_Key(void);
 
+/*
+**	A nonzero stamp of a GetTickCount time, and whether a stamp is under STALE_MS old.
+*/
+LONG Stamp(DWORD now)
+{
+    return now != 0 ? (LONG)now : 1;
+}
+
+bool Fresh(LONG stamp, DWORD now)
+{
+    return stamp != 0 && (LONG)(now - (DWORD)stamp) < (LONG)STALE_MS;
+}
+
 } // namespace
 
 bool TF_Music_Present(int family)
@@ -146,6 +160,8 @@ void TF_Music_Match_Launched(void)
     InterlockedExchange(&MusicDeferred, 0);
     InterlockedExchange(&ResolvedHouse, HOUSE_NONE);
     InterlockedExchange(&ServedTick, 0);
+    InterlockedExchange(&HouseLate, 0);
+    ReplayDue = 0;
 }
 
 void TF_Music_Lobby_Shown(void)
@@ -161,8 +177,8 @@ void TF_Music_Resolve_House(int house)
     InterlockedExchange(&ResolvedHouse, house);
     if (InterlockedExchange(&MusicDeferred, 0) != 0) {
         Play_Skirmish_Music(MusicPrefix, Skirmish_Faction_Key());
-    } else if (ServedTick != 0 && GetTickCount() - (DWORD)ServedTick < STALE_MS) {
-        ReplayDue = (GetTickCount() + REPLAY_DELAY_MS) | 1;
+    } else if (Fresh(ServedTick, GetTickCount())) {
+        ReplayDue = (DWORD)Stamp(GetTickCount() + REPLAY_DELAY_MS);
     }
 }
 
@@ -172,17 +188,19 @@ void TF_Music_Launcher_Tick(void)
     if (ReplayDue != 0 && (LONG)(now - ReplayDue) >= 0) {
         ReplayDue = 0;
         const char* key = Skirmish_Faction_Key();
-        if (InterlockedExchange(&ServedTick, 0) != 0 && Keys_Play_Different_Lists(ServedKey, key)) {
+        if (Fresh(InterlockedExchange(&ServedTick, 0), now) && Keys_Play_Different_Lists(ServedKey, key)) {
             Play_Skirmish_Music(MusicPrefix, key);
         }
     }
-    if (MusicDeferred == 0 || (LONG)(now - FallbackDue) < 0) {
+    DWORD due = FallbackDue;
+    if (MusicDeferred == 0 || (LONG)(now - due) < 0) {
         return;
     }
-    if (InterlockedExchange(&MusicDeferred, 0) != 0 && now - FallbackDue < STALE_MS) {
+    if (InterlockedExchange(&MusicDeferred, 0) != 0 && (LONG)(now - due) < (LONG)STALE_MS) {
+        InterlockedExchange(&HouseLate, 1);
         const char* key = Skirmish_Faction_Key();
         ServedKey = key;
-        InterlockedExchange(&ServedTick, (LONG)(now | 1));
+        InterlockedExchange(&ServedTick, Stamp(now));
         Play_Skirmish_Music(MusicPrefix, key);
     }
 }
@@ -359,8 +377,12 @@ void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
     }
     memcpy(MusicPrefix, chars, PREFIX_LENGTH);
     bool random = *(const int*)LOBBY_FACTION == TF_LOBBY_RANDOM;
-    if (random && (int)ResolvedHouse == HOUSE_NONE && Random_Music_Varies(NULL)) {
-        FallbackDue = GetTickCount() + FALLBACK_MS;
+    DWORD now = GetTickCount();
+    if (random && (int)ResolvedHouse == HOUSE_NONE && HouseLate == 0 && Random_Music_Varies(NULL)) {
+        if (MusicDeferred != 0 && (LONG)(now - FallbackDue) >= (LONG)STALE_MS) {
+            InterlockedExchange(&MusicDeferred, 0);
+        }
+        FallbackDue = now + FALLBACK_MS;
         // Trap: a wait the house's arrival or the fallback takes is theirs to play; serving it here too plays twice.
         if (InterlockedExchange(&MusicDeferred, 1) == 0) {
             if ((int)ResolvedHouse == HOUSE_NONE || InterlockedExchange(&MusicDeferred, 0) == 0) {
@@ -373,7 +395,7 @@ void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
     InterlockedExchange(&MusicDeferred, 0);
     const char* key = Skirmish_Faction_Key();
     ServedKey = key;
-    InterlockedExchange(&ServedTick, random ? (LONG)(GetTickCount() | 1) : 0);
+    InterlockedExchange(&ServedTick, random ? Stamp(now) : 0);
     return Find_Skirmish_Event(manager, chars, key);
 }
 
