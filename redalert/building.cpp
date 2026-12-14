@@ -1837,7 +1837,7 @@ void BuildingClass::AI(void)
 
         if ((Session.Type == GAME_NORMAL || Session.Options.Tiberium)
             && (Frame % (Rule.GrowthRate * TICKS_PER_MINUTE)) == 0) {
-            CELL trunk = Coord_Cell(Coord) + MAP_CELL_W;
+            CELL trunk = Coord_Cell(Coord) + Class->Occupy_List()[0];
             bool spread = false;
             for (FacingType i = FACING_N; i < FACING_COUNT; i++) {
                 CellClass* nc = Map[trunk].Adjacent_Cell(i);
