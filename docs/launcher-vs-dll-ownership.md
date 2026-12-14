@@ -238,7 +238,8 @@ a hidden message the hooked event dispatcher picks up for its own player) is on 
   match.
 - For its own player the hook wakes a worker thread in that launcher, which runs the same functions the host runs
   (`TF_Mailbox_Write_EVA_Voice`, `TF_Patch_ClientG_Crest`, then `TF_Crest_Tick` at 15 ticks a second for three
-  minutes), with the house from the message (`TF_Local_ActLike`).
+  minutes), with the house from the message (`TF_Local_ActLike`). The hook also hands the house to the skirmish
+  music, for a Random lobby pick (`skirmish-music.md`).
 - Verified in a LAN game (Deck host, desktop joiner, both TS GDI): the joiner's tab icons, crest and
   launcher-played EVA lines all follow its faction, and no message text shows.
 - The same message makes that launcher send its player's sidebar switches to the host on mod command 4

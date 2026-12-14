@@ -2,7 +2,6 @@
 
 **Status:** Reference. The mod's skirmish, jukebox and menu music: TF's playlists, music by faction, and the
 Tiberian Sun and Red Alert 2 themes imported from the player's own copies (`music-import.md`, 6.0.0).
-**Open:** a Random lobby pick plays Mix whatever the faction's choice.
 
 ## What ships
 
@@ -70,8 +69,27 @@ manual's [Music by faction, and the jukebox](https://github.com/gibbo101/remaste
 `redalert/tf_music.cpp` redirects that one lookup (the call at `0x169D018`). For a skirmish event it asks for
 `<prefix>_TF_MUS_<LIST>`, and returns the stock event when that is missing. A choice whose family isn't present
 gets the Mix list. The lobby faction is read from
-`0x20E0CF8`: the picker row plus two (GDI 2, Nod 3, Soviets 4, Allies 5, TS GDI 7; the duplicate rows play
-Soviets' choice at 6 and Allies' at 8 and 9, `FACTION_KEYS` in `tf_music.cpp`).
+`0x20E0CF8`: the picker row plus two (GDI 2, Nod 3, Soviets 4, Allies 5, TS GDI 7, TS Nod 8; the duplicate rows play
+Soviets' choice at 6 and Allies' at 9, `FACTION_KEYS` in `tf_settings.cpp`).
+
+A Random pick (42) has no faction when the ambient music asks for its first event: ClientG learns the rolled house
+from the server after the music has started, and the manager asks again only a minute later. So the hook answers
+that lookup with no event, and the arrival of the host's `@@TFL` message (`launcher-vs-dll-ownership.md`), about a
+second and a half in, plays that house's choice through ClientG's own play call (`0xE93FF0`, manager from
+`0x5FD430`). The house then serves every later track of the match. When every faction's choice plays the same list,
+nothing waits.
+
+- **Forgetting the house:** each launch this launcher sends (a new match, a restart, a lobby's start) forgets the
+  last house (`TF_Music_Match_Launched`, from `Launch_Send` and `Lobby_Ipc_Send`), and so does a lobby slot showing
+  its faction outside a match (`TF_Music_Lobby_Shown`).
+- **Loading a save:** a load, from the menu or mid-match, sends no launch, so its first track plays the last match's
+  house. Its `@@TFL` arrives after that lookup (2 ms to about a second), and a house whose choice plays another list
+  than the one served in the last 10 seconds replaces it a quarter second later, after the ambient's own play.
+- **Fallbacks:** a house still missing 5 seconds after the lookup gets Mix's choice, as do the match's later tracks
+  without waiting, and the house replaces it if it arrives within 10 seconds of the fallback. A wait left from a
+  match quit before its house came is dropped, not played in the next. When no TF list fits, the stock event plays.
+- **Threads:** the lookup runs on ClientG's music thread; the `@@TFL` play, the replacement and the fallback run on
+  its main thread at launcher events (`TF_Music_Launcher_Tick`), which come many times a second in a match.
 
 A family counts as present when its import was in TF's own music folder before the DLL loaded
 (`TF_Music_Loaded`), or when its probe track (`Data\AUDIO\MUSIC\TS_MUS_VALVES.WAV` or `RA2_MUS_GRINDER.WAV`) exists
