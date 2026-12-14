@@ -59,10 +59,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Craters from cannon fire.** TD's tank guns explode as `VEH-HIT3`, which forms no crater, so
   only rockets, missiles and artillery leave them (MLRS craters on a TD slot, `td-base-art.md`).
   Decide whether TD cannons crater, and check every TS weapon's impact animation the same way.
-- **Blossom tree footprint against its art:** a square beside the tree never grows Tiberium (seen in play). TD's SPLIT2
-  stands on the lower-left cell of its 2x2 sprite (TD `TDATA.CPP`: occupy `_List0010`, overlap `_List1101`, centre
-  `XYP_COORD(18,44)`); ours is a 1x1 building (`ClassTdBlossom`, `List1`). Measure which cell the building holds
-  against where the trunk is drawn, then line the art up on that cell.
 - **TS Service Depot seat:** the drive-on to the pad's centre catches only some approaches. When
   the HD depot's pad ring is centred on the middle cell, `TS_DEPOT_SEAT_X_LEP`/`Y_LEP` go to
   0 and the drive-on rail comes out (`firestorm-design.md`).
@@ -70,9 +66,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
   the ghost's ring still follows it there (`range-rings.md`), and draw it there if not.
 - **Wall line-fill placement preview:** the launcher reports the ghost's cell while its player places
   (`TF_RING_CURSOR_MARK`, `range-rings.md`), which a wall's line fill could use.
-- **TS infantry fire points:** the Ghost Stalker's beam starts at his chest (facing west it looks like his head). A
-  table from TS's `PrimaryFireFLH` (100,0,100) projected per facing is ready and waits on the maintainer's OK, with
-  the question of whether Light Infantry (80,0,85), Disc Thrower (60,0,100) and Jumpjet (100,0,120) get theirs too.
 - **Jumpjet checks never made:** ground-only weapons refuse it; it bursts (S_BANG34) when shot down; its shadow.
 - **Drop-pod targeting:** the AI aims its pods at the enemy's most valuable building
   (`Special_Weapon_AI`), which lands infantry on the strongest point of a base.

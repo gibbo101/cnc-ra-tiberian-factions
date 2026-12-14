@@ -342,9 +342,11 @@ frames, which it has no art for.
 104-135); `[AssaultCannon]` has no `Anim=`. The canopy dot is TS's palette ramp tail, tamed with
 `ts_shp.py --pal-override`.
 
-**Ghost Stalker and Juggernaut fire points** are generated per facing from the art:
-`redalert/tsghost_muzzle.h` by `scripts/ts_infantry_fire_points.py` (off the TS fire frames' own muzzle
-flash), `redalert/tsjugg_muzzle.h` off the packed barrels.
+**TS infantry and Juggernaut fire points** are generated per facing from the art. Every TS infantry whose
+fire frames show a muzzle flash (Light Infantry, Rocket Infantry, Ghost Stalker, Cyborg, Cyborg Commando, Jumpjet)
+fires from that flash, standing and prone, the Jumpjet also in flight: `redalert/<unit>_muzzle.h` by
+`scripts/ts_infantry_fire_points.py`. The Disc Thrower's throw shows no flash, so it keeps the generic point.
+`redalert/tsjugg_muzzle.h` comes off the Juggernaut's packed barrels.
 
 ---
 

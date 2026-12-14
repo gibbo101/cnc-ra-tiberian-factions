@@ -79,8 +79,9 @@ there, a field of Gems alone keeps its Gems (the all-gem box in the west).
 2. applies the gem rules above, then sets the field's cells to `OVERLAY_TIB01` (25) in
    `[OverlayPack]`; the engine works out density when the map loads;
 3. drops each mine's `<cell>=MINE` line from `[TERRAIN]`;
-4. adds `Neutral,TDBLOSSOM,256,<cell>,0,None` to `[STRUCTURES]` for each mine, the same line
-   `td_map_to_ra.py` writes for TD blossom trees. The blossom seeds Tiberium itself
+4. adds `Neutral,TDBLOSSOM,256,<cell>,0,None` to `[STRUCTURES]` for each mine, the line
+   `td_map_to_ra.py` writes for TD blossom trees, with `<cell>` a row above the mine: the blossom's box is 2x2
+   and holds its lower-left cell, so its trunk stands on the mine's cell. The blossom seeds Tiberium itself
    (`BuildingClass::AI`).
 
 Every other line is carried over byte for byte. The script reads the pristine map straight from

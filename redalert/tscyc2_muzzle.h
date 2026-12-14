@@ -6,7 +6,7 @@ static const short _tscyc2_muzzle[2][8][2] = {
         {-4, -115},  // facing 0, 3 flash stages
         {-61, -98},  // facing 1, 3 flash stages
         {-105, -72},  // facing 2, 3 flash stages
-        {-47, -99},  // facing 3, 3 flash stages
+        {-47, -99},  // facing 3, 1 flash stage
         {-73, -21},  // facing 4, 3 flash stages
         {-19, -18},  // facing 5, 3 flash stages
         {39, -31},  // facing 6, 3 flash stages
