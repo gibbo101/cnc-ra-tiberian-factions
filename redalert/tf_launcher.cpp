@@ -1024,7 +1024,6 @@ const int LOBBY_ALLIES = 5;
 const int LOBBY_UKRAINE = 6;
 const int LOBBY_FRANCE = 8;
 const int LOBBY_TURKEY = 9;
-const int FACTION_RANDOM = 0x2A;
 const size_t TOOLTIP_SIZE = 0x18;
 const char* const RANDOM_ICON = "UI_Multiplayer_PlayerSlot_Faction_Random.tga";
 
@@ -1139,7 +1138,7 @@ void Trim_Faction_List(void* slot)
     Client_String(&random, RANDOM_ICON);
     ((ComboAddItemFn)COMBO_ADD_ITEM)(combo, &random);
     ((StringFreeFn)STRING_FREE)(&random);
-    ((ListSetValueFn)LIST_SET_VALUE)(list, row, FACTION_RANDOM);
+    ((ListSetValueFn)LIST_SET_VALUE)(list, row, TF_LOBBY_RANDOM);
 }
 
 /*
@@ -5819,11 +5818,12 @@ void __stdcall Stage_Check_Hit(const DWORD* regs)
 #endif
 
 /*
-**	Sends the launch message: a mod official-list entry goes through the skirmish carrier, a TF_
-**	mission (dev builds) through the mission carrier, anything else as it is.
+**	Sends the launch message, Random music forgetting the last house: a mod official-list entry through the skirmish
+**	carrier, a TF_ mission (dev builds) through the mission carrier, anything else as it is.
 */
 char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* settings, int mode, int a, int b)
 {
+    TF_Music_Match_Launched();
 #if TF_DEV_BUILD
     CarrierSession = false;
 #endif
@@ -5848,13 +5848,14 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
 }
 
 /*
-**	Sends a lobby's IPC message; a launch naming a mod official-list entry goes out under Hastings' D6
-**	entry, renamed in place with ClientG's own string assign. An add-on's map without its add-on plays Hastings.
+**	Sends a lobby's IPC message; a launch forgets Random music's house, and one naming a mod official-list entry goes
+**	out under Hastings' D6 entry, renamed in place. An add-on's map without its add-on plays Hastings.
 */
 void __fastcall Lobby_Ipc_Send(void* ipc, void*, void* message)
 {
     if (!IsBadReadPtr(message, LAUNCH_MESSAGE_NAME + sizeof(MsvcString))
         && *(const DWORD*)message == LAUNCH_MESSAGE_VTABLE) {
+        TF_Music_Match_Launched();
         MsvcString* name = (MsvcString*)((char*)message + LAUNCH_MESSAGE_NAME);
         int number = Mod_Map_Number(name);
         int addon = Maps_Addon(number);
