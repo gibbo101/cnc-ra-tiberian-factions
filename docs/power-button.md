@@ -1,6 +1,6 @@
 # Power button
 
-**Status:** Reference; ships in 6.1.0.
+**Status:** Reference; ships in 6.1.0, the On Hold cameo in 6.1.1.
 **Open:** no EVA line answers a power-down.
 
 Tiberian Sun's power toggle, on every faction's sidebar.

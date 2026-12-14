@@ -2,6 +2,30 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
+## [6.1.1] — 2026-12-14
+
+### Changed
+- Tanya is Allied only, in skirmish too.
+- A superweapon whose buildings are all powered down shows On Hold on the sidebar.
+- The main menu's copyright line is green.
+
+### Fixed
+- Fixed an issue where Tiberian Sun Light Infantry, Rocket Infantry, Cyborgs and Jumpjet Infantry fired from their
+  heads.
+- Fixed an issue where a blossom tree stood off its art and left a bare square that Tiberium never reached.
+- Fixed an issue where a Stealth Generator cancelled what a factory under its cloak was building.
+- Fixed an issue where Tiberian Sun's radar stayed on with the radar powered down while a Tech Center stood.
+- Fixed an issue where Tanya, spies, medics, thieves and other Red Alert specialists answered GDI and Nod players in
+  Tiberian Dawn voices.
+- Fixed an issue where cargo planes circled while one far-off plane held the airstrip.
+- Fixed an issue where the EMP Cannon's long shots fell short.
+- Fixed an issue where the EMP Cannon's top appeared late as it built.
+- Fixed an issue where the Gap Generator, AA Gun, Advanced Power Plant, Hand of Nod and Temple of Nod couldn't be
+  placed against the top edge of the map, and where units standing behind a tall building held up its placement.
+- Fixed an issue where a Random faction pick didn't play its faction's music from the first track.
+- Fixed an issue where a dying unit could be selected again.
+- Fixed an issue where the Mutant Hijacker went after vehicles it couldn't steal.
+
 ## [6.1.0] — 2026-12-13
 
 ### Added
