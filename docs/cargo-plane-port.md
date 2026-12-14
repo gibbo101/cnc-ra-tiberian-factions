@@ -59,7 +59,8 @@ TD's fixed-wing state machine (`tiberiandawn/aircraft.cpp:1044-1180`), gated to 
 U2, MiG and Yak keep RA's hunt:
 
 - **`PICK_AIRSTRIP`:** the strip from `NavCom`, else `Find_Docking_Bay(STRUCT_TDAFLD)`, else any TDAFLD or airstrip
-  the house owns; a strip another plane holds is swapped for a free one, clearing `NavCom` first. Fly at it at full
+  the house owns. A plane keeps to its strip, normally the primary (`Find_Docking_Bay` prefers it), and swaps it
+  for a free one, clearing `NavCom` first, only on reaching it within `0x0A00` while another plane holds it. Fly at it at full
   speed, facing it, and send `RADIO_HELLO` once within `0x0A00` leptons of its dock, then `FLY_TO_AIRSTRIP`. The
   strip's radio serves one plane at a time, so booking only on final approach keeps a plane far out from holding it;
   on a straight approach the booking lands outside the `0x0600` descent. With every strip busy, a refused plane
@@ -114,7 +115,7 @@ The cargo plane is never a target, even for a force-attack while landed, as TD l
 4. The plane carries on west and is deleted at the edge.
 5. Two vehicles queued back to back arrive one plane after the other (playbook §3.19); a queued plane orbits the
    strip, then lands once it frees.
-6. With two or three strips, a queue spreads across them.
+6. With two or three strips, planes head for the primary, and one that finds it held on arrival lands at another.
 
 ## Scope
 
