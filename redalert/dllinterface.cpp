@@ -8464,6 +8464,16 @@ static int TF_Badge_Code(int badge, char* out)
     return 2;
 }
 
+// Shows a special held only in the player's powered-down buildings as On Hold, as it can't fire then.
+static void TF_Hold_Special_Entry(CNCSidebarEntryStruct& entry, SpecialWeaponType id)
+{
+    if (!PlayerPtr->SuperWeapon[id].Is_One_Time() && PlayerPtr->TF_Special_Hosts_Down(id)) {
+        entry.Completed = false;
+        entry.Constructing = true;
+        entry.ConstructionOnHold = true;
+    }
+}
+
 // Appends _<badge code> to a sidebar asset key: the entry's factions among those the player makes its category
 // from; 0 below two such factions.
 static void TF_Apply_Cameo_Badge(char* asset_name, int entry_owner_mask, int held_mask, HouseClass const* house)
@@ -8849,6 +8859,8 @@ bool DLLExportClass::Get_Sidebar_State(uint64 player_id, unsigned char* buffer_i
                     sidebar_entry.PlacementListLength = 0;
                     sidebar_entry.PowerProvided = 0;
                     sidebar_entry.BuildTime = super_weapon->Get_Recharge_Time();
+                    // TF: a special whose every holder is powered down shows On Hold.
+                    TF_Hold_Special_Entry(sidebar_entry, (SpecialWeaponType)sidebar_entry.BuildableID);
                 } else {
 
                     int fnumber = Map.Column[c].Buildables[b].Factory;
@@ -9057,6 +9069,8 @@ bool DLLExportClass::Get_Sidebar_State(uint64 player_id, unsigned char* buffer_i
                         sidebar_entry.PlacementListLength = 0;
                         sidebar_entry.PowerProvided = 0;
                         sidebar_entry.BuildTime = super_weapon->Get_Recharge_Time();
+                        // TF: a special whose every holder is powered down shows On Hold.
+                        TF_Hold_Special_Entry(sidebar_entry, (SpecialWeaponType)sidebar_entry.BuildableID);
                     } else {
 
                         int fnumber = context_sidebar->Column[c].Buildables[b].Factory;
