@@ -419,7 +419,7 @@ RA*_SFX_EVA_* seed WAVs hit this. `./deploy.sh` mirrors with `rsync -ac` and che
 
 1. **`Place_Object` radio-contact filter** rejects the airstrip while it's tethered to a prior cargo plane. Fix: `intheory=true` retry for vehicles whose house owns a TDAFLD (mirrors helicopter helipad-busy fallback).
 2. **`Do_Reinforcements` SOURCE_AIR override** must spawn AIRCRAFT_TDCARGO at east edge even when Find_Docking_Bay returns NULL (strip busy). Fall back to iterating Buildings list directly to grab any TDAFLD/AIRSTRIP for spawn-position math.
-3. **`PICK_AIRSTRIP` state must NOT circle** when RADIO_HELLO is rejected. Set facing toward strip + Set_Speed(0xFF) every tick; retry RADIO_HELLO; transition to FLY_TO_AIRSTRIP when handshake succeeds. The straight-line convoy is the desired feel — circles are an alias-era leftover.
+3. **`PICK_AIRSTRIP` books the strip only on final approach.** Face the strip at full speed, send RADIO_HELLO only within `0x0A00` of its dock, and swap a strip another plane holds for a free one. A plane that booked from the map edge held the strip's one radio slot for its whole flight while the rest circled; now only a plane whose strips are all busy orbits, until one frees.
 
 **Symptom of any one missing fix:** Plane #2 doesn't spawn until plane #1 has delivered (factory blocked by radio-contact filter), or plane #2 spawns at house's default edge (north for Nod) and orbits invisibly off-map.
 

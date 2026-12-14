@@ -23,7 +23,7 @@ team's first mission points at the strip. With every strip busy (`Find_Docking_B
 TDAFLD or airstrip the house owns from `Buildings`, so later planes still fly in convoy.
 
 Don't set the plane's `NavCom` or radio contact before `Mission_Unload`'s `PICK_AIRSTRIP` runs:
-`AircraftClass::Assign_Destination` resets `Status` to 0 (`aircraft.cpp:5179`) and `Enter_Idle_Mode` reassigns the
+`AircraftClass::Assign_Destination` resets `Status` to 0 and `Enter_Idle_Mode` reassigns the
 mission every tick, and together they flew the plane in a 580-tick orbit before it delivered. `PICK_AIRSTRIP` owns
 that set-up.
 
@@ -53,19 +53,20 @@ pointer non-NULL. The art is `TDC17.ZIP`.
 
 `256x160`, for art that peaks at 245x156 across its facings.
 
-### 5. The landing run (`Mission_Unload`, `aircraft.cpp:1251`)
+### 5. The landing run (`Mission_Unload`)
 
 TD's fixed-wing state machine (`tiberiandawn/aircraft.cpp:1044-1180`), gated to `AIRCRAFT_TDCARGO`, so the Badger,
 U2, MiG and Yak keep RA's hunt:
 
 - **`PICK_AIRSTRIP`:** the strip from `NavCom`, else `Find_Docking_Bay(STRUCT_TDAFLD)`, else any TDAFLD or airstrip
-  the house owns; fly at it at full speed, facing it, and send `RADIO_HELLO` once inside `0x0A00` leptons, then
-  `FLY_TO_AIRSTRIP`. The strip's radio serves one plane at a time, so booking only on final approach, outside the
-  `0x0600` descent, keeps a plane far out from holding it; a refused plane orbits the strip, re-aiming at it on each
-  pass, until it frees. With no strip at all, `MISSION_RETREAT`.
+  the house owns; a strip another plane holds is swapped for a free one, clearing `NavCom` first. Fly at it at full
+  speed, facing it, and send `RADIO_HELLO` once within `0x0A00` leptons of its dock, then `FLY_TO_AIRSTRIP`. The
+  strip's radio serves one plane at a time, so booking only on final approach keeps a plane far out from holding it;
+  on a straight approach the booking lands outside the `0x0600` descent. With every strip busy, a refused plane
+  orbits its strip, re-aiming about once a second, until it frees. With no strip at all, `MISSION_RETREAT`.
 - **`FLY_TO_AIRSTRIP`:** face `NavCom` each tick, and within `0x0600` leptons bring `Height` down from
   `FLIGHT_LEVEL` (`Fixed_To_Cardinal(FLIGHT_LEVEL, Cardinal_To_Fixed(0x0600, navdist))`). At `navdist < 0x0200`
-  (`aircraft.cpp:1322`) set the vehicle down: `Detach_Object`, then `Unlimbo` at
+  set the vehicle down: `Detach_Object`, then `Unlimbo` at
   `Contact_With_Whom()->Find_Exit_Cell(unit)`. TD's `0x0080` is too tight at about 8 leptons a tick. The vehicle
   never passes the factory's `RADIO_UNLOADED` exit hook, so the strip's rally point is applied here, with a
   scatter if that fails. Then `BUG_OUT`.
@@ -85,7 +86,7 @@ if (Is_Something_Attached() && IsALoaner) {
 
 Once the cargo is down the branch falls through, and the plane gets `MISSION_RETREAT`.
 
-### 7. Leaving the map (`Edge_Of_World_AI`, `aircraft.cpp:5007`)
+### 7. Leaving the map (`Edge_Of_World_AI`)
 
 The commented-out cargo clause, restored for `AIRCRAFT_TDCARGO`: an empty TDC17 leaving the map is deleted instead
 of looping back to hunt.
@@ -107,11 +108,13 @@ The cargo plane is never a target, even for a force-attack while landed, as TD l
 
 ## Checks after a change
 
-1. The plane enters at the east edge and flies west in a straight line at constant speed, with no orbit.
+1. A lone plane enters at the east edge and flies west in a straight line at constant speed, with no orbit.
 2. It descends from `FLIGHT_LEVEL` within about six cells of the dock.
 3. The vehicle is set down beside the strip as `navdist` crosses `0x0200`, and heads for the rally point.
 4. The plane carries on west and is deleted at the edge.
-5. Two vehicles queued back to back arrive one plane after the other (playbook §3.19).
+5. Two vehicles queued back to back arrive one plane after the other (playbook §3.19); a queued plane orbits the
+   strip, then lands once it frees.
+6. With two or three strips, a queue spreads across them.
 
 ## Scope
 
