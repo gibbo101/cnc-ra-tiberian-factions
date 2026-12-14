@@ -5288,6 +5288,7 @@ static void TF_Launcher_Send_Sidebar_Choices(void)
 extern "C" void __cdecl TF_Launcher_Event_Hook(unsigned char* event)
 {
     static const int MESSAGE_EVENT = 6;
+    TF_Music_Launcher_Tick();
     if (*(int*)(event + 0x10) != MESSAGE_EVENT) {
         return;
     }
