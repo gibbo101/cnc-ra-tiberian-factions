@@ -73,9 +73,8 @@ def blobs(pts):
 
 
 def shot_flashes(lit):
-    """The muzzle flash of each stage among jet flames, which stay lit from stage to stage where the flash does not:
-    a stage's largest flash group with under a third of it lit on the neighbouring stages, at least half the size
-    of the largest such group of any stage."""
+    """Each stage's largest flash group under a third lit on its neighbour stages (jet flames stay lit, a shot
+    doesn't), keeping groups at least half the size of the largest."""
     best = []
     for stage, pts in enumerate(lit):
         near = set(lit[(stage - 1) % 6]) | set(lit[(stage + 1) % 6])
