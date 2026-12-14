@@ -1281,9 +1281,14 @@ int AircraftClass::Mission_Unload(void)
                 bool nav_is_airstrip = (target_building != NULL
                                         && (*target_building == STRUCT_AIRSTRIP
                                             || *target_building == STRUCT_TDAFLD));
-                BuildingClass* building = nav_is_airstrip
-                                              ? target_building
-                                              : Find_Docking_Bay(STRUCT_TDAFLD, false);
+                // TF: a strip another plane holds is swapped for a free one, so deliveries spread over every strip.
+                bool nav_held = nav_is_airstrip && target_building->In_Radio_Contact()
+                                && target_building->Contact_With_Whom() != this;
+                BuildingClass* building =
+                    (nav_is_airstrip && !nav_held) ? target_building : Find_Docking_Bay(STRUCT_TDAFLD, false);
+                if (building == NULL && nav_is_airstrip) {
+                    building = target_building;
+                }
 
                 if (building == NULL) {
                     for (int i = 0; i < Buildings.Count(); i++) {
@@ -1297,13 +1302,17 @@ int AircraftClass::Mission_Unload(void)
                 }
 
                 if (building) {
+                    // Trap: a fixed-wing plane switched from one legal NavCom straight to another takes off again.
+                    if (building != target_building && Target_Legal(NavCom)) {
+                        Assign_Destination(TARGET_NONE);
+                    }
                     Assign_Destination(building->As_Target());
                     PrimaryFacing.Set_Desired(Direction(building->Center_Coord()));
                     SecondaryFacing.Set_Desired(PrimaryFacing.Desired());
                     Set_Speed(0xFF);
-                    // TF: the strip is booked only on final approach, outside the 0x0600 descent, so a plane far
-                    // out doesn't hold it while waiting planes circle.
-                    if (Distance(building->Center_Coord()) < 0x0A00
+                    // TF: the strip is booked only within 0x0A00 of its dock, so a plane far out doesn't hold it while
+                    // waiting planes circle.
+                    if (Distance(building->Docking_Coord()) < 0x0A00
                         && Transmit_Message(RADIO_HELLO, building) == RADIO_ROGER) {
                         if (Team.Is_Valid()) {
                             Team->Target = NavCom;
