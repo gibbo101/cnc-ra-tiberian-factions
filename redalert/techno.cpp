@@ -154,6 +154,17 @@
 #include "tf_ts_maps.h"
 #include "tf_web.h"
 
+// Detaches what tracks an object that is cloaking. A building keeps its production, which its own Detach_All
+// abandons as on capture or death.
+static void TF_Cloak_Detach(TechnoClass* obj)
+{
+    if (obj->What_Am_I() == RTTI_BUILDING) {
+        obj->TechnoClass::Detach_All(false);
+    } else {
+        obj->Detach_All(false);
+    }
+}
+
 /***************************************************************************
 **	Cloaking control values.
 */
@@ -3293,7 +3304,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
                         if (What_Am_I() == RTTI_UNIT && ((UnitClass*)this)->Flagged != HOUSE_NONE) {
                             Do_Shimmer();
                         } else {
-                            Detach_All(false);
+                            TF_Cloak_Detach(this); // TF: a building that cloaks keeps its production.
                         }
 
                         /*
@@ -5365,12 +5376,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         assert(IsActive);
 
         if (IsCloakable && (Cloak == UNCLOAKED || Cloak == UNCLOAKING)) {
-            // TF: a cloaking building keeps its production; BuildingClass::Detach_All abandons it, as on capture.
-            if (What_Am_I() == RTTI_BUILDING) {
-                TechnoClass::Detach_All(false);
-            } else {
-                Detach_All(false);
-            }
+            TF_Cloak_Detach(this); // TF: a building that cloaks keeps its production.
 
             if (Cloak == UNCLOAKED) {
                 Map.RadarClass::Flag_To_Redraw(true);
