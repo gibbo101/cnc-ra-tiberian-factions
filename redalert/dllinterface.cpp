@@ -8467,7 +8467,7 @@ static int TF_Badge_Code(int badge, char* out)
 // Shows a special held only in the player's powered-down buildings as On Hold, as it can't fire then.
 static void TF_Hold_Special_Entry(CNCSidebarEntryStruct& entry, SpecialWeaponType id)
 {
-    if (!PlayerPtr->SuperWeapon[id].Is_One_Time() && PlayerPtr->TF_Special_Hosts_Down(id)) {
+    if (PlayerPtr->TF_Special_On_Hold(id)) {
         entry.Completed = false;
         entry.Constructing = true;
         entry.ConstructionOnHold = true;
