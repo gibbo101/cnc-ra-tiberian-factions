@@ -46,6 +46,7 @@ OVERLAY_NONE = 0xFF
 ORE = range(5, 13)  # OVERLAY_GOLD1..OVERLAY_GEMS4 (redalert/defines.h): what makes up a field
 GOLD = range(5, 9)  # OVERLAY_GOLD1..4: the only cells that turn to Tiberium; Gems never change
 OVERLAY_TIB01 = codec.OVERLAY_TIB01
+W = codec.RA_W  # cells per map row
 MINE_REACH = 2  # an ore cell this close to a mine (Chebyshev) seeds that mine's field
 
 TIB_PREVIEW_HUE = np.array([77.3, 92.4, 41.8])  # Tiberium speckle in EA's TD lobby thumbnails
@@ -175,19 +176,19 @@ def _grow(overlay, seeds):
     field, stack = set(seeds), list(seeds)
     while stack:
         c = stack.pop()
-        for d in (-129, -128, -127, -1, 1, 127, 128, 129):
+        for d in (-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1):
             n = c + d
             if 0 <= n < len(overlay) and n not in field and overlay[n] in ORE \
-                    and abs(n % 128 - c % 128) <= 1:
+                    and abs(n % W - c % W) <= 1:
                 field.add(n)
                 stack.append(n)
     return field
 
 
 def _field_cells(overlay, mine):
-    mx, my = mine % 128, mine // 128
+    mx, my = mine % W, mine // W
     return _grow(overlay, [c for c in range(len(overlay)) if overlay[c] in ORE
-                           and max(abs(c % 128 - mx), abs(c // 128 - my)) <= MINE_REACH])
+                           and max(abs(c % W - mx), abs(c // W - my)) <= MINE_REACH])
 
 
 def _mines(by_name):
@@ -239,7 +240,7 @@ def make_hybrid(src, entry):
     existing = [l for l in by_name.get("structures", []) if "=" in l]
     # A blossom's plot is TD's 2x2 SPLIT2 box holding its lower-left cell, so the plot starts a row up and the trunk
     # stands on the mine's cell.
-    blossoms = [f"{len(existing) + i}=Neutral,TDBLOSSOM,256,{m - codec.RA_W},0,None" for i, m in enumerate(mines)]
+    blossoms = [f"{len(existing) + i}=Neutral,TDBLOSSOM,256,{m - W},0,None" for i, m in enumerate(mines)]
 
     out = []
     for header, body in sections:
@@ -304,7 +305,7 @@ def repaint_preview(stock_dds, bounds, cells):
     ox, oy = (img.width - w * scale) / 2, (img.height - h * scale) / 2
     mask = np.zeros(a.shape[:2], np.uint8)
     for c in cells:
-        x, y = c % 128 - x0, c // 128 - y0
+        x, y = c % W - x0, c // W - y0
         mask[int(oy + y * scale):int(oy + (y + 1) * scale),
              int(ox + x * scale):int(ox + (x + 1) * scale)] = 255
     reach = 2 * max(1, round(scale * PREVIEW_REACH_CELLS)) + 1
@@ -349,15 +350,15 @@ def survey(src):
             continue
         field = _grow(overlay, [c])
         seen |= field
-        xs, ys = [q % 128 for q in field], [q // 128 for q in field]
+        xs, ys = [q % W for q in field], [q // W for q in field]
         gems = sum(1 for q in field if overlay[q] >= 9)
-        fed = [f"{m} ({m % 128},{m // 128})" for m in mines if fields[m] & field]
+        fed = [f"{m} ({m % W},{m // W})" for m in mines if fields[m] & field]
         print(f"field {len(field):4d} cells  x{min(xs)}-{max(xs)} y{min(ys)}-{max(ys)}  "
               f"ore {len(field) - gems} gems {gems}  mines: {', '.join(fed) or '-'}")
     for m in mines:
-        print(f"mine {m} ({m % 128},{m // 128})" + ("" if fields[m] else "  (no field in reach)"))
+        print(f"mine {m} ({m % W},{m // W})" + ("" if fields[m] else "  (no field in reach)"))
     for i, s in enumerate(_starts(by_name)):
-        print(f"start {i}: {s} ({s % 128},{s // 128})")
+        print(f"start {i}: {s} ({s % W},{s // W})")
 
 
 def main():
