@@ -1281,9 +1281,11 @@ int AircraftClass::Mission_Unload(void)
                 bool nav_is_airstrip = (target_building != NULL
                                         && (*target_building == STRUCT_AIRSTRIP
                                             || *target_building == STRUCT_TDAFLD));
-                // TF: a strip another plane holds is swapped for a free one, so deliveries spread over every strip.
+                // TF: a plane keeps to its strip, normally the primary, and swaps only on reaching it while another
+                // plane holds it.
                 bool nav_held = nav_is_airstrip && target_building->In_Radio_Contact()
-                                && target_building->Contact_With_Whom() != this;
+                                && target_building->Contact_With_Whom() != this
+                                && Distance(target_building->Docking_Coord()) < 0x0A00;
                 BuildingClass* building =
                     (nav_is_airstrip && !nav_held) ? target_building : Find_Docking_Bay(STRUCT_TDAFLD, false);
                 if (building == NULL && nav_is_airstrip) {
