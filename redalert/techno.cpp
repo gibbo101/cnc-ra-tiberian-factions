@@ -5365,7 +5365,12 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         assert(IsActive);
 
         if (IsCloakable && (Cloak == UNCLOAKED || Cloak == UNCLOAKING)) {
-            Detach_All(false);
+            // TF: a cloaking building keeps its production; BuildingClass::Detach_All abandons it, as on capture.
+            if (What_Am_I() == RTTI_BUILDING) {
+                TechnoClass::Detach_All(false);
+            } else {
+                Detach_All(false);
+            }
 
             if (Cloak == UNCLOAKED) {
                 Map.RadarClass::Flag_To_Redraw(true);
