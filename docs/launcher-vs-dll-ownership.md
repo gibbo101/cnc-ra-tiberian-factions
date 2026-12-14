@@ -1,6 +1,6 @@
 # Launcher vs DLL — the ownership map
 
-**Status:** Reference. The launcher/DLL boundary map, as of 5.0.0.
+**Status:** Reference. The launcher/DLL boundary map, as of 6.1.0.
 
 Is a behaviour owned by the launcher (`ClientG.exe`) or by TF's DLL, and can a mod reach it? Check here before
 assuming either way. Four levers reach launcher-owned behaviour: CONFIG.MEG data, loose texture files, the sim's
@@ -24,7 +24,7 @@ TF keys every such choice on `ActLike` before it crosses: the radar, EVA, unit-v
 
 **The RAM lever.** On the host, the sim's DLL opens ClientG (`TF_Open_ClientG`, `OpenProcess` + `ReadProcessMemory`/`WriteProcessMemory`) and rewrites its runtime state: the cached EVA sample blobs (`td-audio-routing-recipe.md`, "EVA lines the launcher plays") and the cached per-region UV records behind the radar crest and sidebar (`radar-crest-ram-spike.md`). It changes what an existing launcher-drawn element samples or plays, never layout. Probe with `scripts/clientg_region_probe.py`.
 
-**The code-patch lever.** ClientG loads TF's DLL at its own startup on every machine, and `DllMain` (`redalert/startup.cpp`) patches ClientG's code in-process: the superweapon click specials, the key dispatcher and the plugin-event hook. The same copy applies the RAM lever for its own player in LAN games. See "Launcher-resident patches" below.
+**The code-patch lever.** ClientG loads TF's DLL at its own startup on every machine, and `DllMain` (`redalert/startup.cpp`) patches ClientG's code in-process: the superweapon click specials, the key dispatcher and the plugin-event hook, then every front-end and HUD patch in the table under "Launcher-resident patches" below. The same copy applies the RAM lever for its own player in LAN games.
 
 ## The process model
 
@@ -42,10 +42,11 @@ ClientLauncherG.exe   — outer bootstrap/menu shell; spawns the other two
         └── InstanceServerG.exe   — the SIM server. On the hosting machine it loads TF's DLL
                                    (.../Mods/Red_Alert/Vanilla_RA/Data/RedAlert.dll) and runs the
                                    full CNC_Init/Advance_Instance/Get_Game_State/Handle_* interface.
-                                   No rendering or UI code.
+                                   No rendering or UI code. TF's DllMain here patches the server's
+                                   map-export copies for megamaps.
 ```
 
-The sim runs in InstanceServerG, which loads the DLL on the hosting machine only (in LAN, only the host simulates). ClientG loads the DLL at startup on every machine; `DllMain` there (`TF_Patch_Launcher_At_Load`) patches launcher code and pins the DLL, and a worker thread woken by the host's `@@TFL:` message applies the faction patches for that machine's own player. On the host, the sim's DLL also patches ClientG across processes.
+The sim runs in InstanceServerG, which loads the DLL on the hosting machine only (in LAN, only the host simulates). There `DllMain` takes the other branch: `TF_Megamap_Patch_Server` points the server's two 128x128 export copies at the DLL's bigger arrays (`megamaps.md`), and `DLL_PROCESS_DETACH` puts them back, since the server outlives the DLL. ClientG loads the DLL at startup on every machine; `DllMain` there (`TF_Patch_Launcher_At_Load`) patches launcher code and pins the DLL, and a worker thread woken by the host's `@@TFL:` message applies the faction patches for that machine's own player. On the host, the sim's DLL also patches ClientG across processes.
 
 The socket, what crosses it and why a new kind of event from the DLL has nowhere to land (the receiver,
 `IncomingExternalGamePluginEventClass::Execute`, is a compiled switch over the callback's types; Lua and ClickScript
@@ -64,9 +65,9 @@ names are strings in the executables). Launcher behaviour changes only through t
 
 ## The interface contract
 
-### Launcher → DLL: 33 `extern "C"` exports (the prototype block at `dllinterface.cpp:133-234`)
+### Server → DLL: 33 `extern "C"` exports (the prototype block at the top of `dllinterface.cpp`)
 
-The game's 33 exports below, plus 11 `CNC_Editor_*` map-editor exports in `dllinterfaceeditor.cpp`: 44 in all, as in EA's DLL. There is no shutdown export.
+InstanceServerG calls these; ClientG calls only `CNC_Version`, at its startup load. The game's 33 exports below, plus 11 `CNC_Editor_*` map-editor exports in `dllinterfaceeditor.cpp`: 44 in all, as in EA's DLL. There is no shutdown export.
 
 | Group | Exports |
 |---|---|
@@ -78,7 +79,7 @@ The game's 33 exports below, plus 11 `CNC_Editor_*` map-editor exports in `dllin
 
 There is **no** export and **no** input-enum value for a render-mode toggle. `INPUT_REQUEST_SPECIAL_KEYS` only carries Ctrl/Alt/Shift (`SpecialKeyRequestEnum`, `dllinterface.h`).
 
-### DLL → Launcher: one callback (`EventCallbackStruct`, `dllinterface.h:592`)
+### DLL → Launcher: one callback, through the server (`EventCallbackStruct`, `dllinterface.h`)
 
 Everything the DLL tells the launcher flows through the single `CNC_Event_Callback_Type EventCallback` registered in `CNC_Init` (`DLLExportClass::EventCallback`). Union event types:
 
@@ -240,6 +241,28 @@ a hidden message the hooked event dispatcher picks up for its own player) is on 
   minutes), with the house from the message (`TF_Local_ActLike`).
 - Verified in a LAN game (Deck host, desktop joiner, both TS GDI): the joiner's tab icons, crest and
   launcher-played EVA lines all follow its faction, and no message text shows.
+- The same message makes that launcher send its player's sidebar switches to the host on mod command 4
+  (`player-settings.md`), and turns on TS Nod's radar static (`tf_radar_cabal.cpp`).
+
+The same startup load then runs `TF_Launcher_Install` (`tf_launcher.cpp`), which pins the DLL and installs the
+rest. Each checks ClientG's bytes before writing and leaves a different build alone:
+
+| Install | What it patches | Doc |
+|---|---|---|
+| `Campaign_Page_Install` | Mission Select becomes the CAMPAIGNS page | `campaigns-page.md` |
+| `Pack_Notice_Install` | the pack panel, the lobby's faction list, the save check, the ADD-ONS and FACTION ENCYCLOPEDIA buttons | `pack-panel.md`, `encyclopedia.md` |
+| `TF_Music_Install` | the skirmish music and the jukebox | `skirmish-music.md`, `music-import.md` |
+| `Carrier_Install` | the mission carrier's launch calls (dev builds) | `campaigns-page.md` |
+| `Keep_Splash_Preload` | the splash preload always runs | `sprite-memory.md` |
+| `TF_Compressed_Art_Install` | sprite frames reach the graphics card as BC7 | `sprite-memory.md` |
+| `TF_Lan_Bridge_Install`, `TF_Online_Install` | the launcher's `sendto` and `connect`, carrying LAN games online | `tf-online.md`, `lan-over-internet.md` |
+| `TF_See_Through_Install` | half-alpha copies of art, for cloaked objects seen by their owner and allies | `stealth-see-through.md` |
+| `Superweapon_Cursors` | each superweapon's aiming cursor | "Superweapon aiming cursors" below |
+| `Hud_Power_Install`, `Power_Aim_Stays_Install` | the HUD power button, and its aim staying up between buildings | `power-button.md` |
+| `Cursor_Rings_Install` | placing and aiming reported to the host, for range rings | `range-rings.md` |
+| `Power_Meter_Install` | the power meter's scale | `player-settings.md` |
+| `TF_Lobby_Colours_Install` | a joiner taking an AI's lobby colour | `lobby-colours.md` |
+| `TF_Sidebar_Theme_Install` | the sidebar scene each faction loads | `ts-sidebar.md` |
 
 **The keys** (`TF_Patch_Launcher_Keys_In`, same startup load) re-route the deploy, camera-to-yard and select-all
 commands to mod commands, as on the field manual's [Launcher key commands and superweapon clicks](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/clientg-ram/launcher-key-commands-and-clicks.md#re-routing-a-key-to-a-mod-command), Re-routing a key to a mod command.
@@ -252,8 +275,8 @@ Dead routes for a one-click super: reading the click from the screen (`GetAsyncK
 `GetCursorPos`), and reporting the super as an unfinished build item.
 
 **Aiming is invisible to the sim** (all 44 exports hooked, the traffic while aiming matched idle), so anything that must know a player is aiming reads the launcher's input-mode
-global from inside that launcher: see the field manual's [Launcher key commands and superweapon clicks](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/clientg-ram/launcher-key-commands-and-clicks.md#superweapon-cameos-one-click-no-cursor). How a reading there
-reaches the sim's drawing (an aiming-only range ring for the E.M. Pulse) is not worked out.
+global from inside that launcher: see the field manual's [Launcher key commands and superweapon clicks](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/clientg-ram/launcher-key-commands-and-clicks.md#superweapon-cameos-one-click-no-cursor). Each launcher sends
+its reading to the host on mod command 4, and the host draws the ring (`range-rings.md`).
 
 **Cameo art is independent of the click-detect mechanism and is normal AssetName wiring**: give
 the super its own `RA_SW_<name>` entry in `RABUILDABLES.XML` with its own `BuildIcon`, and export
