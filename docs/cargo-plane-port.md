@@ -13,11 +13,11 @@ fixes, in `td-port-playbook.md` §3.19.
 
 ---
 
-## The spawn (`BuildingClass::Exit_Object`, `redalert/building.cpp:3547`)
+## The spawn (`BuildingClass::Exit_Object`)
 
 `case STRUCT_TDAFLD:` calls TD's `Create_Special_Reinforcement(House, TDCARGO, ttype, TMISSION_UNLOAD,
 As_Target())` and deletes the factory's vehicle, since the reinforcement spawns its own copy. In
-`Do_Reinforcements` (`reinf.cpp:468`) the cargo plane enters at the east edge
+`Do_Reinforcements` the cargo plane enters at the east edge
 (`Cell_To_Lepton(MapCellX + MapCellWidth) | 0x80`), level with its strip's `Docking_Coord()`, facing west, and the
 team's first mission points at the strip. With every strip busy (`Find_Docking_Bay` returns NULL) it takes any
 TDAFLD or airstrip the house owns from `Buildings`, so later planes still fly in convoy.
@@ -31,7 +31,7 @@ that set-up.
 
 ### 1. The `AIRCRAFT_TDCARGO` type
 
-`redalert/defines.h` and `aadata.cpp:211`: `AIRCRAFT_TDCARGO` in the enum after `AIRCRAFT_HIND`, with an
+`redalert/defines.h` and `aadata.cpp`: `AIRCRAFT_TDCARGO` in the enum after `AIRCRAFT_HIND`, with an
 `AIRCRAFTF_TDCARGO` bit, and a `TDCargoPlane` constructor from TD's `CargoPlane`. RA's `AircraftTypeClass`
 constructor takes 19 arguments to TD's 36; build level, cost, strength, armour, weapons and owners come from
 `rules.ini` instead. The heap grows with the enum (the field manual's
@@ -45,11 +45,11 @@ Without it the plane sits frozen at the edge: `TechnoTypeClass`'s constructor de
 
 ### 3. A donor image
 
-`AircraftTypeClass::One_Time` (`aadata.cpp:656`) copies the Badger's `ImageData` and `CameoData` to TDC17, past
+`AircraftTypeClass::One_Time` copies the Badger's `ImageData` and `CameoData` to TDC17, past
 `AircraftClass::Draw_It`'s `if (!shapefile)` return. The plane isn't buildable, so the cameo only keeps the
 pointer non-NULL. The art is `TDC17.ZIP`.
 
-### 4. Its own box (`Dimensions`, `aadata.cpp:904`)
+### 4. Its own box (`Dimensions`)
 
 `256x160`, for art that peaks at 245x156 across its facings.
 
@@ -58,13 +58,14 @@ pointer non-NULL. The art is `TDC17.ZIP`.
 TD's fixed-wing state machine (`tiberiandawn/aircraft.cpp:1044-1180`), gated to `AIRCRAFT_TDCARGO`, so the Badger,
 U2, MiG and Yak keep RA's hunt:
 
-- **`PICK_AIRSTRIP`:** the strip from `NavCom`, else `Find_Docking_Bay(STRUCT_TDAFLD)`, else any TDAFLD or airstrip
-  the house owns. A plane keeps to its strip, normally the primary (`Find_Docking_Bay` prefers it), and swaps it
-  for a free one, clearing `NavCom` first, only on reaching it within `0x0A00` while another plane holds it. Fly at it at full
-  speed, facing it, and send `RADIO_HELLO` once within `0x0A00` leptons of its dock, then `FLY_TO_AIRSTRIP`. The
-  strip's radio serves one plane at a time, so booking only on final approach keeps a plane far out from holding it;
-  on a straight approach the booking lands outside the `0x0600` descent. With every strip busy, a refused plane
-  orbits its strip, re-aiming about once a second, until it frees. With no strip at all, `MISSION_RETREAT`.
+- **`PICK_AIRSTRIP`:** the strip from `NavCom`, else `TF_Cargo_Airstrip` (the house's free primary strip, else
+  `Find_Docking_Bay`'s nearest free one; the spawn uses it too), else any TDAFLD or airstrip the house owns. A plane
+  keeps its strip and swaps it for a free one, clearing `NavCom` first, only on reaching it within `0x0A00` while
+  another plane holds it; a strip captured or being sold is dropped for a fresh pick. Fly at it at full speed, facing
+  it, and send `RADIO_HELLO` once within `0x0A00` leptons of its dock, then `FLY_TO_AIRSTRIP`. The strip's radio
+  serves one plane at a time, so booking only on final approach keeps a plane far out from holding it; on a straight
+  approach the booking lands outside the `0x0600` descent. With every strip busy, a refused plane orbits its strip,
+  re-aiming about once a second, until it frees. With no strip at all, `MISSION_RETREAT`.
 - **`FLY_TO_AIRSTRIP`:** face `NavCom` each tick, and within `0x0600` leptons bring `Height` down from
   `FLIGHT_LEVEL` (`Fixed_To_Cardinal(FLIGHT_LEVEL, Cardinal_To_Fixed(0x0600, navdist))`). At `navdist < 0x0200`
   set the vehicle down: `Detach_Object`, then `Unlimbo` at
@@ -102,7 +103,7 @@ the early-out count and the per-building match, so `PICK_AIRSTRIP` finds the TD 
 `STRUCT_TDAFLD` has its own docking offset, so the plane lands at the visual middle-front of the 4x2 strip, not its
 geometric centre.
 
-### 10. Never a target (`What_Action`, `techno.cpp:4405`)
+### 10. Never a target (`What_Action`)
 
 The cargo plane is never a target, even for a force-attack while landed, as TD leaves out its cargo plane
 (`*aircraft != AIRCRAFT_CARGO`, `tiberiandawn/techno.cpp:2646`).
