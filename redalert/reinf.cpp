@@ -466,7 +466,7 @@ bool Do_Reinforcements(TeamTypeClass const* teamtype)
         }
 
         // TF: the TD cargo plane enters at the east edge level with its airstrip's dock and flies west, as in TD.
-        // With every strip busy, one still sets the course, and the plane circles until a strip frees (docs/cargo-plane-port.md).
+        // With every strip busy, the plane still heads for one and circles until it frees (docs/cargo-plane-port.md).
         COORDINATE override_coord = 0;
         DirType override_facing = desiredfacing;
         bool use_override = false;
