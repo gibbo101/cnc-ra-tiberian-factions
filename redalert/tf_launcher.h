@@ -7,10 +7,10 @@
 **	Patch helpers for code running inside ClientG.exe: write over the launcher's own code,
 **	and encode a rel32 jump or call operand.
 */
-const int TF_LOBBY_RANDOM = 0x2A; // the lobby's Random faction value
-
 bool TF_Write_Own_Code(SIZE_T at, const unsigned char* bytes, size_t len);
 void TF_Put_Rel32(unsigned char* at, SIZE_T next, SIZE_T target);
+
+const int TF_LOBBY_RANDOM = 0x2A; // the lobby's Random faction value
 
 /*
 **	An MSVC std::string as ClientG lays it out: inline when capacity is under 16, else a heap pointer
