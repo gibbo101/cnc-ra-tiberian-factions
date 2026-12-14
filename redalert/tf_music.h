@@ -11,7 +11,7 @@ const char* TF_Music_Install(void);
 
 /*
 **	A faction's music choice (MIX, RA, TD, TS or RA2) from tf_music.ini, MIX when unset; `faction` is its key there:
-**	ALLIES, SOVIETS, GDI, NOD or TSGDI.
+**	ALLIES, SOVIETS, GDI, NOD, TSGDI or TSNOD.
 */
 void TF_Music_Choice(const char* faction, char* value, DWORD size);
 
