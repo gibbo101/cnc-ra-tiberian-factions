@@ -2021,27 +2021,12 @@ FireErrorType InfantryClass::Can_Fire(TARGET target, int which) const
     return (FootClass::Can_Fire(target, which));
 }
 
-/***********************************************************************************************
- * TechnoClass::Fire_Coord -- Determine the coordinate where bullets appear.                   *
- *                                                                                             *
- *    This routine will determine the coordinate to use when this infantry fires. The          *
- *    coordinate is the location where bullets appear (or fire effects appear) when the        *
- *    object fires its weapon.                                                                 *
- *                                                                                             *
- * INPUT:   which -- Which weapon is the coordinate to be calculated for? 0 means primary      *
- *                   weapon, 1 means secondary weapon.                                         *
- *                                                                                             *
- * OUTPUT:  Returns with the coordinate that any bullets fired from the specified weapon       *
- *          should appear.                                                                     *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   11/12/2019 SKY : Created.                                                                 *
- *=============================================================================================*/
+// A TS infantry's muzzle per HumanShape facing, leptons from its centre, in two poses.
+typedef short const TF_MuzzleTable[8][2];
+
 // The muzzle table of a TS infantry type whose fire frames show a muzzle flash (scripts/ts_infantry_fire_points.py),
 // or NULL: [0] standing, [1] prone, or airborne for the jumpjet.
-static short const (*TF_Infantry_Muzzle(InfantryType type))[8][2]
+static TF_MuzzleTable const* TF_Infantry_Muzzle(InfantryType type)
 {
     switch (type) {
     case INFANTRY_TSGHOST:
@@ -2061,11 +2046,29 @@ static short const (*TF_Infantry_Muzzle(InfantryType type))[8][2]
     }
 }
 
+/***********************************************************************************************
+ * TechnoClass::Fire_Coord -- Determine the coordinate where bullets appear.                   *
+ *                                                                                             *
+ *    This routine will determine the coordinate to use when this infantry fires. The          *
+ *    coordinate is the location where bullets appear (or fire effects appear) when the        *
+ *    object fires its weapon.                                                                 *
+ *                                                                                             *
+ * INPUT:   which -- Which weapon is the coordinate to be calculated for? 0 means primary      *
+ *                   weapon, 1 means secondary weapon.                                         *
+ *                                                                                             *
+ * OUTPUT:  Returns with the coordinate that any bullets fired from the specified weapon       *
+ *          should appear.                                                                     *
+ *                                                                                             *
+ * WARNINGS:   none                                                                            *
+ *                                                                                             *
+ * HISTORY:                                                                                    *
+ *   11/12/2019 SKY : Created.                                                                 *
+ *=============================================================================================*/
 COORDINATE InfantryClass::Fire_Coord(int which) const
 {
     // TF: TS infantry fire from the muzzle as drawn on each facing, and an airborne jumpjet from its flight pose's
     // muzzle, lifted by its height as it is drawn.
-    short const(*table)[8][2] = TF_Infantry_Muzzle(Class->Type);
+    TF_MuzzleTable const* table = TF_Infantry_Muzzle(Class->Type);
     if (table != NULL) {
         bool airborne = Is_Airborne_Jumpjet();
         int pose = (*this == INFANTRY_TSJUMPJET) ? (airborne ? 1 : 0) : (IsProne ? 1 : 0);
