@@ -5674,8 +5674,8 @@ static BuildingTypeClass const ClassTdBlossom(STRUCT_TDBLOSSOM,
                                               DIR_N,
                                               BSIZE_22, // TD SPLIT2's 2x2 box.
                                               NULL,
-                                              (short const*)List0010, // TD: the trunk cell.
-                                              (short const*)List1101  // TD: the canopy's cells.
+                                              (short const*)List0010, // The trunk cell.
+                                              (short const*)List1101  // The canopy.
 );
 
 // True for every construction yard an MCV deploys into; the fake yard is not one (see type.h).
