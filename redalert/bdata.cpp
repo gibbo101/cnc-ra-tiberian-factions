@@ -6605,6 +6605,21 @@ BuildingTypeClass& BuildingTypeClass::As_Reference(StructType type)
     return (*BuildingTypes.Ptr(type));
 }
 
+// The art-only top row of the RA and TD buildings that place as the tall TS buildings do, else none.
+static int TF_Art_Top_Rows(StructType type)
+{
+    switch (type) {
+    case STRUCT_GAP:
+    case STRUCT_AAGUN:
+    case STRUCT_ADVANCED_POWER:
+    case STRUCT_TDHAND:
+    case STRUCT_TDTMPL:
+        return (1);
+    default:
+        return (0);
+    }
+}
+
 /***********************************************************************************************
  * BuildingTypeClass::Occupy_List -- Fetches the occupy list for the building.                 *
  *                                                                                             *
@@ -6650,9 +6665,9 @@ short const* BuildingTypeClass::Occupy_List(bool placement) const
         return (_ts_weap3_place);
     }
 
-    // TF: a tall building's placement spans its whole box and the bib. The headroom need only be on the map, and
-    // the ghost leaves it out (Placement_Ghost_Rows_Above).
-    if (placement && Is_Tall()) {
+    // TF: a tall building's placement, or one with an art-only top row, spans its whole box and the bib. The
+    // headroom need only be on the map, and the ghost leaves it out (Placement_Ghost_Rows_Above).
+    if (placement && (Is_Tall() || TF_Art_Top_Rows(Type) > 0)) {
         static short _tall_place[STRUCT_COUNT][6 * 6 + 1];
         short* list = _tall_place[Type];
         if (list[0] == 0 && list[1] == 0) {
@@ -6799,15 +6814,15 @@ int BuildingTypeClass::Height(bool bib) const
  *   05/23/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
 /*
-**	The art headroom rows above the ground the player aims at: every row above the south row of a tall
-**	building, none for the rest. The ghost and Place() leave them out.
+**	The art headroom rows above the ground the player aims at: a tall building's rows above its south row, or an
+**	art-only top row (TF_Art_Top_Rows), none for the rest. The ghost and Place() leave them out.
 */
 int BuildingTypeClass::Placement_Ghost_Rows_Above(void) const
 {
     if (Type == STRUCT_TSCTWR) {
         return (Height() - 1);
     }
-    return (Headroom_Rows());
+    return (Headroom_Rows() + TF_Art_Top_Rows(Type));
 }
 
 bool BuildingTypeClass::Is_Tall(void) const
@@ -6984,11 +6999,14 @@ bool BuildingTypeClass::Flush_For_Placement(CELL cell, HouseClass* house) const
     bool again = false;
     if (cell > 0) {
         short const* list = Occupy_List(true);
+        // TF: the art headroom rows above the ground are left out, as Legal_Placement leaves them out.
+        int headroom = Placement_Ghost_Rows_Above() * MAP_CELL_W;
 
         while (*list != REFRESH_EOL) {
-            CELL newcell = cell + *list++;
+            short off = *list++;
+            CELL newcell = cell + off;
 
-            if (Map.In_Radar(newcell)) {
+            if (off >= headroom && Map.In_Radar(newcell)) {
                 TechnoClass* occupier = Map[newcell].Cell_Techno();
                 if (occupier != NULL) {
                     again = true;

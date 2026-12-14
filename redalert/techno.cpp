@@ -8241,7 +8241,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         */
         short const* offset = Occupy_List(true);
         bool build = (What_Am_I() == RTTI_BUILDINGTYPE);
-        // TF: a tall TS building's art headroom rows need only be map cells, so it can stand on the top row with its
+        // TF: a tall building's art headroom rows need only be map cells, so it can stand on the top row with its
         // art past the edge, as EA's Tesla Coil does. A tower or gate may replace a wall it joins.
         int headroom = build ? ((BuildingTypeClass const*)this)->Placement_Ghost_Rows_Above() * MAP_CELL_W : 0;
 
