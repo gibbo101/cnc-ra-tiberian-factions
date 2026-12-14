@@ -70,8 +70,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
   the ghost's ring still follows it there (`range-rings.md`), and draw it there if not.
 - **Wall line-fill placement preview:** the launcher reports the ghost's cell while its player places
   (`TF_RING_CURSOR_MARK`, `range-rings.md`), which a wall's line fill could use.
-- **EMP Cannon layer pops on** about a second after the build-up ends: it is gated on
-  `BState != BSTATE_CONSTRUCTION` (`building.cpp`).
 - **TS infantry fire points:** the Ghost Stalker's beam starts at his chest (facing west it looks like his head). A
   table from TS's `PrimaryFireFLH` (100,0,100) projected per facing is ready and waits on the maintainer's OK, with
   the question of whether Light Infantry (80,0,85), Disc Thrower (60,0,100) and Jumpjet (100,0,120) get theirs too.
@@ -112,7 +110,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
   `fontlib_build.py`, `bui_lobby_build.py`; tile file `UI_WORKSHOPMAP_LISTBOX_ENTRY.BUI`).
 - **Ultrawide screens:** black bars sit between the battlefield and the sidebar. Find what caps the tactical view's width
   (the launcher's layout or the DLL's view size) before changing anything; check 21:9 and 32:9.
-- **Copyright line:** "©2020 Electronic Arts Inc." under the main menu is still red.
 - **Loading screen tip:** the gameplay tip along the bottom of the skirmish loading screen is still RA red. The BUI
   is not the lever: `Hint_Text` already carries TD's green tint and matches TD's widget byte for byte, and the tip
   string has no markup, so ClientG colours it at runtime (the loading screens set the tip through `0xf1d120`).
@@ -144,8 +141,7 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Yard logos:** the TS yard's in the `ts-yard-logos` hand-off; TD and RA yards and MCVs (sprites only) next.
 - **TS Nod: the Cyborg and Cyborg Commando walks and crawls** want more work: the Cyborg scurries on short quick
   steps, the Commando walks upright where TS's crouches, and the legless crawls need polish. Fixes go to the art chat.
-- **TS Nod review leftovers:** a dying Reaper stays selectable; the Hijacker's scan drops a stealable vehicle that an
-  unstealable one outranks; `wf_bay_sim.py` leaves probes; the Reaper's tube flip; name the walker-clear numbers.
+- **TS Nod review leftover:** the Reaper's tube flip.
 - **TS Pavement (GAPAVE).** It turns cells into pavement: it keeps Tiberium off build space and blocks subterranean
   units. Costs: placement logic like the wall divert (the building becomes ground) and square-grid ground art, since
   TS's is isometric (as the HD Firestorm sections are, `scripts/ts_pack_hd_buildings.py`).

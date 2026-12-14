@@ -186,6 +186,9 @@ count/2), which decode as magenta silhouettes: TS ships no damaged door art.
   and wheeled hulls (half a cell inside the threshold) and `TSWEAP3_SEAT_MECH` for walkers (deeper,
   their feet on it), because a walker's sprite centre sits well above its feet. The Mobile War
   Factory's door is 20 leptons deeper, so `TSDWEAP_SEAT` and `TSDWEAP_SEAT_MECH` are too.
+- **Bay pulls:** a unit whose HD art shows past the shut door or over the roof waits deeper by a pull of its
+  own (`building.cpp`), and the Titan and Juggernaut draw antenna-less bay frames until clear of the roof
+  (`UnitClass::TF_Hides_Antenna`). `scripts/wf_bay_sim.py` measures both from the packed art, for each factory.
 - **Exit rails:** the vehicle leaves its seat on `Rail_To`, straight south onto the exit cell's
   centre, plot cell (1,2) (`TS_Weap_Exit_Offset`), for both factories.
 - **Exit sort clamp:** a unit on the rail sorts just under the near face and the door until its body

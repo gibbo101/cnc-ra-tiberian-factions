@@ -5,7 +5,7 @@ Rebuild RA_MAIN_MENU.BUI with our custom main-menu layout:
   - promote MISSION SELECT to the top
   - close the gap so the remaining 9 buttons are a contiguous list
   - draw the buttons with the menu's own steel texture set and green labels
-  - green BUILD / VERSION lines, TD's neutral box sheen, and the Bonus Gallery's
+  - green BUILD / VERSION lines and copyright line, TD's neutral box sheen, and the Bonus Gallery's
     new-content glow in green on its own row
 
 HOW THE .BUI WORKS (docs/bui-front-end-modding.md)
@@ -91,6 +91,11 @@ set_y(5090, 0.4901)   # keeps the stock 0.0072 offset above BONUS GALLERY
 for off in (11977, 12271):
     assert raw[off:off+2] == b'\x03\x10' and rd(off)[:3] == (0.6863, 0.0, 0.0), f'tint@{off} moved'
     struct.pack_into('<4f', raw, off + 2, 0.40, 0.85, 0.40, 1.0)
+
+# --- the copyright line: its group's red tint colours the white text and (c) quad; same green, stock alpha
+assert raw[33228:33230] == b'\x02\x10' and raw[33246:33248] == b'\x03\x10', 'legal group tags moved'
+assert rd(33228) == (0.3198, 0.9685, 0.3568, 0.0167) and rd(33246) == (1.0, 0.0, 0.0, 0.6039), 'legal group moved'
+struct.pack_into('<3f', raw, 33246 + 2, 0.40, 0.85, 0.40)
 
 # --- buttons: the menu's own steel texture set and green labels --------------
 # The stock set is shared with the in-game sell/repair buttons, so the menu names its own

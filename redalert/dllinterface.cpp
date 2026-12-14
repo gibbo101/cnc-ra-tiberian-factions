@@ -6949,7 +6949,9 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
             int clear = mobile ? TSDWEAP_WALKER_CLEAR : TSWEAP3_WALKER_CLEAR;
             // TF: the Reaper's head and pod stand tall, so it stays under the near face until they clear its roof.
             if (ut == UNIT_TSREAPER) {
-                clear = mobile ? 570 : ((*(BuildingClass const*)host == STRUCT_TSNWEAP) ? 608 : 532);
+                clear = mobile ? TSDWEAP_REAPER_CLEAR
+                               : ((*(BuildingClass const*)host == STRUCT_TSNWEAP) ? TSNWEAP_REAPER_CLEAR
+                                                                                  : TSWEAP3_REAPER_CLEAR);
             }
             if (!walker || below < clear) {
                 int clamp =

@@ -7706,7 +7706,7 @@ COORDINATE UnitClass::TF_Pick_Coord(COORDINATE point) const
 }
 
 // True while a Titan or Juggernaut is deep in a TS war factory's bay: it draws its antenna-less bay frames until a
-// second's walk past where its antenna clears the roof (scripts/probes/wf_bay_sim.py --switch).
+// second's walk past where its antenna clears the roof (scripts/wf_bay_sim.py --switch).
 bool UnitClass::TF_Hides_Antenna(void) const
 {
     if (*this != UNIT_TSTITN && *this != UNIT_TSJUGG) {

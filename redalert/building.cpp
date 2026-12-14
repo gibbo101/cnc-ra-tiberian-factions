@@ -756,6 +756,16 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
     Techno_Draw_Object(shapefile, body, x, y, window);
     IsTheaterShape = false;
 
+    // TF: the EMP cannon's voxel turret rides on the dome, turning with PrimaryFacing. It appears from build-up
+    // frame 10 and goes as soon as the building is sold.
+    bool tspuls_cannon = BState != BSTATE_CONSTRUCTION || (Mission != MISSION_DECONSTRUCTION && Fetch_Stage() >= 10);
+    if (*this == STRUCT_TSPULS && Strength > 0 && tspuls_cannon) {
+        static const int TSPULS_TURRET_Y = 10; // classic px: the cannon's seat on the dome
+        int tshape = UnitClass::BodyShape[Dir_To_32(PrimaryFacing.Current())];
+        Techno_Draw_Object_Virtual(
+            Class->TsPulseTurret, tshape, x, y + TSPULS_TURRET_Y, window, DIR_N, 0x0100, "TSPULST");
+    }
+
     /*
     ** Patch for adding overlay onto weapon factory.  Only add the overlay if
     ** the building has more than 1 hp.  Also, if the building's in radio
@@ -829,16 +839,6 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
         **	the vehicle in the mouth, so it hides it while shut and reveals it
         **	as it rises; the under-door floor (GAWEAP_1) shows while unloading.
         */
-        // TF: the EMP cannon's voxel turret rides on the dome, turning with PrimaryFacing. It appears from build-up
-        // frame 10 and goes as soon as the building is sold.
-        bool tspuls_cannon = BState != BSTATE_CONSTRUCTION
-                             || (Mission != MISSION_DECONSTRUCTION && Fetch_Stage() >= 10);
-        if (*this == STRUCT_TSPULS && Strength > 0 && tspuls_cannon) {
-            static const int TSPULS_TURRET_Y = 10; // classic px: the cannon's seat on the dome
-            int tshape = UnitClass::BodyShape[Dir_To_32(PrimaryFacing.Current())];
-            Techno_Draw_Object_Virtual(Class->TsPulseTurret, tshape, x, y + TSPULS_TURRET_Y, window, DIR_N, 0x0100, "TSPULST");
-        }
-
         // TF: the Upgrade Centre draws the plug in each socket over its body (TSPLUGP), the first plug's on the right.
         if (*this == STRUCT_TSPLUG && Strength > 0 && BState != BSTATE_CONSTRUCTION) {
             bool damaged = (Health_Ratio() <= Rule.ConditionYellow);
@@ -3687,7 +3687,7 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                     seat = Coord_Add(seat, XY_Coord(0, 18));
                 }
                 // TF: these units' HD art shows past the shut door or over the roof from the seat, so they wait deeper
-                // or (negative) nearer the door, in leptons measured by scripts/probes/wf_bay_sim.py.
+                // or (negative) nearer the door, in leptons measured by scripts/wf_bay_sim.py.
                 if (base->What_Am_I() == RTTI_UNIT) {
                     int pull = 0;
                     switch (((UnitClass*)base)->Class->Type) {
