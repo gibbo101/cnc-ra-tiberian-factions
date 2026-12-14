@@ -17,11 +17,6 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 Order: the Theatres rebuild, AI pass, campaigns.
 
 - **TS and RA2 Theatres: rebuild RA style** (`theatres-ra-style.md`), mockup first.
-- **RA2 buildings, each proved in game before it counts as fixed:** a garrison's attack order is cleared by
-  `BuildingClass::Assign_Target`'s range check; a unit within 0xC0 of a click on an RA2 building's art wins the click
-  (`MapClass::Close_Object`), so force-fire hits it; a held Machine Shop or Hospital shows no spanner or heart pip.
-  Never proved in play: captured tech colour, garrison against garrison, the red-health exit, the paradrop, the Tech
-  Power Plant and Outpost, ore under fallen walls, the AI's garrison count.
 - **Pack updates in ADD-ONS:** keep the hard minimum per pack (`PACK_NEEDS_*`, 1.0) and add the current
   version (TS-HD 1.3). An older installed pack shows its version and UPDATE AVAILABLE, and ADD-ONS asks Steam to
   download it at high priority; if it is still old once that finishes, unsubscribe and resubscribe it. Steam can
@@ -43,11 +38,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Check in play: a spy in TD and TS buildings.** In an enemy TD or TS power plant, refinery or silo, the
   spy's owner sees that enemy's power or money (any building that makes power or stores Tiberium counts).
   Decision: whether Nod's Airstrip or the TS Helipad give a bonus as RA's Airfield (parabombs) and Sub Pen do.
-- **Lobby faction picker in timeline order:** RA Allies, Soviets, TD GDI, Nod, TS GDI, TS Nod. The rows follow the
-  launcher's country order (`faction-select-identity.md`), and the launcher keys HUD colour, EVA channel and crest
-  slot on each country's RA side, so the Soviets can only sit on USSR (row 3) or Ukraine (row 5). Either make the
-  launcher read an Allied-side row as Soviet (a RAM patch, like the crest and EVA ones) or settle a nearest layout;
-  then the DLL remap, `mastertext.edits.txt` names and `picker_emblems_paint.py` plates move with it.
 - **Save compatibility, before campaigns ship.** Autosave at every campaign mission start, so a layout-changing
   update costs at most the mission in progress (Load Game already greys out a save that needs the TS-HD-Assets pack
   while it is off, `pack-panel.md`). A reorder of equal length still passes the save version. Campaigns wait for a
@@ -76,6 +66,10 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Craters from cannon fire.** TD's tank guns explode as `VEH-HIT3`, which forms no crater, so
   only rockets, missiles and artillery leave them (MLRS craters on a TD slot, `td-base-art.md`).
   Decide whether TD cannons crater, and check every TS weapon's impact animation the same way.
+- **Blossom tree footprint against its art:** a square beside the tree never grows Tiberium (seen in play). TD's SPLIT2
+  stands on the lower-left cell of its 2x2 sprite (TD `TDATA.CPP`: occupy `_List0010`, overlap `_List1101`, centre
+  `XYP_COORD(18,44)`); ours is a 1x1 building (`ClassTdBlossom`, `List1`). Measure which cell the building holds
+  against where the trunk is drawn, then line the art up on that cell.
 - **TS Service Depot seat:** the drive-on to the pad's centre catches only some approaches. When
   the HD depot's pad ring is centred on the middle cell, `TS_DEPOT_SEAT_X_LEP`/`Y_LEP` go to
   0 and the drive-on rail comes out (`firestorm-design.md`).
@@ -123,6 +117,9 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Ultrawide screens:** black bars sit between the battlefield and the sidebar. Find what caps the tactical view's width
   (the launcher's layout or the DLL's view size) before changing anything; check 21:9 and 32:9.
 - **Copyright line:** "©2020 Electronic Arts Inc." under the main menu is still red.
+- **Loading screen tip:** the gameplay tip along the bottom of the skirmish loading screen is still RA red. The BUI
+  is not the lever: `Hint_Text` already carries TD's green tint and matches TD's widget byte for byte, and the tip
+  string has no markup, so ClientG colours it at runtime (the loading screens set the tip through `0xf1d120`).
 - **Nice to have: the power button's click sound** is the build tabs', not Repair's: `Hud_Power_Click` plays Repair's
   (group 2, 0x12 / 0x13) and Repair's widget flags changed nothing. Route: log every sound ClientG looks up (a snapshot
   hook at 0x60A600) over one power click to find the extra one; suspects are the aim path and a stock button click.

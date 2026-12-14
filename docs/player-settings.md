@@ -5,12 +5,13 @@ the GAMEPLAY page's Classic AI, TF AI and UNITS switches. The remaining switch s
 unproven in play.
 **Open:** the LAN lobby line; the remaining units switches and the controls switches; the decisions at the end.
 
-Every behaviour the mod changes from vanilla Red Alert, other than balance, becomes a switch on the TIBERIAN
-FACTIONS SETTINGS page. Every switch is on by default, so a player who never opens the page plays the mod as it
-ships; a player who prefers vanilla behaviour turns it off. Sorting is the one row whose default is vanilla's: its key,
-`VanillaOrder`, is on for the arrival order, and COST sorts cheapest first. The general
-pattern (off means vanilla's own code path, the file in `Documents`, read once per match, whose file a LAN game
-follows) is the field manual's [A player settings page](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/structuring/player-settings-page.md#the-rule-off-means-exactly-vanilla).
+Every behaviour the mod changes from vanilla Red Alert, other than balance, content and bug fixes, becomes a switch
+on the TIBERIAN FACTIONS SETTINGS page. A bug fix, vanilla's or the mod's, is not a choice and gets no switch, and a
+new switch waits on the maintainer's OK before it is built. Every switch is on by default, so a player who never
+opens the page plays the mod as it ships; a player who prefers vanilla behaviour turns it off. Sorting is the one row
+whose default is vanilla's: its key, `VanillaOrder`, is on for the arrival order, and COST sorts cheapest first.
+The general pattern (off means vanilla's own code path, the file in `Documents`, read once per match, whose file a
+LAN game follows) is the field manual's [A player settings page](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/structuring/player-settings-page.md#the-rule-off-means-exactly-vanilla).
 
 ## The file
 
