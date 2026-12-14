@@ -20,15 +20,6 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
   `TF_BOMB_LOOP`) releases a bomb by its distance along the line to the target, from two cells short
   to two past, and ends at a point four cells beyond it. Cause not yet looked into.
 
-### A Stealth Generator over a house's only war factory cancels its build
-- **Severity:** minor (seen in a scripted skirmish test, not yet in a real match).
-- When the generator's cover cloaks a house's only factory of a kind mid-build, `Do_Cloak` calls `Detach_All`,
-  which finds no other builder for the item and abandons it, refunding what was spent (a Medium Tank 14% built,
-  gone within a frame). A second factory of the kind keeps the build. The field manual's
-  [Stealth generator](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/behaviours/stealth-generator.md#traps)
-  page has the mechanism. Fix: keep a house's last factory of a kind out of the cover while it's producing
-  (`stealth-generator-spec.md`). Whether a cloaked factory can start a new build is untested.
-
 ### A Tesla Coil on a jump jet taking off loops its charge sound (reported, not reproduced)
 - **Severity:** cosmetic (one player report).
 - A coil charging at jump jet infantry as it lifts off plays its power-up sound over and over for several seconds.
@@ -53,15 +44,6 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
 ---
 
 ## Audio and launcher art
-
-### GDI and Nod players' RA special infantry answer in TD soldier voices (suspected)
-- **Severity:** cosmetic.
-- `InfantryClass::Response_Select`, `Response_Move` and `Response_Attack` (`infantry.cpp`) return
-  TD's generic lines for every infantry type when `PlayerPtr->ActLike` is GDI or Nod, before EA's
-  per-type answers for Tanya, dogs, spies, medics, thieves and Einstein. A GDI or Nod player holding
-  an Allied or Soviet yard trains those units, so they would answer as TD riflemen. Not yet seen in
-  play.
-- Fix shape: take the GDI/Nod branch only for types without their own response set.
 
 ### Localized SFX file overrides the German and French voice dubs
 - **Severity:** minor (DE/FR players hear English voices).

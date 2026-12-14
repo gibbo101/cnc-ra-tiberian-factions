@@ -2859,6 +2859,25 @@ TARGET InfantryClass::Greatest_Threat(ThreatType threat) const
     return (FootClass::Greatest_Threat(threat));
 }
 
+// True for the RA infantry EA's responses give a voice of their own, which they keep for a GDI or Nod player.
+static bool TF_Has_Own_Voice(InfantryType type)
+{
+    switch (type) {
+    case INFANTRY_DOG:
+    case INFANTRY_EINSTEIN:
+    case INFANTRY_SPY:
+    case INFANTRY_MEDIC:
+    case INFANTRY_MECHANIC:
+    case INFANTRY_SHOCK:
+    case INFANTRY_TANYA:
+    case INFANTRY_THIEF:
+    case INFANTRY_RENOVATOR:
+        return (true);
+    default:
+        return (false);
+    }
+}
+
 /***********************************************************************************************
  * InfantryClass::Response_Select -- Plays infantry audio response due to being selected.      *
  *                                                                                             *
@@ -2921,8 +2940,8 @@ void InfantryClass::Response_Select(void)
             Sound_Effect(_v[Sim_Random_Pick(0, ARRAY_SIZE(_v) - 1)], fixed(1), ID + 1);
             return;
         }
-        // TF: a GDI or Nod player's infantry answer with TD's passive select voices.
-        if (PlayerPtr->ActLike == HOUSE_GOOD || PlayerPtr->ActLike == HOUSE_BAD) {
+        // TF: a GDI or Nod player's infantry answer with TD's passive select voices, but for RA's voiced specials.
+        if ((PlayerPtr->ActLike == HOUSE_GOOD || PlayerPtr->ActLike == HOUSE_BAD) && !TF_Has_Own_Voice(Class->Type)) {
             static VocType _td_select[] = {VOC_YESSIR, VOC_REPORT, VOC_AWAIT, VOC_READY};
             Sound_Effect(_td_select[Sim_Random_Pick(0, ARRAY_SIZE(_td_select) - 1)],
                          fixed(1), ID + 1, 0, PlayerPtr->ActLike);
@@ -3080,8 +3099,8 @@ void InfantryClass::Response_Move(void)
             Sound_Effect(_v[Sim_Random_Pick(0, ARRAY_SIZE(_v) - 1)], fixed(1), ID + 1);
             return;
         }
-        // TF: GDI/Nod move-order voices (active confirmations, including "movin' out").
-        if (PlayerPtr->ActLike == HOUSE_GOOD || PlayerPtr->ActLike == HOUSE_BAD) {
+        // TF: GDI/Nod move-order voices (active confirmations, including "movin' out"), but for RA's voiced specials.
+        if ((PlayerPtr->ActLike == HOUSE_GOOD || PlayerPtr->ActLike == HOUSE_BAD) && !TF_Has_Own_Voice(Class->Type)) {
             static VocType _td_move[] = {VOC_ACKNOWL, VOC_AFFIRM, VOC_RIGHT_AWAY,
                                          VOC_ROGER, VOC_UGOTIT, VOC_NO_PROB, VOC_TD_MOVEOUT};
             Sound_Effect(_td_move[Sim_Random_Pick(0, ARRAY_SIZE(_td_move) - 1)],
@@ -3246,8 +3265,8 @@ void InfantryClass::Response_Attack(void)
             Sound_Effect(_v[Sim_Random_Pick(0, ARRAY_SIZE(_v) - 1)], fixed(1), ID + 1);
             return;
         }
-        // TF: GDI/Nod attack-order voices (active confirmations, no "movin' out").
-        if (PlayerPtr->ActLike == HOUSE_GOOD || PlayerPtr->ActLike == HOUSE_BAD) {
+        // TF: GDI/Nod attack-order voices (active confirmations, no "movin' out"), but for RA's voiced specials.
+        if ((PlayerPtr->ActLike == HOUSE_GOOD || PlayerPtr->ActLike == HOUSE_BAD) && !TF_Has_Own_Voice(Class->Type)) {
             static VocType _td_attack[] = {VOC_ACKNOWL, VOC_AFFIRM, VOC_RIGHT_AWAY,
                                            VOC_ROGER, VOC_UGOTIT, VOC_NO_PROB};
             Sound_Effect(_td_attack[Sim_Random_Pick(0, ARRAY_SIZE(_td_attack) - 1)],

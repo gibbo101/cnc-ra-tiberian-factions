@@ -748,6 +748,7 @@ public:
     bool TF_Eco_Below_Target(int* refwant = NULL, int* harvwant = NULL, int* refhave = NULL) const;
     bool TF_Has_Income(void) const;
     bool TF_Special_Hosts_Down(SpecialWeaponType special) const;
+    bool TF_Special_On_Hold(SpecialWeaponType special) const;
     bool TF_Naval_Assessment(int& zone, int& size, bool& enemy_coastal) const;
     int TF_Naval_Fleet_Cap(bool enemy_coastal, int* enemy_navy = NULL) const;
     bool TF_Ferry_Route_Blocked(int* enemyland = NULL) const;

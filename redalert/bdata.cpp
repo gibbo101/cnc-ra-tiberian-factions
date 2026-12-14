@@ -5731,9 +5731,7 @@ long TF_Building_Scan_Bit(int btype)
     case STRUCT_TDHQ:
     case STRUCT_TDEYE:
     case STRUCT_TSRADR:
-    case STRUCT_TSTECH:
     case STRUCT_TSNRADR:
-    case STRUCT_TSNTECH:
         return (STRUCTF_RADAR);
 
     case STRUCT_TDFACT:

@@ -1042,6 +1042,14 @@ bool HouseClass::TF_Special_Hosts_Down(SpecialWeaponType special) const
     return (held);
 }
 
+/*
+**	True when the special is on hold: a lasting special whose every holder is powered down. A one-time special has none.
+*/
+bool HouseClass::TF_Special_On_Hold(SpecialWeaponType special) const
+{
+    return (!SuperWeapon[special].Is_One_Time() && TF_Special_Hosts_Down(special));
+}
+
 // True when Prerequisite= names a TS-tree building: the TS yard, the TS power plant or the TS enum block.
 // Can_Build's faction-yard gate skips these types (a TS yard gates them) and the sidebar badges them by TS side.
 bool TF_Is_TS_Tree_Type(TechnoTypeClass const* type)
@@ -1085,7 +1093,7 @@ bool HouseClass::Has_Working_Radar(void) const
     for (int index = 0; index < Buildings.Count(); index++) {
         BuildingClass const* b = Buildings.Ptr(index);
         if (b != NULL && b->House == this && !b->IsInLimbo && !b->Is_Immobilized() && !b->IsPoweredDown
-            && (TF_Building_Scan_Bit(b->Class->Type) & STRUCTF_RADAR)) {
+            && TF_Is_Radar(*b)) {
             return (true);
         }
     }
@@ -4520,7 +4528,7 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
 
     // TF: a special whose every holder is powered down is on hold and fires nothing, however charged (TS
     // SuperClass::Can_Place). A one-time special, such as a crate's, has no holder.
-    if (!SuperWeapon[id].Is_One_Time() && TF_Special_Hosts_Down(id)) {
+    if (TF_Special_On_Hold(id)) {
         if (this == PlayerPtr) {
             Speak(VOX_INSUFFICIENT_POWER);
             Map.IsTargettingMode = SPC_NONE;
