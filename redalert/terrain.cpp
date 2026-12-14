@@ -497,7 +497,7 @@ void TerrainClass::AI(void)
     }
 
     // TF: a tree mostly ringed by Tiberium (TIB01 only, never ore or gems) turns into a TD blossom tree, a neutral
-    // building so it can take HD art. The tree frees its cell before the blossom is placed there.
+    // building so it can take HD art. The blossom's trunk, the lower left of its 2x2 box, takes the tree's freed cell.
     if ((Class->Type >= TERRAIN_TREE1 && Class->Type <= TERRAIN_CLUMP5)
         && (Frame % (Rule.GrowthRate * TICKS_PER_MINUTE)) == 0) {
         CELL center = ::As_Cell(As_Target());
@@ -508,10 +508,10 @@ void TerrainClass::AI(void)
                 tibcount++;
             }
         }
-        if (tibcount >= 6) { // mostly surrounded by Tiberium
-            delete this;     // free the cell (safe: the crumbling path below also delete-this-es)
+        if (tibcount >= 6 && center >= MAP_CELL_W) { // mostly surrounded by Tiberium
+            delete this; // free the cell (safe: the crumbling path below also delete-this-es)
             BuildingClass* blossom = new BuildingClass(BuildingTypes.Ptr((int)STRUCT_TDBLOSSOM), HOUSE_NEUTRAL);
-            if (blossom != NULL && !blossom->Unlimbo(Cell_Coord(center))) {
+            if (blossom != NULL && !blossom->Unlimbo(Cell_Coord((CELL)(center - MAP_CELL_W)))) {
                 delete blossom;
             }
             return;
