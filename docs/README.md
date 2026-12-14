@@ -102,6 +102,7 @@ sections, and `package-for-workshop.sh` runs it.
 
 ### Launcher and front end
 - `launcher-vs-dll-ownership.md` — the launcher/DLL boundary map.
+- `own-client-design.md` — a client of our own that replaces ClientG: the hand-off, requirements, risks and first spikes.
 - `config-meg-mod-delivery.md` — the mod's own CONFIG.MEG.
 - `config-meg-lever-audit.md` — CONFIG.MEG data levers: in use, untried, dead.
 - `bui-front-end-modding.md` — editing the `.bui` screens.

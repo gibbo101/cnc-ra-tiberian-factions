@@ -84,6 +84,7 @@ public:
     bool TF_Hunter_Seeker_AI(void);
     void TF_Hunter_Seeker_Detonate(void);
     virtual int Mission_Unload(void);
+    BuildingClass* TF_Cargo_Airstrip(void); // TF: the TD cargo plane's strip pick.
     virtual int Mission_Hunt(void);
     virtual int Mission_Retreat(void);
     virtual int Mission_Move(void);

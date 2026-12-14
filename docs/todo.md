@@ -12,11 +12,6 @@ topic doc; the full old file is `git show b6d3b52c:docs/todo.md`.
 Order: the Theatres rebuild, AI pass, campaigns.
 
 - **TS and RA2 Theatres: rebuild RA style** (`theatres-ra-style.md`), mockup first.
-- **RA2 buildings, each proved in game before it counts as fixed:** a garrison's attack order is cleared by
-  `BuildingClass::Assign_Target`'s range check; a unit within 0xC0 of a click on an RA2 building's art wins the click
-  (`MapClass::Close_Object`), so force-fire hits it; a held Machine Shop or Hospital shows no spanner or heart pip.
-  Never proved in play: captured tech colour, garrison against garrison, the red-health exit, the paradrop, the Tech
-  Power Plant and Outpost, ore under fallen walls, the AI's garrison count.
 - **Pack updates in ADD-ONS:** keep the hard minimum per pack (`PACK_NEEDS_*`, 1.0) and add the current
   version (TS-HD 1.3). An older installed pack shows its version and UPDATE AVAILABLE, and ADD-ONS asks Steam to
   download it at high priority; if it is still old once that finishes, unsubscribe and resubscribe it. Steam can
@@ -24,8 +19,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **The map editor on TD theatres,** after maps past 128x128. `cnc-map-editor` knows RA's three theatres only: it needs
   `Desert`, `TDTemperate` and `Winter` with TD's tilesets, and the desert terrain types (`T04`,
   `T09`, `T18`, `ROCK1` to `ROCK7`) in `mapeditor.json` (`td-base-art.md`).
-- **Imported music on a Random lobby pick** (`music-import.md`): it plays Mix whatever the faction's choice, as the
-  faction is known only after the host's `@@TFL`.
 - **Tech Center wedge shadow** (the `ts-to-ra-hd-art` canvas rule): whether it may be cut so the canvas fits
   the box. Every other TS HD building is on whole cells; Helipad, Silo, Firestorm Generator and section, Limpet
   Mine, Tick Tank and the big six are larger than their boxes, which keep today's placement grids.
@@ -38,13 +31,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Check in play: a spy in TD and TS buildings.** In an enemy TD or TS power plant, refinery or silo, the
   spy's owner sees that enemy's power or money (any building that makes power or stores Tiberium counts).
   Decision: whether Nod's Airstrip or the TS Helipad give a bonus as RA's Airfield (parabombs) and Sub Pen do.
-- **Lobby faction picker in timeline order:** RA Allies, Soviets, TD GDI, Nod, TS GDI, TS Nod. The rows follow the
-  launcher's country order (`faction-select-identity.md`), and the launcher keys HUD colour, EVA channel and crest
-  slot on each country's RA side, so the Soviets can only sit on USSR (row 3) or Ukraine (row 5). Either make the
-  launcher read an Allied-side row as Soviet (a RAM patch, like the crest and EVA ones) or settle a nearest layout;
-  then the DLL remap, `mastertext.edits.txt` names and `picker_emblems_paint.py` plates move with it.
-- **Nod's cargo plane circles the airstrip** (`known-issues.md`): find why the TDC17 sometimes
-  misses its landing on `TDAFLD` and fix it, with a play test of several deliveries.
 - **Save compatibility, before campaigns ship.** Autosave at every campaign mission start, so a layout-changing
   update costs at most the mission in progress (Load Game already greys out a save that needs the TS-HD-Assets pack
   while it is off, `pack-panel.md`). A reorder of equal length still passes the save version. Campaigns wait for a
@@ -73,6 +59,10 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Craters from cannon fire.** TD's tank guns explode as `VEH-HIT3`, which forms no crater, so
   only rockets, missiles and artillery leave them (MLRS craters on a TD slot, `td-base-art.md`).
   Decide whether TD cannons crater, and check every TS weapon's impact animation the same way.
+- **Blossom tree footprint against its art:** a square beside the tree never grows Tiberium (seen in play). TD's SPLIT2
+  stands on the lower-left cell of its 2x2 sprite (TD `TDATA.CPP`: occupy `_List0010`, overlap `_List1101`, centre
+  `XYP_COORD(18,44)`); ours is a 1x1 building (`ClassTdBlossom`, `List1`). Measure which cell the building holds
+  against where the trunk is drawn, then line the art up on that cell.
 - **TS Service Depot seat:** the drive-on to the pad's centre catches only some approaches. When
   the HD depot's pad ring is centred on the middle cell, `TS_DEPOT_SEAT_X_LEP`/`Y_LEP` go to
   0 and the drive-on rail comes out (`firestorm-design.md`).
@@ -90,6 +80,9 @@ Order: the Theatres rebuild, AI pass, campaigns.
   (`Special_Weapon_AI`), which lands infantry on the strongest point of a base.
 - **Component tower:** animations and weapon geometry for the Vulcan, RPG and SAM plugs. Confirm
   what is still wanted now the HD tower is in.
+- **Skirmish music after a menu load with a fixed lobby pick:** the last lobby pick's list plays, not the save's
+  faction's. A Random pick already takes the save's house from the @@TFL message (`skirmish-music.md`); decide
+  whether a fixed pick should too.
 - **Code tidy:** the rest of the dead-code pass, the comments left inside the
   ts-buildings-hd branch's ranges, and phase 2: `code-tidy.md`. Also `defines.h:579` rounds
   `MAP_REGION_HEIGHT` with `REGION_WIDTH` (harmless while both are equal).
@@ -120,6 +113,9 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Ultrawide screens:** black bars sit between the battlefield and the sidebar. Find what caps the tactical view's width
   (the launcher's layout or the DLL's view size) before changing anything; check 21:9 and 32:9.
 - **Copyright line:** "©2020 Electronic Arts Inc." under the main menu is still red.
+- **Loading screen tip:** the gameplay tip along the bottom of the skirmish loading screen is still RA red. The BUI
+  is not the lever: `Hint_Text` already carries TD's green tint and matches TD's widget byte for byte, and the tip
+  string has no markup, so ClientG colours it at runtime (the loading screens set the tip through `0xf1d120`).
 - **Nice to have: the power button's click sound** is the build tabs', not Repair's: `Hud_Power_Click` plays Repair's
   (group 2, 0x12 / 0x13) and Repair's widget flags changed nothing. Route: log every sound ClientG looks up (a snapshot
   hook at 0x60A600) over one power click to find the extra one; suspects are the aim path and a stock button click.
@@ -260,9 +256,17 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Co-op missions** (`coop-missions-design.md`).
 - **Maps past 128x128,** up to 253x253: built on branch `ts-maps` with the TS maps, its doc megamaps.md. Left: a
   253x253 AI match to measure its sector routing, LAN with a joiner, and format 4 in `cnc-map-editor`.
-- **A client of our own (an interest).** Draws the remaster DLL's export with Remastered's HD art, or classic RA's
-  art standalone, redoing the launcher's jobs, not its code; online through CnCNet. One core, run inside ClientG
-  from a Workshop mod or on its own. First spike: one skirmish frame drawn outside ClientG.
+- **A client of our own (an interest, not started).** An open-source client that replaces ClientG: ClientG loads the
+  mod's DLL once, the DLL starts the client and ClientG closes, so no launcher patch or RAM write is left. One core
+  plays any remaster DLL (TF, stock RA and TD, other mods) with HD art from the player's own install, or classic RA's
+  art standalone. It redoes the launcher's jobs, not its code: ClientG is a reference to compare screenshots against.
+  Lockstep over RA's own network code; online through CnCNet's client, opened from the game's Online button.
+  - Requirements: at least today's performance on the Deck (fps, frame time, load, click delay, a megamap start)
+    before it replaces anything; UI and features as data, with a versioned mod interface for other modders; nothing
+    that exposes players (no credentials handled, relayed IPs, fuzzed packet and map parsers, no telemetry).
+  - Settle first: lockstep determinism in TF's code, and playing Remastered's Bink 2 movies. Spikes: our program
+    draws one HD skirmish frame; the hand-off on the Deck in Game Mode. The patch table in
+    `launcher-vs-dll-ownership.md` is the list it must match before ClientG retires.
 
 ## Decided: not doing
 
