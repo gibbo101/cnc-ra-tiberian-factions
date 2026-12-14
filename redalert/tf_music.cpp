@@ -21,20 +21,22 @@ const SIZE_T LOBBY_FACTION = 0x20E0CF8;
 const char SKIRMISH_EVENT[] = "_MUS_RA_MULTIPLAYER_MODE";
 const size_t PREFIX_LENGTH = 3;
 const DWORD FALLBACK_MS = 5000;
-const DWORD LOAD_GAP_MS = 3000;
+const DWORD REPLAY_DELAY_MS = 250;
+const DWORD STALE_MS = 10000;
 const char* const MUSIC_PROBES[TF_MUSIC_FAMILIES] = {"\\Data\\AUDIO\\MUSIC\\TS_MUS_VALVES.WAV",
                                                      "\\Data\\AUDIO\\MUSIC\\RA2_MUS_GRINDER.WAV"};
 const char* const EXPANSION_PROBES[TF_MUSIC_FAMILIES] = {"\\Data\\AUDIO\\MUSIC\\TS_MUS_ELUSIVE.WAV",
                                                          "\\Data\\AUDIO\\MUSIC\\RA2_MUS_BRAIN_FREEZE.WAV"};
 const char* const BASE_SUFFIXES[TF_MUSIC_FAMILIES] = {"_TSB", "_RA2B"};
-const char* const FACTION_KEYS[] = {"ALLIES", "SOVIETS", "GDI", "NOD", "TSGDI", "TSNOD"};
 const SIZE_T CLIENT_SESSION = 0x110F6E0;
 const DWORD SESSION_INSTANCE = 0x44;
 volatile LONG ResolvedHouse = HOUSE_NONE;
 volatile LONG MusicDeferred = 0;
-volatile DWORD RandomServedTick = 0;
+volatile DWORD FallbackDue = 0;
+const char* volatile ServedKey = NULL;
+volatile LONG ServedTick = 0;
+DWORD ReplayDue = 0;
 char MusicPrefix[PREFIX_LENGTH + 1] = "";
-HANDLE FallbackTimer = NULL;
 bool Installed = false;
 
 const SIZE_T JUKEBOX_INIT_CALL = 0x15CF40E;
@@ -105,8 +107,9 @@ bool Other_Mod_Has(const char* file)
     return false;
 }
 
-void Play_Skirmish_Music(const char* prefix);
-bool House_Playlist_Differs(int a, int b);
+void Play_Skirmish_Music(const char* prefix, const char* key);
+bool Keys_Play_Different_Lists(const char* a, const char* b);
+const char* Skirmish_Faction_Key(void);
 
 } // namespace
 
@@ -142,7 +145,7 @@ void TF_Music_Match_Launched(void)
 {
     InterlockedExchange(&MusicDeferred, 0);
     InterlockedExchange(&ResolvedHouse, HOUSE_NONE);
-    RandomServedTick = 0;
+    InterlockedExchange(&ServedTick, 0);
 }
 
 void TF_Music_Lobby_Shown(void)
@@ -155,12 +158,32 @@ void TF_Music_Lobby_Shown(void)
 
 void TF_Music_Resolve_House(int house)
 {
-    int previous = (int)InterlockedExchange(&ResolvedHouse, house);
+    InterlockedExchange(&ResolvedHouse, house);
     if (InterlockedExchange(&MusicDeferred, 0) != 0) {
-        Play_Skirmish_Music(MusicPrefix);
-    } else if (previous != HOUSE_NONE && RandomServedTick != 0 && GetTickCount() - RandomServedTick < LOAD_GAP_MS
-               && House_Playlist_Differs(previous, house)) {
-        Play_Skirmish_Music(MusicPrefix);
+        Play_Skirmish_Music(MusicPrefix, Skirmish_Faction_Key());
+    } else if (ServedTick != 0 && GetTickCount() - (DWORD)ServedTick < STALE_MS) {
+        ReplayDue = (GetTickCount() + REPLAY_DELAY_MS) | 1;
+    }
+}
+
+void TF_Music_Launcher_Tick(void)
+{
+    DWORD now = GetTickCount();
+    if (ReplayDue != 0 && (LONG)(now - ReplayDue) >= 0) {
+        ReplayDue = 0;
+        const char* key = Skirmish_Faction_Key();
+        if (InterlockedExchange(&ServedTick, 0) != 0 && Keys_Play_Different_Lists(ServedKey, key)) {
+            Play_Skirmish_Music(MusicPrefix, key);
+        }
+    }
+    if (MusicDeferred == 0 || (LONG)(now - FallbackDue) < 0) {
+        return;
+    }
+    if (InterlockedExchange(&MusicDeferred, 0) != 0 && now - FallbackDue < STALE_MS) {
+        const char* key = Skirmish_Faction_Key();
+        ServedKey = key;
+        InterlockedExchange(&ServedTick, (LONG)(now | 1));
+        Play_Skirmish_Music(MusicPrefix, key);
     }
 }
 
@@ -237,32 +260,39 @@ bool Faction_Playlist(const char* key, char* name, size_t size)
 }
 
 /*
-**	True when a Random pick's music depends on its house: the factions' choices play different lists.
+**	True when two faction keys' music choices play different lists (a NULL key plays MIX's).
 */
-bool Random_Music_Varies(void)
-{
-    char first[32];
-    bool has_first = Faction_Playlist(FACTION_KEYS[0], first, sizeof(first));
-    for (size_t i = 1; i < ARRAY_SIZE(FACTION_KEYS); i++) {
-        char name[32];
-        bool has = Faction_Playlist(FACTION_KEYS[i], name, sizeof(name));
-        if (has != has_first || (has && strcmp(name, first) != 0)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/*
-**	True when two houses' music choices play different lists.
-*/
-bool House_Playlist_Differs(int a, int b)
+bool Keys_Play_Different_Lists(const char* a, const char* b)
 {
     char first[32];
     char second[32];
-    bool has_first = Faction_Playlist(TF_House_Faction_Key(a), first, sizeof(first));
-    bool has_second = Faction_Playlist(TF_House_Faction_Key(b), second, sizeof(second));
+    bool has_first = Faction_Playlist(a, first, sizeof(first));
+    bool has_second = Faction_Playlist(b, second, sizeof(second));
     return has_first != has_second || (has_first && strcmp(first, second) != 0);
+}
+
+/*
+**	True when a Random pick's music depends on its house: the lobby factions' choices play different lists. When
+**	they don't, shared (if given) takes a faction key that plays the common list.
+*/
+bool Random_Music_Varies(const char** shared)
+{
+    const char* first = NULL;
+    for (int pick = 0; pick < TF_LOBBY_RANDOM; pick++) {
+        const char* key = TF_Faction_Key(pick);
+        if (key == NULL) {
+            continue;
+        }
+        if (first == NULL) {
+            first = key;
+        } else if (Keys_Play_Different_Lists(first, key)) {
+            return true;
+        }
+    }
+    if (shared != NULL) {
+        *shared = first;
+    }
+    return false;
 }
 
 /*
@@ -279,20 +309,21 @@ const char* Skirmish_Faction_Key(void)
     if (house != HOUSE_NONE) {
         return TF_House_Faction_Key(house);
     }
-    return Random_Music_Varies() ? NULL : FACTION_KEYS[0];
+    const char* shared = NULL;
+    return Random_Music_Varies(&shared) ? NULL : shared;
 }
 
 /*
-**	The skirmish music event under prefix: the wanted TF playlist's, else the stock event; NULL when neither is found.
+**	The skirmish music event under prefix: key's TF playlist, else the stock event; NULL when neither is found.
 */
-void* Find_Skirmish_Event(void* manager, const char* prefix)
+void* Find_Skirmish_Event(void* manager, const char* prefix, const char* key)
 {
     char text[64];
     MsvcString name = {};
     *(char**)name.buf = text;
     name.capacity = sizeof(text) - 1;
     char playlist[32];
-    if (Faction_Playlist(Skirmish_Faction_Key(), playlist, sizeof(playlist))) {
+    if (Faction_Playlist(key, playlist, sizeof(playlist))) {
         name.size = (unsigned)snprintf(text, sizeof(text), "%.3s_TF_MUS_%s", prefix, playlist);
         void* event = ((MusicFindFn)MUSIC_FIND)(manager, &name);
         if (event != NULL) {
@@ -304,30 +335,20 @@ void* Find_Skirmish_Event(void* manager, const char* prefix)
 }
 
 /*
-**	Starts the skirmish music under prefix the way the ambient music does.
+**	Starts key's skirmish music under prefix the way the ambient music does.
 */
-void Play_Skirmish_Music(const char* prefix)
+void Play_Skirmish_Music(const char* prefix, const char* key)
 {
     void* manager = ((MusicManagerFn)MUSIC_MANAGER)();
-    void* event = manager != NULL ? Find_Skirmish_Event(manager, prefix) : NULL;
+    void* event = manager != NULL ? Find_Skirmish_Event(manager, prefix, key) : NULL;
     if (event != NULL) {
         ((MusicPlayFn)MUSIC_PLAY)(manager, event, 2, 0, 0, -1, 0, 0, 0, 0);
     }
 }
 
 /*
-**	Plays a waiting Random pick's music when its house hasn't arrived in time, as MIX's choice.
-*/
-VOID CALLBACK Fallback_Play(PVOID, BOOLEAN)
-{
-    if (InterlockedExchange(&MusicDeferred, 0) != 0) {
-        Play_Skirmish_Music(MusicPrefix);
-    }
-}
-
-/*
 **	Stands in for the music manager's find-by-name at the ambient-music call. A Random pick whose house is unknown
-**	gets no event, and the house's arrival, or a timer, plays it (docs/skirmish-music.md).
+**	gets no event, and the house's arrival, or its lateness, plays it (docs/skirmish-music.md).
 */
 void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
 {
@@ -337,21 +358,23 @@ void* __fastcall Ambient_Find(void* manager, void*, const MsvcString* name)
         return ((MusicFindFn)MUSIC_FIND)(manager, name);
     }
     memcpy(MusicPrefix, chars, PREFIX_LENGTH);
-    if (*(const int*)LOBBY_FACTION == TF_LOBBY_RANDOM && (int)ResolvedHouse == HOUSE_NONE && Random_Music_Varies()) {
-        if (FallbackTimer != NULL) {
-            DeleteTimerQueueTimer(NULL, FallbackTimer, NULL);
-            FallbackTimer = NULL;
-        }
-        // Trap: the second exchange takes the wait back only if the house's arrival hasn't, or both would play.
-        if (InterlockedExchange(&MusicDeferred, 1) == 0
-            && ((int)ResolvedHouse == HOUSE_NONE || InterlockedExchange(&MusicDeferred, 0) == 0)) {
-            CreateTimerQueueTimer(&FallbackTimer, NULL, Fallback_Play, NULL, FALLBACK_MS, 0, WT_EXECUTEONLYONCE);
+    bool random = *(const int*)LOBBY_FACTION == TF_LOBBY_RANDOM;
+    if (random && (int)ResolvedHouse == HOUSE_NONE && Random_Music_Varies(NULL)) {
+        FallbackDue = GetTickCount() + FALLBACK_MS;
+        // Trap: a wait the house's arrival or the fallback takes is theirs to play; serving it here too plays twice.
+        if (InterlockedExchange(&MusicDeferred, 1) == 0) {
+            if ((int)ResolvedHouse == HOUSE_NONE || InterlockedExchange(&MusicDeferred, 0) == 0) {
+                return NULL;
+            }
+        } else if (InterlockedExchange(&MusicDeferred, 0) == 0) {
             return NULL;
         }
     }
     InterlockedExchange(&MusicDeferred, 0);
-    RandomServedTick = *(const int*)LOBBY_FACTION == TF_LOBBY_RANDOM ? GetTickCount() : 0;
-    return Find_Skirmish_Event(manager, chars);
+    const char* key = Skirmish_Faction_Key();
+    ServedKey = key;
+    InterlockedExchange(&ServedTick, random ? (LONG)(GetTickCount() | 1) : 0);
+    return Find_Skirmish_Event(manager, chars, key);
 }
 
 /*

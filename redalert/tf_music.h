@@ -26,10 +26,16 @@ void TF_Music_Match_Launched(void);
 void TF_Music_Lobby_Shown(void);
 
 /*
-**	Records the house the host's message names for this launcher's player: a Random pick's first track, waiting or
-**	just served under another house's list (a save loaded mid-match), plays that house's choice.
+**	Records the house the host's message names for this launcher's player: a Random pick's waiting first track plays
+**	its choice, and one served under another house's list in the last 10 seconds (a loaded save) is replaced.
 */
 void TF_Music_Resolve_House(int house);
+
+/*
+**	On ClientG's thread at each launcher event: plays a replaced first track a quarter second after its house came,
+**	and a Random pick's music still waiting for its house 5 seconds on as MIX's choice.
+*/
+void TF_Music_Launcher_Tick(void);
 
 /*
 **	Saves a faction's music choice; MIX clears its key, the default.
