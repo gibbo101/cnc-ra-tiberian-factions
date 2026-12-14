@@ -4846,22 +4846,6 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
-	<ObjectTypeClass Name="RA_E7_2" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_UNIT_RA_E7</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_UNIT_RA_E7_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_E7_2</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
-
-	<ObjectTypeClass Name="RA_E7_3" Classification="CNCBuildableObject" CanInstantiate="False">
-		<CNCEncyclopediaComponent>
-			<ObjectNameTextID>TEXT_UNIT_RA_E7</ObjectNameTextID>
-			<ObjectDescriptionTextID>TEXT_UNIT_RA_E7_DESC</ObjectDescriptionTextID>
-			<BuildIcon>BuildIcon_E7_3</BuildIcon>
-		</CNCEncyclopediaComponent>
-	</ObjectTypeClass>
-
 	<ObjectTypeClass Name="RA_MEDI_0" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_RA_MEDI</ObjectNameTextID>
