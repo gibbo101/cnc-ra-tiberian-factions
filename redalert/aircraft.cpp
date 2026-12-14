@@ -1419,7 +1419,10 @@ int AircraftClass::Mission_Unload(void)
                     PrimaryFacing.Set_Desired(Direction(building->Center_Coord()));
                     SecondaryFacing.Set_Desired(PrimaryFacing.Desired());
                     Set_Speed(0xFF);
-                    if (Transmit_Message(RADIO_HELLO, building) == RADIO_ROGER) {
+                    // TF: the strip is booked only on final approach, outside the 0x0600 descent, so a plane far
+                    // out doesn't hold it while waiting planes circle.
+                    if (Distance(building->Center_Coord()) < 0x0A00
+                        && Transmit_Message(RADIO_HELLO, building) == RADIO_ROGER) {
                         if (Team.Is_Valid()) {
                             Team->Target = NavCom;
                         }
