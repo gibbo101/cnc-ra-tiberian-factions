@@ -3,14 +3,14 @@
 // unit centre: [0] standing, [1] airborne.
 static const short _tsjumpjet_muzzle[2][8][2] = {
     {
-        {-5, -103},  // facing 0, 3 flash stages
-        {-68, -62},  // facing 1, 1 flash stages
+        {-6, -107},  // facing 0, 3 flash stages
+        {-68, -62},  // facing 1, 1 flash stage
         {-131, -53},  // facing 2, 3 flash stages
-        {-61, 0},  // facing 3, 3 flash stages
-        {-26, -35},  // facing 4, 1 flash stages
-        {10, 8},  // facing 5, 3 flash stages
+        {-79, -11},  // facing 3, 2 flash stages
+        {-29, -46},  // facing 4, 1 flash stage
+        {36, 4},  // facing 5, 3 flash stages
         {66, -39},  // facing 6, 3 flash stages
-        {30, -66},  // facing 7, 3 flash stages
+        {32, -66},  // facing 7, 3 flash stages
     },
     {
         {-8, -106},  // facing 0, 3 flash stages
