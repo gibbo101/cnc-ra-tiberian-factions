@@ -83,10 +83,13 @@ nothing waits.
   last house (`TF_Music_Match_Launched`, from `Launch_Send` and `Lobby_Ipc_Send`), and so does a lobby slot showing
   its faction outside a match (`TF_Music_Lobby_Shown`).
 - **Loading a save:** a load, from the menu or mid-match, sends no launch, so its first track plays the last match's
-  house. Its `@@TFL` arrives within about a second; a different house whose choice plays another list, within 3
-  seconds of a Random lookup, replays its own.
-- **Fallbacks:** a house that hasn't arrived 5 seconds after the lookup plays Mix's choice (`Fallback_Play`), and
-  when no TF list fits, the stock event plays.
+  house. Its `@@TFL` arrives after that lookup (2 ms to about a second), and a house whose choice plays another list
+  than the one served in the last 10 seconds replaces it a quarter second later, after the ambient's own play.
+- **Fallbacks:** a house still missing 5 seconds after the lookup gets Mix's choice, and the house replaces it if it
+  arrives within 10 seconds. A wait left from a match quit before its house came is dropped, not played in the next.
+  When no TF list fits, the stock event plays.
+- **Threads:** the lookup runs on ClientG's music thread; the `@@TFL` play, the replacement and the fallback run on
+  its main thread at launcher events (`TF_Music_Launcher_Tick`), which come many times a second in a match.
 
 A family counts as present when its import was in TF's own music folder before the DLL loaded
 (`TF_Music_Loaded`), or when its probe track (`Data\AUDIO\MUSIC\TS_MUS_VALVES.WAV` or `RA2_MUS_GRINDER.WAV`) exists
