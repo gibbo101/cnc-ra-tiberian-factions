@@ -85,9 +85,9 @@ nothing waits.
 - **Loading a save:** a load, from the menu or mid-match, sends no launch, so its first track plays the last match's
   house. Its `@@TFL` arrives after that lookup (2 ms to about a second), and a house whose choice plays another list
   than the one served in the last 10 seconds replaces it a quarter second later, after the ambient's own play.
-- **Fallbacks:** a house still missing 5 seconds after the lookup gets Mix's choice, and the house replaces it if it
-  arrives within 10 seconds. A wait left from a match quit before its house came is dropped, not played in the next.
-  When no TF list fits, the stock event plays.
+- **Fallbacks:** a house still missing 5 seconds after the lookup gets Mix's choice, as do the match's later tracks
+  without waiting, and the house replaces it if it arrives within 10 seconds of the fallback. A wait left from a
+  match quit before its house came is dropped, not played in the next. When no TF list fits, the stock event plays.
 - **Threads:** the lookup runs on ClientG's music thread; the `@@TFL` play, the replacement and the fallback run on
   its main thread at launcher events (`TF_Music_Launcher_Tick`), which come many times a second in a match.
 
