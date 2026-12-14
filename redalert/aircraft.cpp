@@ -1242,6 +1242,20 @@ void AircraftClass::Init(void)
     Aircraft.Free_All();
 }
 
+// The house's free primary airstrip for a TD cargo plane, else the nearest free one.
+BuildingClass* AircraftClass::TF_Cargo_Airstrip(void)
+{
+    for (int i = 0; i < Buildings.Count(); i++) {
+        BuildingClass* b = Buildings.Ptr(i);
+        if (b != NULL && b->IsLeader && !b->IsInLimbo && b->House == House
+            && (*b == STRUCT_TDAFLD || *b == STRUCT_AIRSTRIP || *b == STRUCT_TDGAFLD)
+            && Transmit_Message(RADIO_CAN_LOAD, b) == RADIO_ROGER) {
+            return b;
+        }
+    }
+    return Find_Docking_Bay(STRUCT_TDAFLD, false);
+}
+
 /***********************************************************************************************
  * AircraftClass::Mission_Unload -- Handles unloading cargo.                                   *
  *                                                                                             *
@@ -1278,16 +1292,16 @@ int AircraftClass::Mission_Unload(void)
         case PICK_AIRSTRIP:
             if (!Target_Legal(NavCom) || !In_Radio_Contact()) {
                 BuildingClass* target_building = As_Building(NavCom);
-                bool nav_is_airstrip = (target_building != NULL
-                                        && (*target_building == STRUCT_AIRSTRIP
-                                            || *target_building == STRUCT_TDAFLD));
-                // TF: a plane keeps to its strip, normally the primary, and swaps only on reaching it while another
-                // plane holds it.
+                // TF: a strip the house no longer owns, or is selling, is dropped for a fresh pick.
+                bool nav_is_airstrip =
+                    (target_building != NULL
+                     && (*target_building == STRUCT_AIRSTRIP || *target_building == STRUCT_TDAFLD)
+                     && target_building->House == House && target_building->Mission != MISSION_DECONSTRUCTION);
+                // TF: a plane keeps its strip and swaps only on reaching it while another plane holds it.
                 bool nav_held = nav_is_airstrip && target_building->In_Radio_Contact()
                                 && target_building->Contact_With_Whom() != this
                                 && Distance(target_building->Docking_Coord()) < 0x0A00;
-                BuildingClass* building =
-                    (nav_is_airstrip && !nav_held) ? target_building : Find_Docking_Bay(STRUCT_TDAFLD, false);
+                BuildingClass* building = (nav_is_airstrip && !nav_held) ? target_building : TF_Cargo_Airstrip();
                 if (building == NULL && nav_is_airstrip) {
                     building = target_building;
                 }
@@ -1304,7 +1318,7 @@ int AircraftClass::Mission_Unload(void)
                 }
 
                 if (building) {
-                    // Trap: a fixed-wing plane switched from one legal NavCom straight to another takes off again.
+                    // TF: NavCom is cleared first, as a fixed-wing plane switched straight to another restarts its take-off.
                     if (building != target_building && Target_Legal(NavCom)) {
                         Assign_Destination(TARGET_NONE);
                     }
