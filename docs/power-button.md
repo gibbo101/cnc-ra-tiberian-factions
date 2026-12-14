@@ -28,7 +28,7 @@ Tiberian Sun's power toggle, on every faction's sidebar.
   minimap with it, a barracks its infantry and the structures it unlocks.
 - A factory builds nothing.
 - It still holds its special, as in TS. While every building holding a powered special is powered down, the special
-  is on hold: its charge pauses, a ready one can't fire (EVA: insufficient power) and the GPS waits to launch. All
+  is on hold: its cameo shows On Hold, its charge pauses, a ready one can't fire and the GPS waits to launch. All
   of it runs on when one powers up. An airfield's specials keep charging. The Firestorm field drops, and its charge
   restarts, unless a powered generator stands.
 - A captured building arrives powered up for its new owner.
@@ -49,4 +49,5 @@ Tiberian Sun's power toggle, on every faction's sidebar.
   `TF_Has_Power`. `Recalc_Attributes` counts a powered-down building in `DownBScan` and `DownBQuantity` rather than
   `ActiveBScan`, and `Who_Can_Build_Me` skips it.
 - `Super_Weapon_Handler` grants specials from `Held_BScan` and `Has_Building_Held`, which count both, and
-  `TF_Special_Hosts_Down` suspends the charge. `Place_Special_Blast` refuses a special on hold.
+  `TF_Special_Hosts_Down` suspends the charge. `TF_Special_On_Hold` reports its sidebar entry as on hold, which
+  the launcher won't aim, and `Place_Special_Blast` refuses it as well (EVA: insufficient power).
