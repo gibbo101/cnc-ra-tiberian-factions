@@ -5647,8 +5647,8 @@ BuildingTypeClass* BuildingTypeClass::As_Pointer(char const* name)
  *   07/06/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
 
-// TD blossom tree as a 1x1 building, since terrain objects can't take custom HD art. It seeds Tiberium
-// round it (BuildingClass::AI); rules.ini [TDBLOSSOM] makes it neutral, unsellable scenery.
+// TD blossom tree as a building, since terrain takes no HD art: TD's SPLIT2 box, 2x2 holding only its trunk cell (lower
+// left). It seeds Tiberium round the trunk (BuildingClass::AI); rules.ini [TDBLOSSOM] makes it neutral scenery.
 static BuildingTypeClass const ClassTdBlossom(STRUCT_TDBLOSSOM,
                                               TXT_NONE,
                                               "TDBLOSSOM",
@@ -5672,10 +5672,10 @@ static BuildingTypeClass const ClassTdBlossom(STRUCT_TDBLOSSOM,
                                               false,  // Is remappable (house colour)? NO -- neutral scenery.
                                               RTTI_NONE,
                                               DIR_N,
-                                              BSIZE_11, // 1x1 footprint.
+                                              BSIZE_22, // TD SPLIT2's 2x2 box.
                                               NULL,
-                                              (short const*)List1,
-                                              (short const*)NULL
+                                              (short const*)List0010, // TD: the trunk cell.
+                                              (short const*)List1101  // TD: the canopy's cells.
 );
 
 // True for every construction yard an MCV deploys into; the fake yard is not one (see type.h).
