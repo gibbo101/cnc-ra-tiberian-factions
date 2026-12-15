@@ -2645,9 +2645,6 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player
         Map.Help_Text(TXT_NONE);
         GlyphX_Debug_Print("PlayerWins = true");
 
-#if TF_DEV_BUILD // TF: dev: the co-op match's end state
-        TF_Coop_Log_State("game over: PlayerWins");
-#endif
         if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
             DLLExportClass::On_Multiplayer_Game_Over();
         } else {
@@ -2666,9 +2663,6 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player
         Map.Help_Text(TXT_NONE);
         GlyphX_Debug_Print("PlayerLoses = true");
 
-#if TF_DEV_BUILD // TF: dev: the co-op match's end state
-        TF_Coop_Log_State("game over: PlayerLoses");
-#endif
         if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
             DLLExportClass::On_Multiplayer_Game_Over();
         } else {
