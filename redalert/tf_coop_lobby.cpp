@@ -6,6 +6,7 @@
 #include "function.h"
 #include "tf_coop_lobby.h"
 #include "tf_launcher.h"
+#include "tf_lobby_layout.h"
 
 #include <cstdio>
 #include <cstring>
@@ -15,19 +16,7 @@
 namespace
 {
 
-    const SIZE_T LAN_MANAGER = 0x1FA8874; // LANMultiplayerManagerClass*
-    const DWORD LAN_MAP = 0x220;          // the selected map's data; its name is an MsvcString at +0x1C
-    const DWORD LAN_MAP_NAME = 0x1C;
-    const DWORD LAN_STATE = 0x224; // 3 while this machine hosts
-    const int LAN_HOSTING = 3;
-    const DWORD LAN_PLAYERS = 0x1F0; // the player records, begin and end
-    const DWORD RECORD = 0xA8;
-    const DWORD RECORD_TEAM = 0x50;
-    const DWORD RECORD_FACTION = 0x54; // the picker row: HousesType + 2
-    const DWORD RECORD_IS_AI = 0x5C;
-    const DWORD RECORD_COLOUR = 0x68;
     const int MAX_RECORDS = 16;
-    const int COLOURS = 8;
 
     // The manager's send of the lobby to every player; (1, 0, 0) sends it without unreadying the joiners.
     const SIZE_T SEND_LOBBY = 0x79F6A0;
@@ -35,10 +24,8 @@ namespace
         {0x55, 0x8B, 0xEC, 0x51, 0x57, 0x8B, 0xF9, 0x83, 0xBF, 0x24, 0x02, 0x00, 0x00, 0x03};
     typedef void(__thiscall* SendLobbyFn)(void* manager, int send, int unready, int unused);
 
-    // Each Multi house's lobby colour, from Red Alert's house table: Multi1 yellow, Multi2 cyan, Multi3 red and on.
-    const int SEAT_COLOUR[8] = {0, 1, 2, 3, 4, 6, 5, 7};
-    const int ALLIES_ROW = HOUSE_ENGLAND + 2;
-    const int SOVIET_ROW = HOUSE_USSR + 2;
+    const int ALLIES_ROW = HOUSE_ENGLAND + TF_LOBBY_HOUSE_BIAS;
+    const int SOVIET_ROW = HOUSE_USSR + TF_LOBBY_HOUSE_BIAS;
     const UINT LOBBY_POLL_MS = 250;
 
     // The lobby screen enables Start only when the players use more than one team: `cmp ebx, 1` before a `jg`.
@@ -131,41 +118,41 @@ namespace
     // when anything changed.
     void Lock_Lobby(SIZE_T manager)
     {
-        SIZE_T begin = Read_Dword(manager + LAN_PLAYERS);
-        SIZE_T end = Read_Dword(manager + LAN_PLAYERS + 4);
-        int count = end > begin ? (int)((end - begin) / RECORD) : 0;
-        if (count == 0 || count > MAX_RECORDS || !Readable(begin, (SIZE_T)count * RECORD)) {
+        SIZE_T begin = Read_Dword(manager + TF_LAN_PLAYERS);
+        SIZE_T end = Read_Dword(manager + TF_LAN_PLAYERS + 4);
+        int count = end > begin ? (int)((end - begin) / TF_LOBBY_RECORD_STRIDE) : 0;
+        if (count == 0 || count > MAX_RECORDS || !Readable(begin, (SIZE_T)count * TF_LOBBY_RECORD_STRIDE)) {
             return;
         }
         bool changed = false;
         unsigned used = 0;
         int seat = 0;
         for (int i = 0; i < count; i++) {
-            SIZE_T record = begin + i * RECORD;
-            if (*(unsigned char*)(record + RECORD_IS_AI) != 0 || seat >= 8) {
+            SIZE_T record = begin + i * TF_LOBBY_RECORD_STRIDE;
+            if (*(unsigned char*)(record + TF_LOBBY_OFF_IS_AI) != 0 || seat >= 8) {
                 continue;
             }
-            changed |= Set_Field(record, RECORD_COLOUR, SEAT_COLOUR[seat]);
-            changed |= Set_Field(record, RECORD_TEAM, 0);
+            changed |= Set_Field(record, TF_LOBBY_OFF_COLOR, TF_COOP_SEAT_COLOR[seat]);
+            changed |= Set_Field(record, TF_LOBBY_OFF_TEAM, 0);
             if (SeatRow[seat] >= 0) {
-                changed |= Set_Field(record, RECORD_FACTION, SeatRow[seat]);
+                changed |= Set_Field(record, TF_LOBBY_OFF_HOUSE, SeatRow[seat]);
             }
-            used |= 1u << SEAT_COLOUR[seat];
+            used |= 1u << TF_COOP_SEAT_COLOR[seat];
             seat++;
         }
         for (int i = 0; i < count; i++) {
-            SIZE_T record = begin + i * RECORD;
-            int colour = *(int*)(record + RECORD_COLOUR);
-            bool ai = *(unsigned char*)(record + RECORD_IS_AI) != 0;
-            if (!ai || colour < 0 || colour >= COLOURS) {
+            SIZE_T record = begin + i * TF_LOBBY_RECORD_STRIDE;
+            int colour = *(int*)(record + TF_LOBBY_OFF_COLOR);
+            bool ai = *(unsigned char*)(record + TF_LOBBY_OFF_IS_AI) != 0;
+            if (!ai || colour < 0 || colour >= TF_LOBBY_MAX_COLORS) {
                 continue;
             }
             if ((used & (1u << colour)) != 0) {
                 int free_colour = 0;
-                while (free_colour < COLOURS - 1 && (used & (1u << free_colour)) != 0) {
+                while (free_colour < TF_LOBBY_MAX_COLORS - 1 && (used & (1u << free_colour)) != 0) {
                     free_colour++;
                 }
-                changed |= Set_Field(record, RECORD_COLOUR, free_colour);
+                changed |= Set_Field(record, TF_LOBBY_OFF_COLOR, free_colour);
                 colour = free_colour;
             }
             used |= 1u << colour;
@@ -187,14 +174,14 @@ namespace
     // True while this machine hosts the LAN lobby with a co-op map selected.
     bool Hosting_Coop(SIZE_T manager)
     {
-        if (manager == 0 || (int)Read_Dword(manager + LAN_STATE) != LAN_HOSTING) {
+        if (manager == 0 || (int)Read_Dword(manager + TF_LAN_STATE) != TF_LAN_HOSTING) {
             return false;
         }
-        SIZE_T map = Read_Dword(manager + LAN_MAP);
-        if (map == 0 || !Readable(map + LAN_MAP_NAME, sizeof(MsvcString))) {
+        SIZE_T map = Read_Dword(manager + TF_LAN_MAP);
+        if (map == 0 || !Readable(map + TF_LAN_MAP_NAME, sizeof(MsvcString))) {
             return false;
         }
-        const char* name = TF_String_Chars((const MsvcString*)(map + LAN_MAP_NAME));
+        const char* name = TF_String_Chars((const MsvcString*)(map + TF_LAN_MAP_NAME));
         if (!Readable((SIZE_T)name, 1)) {
             return false;
         }
@@ -207,7 +194,7 @@ namespace
     // Runs on the launcher's UI thread, which also draws the lobby: locks a co-op lobby and lets it start.
     void CALLBACK Lobby_Poll(HWND, UINT, UINT_PTR, DWORD)
     {
-        SIZE_T manager = Read_Dword(LAN_MANAGER);
+        SIZE_T manager = Read_Dword(TF_LAN_MANAGER);
         bool coop = Hosting_Coop(manager);
         Allow_One_Team(coop);
         if (coop) {
