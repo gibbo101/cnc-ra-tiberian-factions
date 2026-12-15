@@ -110,6 +110,7 @@ extern void Init_SpeechTD(void);
 #include "tf_music.h"
 #include "tf_grid.h"
 #include "tf_coop.h"
+#include "tf_lobby_layout.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). A NULL slot is silence.
 extern char const* SpeechTS[VOX_COUNT];
 extern void Init_SpeechTS(void);
@@ -567,23 +568,8 @@ int TF_HumanPlayerCount = 1;
 // GlyphX_Assign_Houses before IniName becomes "Computer"; the per-slot difficulty keys off it.
 static int TF_AILobbySlotByHouse[MAX_PLAYERS];
 
-// Per-slot lobby AI difficulty: ClientG's AIPLAYERn record layout (docs/lobby-difficulty-ram-spike.md).
+// Per-slot lobby AI difficulty: ClientG's AIPLAYERn records (tf_lobby_layout.h), one per AI slot.
 #define TF_LOBBY_MAX_AI_SLOTS 16
-#define TF_LOBBY_RECORD_STRIDE 0xA8
-// +0x50 is the team: 0-7, or 8 for a random pick. Range-checked only.
-#define TF_LOBBY_OFF_TEAM 0x50
-#define TF_LOBBY_MAX_TEAM 8
-#define TF_LOBBY_OFF_DIFF 0x64
-// +0x68 is the lobby colour, which ties a record array to this match.
-#define TF_LOBBY_OFF_COLOR 0x68
-// +0x5C is a byte, non-zero in an AI's record and 0 in a human's.
-#define TF_LOBBY_OFF_IS_AI  0x5C
-#define TF_LOBBY_MAX_COLORS 8
-
-// +0x54 is the AI's country in the client's numbering, HousesType + 2, or 42 for a random pick.
-#define TF_LOBBY_OFF_HOUSE 0x54
-#define TF_LOBBY_HOUSE_BIAS 2
-#define TF_LOBBY_HOUSE_RANDOM 42
 
 // Bit n set = this lobby has an AI named AIPLAYERn; the client's AI numbering runs on across lobbies. Captured
 // at CNC_Set_Multiplayer_Data; anchors the lobby scan.
@@ -3162,8 +3148,8 @@ struct TF_LobbyVectorSite
     int hosting;    // state value when this machine hosts
 };
 static const TF_LobbyVectorSite TF_LOBBY_VECTOR_SITES[] = {
-    {0x1FA5A6C, 0x4C, 0, 0},      // SkirmishGameManagerClass
-    {0x1FA8874, 0x1F0, 0x224, 3}, // LANMultiplayerManagerClass
+    {0x1FA5A6C, 0x4C, 0, 0},                                        // SkirmishGameManagerClass
+    {TF_LAN_MANAGER, TF_LAN_PLAYERS, TF_LAN_STATE, TF_LAN_HOSTING}, // LANMultiplayerManagerClass
 };
 
 // Reads len bytes at another process's address; false unless all of them arrive.
@@ -3298,7 +3284,8 @@ static int TF_Read_Lobby_Human_Colors(HANDLE proc, int* colors, int max)
     }
     int count = 0;
     for (SIZE_T at = 0; at < bytes; at += TF_LOBBY_RECORD_STRIDE) {
-        int color = *(int*)(rec + at + TF_LOBBY_OFF_COLOR);
+        int color;
+        memcpy(&color, rec + at + TF_LOBBY_OFF_COLOR, sizeof(color));
         if (rec[at + TF_LOBBY_OFF_IS_AI] == 0 && count < max && color >= 0 && color < TF_LOBBY_MAX_COLORS) {
             colors[count++] = color;
         }
