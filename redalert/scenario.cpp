@@ -62,6 +62,7 @@
 #include "function.h"
 #include "tf_grid.h"
 #include "tf_ts_maps.h"
+#include "tf_coop.h"
 #include "msgbox.h"
 #include "textbtn.h"
 #include "factory.h"
@@ -221,7 +222,6 @@ extern bool UseGlyphXStartLocations;    // ST - 3/31/2020 9:54AM
 
 #ifdef FIXIT_VERSION_3 //	Stalemate games.
 #include "wolstrng.h"
-#include "tf_coop.h"
 #endif
 
 static void Remove_AI_Players(void);
