@@ -130,16 +130,10 @@ void TF_Coop_Ally_Humans(void)
             }
         }
     }
-#if TF_DEV_BUILD
-    TF_Coop_Log_State("houses assigned");
-#endif
 }
 
 void TF_Coop_Flag_Humans(bool win)
 {
-#if TF_DEV_BUILD
-    TF_Coop_Log_State(win ? "win action" : "lose action");
-#endif
     for (int index = 0; index < Session.Players.Count(); index++) {
         HouseClass* human = Player_House(index);
         if (human != NULL && human->IsHuman) {
@@ -163,9 +157,6 @@ void TF_Coop_Defeat_Humans(void)
             human->IsDefeated = true;
         }
     }
-#if TF_DEV_BUILD
-    TF_Coop_Log_State("humans defeated");
-#endif
 }
 
 bool TF_Coop_Each_Human(TActionClass& action, HousesType house, ObjectClass* object, int id, CELL cell)
@@ -206,43 +197,3 @@ long long TF_Coop_Message_Key(long long id, HouseClass const* player)
     }
     return id | ((long long)(player->Class->House + 1) << 40);
 }
-
-#if TF_DEV_BUILD
-extern int MPlayerTeamIDs[];
-
-void TF_Coop_Log_State(char const* why)
-{
-    static int lines = 0;
-    char const* home = getenv("USERPROFILE");
-    if (!Coop || home == NULL || lines > 400) {
-        return;
-    }
-    char path[512];
-    snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_coop.log", home);
-    FILE* f = fopen(path, lines == 0 ? "w" : "a");
-    if (f == NULL) {
-        return;
-    }
-    fprintf(f, "frame %d: %s\n", (int)Frame, why);
-    for (int index = 0; index < Session.Players.Count(); index++) {
-        HouseClass* house = Player_House(index);
-        if (house != NULL) {
-            fprintf(f,
-                    "  %s %s human=%d team=%d defeated=%d towin=%d tolose=%d allies=%08lx objects=%d\n",
-                    Session.Players[index]->Name,
-                    house->Class->IniName,
-                    house->IsHuman,
-                    MPlayerTeamIDs[index],
-                    house->IsDefeated,
-                    house->IsToWin,
-                    house->IsToLose,
-                    (unsigned long)house->Get_Allies(),
-                    house->CurUnits + house->CurInfantry + house->CurVessels + house->CurAircraft
-                        + house->CurBuildings);
-            lines++;
-        }
-    }
-    lines++;
-    fclose(f);
-}
-#endif

@@ -46,9 +46,4 @@ void TF_Coop_Discovered(TechnoClass* techno, HouseClass* house);
 // The key a message is sent once by: per message, and in a co-op mission per player too.
 long long TF_Coop_Message_Key(long long id, HouseClass const* player);
 
-#if TF_DEV_BUILD
-// Dev: writes each lobby player's house and end state to tf_coop.log, with why.
-void TF_Coop_Log_State(char const* why);
-#endif
-
 #endif
