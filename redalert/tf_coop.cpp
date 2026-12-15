@@ -132,6 +132,21 @@ void TF_Coop_Ally_Humans(void)
     }
 }
 
+bool TF_Coop_Humans_Side(HousesType house)
+{
+    HouseClass* named = HouseClass::As_Pointer(house);
+    if (named == NULL || named->IsHuman) {
+        return true;
+    }
+    for (int index = 0; index < Session.Players.Count(); index++) {
+        HouseClass* human = Player_House(index);
+        if (human != NULL && human->IsHuman && (human->Is_Ally(house) || named->Is_Ally(human))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void TF_Coop_Flag_Humans(bool win)
 {
     for (int index = 0; index < Session.Players.Count(); index++) {
@@ -161,11 +176,12 @@ void TF_Coop_Defeat_Humans(void)
 
 bool TF_Coop_Each_Human(TActionClass& action, HousesType house, ObjectClass* object, int id, CELL cell)
 {
-    static bool running = false;
-    if (!Coop || running || !Is_Player_Action(action.Action)) {
+    static TActionClass const* running = NULL;
+    if (!Coop || running == &action || !Is_Player_Action(action.Action)) {
         return false;
     }
-    running = true;
+    TActionClass const* outer = running;
+    running = &action;
     HouseClass* kept = PlayerPtr;
     for (int index = 0; index < Session.Players.Count(); index++) {
         HouseClass* human = Player_House(index);
@@ -175,7 +191,7 @@ bool TF_Coop_Each_Human(TActionClass& action, HousesType house, ObjectClass* obj
         }
     }
     PlayerPtr = kept;
-    running = false;
+    running = outer;
     return true;
 }
 
@@ -183,6 +199,12 @@ void TF_Coop_Discovered(TechnoClass* techno, HouseClass* house)
 {
     if (!Coop || ScenarioInit || house == NULL || !house->IsHuman || techno->House->IsHuman) {
         return;
+    }
+    for (int index = 0; index < Session.Players.Count(); index++) {
+        HouseClass* other = Player_House(index);
+        if (other != NULL && other != house && other->IsHuman && techno->Is_Discovered_By_Player(other)) {
+            return;
+        }
     }
     if (techno->Trigger.Is_Valid()) {
         techno->Trigger->Spring(TEVENT_DISCOVERED, techno);

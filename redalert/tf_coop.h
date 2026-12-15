@@ -31,6 +31,9 @@ int TF_Coop_Tech_Level(HousesType house, int lobby);
 // Allies every human player with every other, whatever teams the lobby gave them.
 void TF_Coop_Ally_Humans(void);
 
+// True for a house on the humans' side of a co-op mission: a human, a house allied with one, or none named.
+bool TF_Coop_Humans_Side(HousesType house);
+
 // Flags every human player to win, or to lose: a co-op mission's win and lose actions are the team's.
 void TF_Coop_Flag_Humans(bool win);
 
@@ -40,7 +43,8 @@ void TF_Coop_Defeat_Humans(void);
 // Runs an action aimed at the player once for each human player in a co-op mission; false when it is not one.
 bool TF_Coop_Each_Human(TActionClass& action, HousesType house, ObjectClass* object, int id, CELL cell);
 
-// A human's first sight of a map house's object springs its discovery events, as the player's does in the campaign.
+// The humans' first sight of a map house's object springs its discovery events once, as the player's does in the
+// campaign. Call last: the events may destroy the object.
 void TF_Coop_Discovered(TechnoClass* techno, HouseClass* house);
 
 // The key a message is sent once by: per message, and in a co-op mission per player too.

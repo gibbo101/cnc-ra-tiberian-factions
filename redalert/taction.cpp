@@ -607,9 +607,9 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     **	is only used to determine if it is the player or the computer.
     */
     case TACTION_WIN:
-        // TF: a co-op mission's win is the human team's, whichever house the action names.
+        // TF: a co-op mission's humans win together when the named house is on their side, else they lose.
         if (TF_Coop_Mission()) {
-            TF_Coop_Flag_Humans(true);
+            TF_Coop_Flag_Humans(TF_Coop_Humans_Side(Data.House));
         } else if (Data.House == PlayerPtr->Class->House) {
             PlayerPtr->Flag_To_Win();
         } else {
@@ -622,9 +622,9 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     **	used to determine if it refers to the player or the computer.
     */
     case TACTION_LOSE:
-        // TF: and its loss too.
+        // TF: and lose together when the named loser is on their side.
         if (TF_Coop_Mission()) {
-            TF_Coop_Flag_Humans(false);
+            TF_Coop_Flag_Humans(!TF_Coop_Humans_Side(Data.House));
         } else if (Data.House != PlayerPtr->Class->House) {
             PlayerPtr->Flag_To_Win();
         } else {
