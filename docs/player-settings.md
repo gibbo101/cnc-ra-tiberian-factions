@@ -24,7 +24,7 @@ LAN game follows) is the field manual's [A player settings page](https://github.
 - **The DLL reads the file once, at match start** (`TF_Settings_Load`), and every site asks `tf_settings.h`.
   Pathfinding, the sidebar export and the AI run every frame and never read the file. A loaded save takes the
   file as it stands at load: the switches change behaviour, not stored state.
-- **A campaign mission ignores the AI switches:** `TF_Settings_Load(campaign)` turns Classic AI off and fair fog,
+- **A campaign or co-op mission ignores the AI switches:** `TF_Settings_Load(campaign)` turns Classic AI off and fair fog,
   attack waves, naval and radar on. The units and sidebar switches still apply.
 
 ## LAN: sidebar per player, the rest from the host

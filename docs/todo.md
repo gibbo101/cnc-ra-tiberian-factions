@@ -242,7 +242,8 @@ Order: the Theatres rebuild, AI pass, campaigns.
   multipliers: `resources/remaster_mods/Vanilla_RA/CCDATA/rules.ini` `[Easy]`/`[Difficult]` still carry the stock spread (Easy Firepower 1.2 / Armor
   1.2 / ROF .8 / Cost .8), and difficulty is meant to be behavioural only. Skirmish never reads them: every house
   gets `Assign_Handicap(Scen.Difficulty)`, Normal, and `CNC_Set_Difficulty` acts only in `GAME_NORMAL`.
-- **Co-op missions** (`coop-missions-design.md`).
+- **Co-op missions** (`coop-missions-design.md`): the CnCNet lobby's lock, Workshop-subscribed co-op maps in the
+  lobby, and the score screen's headline, which names one lobby team.
 - **Maps past 128x128,** up to 253x253: built on branch `ts-maps` with the TS maps, its doc megamaps.md. Left: a
   253x253 AI match to measure its sector routing, LAN with a joiner, and format 4 in `cnc-map-editor`.
 - **A client of our own (an interest, not started).** An open-source client that replaces ClientG: ClientG loads the

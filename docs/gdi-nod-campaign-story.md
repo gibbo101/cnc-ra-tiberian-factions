@@ -6,7 +6,7 @@
 Narrative design for the two hijacked-tab campaigns: **GDI = the Allied expansions tab** (9 missions,
 the Allied Aftermath slots), **Nod = the Soviet expansions tab** (8 missions, the Soviet Counterstrike slots).
 The CAMPAIGNS page shows those two tabs as GDI and Nod (`campaigns-page.md`).
-Mechanics live in `coop-missions-design.md` (gates, ActLike houses) and
+Mechanics live in `coop-missions-design.md` (the single-player gates in a multiplayer match) and
 `campaign-tabs-research.md` (hijack delivery).
 Lore checked against the EVA Database (cnc.fandom.com).
 
@@ -150,8 +150,8 @@ from the shadows… We estimated the Brotherhood would tire of the USSR by the e
   text path: its `MissionBriefingTextID` names a `ModText.csv` key.
 - **Theatres:** all six, RA's three and TD's desert, temperate and winter (`td-base-art.md`), so
   Nod's canon strongholds in Africa can be desert missions.
-- **Win/lose/briefing gates:** the four DLL gates in `coop-missions-design.md` §5 open only when
-  `Session.Type == GAME_NORMAL`, so they block co-op and skirmish sessions. A campaign mission
+- **Win/lose/briefing gates:** the DLL's single-player gates open in the campaign and in a co-op mission
+  (`coop-missions-design.md`), and stay shut in skirmish. A campaign mission
   launched from Mission Select runs as `GAME_NORMAL` and passes the win gate: the shadowed probe in
   `campaign-tabs-research.md` won through its own win trigger. The briefing gates are untested.
 - Authoring: the native `cnc-map-editor` or the Mobius fork, RA-format `.mpr`/INI scenarios.

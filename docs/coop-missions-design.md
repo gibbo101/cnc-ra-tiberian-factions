@@ -1,248 +1,72 @@
-# Co-op missions — design & feasibility
+# Co-op missions
 
-**Status:** Design, not built. Research is complete; no code exists. Co-op skirmish works today.
+**Status:** Reference. A LAN match on a map flagged `[Basic] IsCoopMode=yes` plays the map as a campaign mission
+for its human players, who win and lose together. Built for the next release.
+**Open:** the CnCNet lobby's lock; Workshop-subscribed co-op maps in the lobby; the score screen's headline.
 
-Scripted co-op missions: a LAN skirmish on a map flagged co-op, with the DLL opening the
-single-player win/lose and briefing gates for that map only. For example Player 1 = GDI, Player 2
-= Allies, CPU = Soviets, with a pre-placed enemy base, triggered attack waves, a briefing and real
-objectives.
+TF ships no co-op maps. The flag follows the convention co-op map packs for Red Alert already use (Blue Alert's
+maps carry it), so a player copies such a map into `Documents/CnCRemastered/Local_Custom_Maps/Red_Alert/` (or
+`Custom_Maps/`) and picks it from the LAN lobby's custom list. A map without the flag plays exactly as before.
 
-**The launcher's own co-op campaign feature exists as code only and is not usable**: a cut feature, code without
-content (the field manual's [What the launcher owns](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/engine/what-the-launcher-owns.md#the-walls-and-the-way-through),
-the co-op campaign row). Worth knowing before anyone finds the traces and gets hopeful. Beyond the manual:
-`ClientG.exe` also names `CoOp_MissionDetails_Group` and `Faction5CoOpCampaign1Star..3Star`; the hosting call is
-`Host_Coop_Campaign_Lobby(ClientProgressiveCampaignMissionTypeClass*, ProgressiveCampaignDifficultyTypeEnum, ...)`;
-`<CoopCampaignType>` sits beside `<CampaignType>`; neither TF's CONFIG.MEG nor the base one holds
-`UI_CampaignMenu_CoOp`; and `PROGRESSIVECAMPAIGNFILES.XML` defines no co-op campaign.
+## The match (`tf_coop.cpp`)
 
-**The cut co-op mode can't be finished.** Hosting runs through EA's online coordinator and mods play over LAN only, so a working
-co-op button would start an *unmodded* match (the manual's row above). The other two gaps are untried, not walls:
+`TF_Coop_Read` notes the flag when the scenario's houses are read; `TF_Coop_Clear` forgets it with the scenario.
+`TF_Scripted()` is true in the campaign and in a co-op mission, and the single-player gates that make a map's
+script run ask it instead of `Session.Type == GAME_NORMAL`.
 
-1. **The screen.** `UI_CampaignMenu_CoOp` is a member of neither archive. A loose `.BUI` of a new name does open
-   (TF's own `TF_ADDONS.BUI`, `TF_SETTINGS.BUI`; the field manual's
-   [New screens and buttons](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/new-screens-and-buttons.md#a-new-screen)),
-   but the screen would have to be authored to match the scene graph the compiled co-op class expects.
-2. **The entry point.** The campaign menu that ships (`UI_CAMPAIGNMENU.BUI`) contains no `Button_CoopCampaign` and
-   no `CoOp_MissionDetails_Group`; those names live only in `ClientG.exe`. A cloned button can be bound from a
-   launcher hook (the same manual page), but whether ClientG wires one to the co-op class is unproven. There is no
-   slash command that could host a co-op lobby directly (all 203 checked).
+- **Seats.** The humans play the map's Multi houses by lobby slot: the host Multi1, the first joiner Multi2 and
+  on (`TF_Coop_Seat_Keys`, which reads the host's LAN lobby). If the lobby can't be read, the humans' seat colours
+  give the same order, since the lobby lock below hands them out by seat. Lobby AI players are defeated at start.
+- **Starting forces.** No MCV or starting units: the map places them or sends them in. A Multi house's
+  `Credits=` and `TechLevel=` come from the map when its section sets them, else from the lobby. Map houses
+  without a `TechLevel=` take the lobby's.
+- **Teams.** The humans are allied with each other. A map house's `Allies=` line keeps the Multi houses it names,
+  which the stock owner list drops in multiplayer.
+- **The script.** The map houses build their team types' units, the briefing text shows at start, and civilian
+  evacuation follows the map's `EnableEvac=`. Crates are off.
+- **Who plays what.** An action aimed at the player (text, speech, reveals, shroud) runs once for each human
+  (`TF_Coop_Each_Human`). An object's discovery events fire the first time any human sees it, once.
+  Messages are keyed per player, so each human sees each message.
+- **Winning and losing.** A Win action makes the humans win when the house it names is a human or allied with
+  one, and lose otherwise; a Lose action the reverse. The map's triggers decide defeat: neither losing every
+  building nor having no units left knocks a player out, as in the campaign.
+- **Settings.** The AI switches are ignored, as in a campaign mission (`player-settings.md`).
 
-**It isn't needed.** Tier 2 below reaches the same gameplay through a LAN skirmish plus a map flag plus opening
-the win/lose and briefing gates in TF's own DLL, entirely in TF's code. There is no built-in co-op to switch on.
+## The lobby (`tf_coop_lobby.cpp`)
 
-One encouraging signal, though not an actionable one: the hosting signature is
-`Host_Coop_Campaign_Lobby(ClientProgressiveCampaignMissionTypeClass*, ...)` — a **campaign
-mission launched through the multiplayer lobby path**. That is exactly Tier 2's shape, which
-suggests the sim was expected to cope with a campaign scenario inside an MP session rather than
-Path B fighting the engine's grain.
+The joiner's launcher draws every unit in its own lobby colours, so seat colours are forced in the lobby rather
+than in the DLL. Inside ClientG, a 250 ms timer on the launcher's UI thread watches the LAN lobby this machine
+hosts. While its selected map is a co-op map:
 
----
+- each human shows their seat's colour (Multi1 yellow, Multi2 cyan, Multi3 red and on, Red Alert's house
+  table) and team 1, and the side the map gives their Multi house: Allies when the map houses its `Allies=` line
+  names are Allied, Soviet when they are Soviet, else the player's own pick;
+- an AI on a seat colour moves to a free one;
+- any other pick is undone at the next tick and the lobby is sent again, without unreadying the joiners;
+- Start may be pressed with every player on one team, which the launcher otherwise refuses.
 
-## 1. Two tiers — and why only Tier 2 is a feature
+The lobby's layout is in `tf_lobby_layout.h`, shared with the DLL's lobby reads; each patched site is checked
+against ClientG 1.153's own bytes first and left alone on any other build. On a skirmish map nothing is touched,
+and the launcher's two-team rule is back.
 
-The engine already supports multiple factions + team alliances in one multiplayer game, so
-two distinct experiences fall out:
+Only the two custom map folders are read, so a co-op map that comes from a Workshop subscription plays as a
+co-op mission but its lobby isn't locked and needs two teams to start.
 
-### Tier 1 — Co-op skirmish (works today, zero code)
-Two humans on the same lobby team vs an AI on a different team, on any custom MP map. Win =
-last team standing (`MPlayer_Defeated`). **No DLL change, no scripting.** This is literally a
-team skirmish — not worth special engineering. Caveat: factions are *lobby-picked*, not
-map-forced (see §3).
+## The launcher's own co-op campaign
 
-### Tier 2 — Co-op scripted mission (the actual feature)
-Same human/AI setup, but the `.mpr` carries a pre-placed enemy base, scripted attack teams
-(Teamtypes + Triggers), a mission briefing, and **scripted objective** win/lose
-(`TACTION_WIN` / `TACTION_LOSE` — "destroy the Soviet HQ", "survive 20 min", "your ally's
-base must hold"). This is the "play a campaign mission with a friend" experience and is the
-**only part that needs engine work** — because the scripted win/lose and briefing paths are
-gated to single-player. Removing those gates (for co-op maps only) is "Path B".
+ClientG holds a cut co-op campaign mode: code with no content (the field manual's
+[What the launcher owns](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/engine/what-the-launcher-owns.md#the-walls-and-the-way-through),
+the co-op campaign row). Its hosting runs through EA's online coordinator and mods play over LAN, so a working
+co-op button would start an unmodded match. TF's co-op missions don't use it.
 
----
+## Authoring
 
-## 2. How factions map to houses (the mechanism that makes 4-faction games possible)
-
-Every MP player, human or AI, plays a `HOUSE_MULTI1 + i` house whose `ActLike` is the faction picked, and
-side-specific code asks `ActLike`: see the field manual's
-[Adding a faction](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/engine/adding-a-faction.md#how-a-pick-becomes-a-house),
-How a pick becomes a house. TF's rows (`faction-select-identity.md`):
-
-- **Spain → `HOUSE_GOOD` (GDI)** and **Greece → `HOUSE_BAD` (Nod)**, remapped on receipt in
-  `CNC_Set_Multiplayer_Data`;
-- **Germany = TS GDI** (`Is_TS_GDI`, no remap: the country house is the faction).
-
-In TF `ActLike` gates the buildable tech tree (`Owner=` lists), unit voices, radar SFX and the classic-palette
-remap. Alliances come from lobby **team IDs**: `GlyphX_Assign_Houses` (`dllinterface.cpp`) calls `Make_Ally` for
-players on the same team.
-
-**Consequence:** GDI (`ActLike=HOUSE_GOOD`), Allied (`ActLike=HOUSE_GREECE`/`ENGLAND`/…), and
-Soviet (`ActLike=HOUSE_USSR`) are just different `ActLike` values on Multi houses.
-The engine already runs all five factions together in skirmish. A co-op mission is therefore not a new house system;
-it's scripting + a small win/lose-in-MP patch on top of the existing faction plumbing.
-
----
-
-## 3. Map discovery
-
-**Discovery and the entry point:** the launcher lists custom maps from
-`Documents/CnCRemastered/Local_Custom_Maps/Red_Alert/` as `.mpr`/`.tga`/`.json` triplets and starts one through
-`CNC_Start_Custom_Instance`, which loads the `.mpr` as an INI: see the field manual's
-[New maps in the skirmish Official list](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/maps-and-lobby/new-maps-in-the-skirmish-list.md#the-other-route-the-players-custom-maps),
-The other route. The `.mpr` is the whole scenario (briefing, triggers, teams, houses, win/lose).
-
-Local-authored maps keep short names (`RDS06.mpr`); Workshop maps and their previews are named as the same
-manual section describes (RA's meta suffix `MAPDATA` is per editor source `GameInfoRedAlert.cs:364`).
-`Custom_Maps/` also exists, and the dev-machine prefix has the same folders.
-
-**The `.json` has no "co-op"/category field** — the lobby list is built from geometry +
-`Waypoints[]` (= start positions / max players; RDS01=8, a sample UGC map=4). So co-op-ness is
-NOT discovery metadata; it lives in the `.mpr` content + TF's gate patch.
-
-In TF's tree `CNC_Start_Custom_Instance` (`dllinterface.cpp`) builds the path with `snprintf("%s%s.mpr", …)` and
-reads it through `CCFileClass`, so the DLL already parses the map.
-
-**Distribution:** a co-op map that ships inside the mod goes in the Official list as an entry
-launched through the carrier (`td-base-art.md`), and an official map can be replaced by name from
-the mod's `CCDATA/` (`official-map-hybrids.md`). Workshop publishing from the editor stays an
-option.
-
-**Faction-forcing caveat:** factions are lobby-picked, not map-forced. The `.mpr` sets
-positions, alliances, and the scripted enemy house, but it can't cleanly force a human to be
-GDI vs Allied — the GlyphX house-assignment overrides `House` from the picker. So "P1=GDI,
-P2=Allies" is a lobby convention (players pick those slots), and the scripted Soviet enemy is
-authored into the map. The safe enemy implementation is a **Multi-slot AI house** with
-`ActLike=HOUSE_USSR` (triggers target `HOUSE_MULTI3` etc.) rather than a pre-placed non-Multi
-`HOUSE_USSR`/"BadGuy" house — whether a non-Multi scenario house activates in MP is the one
-open empirical question (§6).
-
----
-
-## 4. Authoring
-
-The workspace's native Linux editor (`cnc-map-editor/`, mod-aware through the mod's
-`mapeditor.json`) or `reference/MobiusMapEditor`. The latter is Nyerguds' actively-maintained fork of EA's open-source `CnCTDRAMapEditor` — same EA-source→improved-fork lineage
-as TF's DLL and Vanilla Conquer. (EA's stock editor is also in the game install's `SOURCECODE/`, and the workspace
-holds two more checkouts: EA's released source and EMC_Workshop, JohnnyJigglez's EMC fork.)
-
-Relevant capabilities (from its source + MANUAL):
-- SP/MP toggle = **`BasicSection.SoloMission`** → `[Basic] SoloMission=`. Validation:
-  `!SoloMission && numWaypoints<2` → error (MP needs ≥2 starts); `SoloMission && no Home
-  waypoint` → error.
-- **Co-op map shape = `SoloMission=false`** (surfaces in LAN lobby, 2+ human starts) **+
-  hand-authored Teamtypes/Triggers** (the editor writes triggers into *any* map).
-- The MANUAL caveat — *"scripting is mostly a singleplayer thing, severely limited in
-  multiplayer"* — describes the **engine's** MP win/lose gates (exactly the 4 TF patches), NOT
-  an editor limitation on writing the triggers.
-- Editor auto-writes the `.json`+`.tga` meta files for MP maps (unless ClassicFiles mode,
-  `ClassicProducesNoMetaFiles`). Built-in Steam Workshop publish (`SteamworksUGC.cs`), needs
-  the Remaster installed. WinForms .NET — runs via Proton/Wine, or v1.5.0.0+ "Classic mode"
-  without the Remaster.
-
----
-
-## 5. Path B — the win/lose-in-MP patch (the 4 gates)
-
-The four gates, by function (line numbers drift):
-
-**Win/lose (the essential pair), `HouseClass::AI` in `redalert/house.cpp`:** both are EA's.
-- `if (Session.Type == GAME_NORMAL && IsToWin && BorrowedTime == 0 && Blockage <= 0)` sets `PlayerWins`/`PlayerLoses`.
-- `if (Session.Type == GAME_NORMAL && IsToLose && BorrowedTime == 0)` sets `PlayerLoses`/`PlayerWins`.
-
-**Briefing (nice-to-have), `Start_Scenario` in `redalert/scenario.cpp`:**
-- `if (Session.Type != GAME_NORMAL) briefing = false;` is Vanilla Conquer's addition; EA's `SCENARIO.CPP` has no such line.
-- `if (Session.Type == GAME_NORMAL && Scen.BriefMovie == VQ_NONE) Display_Briefing_Text_GlyphX();` is EA's.
-- The text/movie availability fallback after it carries the same single-player gate.
-
-**Key observation:** each gate is **already self-gating on map content.** Win/lose only fire
-if the map carries `TACTION_WIN`/`LOSE` triggers (`IsToWin` stays false otherwise); the
-briefing text only shows if the map has briefing text. So relaxing them is *fairly* safe even
-unconditionally — but "fairly" is why the design wants a discriminator (§7).
-
-The backstop is preserved either way: `IsDefeated` / `MPlayer_Defeated` (called from
-`HouseClass::AI`) remains the last-team-standing safety net if a mission's scripted win never
-fires.
-
----
-
-## 6. Discriminator decision — how the engine tells "co-op mission" from "skirmish"
-
-All three options below share one fact: `CNC_Start_Custom_Instance` already has the `.mpr`
-open as an INI, so reading a map flag is free, and it's the single entry point co-op maps come
-through.
-
-### Option 1 — Map flag in the `.mpr` *(RECOMMENDED)*
-Read e.g. `ini.Get_Bool("Basic", "CoopMission", false)` in `CNC_Start_Custom_Instance`; store
-on **`Scen.IsCoopMission`** (new `ScenarioClass` field — `Scen` is wiped by `Clear_Scenario`
-each load, so no state leak into the next skirmish). Gates become
-`(Session.Type == GAME_NORMAL || Scen.IsCoopMission)`.
-- **Pros:** opt-in → **zero blast radius** (flag absent = byte-identical to today for every
-  existing map, ours and Workshop's); data-driven (co-op-ness travels with the map); self-
-  contained in the DLL; migration-friendly (can be promoted to drive Option 3 later).
-- **Cons:** Mobius has no "co-op" checkbox → the key is added by hand / post-process (one
-  `[Basic]` line). Must verify the `Clear_Scenario` reset path actually runs between an MP
-  game and the next.
-- **Cost:** ~6 lines (4 gates + read + field).
-
-### Option 2 — Relax the gates for all MP
-Flip the 4 gates to `(== GAME_NORMAL || == GAME_GLYPHX_MULTIPLAYER)`. No flag, no new state.
-- **Pros:** simplest; no per-map authoring step.
-- **Cons:** changes behavior for **every** MP game, including the hundreds of Workshop maps TF
-  doesn't own. Self-gating on map content makes it low-probability, but a competitive map with a
-  stray win trigger or leftover briefing text would silently change behavior → an
-  unreproducible bug report. "Probably fine," not "fine by construction."
-- **Cost:** ~6 lines, but uncontrolled surface.
-
-### Option 3 — New `GAME_GLYPHX_COOP` Session.Type
-Add a session-type value; set it ourselves in `CNC_Start_Custom_Instance` **based on a map
-flag** (so it *contains* Option 1). Then audit every `Session.Type` check — ~20 in `house.cpp`
-alone, dozens across `scenario.cpp`/`display.cpp`/`sidebar.cpp`/scoring — to decide whether
-COOP matches the MP (networking) or NORMAL (scripting) branch.
-- **Pros:** semantically cleanest; obvious home for future co-op-specific behavior.
-- **Cons:** by far most invasive; **missing one check = a subtle mode-specific bug**
-  (networking doesn't engage, score screen miscounts, …); still needs the map flag anyway;
-  harder to revert.
-- **Cost:** many sites, audit-driven.
-
-### Verdict
-
-| Option | Risk to existing maps | Lines | Authoring cost | Future-proof |
-|---|---|---|---|---|
-| **1 — map flag** | none (opt-in) | ~6 | 1 INI key/map | promotes to #3 |
-| **2 — relax gates** | low but uncontrolled | ~6 | none | dead-end |
-| **3 — new type** | high (audit-driven) | many | 1 INI key/map | n/a (is the ceiling) |
-
-**Option 1** — same line-count as the "simple" option but risk-free by construction,
-data-driven, and a clean stepping stone to Option 3 if co-op ever outgrows these 4 gates.
-
----
-
-## 7. Open items (next phase, when code work starts)
-
-1. **Empirical: scripted enemy house in MP.** Confirm whether a pre-placed non-Multi house
-   (`HOUSE_USSR`/"BadGuy") activates in an MP session, or whether the Soviet enemy must be a
-   Multi-slot AI house (`HOUSE_MULTI3`, triggers target it). Multi-slot is the safe bet.
-2. **Empirical: LAN smoke test.** Author a minimal `SoloMission=false` map with one scripted
-   win trigger (e.g. timed or destroy-target), apply the chosen discriminator + win/lose
-   patch, host a 2-human LAN game on the Deck, confirm the scripted win fires (vs falling back
-   to last-team-standing). Two humans needed.
-3. **Who wins.** `TACTION_WIN`/`TACTION_LOSE` (`taction.cpp`) compare the house they name with
-   `PlayerPtr`, and `HouseClass::AI` sets `PlayerWins` for `PlayerPtr`. In a LAN game `PlayerPtr` switches
-   between players as the host's simulation works (the field manual's
-   [LAN games](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/engine/lan-games.md#what-that-means-for-a-mod)),
-   so a scripted win likely needs per-house handling to reach both humans.
-4. **First milestone proposal:** Option-1 flag + the two `house.cpp` win/lose gates + a trivial
-   test `.mpr` → smoke test. Defer briefing gates + real mission design until that proves out.
-5. **TD story NPCs available for mission scripting.** TD's `InfantryType` enum includes three
-   scripted story characters — **Dr. Moebius** (`INFANTRY_MOEBIUS`), **Agent "Delphi"**
-   (`INFANTRY_DELPHI`), **Dr. Chan** (`INFANTRY_CHAN`) — deliberately out of scope for the
-   buildable faction roster (not faction-buildable, no sidebar entry), but they're ready-made
-   **escort / rescue / capture / VIP mission objectives** if a GDI/Nod campaign is authored.
-   They'd port like any TD infantry (sprite bundle via `bundle_unit.py` + an `idata.cpp` ctor)
-   but be **placed via the Mobius editor (§4), not built**. TD assets exist in the MEG; not yet
-   ported. Their voices/cameos would only matter if a mission surfaces them in the UI.
-
----
+A co-op map is a multiplayer map (`SoloMission=false`, a start waypoint per human) with `IsCoopMode=yes` in
+`[Basic]`, its enemy houses, team types and triggers, and Win and Lose actions. Both `cnc-map-editor/` and Mobius
+write triggers into any map; the flag is added by hand. TD's story characters (Dr. Moebius, Delphi, Dr. Chan)
+aren't ported, but would suit escort and rescue objectives in GDI or Nod missions.
 
 ## Cross-references
-- `campaign-tabs-research.md` — Mission Select and the front-end campaign display (a different
-  lever: CONFIG.MEG front-end data; co-op maps are `Local_Custom_Maps` + DLL).
-- `launcher-vs-dll-ownership.md` — the launcher/DLL boundary map.
+- `gdi-nod-campaign-story.md`: the planned GDI and Nod campaign.
+- `launcher-vs-dll-ownership.md`: the launcher and DLL boundary.
+- `lobby-difficulty-ram-spike.md`: how the lobby's player records were found.
