@@ -1386,6 +1386,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Select_Object(uint64 player_id
     return false;
 }
 
+static void TF_Coop_Seat_Keys(int* keys);
+
 /**************************************************************************************************
  * GlyphX_Assign_Houses -- Replacement for Assign_Houses in INI.CPP / SCNEARIO.CPP
  *
@@ -1460,6 +1462,8 @@ void GlyphX_Assign_Houses(void)
     }
 
     random_start_location = 0;
+    int seat_key[MAX_PLAYERS];
+    TF_Coop_Seat_Keys(seat_key); // TF: a co-op mission seats by lobby slot, not colour
 
     //	debugprint( "Assign_Houses()\n" );
     //------------------------------------------------------------------------
@@ -1481,8 +1485,7 @@ void GlyphX_Assign_Houses(void)
             if (assigned[j]) {
                 continue;
             }
-            // TF: a co-op mission seats its human players first, in the houses its map gives them.
-            int color = Session.Players[j]->Player.Color + (TF_Coop_Mission() && !MPlayerIsHuman[j] ? 256 : 0);
+            int color = seat_key[j]; // TF: the lobby colour, or a co-op mission's slot order
             if (color < lowest_color) {
                 lowest_color = color;
                 index = j;
@@ -3279,6 +3282,86 @@ static bool TF_Read_Lobby_Vectors(HANDLE proc, int* best)
         memcpy(best, read, sizeof(read));
     }
     return found;
+}
+
+// Reads the colours of the humans in the LAN lobby this machine hosts, in slot order, into colors[]. Returns how
+// many, or 0 unless the lobby holds this match's humans.
+static int TF_Read_Lobby_Human_Colors(HANDLE proc, int* colors, int max)
+{
+    const TF_LobbyVectorSite& site = TF_LOBBY_VECTOR_SITES[1];
+    DWORD manager = 0;
+    int state = 0;
+    DWORD span[2] = {0, 0};
+    if (!TF_ClientG_Is_Known(proc) || !TF_Read_Remote(proc, site.manager, &manager, sizeof(manager)) || manager == 0
+        || !TF_Read_Remote(proc, manager + site.state, &state, 4) || state != site.hosting
+        || !TF_Read_Remote(proc, manager + site.vector, span, sizeof(span)) || span[1] <= span[0]) {
+        return 0;
+    }
+    SIZE_T bytes = span[1] - span[0];
+    unsigned char rec[TF_LOBBY_MAX_AI_SLOTS * TF_LOBBY_RECORD_STRIDE];
+    if (bytes % TF_LOBBY_RECORD_STRIDE != 0 || bytes > sizeof(rec) || !TF_Read_Remote(proc, span[0], rec, bytes)) {
+        return 0;
+    }
+    int count = 0;
+    for (SIZE_T at = 0; at < bytes; at += TF_LOBBY_RECORD_STRIDE) {
+        int color = *(int*)(rec + at + TF_LOBBY_OFF_COLOR);
+        if (rec[at + TF_LOBBY_OFF_IS_AI] == 0 && count < max && color >= 0 && color < TF_LOBBY_MAX_COLORS) {
+            colors[count++] = color;
+        }
+    }
+    return count == TF_HumanPlayerCount ? count : 0;
+}
+
+// The colours of this match's humans in lobby slot order, the host's first, from whichever ClientG hosts the LAN
+// lobby. Returns how many, or 0 when none can be read.
+static int TF_Lobby_Human_Colors(int* colors, int max)
+{
+    int count = 0;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) {
+        return 0;
+    }
+    PROCESSENTRY32W pe;
+    pe.dwSize = sizeof(pe);
+    for (bool more = Process32FirstW(snap, &pe); more && count == 0; more = Process32NextW(snap, &pe)) {
+        if (_wcsicmp(pe.szExeFile, L"ClientG.exe") != 0) {
+            continue;
+        }
+        HANDLE proc = OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, FALSE, pe.th32ProcessID);
+        if (proc != NULL) {
+            count = TF_Read_Lobby_Human_Colors(proc, colors, max);
+            CloseHandle(proc);
+        }
+    }
+    CloseHandle(snap);
+    return count;
+}
+
+// The order GlyphX_Assign_Houses seats Session.Players by, lowest first: the lobby colour, or in a co-op mission the
+// humans' lobby slots, the host's first, then the lobby AI.
+static void TF_Coop_Seat_Keys(int* keys)
+{
+    int slots[MAX_PLAYERS];
+    int slot_of[MAX_PLAYERS];
+    int humans = TF_Coop_Mission() ? TF_Lobby_Human_Colors(slots, MAX_PLAYERS) : 0;
+    bool by_slot = humans > 0;
+    for (int j = 0; j < Session.Players.Count(); j++) {
+        slot_of[j] = 0;
+        while (slot_of[j] < humans && slots[slot_of[j]] != Session.Players[j]->Player.Color) {
+            slot_of[j]++;
+        }
+        by_slot = by_slot && (!MPlayerIsHuman[j] || slot_of[j] < humans);
+    }
+    for (int j = 0; j < Session.Players.Count(); j++) {
+        int color = Session.Players[j]->Player.Color;
+        if (!TF_Coop_Mission()) {
+            keys[j] = color;
+        } else if (!MPlayerIsHuman[j]) {
+            keys[j] = 256 + color;
+        } else {
+            keys[j] = by_slot ? slot_of[j] : color;
+        }
+    }
 }
 
 // Scans one ClientG's private writable memory for full-roster record arrays, registering each for the resolver;
