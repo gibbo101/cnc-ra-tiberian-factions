@@ -109,6 +109,7 @@ extern void Init_SpeechTD(void);
 #include "tf_megamap.h"
 #include "tf_music.h"
 #include "tf_grid.h"
+#include "tf_coop.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). A NULL slot is silence.
 extern char const* SpeechTS[VOX_COUNT];
 extern void Init_SpeechTS(void);
@@ -1472,7 +1473,7 @@ void GlyphX_Assign_Houses(void)
         // Find the player with the lowest color index
         //.....................................................................
         index = 0;
-        lowest_color = 255;
+        lowest_color = 512; // TF: above any colour plus the 256 a co-op mission adds to its lobby AI
         for (j = 0; j < Session.Players.Count(); j++) {
             //..................................................................
             // If we've already assigned this house, skip it.
@@ -1480,8 +1481,10 @@ void GlyphX_Assign_Houses(void)
             if (assigned[j]) {
                 continue;
             }
-            if (Session.Players[j]->Player.Color < lowest_color) {
-                lowest_color = Session.Players[j]->Player.Color;
+            // TF: a co-op mission seats its human players first, in the houses its map gives them.
+            int color = Session.Players[j]->Player.Color + (TF_Coop_Mission() && !MPlayerIsHuman[j] ? 256 : 0);
+            if (color < lowest_color) {
+                lowest_color = color;
                 index = j;
             }
         }
@@ -1523,9 +1526,11 @@ void GlyphX_Assign_Houses(void)
             housep->IQ = 0;
         }
 
+        // TF: a co-op mission's map may set a player's credits and tech level, and it has no lobby AI.
         housep->Init_Data((PlayerColorType)(Session.Players[index]->Player.Color),
                           Session.Players[index]->Player.House,
-                          Session.Options.Credits);
+                          TF_Coop_Credits(house, Session.Options.Credits));
+        housep->IsDefeated = housep->IsDefeated || (TF_Coop_Mission() && !housep->IsHuman);
 
         /*
         **	Set the start location override
@@ -1547,7 +1552,7 @@ void GlyphX_Assign_Houses(void)
         **	Convert the build level into an actual tech level to assign to the house.
         **	There isn't a one-to-one correspondence.
         */
-        housep->Control.TechLevel = _build_tech[BuildLevel];
+        housep->Control.TechLevel = TF_Coop_Tech_Level(house, _build_tech[BuildLevel]);
 
         housep->Assign_Handicap(Scen.Difficulty);
 
@@ -1593,6 +1598,7 @@ void GlyphX_Assign_Houses(void)
             }
         }
     }
+    TF_Coop_Ally_Humans(); // TF: a co-op mission's humans are one team
 
 #if TF_DEV_BUILD // TF_AI_DIAG -- resolved alliances, so lobby teams can be checked against the sim.
     {
@@ -1948,8 +1954,6 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Custom_Instance(const ch
 {
     // TF: a match starts from the default difficulty; a skirmish's lobby value arrives after this call.
     TF_Lobby_Difficulty_Reset();
-    // TF: the player's switches, read once for the match.
-    TF_Settings_Load(!multiplayer);
 
     DLLExportClass::Set_Content_Directory(content_directory);
 
@@ -1964,6 +1968,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Custom_Instance(const ch
 
     INIClass ini;
     ini.Load(file);
+    // TF: the player's switches, read once for the match; a co-op mission's computer houses play as the campaign's.
+    TF_Settings_Load(!multiplayer || ini.Get_Bool("Basic", "IsCoopMode", false));
 
     ini.Get_String("Basic", "Name", "No Name", name_buffer, sizeof(name_buffer));
     ini.Get_String("Digest", "1", "No Digest", digest_buffer, sizeof(digest_buffer));
@@ -2636,6 +2642,9 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player
         Map.Help_Text(TXT_NONE);
         GlyphX_Debug_Print("PlayerWins = true");
 
+#if TF_DEV_BUILD // TF: dev: the co-op match's end state
+        TF_Coop_Log_State("game over: PlayerWins");
+#endif
         if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
             DLLExportClass::On_Multiplayer_Game_Over();
         } else {
@@ -2654,6 +2663,9 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player
         Map.Help_Text(TXT_NONE);
         GlyphX_Debug_Print("PlayerLoses = true");
 
+#if TF_DEV_BUILD // TF: dev: the co-op match's end state
+        TF_Coop_Log_State("game over: PlayerLoses");
+#endif
         if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
             DLLExportClass::On_Multiplayer_Game_Over();
         } else {
@@ -6126,11 +6138,13 @@ void DLLExportClass::On_Message(const HouseClass* player_ptr,
         } else if (message_id == TXT_POWER_AAGUN) {
             localized_text_name = "TEXT_LOW_POWER_MESSAGE_003";
         } else {
-            if (MessagesSent.find(message_id) != MessagesSent.end()) {
+            // TF: a co-op mission sends each message once to each player.
+            int64 sent_key = TF_Coop_Message_Key(message_id, player_ptr);
+            if (MessagesSent.find(sent_key) != MessagesSent.end()) {
                 return;
             }
 
-            MessagesSent.insert(message_id);
+            MessagesSent.insert(sent_key);
 
             localized_text_name = "TEXT_RA_TUTORIAL_MESSAGE_";
             localized_text_name += std::to_string(message_id);
