@@ -49,6 +49,7 @@
 ** New sidebar for GlyphX multiplayer. ST - 8/7/2019 10:10AM
 */
 #include "sidebarglyphx.h"
+#include "tf_coop.h"
 
 /*
 **	These are the text names for the various actions. If the action name ends with "..." then
@@ -331,6 +332,10 @@ void TActionClass::Decode_Pointers(void)
  *=============================================================================================*/
 bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CELL cell)
 {
+    // TF: in a co-op mission an action aimed at the player reaches every human player.
+    if (TF_Coop_Each_Human(*this, house, object, id, cell)) {
+        return (true);
+    }
     /*
     **	Otherwise, take an appropriate action.
     */
@@ -602,7 +607,10 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     **	is only used to determine if it is the player or the computer.
     */
     case TACTION_WIN:
-        if (Data.House == PlayerPtr->Class->House) {
+        // TF: a co-op mission's win is the human team's, whichever house the action names.
+        if (TF_Coop_Mission()) {
+            TF_Coop_Flag_Humans(true);
+        } else if (Data.House == PlayerPtr->Class->House) {
             PlayerPtr->Flag_To_Win();
         } else {
             PlayerPtr->Flag_To_Lose();
@@ -614,7 +622,10 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     **	used to determine if it refers to the player or the computer.
     */
     case TACTION_LOSE:
-        if (Data.House != PlayerPtr->Class->House) {
+        // TF: and its loss too.
+        if (TF_Coop_Mission()) {
+            TF_Coop_Flag_Humans(false);
+        } else if (Data.House != PlayerPtr->Class->House) {
             PlayerPtr->Flag_To_Win();
         } else {
             PlayerPtr->Flag_To_Lose();

@@ -153,6 +153,7 @@
 #include "tf_settings.h"
 #include "tf_ts_maps.h"
 #include "tf_web.h"
+#include "tf_coop.h"
 
 // Detaches what tracks an object that is cloaking. A building keeps its production, which its own Detach_All
 // abandons as on capture or death.
@@ -1099,6 +1100,7 @@ bool TechnoClass::Revealed(HouseClass* house)
             // TF: computer houses record discovery in the per-house mask too: the AI's target evaluation and
             // superweapon aiming read it, so a computer house acts only on what it has seen.
             Set_Discovered_By_Player(house);
+            TF_Coop_Discovered(this, house); // TF: a co-op mission's discovery events fire for its humans
 
             Look();
         }

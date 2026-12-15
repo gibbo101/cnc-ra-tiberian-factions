@@ -63,6 +63,7 @@
 
 #include "function.h"
 #include "tf_grid.h"
+#include "tf_coop.h"
 
 // TF: attack-move (CFE port) -- launcher-side Shift state, per local player.
 extern bool DLL_Export_Get_Input_Key_State(KeyNumType key);
@@ -2199,7 +2200,8 @@ void VesselClass::Read_INI(CCINIClass& ini)
                                 vessel->Strength = vessel->Class->MaxStrength;
                             //						vessel->Strength = Fixed_To_Cardinal(vessel->Class->MaxStrength,
                             //strength);
-                            if (Session.Type == GAME_NORMAL || vessel->House->IsHuman) {
+                            // TF: a co-op mission's ships keep their map orders.
+                            if (TF_Scripted() || vessel->House->IsHuman) {
                                 vessel->Assign_Mission(mission);
                                 vessel->Commence();
                             } else {

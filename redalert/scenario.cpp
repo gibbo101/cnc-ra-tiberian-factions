@@ -221,6 +221,7 @@ extern bool UseGlyphXStartLocations;    // ST - 3/31/2020 9:54AM
 
 #ifdef FIXIT_VERSION_3 //	Stalemate games.
 #include "wolstrng.h"
+#include "tf_coop.h"
 #endif
 
 static void Remove_AI_Players(void);
@@ -527,7 +528,8 @@ bool Start_Scenario(char* name, bool briefing)
     ** If there's no briefing movie, restate the mission at the beginning.
     */
 #ifdef REMASTER_BUILD // #if 1 // 12/04/2019 - LLL
-    if (Session.Type == GAME_NORMAL && Scen.BriefMovie == VQ_NONE) {
+    // TF: a co-op mission restates its briefing as the campaign does.
+    if (TF_Scripted() && Scen.BriefMovie == VQ_NONE) {
         Display_Briefing_Text_GlyphX();
     }
 #else
@@ -934,6 +936,7 @@ void Clear_Scenario(void)
     TF_Ts_Maps_Clear(); // TF: nothing of the last TS map carries into the next scenario
     TF_Sensors_Clear(); // TF: nor do the last scenario's spy plane photos
     TF_Ring_Cursors_Clear(); // TF: nor any player's placing or aiming
+    TF_Coop_Clear();         // TF: nor its co-op mission
     // TCTCTC -- possibly just use in-place new of scenario object?
     ChronalVortex.Stop();
 
@@ -2494,6 +2497,8 @@ bool Read_Scenario_INI(char* fname, bool)
     **	the houses of different types.
     */
     HouseClass::Read_INI(ini);
+    // TF: a co-op mission keeps its human houses' map credits and tech levels for the lobby's houses.
+    TF_Coop_Read(ini, _build_tech[BuildLevel]);
     Call_Back();
 
     /*
@@ -2779,7 +2784,8 @@ bool Read_Scenario_INI(char* fname, bool)
         **	a whole bunch of units.  Session.Options.UnitCount is the total # of units
         **	to create.
         */
-        if (!Debug_Map) {
+        // TF: a co-op mission's players start with what the map gives them.
+        if (!Debug_Map && !TF_Coop_Mission()) {
             int save_init = ScenarioInit; // turn ScenarioInit off
             ScenarioInit = 0;
             Create_Units(ini.Get_Bool("Basic", "Official", false));

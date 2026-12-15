@@ -102,6 +102,7 @@ extern bool DLL_Export_Get_Input_Key_State(KeyNumType key);
 ** New sidebar for GlyphX multiplayer. ST - 8/7/2019 10:10AM
 */
 #include "sidebarglyphx.h"
+#include "tf_coop.h"
 
 int const InfantryClass::HumanShape[32] = {0, 0, 7, 7, 7, 7, 6, 6, 6, 6, 5, 5, 5, 5, 5, 4,
                                            4, 4, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0};
@@ -4077,7 +4078,8 @@ void InfantryClass::Read_INI(CCINIClass& ini)
                                 infantry->Strength = infantry->Class->MaxStrength;
                             //						infantry->Strength = Fixed_To_Cardinal(infantry->Class_Of().MaxStrength,
                             //strength);
-                            if (Session.Type == GAME_NORMAL || infantry->House->IsHuman) {
+                            // TF: a co-op mission's infantry keeps its map orders.
+                            if (TF_Scripted() || infantry->House->IsHuman) {
                                 infantry->Assign_Mission(mission);
                                 infantry->Commence();
                             } else {

@@ -107,6 +107,7 @@
 extern bool DLL_Export_Get_Input_Key_State(KeyNumType key);
 #include "keyframe.h"
 #include "common/miscasm.h"
+#include "tf_coop.h"
 
 extern void Logic_Switch_Player_Context(ObjectClass* object);
 extern void Logic_Switch_Player_Context(HouseClass* object);
@@ -7161,7 +7162,8 @@ void UnitClass::Read_INI(CCINIClass& ini)
                             unit->Strength = (int)unit->Class->MaxStrength * fixed(strength, 256);
                             if (unit->Strength > unit->Class->MaxStrength - 3)
                                 unit->Strength = unit->Class->MaxStrength;
-                            if (Session.Type == GAME_NORMAL || unit->House->IsHuman) {
+                            // TF: a co-op mission's units keep their map orders.
+                            if (TF_Scripted() || unit->House->IsHuman) {
                                 unit->Assign_Mission(mission);
                                 unit->Commence();
                             } else {
