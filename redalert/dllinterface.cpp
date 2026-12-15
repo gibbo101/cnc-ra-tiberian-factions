@@ -3318,8 +3318,18 @@ static int TF_Lobby_Human_Colors(int* colors, int max)
     return count;
 }
 
+// A lobby colour's seat in a co-op mission: the lobby lock gives the human in seat n Multi n's colour.
+static int TF_Coop_Seat_Of_Color(int color)
+{
+    int seat = 0;
+    while (seat < TF_LOBBY_MAX_COLORS && TF_COOP_SEAT_COLOR[seat] != color) {
+        seat++;
+    }
+    return seat;
+}
+
 // The order GlyphX_Assign_Houses seats Session.Players by, lowest first: the lobby colour, or in a co-op mission the
-// humans' lobby slots, the host's first, then the lobby AI.
+// humans' lobby slots, the host's first, else their seat colours, then the lobby AI.
 static void TF_Coop_Seat_Keys(int* keys)
 {
     int slots[MAX_PLAYERS];
@@ -3340,7 +3350,7 @@ static void TF_Coop_Seat_Keys(int* keys)
         } else if (!MPlayerIsHuman[j]) {
             keys[j] = 256 + color;
         } else {
-            keys[j] = by_slot ? slot_of[j] : color;
+            keys[j] = by_slot ? slot_of[j] : TF_Coop_Seat_Of_Color(color);
         }
     }
 }
