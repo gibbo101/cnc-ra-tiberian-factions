@@ -16,6 +16,7 @@
 #include "tf_compressed_art.h"
 #include "tf_lan_bridge.h"
 #include "tf_lobby_colours.h"
+#include "tf_coop_lobby.h"
 #include "tf_online.h"
 #include "tf_sidebar_theme.h"
 
@@ -5103,6 +5104,7 @@ void __stdcall Menu_Bound(const DWORD* regs)
     if (PanelTimer == 0) {
         PanelTimer = SetTimer(NULL, 0, PANEL_POLL_MS, Panel_Poll);
     }
+    TF_Coop_Lobby_Start();
 }
 
 /*
