@@ -2463,10 +2463,10 @@ void HouseClass::AI(void)
     ** may not properly set IScan etc for each house; you have to go
     ** through each object's AI before it will be properly set.
     */
-    // TF: a house is not out while a building it holds still stands (TF_Has_Standing_Building); a co-op mission's
-    // map houses are never out.
+    // TF: a house is not out while a building it holds still stands (TF_Has_Standing_Building); in a co-op mission
+    // the map's triggers decide who is out, as in the campaign.
     if (Session.Type != GAME_NORMAL && !IsDefeated && !ActiveBScan && !ActiveAScan && !UScan && !ActiveIScan
-        && !ActiveVScan && Frame > 0 && !TF_Has_Standing_Building(this) && !TF_Coop_Scenario_House(this)) {
+        && !ActiveVScan && Frame > 0 && !TF_Has_Standing_Building(this) && !TF_Coop_Mission()) {
         MPlayer_Defeated();
     }
 
