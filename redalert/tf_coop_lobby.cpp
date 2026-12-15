@@ -121,7 +121,8 @@ namespace
         SIZE_T begin = Read_Dword(manager + TF_LAN_PLAYERS);
         SIZE_T end = Read_Dword(manager + TF_LAN_PLAYERS + 4);
         int count = end > begin ? (int)((end - begin) / TF_LOBBY_RECORD_STRIDE) : 0;
-        if (count == 0 || count > MAX_RECORDS || !Readable(begin, (SIZE_T)count * TF_LOBBY_RECORD_STRIDE)) {
+        if (count == 0 || count > MAX_RECORDS || (end - begin) % TF_LOBBY_RECORD_STRIDE != 0
+            || !Readable(begin, (SIZE_T)count * TF_LOBBY_RECORD_STRIDE)) {
             return;
         }
         bool changed = false;
@@ -181,8 +182,9 @@ namespace
         if (map == 0 || !Readable(map + TF_LAN_MAP_NAME, sizeof(MsvcString))) {
             return false;
         }
-        const char* name = TF_String_Chars((const MsvcString*)(map + TF_LAN_MAP_NAME));
-        if (!Readable((SIZE_T)name, 1)) {
+        const MsvcString* text = (const MsvcString*)(map + TF_LAN_MAP_NAME);
+        const char* name = TF_String_Chars(text);
+        if (text->size >= sizeof(MapName) || !Readable((SIZE_T)name, text->size + 1)) {
             return false;
         }
         if (strncmp(name, MapName, sizeof(MapName) - 1) != 0) {
