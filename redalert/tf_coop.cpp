@@ -24,6 +24,23 @@ namespace
     }
 
     /*
+**	Allies a house with the Multi houses its Allies= line names, which the stock owner list leaves out.
+*/
+    void Ally_Named_Players(CCINIClass& ini, HouseClass* house)
+    {
+        char buffer[128];
+        if (!ini.Get_String(house->Class->IniName, "Allies", "", buffer, sizeof(buffer))) {
+            return;
+        }
+        for (char* name = strtok(buffer, ","); name != NULL; name = strtok(NULL, ",")) {
+            HousesType named = HouseTypeClass::From_Name(name);
+            if (named >= HOUSE_MULTI1 && named <= HOUSE_MULTI8 && !house->Is_Ally(named)) {
+                house->Make_Ally(named);
+            }
+        }
+    }
+
+    /*
 **	The house of the lobby player at `index`, or NULL.
 */
     HouseClass* Player_House(int index)
@@ -65,18 +82,20 @@ void TF_Coop_Read(CCINIClass& ini, int lobby_tech)
         return;
     }
     Session.Options.Goodies = false;
+    Scen.EnableEvac = ini.Get_Bool("Basic", "EnableEvac", true);
     for (HousesType house = HOUSE_FIRST; house < HOUSE_COUNT; house++) {
         char const* name = HouseTypeClass::As_Reference(house).IniName;
         bool has_tech = ini.Is_Present(name, "TechLevel");
+        HouseClass* hptr = HouseClass::As_Pointer(house);
         if (house >= HOUSE_MULTI1) {
             MapCredits[house - HOUSE_MULTI1] =
                 ini.Is_Present(name, "Credits") ? ini.Get_Int(name, "Credits", 0) * 100 : -1;
             MapTech[house - HOUSE_MULTI1] = has_tech ? ini.Get_Int(name, "TechLevel", 0) : -1;
-        } else if (!has_tech) {
-            HouseClass* hptr = HouseClass::As_Pointer(house);
-            if (hptr != NULL) {
-                hptr->Control.TechLevel = lobby_tech;
-            }
+        } else if (!has_tech && hptr != NULL) {
+            hptr->Control.TechLevel = lobby_tech;
+        }
+        if (hptr != NULL) {
+            Ally_Named_Players(ini, hptr);
         }
     }
 }
