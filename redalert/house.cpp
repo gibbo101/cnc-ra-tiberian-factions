@@ -6021,9 +6021,6 @@ void HouseClass::MPlayer_Defeated(void)
     **	- Find all players' indices in the Session.Score array
     **	- Tally up scores for this game
     */
-#if TF_DEV_BUILD // TF: dev: which house a co-op match lost
-    TF_Coop_Log_State(IniName);
-#endif
     // TF: a co-op mission's allied players play on until none is left.
     if ((num_alive == 1 && !TF_Coop_Mission()) || num_humans == 0) {
         if (PlayerPtr->IsDefeated) {
