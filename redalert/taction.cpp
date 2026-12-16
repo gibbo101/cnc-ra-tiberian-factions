@@ -549,6 +549,11 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     case TACTION_FULL_SPECIAL:
         hptr->SuperWeapon[Data.Special].Enable(Action == TACTION_1_SPECIAL, false);
         //			hptr->SuperWeapon[Data.Special].Forced_Charge(PlayerPtr == hptr);
+        // TF: a player granted TD's Airstrike has it charged at once, as in TD, and only that player hears it's ready.
+        if (Data.Special == SPC_TD_AIR_STRIKE && hptr->IsHuman) {
+            hptr->SuperWeapon[SPC_TD_AIR_STRIKE].Forced_Charge(false);
+            Speak(VOX_TD_AIRSTRIKE_READY, hptr);
+        }
 
         // Add to Glyphx multiplayer sidebar. ST - 8/7/2019 10:13AM
         if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
