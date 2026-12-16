@@ -4340,9 +4340,9 @@ void HouseClass::Special_Weapon_AI(SpecialWeaponType id)
         */
         if (b != NULL && !b->IsInLimbo && b->Strength && !Is_Ally(b)) {
 
-            // TF: in skirmish a computer house aims only at buildings it knows of (TF_Knows); no house aims at a
-            // cloaked building, and the E.M. Pulse only at what one of its EMP Cannons can reach.
-            if (!IsHuman && Session.Type != GAME_NORMAL && !TF_Knows(b)) {
+            // TF: in skirmish, unlike a scripted mission, a computer house aims only at buildings it knows of; no
+            // house aims at a cloaked building, and the E.M. Pulse only at what one of its EMP Cannons can reach.
+            if (!IsHuman && !TF_Scripted() && !TF_Knows(b)) {
                 continue;
             }
 
