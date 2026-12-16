@@ -3147,6 +3147,11 @@ struct TF_LobbyVectorSite
     SIZE_T state;   // offset of the lobby state, 0 = none
     int hosting;    // state value when this machine hosts
 };
+enum
+{
+    TF_SKIRMISH_SITE,
+    TF_LAN_SITE
+};
 static const TF_LobbyVectorSite TF_LOBBY_VECTOR_SITES[] = {
     {0x1FA5A6C, 0x4C, 0, 0},                                        // SkirmishGameManagerClass
     {TF_LAN_MANAGER, TF_LAN_PLAYERS, TF_LAN_STATE, TF_LAN_HOSTING}, // LANMultiplayerManagerClass
@@ -3268,7 +3273,7 @@ static bool TF_Read_Lobby_Vectors(HANDLE proc, int* best)
 // many, or 0 unless the lobby holds this match's humans.
 static int TF_Read_Lobby_Human_Colors(HANDLE proc, int* colors, int max)
 {
-    const TF_LobbyVectorSite& site = TF_LOBBY_VECTOR_SITES[1];
+    const TF_LobbyVectorSite& site = TF_LOBBY_VECTOR_SITES[TF_LAN_SITE];
     DWORD manager = 0;
     int state = 0;
     DWORD span[2] = {0, 0};
