@@ -6,7 +6,7 @@ License: GPL v3.
 Also writes TF_ON_MINIMAP.BUI, the page's copy of the map preview with every start position a plain white ring:
 nobody is placed yet, so the stock slot colours would mean nothing. The loose LAN lobby gains the stock online lobby's
 PRIVATE LOBBY box, and both it and the page carry the stock private-game dialog in the mod's steel buttons, hidden and
-drawn last, so it opens over them.
+drawn last, so it opens over them. The loose LAN lobby and LAN Join screen gain a Co-op map tab beside Official.
 
 usage: bui_online_build.py <edited UI_LAN_MULTIPLAYERMENU.BUI> <loose RA_MISSIONSELECT.BUI> <RA_MAIN_MENU BUI>
                           <UI_MENU_MINIMAP base BUI> <edited UI_LAN_GAMELOBBY.BUI> <UI_GAMELOBBY base BUI>
@@ -206,6 +206,14 @@ def lobby(src, online_src, dialog_src, out):
     print('wrote', out)
 
 
+def join_screen(src, out):
+    """The LAN Join screen with the lobby's Co-op map tab, so its tab row matches the lobby's."""
+    base, roots = load(src)
+    coop_tab(roots)
+    write_loose(base, roots, out)
+    print('wrote', out)
+
+
 if __name__ == '__main__':
     if len(sys.argv) != 9:
         print(__doc__)
@@ -214,3 +222,4 @@ if __name__ == '__main__':
     main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[7], os.path.join(gui, 'RA', 'TF_ONLINE.BUI'))
     minimap(sys.argv[4], os.path.join(gui, 'RA', 'TF_ON_MINIMAP.BUI'))
     lobby(sys.argv[5], sys.argv[6], sys.argv[7], os.path.join(gui, 'UI_LAN_GAMELOBBY.BUI'))
+    join_screen(sys.argv[1], os.path.join(gui, 'UI_LAN_MULTIPLAYERMENU.BUI'))
