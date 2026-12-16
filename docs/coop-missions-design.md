@@ -1,7 +1,7 @@
 # Co-op missions
 
-**Status:** Reference. A LAN match on a map flagged `[Basic] IsCoopMode=yes` plays the map as a campaign mission
-for its human players, who win and lose together. TaxOwlbear's 41 Blue Alert missions ship in the Official list.
+**Status:** Reference. A LAN match on a map flagged `[Basic] IsCoopMode=yes` plays the map as a campaign mission for
+its human players, who win and lose together. TaxOwlbear's 41 Blue Alert missions ship on the LAN lobby's Co-op tab.
 Built for the next release.
 **Open:** the CnCNet lobby's lock; Workshop-subscribed co-op maps in the lobby; the score screen's headline.
 
@@ -14,11 +14,13 @@ before. Co-op maps come two ways:
   campaign order whatever the sort; the Official tab keeps the skirmish maps. A host whose selected map is a co-op map
   opens on the Co-op tab. `scripts/bui_online_build.py` adds the tab, a copy of the Official tab, to the lobby and to
   the LAN Join screen, where it is greyed out like Official and Custom, and the DLL's `BundledGroups` table names each
-  campaign's first entry. On a lobby screen without the tab, the maps list last in the Official list. The entries are
-  3001 to 3041, played as `CCDATA/TFBA<n>.INI` through the skirmish carrier (`td-base-art.md`), each with its own
-  thumbnail and the map's briefing as its description. `scripts/coop_official_maps.py` writes the maps, entries,
-  preview data, text and thumbnails from the pack's `.mpr` files; the thumbnails are rendered by `cnc-map-editor`'s
-  CLI.
+  campaign's first entry. The lobby screen ships the tab hidden and the DLL shows it once it has patched the list; on
+  a launcher build it doesn't know, the tab stays hidden and the maps sort in with the Official list's. The Skirmish
+  map list leaves them out. The entries are 3001 to 3041, played as `CCDATA/TFBA<n>.INI` through the skirmish carrier
+  (`td-base-art.md`), each with its own thumbnail, the map's briefing as its description, and a start cell per seat in
+  its preview data, since the lobby counts distinct start cells as seats. `scripts/coop_official_maps.py` writes the
+  maps, entries, preview data, text and thumbnails from the pack's `.mpr` files; the thumbnails are rendered by
+  `cnc-map-editor`'s CLI.
 - **Player-supplied:** a player copies a co-op map into `Documents/CnCRemastered/Local_Custom_Maps/Red_Alert/`
   (or `Custom_Maps/`) and picks it from the LAN lobby's custom list.
 
