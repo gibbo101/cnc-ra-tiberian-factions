@@ -6285,7 +6285,7 @@ FireErrorType UnitClass::Can_Fire(TARGET target, int which) const
         if (diff < 8) {
             fire = DriveClass::Can_Fire(target, which);
             // TF: a TD dinosaur rears into its attack frames first and lands the blow on the fifth, as in TD.
-            if (fire == FIRE_OK && Class->Is_TD_Dinosaur()) {
+            if (fire == FIRE_OK && Class->Is_TD_Dinosaur() && target == TarCom) {
                 UnitClass* self = (UnitClass*)this;
                 if (!IsFiring) {
                     self->Set_Rate(2);

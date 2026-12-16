@@ -2255,7 +2255,7 @@ bool InfantryClass::Random_Animate(void)
             if (*this == INFANTRY_TDMOEBIUS && Sim_Random_Pick(1, 20) == 1 && !Is_Selected_By_Player()
                 && Is_Discovered_By_Player()) {
                 static VocType const _musing[] = {VOC_TD_MPLAN3, VOC_TD_MTIBER1};
-                Sound_Effect(_musing[Sim_Random_Pick(0, ARRAY_SIZE(_musing) - 1)], Coord);
+                Sound_Effect(_musing[Random_Pick(0, (int)ARRAY_SIZE(_musing) - 1)], Coord);
             }
             break;
 
