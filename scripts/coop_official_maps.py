@@ -5,7 +5,8 @@ usage: coop_official_maps.py [--source DIR] [--cncmap PATH]
 Writes into resources/remaster_mods/Vanilla_RA/, from Blue Alert v2.2's .mpr files (shipped unchanged, by permission):
   - CCDATA/TFBA<n>.INI: each map as it is, entries numbered from 3001 in the order of MISSIONS;
   - Data/XML/INSTANCES.XML and CNCMAPPREVIEWDATA.XML: the entries and their preview data, between TF_BA_MAPS markers;
-  - Data/ModText.csv: their names and briefings; Data/ART/TEXTURES/SRGB: their lobby thumbnails, rendered by cncmap.
+  - Data/ModText.csv: their names, briefings and campaign headers; Data/ART/TEXTURES/SRGB: their lobby thumbnails,
+    rendered by cncmap.
 """
 import argparse
 import os
@@ -44,6 +45,12 @@ MISSIONS = ([(f"CNCBAA{n:02d}", f"Blue Alert: Allies {n:02d}") for n in range(1,
             + [(f"CNCBAS{n:02d}", f"Blue Alert: Soviets {n:02d}") for n in range(1, 15)]
             + [(f"BAEXscg{n}ea", None) for n in (20, 24, 27, 28, 43, 44)]
             + [(f"BAEXscu{n}ea", None) for n in (32, 37, 38, 40, 43, 48)])
+
+# The campaigns' headers in the lobby's map list, by file-stem prefix: (prefix, key suffix, text). The DLL's
+# BundledGroups table names each one's first entry, which this script prints.
+HEADERS = [("CNCBAA", "ALLIES", "Blue Alert Co-op: Allied Campaign"),
+           ("CNCBAS", "SOVIETS", "Blue Alert Co-op: Soviet Campaign"),
+           ("BAEX", "EXPANSIONS", "Blue Alert Co-op: Expansion Missions")]
 
 # Theatre: the lobby's climate text, its ambient sound.
 CLIMATES = {
@@ -157,7 +164,7 @@ def main():
     ap.add_argument("--cncmap", default=CNCMAP)
     args = ap.parse_args()
     header = read_member(os.path.join(GAME, "TEXTURES_SRGB.MEG"), THUMB)[:128]
-    entries, previews, rows, sizes = [], [], [], set()
+    entries, previews, rows, sizes, headed = [], [], [], set(), set()
     with tempfile.TemporaryDirectory() as work:
         for number, (stem, name) in enumerate(MISSIONS, FIRST):
             path = os.path.join(args.source, stem + ".mpr")
@@ -174,6 +181,11 @@ def main():
             rows += [csv_row(f"TEXT_TF_{TAG}_MAP_{number}", title.replace('"', "'")),
                      csv_row(f"TEXT_TF_{TAG}_DESC_{number}", description.replace('"', "'"))]
             sizes.add((mission["w"], mission["h"]))
+            for prefix, key, text in HEADERS:
+                if stem.startswith(prefix) and key not in headed:
+                    headed.add(key)
+                    rows.append(csv_row(f"TEXT_TF_{TAG}_HEADER_{key}", text))
+                    print(f"header {key} from {number}")
             print(f"{number}  {stem:14} {mission['theatre']:9} {mission['w']}x{mission['h']}  {title}")
     rows += [csv_row(f"TEXT_TF_{TAG}_SIZE_{w}X{h}", f"{w} x {h}") for w, h in sorted(sizes)]
     rows.append(csv_row(f"TEXT_TF_{TAG}_CLIMATE_INTERIOR", "Interior"))
