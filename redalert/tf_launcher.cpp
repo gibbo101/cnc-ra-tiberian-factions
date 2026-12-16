@@ -3737,13 +3737,28 @@ const char* const RULE_SLIDERS[] = {"GameSpeed_Slider", "StartingUnits_Slider", 
                                     "OreRegrows_Slider"};
 const char* const RULE_HIDDEN[] = {"UI_GameMode_ComboBox", "GameMode_Title_Text"};
 // What a co-op map hides of the rules: all but Game Speed, and Credits and Tech Level unless the map leaves them open.
-const char* const COOP_HIDDEN_RULES[] = {
-    "UI_GameMode_ComboBox", "GameMode_Title_Text", "UI_StartingUnits_Group", "StartingUnits_Title_Text",
-    "StartingUnits_Value_Text", "UI_OreRegrows_Group", "OreRegrows_Title_Text", "OreRegrows_Value_Text",
-    "UI_ShroudRegrows_Checkbox_Group", "UI_ShroudRegrows_Text", "UI_ModernBalance_Checkbox_Group",
-    "UI_ModernBalance_Text", "UI_SidebarQueue_Checkbox_Group", "UI_SidebarQueue_Text", "UI_Crates_Checkbox_Group",
-    "UI_Crates_Text", "UI_RedeployableMCV_Checkbox_Group", "UI_RedeployableMCV_Text", "UI_SuperWeapons_Checkbox_Group",
-    "UI_SuperWeapons_Text", "UI_Visceroid_Checkbox_Group", "UI_Visceroids_Text"};
+const char* const COOP_HIDDEN_RULES[] = {"UI_GameMode_ComboBox",
+                                         "GameMode_Title_Text",
+                                         "UI_StartingUnits_Group",
+                                         "StartingUnits_Title_Text",
+                                         "StartingUnits_Value_Text",
+                                         "UI_OreRegrows_Group",
+                                         "OreRegrows_Title_Text",
+                                         "OreRegrows_Value_Text",
+                                         "UI_ShroudRegrows_Checkbox_Group",
+                                         "UI_ShroudRegrows_Text",
+                                         "UI_ModernBalance_Checkbox_Group",
+                                         "UI_ModernBalance_Text",
+                                         "UI_SidebarQueue_Checkbox_Group",
+                                         "UI_SidebarQueue_Text",
+                                         "UI_Crates_Checkbox_Group",
+                                         "UI_Crates_Text",
+                                         "UI_RedeployableMCV_Checkbox_Group",
+                                         "UI_RedeployableMCV_Text",
+                                         "UI_SuperWeapons_Checkbox_Group",
+                                         "UI_SuperWeapons_Text",
+                                         "UI_Visceroid_Checkbox_Group",
+                                         "UI_Visceroids_Text"};
 const char* const COOP_CREDITS_RULE[] = {"UI_Credits_Group", "Credits_Title_Text", "Credits_Value_Text"};
 const char* const COOP_TECH_RULE[] = {"UI_TechLevel_Group", "TechLevel_Title_Text", "TechLevel_Value_Text"};
 const SIZE_T AS_SLIDER = 0x610140;
