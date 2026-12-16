@@ -20,8 +20,9 @@ namespace
 */
     bool Is_Player_Action(TActionType action)
     {
-        return action == TACTION_TEXT_TRIGGER || action == TACTION_PLAY_SPEECH || action == TACTION_REVEAL_SOME
-               || action == TACTION_REVEAL_ZONE || action == TACTION_REVEAL_ALL || action == TACTION_CREEP_SHADOW;
+        return action == TACTION_TEXT_TRIGGER || action == TACTION_PLAY_SPEECH || action == TACTION_PLAY_SOUND
+               || action == TACTION_REVEAL_SOME || action == TACTION_REVEAL_ZONE || action == TACTION_REVEAL_ALL
+               || action == TACTION_CREEP_SHADOW;
     }
 
     /*
