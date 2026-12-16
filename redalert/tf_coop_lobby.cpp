@@ -226,7 +226,9 @@ const char* TF_Lan_Map_Name(void)
 
 void TF_Coop_Lobby_Start(void)
 {
-    if (LobbyTimer != 0 || memcmp((const void*)SEND_LOBBY, SEND_LOBBY_STOCK, sizeof(SEND_LOBBY_STOCK)) != 0
+    if (LobbyTimer != 0 || !Readable(SEND_LOBBY, sizeof(SEND_LOBBY_STOCK))
+        || memcmp((const void*)SEND_LOBBY, SEND_LOBBY_STOCK, sizeof(SEND_LOBBY_STOCK)) != 0
+        || !Readable(START_TEAMS, sizeof(START_TEAMS_STOCK))
         || memcmp((const void*)START_TEAMS, START_TEAMS_STOCK, sizeof(START_TEAMS_STOCK)) != 0) {
         return;
     }
