@@ -244,6 +244,14 @@ Order: the Theatres rebuild, AI pass, campaigns.
   gets `Assign_Handicap(Scen.Difficulty)`, Normal, and `CNC_Set_Difficulty` acts only in `GAME_NORMAL`.
 - **Co-op missions** (`coop-missions-design.md`): the CnCNet lobby's lock, Workshop-subscribed co-op maps in the
   lobby, and the score screen's headline, which names one lobby team.
+  - **Bundled maps' entered triggers.** Some name one player's house, or need both players (AND), so the mission
+    stalls when only one player goes there: Soviets 03's `run3` (the spy never runs on) and `end1`. Audit all 41
+    (`coop_faction_types.py` can list them) and decide per trigger: OR across players, or any human matching.
+  - **Map houses fitted to TF's.** GoodGuy, BadGuy, Germany and France play GDI, Nod, TS GDI and TS Nod in TF, so a
+    map using them as RA sides trades names with a spare house of the right side (`coop_faction_types.py`,
+    uncommitted in the worktree). Regenerate the maps and record the rule in the doc, also for vanilla campaigns.
+  - **Briefing on the co-op lobby screen.** The launcher's in-game briefing box needs a campaign mission entry; a
+    LAN map has none, and some missions don't pause.
 - **Maps past 128x128,** up to 253x253: built on branch `ts-maps` with the TS maps, its doc megamaps.md. Left: a
   253x253 AI match to measure its sector routing, LAN with a joiner, and format 4 in `cnc-map-editor`.
 - **A client of our own (an interest, not started).** An open-source client that replaces ClientG: ClientG loads the
