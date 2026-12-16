@@ -622,7 +622,7 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     **	used to determine if it refers to the player or the computer.
     */
     case TACTION_LOSE:
-        // TF: and lose together when the named loser is on their side.
+        // TF: a co-op mission's humans lose together when the named loser is on their side.
         if (TF_Coop_Mission()) {
             TF_Coop_Flag_Humans(!TF_Coop_Humans_Side(Data.House));
         } else if (Data.House != PlayerPtr->Class->House) {

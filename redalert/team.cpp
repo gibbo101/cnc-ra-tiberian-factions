@@ -672,7 +672,7 @@ void TeamClass::AI(void)
     **	Try to recruit members if there is room to do so for this team.
     **	Only try to recruit members for a non player controlled team.
     */
-    // TF: and recruit as the campaign's do.
+    // TF: a co-op mission's teams recruit as the campaign's do.
     if ((!IsMoving || (!IsFullStrength && Class->IsReinforcable))
         && ((!House->IsHuman || !IsHasBeen) && TF_Scripted())) {
         //	if ((!IsMoving || (!IsFullStrength && Class->IsReinforcable)) && ((/*!House->IsHuman ||*/ !IsHasBeen) &&

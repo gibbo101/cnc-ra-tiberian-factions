@@ -2497,7 +2497,7 @@ bool Read_Scenario_INI(char* fname, bool)
     **	the houses of different types.
     */
     HouseClass::Read_INI(ini);
-    // TF: a co-op mission keeps its human houses' map credits and tech levels for the lobby's houses.
+    // TF: notes a co-op map and applies its house rules, keeping its human houses' credits and tech for the lobby's.
     TF_Coop_Read(ini, _build_tech[BuildLevel]);
     Call_Back();
 
