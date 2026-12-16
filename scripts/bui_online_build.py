@@ -167,8 +167,9 @@ def tab_widgets(tab):
     return (tab + b'ButtonDisabled_Quad', tab + b'Button_Text', tab + b'_Button')
 
 
-def coop_tab(roots):
-    """Adds the Co-op map tab, a copy of the Official tab, after it, and narrows the four tabs to share the row."""
+def coop_tab(roots, hidden):
+    """Adds the Co-op map tab, a copy of the Official tab, after it, and narrows the four tabs to share the row. The
+    lobby's ships hidden for the DLL to show once it binds the tab."""
     stock = [element_in(roots, name) for name in tab_widgets(b'Official')]
     chain = chain_to(next(r for r in roots if chain_to(r, b'Official_Button')), b'Official_Button')
     parent = next(n for n in chain if isinstance(n[1], list) and any(c is stock[-1] for c in n[1]))
@@ -188,13 +189,16 @@ def coop_tab(roots):
             assert size == 16, name
             _, y, _, h = struct.unpack_from('<4f', widget, at_rect)
             struct.pack_into('<4f', widget, at_rect, slot * TAB_STEP, y, TAB_WIDTH, h)
+            if tab == b'Coop':
+                at_hidden, _ = micro(widget, 0x09)
+                widget[at_hidden] = 1 if hidden else 0
 
 
 def lobby(src, online_src, dialog_src, out):
     """The LAN lobby with a Co-op map tab, the stock online lobby's PRIVATE LOBBY box in its bottom bar, hidden until
     hosting online, and the private-game dialog."""
     base, roots = load(src)
-    coop_tab(roots)
+    coop_tab(roots, hidden=True)
     _, online = load(online_src)
     box = copy.deepcopy(element_in(online, PRIVATE_GROUP))
     set_header(box, PRIVATE_GROUP, PRIVATE_GROUP, PRIVATE_RECT, hidden=True)
@@ -209,7 +213,7 @@ def lobby(src, online_src, dialog_src, out):
 def join_screen(src, out):
     """The LAN Join screen with the lobby's Co-op map tab, so its tab row matches the lobby's."""
     base, roots = load(src)
-    coop_tab(roots)
+    coop_tab(roots, hidden=False)
     write_loose(base, roots, out)
     print('wrote', out)
 

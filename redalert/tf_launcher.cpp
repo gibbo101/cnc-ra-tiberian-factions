@@ -17,7 +17,6 @@
 #include "tf_lan_bridge.h"
 #include "tf_lobby_colours.h"
 #include "tf_coop_lobby.h"
-#include "tf_lobby_layout.h"
 #include "tf_online.h"
 #include "tf_sidebar_theme.h"
 
@@ -5615,6 +5614,29 @@ bool __fastcall Instance_Listed(void* list, void*, const void* instance)
     return addon < 0 || Maps_Addon_Loaded(addon);
 }
 
+// The Skirmish map list's site: the bundled campaigns' maps, made for players together, are left out there. The other
+// sites include instance lookups the LAN games use, so they stay as they are.
+const SIZE_T SKIRMISH_LISTED_CALLS[] = {0x724C1A};
+
+bool __fastcall Skirmish_Instance_Listed(void* list, void* edx, const void* instance)
+{
+    DWORD mission = Instance_Field(instance, INSTANCE_MISSION);
+    return (mission >= 100000 || Bundled_Maps((int)mission) == NULL) && Instance_Listed(list, edx, instance);
+}
+
+/*
+**	The test hooked at a map list site: the Skirmish lobby's leaves the bundled campaigns out.
+*/
+SIZE_T Instance_Listed_Hook(SIZE_T site)
+{
+    for (SIZE_T skirmish : SKIRMISH_LISTED_CALLS) {
+        if (site == skirmish) {
+            return (SIZE_T)&Skirmish_Instance_Listed;
+        }
+    }
+    return (SIZE_T)&Instance_Listed;
+}
+
 /*
 **	The LAN lobby's map list, which the CnCNet lobby uses too. With the lobby's Co-op tab, the Official tab lists the
 **	skirmish maps and the Co-op tab the bundled campaigns' maps; without it, those maps list last in the Official list.
@@ -5650,10 +5672,13 @@ static CampaignRowType CampaignRows[CAMPAIGN_ROWS_MAX];
 static int CampaignRowCount = 0;
 static void* CoopTabButton = NULL;
 static bool CoopTabShown = false;
+static char CampaignSelectPending = 0;
+// The size of the launcher's last-picked map name; with none, the builder selects the first map row.
+const SIZE_T LOBBY_LAST_MAP_SIZE = 0x20E0D44;
 
 /*
-**	At the lobby list's calls adding a row: a row of the tab not shown is dropped, and a bundled campaign's map is held
-**	back for the end of the list.
+**	At the lobby list's calls adding a row: a row of the tab not shown is dropped, passing the first-row selection of a
+**	lobby with no last map to the next map listed, and a bundled campaign's map is held back for the end of the list.
 */
 void __fastcall Lobby_Map_Row(void* builder,
                               void*,
@@ -5667,8 +5692,14 @@ void __fastcall Lobby_Map_Row(void* builder,
 {
     int number = Mod_Map_Number(name);
     bool bundled = Bundled_Group(number) != NULL;
+    bool map_row = header->size == 0;
     if (CoopTabButton != NULL && bundled != CoopTabShown) {
+        CampaignSelectPending |= map_row && *(const unsigned*)LOBBY_LAST_MAP_SIZE == 0 ? selected : 0;
         return;
+    }
+    if (map_row) {
+        selected |= CampaignSelectPending;
+        CampaignSelectPending = 0;
     }
     if (!bundled || CampaignRowCount == CAMPAIGN_ROWS_MAX) {
         ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, header, name, a, b, extra, players, selected);
@@ -5699,9 +5730,12 @@ void __stdcall Lobby_List_Done_Hit(const DWORD* regs)
             ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, &header, &header, -1, -1, &empty, 0, 0);
             open = group;
         }
-        ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, &empty, row.Name, row.A, row.B, row.Extra, row.Players, row.Selected);
+        char selected = row.Selected | CampaignSelectPending;
+        CampaignSelectPending = 0;
+        ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, &empty, row.Name, row.A, row.B, row.Extra, row.Players, selected);
     }
     CampaignRowCount = 0;
+    CampaignSelectPending = 0;
 }
 
 /*
@@ -5716,6 +5750,8 @@ const SIZE_T LOBBY_TAB_SOUND = 0x686FF0;
 const int LOBBY_TAB_SOUND_EVENT = 2;
 const int LOBBY_IS_HOST = 0x170;
 const char* const COOP_TAB = "Coop_Button";
+const char* const COOP_TAB_TEXT = "CoopButton_Text";
+const char* const COOP_TAB_QUAD = "CoopButtonDisabled_Quad";
 
 enum LobbyTabType
 {
@@ -5780,12 +5816,10 @@ void Lobby_Tab_Opened(void* lobby, int tab)
 */
 bool Lobby_Map_Bundled(void)
 {
-    const char* manager = *(const char* const*)TF_LAN_MANAGER;
-    if (manager == NULL || IsBadReadPtr(manager + TF_LAN_MAP, sizeof(void*))) {
-        return false;
-    }
-    const char* map = *(const char* const*)(manager + TF_LAN_MAP);
-    return map != NULL && Bundled_Group(Mod_Map_Number((const MsvcString*)(map + TF_LAN_MAP_NAME))) != NULL;
+    const char* name = TF_Lan_Map_Name();
+    const char* rest = NULL;
+    int number = name == NULL ? 0 : Mod_Map_Number(name, &rest);
+    return number != 0 && *rest == 0 && Bundled_Group(number) != NULL;
 }
 
 /*
@@ -5829,8 +5863,8 @@ static void* const LobbyTabClicks[] = {(void*)&Lobby_Rules_Click,
                                        (void*)&Lobby_Official_Click};
 
 /*
-**	At the lobby setup's first build of its map list: binds the Co-op tab, enabled for the host like the Official tab,
-**	and opens the host on the list holding the selected map.
+**	At the lobby setup's first build of its map list: binds and shows the Co-op tab, which the screen ships hidden,
+**	enabled for the host like the Official tab, and opens the host on the list holding the selected map.
 */
 void __fastcall Lobby_Setup_Build(void* lobby, void*)
 {
@@ -5839,6 +5873,9 @@ void __fastcall Lobby_Setup_Build(void* lobby, void*)
     if (CoopTabButton != NULL) {
         ((BindEventFn)LOBBY_BIND_EVENT)(lobby, CLICK_EVENT, CoopTabButton, (void*)&Lobby_Coop_Click, 0);
         ((BindEventFn)LOBBY_BIND_EVENT)(lobby, LOBBY_TAB_SOUND_EVENT, CoopTabButton, (void*)LOBBY_TAB_SOUND, 0);
+        Set_Hidden(CoopTabButton, false);
+        Set_Hidden(Find_Widget(lobby, COOP_TAB_TEXT, AS_TEXT), false);
+        Set_Hidden(Find_Widget(lobby, COOP_TAB_QUAD, AS_QUAD), false);
         bool host = *((unsigned char*)lobby + LOBBY_IS_HOST) != 0;
         Set_Enabled(CoopTabButton, host);
         CoopTabShown = host && Lobby_Map_Bundled();
@@ -6285,7 +6322,7 @@ const char* Carrier_Install(void)
     int list_redirected = 0;
     for (int i = 0; i < list_sites; i++) {
         if (TF_Call_Ready(INSTANCE_LISTED_CALLS[i], INSTANCE_LISTED)
-            && TF_Redirect_Call(INSTANCE_LISTED_CALLS[i], (SIZE_T)&Instance_Listed)) {
+            && TF_Redirect_Call(INSTANCE_LISTED_CALLS[i], Instance_Listed_Hook(INSTANCE_LISTED_CALLS[i]))) {
             list_redirected++;
         }
     }

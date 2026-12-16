@@ -189,13 +189,8 @@ namespace
         if (manager == 0 || (int)Read_Dword(manager + TF_LAN_STATE) != TF_LAN_HOSTING) {
             return false;
         }
-        SIZE_T map = Read_Dword(manager + TF_LAN_MAP);
-        if (map == 0 || !Readable(map + TF_LAN_MAP_NAME, sizeof(MsvcString))) {
-            return false;
-        }
-        const MsvcString* text = (const MsvcString*)(map + TF_LAN_MAP_NAME);
-        const char* name = TF_String_Chars(text);
-        if (text->size >= sizeof(MapName) || !Readable((SIZE_T)name, text->size + 1)) {
+        const char* name = TF_Lan_Map_Name();
+        if (name == NULL || strlen(name) >= sizeof(MapName)) {
             return false;
         }
         if (strncmp(name, MapName, sizeof(MapName) - 1) != 0) {
@@ -216,6 +211,18 @@ namespace
     }
 
 } // namespace
+
+const char* TF_Lan_Map_Name(void)
+{
+    SIZE_T manager = Read_Dword(TF_LAN_MANAGER);
+    SIZE_T map = manager == 0 ? 0 : Read_Dword(manager + TF_LAN_MAP);
+    if (map == 0 || !Readable(map + TF_LAN_MAP_NAME, sizeof(MsvcString))) {
+        return NULL;
+    }
+    const MsvcString* text = (const MsvcString*)(map + TF_LAN_MAP_NAME);
+    const char* name = TF_String_Chars(text);
+    return text->size < 128 && Readable((SIZE_T)name, text->size + 1) ? name : NULL;
+}
 
 void TF_Coop_Lobby_Start(void)
 {
