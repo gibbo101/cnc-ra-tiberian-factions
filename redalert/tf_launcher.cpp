@@ -5826,11 +5826,13 @@ typedef void(__thiscall* LobbyFn)(void* lobby);
 typedef void(__thiscall* LobbyTabClickFn)(void* lobby, void* event);
 
 /*
-**	The button of the lobby's map tab `tab`; NULL for the Co-op tab on a lobby screen without one.
+**	The button of the lobby's map tab `tab`; NULL for the Co-op tab on a lobby screen without one. The Co-op tab is
+**	found on this lobby each time: a lobby rebuilt after a match frees the one an earlier lobby held.
 */
 void* Lobby_Tab_Button(void* lobby, int tab)
 {
-    return tab == LOBBY_TAB_COOP ? CoopTabButton : *(void**)((char*)lobby + 0xD0 + 4 * tab);
+    return tab == LOBBY_TAB_COOP ? Find_Widget(lobby, COOP_TAB, AS_ICON_BUTTON)
+                                 : *(void**)((char*)lobby + 0xD0 + 4 * tab);
 }
 
 /*
