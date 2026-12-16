@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""A co-op map's stock MCVs, construction yards, war factories and helipads as Tiberian Factions' faction ones.
+"""A co-op map's houses and its stock MCVs, construction yards, war factories and helipads fitted to Tiberian Factions.
 
 usage: coop_faction_types.py MAP allies|soviet|gdi|nod [OUT]   (prints what it changed; writes OUT when given)
 Each owner gets its side's type: Red Alert's stock types become Allied or Soviet ones by the owner's country,
 Tiberian Dawn's GDI or Nod ones (GoodGuy GDI, BadGuy Nod), and the players' Multi houses play the mission's side.
 Objects, base lists, team types and the build events naming a type by number change, and each Multi section gets
 a Side= line the lobby shows; every other line is kept. The building-exists event keeps the stock number: it tests
-a 32-bit scan mask, where each faction type sets its stock type's bit. coop_official_maps.py runs it on each
+a 32-bit scan mask, where each faction type sets its stock type's bit. In a Red Alert mission, a house TF gives
+another faction (GoodGuy, BadGuy, Germany, France) fielding an RA side's forces trades names with a house of that
+side fielding none, everywhere the map names it. coop_official_maps.py runs it on each
 bundled map (docs/coop-missions-design.md).
 """
 import re
@@ -32,6 +34,20 @@ TD_STRUCTS = {102: {GDI: 114, NOD: 113}, 97: {GDI: 115, NOD: 116}}
 RA_UNITS = {11: {ALLIES: 43, SOVIET: 40}}
 TD_UNITS = {22: {GDI: 42, NOD: 41}}
 TEVENT_BUILD, TEVENT_BUILD_UNIT = 19, 20
+# Events and actions whose data names a house (redalert/tevent.cpp Event_Needs, taction.cpp Action_Needs).
+HOUSE_EVENTS = {1, 3, 5, 9, 10, 11, 24, 25, 26, 30}
+HOUSE_ACTIONS = {1, 2, 3, 6, 9, 13}
+OBJECT_SECTIONS = ("STRUCTURES", "UNITS", "INFANTRY", "SHIPS", "AIRCRAFT")
+# Houses Tiberian Factions gives another faction (GDI, Nod, TS GDI, TS Nod), and the houses still playing each RA side.
+TF_FACTION_HOUSES = ("GoodGuy", "BadGuy", "Germany", "France")
+RA_SIDE_HOUSES = {SOVIET: ("USSR", "Ukraine"), ALLIES: ("Greece", "Spain", "Turkey", "England")}
+# Types only one RA side fields, which tell a house's side; shared and civilian types tell nothing.
+SOVIET_TYPES = {"E2", "E4", "DOG", "SHOK", "BARR", "KENN", "SFACT", "SWEAP", "SHPAD", "TSLA", "FTUR", "SAM",
+                "AFLD", "SPEN", "IRON", "MSLO", "STEK", "FCOM", "3TNK", "4TNK", "V2RL", "TTNK", "QTNK", "HIND",
+                "MIG", "YAK", "SS", "MSUB", "SMCV"}
+ALLIED_TYPES = {"E3", "E7", "SPY", "MEDI", "MECH", "THF", "TENT", "AFACT", "AWEAP", "AHPAD", "GUN", "AGUN", "PBOX",
+                "HBOX", "GAP", "PDOX", "ATEK", "SYRD", "1TNK", "2TNK", "ARTY", "JEEP", "MGG", "MRJ", "APC", "CA",
+                "DD", "PT", "DOMF", "FACF", "WEAF", "AMCV", "STNK", "CTNK", "HELI", "TRAN"}
 # Each table with the sides of the houses owning its stock types.
 NAME_TABLES = ((RA_NAMES, RA_SIDES), (TD_NAMES, TD_SIDES))
 STRUCT_TABLES = ((RA_STRUCTS, RA_SIDES), (TD_STRUCTS, TD_SIDES))
@@ -70,12 +86,92 @@ def house_named(field):
     return HOUSES[house] if 0 <= house < len(HOUSES) else ""
 
 
+def house_swaps(ini):
+    """{house: house} pairs trading names, so each house fielding an RA side's forces is a house of that side in TF.
+    A house TF gives another faction trades with a house of the right side fielding no forces."""
+    owned = {}
+    for section in OBJECT_SECTIONS:
+        for value in ini.get(section, {}).values():
+            fields = value.split(",")
+            if len(fields) > 1:
+                owned.setdefault(fields[0], set()).add(fields[1])
+
+    def side_of(house):
+        types = owned.get(house, set())
+        soviet, allied = len(types & SOVIET_TYPES), len(types & ALLIED_TYPES)
+        if soviet == allied == 0:
+            return RA_SIDES.get(house) if types & set(RA_NAMES) else None
+        return SOVIET if soviet > allied else ALLIES
+
+    swaps = {}
+    for house in TF_FACTION_HOUSES:
+        side = side_of(house)
+        if side is None:
+            continue
+        spare = [h for h in RA_SIDE_HOUSES[side] if side_of(h) is None and h not in swaps]
+        if not spare:
+            raise ValueError(f"{house} fields {SIDE_NAMES[side]} forces and no {SIDE_NAMES[side]} house is spare")
+        spare.sort(key=lambda h: (h in owned, h in ini))
+        swaps[house], swaps[spare[0]] = spare[0], house
+    return swaps
+
+
+def rehouse(text, swaps):
+    """The map's text with each house in `swaps` renamed: sections, owners, Allies= and Player= lines, and the team
+    types and triggers naming a house by number."""
+    if not swaps:
+        return text
+    number = {name: n for n, name in enumerate(HOUSES)}
+    by_number = {number[a]: number[b] for a, b in swaps.items()}
+
+    def renumber(field, low_byte=False):
+        value = int(field)
+        house = value & 0xFF if low_byte else value
+        if house not in by_number:
+            return field
+        return str((value & ~0xFF) | by_number[house] if low_byte else by_number[house])
+
+    out, section = [], None
+    for line in text.splitlines(keepends=True):
+        m = re.match(r"(\s*\[)([^\]]+)(\].*)", line, re.S)
+        if m:
+            section = m.group(2)
+            out.append(m.group(1) + swaps.get(section, section) + m.group(3))
+            continue
+        body = line.rstrip("\r\n")
+        end = line[len(body):]
+        if "=" not in body or body.lstrip().startswith(";"):
+            out.append(line)
+            continue
+        key, value = body.split("=", 1)
+        fields = value.split(",")
+        if section in OBJECT_SECTIONS and len(fields) > 1:
+            fields[0] = swaps.get(fields[0], fields[0])
+        elif key.strip() in ("Allies", "Player"):
+            fields = [swaps.get(f.strip(), f.strip()) for f in fields]
+        elif section == "TeamTypes" and fields and fields[0].lstrip("-").isdigit():
+            fields[0] = renumber(fields[0])
+        elif section == "Trigs" and len(fields) >= 18:
+            fields[1] = renumber(fields[1])
+            for event, data in ((4, 6), (7, 9)):
+                if int(fields[event]) in HOUSE_EVENTS:
+                    fields[data] = renumber(fields[data], True)
+            for action, data in ((10, 13), (14, 17)):
+                if int(fields[action]) in HOUSE_ACTIONS:
+                    fields[data] = renumber(fields[data], True)
+        out.append(f"{key}={','.join(fields)}{end}")
+    return "".join(out)
+
+
 def convert(text, mission):
-    """The map's text with its stock types swapped for a mission of side `mission`, and a list of what changed."""
+    """The map's text with its houses fitted to TF's and its stock types swapped for a mission of side `mission`,
+    and a list of what changed."""
+    swaps = house_swaps(sections(text)) if mission in (ALLIES, SOVIET) else {}
+    text = rehouse(text, swaps)
     ini = sections(text)
     eol = "\r\n" if "\r\n" in text else "\n"
     base_owner = ini.get("Base", {}).get("Player", "")
-    changes, out, section = [], [], None
+    changes, out, section = [f"house {a} -> {b}" for a, b in swaps.items()], [], None
     for line in text.splitlines(keepends=True):
         m = re.match(r"\s*\[([^\]]+)\]", line)
         if m:
