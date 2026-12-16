@@ -2337,6 +2337,35 @@ static BuildingTypeClass const ClassTsSgenD(STRUCT_TSSGEND,
                                             (short const*)List1,
                                             (short const*)NULL);
 
+// TD oil tanker (STRUCT_TDARCO), ported from TD's ARCO: a 2x1 civilian building placed by maps, never built.
+static BuildingTypeClass const ClassTdArco(STRUCT_TDARCO,
+                                           TXT_CIV1,
+                                           "TDARCO",
+                                           FACING_NONE,
+                                           XYP_COORD(0, 0),
+                                           REMAP_ALTERNATE,
+                                           0x0000,
+                                           0x0000,
+                                           0x0000,
+                                           false, // fake
+                                           true,  // regulated anim
+                                           true,  // always use the given name
+                                           false, // IsWall
+                                           true,  // simple damage imagery
+                                           false, // invisible to radar
+                                           true,  // selectable
+                                           true,  // legal target
+                                           false, // insignificant
+                                           false, // theater specific
+                                           false, // rotating turret
+                                           false, // remappable
+                                           RTTI_NONE,
+                                           DIR_N,
+                                           BSIZE_21,
+                                           NULL,
+                                           (short const*)List21,
+                                           (short const*)NULL);
+
 // TS Nod's buildings: TS stats in rules.ini, HD art from scripts/ts_pack_hd_buildings.py under TSN* tileset keys.
 
 static BuildingTypeClass const ClassTsNFact(STRUCT_TSNFACT,
@@ -5985,6 +6014,7 @@ void BuildingTypeClass::Init_Heap(void)
     new BuildingTypeClass(ClassRa2Tech);       // STRUCT_RA2TECH (a converted RA2 map's tech building)
     new BuildingTypeClass(ClassTsArt2D);       // STRUCT_TSART2D (TS Artillery deployed)
     new BuildingTypeClass(ClassTsSgenD);       // STRUCT_TSSGEND (TS Mobile Stealth Generator deployed)
+    new BuildingTypeClass(ClassTdArco);        // STRUCT_TDARCO (TD oil tanker)
 
     // TF: addon wiring (TS PowersUpBuilding= and Upgrades=). The statics are const, so it is set on the heap
     // copies.
