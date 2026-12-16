@@ -549,10 +549,16 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     case TACTION_FULL_SPECIAL:
         hptr->SuperWeapon[Data.Special].Enable(Action == TACTION_1_SPECIAL, false);
         //			hptr->SuperWeapon[Data.Special].Forced_Charge(PlayerPtr == hptr);
-        // TF: a player granted TD's Airstrike has it charged at once, as in TD, and only that player hears it's ready.
-        if (Data.Special == SPC_TD_AIR_STRIKE && hptr->IsHuman) {
-            hptr->SuperWeapon[SPC_TD_AIR_STRIKE].Forced_Charge(false);
-            Speak(VOX_TD_AIRSTRIKE_READY, hptr);
+        // TF: TD's map grants come charged: a player's Airstrike, and any house's one-time nuke or Ion Cannon.
+        if ((Data.Special == SPC_TD_AIR_STRIKE && hptr->IsHuman)
+            || (Action == TACTION_1_SPECIAL && (Data.Special == SPC_TD_NUKE || Data.Special == SPC_TD_ION_CANNON))) {
+            hptr->SuperWeapon[Data.Special].Forced_Charge(false);
+            if (hptr->IsHuman) {
+                Speak(Data.Special == SPC_TD_AIR_STRIKE ? VOX_TD_AIRSTRIKE_READY
+                      : Data.Special == SPC_TD_NUKE     ? VOX_TD_NUKE_AVAILABLE
+                                                        : VOX_TD_ION_READY,
+                      hptr);
+            }
         }
 
         // Add to Glyphx multiplayer sidebar. ST - 8/7/2019 10:13AM
