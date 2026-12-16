@@ -1,7 +1,7 @@
 /*
 **	Co-op maps in the LAN lobby, inside ClientG.exe 1.153.745903: while the host has a co-op map selected, each human
-**	shows their seat's side, team 1 and colour, other picks are undone, and one team may start
-**	(docs/coop-missions-design.md).
+**	shows their seat's side and team 1, keeps a colour no other human or enemy map house wears, and one team may
+**	start (docs/coop-missions-design.md).
 */
 #include "function.h"
 #include "tf_coop_lobby.h"
@@ -36,6 +36,13 @@ namespace
     char MapName[64];
     bool MapIsCoop = false;
     int SeatRow[8]; // each seat's picker row, -1 when its map leaves the side open
+    unsigned EnemyColours = 0; // the lobby colours of the map houses the humans fight
+
+    // The map houses by HousesType, Spain to BadGuy, and the lobby colour each wears: its remap colour.
+    const char* const MAP_HOUSES[] =
+        {"Spain", "Greece", "USSR", "England", "Ukraine", "Germany", "France", "Turkey", "GoodGuy", "BadGuy"};
+    const int MAP_HOUSE_COLOUR[] = {0, 1, 2, 3, 4, 6, 5, 7, 1, 2};
+    const int MAP_HOUSE_COUNT = sizeof(MAP_HOUSES) / sizeof(MAP_HOUSES[0]);
 
     // True when `len` bytes at `at` are committed, readable memory.
     bool Readable(SIZE_T at, SIZE_T len)
@@ -97,7 +104,50 @@ namespace
         return false;
     }
 
-    // Reads whether the selected map is a co-op map, and its seats' sides, from the host's copy of its file.
+    // The lobby colours of the map houses that own an object or a team type and that no seat's Allies= line names.
+    unsigned Enemy_Colours(const char* path)
+    {
+        static char text[65536];
+        bool owns[MAP_HOUSE_COUNT] = {};
+        static const char* const objects[] = {"STRUCTURES", "UNITS", "INFANTRY", "SHIPS"};
+        for (const char* section : objects) {
+            GetPrivateProfileSectionA(section, text, sizeof(text), path);
+            for (char* line = text; *line != 0; line += strlen(line) + 1) {
+                const char* owner = strchr(line, '=');
+                for (int h = 0; owner != NULL && h < MAP_HOUSE_COUNT; h++) {
+                    size_t len = strlen(MAP_HOUSES[h]);
+                    owns[h] |= _strnicmp(owner + 1, MAP_HOUSES[h], len) == 0 && owner[1 + len] == ',';
+                }
+            }
+        }
+        GetPrivateProfileSectionA("TeamTypes", text, sizeof(text), path);
+        for (char* line = text; *line != 0; line += strlen(line) + 1) {
+            const char* value = strchr(line, '=');
+            int house = value != NULL ? atoi(value + 1) : -1;
+            if (house >= 0 && house < MAP_HOUSE_COUNT) {
+                owns[house] = true;
+            }
+        }
+        for (int seat = 0; seat < 8; seat++) {
+            char section[8];
+            char allies[256];
+            snprintf(section, sizeof(section), "Multi%d", seat + 1);
+            GetPrivateProfileStringA(section, "Allies", "", allies, sizeof(allies), path);
+            for (char* name = strtok(allies, ", "); name != NULL; name = strtok(NULL, ", ")) {
+                for (int h = 0; h < MAP_HOUSE_COUNT; h++) {
+                    owns[h] &= _stricmp(name, MAP_HOUSES[h]) != 0;
+                }
+            }
+        }
+        unsigned colours = 0;
+        for (int h = 0; h < MAP_HOUSE_COUNT; h++) {
+            colours |= owns[h] ? 1u << MAP_HOUSE_COLOUR[h] : 0;
+        }
+        return colours;
+    }
+
+    // Reads whether the selected map is a co-op map, its seats' sides and its enemies' colours, from the host's copy
+    // of its file.
     void Read_Map(const char* name)
     {
         strncpy(MapName, name, sizeof(MapName) - 1);
@@ -113,6 +163,21 @@ namespace
         for (int seat = 0; seat < 8; seat++) {
             SeatRow[seat] = Seat_Row(path, seat);
         }
+        EnemyColours = Enemy_Colours(path);
+    }
+
+    // The seat's own colour when it is free, else the first free one, else -1; `taken` holds the colours in use.
+    int Free_Colour(int seat, unsigned taken)
+    {
+        if ((taken & (1u << TF_COOP_SEAT_COLOR[seat])) == 0) {
+            return TF_COOP_SEAT_COLOR[seat];
+        }
+        for (int colour = 0; colour < TF_LOBBY_MAX_COLORS; colour++) {
+            if ((taken & (1u << colour)) == 0) {
+                return colour;
+            }
+        }
+        return -1;
     }
 
     // Sets one field of a player record; true when it changed.
@@ -125,8 +190,8 @@ namespace
         return true;
     }
 
-    // Gives each human the seat's side, team 1 and colour, moves an AI off a seat's colour, and resends the lobby
-    // when anything changed.
+    // Gives each human the seat's side and team 1, moves a human off a colour another human or an enemy map house
+    // wears, moves an AI off the humans' colours, and resends the lobby when anything changed.
     void Lock_Lobby(SIZE_T manager)
     {
         SIZE_T begin = Read_Dword(manager + TF_LAN_PLAYERS);
@@ -144,12 +209,19 @@ namespace
             if (*(unsigned char*)(record + TF_LOBBY_OFF_IS_AI) != 0 || seat >= 8) {
                 continue;
             }
-            changed |= Set_Field(record, TF_LOBBY_OFF_COLOR, TF_COOP_SEAT_COLOR[seat]);
+            int colour = *(int*)(record + TF_LOBBY_OFF_COLOR);
+            if (colour < 0 || colour >= TF_LOBBY_MAX_COLORS || ((used | EnemyColours) & (1u << colour)) != 0) {
+                colour = Free_Colour(seat, used | EnemyColours);
+                if (colour < 0) {
+                    colour = Free_Colour(seat, used);
+                }
+                changed |= Set_Field(record, TF_LOBBY_OFF_COLOR, colour);
+            }
             changed |= Set_Field(record, TF_LOBBY_OFF_TEAM, 0);
             if (SeatRow[seat] >= 0) {
                 changed |= Set_Field(record, TF_LOBBY_OFF_HOUSE, SeatRow[seat]);
             }
-            used |= 1u << TF_COOP_SEAT_COLOR[seat];
+            used |= 1u << colour;
             seat++;
         }
         for (int i = 0; i < count; i++) {
