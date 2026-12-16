@@ -1754,29 +1754,29 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
         return (false);
     }
 
-    // TF: skirmish builds the faction MCVs and scripted missions build the vanilla pair, never both.
+    // TF: skirmish builds the faction MCVs and the campaigns build the vanilla pair, never both.
     if (type->What_Am_I() == RTTI_UNITTYPE && ((UnitTypeClass const*)type)->Is_MCV()) {
         UnitType ut = ((UnitTypeClass const*)type)->Type;
         bool vanilla = (ut == UNIT_MCV || ut == UNIT_TDMCV);
-        if (vanilla == !TF_Scripted()) {
+        if (vanilla == (Session.Type != GAME_NORMAL)) {
             return (false);
         }
     }
 
-    // TF: the same split for war factories and helipads: faction ones in skirmish, vanilla in scripted missions.
+    // TF: the same split for war factories and helipads: faction ones in skirmish, vanilla in campaigns.
     if (type->What_Am_I() == RTTI_BUILDINGTYPE) {
         StructType st = (StructType)((BuildingTypeClass const*)type)->Type;
         bool vanilla_b = (st == STRUCT_WEAP || st == STRUCT_HELIPAD || st == STRUCT_TDHPAD);
         bool faction_b = (st == STRUCT_AWEAP || st == STRUCT_SWEAP || st == STRUCT_AHPAD || st == STRUCT_SHPAD
                           || st == STRUCT_TDGHPAD || st == STRUCT_TDNHPAD);
-        if ((vanilla_b && !TF_Scripted()) || (faction_b && TF_Scripted())) {
+        if ((vanilla_b && Session.Type != GAME_NORMAL) || (faction_b && Session.Type == GAME_NORMAL)) {
             return (false);
         }
     }
 
     // TF: in skirmish a building needs a standing yard of a faction in its Owner=. The TS yard gates TS-tree
     // buildings instead. rules.ini can't say this: prereqs are AND-only.
-    if (type->What_Am_I() == RTTI_BUILDINGTYPE && !TF_Scripted()) {
+    if (type->What_Am_I() == RTTI_BUILDINGTYPE && Session.Type != GAME_NORMAL) {
         BuildingTypeClass const* btype = (BuildingTypeClass const*)type;
         if (!btype->Is_Construction_Yard()) {
             // One dropship bay per house, counting standing bays only. Get_Quantity also counts a bay in
