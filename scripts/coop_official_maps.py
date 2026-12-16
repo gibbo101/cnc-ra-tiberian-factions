@@ -75,6 +75,8 @@ def sections(text):
 
 
 def read_map(path):
+    """The map's bounds, briefing and a distinct start cell per seat (its waypoint, else the map's home cell moved
+    along the row): the lobby counts distinct start cells as seats."""
     with open(path, encoding="latin-1") as f:
         text = f.read()
     ini = sections(text)
@@ -84,7 +86,12 @@ def read_map(path):
     x, y, w, h = (int(info[k]) for k in ("X", "Y", "Width", "Height"))
     waypoints = {int(k): int(v) for k, v in ini.get("Waypoints", []) if k.isdigit()}
     home = waypoints.get(98, (y + h // 2) * 128 + x + w // 2)
-    starts = [waypoints.get(seat, home) for seat in range(PLAYERS)]
+    starts = []
+    for seat in range(PLAYERS):
+        cell = waypoints.get(seat, home)
+        while cell in starts:
+            cell += 1
+        starts.append(cell)
     briefing = " ".join(v for _, v in ini.get("Briefing", [])).replace("@", " ").strip()
     return {"name": basic.get("Name", ""), "theatre": info["Theater"].upper(), "x": x, "y": y, "w": w, "h": h,
             "starts": starts, "briefing": re.sub(r"\s+", " ", briefing), "text": text}
