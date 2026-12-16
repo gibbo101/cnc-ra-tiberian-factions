@@ -6,6 +6,8 @@
 #include "tf_coop.h"
 #include "tf_settings.h"
 
+extern bool MPSuperWeaponDisable;
+
 namespace
 {
 
@@ -56,8 +58,6 @@ bool TF_Coop_Mission(void)
 {
     return Coop;
 }
-
-extern bool MPSuperWeaponDisable;
 
 bool TF_Scripted(void)
 {
