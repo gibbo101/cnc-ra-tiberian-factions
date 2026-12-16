@@ -31,11 +31,13 @@ before. Co-op maps come two ways:
 script run ask it instead of `Session.Type == GAME_NORMAL`.
 
 - **Seats.** The humans play the map's Multi houses by lobby slot: the host Multi1, the first joiner Multi2 and
-  on (`TF_Coop_Seat_Keys`, which reads the host's LAN lobby). If the lobby can't be read, the humans' seat colours
-  give the same order, since the lobby lock below hands them out by seat. Lobby AI players are defeated at start.
+  on (`TF_Coop_Seat_Keys`, which reads the host's LAN lobby). If the lobby can't be read, the humans take the
+  seats in lobby colour order. Lobby AI players are defeated at start.
 - **Starting forces.** No MCV or starting units: the map places them or sends them in. A Multi house's
   `Credits=` and `TechLevel=` come from the map when its section sets them, else from the lobby. Map houses
   without a `TechLevel=` take the lobby's.
+- **Tech tree.** The campaign's: the stock MCV, construction yard, war factory and helipad rather than the
+  factions' own, and a crate gives the stock MCV. The map houses can build everything, as a campaign's do.
 - **Teams.** The humans are allied with each other. A map house's `Allies=` line keeps the Multi houses it names,
   which the stock owner list drops in multiplayer.
 - **The script.** The map houses build their team types' units, the briefing text shows at start, and civilian
@@ -52,14 +54,16 @@ script run ask it instead of `Session.Type == GAME_NORMAL`.
 
 ## The lobby (`tf_coop_lobby.cpp`)
 
-The joiner's launcher draws every unit in its own lobby colours, so seat colours are forced in the lobby rather
-than in the DLL. Inside ClientG, a 250 ms timer on the launcher's UI thread watches the LAN lobby this machine
+The joiner's launcher draws every unit in its own lobby colours, so colours are settled in the lobby rather than in
+the DLL. Inside ClientG, a 250 ms timer on the launcher's UI thread watches the LAN lobby this machine
 hosts. While its selected map is a co-op map:
 
-- each human shows their seat's colour (Multi1 yellow, Multi2 cyan, Multi3 red and on, Red Alert's house
-  table) and team 1, and the side the map gives their Multi house: Allies when the map houses its `Allies=` line
-  names are Allied, Soviet when they are Soviet, else the player's own pick;
-- an AI on a seat colour moves to a free one;
+- each human shows team 1 and the side the map gives their Multi house: Allies when the map houses its `Allies=`
+  line names are Allied, Soviet when they are Soviet, else the player's own pick;
+- each human keeps the colour they pick unless another human or an enemy map house wears it, and then takes their
+  seat's colour (Multi1 yellow, Multi2 cyan, Multi3 red and on, Red Alert's house table) or the first free one. An
+  enemy is a map house that owns an object or a team type and that no seat's `Allies=` line names;
+- an AI on a human's colour moves to a free one;
 - any other pick is undone at the next tick and the lobby is sent again, without unreadying the joiners;
 - Start may be pressed with every player on one team, which the launcher otherwise refuses.
 
