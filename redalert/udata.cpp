@@ -2452,6 +2452,123 @@ static UnitTypeClass const UnitTsReaper(UNIT_TSREAPER,
                                         0,     // turret centre offset
                                         MISSION_HUNT);
 
+// TD's dinosaurs, ported from TD's TRIC, TREX, RAPT and STEG: never built, placed by maps. Eight facings, their
+// frames and attack timing as TD draws them (UnitClass::Shape_Number, UnitClass::Can_Fire).
+static UnitTypeClass const UnitTdTric(UNIT_TDTRIC,
+                                      TXT_NONE,
+                                      "TDTRIC",
+                                      ANIM_TDTRIC_DIE,
+                                      REMAP_NORMAL,
+                                      0x0000,
+                                      0x0000,
+                                      0x0000,
+                                      0x0000,
+                                      0x0000,
+                                      false, // crate goodie
+                                      true,  // always use the given name
+                                      true,  // crushes infantry
+                                      false, // harvests
+                                      true,  // invisible to radar
+                                      false, // insignificant
+                                      false, // combat turret
+                                      false, // rotating radar dish
+                                      true,  // firing animation
+                                      false, // turret locked while moving
+                                      true,  // gigundo
+                                      false, // constant animation
+                                      false, // jams radar
+                                      false, // mobile gap generator
+                                      8,     // rotation stages
+                                      0,     // turret centre offset
+                                      MISSION_GUARD);
+static UnitTypeClass const UnitTdTrex(UNIT_TDTREX,
+                                      TXT_NONE,
+                                      "TDTREX",
+                                      ANIM_TDTREX_DIE,
+                                      REMAP_NORMAL,
+                                      0x0000,
+                                      0x0000,
+                                      0x0000,
+                                      0x0000,
+                                      0x0000,
+                                      false, // crate goodie
+                                      true,  // always use the given name
+                                      true,  // crushes infantry
+                                      false, // harvests
+                                      true,  // invisible to radar
+                                      false, // insignificant
+                                      false, // combat turret
+                                      false, // rotating radar dish
+                                      true,  // firing animation
+                                      false, // turret locked while moving
+                                      true,  // gigundo
+                                      false, // constant animation
+                                      false, // jams radar
+                                      false, // mobile gap generator
+                                      8,     // rotation stages
+                                      0,     // turret centre offset
+                                      MISSION_GUARD);
+static UnitTypeClass const UnitTdRapt(UNIT_TDRAPT,
+                                      TXT_NONE,
+                                      "TDRAPT",
+                                      ANIM_TDRAPT_DIE,
+                                      REMAP_NORMAL,
+                                      0x0000,
+                                      0x0000,
+                                      0x0000,
+                                      0x0000,
+                                      0x0000,
+                                      false, // crate goodie
+                                      true,  // always use the given name
+                                      false, // crushes infantry
+                                      false, // harvests
+                                      true,  // invisible to radar
+                                      false, // insignificant
+                                      false, // combat turret
+                                      false, // rotating radar dish
+                                      true,  // firing animation
+                                      false, // turret locked while moving
+                                      true,  // gigundo
+                                      false, // constant animation
+                                      false, // jams radar
+                                      false, // mobile gap generator
+                                      8,     // rotation stages
+                                      0,     // turret centre offset
+                                      MISSION_GUARD);
+static UnitTypeClass const UnitTdSteg(UNIT_TDSTEG,
+                                      TXT_NONE,
+                                      "TDSTEG",
+                                      ANIM_TDSTEG_DIE,
+                                      REMAP_NORMAL,
+                                      0x0000,
+                                      0x0000,
+                                      0x0000,
+                                      0x0000,
+                                      0x0000,
+                                      false, // crate goodie
+                                      true,  // always use the given name
+                                      true,  // crushes infantry
+                                      false, // harvests
+                                      true,  // invisible to radar
+                                      false, // insignificant
+                                      false, // combat turret
+                                      false, // rotating radar dish
+                                      true,  // firing animation
+                                      false, // turret locked while moving
+                                      true,  // gigundo
+                                      false, // constant animation
+                                      false, // jams radar
+                                      false, // mobile gap generator
+                                      8,     // rotation stages
+                                      0,     // turret centre offset
+                                      MISSION_GUARD);
+
+// True for TD's four dinosaurs.
+bool UnitTypeClass::Is_TD_Dinosaur(void) const
+{
+    return (Type == UNIT_TDTRIC || Type == UNIT_TDTREX || Type == UNIT_TDRAPT || Type == UNIT_TDSTEG);
+}
+
 // True for a mobile construction vehicle of any faction: the stock-campaign pair and the six faction MCVs.
 bool UnitTypeClass::Is_MCV(void) const
 {
@@ -2563,6 +2680,10 @@ void UnitTypeClass::Init_Heap(void)
     new UnitTypeClass(UnitTsSgen);    // UNIT_TSSGEN
     new UnitTypeClass(UnitTsFist);    // UNIT_TSFIST
     new UnitTypeClass(UnitTsReaper);  // UNIT_TSREAPER
+    new UnitTypeClass(UnitTdTric);    // UNIT_TDTRIC
+    new UnitTypeClass(UnitTdTrex);    // UNIT_TDTREX
+    new UnitTypeClass(UnitTdRapt);    // UNIT_TDRAPT
+    new UnitTypeClass(UnitTdSteg);    // UNIT_TDSTEG
 }
 
 /***********************************************************************************************
