@@ -60,7 +60,7 @@ namespace
         return Readable(at, 4) ? *(DWORD*)at : 0;
     }
 
-    // The picker row of the side a seat's Allies= line joins: the side of the first map house it names.
+    // The picker row of a seat's side: its Side= line, else the side of the first map house its Allies= line names.
     int Seat_Row(const char* path, int seat)
     {
         static const char* const allied[] = {"Spain", "Greece", "England", "Germany", "France", "Turkey", "GoodGuy"};
@@ -68,6 +68,13 @@ namespace
         char section[8];
         char allies[256];
         snprintf(section, sizeof(section), "Multi%d", seat + 1);
+        GetPrivateProfileStringA(section, "Side", "", allies, sizeof(allies), path);
+        if (_stricmp(allies, "Allies") == 0) {
+            return ALLIES_ROW;
+        }
+        if (_stricmp(allies, "Soviet") == 0) {
+            return SOVIET_ROW;
+        }
         GetPrivateProfileStringA(section, "Allies", "", allies, sizeof(allies), path);
         for (char* name = strtok(allies, ", "); name != NULL; name = strtok(NULL, ", ")) {
             for (const char* house : allied) {
@@ -104,7 +111,8 @@ namespace
         return false;
     }
 
-    // The lobby colours of the map houses that own an object or a team type and that no seat's Allies= line names.
+    // The lobby colours of the map houses that own an object or a team type and that are no friend of the players:
+    // no seat's Allies= line names them, nor do they name a seat.
     unsigned Enemy_Colours(const char* path)
     {
         static char text[65536];
@@ -141,6 +149,11 @@ namespace
         }
         unsigned colours = 0;
         for (int h = 0; h < MAP_HOUSE_COUNT; h++) {
+            char allies[256];
+            GetPrivateProfileStringA(MAP_HOUSES[h], "Allies", "", allies, sizeof(allies), path);
+            for (char* name = strtok(allies, ", "); name != NULL; name = strtok(NULL, ", ")) {
+                owns[h] &= _strnicmp(name, "Multi", 5) != 0;
+            }
             colours |= owns[h] ? 1u << MAP_HOUSE_COLOUR[h] : 0;
         }
         return colours;
