@@ -39,6 +39,9 @@ namespace
     bool MapIsCoop = false;
     int SeatRow[8]; // each seat's picker row, -1 when its map leaves the side open
     unsigned EnemyColours = 0; // the lobby colours of the map houses the humans fight
+    bool CreditsOpen = false;  // a seat's section sets no Credits=, so the lobby's apply
+    bool TechOpen = false;     // a seat's section sets no TechLevel=, so the lobby's apply
+    bool SidesSet = false;     // the map gives every seat a side
 
     // The map houses by HousesType, Spain to BadGuy, and the lobby colour each wears: its remap colour.
     const char* const MAP_HOUSES[] =
@@ -162,8 +165,31 @@ namespace
         return colours;
     }
 
-    // Reads whether the selected map is a co-op map, its seats' sides and its enemies' colours, from the host's copy
-    // of its file.
+    // True when the map has a section for the seat.
+    bool Has_Seat(const char* path, int seat)
+    {
+        char section[8];
+        char keys[1024];
+        snprintf(section, sizeof(section), "Multi%d", seat + 1);
+        return GetPrivateProfileStringA(section, NULL, "", keys, sizeof(keys), path) > 0;
+    }
+
+    // True when a seat's section leaves `key` to the lobby.
+    bool Seat_Leaves(const char* path, const char* key)
+    {
+        for (int seat = 0; seat < 8; seat++) {
+            char section[8];
+            char value[16];
+            snprintf(section, sizeof(section), "Multi%d", seat + 1);
+            if (Has_Seat(path, seat) && GetPrivateProfileStringA(section, key, "", value, sizeof(value), path) == 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Reads whether the selected map is a co-op map, its seats' sides, its enemies' colours and the rules it leaves
+    // to the lobby, from this machine's copy of its file.
     void Read_Map(const char* name)
     {
         strncpy(MapName, name, sizeof(MapName) - 1);
@@ -176,10 +202,14 @@ namespace
         char flag[8];
         GetPrivateProfileStringA("Basic", "IsCoopMode", "no", flag, sizeof(flag), path);
         MapIsCoop = flag[0] == 'y' || flag[0] == 'Y' || flag[0] == '1' || flag[0] == 't' || flag[0] == 'T';
+        SidesSet = true;
         for (int seat = 0; seat < 8; seat++) {
             SeatRow[seat] = Seat_Row(path, seat);
+            SidesSet &= SeatRow[seat] >= 0 || !Has_Seat(path, seat);
         }
         EnemyColours = Enemy_Colours(path);
+        CreditsOpen = Seat_Leaves(path, "Credits");
+        TechOpen = Seat_Leaves(path, "TechLevel");
     }
 
     // The seat's own colour when it is free, else the first free one, else -1; `taken` holds the colours in use.
@@ -271,12 +301,9 @@ namespace
         }
     }
 
-    // True while this machine hosts the LAN lobby with a co-op map selected.
-    bool Hosting_Coop(SIZE_T manager)
+    // True while the LAN lobby's selected map is a co-op map.
+    bool Coop_Selected(void)
     {
-        if (manager == 0 || (int)Read_Dword(manager + TF_LAN_STATE) != TF_LAN_HOSTING) {
-            return false;
-        }
         const char* name = TF_Lan_Map_Name();
         if (name == NULL || strlen(name) >= sizeof(MapName)) {
             return false;
@@ -287,12 +314,17 @@ namespace
         return MapIsCoop;
     }
 
-    // Runs on the launcher's UI thread, which also draws the lobby: locks a co-op lobby and lets it start.
+    // Runs on the launcher's UI thread, which also draws the lobby: locks a co-op lobby the host holds, greys out
+    // its rules and lets it start.
     void CALLBACK Lobby_Poll(HWND, UINT, UINT_PTR, DWORD)
     {
         SIZE_T manager = Read_Dword(TF_LAN_MANAGER);
-        bool coop = Hosting_Coop(manager);
+        bool hosting = manager != 0 && (int)Read_Dword(manager + TF_LAN_STATE) == TF_LAN_HOSTING;
+        bool coop = hosting && Coop_Selected();
         Allow_One_Team(coop);
+        if (hosting) {
+            TF_Lan_Lobby_Lock_Rules(coop, CreditsOpen, TechOpen);
+        }
         if (coop) {
             Lock_Lobby(manager);
         }
@@ -310,6 +342,13 @@ const char* TF_Lan_Map_Name(void)
     const MsvcString* text = (const MsvcString*)(map + TF_LAN_MAP_NAME);
     const char* name = TF_String_Chars(text);
     return text->size < 128 && Readable((SIZE_T)name, text->size + 1) ? name : NULL;
+}
+
+bool TF_Lan_Coop_Selected(bool* sides_set)
+{
+    bool coop = Coop_Selected();
+    *sides_set = coop && SidesSet;
+    return coop;
 }
 
 void TF_Coop_Lobby_Start(void)

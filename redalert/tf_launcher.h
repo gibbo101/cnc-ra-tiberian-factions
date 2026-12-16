@@ -67,4 +67,9 @@ const char* TF_Launcher_Install(void);
 */
 bool TF_Launcher_Take_Carrier_Map(char* map, size_t size, const char* launched_map, bool campaign);
 
+/*
+**	Greys out the LAN lobby's rules while `locked`, all but Game Speed and the credits and tech level a co-op map
+**	leaves to the lobby; once unlocked, enables them again. Only the host calls it.
+*/
+void TF_Lan_Lobby_Lock_Rules(bool locked, bool credits_open, bool tech_open);
 #endif

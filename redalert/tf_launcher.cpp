@@ -1015,6 +1015,8 @@ const SIZE_T CLIENT_NEW = 0x9509A0;
 const SIZE_T STRING_ASSIGN = 0x565130;
 const SIZE_T STRING_FREE = 0x558C70;
 const DWORD SLOT_FACTION_COMBO = 0x68;
+const DWORD SLOT_TEAM_COMBO = 0x6C;
+const SIZE_T COMBO_SET_ENABLED = 0xFA05F0;
 const DWORD COMBO_LIST = 0x1C;
 const int STOCK_FACTION_ROWS = 9;
 const int STOCK_UKRAINE_ROW = 4;
@@ -1174,6 +1176,28 @@ const SIZE_T SLOT_SET_FACTION = 0x677950;
 const SIZE_T SLOT_SET_FACTION_CAVE = 0x1BE9650;
 
 typedef void(__thiscall* SlotSetFactionFn)(void* slot, int faction);
+typedef void(__thiscall* ComboSetEnabledFn)(void* combo, bool enabled);
+
+/*
+**	Greys out a LAN lobby slot's team picker while the map is a co-op map, and its faction picker when the map sets
+**	every seat's side; the stock refresh before each call to this decides them again.
+*/
+void Lock_Coop_Pickers(void* slot)
+{
+    static const unsigned char set_enabled[8] = {0x55, 0x8B, 0xEC, 0x53, 0x8A, 0x5D, 0x08, 0x56};
+    bool sides_set = false;
+    if (Lan_Lobby() == NULL || memcmp((const void*)COMBO_SET_ENABLED, set_enabled, 8) != 0
+        || !TF_Lan_Coop_Selected(&sides_set)) {
+        return;
+    }
+    void* pickers[] = {*(void**)((char*)slot + SLOT_TEAM_COMBO),
+                       sides_set ? *(void**)((char*)slot + SLOT_FACTION_COMBO) : NULL};
+    for (void* combo : pickers) {
+        if (combo != NULL) {
+            ((ComboSetEnabledFn)COMBO_SET_ENABLED)(combo, false);
+        }
+    }
+}
 
 void __fastcall Slot_Set_Faction(void* slot, void*, int faction)
 {
@@ -1183,6 +1207,7 @@ void __fastcall Slot_Set_Faction(void* slot, void*, int faction)
         faction = Listed_Faction(faction);
     }
     ((SlotSetFactionFn)SLOT_SET_FACTION_CAVE)(slot, faction);
+    Lock_Coop_Pickers(slot);
 }
 
 /*
@@ -6399,6 +6424,30 @@ const char* Carrier_Install(void)
 }
 
 } // namespace
+
+void TF_Lan_Lobby_Lock_Rules(bool locked, bool credits_open, bool tech_open)
+{
+    static bool was_locked = false;
+    if (!locked && !was_locked) {
+        return;
+    }
+    was_locked = locked;
+    void* lobby = Lan_Lobby();
+    void* scene = lobby != NULL ? Sub_Scene(lobby, "MatchDetails_Scene") : NULL;
+    if (scene == NULL) {
+        return;
+    }
+    for (size_t i = 0; i < sizeof(RULE_SLIDERS) / sizeof(RULE_SLIDERS[0]); i++) {
+        const char* name = RULE_SLIDERS[i];
+        bool open = !locked || strcmp(name, "GameSpeed_Slider") == 0
+                    || (credits_open && strcmp(name, "Credits_Slider") == 0)
+                    || (tech_open && strcmp(name, "TechLevel_Slider") == 0);
+        Set_Enabled(Row_Widget(scene, name, AS_SLIDER), open);
+    }
+    for (size_t i = 0; i < sizeof(RULE_CHECKS) / sizeof(RULE_CHECKS[0]); i++) {
+        Set_Enabled(Row_Button(scene, RULE_CHECKS[i]), !locked);
+    }
+}
 
 int TF_Mod_Roots(const MsvcString** first)
 {
