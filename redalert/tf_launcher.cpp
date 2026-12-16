@@ -5714,7 +5714,8 @@ void __fastcall Lobby_Map_Row(void* builder,
 }
 
 /*
-**	After the lobby list's last stock row: the held-back maps, each campaign's under its header.
+**	After the lobby list's last stock row: the held-back maps, each campaign's under its header. A header row is named
+**	after its header, since a row whose name matches the builder's selection takes it.
 */
 void __stdcall Lobby_List_Done_Hit(const DWORD* regs)
 {
@@ -5726,7 +5727,6 @@ void __stdcall Lobby_List_Done_Hit(const DWORD* regs)
         const BundledGroupType* group = Bundled_Group(row.Number);
         if (group != open) {
             MsvcString header = Lent_String(group->Header);
-            // A row whose name matches the builder's selection takes it: a header needs a name no map has.
             ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, &header, &header, -1, -1, &empty, 0, 0);
             open = group;
         }
