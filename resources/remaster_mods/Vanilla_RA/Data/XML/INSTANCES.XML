@@ -6252,6 +6252,377 @@ Red Alert Afterrmath
 		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
 	</Instance>
 	<!-- TF_RA2_MAPS END -->
+	<!-- TF_BA_MAPS BEGIN -->
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3001_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3001 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3001 </LocationDescriptionTextID>
+		<Mission>3001</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 1080, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_30X36" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3002_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3002 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3002 </LocationDescriptionTextID>
+		<Mission>3002</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 2100, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_50X42" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3003_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3003 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3003 </LocationDescriptionTextID>
+		<Mission>3003</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 2592, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_72X36" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3004_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3004 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3004 </LocationDescriptionTextID>
+		<Mission>3004</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 3640, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_56X65" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3005_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3005 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3005 </LocationDescriptionTextID>
+		<Mission>3005</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3840, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_60X64" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3006_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3006 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3006 </LocationDescriptionTextID>
+		<Mission>3006</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 5076, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_94X54" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3007_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3007 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3007 </LocationDescriptionTextID>
+		<Mission>3007</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3920, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_98X40" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3008_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3008 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3008 </LocationDescriptionTextID>
+		<Mission>3008</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 4698, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_87X54" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3009_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3009 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3009 </LocationDescriptionTextID>
+		<Mission>3009</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 5880, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_84X70" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3010_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3010 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3010 </LocationDescriptionTextID>
+		<Mission>3010</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 4480, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_80X56" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3011_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3011 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3011 </LocationDescriptionTextID>
+		<Mission>3011</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_TF_BA_CLIMATE_INTERIOR", "cnc_size_value" : 3525, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_47X75" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Interior </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3012_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3012 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3012 </LocationDescriptionTextID>
+		<Mission>3012</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 6450, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_75X86" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3013_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3013 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3013 </LocationDescriptionTextID>
+		<Mission>3013</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 6300, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_90X70" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3014_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3014 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3014 </LocationDescriptionTextID>
+		<Mission>3014</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_TF_BA_CLIMATE_INTERIOR", "cnc_size_value" : 5040, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_90X56" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Interior </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3015_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3015 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3015 </LocationDescriptionTextID>
+		<Mission>3015</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 6816, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_96X71" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3016_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3016 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3016 </LocationDescriptionTextID>
+		<Mission>3016</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 1216, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_32X38" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3017_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3017 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3017 </LocationDescriptionTextID>
+		<Mission>3017</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 1890, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_54X35" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3018_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3018 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3018 </LocationDescriptionTextID>
+		<Mission>3018</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 3430, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_70X49" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3019_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3019 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3019 </LocationDescriptionTextID>
+		<Mission>3019</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 3312, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_72X46" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3020_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3020 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3020 </LocationDescriptionTextID>
+		<Mission>3020</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 4500, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_90X50" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3021_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3021 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3021 </LocationDescriptionTextID>
+		<Mission>3021</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 4929, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_93X53" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3022_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3022 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3022 </LocationDescriptionTextID>
+		<Mission>3022</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_TF_BA_CLIMATE_INTERIOR", "cnc_size_value" : 3150, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_70X45" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Interior </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3023_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3023 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3023 </LocationDescriptionTextID>
+		<Mission>3023</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 8836, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_94X94" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3024_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3024 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3024 </LocationDescriptionTextID>
+		<Mission>3024</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 8484, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_101X84" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3025_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3025 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3025 </LocationDescriptionTextID>
+		<Mission>3025</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 2500, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_100X25" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3026_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3026 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3026 </LocationDescriptionTextID>
+		<Mission>3026</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 7650, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_90X85" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3027_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3027 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3027 </LocationDescriptionTextID>
+		<Mission>3027</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 5244, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_92X57" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3028_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3028 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3028 </LocationDescriptionTextID>
+		<Mission>3028</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 8556, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_92X93" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3029_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3029 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3029 </LocationDescriptionTextID>
+		<Mission>3029</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 8928, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_96X93" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3030_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3030 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3030 </LocationDescriptionTextID>
+		<Mission>3030</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 4030, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_65X62" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3031_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3031 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3031 </LocationDescriptionTextID>
+		<Mission>3031</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 5740, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_70X82" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3032_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3032 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3032 </LocationDescriptionTextID>
+		<Mission>3032</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 4800, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_80X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3033_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3033 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3033 </LocationDescriptionTextID>
+		<Mission>3033</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 6552, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_78X84" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3034_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3034 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3034 </LocationDescriptionTextID>
+		<Mission>3034</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 5624, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_76X74" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3035_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3035 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3035 </LocationDescriptionTextID>
+		<Mission>3035</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 8976, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_88X102" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3036_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3036 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3036 </LocationDescriptionTextID>
+		<Mission>3036</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 8100, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_90X90" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3037_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3037 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3037 </LocationDescriptionTextID>
+		<Mission>3037</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 6560, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_82X80" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3038_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3038 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3038 </LocationDescriptionTextID>
+		<Mission>3038</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 6720, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_96X70" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3039_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3039 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3039 </LocationDescriptionTextID>
+		<Mission>3039</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 4891, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_73X67" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3040_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3040 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3040 </LocationDescriptionTextID>
+		<Mission>3040</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 5694, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_73X78" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3041_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3041 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3041 </LocationDescriptionTextID>
+		<Mission>3041</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 4950, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_66X75" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<!-- TF_BA_MAPS END -->
 	<!-- TF_TD_MAPS BEGIN -->
 	<Instance Name="Mobius_Red_Alert_Multiplayer_999_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
 
