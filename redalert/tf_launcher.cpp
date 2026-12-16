@@ -17,6 +17,7 @@
 #include "tf_lan_bridge.h"
 #include "tf_lobby_colours.h"
 #include "tf_coop_lobby.h"
+#include "tf_lobby_layout.h"
 #include "tf_online.h"
 #include "tf_sidebar_theme.h"
 
@@ -5615,11 +5616,11 @@ bool __fastcall Instance_Listed(void* list, void*, const void* instance)
 }
 
 /*
-**	The LAN lobby's map list, which the CnCNet lobby uses too: the bundled campaigns' maps leave the player-count
-**	groups and list last, each campaign under its own header, in entry order.
+**	The LAN lobby's map list, which the CnCNet lobby uses too. With the lobby's Co-op tab, the Official tab lists the
+**	skirmish maps and the Co-op tab the bundled campaigns' maps; without it, those maps list last in the Official list.
 */
 const SIZE_T LOBBY_MAP_ROW = 0x685950;
-const SIZE_T LOBBY_MAP_ROW_CALL = 0x68E74A;
+const SIZE_T LOBBY_MAP_ROW_CALLS[] = {0x68E53D, 0x68E6B7, 0x68E74A};
 const SIZE_T LOBBY_LIST_DONE = 0x68E7BF;
 const SIZE_T LOBBY_LIST_DONE_CAVE = 0x1BE9840;
 const int LOBBY_LIST_BUILDER = -0x8C;
@@ -5647,9 +5648,12 @@ struct CampaignRowType
 
 static CampaignRowType CampaignRows[CAMPAIGN_ROWS_MAX];
 static int CampaignRowCount = 0;
+static void* CoopTabButton = NULL;
+static bool CoopTabShown = false;
 
 /*
-**	At the lobby list's call adding a map row: a bundled campaign's map is held back for the end of the list.
+**	At the lobby list's calls adding a row: a row of the tab not shown is dropped, and a bundled campaign's map is held
+**	back for the end of the list.
 */
 void __fastcall Lobby_Map_Row(void* builder,
                               void*,
@@ -5662,7 +5666,11 @@ void __fastcall Lobby_Map_Row(void* builder,
                               char selected)
 {
     int number = Mod_Map_Number(name);
-    if (Bundled_Group(number) == NULL || CampaignRowCount == CAMPAIGN_ROWS_MAX) {
+    bool bundled = Bundled_Group(number) != NULL;
+    if (CoopTabButton != NULL && bundled != CoopTabShown) {
+        return;
+    }
+    if (!bundled || CampaignRowCount == CAMPAIGN_ROWS_MAX) {
         ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, header, name, a, b, extra, players, selected);
         return;
     }
@@ -5687,7 +5695,8 @@ void __stdcall Lobby_List_Done_Hit(const DWORD* regs)
         const BundledGroupType* group = Bundled_Group(row.Number);
         if (group != open) {
             MsvcString header = Lent_String(group->Header);
-            ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, &header, &empty, -1, -1, &empty, 0, 0);
+            // A row whose name matches the builder's selection takes it: a header needs a name no map has.
+            ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, &header, &header, -1, -1, &empty, 0, 0);
             open = group;
         }
         ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, &empty, row.Name, row.A, row.B, row.Extra, row.Players, row.Selected);
@@ -5696,18 +5705,188 @@ void __stdcall Lobby_List_Done_Hit(const DWORD* regs)
 }
 
 /*
-**	Installs the lobby list's campaign groups: the end-of-list hook first, so no map is ever held back unlisted.
+**	The lobby's map tabs: ClientG's three, whose clicks push their handlers at these sites, and the Co-op tab the mod's
+**	lobby screen adds. The Co-op tab shows the Official tab's list widget.
+*/
+const SIZE_T LOBBY_LIST_BUILD = 0x68E130;
+const SIZE_T LOBBY_SETUP_BUILD_CALL = 0x689C67;
+const SIZE_T LOBBY_LIST_TAB_CLICK = 0x687E00;
+const SIZE_T LOBBY_CUSTOM_TAB_CLICK = 0x687AC0;
+const SIZE_T LOBBY_TAB_SOUND = 0x686FF0;
+const int LOBBY_TAB_SOUND_EVENT = 2;
+const int LOBBY_IS_HOST = 0x170;
+const char* const COOP_TAB = "Coop_Button";
+
+enum LobbyTabType
+{
+    LOBBY_TAB_RULES,
+    LOBBY_TAB_CUSTOM,
+    LOBBY_TAB_OFFICIAL,
+    LOBBY_TAB_COOP,
+    LOBBY_TAB_COUNT
+};
+
+struct LobbyTabPushType
+{
+    SIZE_T Site;
+    SIZE_T Stock;
+};
+
+// The push of each stock tab's click handler, in LobbyTabType order; the lobby keeps each tab's button at
+// 0xD0 + 4 * tab.
+static const LobbyTabPushType LobbyTabPushes[] = {{0x6892A1, LOBBY_LIST_TAB_CLICK},
+                                                  {0x6892D2, LOBBY_CUSTOM_TAB_CLICK},
+                                                  {0x689303, LOBBY_LIST_TAB_CLICK}};
+
+typedef void(__thiscall* LobbyFn)(void* lobby);
+typedef void(__thiscall* LobbyTabClickFn)(void* lobby, void* event);
+
+/*
+**	The button of the lobby's map tab `tab`; NULL for the Co-op tab on a lobby screen without one.
+*/
+void* Lobby_Tab_Button(void* lobby, int tab)
+{
+    return tab == LOBBY_TAB_COOP ? CoopTabButton : *(void**)((char*)lobby + 0xD0 + 4 * tab);
+}
+
+/*
+**	Shows `tab` as the lobby's open one.
+*/
+void Lobby_Tab_Toggles(void* lobby, int tab)
+{
+    for (int i = 0; i < LOBBY_TAB_COUNT; i++) {
+        void* button = Lobby_Tab_Button(lobby, i);
+        if (button != NULL) {
+            ((SetToggledFn)SET_TOGGLED)(button, i == tab, 0, 1);
+        }
+    }
+}
+
+/*
+**	Marks `tab` as the lobby's open one, and rebuilds the map list when it moves between the Official and Co-op lists.
+*/
+void Lobby_Tab_Opened(void* lobby, int tab)
+{
+    Lobby_Tab_Toggles(lobby, tab);
+    bool coop = tab == LOBBY_TAB_COOP;
+    if ((coop || tab == LOBBY_TAB_OFFICIAL) && coop != CoopTabShown) {
+        CoopTabShown = coop;
+        ((LobbyFn)LOBBY_LIST_BUILD)(lobby);
+    }
+}
+
+/*
+**	True when the LAN lobby's selected map is a bundled campaign's.
+*/
+bool Lobby_Map_Bundled(void)
+{
+    const char* manager = *(const char* const*)TF_LAN_MANAGER;
+    if (manager == NULL || IsBadReadPtr(manager + TF_LAN_MAP, sizeof(void*))) {
+        return false;
+    }
+    const char* map = *(const char* const*)(manager + TF_LAN_MAP);
+    return map != NULL && Bundled_Group(Mod_Map_Number((const MsvcString*)(map + TF_LAN_MAP_NAME))) != NULL;
+}
+
+/*
+**	The Rules tab: ClientG's click, then the open tab's marks.
+*/
+void __fastcall Lobby_Rules_Click(void* lobby, void*, void* event)
+{
+    ((LobbyTabClickFn)LOBBY_LIST_TAB_CLICK)(lobby, event);
+    Lobby_Tab_Opened(lobby, LOBBY_TAB_RULES);
+}
+
+/*
+**	The Custom tab: ClientG's click, then the open tab's marks.
+*/
+void __fastcall Lobby_Custom_Click(void* lobby, void*, void* event)
+{
+    ((LobbyTabClickFn)LOBBY_CUSTOM_TAB_CLICK)(lobby, event);
+    Lobby_Tab_Opened(lobby, LOBBY_TAB_CUSTOM);
+}
+
+/*
+**	The Official tab: ClientG's click, then the open tab's marks and the Official list.
+*/
+void __fastcall Lobby_Official_Click(void* lobby, void*, void* event)
+{
+    ((LobbyTabClickFn)LOBBY_LIST_TAB_CLICK)(lobby, event);
+    Lobby_Tab_Opened(lobby, LOBBY_TAB_OFFICIAL);
+}
+
+/*
+**	The Co-op tab: ClientG's list tab click shows the list widget for any button but Rules.
+*/
+void __fastcall Lobby_Coop_Click(void* lobby, void*, void* event)
+{
+    ((LobbyTabClickFn)LOBBY_LIST_TAB_CLICK)(lobby, event);
+    Lobby_Tab_Opened(lobby, LOBBY_TAB_COOP);
+}
+
+static void* const LobbyTabClicks[] = {(void*)&Lobby_Rules_Click,
+                                       (void*)&Lobby_Custom_Click,
+                                       (void*)&Lobby_Official_Click};
+
+/*
+**	At the lobby setup's first build of its map list: binds the Co-op tab, enabled for the host like the Official tab,
+**	and opens the host on the list holding the selected map.
+*/
+void __fastcall Lobby_Setup_Build(void* lobby, void*)
+{
+    CoopTabButton = Find_Widget(lobby, COOP_TAB, AS_ICON_BUTTON);
+    CoopTabShown = false;
+    if (CoopTabButton != NULL) {
+        ((BindEventFn)LOBBY_BIND_EVENT)(lobby, CLICK_EVENT, CoopTabButton, (void*)&Lobby_Coop_Click, 0);
+        ((BindEventFn)LOBBY_BIND_EVENT)(lobby, LOBBY_TAB_SOUND_EVENT, CoopTabButton, (void*)LOBBY_TAB_SOUND, 0);
+        bool host = *((unsigned char*)lobby + LOBBY_IS_HOST) != 0;
+        Set_Enabled(CoopTabButton, host);
+        CoopTabShown = host && Lobby_Map_Bundled();
+        if (CoopTabShown) {
+            Lobby_Tab_Toggles(lobby, LOBBY_TAB_COOP);
+        } else {
+            ((SetToggledFn)SET_TOGGLED)(CoopTabButton, false, 0, 1);
+        }
+    }
+    ((LobbyFn)LOBBY_LIST_BUILD)(lobby);
+}
+
+/*
+**	True when the push at `site` pushes `value`.
+*/
+bool Push_Ready(SIZE_T site, SIZE_T value)
+{
+    return *(const unsigned char*)site == 0x68 && *(const SIZE_T*)(site + 1) == value;
+}
+
+/*
+**	Installs the lobby list's tabs and campaign groups: the end-of-list hook first, so no map is ever held back
+**	unlisted, and the tab clicks last, once the list obeys them.
 */
 bool Campaign_List_Install(void)
 {
     static const unsigned char done_stock[6] = {0x8B, 0x9D, 0x60, 0xFF, 0xFF, 0xFF};
-    if (!TF_Call_Ready(LOBBY_MAP_ROW_CALL, LOBBY_MAP_ROW)
-        || !Snapshot_Ready(LOBBY_LIST_DONE, done_stock, sizeof(done_stock), LOBBY_LIST_DONE_CAVE)) {
+    bool ready = TF_Call_Ready(LOBBY_SETUP_BUILD_CALL, LOBBY_LIST_BUILD)
+                 && Snapshot_Ready(LOBBY_LIST_DONE, done_stock, sizeof(done_stock), LOBBY_LIST_DONE_CAVE);
+    for (SIZE_T site : LOBBY_MAP_ROW_CALLS) {
+        ready = ready && TF_Call_Ready(site, LOBBY_MAP_ROW);
+    }
+    for (const LobbyTabPushType& push : LobbyTabPushes) {
+        ready = ready && Push_Ready(push.Site, push.Stock);
+    }
+    if (!ready
+        || !Snapshot_Hook(
+            LOBBY_LIST_DONE, done_stock, sizeof(done_stock), LOBBY_LIST_DONE_CAVE, (SIZE_T)&Lobby_List_Done_Hit)) {
         return false;
     }
-    return Snapshot_Hook(
-               LOBBY_LIST_DONE, done_stock, sizeof(done_stock), LOBBY_LIST_DONE_CAVE, (SIZE_T)&Lobby_List_Done_Hit)
-           && TF_Redirect_Call(LOBBY_MAP_ROW_CALL, (SIZE_T)&Lobby_Map_Row);
+    for (SIZE_T site : LOBBY_MAP_ROW_CALLS) {
+        ready = ready && TF_Redirect_Call(site, (SIZE_T)&Lobby_Map_Row);
+    }
+    for (int tab = 0; tab < LOBBY_TAB_COOP; tab++) {
+        SIZE_T click = (SIZE_T)LobbyTabClicks[tab];
+        ready = ready && TF_Write_Own_Code(LobbyTabPushes[tab].Site + 1, (const unsigned char*)&click, sizeof(click));
+    }
+    return ready && TF_Redirect_Call(LOBBY_SETUP_BUILD_CALL, (SIZE_T)&Lobby_Setup_Build);
 }
 
 /*
