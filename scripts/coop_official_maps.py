@@ -19,7 +19,6 @@ import tempfile
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import dds_dxt5  # noqa: E402
 import steam_library  # noqa: E402
 from meg_extract import read_member  # noqa: E402
 from ts_official_maps import csv_row, splice_text, square_thumbnail, td_official_splice  # noqa: E402
