@@ -8,7 +8,7 @@ Built for the next release.
 The flag follows the convention co-op map packs for Red Alert already use. A map without it plays exactly as
 before. Co-op maps come two ways:
 
-- **Bundled:** Blue Alert v2.2, shipped by permission with the author's maps unchanged, lists as `Blue
+- **Bundled:** Blue Alert v2.2, shipped by permission with the author's maps on TF's faction buildings, lists as `Blue
   Alert: Allies 01` to `Soviets 14` and the expansions' twelve by name. In the LAN lobby, which CnCNet games use too,
   they have the Co-op tab to themselves, beside Official, under a header per campaign (Allied, Soviet, Expansion), in
   campaign order whatever the sort; the Official tab keeps the skirmish maps. A host whose selected map is a co-op map
@@ -20,7 +20,11 @@ before. Co-op maps come two ways:
   entries are 3001 to 3041, played as `CCDATA/TFBA<n>.INI` through the skirmish carrier (`td-base-art.md`), each with
   its own thumbnail, the map's briefing as its description, and a start cell per seat in its preview data, since the
   lobby counts distinct start cells as seats. `scripts/coop_official_maps.py` writes the maps, entries, preview data,
-  text and thumbnails from the pack's `.mpr` files; the thumbnails are rendered by `cnc-map-editor`'s CLI.
+  text and thumbnails from the pack's `.mpr` files; the thumbnails are rendered by `cnc-map-editor`'s CLI. Each map
+  is written with Tiberian Factions' own construction yards, war factories, helipads and MCVs
+  (`scripts/coop_faction_types.py`): a map house gets its country's side's, the players their campaign's side's, and
+  each player's section gains a `Side=` line. Its objects, base lists, team types and the trigger events that name a
+  building or unit type by number change; every other line stays as the pack ships it.
 - **Player-supplied:** a player copies a co-op map into `Documents/CnCRemastered/Local_Custom_Maps/Red_Alert/`
   (or `Custom_Maps/`) and picks it from the LAN lobby's custom list.
 
@@ -36,8 +40,8 @@ script run ask it instead of `Session.Type == GAME_NORMAL`.
 - **Starting forces.** No MCV or starting units: the map places them or sends them in. A Multi house's
   `Credits=` and `TechLevel=` come from the map when its section sets them, else from the lobby. Map houses
   without a `TechLevel=` take the lobby's.
-- **Tech tree.** The campaign's: the stock MCV, construction yard, war factory and helipad rather than the
-  factions' own. The map houses can build everything, as a campaign's do.
+- **Tech tree.** Skirmish's, from the faction yards the map gives (see Bundled above); a map with the stock yard
+  leaves its player nothing to build. The map houses can build everything, as a campaign's do.
 - **Teams.** The humans are allied with each other. A map house's `Allies=` line keeps the Multi houses it names,
   which the stock owner list drops in multiplayer.
 - **The script.** The map houses build their team types' units, the briefing text shows at start, and civilian
@@ -59,11 +63,12 @@ The joiner's launcher draws every unit in its own lobby colours, so colours are 
 the DLL. Inside ClientG, a 250 ms timer on the launcher's UI thread watches the LAN lobby this machine
 hosts. While its selected map is a co-op map:
 
-- each human shows team 1 and the side the map gives their Multi house: Allies when the map houses its `Allies=`
-  line names are Allied, Soviet when they are Soviet, else the player's own pick;
+- each human shows team 1 and the side the map gives their Multi house: its `Side=` line, else Allies when the
+  map houses its `Allies=` line names are Allied and Soviet when they are Soviet, else the player's own pick;
 - each human keeps the colour they pick unless another human or an enemy map house wears it, and then takes their
   seat's colour (Multi1 yellow, Multi2 cyan, Multi3 red and on, Red Alert's house table) or the first free one. An
-  enemy is a map house that owns an object or a team type and that no seat's `Allies=` line names;
+  enemy is a map house that owns an object or a team type, that no seat's `Allies=` line names and whose own
+  `Allies=` line names no seat;
 - an AI on a human's colour moves to a free one;
 - any other pick is undone at the next tick and the lobby is sent again, without unreadying the joiners;
 - Start may be pressed with every player on one team, which the launcher otherwise refuses.
@@ -87,7 +92,9 @@ co-op button would start an unmodded match. TF's co-op missions don't use it.
 
 A co-op map is a multiplayer map (`SoloMission=false`, a start waypoint per human) with `IsCoopMode=yes` in
 `[Basic]`, its enemy houses, team types and triggers, and Win and Lose actions. Both `cnc-map-editor/` and Mobius
-write triggers into any map; the flag is added by hand. TD's story characters (Dr. Moebius, Delphi, Dr. Chan)
+write triggers into any map; the flag is added by hand. Bases use the faction types (`AFACT`, `SFACT`, `AWEAP`,
+`SWEAP`, `AHPAD`, `SHPAD`, `AMCV`, `SMCV`), and `[MultiN] Side=Allies` or `Soviet` sets each player's side;
+`scripts/coop_faction_types.py` converts a map built with the stock ones. TD's story characters (Dr. Moebius, Delphi, Dr. Chan)
 aren't ported, but would suit escort and rescue objectives in GDI or Nod missions.
 
 ## Cross-references
