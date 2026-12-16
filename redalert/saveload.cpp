@@ -54,6 +54,7 @@
 #include "vortex.h"
 #include "carry.h"
 #include "tf_ts_maps.h"
+#include "tf_coop.h"
 
 #ifdef REMASTER_BUILD
 extern bool DLLSave(Pipe& file);
@@ -1109,6 +1110,7 @@ bool Save_Misc_Values(Pipe& file)
     file.Put(&SaveTanya, sizeof(SaveTanya));
 
     TF_Ts_Maps_Save(file); // TF: units inside a TS map's tunnels and its cracked ice
+    TF_Coop_Save(file);    // TF: a co-op mission's state
 
     return (true);
 }
@@ -1173,6 +1175,7 @@ bool Load_Misc_Values(Straw& file)
     file.Get(&SaveTanya, sizeof(SaveTanya));
 
     TF_Ts_Maps_Load(file); // TF: units inside a TS map's tunnels and its cracked ice
+    TF_Coop_Load(file);    // TF: a co-op mission's state
 
     return (true);
 }

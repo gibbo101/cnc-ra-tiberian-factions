@@ -221,3 +221,24 @@ long long TF_Coop_Message_Key(long long id, HouseClass const* player)
     }
     return id | ((long long)(player->Class->House + 1) << 40);
 }
+
+void TF_Coop_Save(Pipe& file)
+{
+    int coop = Coop ? 1 : 0;
+    file.Put(&coop, sizeof(coop));
+    file.Put(MapCredits, sizeof(MapCredits));
+    file.Put(MapTech, sizeof(MapTech));
+}
+
+void TF_Coop_Load(Straw& file)
+{
+    int coop = 0;
+    file.Get(&coop, sizeof(coop));
+    Coop = coop == 1;
+    if (!Coop) {
+        return;
+    }
+    file.Get(MapCredits, sizeof(MapCredits));
+    file.Get(MapTech, sizeof(MapTech));
+    TF_Settings_Campaign_AI();
+}
