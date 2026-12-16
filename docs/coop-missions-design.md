@@ -1,14 +1,14 @@
 # Co-op missions
 
 **Status:** Reference. A LAN match on a map flagged `[Basic] IsCoopMode=yes` plays the map as a campaign mission for
-its human players, who win and lose together. TaxOwlbear's 41 Blue Alert missions ship on the LAN lobby's Co-op tab.
+its human players, who win and lose together. The 41 Blue Alert missions ship on the LAN lobby's Co-op tab.
 Built for the next release.
 **Open:** the CnCNet lobby's lock; Workshop-subscribed co-op maps in the lobby; the score screen's headline.
 
 The flag follows the convention co-op map packs for Red Alert already use. A map without it plays exactly as
 before. Co-op maps come two ways:
 
-- **Bundled:** TaxOwlbear's Blue Alert v2.2, shipped by permission with the author's maps unchanged, lists as `Blue
+- **Bundled:** Blue Alert v2.2, shipped by permission with the author's maps unchanged, lists as `Blue
   Alert: Allies 01` to `Soviets 14` and the expansions' twelve by name. In the LAN lobby, which CnCNet games use too,
   they have the Co-op tab to themselves, beside Official, under a header per campaign (Allied, Soviet, Expansion), in
   campaign order whatever the sort; the Official tab keeps the skirmish maps. A host whose selected map is a co-op map
@@ -40,13 +40,15 @@ script run ask it instead of `Session.Type == GAME_NORMAL`.
   which the stock owner list drops in multiplayer.
 - **The script.** The map houses build their team types' units, the briefing text shows at start, and civilian
   evacuation follows the map's `EnableEvac=`. Crates are off.
-- **Who plays what.** An action aimed at the player (text, speech, reveals, shroud) runs once for each human
+- **Who plays what.** An action aimed at the player (text, speech, sound, reveals, shroud) runs once for each human
   (`TF_Coop_Each_Human`). An object's discovery events fire the first time any human sees it, once.
   Messages are keyed per player, so each human sees each message.
 - **Winning and losing.** A Win action makes the humans win when the house it names is a human or allied with
   one, and lose otherwise; a Lose action the reverse. The map's triggers decide defeat: neither losing every
   building nor having no units left knocks a player out, as in the campaign.
-- **Settings.** The AI switches are ignored, as in a campaign mission (`player-settings.md`).
+- **Settings.** The AI switches are ignored, as in a campaign mission (`player-settings.md`): the map houses see
+  through the fog to pick targets, hunt and aim superweapons, however the map was started.
+- **Saves.** A saved co-op mission (one played solo from Skirmish's Custom list) loads as one.
 
 ## The lobby (`tf_coop_lobby.cpp`)
 
