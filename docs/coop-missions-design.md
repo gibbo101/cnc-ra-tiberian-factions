@@ -1,12 +1,21 @@
 # Co-op missions
 
 **Status:** Reference. A LAN match on a map flagged `[Basic] IsCoopMode=yes` plays the map as a campaign mission
-for its human players, who win and lose together. Built for the next release.
+for its human players, who win and lose together. TaxOwlbear's 41 Blue Alert missions ship in the Official list.
+Built for the next release.
 **Open:** the CnCNet lobby's lock; Workshop-subscribed co-op maps in the lobby; the score screen's headline.
 
-TF ships no co-op maps. The flag follows the convention co-op map packs for Red Alert already use (Blue Alert's
-maps carry it), so a player copies such a map into `Documents/CnCRemastered/Local_Custom_Maps/Red_Alert/` (or
-`Custom_Maps/`) and picks it from the LAN lobby's custom list. A map without the flag plays exactly as before.
+The flag follows the convention co-op map packs for Red Alert already use. A map without it plays exactly as
+before. Co-op maps come two ways:
+
+- **Bundled:** TaxOwlbear's Blue Alert v2.2, shipped by permission with the author's maps unchanged, lists in the
+  Official list's 2-player group as `Blue Alert: Allies 01` to `Soviets 14` and the expansions' twelve by name.
+  The entries are 3001 to 3041, played as `CCDATA/TFBA<n>.INI` through the skirmish carrier (`td-base-art.md`),
+  each with its own thumbnail and the map's briefing as its description. `scripts/coop_official_maps.py` writes
+  the maps, entries, preview data, text and thumbnails from the pack's `.mpr` files; the thumbnails are rendered
+  by `cnc-map-editor`'s CLI.
+- **Player-supplied:** a player copies a co-op map into `Documents/CnCRemastered/Local_Custom_Maps/Red_Alert/`
+  (or `Custom_Maps/`) and picks it from the LAN lobby's custom list.
 
 ## The match (`tf_coop.cpp`)
 
@@ -49,8 +58,9 @@ The lobby's layout is in `tf_lobby_layout.h`, shared with the DLL's lobby reads;
 against ClientG 1.153's own bytes first and left alone on any other build. On a skirmish map nothing is touched,
 and the launcher's two-team rule is back.
 
-Only the two custom map folders are read, so a co-op map that comes from a Workshop subscription plays as a
-co-op mission but its lobby isn't locked and needs two teams to start.
+The host reads the selected map from its own copy: a bundled entry from the mod's `CCDATA`, by the upper-cased
+entry name the lobby holds, or a custom map from the two custom map folders. A co-op map that comes from a
+Workshop subscription plays as a co-op mission, but its lobby isn't locked and needs two teams to start.
 
 ## The launcher's own co-op campaign
 
