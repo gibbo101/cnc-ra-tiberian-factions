@@ -830,6 +830,10 @@ HouseClass::HouseClass(HousesType house)
     // TF: the power button's slot: never granted, its clicks come from the HUD (Place_Special_Blast).
     new (&SuperWeapon[SPC_TF_POWER]) SuperClass(1, false, VOX_NONE, VOX_NONE, VOX_NONE, VOX_NONE);
 
+    // TF: TD Airstrike, granted only by a map's trigger. TD's 8-minute recharge (AIR_CANNON_GONE_TIME), unpowered.
+    new (&SuperWeapon[SPC_TD_AIR_STRIKE])
+        SuperClass(TICKS_PER_MINUTE * 8, false, VOX_NONE, VOX_TD_AIRSTRIKE_READY, VOX_NOT_READY, VOX_NOT_READY);
+
     memset(UnitsKilled, '\0', sizeof(UnitsKilled));
     memset(BuildingsKilled, '\0', sizeof(BuildingsKilled));
     memset(BQuantity, '\0', sizeof(BQuantity));
@@ -3320,6 +3324,23 @@ void HouseClass::Super_Weapon_Handler(void)
         }
     }
 
+    // TF: a trigger-granted TD Airstrike: the computer calls it in when ready, and a defeated house loses it.
+    if (SuperWeapon[SPC_TD_AIR_STRIKE].Is_Present()) {
+        if (IsDefeated) {
+            if (SuperWeapon[SPC_TD_AIR_STRIKE].Remove()) {
+                if (this == PlayerPtr) {
+                    if (Map.IsTargettingMode == SPC_TD_AIR_STRIKE) {
+                        Map.IsTargettingMode = SPC_NONE;
+                    }
+                    Map.Column[1].Flag_To_Redraw();
+                }
+                IsRecalcNeeded = true;
+            }
+        } else if (SuperWeapon[SPC_TD_AIR_STRIKE].Is_Ready() && !IsHuman) {
+            Special_Weapon_AI(SPC_TD_AIR_STRIKE);
+        }
+    }
+
     // TF: the spy plane is per era: the Soviet airfield grants it and the Nod airstrip its own recon flight. Both
     // test the real building, since the TD airfields shadow STRUCTF_AIRSTRIP in the scan.
     if (SuperWeapon[SPC_SPY_MISSION].Is_Present()) {
@@ -4767,6 +4788,17 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
                 launchsite->Assign_Mission(MISSION_MISSILE);
                 launchsite->Commence();
                 NukeDest = cell;
+            } else {
+                // TF: with no Temple, a map-granted missile falls from the north map edge, as in TD multiplayer.
+                BulletClass* down =
+                    new BulletClass(BULLET_NUKE_DOWN, ::As_Target(cell), NULL, 200, WARHEAD_NUKE, MPH_VERY_FAST);
+                if (down) {
+                    COORDINATE start = Cell_Coord(XY_Cell(Cell_X(cell), Map.MapCellY));
+                    if (!down->Unlimbo(start, DIR_S)) {
+                        delete down;
+                    }
+                }
+                Speak(VOX_TD_INCOMING_NUKE);
             }
             if (this == PlayerPtr) {
                 Map.IsTargettingMode = SPC_NONE;
@@ -4919,6 +4951,22 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
             if (building != NULL) {
                 building->TF_Toggle_Power();
             }
+        }
+        break;
+
+    // TF: TD Airstrike: A-10s make three napalm passes on the cell, one per five lobby units, one to three (TD's
+    // multiplayer count).
+    case SPC_TD_AIR_STRIKE:
+        if (SuperWeapon[SPC_TD_AIR_STRIKE].Is_Ready()) {
+            int const strike = Bound(Session.Options.UnitCount / 5, 1, 3);
+            Create_Air_Reinforcement(this, AIRCRAFT_TDA10, strike, MISSION_HUNT, ::As_Target(cell), TARGET_NONE);
+            if (this == PlayerPtr) {
+                Map.IsTargettingMode = SPC_NONE;
+            }
+            SuperWeapon[SPC_TD_AIR_STRIKE].Discharged(this == PlayerPtr);
+            IsRecalcNeeded = true;
+            fired = true;
+            what = "TD_AIRSTRIKE";
         }
         break;
 
