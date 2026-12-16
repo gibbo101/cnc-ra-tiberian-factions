@@ -2207,7 +2207,7 @@ void HouseClass::AI(void)
     /*
     **	Check to see if the house loses.
     */
-    // TF: and lose together, every one of them reported defeated.
+    // TF: a co-op mission's human players lose together, every one of them reported defeated.
     if (TF_Scripted() && IsToLose && BorrowedTime == 0) {
         IsToLose = false;
         if (this == PlayerPtr || TF_Coop_Human(this)) {
@@ -11329,10 +11329,11 @@ int HouseClass::AI_Vessel(void)
         return (TICKS_PER_SECOND);
     }
 
-    // TF: and build their teams' ships.
+    // TF: a co-op mission's map houses build their teams' ships as in the campaign.
     if (TF_Scripted()) {
 
         int counter[VESSEL_COUNT];
+        // TF: a co-op mission's map houses start this count from zero, as the campaign's do.
         if (TF_Scripted()) {
             memset(counter, 0x00, sizeof(counter));
         } else {
