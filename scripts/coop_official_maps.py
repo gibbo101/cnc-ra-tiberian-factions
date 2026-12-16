@@ -2,8 +2,9 @@
 """Blue Alert's co-op missions in the lobby's Co-op tab (docs/coop-missions-design.md).
 
 usage: coop_official_maps.py [--source DIR] [--cncmap PATH]
-Writes into resources/remaster_mods/Vanilla_RA/, from Blue Alert v2.2's .mpr files (shipped unchanged, by permission):
-  - CCDATA/TFBA<n>.INI: each map as it is, entries numbered from 3001 in the order of MISSIONS;
+Writes into resources/remaster_mods/Vanilla_RA/, from Blue Alert v2.2's .mpr files (bundled by permission):
+  - CCDATA/TFBA<n>.INI: each map with Tiberian Factions' Allied and Soviet yards, war factories, helipads and MCVs
+    (coop_faction_types.py), entries numbered from 3001 in the order of MISSIONS;
   - Data/XML/INSTANCES.XML and CNCMAPPREVIEWDATA.XML: the entries and their preview data, between TF_BA_MAPS markers;
   - Data/ModText.csv: their names, briefings and campaign headers, and the lobby's Co-op tab label;
   - Data/ART/TEXTURES/SRGB: their lobby thumbnails, rendered by cncmap.
@@ -20,6 +21,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import steam_library  # noqa: E402
+from coop_faction_types import convert  # noqa: E402
 from meg_extract import read_member  # noqa: E402
 from ts_official_maps import csv_row, splice_text, square_thumbnail, td_official_splice  # noqa: E402
 
@@ -45,6 +47,9 @@ MISSIONS = ([(f"CNCBAA{n:02d}", f"Blue Alert: Allies {n:02d}") for n in range(1,
             + [(f"CNCBAS{n:02d}", f"Blue Alert: Soviets {n:02d}") for n in range(1, 15)]
             + [(f"BAEXscg{n}ea", None) for n in (20, 24, 27, 28, 43, 44)]
             + [(f"BAEXscu{n}ea", None) for n in (32, 37, 38, 40, 43, 48)])
+
+# The players' side in each mission, by file-stem prefix: 0 Allied, 1 Soviet.
+SIDES = {"CNCBAA": 0, "BAEXscg": 0, "CNCBAS": 1, "BAEXscu": 1}
 
 # The campaigns' headers in the lobby's map list, by file-stem prefix: (prefix, key suffix, text). The DLL's
 # BundledGroups table names each one's first entry, which this script prints.
@@ -76,7 +81,7 @@ def sections(text):
 def read_map(path):
     """The map's bounds, briefing and a distinct start cell per seat (its waypoint, else the map's home cell moved
     along the row): the lobby counts distinct start cells as seats."""
-    with open(path, encoding="latin-1") as f:
+    with open(path, encoding="latin-1", newline="") as f:
         text = f.read()
     ini = sections(text)
     basic, info = dict(ini.get("Basic", [])), dict(ini.get("Map", []))
@@ -174,8 +179,9 @@ def main():
         for number, (stem, name) in enumerate(MISSIONS, FIRST):
             path = os.path.join(args.source, stem + ".mpr")
             mission = read_map(path)
-            with open(path, "rb") as f, open(os.path.join(MOD, f"CCDATA/TF{TAG}{number}.INI"), "wb") as g:
-                g.write(f.read())
+            side = next(v for prefix, v in SIDES.items() if stem.startswith(prefix))
+            with open(os.path.join(MOD, f"CCDATA/TF{TAG}{number}.INI"), "w", encoding="latin-1", newline="") as f:
+                f.write(convert(mission["text"], side)[0])
             thumb = os.path.join(MOD, f"Data/ART/TEXTURES/SRGB/MOBIUS_RED_ALERT_MULTIPLAYER_{number}_MAP.DDS")
             with open(thumb, "wb") as f:
                 f.write(thumbnail(args.cncmap, mission, header, work))
