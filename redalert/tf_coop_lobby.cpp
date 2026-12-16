@@ -314,17 +314,16 @@ namespace
         return MapIsCoop;
     }
 
-    // Runs on the launcher's UI thread, which also draws the lobby: locks a co-op lobby the host holds, greys out
-    // its rules and lets it start.
+    // Runs on the launcher's UI thread, which also draws the lobby: on a co-op map, hides the rules and greys out
+    // the pickers on every player's lobby, and the host's lobby is locked and may start.
     void CALLBACK Lobby_Poll(HWND, UINT, UINT_PTR, DWORD)
     {
         SIZE_T manager = Read_Dword(TF_LAN_MANAGER);
-        bool hosting = manager != 0 && (int)Read_Dword(manager + TF_LAN_STATE) == TF_LAN_HOSTING;
-        bool coop = hosting && Coop_Selected();
+        bool coop_map = manager != 0 && Coop_Selected();
+        bool coop = coop_map && (int)Read_Dword(manager + TF_LAN_STATE) == TF_LAN_HOSTING;
+        TF_Lan_Lobby_Hide_Rules(coop_map, CreditsOpen, TechOpen);
+        TF_Lan_Lobby_Lock_Pickers();
         Allow_One_Team(coop);
-        if (hosting) {
-            TF_Lan_Lobby_Lock_Rules(coop, CreditsOpen, TechOpen);
-        }
         if (coop) {
             Lock_Lobby(manager);
         }

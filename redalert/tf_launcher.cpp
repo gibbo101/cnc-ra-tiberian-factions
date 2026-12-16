@@ -1017,6 +1017,8 @@ const SIZE_T STRING_FREE = 0x558C70;
 const DWORD SLOT_FACTION_COMBO = 0x68;
 const DWORD SLOT_TEAM_COMBO = 0x6C;
 const SIZE_T COMBO_SET_ENABLED = 0xFA05F0;
+const SIZE_T SLOT_VTABLE = 0x1C13E30; // a lobby player slot's own vtable
+const DWORD LOBBY_SLOTS = 0xAC;       // the lobby's vector of player slots
 const DWORD COMBO_LIST = 0x1C;
 const int STOCK_FACTION_ROWS = 9;
 const int STOCK_UKRAINE_ROW = 4;
@@ -1179,15 +1181,27 @@ typedef void(__thiscall* SlotSetFactionFn)(void* slot, int faction);
 typedef void(__thiscall* ComboSetEnabledFn)(void* combo, bool enabled);
 
 /*
+**	True when the combo setter above still starts as this launcher build's does; checked once.
+*/
+bool Combo_Set_Enabled_Matches(void)
+{
+    static int matches = -1;
+    if (matches < 0) {
+        static const unsigned char set_enabled[8] = {0x55, 0x8B, 0xEC, 0x53, 0x8A, 0x5D, 0x08, 0x56};
+        matches = !IsBadReadPtr((const void*)COMBO_SET_ENABLED, 8)
+                  && memcmp((const void*)COMBO_SET_ENABLED, set_enabled, 8) == 0;
+    }
+    return matches == 1;
+}
+
+/*
 **	Greys out a LAN lobby slot's team picker while the map is a co-op map, and its faction picker when the map sets
-**	every seat's side; the stock refresh before each call to this decides them again.
+**	every seat's side. The stock slot refresh enables them again; this runs after it and from the lobby poll.
 */
 void Lock_Coop_Pickers(void* slot)
 {
-    static const unsigned char set_enabled[8] = {0x55, 0x8B, 0xEC, 0x53, 0x8A, 0x5D, 0x08, 0x56};
     bool sides_set = false;
-    if (Lan_Lobby() == NULL || memcmp((const void*)COMBO_SET_ENABLED, set_enabled, 8) != 0
-        || !TF_Lan_Coop_Selected(&sides_set)) {
+    if (Lan_Lobby() == NULL || !Combo_Set_Enabled_Matches() || !TF_Lan_Coop_Selected(&sides_set)) {
         return;
     }
     void* pickers[] = {*(void**)((char*)slot + SLOT_TEAM_COMBO),
@@ -3722,6 +3736,16 @@ const char* const RULE_CHECKS[] = {"UI_ShroudRegrows_Checkbox_Button", "UI_Moder
 const char* const RULE_SLIDERS[] = {"GameSpeed_Slider", "StartingUnits_Slider", "TechLevel_Slider", "Credits_Slider",
                                     "OreRegrows_Slider"};
 const char* const RULE_HIDDEN[] = {"UI_GameMode_ComboBox", "GameMode_Title_Text"};
+// What a co-op map hides of the rules: all but Game Speed, and Credits and Tech Level unless the map leaves them open.
+const char* const COOP_HIDDEN_RULES[] = {
+    "UI_GameMode_ComboBox", "GameMode_Title_Text", "UI_StartingUnits_Group", "StartingUnits_Title_Text",
+    "StartingUnits_Value_Text", "UI_OreRegrows_Group", "OreRegrows_Title_Text", "OreRegrows_Value_Text",
+    "UI_ShroudRegrows_Checkbox_Group", "UI_ShroudRegrows_Text", "UI_ModernBalance_Checkbox_Group",
+    "UI_ModernBalance_Text", "UI_SidebarQueue_Checkbox_Group", "UI_SidebarQueue_Text", "UI_Crates_Checkbox_Group",
+    "UI_Crates_Text", "UI_RedeployableMCV_Checkbox_Group", "UI_RedeployableMCV_Text", "UI_SuperWeapons_Checkbox_Group",
+    "UI_SuperWeapons_Text", "UI_Visceroid_Checkbox_Group", "UI_Visceroids_Text"};
+const char* const COOP_CREDITS_RULE[] = {"UI_Credits_Group", "Credits_Title_Text", "Credits_Value_Text"};
+const char* const COOP_TECH_RULE[] = {"UI_TechLevel_Group", "TechLevel_Title_Text", "TechLevel_Value_Text"};
 const SIZE_T AS_SLIDER = 0x610140;
 const SIZE_T SLIDER_SET_POSITION = 0xF8AC70;
 const DWORD SLIDER_MAXIMUM = 0x200;
@@ -6425,27 +6449,44 @@ const char* Carrier_Install(void)
 
 } // namespace
 
-void TF_Lan_Lobby_Lock_Rules(bool locked, bool credits_open, bool tech_open)
+void TF_Lan_Lobby_Hide_Rules(bool hidden, bool credits_open, bool tech_open)
 {
-    static bool was_locked = false;
-    if (!locked && !was_locked) {
+    static bool was_hidden = false;
+    if (!hidden && !was_hidden) {
         return;
     }
-    was_locked = locked;
+    was_hidden = hidden;
     void* lobby = Lan_Lobby();
     void* scene = lobby != NULL ? Sub_Scene(lobby, "MatchDetails_Scene") : NULL;
     if (scene == NULL) {
         return;
     }
-    for (size_t i = 0; i < sizeof(RULE_SLIDERS) / sizeof(RULE_SLIDERS[0]); i++) {
-        const char* name = RULE_SLIDERS[i];
-        bool open = !locked || strcmp(name, "GameSpeed_Slider") == 0
-                    || (credits_open && strcmp(name, "Credits_Slider") == 0)
-                    || (tech_open && strcmp(name, "TechLevel_Slider") == 0);
-        Set_Enabled(Row_Widget(scene, name, AS_SLIDER), open);
+    for (const char* name : COOP_HIDDEN_RULES) {
+        Set_Hidden(Row_Raw_Widget(scene, name), hidden);
     }
-    for (size_t i = 0; i < sizeof(RULE_CHECKS) / sizeof(RULE_CHECKS[0]); i++) {
-        Set_Enabled(Row_Button(scene, RULE_CHECKS[i]), !locked);
+    for (const char* name : COOP_CREDITS_RULE) {
+        Set_Hidden(Row_Raw_Widget(scene, name), hidden && !credits_open);
+    }
+    for (const char* name : COOP_TECH_RULE) {
+        Set_Hidden(Row_Raw_Widget(scene, name), hidden && !tech_open);
+    }
+}
+
+void TF_Lan_Lobby_Lock_Pickers(void)
+{
+    char* lobby = (char*)Lan_Lobby();
+    if (lobby == NULL || IsBadReadPtr(lobby + LOBBY_SLOTS, 8)) {
+        return;
+    }
+    void** begin = *(void***)(lobby + LOBBY_SLOTS);
+    void** end = *(void***)(lobby + LOBBY_SLOTS + 4);
+    if (begin == NULL || end < begin || end - begin > 8 || IsBadReadPtr(begin, (end - begin) * sizeof(void*))) {
+        return;
+    }
+    for (void** at = begin; at < end; at++) {
+        if (*at != NULL && !IsBadReadPtr(*at, SLOT_TEAM_COMBO + 4) && *(SIZE_T*)*at == SLOT_VTABLE) {
+            Lock_Coop_Pickers(*at);
+        }
     }
 }
 
