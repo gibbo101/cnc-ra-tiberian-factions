@@ -45,14 +45,18 @@ script run ask it instead of `Session.Type == GAME_NORMAL`.
 - **Teams.** The humans are allied with each other. A map house's `Allies=` line keeps the Multi houses it names,
   which the stock owner list drops in multiplayer.
 - **The script.** The map houses build their team types' units, the briefing text shows at start, and civilian
-  evacuation follows the map's `EnableEvac=`. No crate appears: random and truck crates are off, and the
-  stock game never places a map's own crates in multiplayer.
+  evacuation follows the map's `EnableEvac=`.
 - **Who plays what.** An action aimed at the player (text, speech, sound, reveals, shroud) runs once for each human
   (`TF_Coop_Each_Human`). An object's discovery events fire the first time any human sees it, once.
   Messages are keyed per player, so each human sees each message.
 - **Winning and losing.** A Win action makes the humans win when the house it names is a human or allied with
   one, and lose otherwise; a Lose action the reverse. The map's triggers decide defeat: neither losing every
   building nor having no units left knocks a player out, as in the campaign.
+- **Rules.** The campaign's, whatever the lobby set: ore grows and spreads at the rules' rate, the shroud doesn't
+  grow back, the MCV redeploys as the rules say, superweapons are on, modern balance is off, the game type is the
+  standard one, and no crate appears (random and truck crates are off, and the stock game never places a map's own
+  crates in multiplayer). Game speed is the lobby's, and so are credits and tech level where a player's
+  section leaves them out.
 - **Settings.** The AI switches are ignored, as in a campaign mission (`player-settings.md`): the map houses pick
   targets, hunt and aim superweapons as the campaign's do, however the map was started.
 - **Saves.** A saved co-op mission (one played solo from Skirmish's Custom list) loads as one.
@@ -70,6 +74,9 @@ hosts. While its selected map is a co-op map:
   enemy is a map house that owns an object or a team type, that no seat's `Allies=` line names and whose own
   `Allies=` line names no seat;
 - an AI on a human's colour moves to a free one;
+- the rules are greyed out but for Game Speed, and Credits and Tech Level where a player's section leaves them out
+  (see Rules above). For host and joiners alike, the team pickers are greyed out, and the faction pickers too when
+  the map gives every seat its side;
 - any other pick is undone at the next tick and the lobby is sent again, without unreadying the joiners;
 - Start may be pressed with every player on one team, which the launcher otherwise refuses.
 
