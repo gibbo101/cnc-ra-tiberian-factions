@@ -5,8 +5,8 @@ usage: coop_official_maps.py [--source DIR] [--cncmap PATH]
 Writes into resources/remaster_mods/Vanilla_RA/, from Blue Alert v2.2's .mpr files (shipped unchanged, by permission):
   - CCDATA/TFBA<n>.INI: each map as it is, entries numbered from 3001 in the order of MISSIONS;
   - Data/XML/INSTANCES.XML and CNCMAPPREVIEWDATA.XML: the entries and their preview data, between TF_BA_MAPS markers;
-  - Data/ModText.csv: their names, briefings and campaign headers; Data/ART/TEXTURES/SRGB: their lobby thumbnails,
-    rendered by cncmap.
+  - Data/ModText.csv: their names, briefings and campaign headers, and the lobby's Co-op tab label;
+    Data/ART/TEXTURES/SRGB: their lobby thumbnails, rendered by cncmap.
 """
 import argparse
 import os
@@ -189,6 +189,7 @@ def main():
             print(f"{number}  {stem:14} {mission['theatre']:9} {mission['w']}x{mission['h']}  {title}")
     rows += [csv_row(f"TEXT_TF_{TAG}_SIZE_{w}X{h}", f"{w} x {h}") for w, h in sorted(sizes)]
     rows.append(csv_row(f"TEXT_TF_{TAG}_CLIMATE_INTERIOR", "Interior"))
+    rows.append(csv_row("TEXT_TF_COOP_TAB", "Co-op"))
     splice_file(os.path.join(MOD, "Data/XML/INSTANCES.XML"), "utf-8", "".join(entries), BEGIN, END,
                 "\t<!-- TF_TD_MAPS BEGIN -->")
     splice_file(os.path.join(MOD, "Data/XML/CNCMAPPREVIEWDATA.XML"), "latin-1", "".join(previews),

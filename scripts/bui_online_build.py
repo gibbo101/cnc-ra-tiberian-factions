@@ -38,6 +38,10 @@ PRIVATE_GROUP = b'PrivateGame_Group'
 PRIVATE_RECT = (0.29, 0.891, 0.147, 0.052)        # the lobby's bottom bar, right of BACK
 STOCK_BUTTONS, STEEL_BUTTONS = b'FlatGreenTextButton', b'TF_MainMenuSteelButton_Textures'
 DIALOG_GROUP = b'TF_PV_Group'
+# The lobby's map tabs, left to right, each a disabled quad, a label and a button; Coop is a copy of Official.
+LOBBY_TABS = (b'Official', b'Coop', b'Custom', b'Details')
+TAB_STEP, TAB_WIDTH = 0.249, 0.253               # four tabs where the stock three sit (0.331 apart, 0.337 wide)
+COOP_LABEL = b'TEXT_TF_COOP_TAB'                 # written by coop_official_maps.py
 DIALOG_HOSTS = (b'Launch_Group', b'Enter_Password_Group')  # a hidden whole-screen group to copy as the dialog's
 DIALOG_NAMES = ((b'Button_1', b'TF_PV_Confirm'), (b'Button_2', b'TF_PV_Cancel'), (b'PrivateHeader_Text', b'TF_PV_Header'),
                 (b'PrivateDescription_Text', b'TF_PV_Desc'), (b'RandomCodeEditBox', b'TF_PV_Code'),
@@ -159,10 +163,38 @@ def minimap(src, out):
     print('wrote', out)
 
 
+def tab_widgets(tab):
+    return (tab + b'ButtonDisabled_Quad', tab + b'Button_Text', tab + b'_Button')
+
+
+def coop_tab(roots):
+    """Adds the Co-op map tab, a copy of the Official tab, after it, and narrows the four tabs to share the row."""
+    stock = [element_in(roots, name) for name in tab_widgets(b'Official')]
+    chain = chain_to(next(r for r in roots if chain_to(r, b'Official_Button')), b'Official_Button')
+    parent = next(n for n in chain if isinstance(n[1], list) and any(c is stock[-1] for c in n[1]))
+    at = max(i for i, c in enumerate(parent[1]) if any(c is e for e in stock))
+    fresh = last_id(roots)
+    for offset, (name, element) in enumerate(zip(tab_widgets(b'Official'), stock)):
+        clone = copy.deepcopy(element)
+        fresh = renumber(clone, fresh)
+        assert rename_widget(clone, name, name.replace(b'Official', b'Coop', 1)) == 1, name
+        if offset > 0:
+            set_label(clone, COOP_LABEL)
+        parent[1].insert(at + 1 + offset, clone)
+    for slot, tab in enumerate(LOBBY_TABS):
+        for name in tab_widgets(tab):
+            widget = chain_to(element_in(roots, name), name)[-1][1][0][1]
+            at_rect, size = micro(widget, 0x02)
+            assert size == 16, name
+            _, y, _, h = struct.unpack_from('<4f', widget, at_rect)
+            struct.pack_into('<4f', widget, at_rect, slot * TAB_STEP, y, TAB_WIDTH, h)
+
+
 def lobby(src, online_src, dialog_src, out):
-    """The LAN lobby with the stock online lobby's PRIVATE LOBBY box in its bottom bar, hidden until hosting online,
-    and the private-game dialog."""
+    """The LAN lobby with a Co-op map tab, the stock online lobby's PRIVATE LOBBY box in its bottom bar, hidden until
+    hosting online, and the private-game dialog."""
     base, roots = load(src)
+    coop_tab(roots)
     _, online = load(online_src)
     box = copy.deepcopy(element_in(online, PRIVATE_GROUP))
     set_header(box, PRIVATE_GROUP, PRIVATE_GROUP, PRIVATE_RECT, hidden=True)
