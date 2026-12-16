@@ -26,6 +26,8 @@ namespace
 
     const int ALLIES_ROW = HOUSE_ENGLAND + TF_LOBBY_HOUSE_BIAS;
     const int SOVIET_ROW = HOUSE_USSR + TF_LOBBY_HOUSE_BIAS;
+    const int GDI_ROW = HOUSE_SPAIN + TF_LOBBY_HOUSE_BIAS;
+    const int NOD_ROW = HOUSE_GREECE + TF_LOBBY_HOUSE_BIAS;
     const UINT LOBBY_POLL_MS = 250;
 
     // The lobby screen enables Start only when the players use more than one team: `cmp ebx, 1` before a `jg`.
@@ -68,12 +70,13 @@ namespace
         char section[8];
         char allies[256];
         snprintf(section, sizeof(section), "Multi%d", seat + 1);
+        static const char* const sides[] = {"Allies", "Soviet", "GDI", "Nod"};
+        static const int side_rows[] = {ALLIES_ROW, SOVIET_ROW, GDI_ROW, NOD_ROW};
         GetPrivateProfileStringA(section, "Side", "", allies, sizeof(allies), path);
-        if (_stricmp(allies, "Allies") == 0) {
-            return ALLIES_ROW;
-        }
-        if (_stricmp(allies, "Soviet") == 0) {
-            return SOVIET_ROW;
+        for (int i = 0; i < 4; i++) {
+            if (_stricmp(allies, sides[i]) == 0) {
+                return side_rows[i];
+            }
         }
         GetPrivateProfileStringA(section, "Allies", "", allies, sizeof(allies), path);
         for (char* name = strtok(allies, ", "); name != NULL; name = strtok(NULL, ", ")) {
