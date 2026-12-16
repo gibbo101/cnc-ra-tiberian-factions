@@ -85,6 +85,7 @@ void TF_Coop_Read(CCINIClass& ini, int lobby_tech)
     }
     TF_Settings_Campaign_AI();
     Session.Options.Goodies = false;
+    Scen.IsTruckCrate = false;
     Scen.EnableEvac = ini.Get_Bool("Basic", "EnableEvac", true);
     for (HousesType house = HOUSE_FIRST; house < HOUSE_COUNT; house++) {
         char const* name = HouseTypeClass::As_Reference(house).IniName;
