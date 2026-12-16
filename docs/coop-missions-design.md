@@ -16,11 +16,11 @@ before. Co-op maps come two ways:
   the LAN Join screen, where it is greyed out like Official and Custom, and the DLL's `BundledGroups` table names each
   campaign's first entry. The lobby screen ships the tab hidden and the DLL shows it once it has patched the list; on
   a launcher build it doesn't know, the tab stays hidden and the maps sort in with the Official list's. The Skirmish
-  lobby's map list leaves them out, and opens on Middle Mayhem when the last map picked was one of them. The entries
-  are 3001 to 3041, played as `CCDATA/TFBA<n>.INI` through the skirmish carrier (`td-base-art.md`), each with its own
-  thumbnail, the map's briefing as its description, and a start cell per seat in its preview data, since the lobby
-  counts distinct start cells as seats. `scripts/coop_official_maps.py` writes the maps, entries, preview data, text
-  and thumbnails from the pack's `.mpr` files; the thumbnails are rendered by `cnc-map-editor`'s CLI.
+  lobby's map list leaves them out, and opens on Keep off the Grass when the last map picked was one of them. The
+  entries are 3001 to 3041, played as `CCDATA/TFBA<n>.INI` through the skirmish carrier (`td-base-art.md`), each with
+  its own thumbnail, the map's briefing as its description, and a start cell per seat in its preview data, since the
+  lobby counts distinct start cells as seats. `scripts/coop_official_maps.py` writes the maps, entries, preview data,
+  text and thumbnails from the pack's `.mpr` files; the thumbnails are rendered by `cnc-map-editor`'s CLI.
 - **Player-supplied:** a player copies a co-op map into `Documents/CnCRemastered/Local_Custom_Maps/Red_Alert/`
   (or `Custom_Maps/`) and picks it from the LAN lobby's custom list.
 
