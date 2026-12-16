@@ -8,9 +8,11 @@ Built for the next release.
 The flag follows the convention co-op map packs for Red Alert already use. A map without it plays exactly as
 before. Co-op maps come two ways:
 
-- **Bundled:** TaxOwlbear's Blue Alert v2.2, shipped by permission with the author's maps unchanged, lists in the
-  Official list's 2-player group as `Blue Alert: Allies 01` to `Soviets 14` and the expansions' twelve by name.
-  The entries are 3001 to 3041, played as `CCDATA/TFBA<n>.INI` through the skirmish carrier (`td-base-art.md`),
+- **Bundled:** TaxOwlbear's Blue Alert v2.2, shipped by permission with the author's maps unchanged, lists as
+  `Blue Alert: Allies 01` to `Soviets 14` and the expansions' twelve by name. In the LAN lobby, which CnCNet
+  games use too, they list last in the Official list, apart from the skirmish maps, under a header per campaign
+  (Allied, Soviet, Expansion), in campaign order whatever the sort; the DLL's `BundledGroups` table names each
+  campaign's first entry. The entries are 3001 to 3041, played as `CCDATA/TFBA<n>.INI` through the skirmish carrier (`td-base-art.md`),
   each with its own thumbnail and the map's briefing as its description. `scripts/coop_official_maps.py` writes
   the maps, entries, preview data, text and thumbnails from the pack's `.mpr` files; the thumbnails are rendered
   by `cnc-map-editor`'s CLI.
