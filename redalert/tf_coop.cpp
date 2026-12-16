@@ -209,10 +209,11 @@ void TF_Coop_Discovered(TechnoClass* techno, HouseClass* house)
             return;
         }
     }
+    HouseClass* owner = techno->House;
     if (techno->Trigger.Is_Valid()) {
         techno->Trigger->Spring(TEVENT_DISCOVERED, techno);
     }
-    techno->House->IsDiscovered = true;
+    owner->IsDiscovered = true;
 }
 
 long long TF_Coop_Message_Key(long long id, HouseClass const* player)
