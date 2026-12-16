@@ -396,6 +396,7 @@ public:
 
     static void On_Game_Over(uint64 glyphx_player_id, bool player_wins);
     static void On_Multiplayer_Game_Over(void);
+    static void On_Coop_Game_Over(bool humans_win);
 
     static void On_Debug_Output(const char* debug_text);
 
@@ -2632,7 +2633,10 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player
         Map.Help_Text(TXT_NONE);
         GlyphX_Debug_Print("PlayerWins = true");
 
-        if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
+        // TF: a co-op mission ends as a mission, every human player winning or losing together.
+        if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER && TF_Coop_Mission()) {
+            DLLExportClass::On_Coop_Game_Over(true);
+        } else if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
             DLLExportClass::On_Multiplayer_Game_Over();
         } else {
             DLLExportClass::On_Game_Over(player_id, true);
@@ -2650,7 +2654,10 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player
         Map.Help_Text(TXT_NONE);
         GlyphX_Debug_Print("PlayerLoses = true");
 
-        if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
+        // TF: a co-op mission ends as a mission, every human player winning or losing together.
+        if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER && TF_Coop_Mission()) {
+            DLLExportClass::On_Coop_Game_Over(false);
+        } else if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
             DLLExportClass::On_Multiplayer_Game_Over();
         } else {
             DLLExportClass::On_Game_Over(player_id, false);
@@ -6397,6 +6404,22 @@ void DLLExportClass::On_Game_Over(uint64 glyphx_Player_id, bool player_wins)
     new_event.GameOver.TimerRemaining = Scen.MissionTimer.Was_Started() ? Scen.MissionTimer.Value() : -1;
 
     EventCallback(new_event);
+}
+
+/*
+**	Ends a co-op mission as the campaign ends one: each human player gets the mission's own game over, won or lost.
+*/
+void DLLExportClass::On_Coop_Game_Over(bool humans_win)
+{
+    HouseClass* kept = PlayerPtr;
+    for (int index = 0; index < Session.Players.Count(); index++) {
+        HouseClass* human = HouseClass::As_Pointer(Session.Players[index]->Player.ID);
+        if (human != NULL && human->IsHuman) {
+            PlayerPtr = human;
+            On_Game_Over(Get_GlyphX_Player_ID(human), humans_win);
+        }
+    }
+    PlayerPtr = kept;
 }
 
 /**************************************************************************************************
