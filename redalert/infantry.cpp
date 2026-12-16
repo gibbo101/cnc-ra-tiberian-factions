@@ -398,6 +398,11 @@ ResultType InfantryClass::Take_Damage(int& damage, int distance, WarheadType war
         Assign_Mission(MISSION_GUARD);
         Commence();
 
+        // TF: a T-Rex or Raptor heals 30 for each infantryman it eats (TD WARHEAD_FEEDME).
+        if (warhead == WARHEAD_TDFEEDME && source != NULL && source->IsActive) {
+            source->Strength = min(source->Strength + 30, (int)source->Class_Of().MaxStrength);
+        }
+
         // TF: a dying Tiberium healer spews Tiberium into its cell and the four beside it (TS TechnoClass::Take_Damage).
         if (Class->IsTiberiumHeal) {
             TF_Tiberium_Spill(Center_Coord());

@@ -2429,6 +2429,97 @@ static AnimTypeClass const R2UcCons(ANIM_R2_UCCONS, "TFUCCONS", 17, 0, false, fa
 // Firestorm [Web] (ANIM_TS_WEB): a strand of the Reaper's net, StateAIAdvance=2 over its 10 frames.
 static AnimTypeClass const TsWeb(ANIM_TS_WEB, "TSWEB", 4, 0, false, false, false, false, false, false, false, false, false, 0, 2, 0, 0, 0, 10, 0, VOC_NONE, ANIM_NONE, 10, 0x100);
 
+// TD's dinosaur deaths, ported from TD's TRIC, TREX, STEG and RAPT anims: each plays the death frames at the end of
+// its unit's own art, so the art name is the unit's.
+static AnimTypeClass const TdTricDie(ANIM_TDTRIC_DIE,
+                                     "TDTRIC",
+                                     32,
+                                     4,
+                                     false,
+                                     true,
+                                     false,
+                                     false,
+                                     false,
+                                     false,
+                                     true,
+                                     true,
+                                     false,
+                                     0,
+                                     2,
+                                     176,
+                                     0,
+                                     0,
+                                     20,
+                                     0,
+                                     VOC_NONE,
+                                     ANIM_NONE);
+static AnimTypeClass const TdTrexDie(ANIM_TDTREX_DIE,
+                                     "TDTREX",
+                                     48,
+                                     4,
+                                     false,
+                                     true,
+                                     false,
+                                     false,
+                                     false,
+                                     false,
+                                     true,
+                                     true,
+                                     false,
+                                     0,
+                                     2,
+                                     144,
+                                     0,
+                                     0,
+                                     40,
+                                     0,
+                                     VOC_NONE,
+                                     ANIM_NONE);
+static AnimTypeClass const TdStegDie(ANIM_TDSTEG_DIE,
+                                     "TDSTEG",
+                                     33,
+                                     4,
+                                     false,
+                                     true,
+                                     false,
+                                     false,
+                                     false,
+                                     false,
+                                     true,
+                                     true,
+                                     false,
+                                     0,
+                                     2,
+                                     176,
+                                     0,
+                                     0,
+                                     22,
+                                     0,
+                                     VOC_NONE,
+                                     ANIM_NONE);
+static AnimTypeClass const TdRaptDie(ANIM_TDRAPT_DIE,
+                                     "TDRAPT",
+                                     24,
+                                     4,
+                                     false,
+                                     true,
+                                     false,
+                                     false,
+                                     false,
+                                     false,
+                                     true,
+                                     true,
+                                     false,
+                                     0,
+                                     2,
+                                     144,
+                                     0,
+                                     0,
+                                     40,
+                                     0,
+                                     VOC_NONE,
+                                     ANIM_NONE);
+
 // TS Drop Pod strike (SPC_TS_DROPPODS, OpenTS droppod.cpp), art from scripts/ts_pack_pods.py. The husks lie on the
 // ground layer for 5 loops, so the trooper walks over its pod; the falling pod lays SMOKEY every 6 frames.
 static AnimTypeClass const TsDropPod1(ANIM_TS_DROPPOD1, "TSDPOD1", 24, 4, false, false, false, false, false, false, true, false, false, 0, 4, 0, 0, 0, 8, 5, VOC_NONE, ANIM_NONE, 8, 0x100);
@@ -2650,6 +2741,10 @@ void AnimTypeClass::Init_Heap(void)
     new AnimTypeClass(R2UcFlash);
     new AnimTypeClass(R2UcCons);
     new AnimTypeClass(TsWeb);
+    new AnimTypeClass(TdTricDie);
+    new AnimTypeClass(TdTrexDie);
+    new AnimTypeClass(TdStegDie);
+    new AnimTypeClass(TdRaptDie);
 }
 
 /***********************************************************************************************
