@@ -23,8 +23,9 @@ before. Co-op maps come two ways:
   text and thumbnails from the pack's `.mpr` files; the thumbnails are rendered by `cnc-map-editor`'s CLI. Each map
   is written with Tiberian Factions' own construction yards, war factories, helipads and MCVs
   (`scripts/coop_faction_types.py`): a map house gets its country's side's, the players their campaign's side's, and
-  each player's section gains a `Side=` line. Its objects, base lists, team types and the trigger events that name a
-  building or unit type by number change; every other line stays as the pack ships it.
+  each player's section gains a `Side=` line. Its objects, base lists, team types and the build events that name a
+  building or unit type by number change; a building-exists event keeps the stock number, since each faction type
+  sets its stock type's bit in the 32-bit mask that event tests. Every other line stays as the pack ships it.
 - **Player-supplied:** a player copies a co-op map into `Documents/CnCRemastered/Local_Custom_Maps/Red_Alert/`
   (or `Custom_Maps/`) and picks it from the LAN lobby's custom list.
 
@@ -64,8 +65,8 @@ script run ask it instead of `Session.Type == GAME_NORMAL`.
 ## The lobby (`tf_coop_lobby.cpp`)
 
 The joiner's launcher draws every unit in its own lobby colours, so colours are settled in the lobby rather than in
-the DLL. Inside ClientG, a 250 ms timer on the launcher's UI thread watches the LAN lobby this machine
-hosts. While its selected map is a co-op map:
+the DLL. Inside ClientG, a 250 ms timer on the launcher's UI thread watches the LAN lobby; the locks on players'
+records run only on the host's. While its selected map is a co-op map:
 
 - each human shows team 1 and the side the map gives their Multi house: its `Side=` line, else Allies when the
   map houses its `Allies=` line names are Allied and Soviet when they are Soviet, else the player's own pick;
@@ -74,9 +75,9 @@ hosts. While its selected map is a co-op map:
   enemy is a map house that owns an object or a team type, that no seat's `Allies=` line names and whose own
   `Allies=` line names no seat;
 - an AI on a human's colour moves to a free one;
-- the rules are greyed out but for Game Speed, and Credits and Tech Level where a player's section leaves them out
-  (see Rules above). For host and joiners alike, the team pickers are greyed out, and the faction pickers too when
-  the map gives every seat its side;
+- for host and joiners alike, the game mode and every rule but Game Speed are hidden, keeping Credits and Tech
+  Level where a player's section leaves them out (see Rules above); the team pickers are greyed out, and the faction
+  pickers too when the map gives every seat its side;
 - any other pick is undone at the next tick and the lobby is sent again, without unreadying the joiners;
 - Start may be pressed with every player on one team, which the launcher otherwise refuses.
 
