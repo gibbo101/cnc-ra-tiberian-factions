@@ -22,7 +22,7 @@ namespace
     const SIZE_T SEND_LOBBY = 0x79F6A0;
     const unsigned char SEND_LOBBY_STOCK[] =
         {0x55, 0x8B, 0xEC, 0x51, 0x57, 0x8B, 0xF9, 0x83, 0xBF, 0x24, 0x02, 0x00, 0x00, 0x03};
-    typedef void(__thiscall* SendLobbyFn)(void* manager, int send, int unready, int unused);
+    typedef void(__thiscall* SendLobbyFn)(void* manager, int send, int unready, int extra);
 
     const int ALLIES_ROW = HOUSE_ENGLAND + TF_LOBBY_HOUSE_BIAS;
     const int SOVIET_ROW = HOUSE_USSR + TF_LOBBY_HOUSE_BIAS;
