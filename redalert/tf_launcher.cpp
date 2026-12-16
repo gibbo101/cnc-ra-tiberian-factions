@@ -5614,8 +5614,7 @@ bool __fastcall Instance_Listed(void* list, void*, const void* instance)
     return addon < 0 || Maps_Addon_Loaded(addon);
 }
 
-// The Skirmish map list's site: the bundled campaigns' maps, made for players together, are left out there. The other
-// sites include instance lookups the LAN games use, so they stay as they are.
+// The Skirmish map select's list site: the bundled campaigns' maps, made for players together, are left out there.
 const SIZE_T SKIRMISH_LISTED_CALLS[] = {0x724C1A};
 
 bool __fastcall Skirmish_Instance_Listed(void* list, void* edx, const void* instance)
@@ -5625,7 +5624,56 @@ bool __fastcall Skirmish_Instance_Listed(void* list, void* edx, const void* inst
 }
 
 /*
-**	The test hooked at a map list site: the Skirmish lobby's leaves the bundled campaigns out.
+**	At the Skirmish lobby list's test of a row against the last map picked: a bundled campaign's map, which Skirmish
+**	doesn't list, falls back to the default map.
+*/
+const SIZE_T SKIRMISH_LAST_MAP_TEST = 0x722682;
+const SIZE_T NAME_EQUAL = 0x5A25E0;
+const char* const SKIRMISH_FALLBACK_MAP = "Mobius_Red_Alert_Multiplayer_2_Map";
+
+typedef bool(__cdecl* NameEqualFn)(const char* a, size_t a_size, const char* b, size_t b_size);
+
+bool __cdecl Skirmish_Last_Map_Is(const char* last, size_t last_size, const char* name, size_t name_size)
+{
+    const char* rest = NULL;
+    int number = last_size < 128 ? Mod_Map_Number(last, &rest) : 0;
+    if (number != 0 && *rest == 0 && Bundled_Maps(number) != NULL) {
+        return name_size == strlen(SKIRMISH_FALLBACK_MAP) && _strnicmp(name, SKIRMISH_FALLBACK_MAP, name_size) == 0;
+    }
+    return ((NameEqualFn)NAME_EQUAL)(last, last_size, name, name_size);
+}
+
+/*
+**	At the Skirmish lobby list's fetch of a row's widget: a bundled campaign's map gets none, so the list skips it.
+**	Its instance filter is left alone: it compacts the instance list in place without erasing the rest.
+*/
+const SIZE_T SKIRMISH_ROW_WIDGET_CALL = 0x7226ED;
+const SIZE_T SKIRMISH_ROW_WIDGET = 0xF6A620;
+
+typedef void*(__thiscall* RowWidgetFn)(void* list);
+
+extern "C" void* __cdecl TF_Skirmish_Row_Widget(void* list, const MsvcString* name)
+{
+    int number = Mod_Map_Number(name);
+    return number != 0 && Bundled_Maps(number) != NULL ? NULL : ((RowWidgetFn)SKIRMISH_ROW_WIDGET)(list);
+}
+
+/*
+**	Called in place of the row widget fetch (thiscall, no stack arguments): passes the list (ecx) and the row's map
+**	name (esi). Trap: must leave esi, edi, ebx and ebp untouched.
+*/
+extern "C" void TF_Skirmish_Row_Stub(void);
+asm(".text\n"
+    ".globl _TF_Skirmish_Row_Stub\n"
+    "_TF_Skirmish_Row_Stub:\n"
+    "    push %esi\n"
+    "    push %ecx\n"
+    "    call _TF_Skirmish_Row_Widget\n"
+    "    add $8, %esp\n"
+    "    ret\n");
+
+/*
+**	The test hooked at a map list site: the Skirmish map select's leaves the bundled campaigns out.
 */
 SIZE_T Instance_Listed_Hook(SIZE_T site)
 {
@@ -6325,6 +6373,12 @@ const char* Carrier_Install(void)
             && TF_Redirect_Call(INSTANCE_LISTED_CALLS[i], Instance_Listed_Hook(INSTANCE_LISTED_CALLS[i]))) {
             list_redirected++;
         }
+    }
+    if (TF_Call_Ready(SKIRMISH_LAST_MAP_TEST, NAME_EQUAL)) {
+        TF_Redirect_Call(SKIRMISH_LAST_MAP_TEST, (SIZE_T)&Skirmish_Last_Map_Is);
+    }
+    if (TF_Call_Ready(SKIRMISH_ROW_WIDGET_CALL, SKIRMISH_ROW_WIDGET)) {
+        TF_Redirect_Call(SKIRMISH_ROW_WIDGET_CALL, (SIZE_T)&TF_Skirmish_Row_Stub);
     }
     bool campaigns = Campaign_List_Install();
     static char result[128];
