@@ -87,7 +87,6 @@
 #include "utracker.h"
 #include "tf_asset_pack.h"
 #include "tf_ts_maps.h"
-#include "tf_coop.h"
 
 /***********************************************************************************************
  * CellClass::CellClass -- Constructor for cell objects.                                       *
@@ -2625,9 +2624,9 @@ bool CellClass::Goodie_Check(FootClass* object)
             **	give him another one.
             */
             if (force_mcv) {
-                // TF: a skirmish comeback MCV is the recipient's own faction's; a scripted mission keeps the stock one.
+                // TF: in skirmish a comeback MCV is the recipient's own faction's; campaigns keep the stock MCV.
                 UnitType mcv_type = UNIT_MCV;
-                if (!TF_Scripted()) {
+                if (Session.Type != GAME_NORMAL) {
                     switch (object->House->ActLike) {
                     case HOUSE_GOOD:
                         mcv_type = UNIT_TDGMCV;
@@ -2670,7 +2669,7 @@ bool CellClass::Goodie_Check(FootClass* object)
 
             // TF: skirmish unit crates draw evenly from every faction's crate vehicles, faction MCVs included
             // when bases are on; never the stock-campaign MCVs, nor TS vehicles without the TS-HD-Assets pack.
-            if (utp == NULL && !TF_Scripted()) {
+            if (utp == NULL && Session.Type != GAME_NORMAL) {
                 UnitType pool[UNIT_COUNT];
                 int count = 0;
                 for (UnitType u = UNIT_FIRST; u < UNIT_COUNT; u++) {
