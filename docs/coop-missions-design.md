@@ -93,8 +93,9 @@ co-op button would start an unmodded match. TF's co-op missions don't use it.
 A co-op map is a multiplayer map (`SoloMission=false`, a start waypoint per human) with `IsCoopMode=yes` in
 `[Basic]`, its enemy houses, team types and triggers, and Win and Lose actions. Both `cnc-map-editor/` and Mobius
 write triggers into any map; the flag is added by hand. Bases use the faction types (`AFACT`, `SFACT`, `AWEAP`,
-`SWEAP`, `AHPAD`, `SHPAD`, `AMCV`, `SMCV`), and `[MultiN] Side=Allies` or `Soviet` sets each player's side;
-`scripts/coop_faction_types.py` converts a map built with the stock ones. TD's story characters (Dr. Moebius, Delphi, Dr. Chan)
+`SWEAP`, `AHPAD`, `SHPAD`, `AMCV`, `SMCV`, and TD's `TDGFACT`, `TDNFACT`, `TDGHPAD`, `TDNHPAD`, `TDGMCV`, `TDNMCV`), and
+`[MultiN] Side=Allies`, `Soviet`, `GDI` or `Nod` sets each player's side; `scripts/coop_faction_types.py` converts a
+map built with the stock ones. TD's story characters (Dr. Moebius, Delphi, Dr. Chan)
 aren't ported, but would suit escort and rescue objectives in GDI or Nod missions.
 
 ## Cross-references
