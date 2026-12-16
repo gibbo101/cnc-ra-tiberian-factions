@@ -164,12 +164,17 @@ def civilian_type(name):
 
 
 def thumbnail(conv, header):
-    """The lobby thumbnail, DXT5 like the base game's: the map's playable bounds centred on a black 512 by 512 square
-    its longer side fills, the square the lobby places start markers in."""
-    side = max(conv.width, conv.height)
-    w, h = round(512 * conv.width / side), round(512 * conv.height / side)
+    """The lobby thumbnail of a converted map's playable bounds."""
+    return square_thumbnail(conv.crop, conv.width, conv.height, header)
+
+
+def square_thumbnail(picture, width, height, header):
+    """A lobby thumbnail, DXT5 like the base game's: a map picture of width by height cells centred on a black 512 by
+    512 square its longer side fills, the square the lobby places start markers in."""
+    side = max(width, height)
+    w, h = round(512 * width / side), round(512 * height / side)
     img = Image.new("RGB", (512, 512))
-    img.paste(conv.crop.convert("RGB").resize((w, h), Image.LANCZOS), ((512 - w) // 2, (512 - h) // 2))
+    img.paste(picture.convert("RGB").resize((w, h), Image.LANCZOS), ((512 - w) // 2, (512 - h) // 2))
     return header + dds_dxt5.encode_with_mips(img, 10)
 
 
@@ -482,16 +487,21 @@ def csv_row(text_id, english):
 
 
 def write_text(addon, rows):
-    """Splices an add-on's map strings into ModText.csv (UTF-16 with a BOM, CRLF)."""
-    TEXT_BEGIN, TEXT_END = addon.text_begin, addon.text_end
+    """Splices an add-on's map strings into ModText.csv."""
+    splice_text(addon.text_begin, addon.text_end, rows)
+
+
+def splice_text(text_begin, text_end, rows):
+    """Puts `rows` between the text_begin and text_end marker rows of ModText.csv (UTF-16 with a BOM, CRLF), adding
+    the block at the end the first time."""
     path = os.path.join(MOD, "Data/ModText.csv")
     with open(path, "rb") as f:
         text = f.read().decode("utf-16")
     lines = text.split("\r\n")
-    begin = next((i for i, l in enumerate(lines) if l.startswith(f'"{TEXT_BEGIN}"')), None)
-    block = [csv_row(TEXT_BEGIN, "")] + rows + [csv_row(TEXT_END, "")]
+    begin = next((i for i, l in enumerate(lines) if l.startswith(f'"{text_begin}"')), None)
+    block = [csv_row(text_begin, "")] + rows + [csv_row(text_end, "")]
     if begin is not None:
-        end = next(i for i, l in enumerate(lines) if l.startswith(f'"{TEXT_END}"'))
+        end = next(i for i, l in enumerate(lines) if l.startswith(f'"{text_end}"'))
         lines[begin:end + 1] = block
     else:
         while lines and lines[-1] == "":

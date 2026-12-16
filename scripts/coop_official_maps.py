@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""TaxOwlbear's Blue Alert co-op missions in RA's Official list (docs/coop-missions-design.md).
+"""Blue Alert's co-op missions in the lobby's Co-op tab (docs/coop-missions-design.md).
 
 usage: coop_official_maps.py [--source DIR] [--cncmap PATH]
 Writes into resources/remaster_mods/Vanilla_RA/, from Blue Alert v2.2's .mpr files (shipped unchanged, by permission):
   - CCDATA/TFBA<n>.INI: each map as it is, entries numbered from 3001 in the order of MISSIONS;
   - Data/XML/INSTANCES.XML and CNCMAPPREVIEWDATA.XML: the entries and their preview data, between TF_BA_MAPS markers;
   - Data/ModText.csv: their names, briefings and campaign headers, and the lobby's Co-op tab label;
-    Data/ART/TEXTURES/SRGB: their lobby thumbnails, rendered by cncmap.
+  - Data/ART/TEXTURES/SRGB: their lobby thumbnails, rendered by cncmap.
+It stops if redalert/tf_launcher.cpp's BundledGroups table doesn't name each campaign's first entry.
 """
 import argparse
 import os
@@ -21,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dds_dxt5  # noqa: E402
 import steam_library  # noqa: E402
 from meg_extract import read_member  # noqa: E402
-from ts_official_maps import csv_row, td_official_splice  # noqa: E402
+from ts_official_maps import csv_row, splice_text, square_thumbnail, td_official_splice  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOD = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA")
@@ -89,7 +90,7 @@ def read_map(path):
             "starts": starts, "briefing": re.sub(r"\s+", " ", briefing), "text": text}
 
 
-def lobby_name(stem, name, mission):
+def lobby_name(name, mission):
     return name or "Blue Alert: " + re.sub(r"^BAEX\d*:\s*", "", mission["name"])
 
 
@@ -102,11 +103,7 @@ def thumbnail(cncmap, mission, header, work):
         f.write(bare)
     subprocess.run([cncmap, "render", src, png, "--bounds-only", "--scale", "0.25"], check=True,
                    stdout=subprocess.DEVNULL)
-    side = max(mission["w"], mission["h"])
-    w, h = round(512 * mission["w"] / side), round(512 * mission["h"] / side)
-    img = Image.new("RGB", (512, 512))
-    img.paste(Image.open(png).convert("RGB").resize((w, h), Image.LANCZOS), ((512 - w) // 2, (512 - h) // 2))
-    return header + dds_dxt5.encode_with_mips(img, 10)
+    return square_thumbnail(Image.open(png), mission["w"], mission["h"], header)
 
 
 def entry(number, mission):
@@ -133,24 +130,6 @@ def preview(number, mission):
             f"\t\t\t\t<Waypoints>{waypoints}\n\t\t\t\t</Waypoints>\n\t\t\t</INIData>\n")
 
 
-def write_text(rows):
-    """Splices the maps' strings into ModText.csv (UTF-16 with a BOM, CRLF)."""
-    path = os.path.join(MOD, "Data/ModText.csv")
-    with open(path, "rb") as f:
-        lines = f.read().decode("utf-16").split("\r\n")
-    block = [csv_row(TEXT_BEGIN, "")] + rows + [csv_row(TEXT_END, "")]
-    begin = next((i for i, line in enumerate(lines) if line.startswith(f'"{TEXT_BEGIN}"')), None)
-    if begin is not None:
-        end = next(i for i, line in enumerate(lines) if line.startswith(f'"{TEXT_END}"'))
-        lines[begin:end + 1] = block
-    else:
-        while lines and lines[-1] == "":
-            lines.pop()
-        lines += block + [""]
-    with open(path, "wb") as f:
-        f.write("\r\n".join(lines).encode("utf-16"))
-
-
 def splice_file(path, encoding, block, begin, end, anchor):
     with open(path, encoding=encoding, newline="") as f:
         text = f.read()
@@ -158,11 +137,31 @@ def splice_file(path, encoding, block, begin, end, anchor):
         f.write(td_official_splice(text, block, begin, end, anchor))
 
 
+def group_starts():
+    """{header key: first entry} of each campaign, from MISSIONS."""
+    starts = {}
+    for number, (stem, _) in enumerate(MISSIONS, FIRST):
+        for prefix, key, _ in HEADERS:
+            if stem.startswith(prefix):
+                starts.setdefault(key, number)
+    return starts
+
+
+def check_dll_groups():
+    """Stops unless the DLL's BundledGroups table names each campaign's first entry and header."""
+    with open(os.path.join(REPO, "redalert/tf_launcher.cpp"), encoding="utf-8") as f:
+        source = f.read()
+    table = {key: int(n) for n, key in re.findall(r'\{(\d+), "TEXT_TF_' + TAG + r'_HEADER_(\w+)"\}', source)}
+    if table != group_starts():
+        raise SystemExit(f"BundledGroups in redalert/tf_launcher.cpp is {table}, the maps need {group_starts()}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--source", default=SOURCE)
     ap.add_argument("--cncmap", default=CNCMAP)
     args = ap.parse_args()
+    check_dll_groups()
     header = read_member(os.path.join(GAME, "TEXTURES_SRGB.MEG"), THUMB)[:128]
     entries, previews, rows, sizes, headed = [], [], [], set(), set()
     with tempfile.TemporaryDirectory() as work:
@@ -174,7 +173,7 @@ def main():
             thumb = os.path.join(MOD, f"Data/ART/TEXTURES/SRGB/MOBIUS_RED_ALERT_MULTIPLAYER_{number}_MAP.DDS")
             with open(thumb, "wb") as f:
                 f.write(thumbnail(args.cncmap, mission, header, work))
-            title = lobby_name(stem, name, mission)
+            title = lobby_name(name, mission)
             description = (mission["briefing"] + " " if mission["briefing"] else "") + CREDIT
             entries.append(entry(number, mission))
             previews.append(preview(number, mission))
@@ -185,7 +184,6 @@ def main():
                 if stem.startswith(prefix) and key not in headed:
                     headed.add(key)
                     rows.append(csv_row(f"TEXT_TF_{TAG}_HEADER_{key}", text))
-                    print(f"header {key} from {number}")
             print(f"{number}  {stem:14} {mission['theatre']:9} {mission['w']}x{mission['h']}  {title}")
     rows += [csv_row(f"TEXT_TF_{TAG}_SIZE_{w}X{h}", f"{w} x {h}") for w, h in sorted(sizes)]
     rows.append(csv_row(f"TEXT_TF_{TAG}_CLIMATE_INTERIOR", "Interior"))
@@ -194,7 +192,7 @@ def main():
                 "\t<!-- TF_TD_MAPS BEGIN -->")
     splice_file(os.path.join(MOD, "Data/XML/CNCMAPPREVIEWDATA.XML"), "latin-1", "".join(previews),
                 "\t\t" + BEGIN, "\t\t" + END, "\t\t</CNCMapPreviewData>")
-    write_text(rows)
+    splice_text(TEXT_BEGIN, TEXT_END, rows)
     print(f"{len(entries)} maps listed")
 
 
