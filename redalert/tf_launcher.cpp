@@ -5718,7 +5718,7 @@ struct CampaignRowType
 
 static CampaignRowType CampaignRows[CAMPAIGN_ROWS_MAX];
 static int CampaignRowCount = 0;
-static void* CoopTabButton = NULL;
+static bool CoopTabPresent = false;
 static bool CoopTabShown = false;
 static char CampaignSelectPending = 0;
 // The size of the launcher's last-picked map name; with none, the builder selects the first map row.
@@ -5741,7 +5741,7 @@ void __fastcall Lobby_Map_Row(void* builder,
     int number = Mod_Map_Number(name);
     bool bundled = Bundled_Group(number) != NULL;
     bool map_row = header->size == 0;
-    if (CoopTabButton != NULL && bundled != CoopTabShown) {
+    if (CoopTabPresent && bundled != CoopTabShown) {
         CampaignSelectPending |= map_row && *(const unsigned*)LOBBY_LAST_MAP_SIZE == 0 ? selected : 0;
         return;
     }
@@ -5918,21 +5918,22 @@ static void* const LobbyTabClicks[] = {(void*)&Lobby_Rules_Click,
 */
 void __fastcall Lobby_Setup_Build(void* lobby, void*)
 {
-    CoopTabButton = Find_Widget(lobby, COOP_TAB, AS_ICON_BUTTON);
+    void* coop_tab = Find_Widget(lobby, COOP_TAB, AS_ICON_BUTTON);
+    CoopTabPresent = coop_tab != NULL;
     CoopTabShown = false;
-    if (CoopTabButton != NULL) {
-        ((BindEventFn)LOBBY_BIND_EVENT)(lobby, CLICK_EVENT, CoopTabButton, (void*)&Lobby_Coop_Click, 0);
-        ((BindEventFn)LOBBY_BIND_EVENT)(lobby, LOBBY_TAB_SOUND_EVENT, CoopTabButton, (void*)LOBBY_TAB_SOUND, 0);
-        Set_Hidden(CoopTabButton, false);
+    if (coop_tab != NULL) {
+        ((BindEventFn)LOBBY_BIND_EVENT)(lobby, CLICK_EVENT, coop_tab, (void*)&Lobby_Coop_Click, 0);
+        ((BindEventFn)LOBBY_BIND_EVENT)(lobby, LOBBY_TAB_SOUND_EVENT, coop_tab, (void*)LOBBY_TAB_SOUND, 0);
+        Set_Hidden(coop_tab, false);
         Set_Hidden(Find_Widget(lobby, COOP_TAB_TEXT, AS_TEXT), false);
         Set_Hidden(Find_Widget(lobby, COOP_TAB_QUAD, AS_QUAD), false);
         bool host = *((unsigned char*)lobby + LOBBY_IS_HOST) != 0;
-        Set_Enabled(CoopTabButton, host);
+        Set_Enabled(coop_tab, host);
         CoopTabShown = host && Lobby_Map_Bundled();
         if (CoopTabShown) {
             Lobby_Tab_Toggles(lobby, LOBBY_TAB_COOP);
         } else {
-            ((SetToggledFn)SET_TOGGLED)(CoopTabButton, false, 0, 1);
+            ((SetToggledFn)SET_TOGGLED)(coop_tab, false, 0, 1);
         }
     }
     ((LobbyFn)LOBBY_LIST_BUILD)(lobby);
