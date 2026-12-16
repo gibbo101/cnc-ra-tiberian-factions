@@ -2246,6 +2246,12 @@ bool InfantryClass::Random_Animate(void)
 
         case 5:
             Do_Action(DO_IDLE1);
+            // TF: an idle Dr. Moebius sometimes thinks aloud once a player has seen him, as in TD.
+            if (*this == INFANTRY_TDMOEBIUS && Sim_Random_Pick(1, 20) == 1 && !Is_Selected_By_Player()
+                && Is_Discovered_By_Player()) {
+                static VocType const _musing[] = {VOC_TD_MPLAN3, VOC_TD_MTIBER1};
+                Sound_Effect(_musing[Sim_Random_Pick(0, ARRAY_SIZE(_musing) - 1)], Coord);
+            }
             break;
 
         case 6:
@@ -2903,6 +2909,13 @@ void InfantryClass::Response_Select(void)
     if (!AllowVoice)
         return;
 
+    // TF: Dr. Moebius answers in his own TD lines.
+    if (*this == INFANTRY_TDMOEBIUS) {
+        static VocType const _v[] = {VOC_TD_MYES1, VOC_TD_MCOMND1, VOC_TD_MHELLO1, VOC_TD_MHMMM1};
+        Sound_Effect(_v[Sim_Random_Pick(0, ARRAY_SIZE(_v) - 1)], fixed(1), ID + 1);
+        return;
+    }
+
     if (Class->IsCivilian && *this != INFANTRY_EINSTEIN) {
         VocType response = VOC_NONE;
         if (Class->IsFemale) {
@@ -3061,6 +3074,13 @@ void InfantryClass::Response_Move(void)
 
     if (!AllowVoice)
         return;
+
+    // TF: Dr. Moebius answers in his own TD lines.
+    if (*this == INFANTRY_TDMOEBIUS) {
+        static VocType const _v[] = {VOC_TD_MCOURSE1, VOC_TD_MYESYES1};
+        Sound_Effect(_v[Sim_Random_Pick(0, ARRAY_SIZE(_v) - 1)], fixed(1), ID + 1);
+        return;
+    }
 
     if (Class->IsCivilian && *this != INFANTRY_EINSTEIN) {
         VocType response;
