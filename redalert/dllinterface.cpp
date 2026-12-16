@@ -1957,8 +1957,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Custom_Instance(const ch
 
     INIClass ini;
     ini.Load(file);
-    // TF: the player's switches, read once for the match; a co-op mission's computer houses play as the campaign's.
-    TF_Settings_Load(!multiplayer || ini.Get_Bool("Basic", "IsCoopMode", false));
+    // TF: the player's switches, read once for the match.
+    TF_Settings_Load(!multiplayer);
 
     ini.Get_String("Basic", "Name", "No Name", name_buffer, sizeof(name_buffer));
     ini.Get_String("Digest", "1", "No Digest", digest_buffer, sizeof(digest_buffer));
