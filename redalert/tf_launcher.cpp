@@ -5629,7 +5629,7 @@ bool __fastcall Skirmish_Instance_Listed(void* list, void* edx, const void* inst
 */
 const SIZE_T SKIRMISH_LAST_MAP_TEST = 0x722682;
 const SIZE_T NAME_EQUAL = 0x5A25E0;
-const char* const SKIRMISH_FALLBACK_MAP = "Mobius_Red_Alert_Multiplayer_2_Map";
+const char* const SKIRMISH_FALLBACK_MAP = "Mobius_Red_Alert_Multiplayer_5_Map";
 
 typedef bool(__cdecl* NameEqualFn)(const char* a, size_t a_size, const char* b, size_t b_size);
 
