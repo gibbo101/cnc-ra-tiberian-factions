@@ -46,8 +46,8 @@ script run ask it instead of `Session.Type == GAME_NORMAL`.
 - **Winning and losing.** A Win action makes the humans win when the house it names is a human or allied with
   one, and lose otherwise; a Lose action the reverse. The map's triggers decide defeat: neither losing every
   building nor having no units left knocks a player out, as in the campaign.
-- **Settings.** The AI switches are ignored, as in a campaign mission (`player-settings.md`): the map houses see
-  through the fog to pick targets, hunt and aim superweapons, however the map was started.
+- **Settings.** The AI switches are ignored, as in a campaign mission (`player-settings.md`): the map houses pick
+  targets, hunt and aim superweapons as the campaign's do, however the map was started.
 - **Saves.** A saved co-op mission (one played solo from Skirmish's Custom list) loads as one.
 
 ## The lobby (`tf_coop_lobby.cpp`)
