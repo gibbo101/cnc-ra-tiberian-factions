@@ -20,7 +20,7 @@ bool TF_Coop_Human(HouseClass const* house);
 void TF_Coop_Clear(void);
 
 // After the houses are read: notes a co-op map, its human houses' credits and tech, and the players its houses ally
-// with; a co-op mission has no crates and evacuates civilians as the campaign does.
+// with; a co-op mission has the campaign's AI, no crates, and evacuates civilians as the campaign does.
 void TF_Coop_Read(CCINIClass& ini, int lobby_tech);
 
 // A human house's starting credits and tech level in a co-op mission: the map's when its section sets them, else

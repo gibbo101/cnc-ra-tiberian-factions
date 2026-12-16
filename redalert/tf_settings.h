@@ -34,6 +34,11 @@ bool TF_Documents_Path(const char* file, char* path, size_t size);
 void TF_Settings_Load(bool campaign);
 
 /*
+**	Gives the computer houses the campaign's AI whatever the player's switches, for a mission found to be scripted.
+*/
+void TF_Settings_Campaign_AI(void);
+
+/*
 **	The AI switches, from the host's file as the match read it: Classic AI (vanilla's decisions, which turns the
 **	others off), fair fog with scouting, staged attack waves, naval, an early radar.
 */
