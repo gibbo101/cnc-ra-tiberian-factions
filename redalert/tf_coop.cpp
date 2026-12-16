@@ -98,6 +98,7 @@ void TF_Coop_Read(CCINIClass& ini, int lobby_tech)
     Special.UseMCVDeploy = false;
     Special.ModernBalance = false;
     MPSuperWeaponDisable = false;
+    TF_UnholyAlliance = false;
     Scen.EnableEvac = ini.Get_Bool("Basic", "EnableEvac", true);
     for (HousesType house = HOUSE_FIRST; house < HOUSE_COUNT; house++) {
         char const* name = HouseTypeClass::As_Reference(house).IniName;
