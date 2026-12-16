@@ -39,6 +39,11 @@ int TF_Mod_Roots(const MsvcString** first);
 void TF_Own_Mod_Folder(char* out, size_t size);
 
 /*
+**	The path of a bundled map's file in this mod's CCDATA, from its official-list entry name; false for any other entry.
+*/
+bool TF_Bundled_Map_File(const char* entry, char* path, size_t size);
+
+/*
 **	True when the `call` at `site` in ClientG targets `stock_target`; TF_Redirect_Call then points it
 **	at `hook`.
 */

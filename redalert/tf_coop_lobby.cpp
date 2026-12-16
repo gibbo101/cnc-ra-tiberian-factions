@@ -77,30 +77,41 @@ namespace
         return -1;
     }
 
+    // The host's copy of the selected map's file: a bundled map in this mod, or the player's own custom map.
+    bool Map_File(const char* name, char* path, size_t size)
+    {
+        if (TF_Bundled_Map_File(name, path, size)) {
+            return true;
+        }
+        const char* home = getenv("USERPROFILE");
+        if (home == NULL || strpbrk(name, "/\\:.") != NULL) {
+            return false;
+        }
+        static const char* const folders[] = {"Local_Custom_Maps", "Custom_Maps"};
+        for (const char* folder : folders) {
+            snprintf(path, size, "%s\\Documents\\CnCRemastered\\%s\\Red_Alert\\%s.mpr", home, folder, name);
+            if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Reads whether the selected map is a co-op map, and its seats' sides, from the host's copy of its file.
     void Read_Map(const char* name)
     {
         strncpy(MapName, name, sizeof(MapName) - 1);
         MapName[sizeof(MapName) - 1] = 0;
         MapIsCoop = false;
-        const char* home = getenv("USERPROFILE");
-        if (home == NULL || strpbrk(name, "/\\:.") != NULL) {
+        char path[MAX_PATH];
+        if (!Map_File(name, path, sizeof(path))) {
             return;
         }
-        static const char* const folders[] = {"Local_Custom_Maps", "Custom_Maps"};
-        for (const char* folder : folders) {
-            char path[MAX_PATH];
-            snprintf(path, sizeof(path), "%s\\Documents\\CnCRemastered\\%s\\Red_Alert\\%s.mpr", home, folder, name);
-            if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) {
-                continue;
-            }
-            char flag[8];
-            GetPrivateProfileStringA("Basic", "IsCoopMode", "no", flag, sizeof(flag), path);
-            MapIsCoop = flag[0] == 'y' || flag[0] == 'Y' || flag[0] == '1' || flag[0] == 't' || flag[0] == 'T';
-            for (int seat = 0; seat < 8; seat++) {
-                SeatRow[seat] = Seat_Row(path, seat);
-            }
-            return;
+        char flag[8];
+        GetPrivateProfileStringA("Basic", "IsCoopMode", "no", flag, sizeof(flag), path);
+        MapIsCoop = flag[0] == 'y' || flag[0] == 'Y' || flag[0] == '1' || flag[0] == 't' || flag[0] == 'T';
+        for (int seat = 0; seat < 8; seat++) {
+            SeatRow[seat] = Seat_Row(path, seat);
         }
     }
 

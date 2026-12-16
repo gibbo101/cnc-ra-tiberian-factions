@@ -5499,6 +5499,31 @@ static const MapsAddonType MapsAddons[] = {
 };
 const int MAPS_ADDON_COUNT = sizeof(MapsAddons) / sizeof(MapsAddons[0]);
 
+// The mod's own bundled map sets: First to First + 999, played from <Prefix><n>.INI in its CCDATA, each with a
+// thumbnail of its own (docs/coop-missions-design.md).
+struct BundledMapsType
+{
+    int First;
+    const char* Prefix;
+};
+
+static const BundledMapsType BundledMaps[] = {
+    {3001, "TFBA"},
+};
+
+/*
+**	The bundled map set an official-list entry number belongs to, or NULL.
+*/
+const BundledMapsType* Bundled_Maps(int number)
+{
+    for (const BundledMapsType& set : BundledMaps) {
+        if (number >= set.First && number < set.First + 1000) {
+            return &set;
+        }
+    }
+    return NULL;
+}
+
 /*
 **	The maps add-on an official-list entry number belongs to, or -1.
 */
@@ -5661,17 +5686,20 @@ const char* Mount_Maps_Addon(int addon)
 }
 
 /*
-**	Readies a mod official-list entry's launch as Hastings' D6: hands its map over (TFTD<n>.INI, an add-on's
-**	<prefix><n>.INI, or SCMD6EA.INI for Hastings' own entry, 999) and has the D6 key read as the entry's.
+**	Readies a mod official-list entry's launch as Hastings' D6: hands its map over (TFTD<n>.INI, an add-on's or
+**	bundled set's <prefix><n>.INI, or SCMD6EA.INI for Hastings' own entry, 999) and has the D6 key read as the entry's.
 */
 void Begin_Carrier_Launch(int number, const MsvcString* name)
 {
     char map[16];
     int addon = Maps_Addon(number);
+    const BundledMapsType* bundled = Bundled_Maps(number);
     if (number == 999) {
         strcpy(map, HASTINGS_MAP);
     } else if (addon >= 0) {
         snprintf(map, sizeof(map), "%s%d.INI", MapsAddons[addon].Prefix, number);
+    } else if (bundled != NULL) {
+        snprintf(map, sizeof(map), "%s%d.INI", bundled->Prefix, number);
     } else {
         snprintf(map, sizeof(map), "TFTD%03d.INI", number);
     }
@@ -5695,9 +5723,8 @@ char Skirmish_Carrier_Send(void* ipc, const MsvcString* name, int number, void* 
 }
 
 /*
-**	At the GUI's set-texture call: a mod entry's thumbnail is the base game's own (TD map n's for 9nn,
-**	community map k's for 979+k, D6's for 999) or an add-on map's own, and D6 then reads as that entry, as a LAN joiner
-**	needs.
+**	At the GUI's set-texture call: a mod entry's thumbnail is the base game's own (TD map n's for 9nn, community map
+**	k's for 979+k, D6's for 999) or an add-on or bundled map's own, and D6 then reads as that entry, as a LAN joiner needs.
 */
 const SIZE_T SET_TEXTURE = 0xF604C0;
 const SIZE_T SET_TEXTURE_CAVE = 0x1BE96C0;
@@ -5726,6 +5753,9 @@ void __stdcall Set_Texture_Hit(const DWORD* regs)
         } else {
             Maps_Addon_Popup(addon);
         }
+        return;
+    }
+    if (Bundled_Maps(number) != NULL) {
         return;
     }
     if (number == 999) {
@@ -5984,6 +6014,20 @@ int TF_Mod_Roots(const MsvcString** first)
 void TF_Own_Mod_Folder(char* out, size_t size)
 {
     Own_Mod_Folder(out, size);
+}
+
+bool TF_Bundled_Map_File(const char* entry, char* path, size_t size)
+{
+    const char* rest = NULL;
+    int number = Mod_Map_Number(entry, &rest);
+    const BundledMapsType* set = number != 0 && *rest == 0 ? Bundled_Maps(number) : NULL;
+    char folder[MAX_PATH];
+    Own_Mod_Folder(folder, sizeof(folder));
+    if (set == NULL || folder[0] == 0) {
+        return false;
+    }
+    snprintf(path, size, "%s\\CCDATA\\%s%d.INI", folder, set->Prefix, number);
+    return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
 }
 
 // The splash preload always runs, so a tile whose frames sit in another tile's ZIP finds it open; the
