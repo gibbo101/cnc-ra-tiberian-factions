@@ -4788,7 +4788,7 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
                 launchsite->Assign_Mission(MISSION_MISSILE);
                 launchsite->Commence();
                 NukeDest = cell;
-            } else {
+            } else if (SuperWeapon[SPC_TD_NUKE].Is_One_Time()) {
                 // TF: with no Temple, a map-granted missile falls from the north map edge, as in TD multiplayer.
                 BulletClass* down =
                     new BulletClass(BULLET_NUKE_DOWN, ::As_Target(cell), NULL, 200, WARHEAD_NUKE, MPH_VERY_FAST);
@@ -4798,7 +4798,11 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
                         delete down;
                     }
                 }
-                Speak(VOX_TD_INCOMING_NUKE);
+                for (int h = 0; h < Houses.Count(); h++) {
+                    if (Houses.Ptr(h)->IsHuman) {
+                        Speak(VOX_TD_INCOMING_NUKE, Houses.Ptr(h));
+                    }
+                }
             }
             if (this == PlayerPtr) {
                 Map.IsTargettingMode = SPC_NONE;
@@ -4954,11 +4958,12 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
         }
         break;
 
-    // TF: TD Airstrike: A-10s make three napalm passes on the cell, one per five lobby units, one to three (TD's
-    // multiplayer count).
+    // TF: TD Airstrike: one to three A-10s make three napalm passes on the cell, counted as TD does (by tech level
+    // in the campaign, one per five lobby units in multiplayer).
     case SPC_TD_AIR_STRIKE:
         if (SuperWeapon[SPC_TD_AIR_STRIKE].Is_Ready()) {
-            int const strike = Bound(Session.Options.UnitCount / 5, 1, 3);
+            int const strike =
+                Bound((Session.Type == GAME_NORMAL ? Control.TechLevel / 3 : Session.Options.UnitCount / 5), 1, 3);
             Create_Air_Reinforcement(this, AIRCRAFT_TDA10, strike, MISSION_HUNT, ::As_Target(cell), TARGET_NONE);
             if (this == PlayerPtr) {
                 Map.IsTargettingMode = SPC_NONE;
