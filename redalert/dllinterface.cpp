@@ -1541,6 +1541,7 @@ void GlyphX_Assign_Houses(void)
         **	Convert the build level into an actual tech level to assign to the house.
         **	There isn't a one-to-one correspondence.
         */
+        // TF: a co-op mission's human houses take the map's TechLevel= where it gives one.
         housep->Control.TechLevel = TF_Coop_Tech_Level(house, _build_tech[BuildLevel]);
 
         housep->Assign_Handicap(Scen.Difficulty);
