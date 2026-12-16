@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""Probe: a player-downloaded TD co-op map (classic .ini + .bin) as a TF co-op custom map (docs/coop-missions-design.md).
+
+usage: td_coop_convert.py <td.ini> <out.mpr> [--name NAME]
+Writes the .mpr, .json and .tga triplet the lobby's Custom list reads. td_map_to_ra.py converts the ground; this adds
+the map's objects, houses, waypoints, team types and time triggers in Red Alert's format, and a Win and Lose rule.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import td_map_to_ra  # noqa: E402
+from td_map_to_ra import get_sec, read_ini  # noqa: E402
+import coop_faction_types  # noqa: E402
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+RULES = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA/CCDATA/rules.ini")
+OFFSET = (td_map_to_ra.RA_W - td_map_to_ra.TD_W) // 2
+NAMES = ["Spain", "Greece", "USSR", "England", "Ukraine", "Germany", "France", "Turkey", "GoodGuy", "BadGuy", "Neutral",
+         "Special", "Multi1", "Multi2", "Multi3", "Multi4", "Multi5", "Multi6", "Multi7", "Multi8"]
+HOUSES = {name.lower(): index for index, name in enumerate(NAMES)}
+SEATS = {"multi1": 0, "multi2": 1, "multi3": 2, "multi4": 3}
+TD_HOME, TD_REINF = 26, 27
+RA_HOME, RA_REINF = 98, 99
+TRANSPORTS = {"TRAN", "LST"}
+VESSELS = {"TDBOAT", "LST"}
+OWN_TYPES = {"TRAN": "TRAN", "LST": "LST"}
+LANDING_FIRST = 40
+GLOBAL_FIRST = 30
+WIN_MARGIN = 10  # tenths of a minute after the last wave: a wave still flying or carried counts as destroyed
+
+
+def enum(header, name):
+    """{identifier: value} of an enum in redalert/<header>."""
+    text = open(os.path.join(REPO, "redalert", header)).read()
+    body = re.sub(r"//[^\n]*", "", re.search(r"typedef enum " + name + r"[^{]*\{(.*?)\}", text, re.S).group(1))
+    out, value = {}, 0
+    for item in (x.strip() for x in body.split(",")):
+        if not item:
+            continue
+        if "=" in item:
+            key, expr = (s.strip() for s in item.split("="))
+            value = int(expr) if expr.lstrip("-").isdigit() else out[expr]
+        else:
+            key = item
+        out[key] = value
+        value += 1
+    return out
+
+
+EV, ACT, TM = enum("tevent.h", "TEventType"), enum("taction.h", "TActionType"), enum("teamtype.h", "TeamMissionType")
+SPC = enum("defines.h", "SpecialWeaponType")
+# TD's special-weapon actions: (RA action, special, house that gets it). TD gives the Nuclear Missile to BadGuy and the
+# Ion Cannon to GoodGuy whoever owns the trigger; the Airstrike reaches the sidebar only when the player's side owns it,
+# so it goes to both humans then and is left out when the enemy owns it.
+SPECIALS = {"airstrike": ("TACTION_FULL_SPECIAL", "SPC_TD_AIR_STRIKE", None),
+            "nuclear missile": ("TACTION_1_SPECIAL", "SPC_TD_NUKE", "badguy"),
+            "ion cannon": ("TACTION_1_SPECIAL", "SPC_TD_ION_CANNON", "goodguy")}
+
+
+def rules_types():
+    with open(RULES, encoding="latin-1") as f:
+        return {m.group(1).upper() for m in re.finditer(r"^\[([^\]]+)\]", f.read(), re.M)}
+
+
+def type_name(td, known):
+    """TF's type for a TD object name: its TD port first, then Red Alert's own, else None."""
+    td = td.upper()
+    for name in ("TD" + td, td):
+        if name in known:
+            return name
+    return None
+
+
+def cell(td_cell):
+    td_cell = int(td_cell)
+    return td_map_to_ra.ra_cell(td_cell % td_map_to_ra.TD_W + OFFSET, td_cell // td_map_to_ra.TD_W + OFFSET)
+
+
+def waypoint(number):
+    return {TD_HOME: RA_HOME, TD_REINF: RA_REINF}.get(number, number)
+
+
+def house(name):
+    return HOUSES.get(name.strip().lower())
+
+
+class Ground:
+    """The TD map's land type by cell, from TD's template land types and td_shore_land.json, to find landings."""
+
+    PASSABLE = {"CLEAR", "BEACH", "ROAD", "ROUGH"}
+
+    def __init__(self, ini, secs):
+        import td_templates
+        names = {tid: name for tid, name, _, _, _ in td_map_to_ra.parse_templates(
+            os.path.join(td_map_to_ra.EDITOR_SRC, "TiberianDawn", "TemplateTypes.cs"))}
+        lands = td_templates.land_specs()
+        theatre = dict((k.lower(), v) for k, v in get_sec(secs, "Map")).get("theater", "temperate").lower()
+        shores = json.loads(td_templates.SHORE_LAND.read_text()).get(theatre, {})
+        data = open(os.path.splitext(ini)[0] + ".bin", "rb").read()
+        self.land = []
+        for i in range(td_map_to_ra.TD_W ** 2):
+            tid, icon = data[i * 2], data[i * 2 + 1]
+            name = names.get(tid, "clear1") if tid != 0xFF else "clear1"
+            land, alt, alts = lands.get(name, ("CLEAR", "CLEAR", frozenset()))
+            land = alt if icon in alts else land
+            letter = shores.get(name, "")[icon:icon + 1]
+            self.land.append(td_templates.SHORE_LETTER.get(letter, land))
+        info = {k.lower(): int(v) for k, v in get_sec(secs, "Map") if k.lower() in ("x", "y", "width", "height")}
+        self.x, self.y, self.w, self.h = info["x"], info["y"], info["width"], info["height"]
+
+    def at(self, x, y):
+        inside = self.x <= x < self.x + self.w and self.y <= y < self.y + self.h
+        return self.land[y * td_map_to_ra.TD_W + x] if inside else None
+
+    def water(self, x, y):
+        inside = 0 <= x < td_map_to_ra.TD_W and 0 <= y < td_map_to_ra.TD_W
+        return inside and self.land[y * td_map_to_ra.TD_W + x] == "WATER"
+
+    def entry(self, cx, cy):
+        """The water cell a ship sent to (cx, cy) enters by, as RA's reinforcement scan (DisplayClass::Calculated_Cell)
+        picks it, its fallback edge cell included; None when that is dry."""
+        rx, ry = cx - self.x, cy - self.y
+        if min(rx, self.w - rx) < min(ry, self.h - ry):
+            ex = -1 if rx < self.w // 2 else self.w
+            step = -1 if ex > self.x + OFFSET else 1
+            for i in range(self.h):
+                yy = self.y + (ry + i) % self.h
+                if self.water(self.x + ex, yy) and self.water(self.x + ex + step, yy):
+                    return self.x + ex + step, yy
+            punt = (self.x + ex, cy)
+        else:
+            ey = -1 if ry < self.h // 2 else self.h
+            step = -1 if ey > self.y + OFFSET else 1
+            for i in range(self.w):
+                xx = self.x + (rx + i) % self.w
+                if self.water(xx, self.y + ey) and self.water(xx, self.y + ey + step):
+                    return xx, self.y + ey + step
+            punt = (cx, self.y + ey)
+        return punt if self.water(*punt) else None
+
+    def sea_from(self, start):
+        """Every water cell a ship can sail to from start, moving in eight directions."""
+        seen, todo = {start}, [start]
+        while todo:
+            x, y = todo.pop()
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    n = (x + dx, y + dy)
+                    if n not in seen and self.water(*n):
+                        seen.add(n)
+                        todo.append(n)
+        return seen
+
+    def landing(self, td_cell):
+        """The water cell nearest td_cell with passable ground beside it that a ship entering where RA sends it can
+        reach, where an RA transport ship unloads."""
+        x, y = td_cell % td_map_to_ra.TD_W, td_cell // td_map_to_ra.TD_W
+        best, seas = None, {}
+        for cy in range(self.y, self.y + self.h):
+            for cx in range(self.x, self.x + self.w):
+                if self.at(cx, cy) != "WATER":
+                    continue
+                if not any(self.at(cx + dx, cy + dy) in self.PASSABLE for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                    continue
+                way_in = self.entry(cx, cy)
+                if way_in is None:
+                    continue
+                if way_in not in seas:
+                    seas[way_in] = self.sea_from(way_in)
+                if (cx, cy) not in seas[way_in]:
+                    continue
+                d = (cx - x) ** 2 + (cy - y) ** 2
+                if best is None or d < best[0]:
+                    best = (d, cy * td_map_to_ra.TD_W + cx)
+        return best[1] if best else None
+
+
+def objects(secs, known, dropped):
+    """Structures, units, infantry and ships in RA's order, each line's house and type renamed, triggers cleared."""
+    out = {"STRUCTURES": [], "UNITS": [], "INFANTRY": [], "SHIPS": []}
+    for section in ("STRUCTURES", "UNITS", "INFANTRY"):
+        for _, value in get_sec(secs, section):
+            p = [s.strip() for s in value.split(",")]
+            kind = OWN_TYPES.get(p[1].upper()) or type_name(p[1], known)
+            if house(p[0]) is None or kind is None:
+                dropped[p[1].upper()] = dropped.get(p[1].upper(), 0) + 1
+                continue
+            p[0], p[1], p[3] = canonical(p[0]), kind, str(cell(p[3]))
+            p[-1] = "None"
+            if section == "STRUCTURES":
+                p += ["1", "0"]
+            out["SHIPS" if kind in VESSELS else section].append(",".join(p))
+    return out
+
+
+def canonical(name):
+    return NAMES[house(name)]
+
+
+def teams(secs, known, dropped, ground, landings):
+    """[(name, RA team line, house index)] from TD's team types; a team with nothing left after renaming is dropped.
+    A hovercraft team's landing water is added to landings, {RA waypoint: TD cell}; one with no reachable shore is
+    dropped, as TD's beach search finds no cell for it."""
+    td_waypoints = {int(k): int(v) for k, v in get_sec(secs, "Waypoints") if k.isdigit() and int(v) >= 0}
+    out = []
+    for name, value in get_sec(secs, "TeamTypes"):
+        p = [s.strip() for s in value.split(",")]
+        owner = house(p[0])
+        count = int(p[10])
+        classes, kinds = [], []
+        for member in p[11:11 + count]:
+            td, number = member.split(":")
+            kind = OWN_TYPES.get(td.upper()) or type_name(td, known)
+            if kind is None:
+                dropped[td.upper()] = dropped.get(td.upper(), 0) + 1
+                continue
+            classes.append(f"{kind}:{number}")
+            kinds.append(td.upper())
+        rest = p[11 + count:]
+        missions = [m.split(":") for m in rest[1:1 + int(rest[0])]]
+        reinforcable, prebuilt = (int(rest[1 + int(rest[0])]) if len(rest) > 1 + int(rest[0]) else 0,
+                                  int(rest[2 + int(rest[0])]) if len(rest) > 2 + int(rest[0]) else 0)
+        if owner is None or not classes:
+            continue
+        seat = SEATS.get(p[0].lower())
+        target = RA_REINF if "TRAN" in kinds or seat is None else seat
+        aim = td_waypoints.get(TD_REINF if seat is None else seat)
+        if "LST" in kinds and "TRAN" not in kinds and aim is not None:
+            water = ground.landing(aim)
+            if water is None:
+                dropped["LST team " + name] = 1
+                continue
+            target = next((k for k, v in landings.items() if v == water), LANDING_FIRST + len(landings))
+            landings[target] = water
+        ra_missions = [f"{TM['TMISSION_MOVE']}:{waypoint(int(arg))}" for kind, arg in missions
+                       if kind.strip().lower() == "move"]
+        if not ra_missions:
+            ra_missions = [f"{TM['TMISSION_MOVE']}:{target}"]
+            if TRANSPORTS & set(kinds):
+                ra_missions.append(f"{TM['TMISSION_UNLOAD']}:{target}")
+        flags = (int(p[1]) and 1) | (int(p[3]) and 2) | (int(p[4]) and 4) | (prebuilt and 8) | (reinforcable and 16)
+        line = [owner, flags, p[6], p[8], p[7], target, -1, len(classes), *classes, len(ra_missions), *ra_missions]
+        out.append((name, ",".join(str(x) for x in line), owner))
+    return out
+
+
+def trig(persist, owner, control, e1, e2, a1, a2=(0, -1, -1, 0)):
+    """An RA [Trigs] line: events are (event, team, data), actions (action, team, trigger, data)."""
+    return ",".join(str(x) for x in (persist, owner, control, 1 if a2[0] else 0, *e1, *e2, *a1, *a2))
+
+
+def triggers(secs, team_index, enemies, players):
+    """TD's time reinforcements and special weapons, then the win rule (every enemy house empty once its last wave has landed) and the lose rule."""
+    out, last, skipped = [], 0, {}
+    no_event = (0, -1, 0)
+    for name, value in get_sec(secs, "Triggers"):
+        p = [s.strip() for s in value.split(",")]
+        event, action, data, owner, team = p[0].lower(), p[1].lower(), int(p[2]), p[3], p[4]
+        persist = int(p[5]) if len(p) > 5 else 0
+        if event == "time" and action in SPECIALS:
+            act, special, taker = SPECIALS[action]
+            players_side = owner.lower() in SEATS or owner.lower() in ("goodguy", "badguy") and house(owner) not in enemies
+            takers = [taker] if taker else list(SEATS)[:2] if players_side else []
+            for i, who in enumerate(takers):
+                out.append((name + "abcd"[i] if len(takers) > 1 else name,
+                            trig(persist, HOUSES[who], 0, (EV["TEVENT_TIME"], -1, data), no_event,
+                                 (ACT[act], -1, -1, SPC[special]))))
+            if takers:
+                continue
+        if event != "time" or action != "reinforce." or team not in team_index or house(owner) is None:
+            skipped[f"{p[0]}/{p[1]}"] = skipped.get(f"{p[0]}/{p[1]}", 0) + 1
+            continue
+        out.append((name, trig(persist, house(owner), 0, (EV["TEVENT_TIME"], -1, data), no_event,
+                               (ACT["TACTION_REINFORCEMENTS"], team_index[team], -1, 0))))
+        if house(owner) in enemies:
+            last = max(last, data)
+    last += WIN_MARGIN
+    winners = [ACT["TACTION_WIN"], -1, -1, HOUSES["multi1"] - 256], [ACT["TACTION_WIN"], -1, -1, HOUSES["multi2"] - 256]
+    if len(enemies) == 1:
+        out.append(("tfwin", trig(0, HOUSES["multi1"], 1, (EV["TEVENT_TIME"], -1, last),
+                                  (EV["TEVENT_ALL_DESTROYED"], -1, enemies[0]), winners[0], winners[1])))
+    elif len(enemies) == 2:
+        for i, enemy in enumerate(enemies):
+            out.append((f"tfwin{i}", trig(0, HOUSES["multi1"], 1, (EV["TEVENT_TIME"], -1, last),
+                                          (EV["TEVENT_ALL_DESTROYED"], -1, enemy),
+                                          (ACT["TACTION_SET_GLOBAL"], -1, -1, GLOBAL_FIRST + i))))
+        out.append(("tfwin", trig(0, HOUSES["multi1"], 1, (EV["TEVENT_GLOBAL_SET"], -1, GLOBAL_FIRST),
+                                  (EV["TEVENT_GLOBAL_SET"], -1, GLOBAL_FIRST + 1), winners[0], winners[1])))
+    else:
+        print(f"  no win rule: {len(enemies)} enemy houses")
+    if players:
+        losers = [[ACT["TACTION_LOSE"], -1, -1, HOUSES[h] - 256] for h in ("multi1", "multi2")]
+        out.append(("tflose", trig(0, HOUSES["multi1"], 2, (EV["TEVENT_ALL_DESTROYED"], -1, HOUSES["multi1"]),
+                                   (EV["TEVENT_ALL_DESTROYED"], -1, HOUSES["multi2"]), losers[0], losers[1])))
+    else:
+        print("  no lose rule: the players start with nothing on the map")
+    if skipped:
+        print(f"  triggers left out: {skipped}")
+    return out
+
+
+def house_sections(secs, build_level):
+    """Every house's section: TD's allies, edge and credits; the players' tech from the map's BuildLevel, and their
+    credits from the lobby."""
+    out = {}
+    for title in HOUSES:
+        td = {k.lower(): v for k, v in get_sec(secs, title)}
+        allies = [canonical(a) for a in td.get("allies", title).split(",") if house(a) is not None] or [canonical(title)]
+        if title in SEATS:
+            allies = [canonical(s) for s in ("multi1", "multi2")]
+        lines = [("Allies", ",".join(dict.fromkeys(allies))),
+                 ("Edge", td.get("edge", "North").capitalize()),
+                 ("MaxBuilding", 150), ("MaxUnit", 150), ("MaxInfantry", 150), ("MaxVessel", 150)]
+        if title in SEATS:
+            lines.append(("TechLevel", build_level))
+        else:
+            lines += [("Credits", td.get("credits", 0)), ("TechLevel", 99)]
+        out[canonical(title)] = lines
+    return out
+
+
+def rewrite(path, replace):
+    """Replace or append whole sections in the .mpr td_map_to_ra wrote, keeping its order."""
+    text = open(path, encoding="latin-1").read()
+    order, body, current = [], {}, None
+    for line in text.splitlines():
+        m = re.match(r"\[([^\]]+)\]$", line)
+        if m:
+            current = m.group(1)
+            order.append(current)
+            body[current] = []
+        elif current is not None and line:
+            body[current].append(line)
+    for name, lines in replace.items():
+        if name not in body:
+            order.insert(order.index("MapPack"), name)
+        body[name] = [f"{k}={v}" for k, v in lines]
+    out = []
+    for name in order:
+        out += [f"[{name}]", *body[name], ""]
+    with open(path, "w", encoding="latin-1", newline="") as f:
+        f.write("\r\n".join(out) + "\r\n")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("ini")
+    ap.add_argument("out")
+    ap.add_argument("--name")
+    ap.add_argument("--reveal", action="store_true", help="reveal the map at the start, for test runs")
+    ap.add_argument("--test-teams", action="store_true", help="test reinforcements at 6 seconds, each one change from a working Chinook drop")
+    args = ap.parse_args()
+    secs = read_ini(args.ini)
+    basic = {k.lower(): v for k, v in get_sec(secs, "Basic")}
+    name = args.name or "TD Co-op: " + basic.get("name", os.path.basename(args.ini)).split(" - ")[0]
+    td_map_to_ra.convert(args.ini, args.out, name)
+
+    known, dropped = rules_types(), {}
+    placed = objects(secs, known, dropped)
+    landings = {}
+    team_list = teams(secs, known, dropped, Ground(args.ini, secs), landings)
+    team_index = {n: i for i, (n, _, _) in enumerate(team_list)}
+    owners = {house(line.split(",")[0]) for lines in placed.values() for line in lines}
+    owners |= {owner for _, _, owner in team_list}
+    enemies = sorted(h for h in owners if h is not None and h not in (HOUSES["neutral"],) and h < HOUSES["multi1"])
+    players = all(any(line.lower().startswith(seat + ",") for lines in placed.values() for line in lines)
+                  for seat in ("multi1", "multi2"))
+    if args.test_teams:
+        move, unload = TM["TMISSION_MOVE"], TM["TMISSION_UNLOAD"]
+        m1 = HOUSES["multi1"]
+        for tag, owner, flags, members, wp, trig_house in (
+                ("tsa", HOUSES["badguy"], 16, "E1:1,TRAN:1", 0, "Multi1"),
+                ("tsb", m1, 0, "E2:2,TRAN:1", 0, "Multi1"),
+                ("tsc", m1, 16, "E3:2,TRAN:1", RA_REINF, "Multi1"),
+                ("tsd", m1, 16, "E4:2,TRAN:1", 0, "BadGuy"),
+                ("tse", m1, 16, "TDJEEP:1,TDLST:1", 0, "Multi1")):
+            team_index[tag] = len(team_list)
+            team_list.append((tag, f"{owner},{flags},7,0,0,{wp},-1,2,{members},2,{move}:{wp},{unload}:{wp}", owner))
+            secs.setdefault("Triggers", []).append((tag, f"Time,Reinforce.,1,{trig_house},{tag},0"))
+    trig_list = triggers(secs, team_index, enemies, players)
+    if args.reveal:
+        trig_list.append(("tfshow", trig(0, HOUSES["multi1"], 0, (EV["TEVENT_TIME"], -1, 0), (0, -1, 0),
+                                         (ACT["TACTION_REVEAL_ALL"], -1, -1, 0))))
+
+    with open(os.path.splitext(args.out)[0] + ".json") as f:
+        starts = re.search(r'"Waypoints":\[([^\]]*)\]', f.read()).group(1)
+    waypoints = {int(k): cell(v) for k, v in get_sec(secs, "Waypoints") if k.isdigit() and int(v) >= 0}
+    seat_cells = [waypoints[k] for k in SEATS.values() if k in waypoints]
+    if TD_HOME not in waypoints and seat_cells:
+        mid = [sum(c % 128 for c in seat_cells) // len(seat_cells), sum(c // 128 for c in seat_cells) // len(seat_cells)]
+        waypoints[TD_HOME] = mid[1] * 128 + mid[0]
+    rows = sorted([(waypoint(k), c) for k, c in waypoints.items()] + [(k, cell(v)) for k, v in landings.items()])
+
+    blossoms = [v for _, v in read_ini(args.out).get("STRUCTURES", [])]
+    basic_lines = [(k, v) for k, v in read_ini(args.out)["Basic"] if k != "Author"]
+    replace = {"Basic": basic_lines + [("IsCoopMode", "yes"), ("Author", "TF probe, from a TD co-op map")],
+               "STRUCTURES": list(enumerate(blossoms + placed["STRUCTURES"])),
+               "UNITS": list(enumerate(placed["UNITS"])),
+               "SHIPS": list(enumerate(placed["SHIPS"])),
+               "INFANTRY": list(enumerate(placed["INFANTRY"])),
+               "TeamTypes": [(n, line) for n, line, _ in team_list],
+               "Trigs": trig_list,
+               "Waypoints": rows}
+    replace.update(house_sections(secs, int(basic.get("buildlevel", 99))))
+    rewrite(args.out, replace)
+    side = coop_faction_types.NOD if basic.get("player", "").lower() == "badguy" else coop_faction_types.GDI
+    with open(args.out, encoding="latin-1", newline="") as f:
+        text = coop_faction_types.convert(f.read(), side)[0]
+    with open(args.out, "w", encoding="latin-1", newline="") as f:
+        f.write(text)
+    print(f"  {name}: {sum(len(v) for v in placed.values())} objects, {len(team_list)} teams, {len(trig_list)} "
+          f"triggers, enemies {enemies}, starts {starts}")
+    if dropped:
+        print(f"  not in TF, left out: {dropped}")
+
+
+if __name__ == "__main__":
+    main()
