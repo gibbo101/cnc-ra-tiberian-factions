@@ -5524,6 +5524,35 @@ const BundledMapsType* Bundled_Maps(int number)
     return NULL;
 }
 
+// Each bundled campaign's first entry and the text of its header in the lobby's map list, in entry order;
+// coop_official_maps.py writes the text.
+struct BundledGroupType
+{
+    int First;
+    const char* Header;
+};
+
+static const BundledGroupType BundledGroups[] = {
+    {3001, "TEXT_TF_BA_HEADER_ALLIES"},
+    {3016, "TEXT_TF_BA_HEADER_SOVIETS"},
+    {3030, "TEXT_TF_BA_HEADER_EXPANSIONS"},
+};
+
+/*
+**	The bundled campaign an official-list entry number belongs to, or NULL.
+*/
+const BundledGroupType* Bundled_Group(int number)
+{
+    const BundledMapsType* set = Bundled_Maps(number);
+    const BundledGroupType* found = NULL;
+    for (const BundledGroupType& group : BundledGroups) {
+        if (set != NULL && number >= group.First && Bundled_Maps(group.First) == set) {
+            found = &group;
+        }
+    }
+    return found;
+}
+
 /*
 **	The maps add-on an official-list entry number belongs to, or -1.
 */
@@ -5583,6 +5612,102 @@ bool __fastcall Instance_Listed(void* list, void*, const void* instance)
     DWORD mission = Instance_Field(instance, INSTANCE_MISSION);
     int addon = mission < 100000 ? Maps_Addon((int)mission) : -1;
     return addon < 0 || Maps_Addon_Loaded(addon);
+}
+
+/*
+**	The LAN lobby's map list, which the CnCNet lobby uses too: the bundled campaigns' maps leave the player-count
+**	groups and list last, each campaign under its own header, in entry order.
+*/
+const SIZE_T LOBBY_MAP_ROW = 0x685950;
+const SIZE_T LOBBY_MAP_ROW_CALL = 0x68E74A;
+const SIZE_T LOBBY_LIST_DONE = 0x68E7BF;
+const SIZE_T LOBBY_LIST_DONE_CAVE = 0x1BE9840;
+const int LOBBY_LIST_BUILDER = -0x8C;
+const int CAMPAIGN_ROWS_MAX = 256;
+
+typedef void(__thiscall* LobbyMapRowFn)(void* builder,
+                                        const MsvcString* header,
+                                        const MsvcString* name,
+                                        int a,
+                                        int b,
+                                        const void* extra,
+                                        int players,
+                                        char selected);
+
+struct CampaignRowType
+{
+    const MsvcString* Name;
+    int A;
+    int B;
+    const void* Extra;
+    int Players;
+    char Selected;
+    int Number;
+};
+
+static CampaignRowType CampaignRows[CAMPAIGN_ROWS_MAX];
+static int CampaignRowCount = 0;
+
+/*
+**	At the lobby list's call adding a map row: a bundled campaign's map is held back for the end of the list.
+*/
+void __fastcall Lobby_Map_Row(void* builder,
+                              void*,
+                              const MsvcString* header,
+                              const MsvcString* name,
+                              int a,
+                              int b,
+                              const void* extra,
+                              int players,
+                              char selected)
+{
+    int number = Mod_Map_Number(name);
+    if (Bundled_Group(number) == NULL || CampaignRowCount == CAMPAIGN_ROWS_MAX) {
+        ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, header, name, a, b, extra, players, selected);
+        return;
+    }
+    CampaignRowType row = {name, a, b, extra, players, selected, number};
+    int at = CampaignRowCount++;
+    for (; at > 0 && CampaignRows[at - 1].Number > number; at--) {
+        CampaignRows[at] = CampaignRows[at - 1];
+    }
+    CampaignRows[at] = row;
+}
+
+/*
+**	After the lobby list's last stock row: the held-back maps, each campaign's under its header.
+*/
+void __stdcall Lobby_List_Done_Hit(const DWORD* regs)
+{
+    void* builder = (char*)regs[2] + LOBBY_LIST_BUILDER;
+    MsvcString empty = Lent_String("");
+    const BundledGroupType* open = NULL;
+    for (int i = 0; i < CampaignRowCount; i++) {
+        const CampaignRowType& row = CampaignRows[i];
+        const BundledGroupType* group = Bundled_Group(row.Number);
+        if (group != open) {
+            MsvcString header = Lent_String(group->Header);
+            ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, &header, &empty, -1, -1, &empty, 0, 0);
+            open = group;
+        }
+        ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, &empty, row.Name, row.A, row.B, row.Extra, row.Players, row.Selected);
+    }
+    CampaignRowCount = 0;
+}
+
+/*
+**	Installs the lobby list's campaign groups: the end-of-list hook first, so no map is ever held back unlisted.
+*/
+bool Campaign_List_Install(void)
+{
+    static const unsigned char done_stock[6] = {0x8B, 0x9D, 0x60, 0xFF, 0xFF, 0xFF};
+    if (!TF_Call_Ready(LOBBY_MAP_ROW_CALL, LOBBY_MAP_ROW)
+        || !Snapshot_Ready(LOBBY_LIST_DONE, done_stock, sizeof(done_stock), LOBBY_LIST_DONE_CAVE)) {
+        return false;
+    }
+    return Snapshot_Hook(
+               LOBBY_LIST_DONE, done_stock, sizeof(done_stock), LOBBY_LIST_DONE_CAVE, (SIZE_T)&Lobby_List_Done_Hit)
+           && TF_Redirect_Call(LOBBY_MAP_ROW_CALL, (SIZE_T)&Lobby_Map_Row);
 }
 
 /*
@@ -5985,16 +6110,18 @@ const char* Carrier_Install(void)
             list_redirected++;
         }
     }
-    static char result[112];
+    bool campaigns = Campaign_List_Install();
+    static char result[128];
     snprintf(result,
              sizeof(result),
-             "carrier installed, %d of %d launch sites, %d of %d lobby sites, %d of %d list sites",
+             "carrier installed, %d of %d launch sites, %d of %d lobby sites, %d of %d list sites, campaign groups %s",
              redirected + 1,
              sites + 1,
              lobby_redirected,
              lobby_sites,
              list_redirected,
-             list_sites);
+             list_sites,
+             campaigns ? "on" : "off");
     return result;
 }
 
