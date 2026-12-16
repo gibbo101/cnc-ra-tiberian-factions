@@ -37,11 +37,12 @@ script run ask it instead of `Session.Type == GAME_NORMAL`.
   `Credits=` and `TechLevel=` come from the map when its section sets them, else from the lobby. Map houses
   without a `TechLevel=` take the lobby's.
 - **Tech tree.** The campaign's: the stock MCV, construction yard, war factory and helipad rather than the
-  factions' own, and a crate gives the stock MCV. The map houses can build everything, as a campaign's do.
+  factions' own. The map houses can build everything, as a campaign's do.
 - **Teams.** The humans are allied with each other. A map house's `Allies=` line keeps the Multi houses it names,
   which the stock owner list drops in multiplayer.
 - **The script.** The map houses build their team types' units, the briefing text shows at start, and civilian
-  evacuation follows the map's `EnableEvac=`. Crates are off.
+  evacuation follows the map's `EnableEvac=`. No crate appears: random and truck crates are off, and the
+  stock game never places a map's own crates in multiplayer.
 - **Who plays what.** An action aimed at the player (text, speech, sound, reveals, shroud) runs once for each human
   (`TF_Coop_Each_Human`). An object's discovery events fire the first time any human sees it, once.
   Messages are keyed per player, so each human sees each message.
