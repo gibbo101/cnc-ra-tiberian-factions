@@ -19,8 +19,11 @@ bool TF_Coop_Human(HouseClass const* house);
 // Forgets the last scenario's co-op state.
 void TF_Coop_Clear(void);
 
+// True when `ini` is a co-op map started from a multiplayer lobby.
+bool TF_Coop_Map(CCINIClass& ini);
+
 // After the houses are read: notes a co-op map, its human houses' credits and tech, and the players its houses ally
-// with; a co-op mission has the campaign's AI, no crates, and evacuates civilians as the campaign does.
+// with; a co-op mission has the campaign's AI and rules rather than the lobby's, and no crates.
 void TF_Coop_Read(CCINIClass& ini, int lobby_tech);
 
 // A human house's starting credits and tech level in a co-op mission: the map's when its section sets them, else

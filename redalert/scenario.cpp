@@ -2443,7 +2443,8 @@ bool Read_Scenario_INI(char* fname, bool)
     /*
     **	- Use ore growth and spread values from the special settings.
     */
-    if (Session.Type != GAME_NORMAL) {
+    // TF: a co-op mission keeps the rules' ore growth and spread, as the campaign does.
+    if (Session.Type != GAME_NORMAL && !TF_Coop_Map(ini)) {
         Rule.IsTGrowth = Special.IsTGrowth;
         Rule.IsTSpread = Special.IsTSpread;
     }

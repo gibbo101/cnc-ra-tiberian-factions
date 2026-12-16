@@ -57,6 +57,8 @@ bool TF_Coop_Mission(void)
     return Coop;
 }
 
+extern bool MPSuperWeaponDisable;
+
 bool TF_Scripted(void)
 {
     return Session.Type == GAME_NORMAL || Coop;
@@ -77,15 +79,25 @@ void TF_Coop_Clear(void)
     Coop = false;
 }
 
+bool TF_Coop_Map(CCINIClass& ini)
+{
+    return Session.Type == GAME_GLYPHX_MULTIPLAYER && ini.Get_Bool("Basic", "IsCoopMode", false);
+}
+
 void TF_Coop_Read(CCINIClass& ini, int lobby_tech)
 {
-    Coop = Session.Type == GAME_GLYPHX_MULTIPLAYER && ini.Get_Bool("Basic", "IsCoopMode", false);
+    Coop = TF_Coop_Map(ini);
     if (!Coop) {
         return;
     }
     TF_Settings_Campaign_AI();
     Session.Options.Goodies = false;
     Scen.IsTruckCrate = false;
+    Session.Options.Tiberium = 1;
+    Special.IsShadowGrow = false;
+    Special.UseMCVDeploy = false;
+    Special.ModernBalance = false;
+    MPSuperWeaponDisable = false;
     Scen.EnableEvac = ini.Get_Bool("Basic", "EnableEvac", true);
     for (HousesType house = HOUSE_FIRST; house < HOUSE_COUNT; house++) {
         char const* name = HouseTypeClass::As_Reference(house).IniName;
