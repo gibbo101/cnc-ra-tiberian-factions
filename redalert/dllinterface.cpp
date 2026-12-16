@@ -5782,6 +5782,17 @@ void DLLExportClass::On_Display_Briefing_Text()
 
     EventCallbackStruct new_event;
     new_event.EventType = CALLBACK_EVENT_BRIEFING_SCREEN;
+    // TF: a co-op mission sends the briefing to each human player, as a multiplayer launcher needs a player.
+    if (TF_Coop_Mission()) {
+        for (int index = 0; index < Houses.Count(); index++) {
+            HouseClass* house = Houses.Ptr(index);
+            if (house != NULL && TF_Coop_Human(house)) {
+                new_event.GlyphXPlayerID = Get_GlyphX_Player_ID(house);
+                EventCallback(new_event);
+            }
+        }
+        return;
+    }
     EventCallback(new_event);
 }
 
