@@ -96,6 +96,7 @@ void TF_Coop_Read(CCINIClass& ini, int lobby_tech)
     Session.Options.Tiberium = 1;
     Special.IsShadowGrow = false;
     Special.UseMCVDeploy = false;
+    Special.IsMCVDeploy = false;
     Special.ModernBalance = false;
     MPSuperWeaponDisable = false;
     TF_UnholyAlliance = false;
