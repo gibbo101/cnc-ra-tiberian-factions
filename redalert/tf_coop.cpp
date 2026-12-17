@@ -45,11 +45,12 @@ namespace
     }
 
     /*
-**	The house of the lobby player at `index`, or NULL.
+**	The house of the lobby player at `index` while a human plays it, else NULL.
 */
-    HouseClass* Player_House(int index)
+    HouseClass* Human_At(int index)
     {
-        return HouseClass::As_Pointer(Session.Players[index]->Player.ID);
+        HouseClass* house = HouseClass::As_Pointer(Session.Players[index]->Player.ID);
+        return house != NULL && house->IsHuman ? house : NULL;
     }
 
     /*
@@ -180,10 +181,10 @@ void TF_Coop_Ally_Humans(void)
         return;
     }
     for (int index = 0; index < Session.Players.Count(); index++) {
-        HouseClass* human = Player_House(index);
+        HouseClass* human = Human_At(index);
         for (int other = 0; other < Session.Players.Count(); other++) {
-            HouseClass* friend_house = Player_House(other);
-            if (other != index && human != NULL && friend_house != NULL && human->IsHuman && friend_house->IsHuman) {
+            HouseClass* friend_house = Human_At(other);
+            if (other != index && human != NULL && friend_house != NULL) {
                 human->Make_Ally(friend_house->Class->House);
             }
         }
@@ -197,8 +198,8 @@ bool TF_Coop_Humans_Side(HousesType house)
         return true;
     }
     for (int index = 0; index < Session.Players.Count(); index++) {
-        HouseClass* human = Player_House(index);
-        if (human != NULL && human->IsHuman && (human->Is_Ally(house) || named->Is_Ally(human))) {
+        HouseClass* human = Human_At(index);
+        if (human != NULL && (human->Is_Ally(house) || named->Is_Ally(human))) {
             return true;
         }
     }
@@ -208,8 +209,8 @@ bool TF_Coop_Humans_Side(HousesType house)
 void TF_Coop_Flag_Humans(bool win)
 {
     for (int index = 0; index < Session.Players.Count(); index++) {
-        HouseClass* human = Player_House(index);
-        if (human != NULL && human->IsHuman) {
+        HouseClass* human = Human_At(index);
+        if (human != NULL) {
             if (win) {
                 human->Flag_To_Win();
             } else {
@@ -233,8 +234,8 @@ void TF_Coop_Defeat_Humans(void)
         return;
     }
     for (int index = 0; index < Session.Players.Count(); index++) {
-        HouseClass* human = Player_House(index);
-        if (human != NULL && human->IsHuman) {
+        HouseClass* human = Human_At(index);
+        if (human != NULL) {
             human->IsDefeated = true;
         }
     }
@@ -250,8 +251,8 @@ bool TF_Coop_Each_Human(TActionClass& action, HousesType house, ObjectClass* obj
     running = &action;
     HouseClass* kept = PlayerPtr;
     for (int index = 0; index < Session.Players.Count(); index++) {
-        HouseClass* human = Player_House(index);
-        if (human != NULL && human->IsHuman) {
+        HouseClass* human = Human_At(index);
+        if (human != NULL) {
             PlayerPtr = human;
             action(house, object, id, cell);
         }
@@ -267,8 +268,8 @@ void TF_Coop_Discovered(TechnoClass* techno, HouseClass* house)
         return;
     }
     for (int index = 0; index < Session.Players.Count(); index++) {
-        HouseClass* other = Player_House(index);
-        if (other != NULL && other != house && other->IsHuman && techno->Is_Discovered_By_Player(other)) {
+        HouseClass* other = Human_At(index);
+        if (other != NULL && other != house && techno->Is_Discovered_By_Player(other)) {
             return;
         }
     }
@@ -286,8 +287,8 @@ bool TF_Coop_Seen_Unselected(TechnoClass const* techno)
     }
     bool seen = false;
     for (int index = 0; index < Session.Players.Count(); index++) {
-        HouseClass* human = Player_House(index);
-        if (human == NULL || !human->IsHuman) {
+        HouseClass* human = Human_At(index);
+        if (human == NULL) {
             continue;
         }
         if (techno->Is_Selected_By_Player(human)) {
