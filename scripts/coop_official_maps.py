@@ -62,8 +62,8 @@ CLIMATES = {
     "TEMPERATE": ("TEXT_CNC_CLIMATE_TEMPERATE", "Ambient_Temperate_Day", "TEMPERATE"),
     "INTERIOR": ("TEXT_TF_BA_CLIMATE_INTERIOR", "Ambient_Interior", "INTERIOR"),
     "TDTEMPERATE": ("TEXT_CNC_CLIMATE_TEMPERATE", "Ambient_Temperate_Day", "TEMPERATE"),
-    "TDDESERT": ("TEXT_CNC_CLIMATE_DESERT", "Ambient_Desert_Day", "DESERT"),
-    "TDWINTER": ("TEXT_CNC_CLIMATE_WINTER", "Ambient_Temperate_Day", "WINTER"),
+    "DESERT": ("TEXT_CNC_CLIMATE_DESERT", "Ambient_Desert_Day", "DESERT"),
+    "WINTER": ("TEXT_CNC_CLIMATE_WINTER", "Ambient_Arctic_Day", "WINTER"),
 }
 
 
