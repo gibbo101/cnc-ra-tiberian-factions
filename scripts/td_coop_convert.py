@@ -54,9 +54,8 @@ def enum(header, name):
 
 EV, ACT, TM = enum("tevent.h", "TEventType"), enum("taction.h", "TActionType"), enum("teamtype.h", "TeamMissionType")
 SPC = enum("defines.h", "SpecialWeaponType")
-# TD's special-weapon actions: (RA action, special, house that gets it). TD gives the Nuclear Missile to BadGuy and the
-# Ion Cannon to GoodGuy whoever owns the trigger; the Airstrike reaches the sidebar only when the player's side owns it,
-# so it goes to both humans then and is left out when the enemy owns it.
+# TD's special-weapon actions: (RA action, special, house that gets it); Nuke to BadGuy, Ion Cannon to GoodGuy.
+# The Airstrike goes to both humans when the players' side owns the trigger, and is left out when the enemy does.
 SPECIALS = {"airstrike": ("TACTION_FULL_SPECIAL", "SPC_TD_AIR_STRIKE", None),
             "nuclear missile": ("TACTION_1_SPECIAL", "SPC_TD_NUKE", "badguy"),
             "ion cannon": ("TACTION_1_SPECIAL", "SPC_TD_ION_CANNON", "goodguy")}
@@ -203,9 +202,8 @@ def canonical(name):
 
 
 def teams(secs, known, dropped, ground, landings):
-    """[(name, RA team line, house index)] from TD's team types; a team with nothing left after renaming is dropped.
-    A hovercraft team's landing water is added to landings, {RA waypoint: TD cell}; one with no reachable shore is
-    dropped, as TD's beach search finds no cell for it."""
+    """[(name, RA team line, house index)] from TD's team types, dropping empty teams and hovercraft with no shore.
+    A hovercraft team's landing water is added to landings, {RA waypoint: TD cell}."""
     td_waypoints = {int(k): int(v) for k, v in get_sec(secs, "Waypoints") if k.isdigit() and int(v) >= 0}
     out = []
     for name, value in get_sec(secs, "TeamTypes"):
@@ -255,7 +253,8 @@ def trig(persist, owner, control, e1, e2, a1, a2=(0, -1, -1, 0)):
 
 
 def triggers(secs, team_index, enemies, players):
-    """TD's time reinforcements and special weapons, then the win rule (every enemy house empty once its last wave has landed) and the lose rule."""
+    """TD's time reinforcements and special weapons, then the win rule (every enemy house empty once its last wave
+    has landed) and the lose rule."""
     out, last, skipped = [], 0, {}
     no_event = (0, -1, 0)
     for name, value in get_sec(secs, "Triggers"):

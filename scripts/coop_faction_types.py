@@ -4,13 +4,12 @@
 usage: coop_faction_types.py MAP allies|soviet|gdi|nod [OUT]   (prints what it changed; writes OUT when given)
 Each owner gets its side's type: Red Alert's stock types become Allied or Soviet ones by the owner's country,
 Tiberian Dawn's GDI or Nod ones (GoodGuy GDI, BadGuy Nod), and the players' Multi houses play the mission's side.
-Objects, base lists, team types and the build events naming a type by number change, and each Multi section gets
-a Side= line the lobby shows; every other line is kept. The building-exists event keeps the stock number: it tests
-a 32-bit scan mask, where each faction type sets its stock type's bit. Rules the map sets for a stock type
-also go to its faction types. In a Red Alert mission, a house TF gives
-another faction (GoodGuy, BadGuy, Germany, France) fielding an RA side's forces trades names with a house of that
-side fielding none, everywhere the map names it. coop_official_maps.py runs it on each
-bundled map (docs/coop-missions-design.md).
+Objects, base lists, team types and the build events naming a type by number change, and each Multi section gets a
+Side= line the lobby shows; every other line is kept. The building-exists event keeps the stock number: it tests a
+32-bit scan mask, where each faction type sets its stock type's bit. Rules the map sets for a stock type also go to
+its faction types. In a Red Alert mission, a house TF gives another faction (GoodGuy, BadGuy, Germany, France)
+fielding an RA side's forces trades names with a house of that side fielding none, everywhere the map names it.
+coop_official_maps.py runs it on each bundled map (docs/coop-missions-design.md).
 """
 import re
 import sys
