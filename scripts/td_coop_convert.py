@@ -31,7 +31,7 @@ VESSELS = {"TDBOAT", "LST"}
 OWN_TYPES = {"TRAN": "TRAN", "LST": "LST"}
 LANDING_FIRST = 40
 GLOBAL_FIRST = 30
-WIN_MARGIN = 10  # tenths of a minute after the last wave: a wave still flying or carried counts as destroyed
+WAVE_MARGIN = 10  # tenths of a minute after a house's last wave: a wave still flying or carried counts as destroyed
 
 
 def enum(header, name):
@@ -254,8 +254,8 @@ def trig(persist, owner, control, e1, e2, a1, a2=(0, -1, -1, 0)):
 
 def triggers(secs, team_index, enemies, players):
     """TD's time reinforcements and special weapons, then the win rule (every enemy house empty once its last wave
-    has landed) and the lose rule."""
-    out, last, skipped = [], 0, {}
+    has landed) and the lose rule (either player empty, once that player's last wave has landed if they start empty)."""
+    out, last, arrivals, skipped = [], 0, {}, {}
     no_event = (0, -1, 0)
     for name, value in get_sec(secs, "Triggers"):
         p = [s.strip() for s in value.split(",")]
@@ -278,7 +278,9 @@ def triggers(secs, team_index, enemies, players):
                                (ACT["TACTION_REINFORCEMENTS"], team_index[team], -1, 0))))
         if house(owner) in enemies:
             last = max(last, data)
-    last += WIN_MARGIN
+        elif owner.lower() in ("multi1", "multi2"):
+            arrivals[owner.lower()] = max(arrivals.get(owner.lower(), 0), data)
+    last += WAVE_MARGIN
     winners = [ACT["TACTION_WIN"], -1, -1, HOUSES["multi1"] - 256], [ACT["TACTION_WIN"], -1, -1, HOUSES["multi2"] - 256]
     if len(enemies) == 1:
         out.append(("tfwin", trig(0, HOUSES["multi1"], 1, (EV["TEVENT_TIME"], -1, last),
@@ -292,12 +294,18 @@ def triggers(secs, team_index, enemies, players):
                                   (EV["TEVENT_GLOBAL_SET"], -1, GLOBAL_FIRST + 1), winners[0], winners[1])))
     else:
         print(f"  no win rule: {len(enemies)} enemy houses")
+    losers = [[ACT["TACTION_LOSE"], -1, -1, HOUSES[h] - 256] for h in ("multi1", "multi2")]
     if players:
-        losers = [[ACT["TACTION_LOSE"], -1, -1, HOUSES[h] - 256] for h in ("multi1", "multi2")]
         out.append(("tflose", trig(0, HOUSES["multi1"], 2, (EV["TEVENT_ALL_DESTROYED"], -1, HOUSES["multi1"]),
                                    (EV["TEVENT_ALL_DESTROYED"], -1, HOUSES["multi2"]), losers[0], losers[1])))
     else:
-        print("  no lose rule: the players start with nothing on the map")
+        for i, seat in enumerate(("multi1", "multi2")):
+            if seat not in arrivals:
+                print(f"  no lose rule for {seat}: it starts with nothing and no wave brings it any")
+                continue
+            landed = (EV["TEVENT_TIME"], -1, arrivals[seat] + WAVE_MARGIN)
+            empty = (EV["TEVENT_ALL_DESTROYED"], -1, HOUSES[seat])
+            out.append((f"tflose{i}", trig(0, HOUSES["multi1"], 1, landed, empty, losers[0], losers[1])))
     if skipped:
         print(f"  triggers left out: {skipped}")
     return out
