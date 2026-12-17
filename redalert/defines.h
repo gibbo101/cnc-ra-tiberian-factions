@@ -783,6 +783,7 @@ typedef enum SpecialWeaponType : char
     SPC_TS_GDI_SCAN, // TS GDI Radar Scan: lifts the shroud around the target, sourced from the TS Radar (STRUCT_TSRADR)
     SPC_TS_NOD_SCAN, // TS Nod Radar Scan: the same, sourced from the TS Nod Radar (STRUCT_TSNRADR)
     SPC_TF_POWER,    // the power button: powers the player's building at the target down, or back up (TS's)
+    SPC_TD_AIR_STRIKE, // TD Airstrike: A-10s napalm the target cell. Only a map's trigger grants it.
 
     SPC_COUNT,
     SPC_FIRST = 0,
@@ -1691,6 +1692,7 @@ typedef enum StructType : short
     STRUCT_RA2TECH,  // A converted RA2 map's tech building "RA2TECH": RA2CIV that engineers capture, with RA2's bonus (tf_ts_maps.cpp).
     STRUCT_TSART2D,  // TS Artillery deployed "TSART2D" ([GAARTY], 1x1): UNIT_TSART2 set down, a turret building; the deploy order packs it back.
     STRUCT_TSSGEND,  // TS Mobile Stealth Generator deployed "TSSGEND" (Firestorm [MSTL], 1x1): cloaks its side within 6 cells; packs back into UNIT_TSSGEN.
+    STRUCT_TDARCO,   // TD oil tanker "TDARCO" (ARCO, 2x1): a civilian building placed by maps, never built.
     STRUCT_COUNT,
     STRUCT_FIRST = 0,
 
@@ -1906,6 +1908,7 @@ typedef enum InfantryType : char
     INFANTRY_TSCYBORG,   // TS Cyborg (CYBORG): Nod's armoured infantry.
     INFANTRY_TSCYC2,     // TS Cyborg Commando (CYC2).
     INFANTRY_TSMHIJACK,  // TS Mutant Hijacker (MHIJACK).
+    INFANTRY_TDMOEBIUS,  // TD Dr. Moebius (MOEBIUS): an unarmed civilian scientist for map objectives.
 
     INFANTRY_COUNT,
     INFANTRY_FIRST = 0
@@ -2011,6 +2014,10 @@ typedef enum UnitType : char
     UNIT_TSSGEN,            // TS Mobile Stealth Generator ([SGEN]): turns east and deploys into STRUCT_TSSGEND.
     UNIT_TSFIST,            // Fist of Nod (Firestorm [MOBWARN]); the Mobile War Factory's art.
     UNIT_TSREAPER,          // Cyborg Reaper (Firestorm [REAPER]): a walker with missiles and a net.
+    UNIT_TDTRIC,            // TD Triceratops (TRIC): never built; placed by maps. Eight facings, gores with TDGore.
+    UNIT_TDTREX,            // TD Tyrannosaurus Rex (TREX): as TDTRIC, bites with TDChew.
+    UNIT_TDRAPT,            // TD Velociraptor (RAPT): as TDTREX, fast and light.
+    UNIT_TDSTEG,            // TD Stegosaurus (STEG): as TDTRIC.
 
     UNIT_COUNT,
     UNIT_FIRST = 0
@@ -3053,6 +3060,10 @@ typedef enum AnimType : short
     ANIM_R2_UCFLASH,    // RA2 UCFLASH: an Allied garrison's shot flashing in a window (the GI's OccupantAnim).
     ANIM_R2_UCCONS,     // RA2 UCCONS: a Soviet garrison's shot flashing in a window (the Conscript's OccupantAnim).
     ANIM_TS_WEB,        // Firestorm [Web]: a strand of the Reaper's net, flung over each cell it covers.
+    ANIM_TDTRIC_DIE,    // TD's dinosaur deaths, drawn from the unit's own art: the Triceratops'.
+    ANIM_TDTREX_DIE,
+    ANIM_TDSTEG_DIE,
+    ANIM_TDRAPT_DIE,
 
     ANIM_COUNT,
     ANIM_FIRST = 0
@@ -3429,6 +3440,8 @@ typedef enum WarheadType : char
     WARHEAD_TSPLASMAWH, // TS [PlasmaWH], the Cyborg Commando's plasma cannon. Registered "TSPlasmaWH".
     WARHEAD_TSMECHANICAL, // TS [Mechanical], the Mobile Repair Vehicle's: repairs armoured units only. "TSMechanical".
     WARHEAD_TSWEBMASS,    // Firestorm [WebMass], the Reaper's net: pins infantry instead of hurting them. "TSWebMass".
+    WARHEAD_TDHEADBUTT,   // TD WARHEAD_HEADBUTT, the Triceratops' and Stegosaurus' goring. Registered "TDHeadbutt".
+    WARHEAD_TDFEEDME,     // TD WARHEAD_FEEDME, the T-Rex's and Raptor's bite. Registered "TDFeedMe".
 
     WARHEAD_COUNT,
     WARHEAD_FIRST = 0
@@ -3565,6 +3578,8 @@ typedef enum WeaponType : char
     WEAPON_TSREPAIRBULLET, // TS [RepairBullet], the Mobile Repair Vehicle's repair. Registered "TSRepairBullet".
     WEAPON_TSQUADLAUNCHER, // Firestorm [QuadLauncher], the Reaper's missiles. Registered "TSQuadLauncher".
     WEAPON_TSWEBLAUNCHER,  // Firestorm [WebLauncher], the Reaper's net. Registered "TSWebLauncher".
+    WEAPON_TDGORE,         // TD WEAPON_STEG (bullet GORE), the Triceratops' and Stegosaurus' head butt. "TDGore".
+    WEAPON_TDCHEW,         // TD WEAPON_TREX (bullet CHEW), the T-Rex's and Raptor's bite. "TDChew".
 
     WEAPON_COUNT,
     WEAPON_FIRST = 0
@@ -4480,6 +4495,18 @@ typedef enum VocType : short
     VOC_TS_60N116,
     VOC_TS_FIREWEB1, // Firestorm FIREWEB1: the Reaper's net leaving ([WebLauncher] Report=).
     VOC_TS_SPIDDIE1, // Firestorm SPIDDIE1: the Reaper's cry when hurt ([REAPER] VoiceFeedback=).
+    VOC_TD_MYES1,    // TD Dr. Moebius: "Yes?" (MYES1, as the next seven, routed RAC/RAR_SFX_TD<name>).
+    VOC_TD_MCOMND1,  // "Commander?"
+    VOC_TD_MHELLO1,  // "Hello?"
+    VOC_TD_MHMMM1,   // "Hmmm?"
+    VOC_TD_MCOURSE1, // "Of course."
+    VOC_TD_MYESYES1, // "Yes yes yes."
+    VOC_TD_MPLAN3,   // "A wonderful plan."
+    VOC_TD_MTIBER1,  // "Mind the Tiberium."
+    VOC_TD_DINOYES,  // TD dinosaur answering selection (DINOYES).
+    VOC_TD_DINOMOUT, // TD dinosaur moving out (DINOMOUT).
+    VOC_TD_DINOATK1, // TD dinosaur attack ([TDGore] and [TDChew] Report=).
+    VOC_TD_DINODIE1, // TD dinosaur death (DINODIE1).
 
     VOC_COUNT,
     VOC_FIRST = 0

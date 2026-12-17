@@ -681,6 +681,8 @@ bool RulesClass::Heap_Maximums(CCINIClass& ini)
     new WarheadTypeClass("TSPlasmaWH");   // WARHEAD_TSPLASMAWH (TS [PlasmaWH] -- the Cyborg Commando's cannon)
     new WarheadTypeClass("TSMechanical"); // WARHEAD_TSMECHANICAL (TS [Mechanical] -- the Mobile Repair Vehicle's)
     new WarheadTypeClass("TSWebMass");    // WARHEAD_TSWEBMASS (Firestorm [WebMass] -- the Cyborg Reaper's net)
+    new WarheadTypeClass("TDHeadbutt");   // WARHEAD_TDHEADBUTT (TD WARHEAD_HEADBUTT -- the Triceratops and Stegosaurus)
+    new WarheadTypeClass("TDFeedMe");     // WARHEAD_TDFEEDME (TD WARHEAD_FEEDME -- the T-Rex and Raptor)
 
     Weapons.Set_Heap(WeaponMax);
     new WeaponTypeClass("Colt45");
@@ -805,6 +807,8 @@ bool RulesClass::Heap_Maximums(CCINIClass& ini)
     new WeaponTypeClass("TSRepairBullet"); // WEAPON_TSREPAIRBULLET (TS [RepairBullet] -- the Mobile Repair Vehicle)
     new WeaponTypeClass("TSQuadLauncher"); // WEAPON_TSQUADLAUNCHER (Firestorm [QuadLauncher] -- the Cyborg Reaper)
     new WeaponTypeClass("TSWebLauncher");  // WEAPON_TSWEBLAUNCHER (Firestorm [WebLauncher] -- the Cyborg Reaper)
+    new WeaponTypeClass("TDGore");         // WEAPON_TDGORE (TD WEAPON_STEG -- the Triceratops and Stegosaurus)
+    new WeaponTypeClass("TDChew");         // WEAPON_TDCHEW (TD WEAPON_TREX -- the T-Rex and Raptor)
 
     // TF: TD-port weapons read Speed= as TD's raw MPHType and fire at TD's cadence (docs/td-port-playbook.md).
     // Unflagged, Speed=100 reads as light speed, which a visible TD bullet treats as immobile.
@@ -828,6 +832,8 @@ bool RulesClass::Heap_Maximums(CCINIClass& ini)
     WeaponTypeClass::As_Pointer(Weapon_From_Name("TD155mm"))->IsTDPort = true;
     WeaponTypeClass::As_Pointer(Weapon_From_Name("TDTomahawk"))->IsTDPort = true;
     WeaponTypeClass::As_Pointer(Weapon_From_Name("TDFlameBunker"))->IsTDPort = true;
+    WeaponTypeClass::As_Pointer(Weapon_From_Name("TDGore"))->IsTDPort = true;
+    WeaponTypeClass::As_Pointer(Weapon_From_Name("TDChew"))->IsTDPort = true;
 
     return (true);
 }

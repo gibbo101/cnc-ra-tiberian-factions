@@ -1640,6 +1640,24 @@
       "graphics_source": null,
       "z_order": "default",
       "flags": []
+    },
+    {
+      "id": 187,
+      "name": "tdarco",
+      "text_id": "TEXT_STRUCTURE_TITLE_OIL_TANKER",
+      "power_production": 0,
+      "power_usage": 0,
+      "storage": 0,
+      "capturable": false,
+      "width": 2,
+      "height": 1,
+      "occupy_mask": null,
+      "owner": "Neutral",
+      "factory_overlay": null,
+      "frame_offset": 0,
+      "graphics_source": null,
+      "z_order": "default",
+      "flags": []
     }
   ],
   "units": [
@@ -2906,6 +2924,82 @@
       ]
     },
     {
+      "id": 74,
+      "kind": "vehicle",
+      "name": "tdtric",
+      "text_id": "TEXT_UNIT_TITLE_TRIC",
+      "owner": "Special",
+      "body_frames": [
+        "Frames08Cardinal"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "Armed",
+        "NoRemap"
+      ]
+    },
+    {
+      "id": 75,
+      "kind": "vehicle",
+      "name": "tdtrex",
+      "text_id": "TEXT_UNIT_TITLE_TREX",
+      "owner": "Special",
+      "body_frames": [
+        "Frames08Cardinal"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "Armed",
+        "NoRemap"
+      ]
+    },
+    {
+      "id": 76,
+      "kind": "vehicle",
+      "name": "tdrapt",
+      "text_id": "TEXT_UNIT_TITLE_RAPT",
+      "owner": "Special",
+      "body_frames": [
+        "Frames08Cardinal"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "Armed",
+        "NoRemap"
+      ]
+    },
+    {
+      "id": 77,
+      "kind": "vehicle",
+      "name": "tdsteg",
+      "text_id": "TEXT_UNIT_TITLE_STEG",
+      "owner": "Special",
+      "body_frames": [
+        "Frames08Cardinal"
+      ],
+      "turret_frames": [],
+      "turret": null,
+      "turret2": null,
+      "turret_offset": 0,
+      "turret_y": 0,
+      "flags": [
+        "Armed",
+        "NoRemap"
+      ]
+    },
+    {
       "id": 17,
       "kind": "aircraft",
       "name": "tsapache",
@@ -3086,6 +3180,13 @@
       "name": "tsmhijack",
       "display_name": "Mutant Hijacker",
       "owner": "France",
+      "flags": []
+    },
+    {
+      "id": 43,
+      "name": "tdmoebius",
+      "text_id": "TEXT_UNIT_TITLE_MOEBIUS",
+      "owner": "Neutral",
       "flags": []
     }
   ],

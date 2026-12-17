@@ -649,6 +649,22 @@ void UnitClass::AI(void)
         }
     }
 
+    // TF: a TD dinosaur steps through its walk or attack frames while it drives or attacks, as in TD.
+    if (Class->Is_TD_Dinosaur() && (IsDriving || IsFiring)) {
+        if (!Fetch_Rate()) {
+            Set_Rate(2);
+            Set_Stage(0);
+        }
+        StageClass::Graphic_Logic();
+        if (Fetch_Stage() >= TF_Dinosaur_Cycle()) {
+            Set_Stage(0);
+            if (IsFiring) {
+                Set_Rate(0);
+                IsFiring = false;
+            }
+        }
+    }
+
     /*
     **	Hack check to ensure that a harvester won't harvest if it is not harvesting.
     */
@@ -1551,6 +1567,11 @@ ResultType UnitClass::Take_Damage(int& damage, int distance, WarheadType warhead
                 anim = ANIM_NAPALM3;
             }
 
+            // TF: a TD dinosaur cries out as it falls, as in TD.
+            if (Class->Is_TD_Dinosaur()) {
+                Sound_Effect(VOC_TD_DINODIE1, Coord);
+            }
+
             new AnimClass(anim, Coord);
 
             /*
@@ -1677,7 +1698,8 @@ ResultType UnitClass::Take_Damage(int& damage, int distance, WarheadType warhead
         */
         if (Health_Ratio() <= Rule.ConditionYellow && !IsAnimAttached) {
 #ifdef FIXIT_ANTS
-            if (*this != UNIT_ANT1 && *this != UNIT_ANT2 && *this != UNIT_ANT3) {
+            // TF: a TD dinosaur never smokes, as in TD.
+            if (*this != UNIT_ANT1 && *this != UNIT_ANT2 && *this != UNIT_ANT3 && !Class->Is_TD_Dinosaur()) {
 #endif
                 AnimClass* anim = new AnimClass(ANIM_SMOKE_M, Coord_Add(Coord, XYP_Coord(0, -8)));
                 if (anim)
@@ -1765,6 +1787,18 @@ static bool TF_Reaper_Voice(UnitClass const* unit, TFVoiceKind kind)
     }
     if (AllowVoice) {
         Sound_Effect(_lines[kind][Sim_Random_Pick(0, 2)], fixed(1), -(unit->ID + 1));
+    }
+    return (true);
+}
+
+// A TD dinosaur answers as in TD: DINOYES when selected, DINOMOUT to any order. False for every other unit.
+static bool TF_Dinosaur_Voice(UnitClass const* unit, TFVoiceKind kind)
+{
+    if (!unit->Class->Is_TD_Dinosaur()) {
+        return (false);
+    }
+    if (AllowVoice) {
+        Sound_Effect(kind == TF_VOICE_SELECT ? VOC_TD_DINOYES : VOC_TD_DINOMOUT, fixed(1), -(unit->ID + 1));
     }
     return (true);
 }
@@ -1859,7 +1893,8 @@ void UnitClass::Response_Select(void)
     if (TF_Limpet_Voice(this, VOC_TS_LIMPQ3, VOC_TS_LIMPQ4)) {
         return;
     }
-    if (TF_RA2_Voice(this, TF_VOICE_SELECT) || TF_Reaper_Voice(this, TF_VOICE_SELECT)) {
+    if (TF_RA2_Voice(this, TF_VOICE_SELECT) || TF_Reaper_Voice(this, TF_VOICE_SELECT)
+        || TF_Dinosaur_Voice(this, TF_VOICE_SELECT)) {
         return;
     }
     TF_Vehicle_Voice(TF_VOICE_SELECT, -(ID + 1));
@@ -1870,7 +1905,8 @@ void UnitClass::Response_Move(void)
     if (TF_Limpet_Voice(this, VOC_TS_LIMPC3, VOC_TS_LIMPC4)) {
         return;
     }
-    if (TF_RA2_Voice(this, TF_VOICE_MOVE) || TF_Reaper_Voice(this, TF_VOICE_MOVE)) {
+    if (TF_RA2_Voice(this, TF_VOICE_MOVE) || TF_Reaper_Voice(this, TF_VOICE_MOVE)
+        || TF_Dinosaur_Voice(this, TF_VOICE_MOVE)) {
         return;
     }
     TF_Vehicle_Voice(TF_VOICE_MOVE, -(ID + 1));
@@ -1881,7 +1917,8 @@ void UnitClass::Response_Attack(void)
     if (TF_Limpet_Voice(this, VOC_TS_LIMPC3, VOC_TS_LIMPC4)) {
         return;
     }
-    if (TF_RA2_Voice(this, TF_VOICE_ATTACK) || TF_Reaper_Voice(this, TF_VOICE_ATTACK)) {
+    if (TF_RA2_Voice(this, TF_VOICE_ATTACK) || TF_Reaper_Voice(this, TF_VOICE_ATTACK)
+        || TF_Dinosaur_Voice(this, TF_VOICE_ATTACK)) {
         return;
     }
     TF_Vehicle_Voice(TF_VOICE_ATTACK, -(ID + 1));
@@ -2773,6 +2810,19 @@ int UnitClass::Shape_Number(void) const
     int facing = Dir_To_32(PrimaryFacing);
     int tfacing = Dir_To_32(SecondaryFacing);
     DirType rotation = DIR_N;
+
+    // TF: a TD dinosaur draws TD's frames: a pose per facing (0-7), walk cycles from 16, attack cycles from 80.
+    if (Class->Is_TD_Dinosaur()) {
+        int const pose = (8 - Dir_Facing(PrimaryFacing.Current())) & 7;
+        int const cycle = TF_Dinosaur_Cycle();
+        if (IsDriving) {
+            return (16 + pose * cycle + Fetch_Stage() % cycle);
+        }
+        if (IsFiring) {
+            return (80 + pose * cycle + Fetch_Stage() % cycle);
+        }
+        return (pose);
+    }
 
 #ifdef FIXIT_ANTS
     /*
@@ -6234,7 +6284,20 @@ FireErrorType UnitClass::Can_Fire(TARGET target, int which) const
             diff >>= 2;
         }
         if (diff < 8) {
-            return (DriveClass::Can_Fire(target, which));
+            fire = DriveClass::Can_Fire(target, which);
+            // TF: a TD dinosaur rears into its attack frames first and lands the blow on the fifth, as in TD.
+            if (fire == FIRE_OK && Class->Is_TD_Dinosaur() && target == TarCom) {
+                UnitClass* self = (UnitClass*)this;
+                if (!IsFiring) {
+                    self->Set_Rate(2);
+                    self->Set_Stage(0);
+                    self->IsFiring = true;
+                    fire = FIRE_BUSY;
+                } else if (Fetch_Stage() < 4) {
+                    fire = FIRE_BUSY;
+                }
+            }
+            return (fire);
         }
         return (FIRE_FACING);
     }
@@ -7705,6 +7768,13 @@ COORDINATE UnitClass::TF_Pick_Coord(COORDINATE point) const
     }
     int y = Bound((int)Coord_Y(point), (int)Coord_Y(centre) - 192, (int)Coord_Y(centre) + 213);
     return (XY_Coord(Coord_X(centre), y));
+}
+
+// Frames in this dinosaur's walk or attack cycle: eight, or twelve for the Triceratops' and Stegosaurus' attack,
+// as TD counts them.
+int UnitClass::TF_Dinosaur_Cycle(void) const
+{
+    return ((IsDriving || *this == UNIT_TDTREX || *this == UNIT_TDRAPT) ? 8 : 12);
 }
 
 // True while a Titan or Juggernaut is deep in a TS war factory's bay: it draws its antenna-less bay frames until a

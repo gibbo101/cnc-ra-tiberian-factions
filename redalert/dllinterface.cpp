@@ -9487,6 +9487,13 @@ void DLLExportClass::Convert_Special_Weapon_Type(SpecialWeaponType weapon_type,
             strncpy(weapon_name, "SW_TDSpyPlane", 16);
         }
         break;
+    case SPC_TD_AIR_STRIKE:
+        // TF: the TD Airstrike uses the parabomb's cell targeting; "SW_TDAirStrike" names its cameo entry.
+        dll_weapon_type = SW_PARA_BOMB;
+        if (weapon_name != NULL) {
+            strncpy(weapon_name, "SW_TDAirStrike", 16);
+        }
+        break;
     case SPC_TS_GDI_SCAN:
     case SPC_TS_NOD_SCAN:
         // TF: the TS Radar Scans use the spy plane's targeting; "SW_TSScan" and "SW_TSNScan" name their cameos.
@@ -9532,6 +9539,7 @@ void DLLExportClass::Fill_Sidebar_Entry_From_Special_Weapon(CNCSidebarEntryStruc
     case SPC_TS_MULTIMISSILE:
     case SPC_TS_GDI_SCAN:
     case SPC_TS_NOD_SCAN:
+    case SPC_TD_AIR_STRIKE:
         Convert_Special_Weapon_Type(weapon_type, sidebar_entry_out.SuperWeaponType, sidebar_entry_out.AssetName);
         break;
     default:

@@ -124,6 +124,7 @@ BUILDINGS = [
     {'id': 169, 'name': 'tsnpost', 'display_name': 'Laser Fence Post', 'power_production': 0, 'power_usage': 25, 'storage': 0, 'capturable': True, 'width': 1, 'height': 1, 'occupy_mask': None, 'owner': 'France', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': []},
     {'id': 185, 'name': 'tsart2d', 'display_name': 'Deployed Artillery', 'power_production': 0, 'power_usage': 0, 'storage': 0, 'capturable': False, 'width': 1, 'height': 1, 'occupy_mask': None, 'owner': 'France', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': ['Turret']},
     {'id': 186, 'name': 'tssgend', 'display_name': 'Deployed Stealth Generator', 'power_production': 0, 'power_usage': 0, 'storage': 0, 'capturable': False, 'width': 1, 'height': 1, 'occupy_mask': None, 'owner': 'France', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': []},
+    {'id': 187, 'name': 'tdarco', 'text_id': 'TEXT_STRUCTURE_TITLE_OIL_TANKER', 'power_production': 0, 'power_usage': 0, 'storage': 0, 'capturable': False, 'width': 2, 'height': 1, 'occupy_mask': None, 'owner': 'Neutral', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': []},
 ]
 
 UNITS = [
@@ -201,6 +202,10 @@ UNITS = [
     {'id': 71, 'kind': 'vehicle', 'name': 'tssgen', 'display_name': 'Mobile Stealth Generator', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': []},
     {'id': 72, 'kind': 'vehicle', 'name': 'tsfist', 'display_name': 'Fist of Nod', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': []},
     {'id': 73, 'kind': 'vehicle', 'name': 'tsreaper', 'display_name': 'Cyborg Reaper', 'owner': 'France', 'body_frames': ['Frames08Cardinal'], 'walk_frames': 12, 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
+    {'id': 74, 'kind': 'vehicle', 'name': 'tdtric', 'text_id': 'TEXT_UNIT_TITLE_TRIC', 'owner': 'Special', 'body_frames': ['Frames08Cardinal'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed', 'NoRemap']},
+    {'id': 75, 'kind': 'vehicle', 'name': 'tdtrex', 'text_id': 'TEXT_UNIT_TITLE_TREX', 'owner': 'Special', 'body_frames': ['Frames08Cardinal'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed', 'NoRemap']},
+    {'id': 76, 'kind': 'vehicle', 'name': 'tdrapt', 'text_id': 'TEXT_UNIT_TITLE_RAPT', 'owner': 'Special', 'body_frames': ['Frames08Cardinal'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed', 'NoRemap']},
+    {'id': 77, 'kind': 'vehicle', 'name': 'tdsteg', 'text_id': 'TEXT_UNIT_TITLE_STEG', 'owner': 'Special', 'body_frames': ['Frames08Cardinal'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed', 'NoRemap']},
     {'id': 17, 'kind': 'aircraft', 'name': 'tsapache', 'display_name': 'Harpy', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
     {'id': 18, 'kind': 'aircraft', 'name': 'tsscrin', 'display_name': 'Banshee', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
 ]
@@ -223,6 +228,7 @@ INFANTRY = [
     {'id': 40, 'name': 'tscyborg', 'display_name': 'Cyborg', 'owner': 'France', 'flags': ['Armed']},
     {'id': 41, 'name': 'tscyc2', 'display_name': 'Cyborg Commando', 'owner': 'France', 'flags': ['Armed']},
     {'id': 42, 'name': 'tsmhijack', 'display_name': 'Mutant Hijacker', 'owner': 'France', 'flags': []},
+    {'id': 43, 'name': 'tdmoebius', 'text_id': 'TEXT_UNIT_TITLE_MOEBIUS', 'owner': 'Neutral', 'flags': []},
 ]
 
 
