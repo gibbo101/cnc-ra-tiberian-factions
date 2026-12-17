@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Probe: a player-downloaded TD co-op map (classic .ini + .bin) as a TF co-op custom map (docs/coop-missions-design.md).
+"""A TD co-op map (classic .ini + .bin) as a TF co-op map (docs/coop-missions-design.md).
 
-usage: td_coop_convert.py <td.ini> <out.mpr> [--name NAME]
+usage: td_coop_convert.py <td.ini> <out.mpr> [--name NAME] [--side gdi|nod] [--reveal]
 Writes the .mpr, .json and .tga triplet the lobby's Custom list reads. td_map_to_ra.py converts the ground; this adds
 the map's objects, houses, waypoints, team types and time triggers in Red Alert's format, and a Win and Lose rule.
+td_coop_maps.py bundles the TD co-op pack with it.
 """
 import argparse
 import json
@@ -11,12 +12,12 @@ import os
 import re
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import td_map_to_ra  # noqa: E402
 from td_map_to_ra import get_sec, read_ini  # noqa: E402
 import coop_faction_types  # noqa: E402
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULES = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA/CCDATA/rules.ini")
 OFFSET = (td_map_to_ra.RA_W - td_map_to_ra.TD_W) // 2
 NAMES = ["Spain", "Greece", "USSR", "England", "Ukraine", "Germany", "France", "Turkey", "GoodGuy", "BadGuy", "Neutral",
@@ -346,47 +347,29 @@ def rewrite(path, replace):
         f.write("\r\n".join(out) + "\r\n")
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("ini")
-    ap.add_argument("out")
-    ap.add_argument("--name")
-    ap.add_argument("--reveal", action="store_true", help="reveal the map at the start, for test runs")
-    ap.add_argument("--test-teams", action="store_true", help="test reinforcements at 6 seconds, each one change from a working Chinook drop")
-    args = ap.parse_args()
-    secs = read_ini(args.ini)
+def convert_map(ini, out, name, side, author, reveal=False):
+    """Writes the TF co-op triplet for the TD map `ini` at `out`, the players' Multi houses playing `side`
+    (coop_faction_types GDI or NOD), and prints what was converted and what was left out."""
+    secs = read_ini(ini)
     basic = {k.lower(): v for k, v in get_sec(secs, "Basic")}
-    name = args.name or "TD Co-op: " + basic.get("name", os.path.basename(args.ini)).split(" - ")[0]
-    td_map_to_ra.convert(args.ini, args.out, name)
+    td_map_to_ra.convert(ini, out, name)
 
     known, dropped = rules_types(), {}
     placed = objects(secs, known, dropped)
     landings = {}
-    team_list = teams(secs, known, dropped, Ground(args.ini, secs), landings)
+    team_list = teams(secs, known, dropped, Ground(ini, secs), landings)
     team_index = {n: i for i, (n, _, _) in enumerate(team_list)}
     owners = {house(line.split(",")[0]) for lines in placed.values() for line in lines}
     owners |= {owner for _, _, owner in team_list}
     enemies = sorted(h for h in owners if h is not None and h not in (HOUSES["neutral"],) and h < HOUSES["multi1"])
     players = all(any(line.lower().startswith(seat + ",") for lines in placed.values() for line in lines)
                   for seat in ("multi1", "multi2"))
-    if args.test_teams:
-        move, unload = TM["TMISSION_MOVE"], TM["TMISSION_UNLOAD"]
-        m1 = HOUSES["multi1"]
-        for tag, owner, flags, members, wp, trig_house in (
-                ("tsa", HOUSES["badguy"], 16, "E1:1,TRAN:1", 0, "Multi1"),
-                ("tsb", m1, 0, "E2:2,TRAN:1", 0, "Multi1"),
-                ("tsc", m1, 16, "E3:2,TRAN:1", RA_REINF, "Multi1"),
-                ("tsd", m1, 16, "E4:2,TRAN:1", 0, "BadGuy"),
-                ("tse", m1, 16, "TDJEEP:1,TDLST:1", 0, "Multi1")):
-            team_index[tag] = len(team_list)
-            team_list.append((tag, f"{owner},{flags},7,0,0,{wp},-1,2,{members},2,{move}:{wp},{unload}:{wp}", owner))
-            secs.setdefault("Triggers", []).append((tag, f"Time,Reinforce.,1,{trig_house},{tag},0"))
     trig_list = triggers(secs, team_index, enemies, players)
-    if args.reveal:
+    if reveal:
         trig_list.append(("tfshow", trig(0, HOUSES["multi1"], 0, (EV["TEVENT_TIME"], -1, 0), (0, -1, 0),
                                          (ACT["TACTION_REVEAL_ALL"], -1, -1, 0))))
 
-    with open(os.path.splitext(args.out)[0] + ".json") as f:
+    with open(os.path.splitext(out)[0] + ".json") as f:
         starts = re.search(r'"Waypoints":\[([^\]]*)\]', f.read()).group(1)
     waypoints = {int(k): cell(v) for k, v in get_sec(secs, "Waypoints") if k.isdigit() and int(v) >= 0}
     seat_cells = [waypoints[k] for k in SEATS.values() if k in waypoints]
@@ -395,9 +378,9 @@ def main():
         waypoints[TD_HOME] = mid[1] * 128 + mid[0]
     rows = sorted([(waypoint(k), c) for k, c in waypoints.items()] + [(k, cell(v)) for k, v in landings.items()])
 
-    blossoms = [v for _, v in read_ini(args.out).get("STRUCTURES", [])]
-    basic_lines = [(k, v) for k, v in read_ini(args.out)["Basic"] if k != "Author"]
-    replace = {"Basic": basic_lines + [("IsCoopMode", "yes"), ("Author", "TF probe, from a TD co-op map")],
+    blossoms = [v for _, v in read_ini(out).get("STRUCTURES", [])]
+    basic_lines = [(k, v) for k, v in read_ini(out)["Basic"] if k != "Author"]
+    replace = {"Basic": basic_lines + [("IsCoopMode", "yes"), ("Author", author)],
                "STRUCTURES": list(enumerate(blossoms + placed["STRUCTURES"])),
                "UNITS": list(enumerate(placed["UNITS"])),
                "SHIPS": list(enumerate(placed["SHIPS"])),
@@ -406,16 +389,30 @@ def main():
                "Trigs": trig_list,
                "Waypoints": rows}
     replace.update(house_sections(secs, int(basic.get("buildlevel", 99))))
-    rewrite(args.out, replace)
-    side = coop_faction_types.NOD if basic.get("player", "").lower() == "badguy" else coop_faction_types.GDI
-    with open(args.out, encoding="latin-1", newline="") as f:
+    rewrite(out, replace)
+    with open(out, encoding="latin-1", newline="") as f:
         text = coop_faction_types.convert(f.read(), side)[0]
-    with open(args.out, "w", encoding="latin-1", newline="") as f:
+    with open(out, "w", encoding="latin-1", newline="") as f:
         f.write(text)
     print(f"  {name}: {sum(len(v) for v in placed.values())} objects, {len(team_list)} teams, {len(trig_list)} "
           f"triggers, enemies {enemies}, starts {starts}")
     if dropped:
         print(f"  not in TF, left out: {dropped}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("ini")
+    ap.add_argument("out")
+    ap.add_argument("--name")
+    ap.add_argument("--side", choices=("gdi", "nod"), help="the players' side; Nod when the map's Player is BadGuy")
+    ap.add_argument("--reveal", action="store_true", help="reveal the map at the start, for test runs")
+    args = ap.parse_args()
+    basic = {k.lower(): v for k, v in get_sec(read_ini(args.ini), "Basic")}
+    name = args.name or "TD Co-op: " + basic.get("name", os.path.basename(args.ini)).split(" - ")[0]
+    nod = args.side == "nod" if args.side else basic.get("player", "").lower() == "badguy"
+    side = coop_faction_types.NOD if nod else coop_faction_types.GDI
+    convert_map(args.ini, args.out, name, side, "Converted from a TD co-op map", args.reveal)
 
 
 if __name__ == "__main__":
