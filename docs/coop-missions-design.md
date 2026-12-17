@@ -125,8 +125,24 @@ A co-op map is a multiplayer map (`SoloMission=false`, a start waypoint per huma
 write triggers into any map; the flag is added by hand. Bases use the faction types (`AFACT`, `SFACT`, `AWEAP`,
 `SWEAP`, `AHPAD`, `SHPAD`, `AMCV`, `SMCV`, and TD's `TDGFACT`, `TDNFACT`, `TDGHPAD`, `TDNHPAD`, `TDGMCV`, `TDNMCV`), and
 `[MultiN] Side=Allies`, `Soviet`, `GDI` or `Nod` sets each player's side; `scripts/coop_faction_types.py` converts a
-map built with the stock ones. TD's story characters (Dr. Moebius, Delphi, Dr. Chan)
-aren't ported, but would suit escort and rescue objectives in GDI or Nod missions.
+map built with the stock ones. Of TD's story characters, Dr. Moebius is ported (`TDMOEBIUS`); Delphi and Dr. Chan
+aren't, but would suit escort and rescue objectives in GDI or Nod missions.
+
+The TD co-op pack places TD types that nothing builds: Dr. Moebius, the four dinosaurs (`TDTRIC`, `TDTREX`, `TDRAPT`,
+`TDSTEG`) and the oil tanker (`TDARCO`). Their HD art comes from `bundle_unit.py`, the same way for each unit:
+
+```
+scripts/bundle_unit.py MOEBIUS TDMOEBIUS --tileset-donor E1 --build-icon BuildIcon_RA_E1 \
+    --text-name TEXT_UNIT_TITLE_MOEBIUS --text-desc TEXT_UNIT_MOEBIUS_DESC
+```
+
+then `scripts/dedupe_tileset_frames.py`, which drops the duplicate frame in Dr. Moebius's tileset that the packager
+refuses. The oil tanker comes from `bundle_assets.py`, with no buildup, since TD ships none:
+
+```
+scripts/bundle_assets.py TDARCO --td-asset ARCO --no-make --text-name TEXT_UNIT_TITLE_ARCO \
+    --text-desc TEXT_UNIT_CIVILIAN_DESC --build-icon BuildIcon_RA_E1
+```
 
 ## Cross-references
 - `gdi-nod-campaign-story.md`: the planned GDI and Nod campaign.

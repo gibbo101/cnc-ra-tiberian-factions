@@ -96,11 +96,11 @@ Listing a map is data, and starting one needs a carrier entry the instance serve
 which has the entries, preview data, thumbnails, hooks and addresses. Each entry also needs its own `Mission`
 number. `PreviewLoadingTextureName` on an entry set neither the lobby's thumbnail nor the loading screen's.
 
-Entry numbers: TD multiplayer map *n* is 9*nn* (Sand Trap, TD's 2, is 902), TD's community maps 1 to 7 are 980 to
-986, and Hastings is 999. The TS and RA2 add-ons' maps start at 1001 and 2001, the bundled co-op maps at 3001
-(`coop-missions-design.md`). The set-texture hook asks for the base game's own thumbnail by that number: TD map *n*'s
-for 9*nn*, TD community map *k*'s for 979+*k*, Hastings' D6 for 999, so TD's maps ship no thumbnail; the add-ons'
-and bundled maps ship their own.
+Entry numbers: TD multiplayer map *n* is 9*nn* (Sand Trap, TD's 2, is 902), TD's community maps 1 to 7 are 980 to 986,
+and Hastings is 999. The TS and RA2 add-ons' maps start at 1001 and 2001, the bundled co-op maps at 3001 (Blue Alert)
+and 4001 (the TD co-op pack) (`coop-missions-design.md`). The set-texture hook asks for the base game's own thumbnail by
+that number: TD map *n*'s for 9*nn*, TD community map *k*'s for 979+*k*, Hastings' D6 for 999, so TD's maps ship no
+thumbnail; the add-ons' and bundled maps ship their own.
 
 TF's carrier is in `tf_launcher.cpp`. InstanceServerG reads the base `Instances.xml` before the DLL loads.
 ClientG sends any entry from 900 up under Hastings' `D6`, whose own client entry is removed so it isn't listed
