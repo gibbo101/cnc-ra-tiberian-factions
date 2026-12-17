@@ -63,7 +63,7 @@ long long TF_Coop_Message_Key(long long id, HouseClass const* player);
 // Writes the co-op state into a saved game.
 void TF_Coop_Save(Pipe& file);
 
-// Reads what TF_Coop_Save wrote, giving a co-op mission the campaign's AI again; a save without it loads as no co-op.
+// Reads what TF_Coop_Save wrote, giving a co-op mission the campaign's AI again.
 void TF_Coop_Load(Straw& file);
 
 #endif

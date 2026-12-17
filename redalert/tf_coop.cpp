@@ -309,10 +309,10 @@ void TF_Coop_Load(Straw& file)
     int coop = 0;
     file.Get(&coop, sizeof(coop));
     Coop = coop == 1;
-    if (!Coop) {
-        return;
-    }
+    // Trap: TF_Coop_Save always writes both tables; skipping them misreads every field Load_Game reads after.
     file.Get(MapCredits, sizeof(MapCredits));
     file.Get(MapTech, sizeof(MapTech));
-    TF_Settings_Campaign_AI();
+    if (Coop) {
+        TF_Settings_Campaign_AI();
+    }
 }
