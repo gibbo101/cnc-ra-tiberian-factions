@@ -7686,6 +7686,646 @@
 				</Waypoints>
 			</INIData>
 			<!-- TF_BA_MAPS END -->
+			<!-- TF_TC_MAPS BEGIN -->
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4001_MAP">
+				<MapTileX>68</MapTileX>
+				<MapTileY>71</MapTileY>
+				<MapTileWidth>26</MapTileWidth>
+				<MapTileHeight>23</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>10710</Entry>
+					<Entry>10588</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4002_MAP">
+				<MapTileX>63</MapTileX>
+				<MapTileY>63</MapTileY>
+				<MapTileWidth>31</MapTileWidth>
+				<MapTileHeight>31</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>10691</Entry>
+					<Entry>10707</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4003_MAP">
+				<MapTileX>33</MapTileX>
+				<MapTileY>57</MapTileY>
+				<MapTileWidth>45</MapTileWidth>
+				<MapTileHeight>37</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>10920</Entry>
+					<Entry>10818</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4004_MAP">
+				<MapTileX>39</MapTileX>
+				<MapTileY>56</MapTileY>
+				<MapTileWidth>51</MapTileWidth>
+				<MapTileHeight>36</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>9782</Entry>
+					<Entry>9135</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4005_MAP">
+				<MapTileX>40</MapTileX>
+				<MapTileY>45</MapTileY>
+				<MapTileWidth>51</MapTileWidth>
+				<MapTileHeight>47</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>11193</Entry>
+					<Entry>11077</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4006_MAP">
+				<MapTileX>47</MapTileX>
+				<MapTileY>33</MapTileY>
+				<MapTileWidth>47</MapTileWidth>
+				<MapTileHeight>61</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>9673</Entry>
+					<Entry>9427</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4007_MAP">
+				<MapTileX>36</MapTileX>
+				<MapTileY>33</MapTileY>
+				<MapTileWidth>58</MapTileWidth>
+				<MapTileHeight>50</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>9382</Entry>
+					<Entry>6056</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4008_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>36</MapTileY>
+				<MapTileWidth>56</MapTileWidth>
+				<MapTileHeight>59</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>11199</Entry>
+					<Entry>9281</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4009_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>35</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>48</MapTileHeight>
+				<Theater>WINTER</Theater>
+				<Waypoints>
+					<Entry>5316</Entry>
+					<Entry>5834</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4010_MAP">
+				<MapTileX>37</MapTileX>
+				<MapTileY>36</MapTileY>
+				<MapTileWidth>56</MapTileWidth>
+				<MapTileHeight>57</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>9903</Entry>
+					<Entry>8915</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4011_MAP">
+				<MapTileX>36</MapTileX>
+				<MapTileY>35</MapTileY>
+				<MapTileWidth>56</MapTileWidth>
+				<MapTileHeight>57</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>10048</Entry>
+					<Entry>9390</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4012_MAP">
+				<MapTileX>36</MapTileX>
+				<MapTileY>40</MapTileY>
+				<MapTileWidth>55</MapTileWidth>
+				<MapTileHeight>53</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>10960</Entry>
+					<Entry>9661</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4013_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>33</MapTileY>
+				<MapTileWidth>59</MapTileWidth>
+				<MapTileHeight>55</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>9298</Entry>
+					<Entry>10041</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4014_MAP">
+				<MapTileX>35</MapTileX>
+				<MapTileY>35</MapTileY>
+				<MapTileWidth>55</MapTileWidth>
+				<MapTileHeight>58</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>10532</Entry>
+					<Entry>11058</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4015_MAP">
+				<MapTileX>33</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>61</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>10692</Entry>
+					<Entry>9646</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4016_MAP">
+				<MapTileX>53</MapTileX>
+				<MapTileY>46</MapTileY>
+				<MapTileWidth>37</MapTileWidth>
+				<MapTileHeight>24</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>6862</Entry>
+					<Entry>6998</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4017_MAP">
+				<MapTileX>35</MapTileX>
+				<MapTileY>55</MapTileY>
+				<MapTileWidth>36</MapTileWidth>
+				<MapTileHeight>26</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>10037</Entry>
+					<Entry>8000</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4018_MAP">
+				<MapTileX>45</MapTileX>
+				<MapTileY>48</MapTileY>
+				<MapTileWidth>42</MapTileWidth>
+				<MapTileHeight>34</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>8266</Entry>
+					<Entry>9931</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4019_MAP">
+				<MapTileX>39</MapTileX>
+				<MapTileY>49</MapTileY>
+				<MapTileWidth>52</MapTileWidth>
+				<MapTileHeight>44</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>8897</Entry>
+					<Entry>10950</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4020_MAP">
+				<MapTileX>36</MapTileX>
+				<MapTileY>44</MapTileY>
+				<MapTileWidth>57</MapTileWidth>
+				<MapTileHeight>45</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>8524</Entry>
+					<Entry>9667</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4021_MAP">
+				<MapTileX>47</MapTileX>
+				<MapTileY>44</MapTileY>
+				<MapTileWidth>47</MapTileWidth>
+				<MapTileHeight>50</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>5949</Entry>
+					<Entry>9521</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4022_MAP">
+				<MapTileX>37</MapTileX>
+				<MapTileY>37</MapTileY>
+				<MapTileWidth>54</MapTileWidth>
+				<MapTileHeight>54</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>10540</Entry>
+					<Entry>8360</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4023_MAP">
+				<MapTileX>35</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>59</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>6997</Entry>
+					<Entry>8278</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4024_MAP">
+				<MapTileX>33</MapTileX>
+				<MapTileY>35</MapTileY>
+				<MapTileWidth>61</MapTileWidth>
+				<MapTileHeight>59</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>10284</Entry>
+					<Entry>10294</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4025_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>6435</Entry>
+					<Entry>11812</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4026_MAP">
+				<MapTileX>35</MapTileX>
+				<MapTileY>35</MapTileY>
+				<MapTileWidth>58</MapTileWidth>
+				<MapTileHeight>58</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>10665</Entry>
+					<Entry>10673</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4027_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>9910</Entry>
+					<Entry>9895</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4028_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>10291</Entry>
+					<Entry>10667</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4029_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>9001</Entry>
+					<Entry>10552</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4030_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>33</MapTileY>
+				<MapTileWidth>59</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>11595</Entry>
+					<Entry>11603</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4031_MAP">
+				<MapTileX>33</MapTileX>
+				<MapTileY>33</MapTileY>
+				<MapTileWidth>62</MapTileWidth>
+				<MapTileHeight>62</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>10194</Entry>
+					<Entry>9177</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4032_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>33</MapTileY>
+				<MapTileWidth>59</MapTileWidth>
+				<MapTileHeight>61</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>9516</Entry>
+					<Entry>10042</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4033_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>9942</Entry>
+					<Entry>11088</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4034_MAP">
+				<MapTileX>36</MapTileX>
+				<MapTileY>35</MapTileY>
+				<MapTileWidth>57</MapTileWidth>
+				<MapTileHeight>57</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>10296</Entry>
+					<Entry>9141</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4035_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>6955</Entry>
+					<Entry>5806</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4036_MAP">
+				<MapTileX>35</MapTileX>
+				<MapTileY>40</MapTileY>
+				<MapTileWidth>45</MapTileWidth>
+				<MapTileHeight>44</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>8618</Entry>
+					<Entry>9786</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4037_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>10029</Entry>
+					<Entry>10195</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4038_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>4544</Entry>
+					<Entry>5936</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4039_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>33</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>61</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>9012</Entry>
+					<Entry>6961</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4040_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>10328</Entry>
+					<Entry>11468</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4041_MAP">
+				<MapTileX>38</MapTileX>
+				<MapTileY>38</MapTileY>
+				<MapTileWidth>50</MapTileWidth>
+				<MapTileHeight>53</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>7106</Entry>
+					<Entry>8275</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4042_MAP">
+				<MapTileX>38</MapTileX>
+				<MapTileY>35</MapTileY>
+				<MapTileWidth>57</MapTileWidth>
+				<MapTileHeight>58</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>11448</Entry>
+					<Entry>11080</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4043_MAP">
+				<MapTileX>40</MapTileX>
+				<MapTileY>39</MapTileY>
+				<MapTileWidth>48</MapTileWidth>
+				<MapTileHeight>49</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>9516</Entry>
+					<Entry>9673</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4044_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>37</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>57</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>9647</Entry>
+					<Entry>10444</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4045_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>35</MapTileY>
+				<MapTileWidth>58</MapTileWidth>
+				<MapTileHeight>59</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>9765</Entry>
+					<Entry>10431</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4046_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>59</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>6716</Entry>
+					<Entry>4907</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4047_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>54</MapTileY>
+				<MapTileWidth>51</MapTileWidth>
+				<MapTileHeight>40</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>9932</Entry>
+					<Entry>9526</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4048_MAP">
+				<MapTileX>38</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>52</MapTileWidth>
+				<MapTileHeight>58</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>10056</Entry>
+					<Entry>9678</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4049_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>41</MapTileY>
+				<MapTileWidth>48</MapTileWidth>
+				<MapTileHeight>53</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>11077</Entry>
+					<Entry>10796</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4050_MAP">
+				<MapTileX>34</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>60</MapTileWidth>
+				<MapTileHeight>60</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>5302</Entry>
+					<Entry>6059</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4051_MAP">
+				<MapTileX>35</MapTileX>
+				<MapTileY>41</MapTileY>
+				<MapTileWidth>58</MapTileWidth>
+				<MapTileHeight>53</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>9926</Entry>
+					<Entry>9903</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4052_MAP">
+				<MapTileX>33</MapTileX>
+				<MapTileY>33</MapTileY>
+				<MapTileWidth>62</MapTileWidth>
+				<MapTileHeight>62</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>10036</Entry>
+					<Entry>11738</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4053_MAP">
+				<MapTileX>42</MapTileX>
+				<MapTileY>45</MapTileY>
+				<MapTileWidth>42</MapTileWidth>
+				<MapTileHeight>42</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>9268</Entry>
+					<Entry>10306</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4054_MAP">
+				<MapTileX>42</MapTileX>
+				<MapTileY>37</MapTileY>
+				<MapTileWidth>45</MapTileWidth>
+				<MapTileHeight>52</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>10433</Entry>
+					<Entry>10553</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4055_MAP">
+				<MapTileX>42</MapTileX>
+				<MapTileY>34</MapTileY>
+				<MapTileWidth>30</MapTileWidth>
+				<MapTileHeight>59</MapTileHeight>
+				<Theater>DESERT</Theater>
+				<Waypoints>
+					<Entry>10562</Entry>
+					<Entry>11713</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4056_MAP">
+				<MapTileX>46</MapTileX>
+				<MapTileY>48</MapTileY>
+				<MapTileWidth>37</MapTileWidth>
+				<MapTileHeight>35</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>8121</Entry>
+					<Entry>9794</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4057_MAP">
+				<MapTileX>33</MapTileX>
+				<MapTileY>33</MapTileY>
+				<MapTileWidth>62</MapTileWidth>
+				<MapTileHeight>62</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>9153</Entry>
+					<Entry>9168</Entry>
+				</Waypoints>
+			</INIData>
+			<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_4058_MAP">
+				<MapTileX>36</MapTileX>
+				<MapTileY>33</MapTileY>
+				<MapTileWidth>59</MapTileWidth>
+				<MapTileHeight>62</MapTileHeight>
+				<Theater>TEMPERATE</Theater>
+				<Waypoints>
+					<Entry>6571</Entry>
+					<Entry>7593</Entry>
+				</Waypoints>
+			</INIData>
+			<!-- TF_TC_MAPS END -->
 		</CNCMapPreviewData>
 
 	</CNCMapPreviewDataManager>
