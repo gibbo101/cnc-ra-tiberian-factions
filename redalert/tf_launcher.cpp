@@ -6532,6 +6532,9 @@ void TF_Lan_Lobby_Briefing(const wchar_t* text)
     static void* filled_list = NULL;
     static wchar_t filled[TF_BRIEFING_CHARS];
     bool shown = text != NULL && text[0] != 0;
+    if (!shown && !was_shown) {
+        return;
+    }
     void* lobby = Lan_Lobby();
     void* list = lobby != NULL ? Find_Widget(lobby, "TF_Brief_List", AS_LISTBOX) : NULL;
     void* example = lobby != NULL ? Find_Widget(lobby, "TF_Brief_Example", AS_EXAMPLE) : NULL;
@@ -6540,16 +6543,17 @@ void TF_Lan_Lobby_Briefing(const wchar_t* text)
         was_shown = false;
         return;
     }
-    if (!shown && !was_shown) {
-        return;
-    }
     was_shown = shown;
     void* preview = Sub_Scene(lobby, "Map_Preview_Scene");
     if (preview != NULL) {
         Set_Hidden(Row_Raw_Widget(preview, "MapInfoDisplay_Group"), shown);
     }
     Set_Hidden(list, !shown);
-    if (!shown || (list == filled_list && wcscmp(filled, text) == 0)) {
+    if (!shown) {
+        filled_list = NULL;
+        return;
+    }
+    if (list == filled_list && wcscmp(filled, text) == 0) {
         return;
     }
     filled_list = list;
