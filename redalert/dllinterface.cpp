@@ -395,7 +395,7 @@ public:
     static void On_Ping(const HouseClass* player_ptr, COORDINATE coord);
 
     static void On_Game_Over(uint64 glyphx_player_id, bool player_wins);
-    static void On_Multiplayer_Game_Over(void);
+    static void On_Multiplayer_Game_Over(int coop_humans_win = -1); // TF: co-op outcome
     static void On_Coop_Game_Over(bool humans_win); // TF: co-op game over
 
     static void On_Debug_Output(const char* debug_text);
@@ -6429,19 +6429,12 @@ void DLLExportClass::On_Game_Over(uint64 glyphx_Player_id, bool player_wins)
 }
 
 /*
-**	Ends a co-op mission as the campaign ends one: each human player gets the mission's own game over, won or lost.
+**	Ends a co-op mission through the multiplayer game over, every human player winning or losing together, so each
+**	gets Mission Accomplished or Mission Failed and the score screen.
 */
 void DLLExportClass::On_Coop_Game_Over(bool humans_win)
 {
-    HouseClass* kept = PlayerPtr;
-    for (int index = 0; index < Session.Players.Count(); index++) {
-        HouseClass* human = HouseClass::As_Pointer(Session.Players[index]->Player.ID);
-        if (human != NULL && human->IsHuman) {
-            PlayerPtr = human;
-            On_Game_Over(Get_GlyphX_Player_ID(human), humans_win);
-        }
-    }
-    PlayerPtr = kept;
+    On_Multiplayer_Game_Over(humans_win ? 1 : 0);
 }
 
 /**************************************************************************************************
@@ -6451,7 +6444,7 @@ void DLLExportClass::On_Coop_Game_Over(bool humans_win)
  * History: 6/19/2019 - LLL
  * History: 10/31/2019 - MBL - Adding the multi-player score stats support for debrief
  **************************************************************************************************/
-void DLLExportClass::On_Multiplayer_Game_Over(void)
+void DLLExportClass::On_Multiplayer_Game_Over(int coop_humans_win)
 {
     if (EventCallback == NULL) {
         return;
@@ -6530,6 +6523,9 @@ void DLLExportClass::On_Multiplayer_Game_Over(void)
             multi_player_data.IsHuman = (player_ptr->IsHuman || player_ptr->WasHuman);
             multi_player_data.WasHuman = player_ptr->WasHuman;
             multi_player_data.IsWinner = !player_ptr->IsDefeated;
+            if (coop_humans_win >= 0) { // TF: a co-op mission's humans win or lose together, every other house losing
+                multi_player_data.IsWinner = coop_humans_win == 1 && multi_player_data.IsHuman;
+            }
             multi_player_data.Efficiency = economy;
             multi_player_data.Score = total_score;
             multi_player_data.ResourcesGathered = player_ptr->HarvestedCredits;
