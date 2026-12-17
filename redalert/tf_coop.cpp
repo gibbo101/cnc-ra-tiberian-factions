@@ -279,6 +279,25 @@ void TF_Coop_Discovered(TechnoClass* techno, HouseClass* house)
     owner->IsDiscovered = true;
 }
 
+bool TF_Coop_Seen_Unselected(TechnoClass const* techno)
+{
+    if (!Coop) {
+        return !techno->Is_Selected_By_Player() && techno->Is_Discovered_By_Player();
+    }
+    bool seen = false;
+    for (int index = 0; index < Session.Players.Count(); index++) {
+        HouseClass* human = Player_House(index);
+        if (human == NULL || !human->IsHuman) {
+            continue;
+        }
+        if (techno->Is_Selected_By_Player(human)) {
+            return false;
+        }
+        seen = seen || techno->Is_Discovered_By_Player(human);
+    }
+    return seen;
+}
+
 bool TF_Coop_Enters_For(TEventClass const* event, ObjectClass const* object)
 {
     if (!Coop || object == NULL || !Seat_House(event->Data.House)) {

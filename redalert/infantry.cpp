@@ -2253,8 +2253,7 @@ bool InfantryClass::Random_Animate(void)
         case 5:
             Do_Action(DO_IDLE1);
             // TF: an idle Dr. Moebius sometimes thinks aloud once a player has seen him, as in TD.
-            if (*this == INFANTRY_TDMOEBIUS && Sim_Random_Pick(1, 20) == 1 && !Is_Selected_By_Player()
-                && Is_Discovered_By_Player()) {
+            if (*this == INFANTRY_TDMOEBIUS && Sim_Random_Pick(1, 20) == 1 && TF_Coop_Seen_Unselected(this)) {
                 static VocType const _musing[] = {VOC_TD_MPLAN3, VOC_TD_MTIBER1};
                 Sound_Effect(_musing[Random_Pick(0, (int)ARRAY_SIZE(_musing) - 1)], Coord);
             }

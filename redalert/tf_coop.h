@@ -57,6 +57,9 @@ void TF_Coop_Discovered(TechnoClass* techno, HouseClass* house);
 // any human counts, unless the event's trigger needs two players who are both still playing to enter.
 bool TF_Coop_Enters_For(TEventClass const* event, ObjectClass const* object);
 
+// True when a human has seen `techno` and none has it selected: the player alone outside a co-op mission.
+bool TF_Coop_Seen_Unselected(TechnoClass const* techno);
+
 // The key a message is sent once by: per message, and in a co-op mission per player too.
 long long TF_Coop_Message_Key(long long id, HouseClass const* player);
 
