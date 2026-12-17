@@ -52,22 +52,6 @@ namespace
     const int MAP_HOUSE_COLOUR[] = {0, 1, 2, 3, 4, 6, 5, 7, 1, 2};
     const int MAP_HOUSE_COUNT = sizeof(MAP_HOUSES) / sizeof(MAP_HOUSES[0]);
 
-    // True when `len` bytes at `at` are committed, readable memory.
-    bool Readable(SIZE_T at, SIZE_T len)
-    {
-        MEMORY_BASIC_INFORMATION mbi;
-        if (at < 0x10000 || VirtualQuery((LPCVOID)at, &mbi, sizeof(mbi)) != sizeof(mbi) || mbi.State != MEM_COMMIT
-            || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) != 0) {
-            return false;
-        }
-        return at + len <= (SIZE_T)mbi.BaseAddress + mbi.RegionSize;
-    }
-
-    DWORD Read_Dword(SIZE_T at)
-    {
-        return Readable(at, 4) ? *(DWORD*)at : 0;
-    }
-
     // The picker row of a seat's side: its Side= line, else the side of the first map house its Allies= line names.
     int Seat_Row(const char* path, int seat)
     {
@@ -296,11 +280,11 @@ namespace
     // wears, moves an AI off the humans' colours, and resends any change; true when humans fill every seat, no AI.
     bool Lock_Lobby(SIZE_T manager)
     {
-        SIZE_T begin = Read_Dword(manager + TF_LAN_PLAYERS);
-        SIZE_T end = Read_Dword(manager + TF_LAN_PLAYERS + 4);
+        SIZE_T begin = TF_Read_Dword(manager + TF_LAN_PLAYERS);
+        SIZE_T end = TF_Read_Dword(manager + TF_LAN_PLAYERS + 4);
         int count = end > begin ? (int)((end - begin) / TF_LOBBY_RECORD_STRIDE) : 0;
         if (count == 0 || count > MAX_RECORDS || (end - begin) % TF_LOBBY_RECORD_STRIDE != 0
-            || !Readable(begin, (SIZE_T)count * TF_LOBBY_RECORD_STRIDE)) {
+            || !TF_Readable((const void*)begin, (SIZE_T)count * TF_LOBBY_RECORD_STRIDE)) {
             return false;
         }
         bool changed = false;
@@ -377,9 +361,9 @@ namespace
     // locks the host's lobby to start; a lobby closing on one marks the match a co-op mission until LAN is left.
     void CALLBACK Lobby_Poll(HWND, UINT, UINT_PTR, DWORD)
     {
-        SIZE_T manager = Read_Dword(TF_LAN_MANAGER);
+        SIZE_T manager = TF_Read_Dword(TF_LAN_MANAGER);
         bool coop_map = manager != 0 && Coop_Selected();
-        bool coop = coop_map && (int)Read_Dword(manager + TF_LAN_STATE) == TF_LAN_HOSTING;
+        bool coop = coop_map && (int)TF_Read_Dword(manager + TF_LAN_STATE) == TF_LAN_HOSTING;
         TF_Lan_Lobby_Hide_Rules(coop_map, CreditsOpen, TechOpen);
         TF_Lan_Lobby_Lock_Pickers();
         TF_Lan_Lobby_Briefing(coop_map ? Briefing : NULL);
@@ -396,14 +380,14 @@ namespace
 
 const char* TF_Lan_Map_Name(void)
 {
-    SIZE_T manager = Read_Dword(TF_LAN_MANAGER);
-    SIZE_T map = manager == 0 ? 0 : Read_Dword(manager + TF_LAN_MAP);
-    if (map == 0 || !Readable(map + TF_LAN_MAP_NAME, sizeof(MsvcString))) {
+    SIZE_T manager = TF_Read_Dword(TF_LAN_MANAGER);
+    SIZE_T map = manager == 0 ? 0 : TF_Read_Dword(manager + TF_LAN_MAP);
+    if (map == 0 || !TF_Readable((const void*)(map + TF_LAN_MAP_NAME), sizeof(MsvcString))) {
         return NULL;
     }
     const MsvcString* text = (const MsvcString*)(map + TF_LAN_MAP_NAME);
     const char* name = TF_String_Chars(text);
-    return text->size < 128 && Readable((SIZE_T)name, text->size + 1) ? name : NULL;
+    return text->size < 128 && TF_Readable(name, text->size + 1) ? name : NULL;
 }
 
 bool TF_Coop_Map(const char* name)
@@ -440,9 +424,9 @@ bool TF_Lan_Coop_Selected(bool* sides_set)
 
 void TF_Coop_Lobby_Start(void)
 {
-    if (LobbyTimer != 0 || !Readable(SEND_LOBBY, sizeof(SEND_LOBBY_STOCK))
+    if (LobbyTimer != 0 || !TF_Readable((const void*)SEND_LOBBY, sizeof(SEND_LOBBY_STOCK))
         || memcmp((const void*)SEND_LOBBY, SEND_LOBBY_STOCK, sizeof(SEND_LOBBY_STOCK)) != 0
-        || !Readable(START_TEAMS, sizeof(START_TEAMS_STOCK))
+        || !TF_Readable((const void*)START_TEAMS, sizeof(START_TEAMS_STOCK))
         || memcmp((const void*)START_TEAMS, START_TEAMS_STOCK, sizeof(START_TEAMS_STOCK)) != 0) {
         return;
     }

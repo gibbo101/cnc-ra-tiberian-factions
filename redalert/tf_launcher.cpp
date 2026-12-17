@@ -5531,6 +5531,16 @@ int Mod_Map_Number(const char* text, const char** rest)
 }
 
 /*
+**	Mod_Map_Number for a name that is the entry and nothing more; 0 otherwise.
+*/
+static int Whole_Map_Number(const char* name)
+{
+    const char* rest = NULL;
+    int number = Mod_Map_Number(name, &rest);
+    return (number != 0 && *rest == 0) ? number : 0;
+}
+
+/*
 **	Mod_Map_Number for a whole launch name.
 */
 int Mod_Map_Number(const MsvcString* name)
@@ -5538,9 +5548,7 @@ int Mod_Map_Number(const MsvcString* name)
     if (IsBadReadPtr(name, sizeof(*name)) || name->size >= 128) {
         return 0;
     }
-    const char* rest = NULL;
-    int number = Mod_Map_Number(TF_String_Chars(name), &rest);
-    return (number != 0 && *rest == 0) ? number : 0;
+    return Whole_Map_Number(TF_String_Chars(name));
 }
 
 static char SkirmishCarrierText[] = "MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP";
@@ -5712,9 +5720,8 @@ typedef bool(__cdecl* NameEqualFn)(const char* a, size_t a_size, const char* b, 
 
 bool __cdecl Skirmish_Last_Map_Is(const char* last, size_t last_size, const char* name, size_t name_size)
 {
-    const char* rest = NULL;
-    int number = last_size < 128 ? Mod_Map_Number(last, &rest) : 0;
-    if (number != 0 && *rest == 0 && Bundled_Maps(number) != NULL) {
+    int number = last_size < 128 ? Whole_Map_Number(last) : 0;
+    if (number != 0 && Bundled_Maps(number) != NULL) {
         return name_size == strlen(SKIRMISH_FALLBACK_MAP) && _strnicmp(name, SKIRMISH_FALLBACK_MAP, name_size) == 0;
     }
     return ((NameEqualFn)NAME_EQUAL)(last, last_size, name, name_size);
@@ -5952,9 +5959,8 @@ void Lobby_Tab_Opened(void* lobby, int tab)
 bool Lobby_Map_Bundled(void)
 {
     const char* name = TF_Lan_Map_Name();
-    const char* rest = NULL;
-    int number = name == NULL ? 0 : Mod_Map_Number(name, &rest);
-    return number != 0 && *rest == 0 && Bundled_Group(number) != NULL;
+    int number = name == NULL ? 0 : Whole_Map_Number(name);
+    return number != 0 && Bundled_Group(number) != NULL;
 }
 
 /*
@@ -6279,14 +6285,6 @@ typedef void(__thiscall* MenuReturnFn)(void* menu);
 typedef void(__stdcall* ShowCreditsFn)(void* unused);
 
 /*
-**	A dword of ClientG memory, or 0 when it can't be read.
-*/
-DWORD Read_Dword(DWORD at)
-{
-    return IsBadReadPtr((const void*)at, 4) ? 0 : *(const DWORD*)at;
-}
-
-/*
 **	Launches a TF_ mission under the carrier's name and key with its map handed over, while ClientG
 **	keeps the instance it launched.
 */
@@ -6327,8 +6325,8 @@ void __stdcall Stage_Check_Hit(const DWORD* regs)
     if (!CarrierSession) {
         return;
     }
-    DWORD stage = Read_Dword(regs[0] + 0x78);
-    DWORD count = (Read_Dword(stage + 0x78) - Read_Dword(stage + 0x74)) / 32;
+    DWORD stage = TF_Read_Dword(regs[0] + 0x78);
+    DWORD count = (TF_Read_Dword(stage + 0x78) - TF_Read_Dword(stage + 0x74)) / 32;
     if (count == 1) {
         *(unsigned char*)(stage + 0x70) = 1;
     }
@@ -6622,9 +6620,8 @@ void TF_Own_Mod_Folder(char* out, size_t size)
 
 bool TF_Bundled_Map_File(const char* entry, char* path, size_t size)
 {
-    const char* rest = NULL;
-    int number = Mod_Map_Number(entry, &rest);
-    const BundledMapsType* set = number != 0 && *rest == 0 ? Bundled_Maps(number) : NULL;
+    int number = Whole_Map_Number(entry);
+    const BundledMapsType* set = Bundled_Maps(number);
     char folder[MAX_PATH];
     Own_Mod_Folder(folder, sizeof(folder));
     if (set == NULL || folder[0] == 0) {
@@ -6639,11 +6636,33 @@ bool TF_Launcher_Text(const char* key, wchar_t* out, size_t size)
     return Lookup_Text(key, out, size);
 }
 
+/*
+**	True when `size` bytes at `at` lie in one committed, readable region; asks Windows without touching the memory.
+*/
+bool TF_Readable(const void* at, size_t size)
+{
+    const DWORD READABLE = PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE
+                           | PAGE_EXECUTE_WRITECOPY;
+    MEMORY_BASIC_INFORMATION info;
+    if ((SIZE_T)at < 0x10000 || VirtualQuery(at, &info, sizeof(info)) != sizeof(info) || info.State != MEM_COMMIT
+        || (info.Protect & (PAGE_GUARD | PAGE_NOACCESS)) != 0 || (info.Protect & READABLE) == 0) {
+        return false;
+    }
+    return (SIZE_T)at + size <= (SIZE_T)info.BaseAddress + info.RegionSize;
+}
+
+/*
+**	A dword of ClientG memory, or 0 when it can't be read.
+*/
+DWORD TF_Read_Dword(SIZE_T at)
+{
+    return TF_Readable((const void*)at, 4) ? *(const DWORD*)at : 0;
+}
+
 bool TF_Bundled_Map_Text(const char* entry, const char* kind, wchar_t* out, size_t size)
 {
-    const char* rest = NULL;
-    int number = Mod_Map_Number(entry, &rest);
-    const BundledMapsType* set = number != 0 && *rest == 0 ? Bundled_Maps(number) : NULL;
+    int number = Whole_Map_Number(entry);
+    const BundledMapsType* set = Bundled_Maps(number);
     out[0] = 0;
     if (set == NULL) {
         return false;
@@ -7123,21 +7142,6 @@ static void __fastcall Pause_Setup(void* menu)
 }
 
 /*
-**	Points a vtable slot at `hook`; false when its page can't be made writable.
-*/
-static bool Swap_Vtable_Slot(SIZE_T slot_at, void* hook)
-{
-    SIZE_T* slot = (SIZE_T*)slot_at;
-    DWORD old;
-    if (!VirtualProtect(slot, sizeof(*slot), PAGE_READWRITE, &old)) {
-        return false;
-    }
-    *slot = (SIZE_T)hook;
-    VirtualProtect(slot, sizeof(*slot), old, &old);
-    return true;
-}
-
-/*
 **	Points the pause menu's setup at Pause_Setup, once its slot and the paragraph fill are the stock ones.
 */
 static const char* Pause_Briefing_Install(void)
@@ -7148,8 +7152,10 @@ static const char* Pause_Briefing_Install(void)
         || memcmp((const void*)LIST_ADD_PARAGRAPH, paragraph, sizeof(paragraph)) != 0) {
         return "pause briefing: unknown launcher build, left alone";
     }
-    return Swap_Vtable_Slot(PAUSE_SETUP_SLOT, (void*)&Pause_Setup) ? "pause briefing: on"
-                                                                   : "pause briefing: could not patch";
+    void* const hook = (void*)&Pause_Setup;
+    return TF_Write_Own_Code(PAUSE_SETUP_SLOT, (const unsigned char*)&hook, sizeof(hook))
+               ? "pause briefing: on"
+               : "pause briefing: could not patch";
 }
 
 /*
@@ -7183,8 +7189,10 @@ static const char* Score_Headline_Install(void)
     if (*(SIZE_T*)SCORE_SETUP_SLOT != SCORE_SETUP || memcmp((const void*)SCORE_SETUP, setup, sizeof(setup)) != 0) {
         return "co-op score headline: unknown launcher build, left alone";
     }
-    return Swap_Vtable_Slot(SCORE_SETUP_SLOT, (void*)&Score_Setup) ? "co-op score headline: on"
-                                                                   : "co-op score headline: could not patch";
+    void* const hook = (void*)&Score_Setup;
+    return TF_Write_Own_Code(SCORE_SETUP_SLOT, (const unsigned char*)&hook, sizeof(hook))
+               ? "co-op score headline: on"
+               : "co-op score headline: could not patch";
 }
 
 const char* TF_Launcher_Install(void)

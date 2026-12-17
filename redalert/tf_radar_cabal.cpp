@@ -198,28 +198,13 @@ const void* Texture_Vtable(void)
 }
 
 /*
-**	True when `size` bytes at `at` lie in one committed, readable region; asks Windows without touching the memory.
-*/
-bool Readable(const void* at, size_t size)
-{
-    const DWORD READ = PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE
-                       | PAGE_EXECUTE_WRITECOPY;
-    MEMORY_BASIC_INFORMATION info;
-    if ((SIZE_T)at < 0x10000 || VirtualQuery(at, &info, sizeof(info)) != sizeof(info) || info.State != MEM_COMMIT
-        || (info.Protect & (PAGE_GUARD | PAGE_NOACCESS)) != 0 || (info.Protect & READ) == 0) {
-        return false;
-    }
-    return (SIZE_T)at + size <= (SIZE_T)info.BaseAddress + info.RegionSize;
-}
-
-/*
 **	True when `at` holds a texture laid out as the sheet: its size, one mip, sampled, 8-bit RGBA or BGRA. Direct3D
 **	is asked only once the whole object lies in readable memory and starts with the texture vtable.
 */
 bool Is_Sheet(ID3D11Texture2D* at, const void* table)
 {
     const size_t OBJECT_SPAN = 0x200;
-    if (table == NULL || !Readable(at, OBJECT_SPAN) || *(const void* const*)at != table) {
+    if (table == NULL || !TF_Readable(at, OBJECT_SPAN) || *(const void* const*)at != table) {
         return false;
     }
     D3D11_TEXTURE2D_DESC desc;

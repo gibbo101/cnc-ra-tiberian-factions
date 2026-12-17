@@ -10,6 +10,13 @@
 bool TF_Write_Own_Code(SIZE_T at, const unsigned char* bytes, size_t len);
 void TF_Put_Rel32(unsigned char* at, SIZE_T next, SIZE_T target);
 
+/*
+**	Reads of ClientG memory that never fault: whether `size` bytes at `at` are committed and readable, and a dword
+**	that is 0 when it isn't.
+*/
+bool TF_Readable(const void* at, size_t size);
+DWORD TF_Read_Dword(SIZE_T at);
+
 const int TF_LOBBY_RANDOM = 0x2A; // the lobby's Random faction value
 
 /*
