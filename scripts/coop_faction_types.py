@@ -6,7 +6,8 @@ Each owner gets its side's type: Red Alert's stock types become Allied or Soviet
 Tiberian Dawn's GDI or Nod ones (GoodGuy GDI, BadGuy Nod), and the players' Multi houses play the mission's side.
 Objects, base lists, team types and the build events naming a type by number change, and each Multi section gets
 a Side= line the lobby shows; every other line is kept. The building-exists event keeps the stock number: it tests
-a 32-bit scan mask, where each faction type sets its stock type's bit. In a Red Alert mission, a house TF gives
+a 32-bit scan mask, where each faction type sets its stock type's bit. Rules the map sets for a stock type
+also go to its faction types. In a Red Alert mission, a house TF gives
 another faction (GoodGuy, BadGuy, Germany, France) fielding an RA side's forces trades names with a house of that
 side fielding none, everywhere the map names it. coop_official_maps.py runs it on each
 bundled map (docs/coop-missions-design.md).
@@ -212,7 +213,21 @@ def convert(text, mission):
             changes.append(f"[{section}] {key}={value}  ->  {','.join(new)}")
             line = f"{key}={','.join(new)}{end}"
         out.append(line)
-    return "".join(out), changes
+    return "".join(out) + rule_copies(ini, eol, changes), changes
+
+
+def rule_copies(ini, eol, changes):
+    """Sections giving each faction type the rules the map sets for its stock type, keeping the faction's Owner=;
+    a faction type the map sets rules for itself keeps them."""
+    out = []
+    for table, _ in NAME_TABLES:
+        for stock, kinds in table.items():
+            rules = {k: v for k, v in ini.get(stock, {}).items() if k.lower() != "owner"}
+            for kind in kinds.values():
+                if rules and kind not in ini:
+                    out.append(f"{eol}[{kind}]{eol}" + "".join(f"{k}={v}{eol}" for k, v in rules.items()))
+                    changes.append(f"[{kind}] from [{stock}]: {', '.join(f'{k}={v}' for k, v in rules.items())}")
+    return "".join(out)
 
 
 def main():
