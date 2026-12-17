@@ -2829,6 +2829,26 @@ int Wrap_Text(const wchar_t* text, const int* widths, int lines, wchar_t (*out)[
 }
 
 /*
+**	A new row of `list` with `example` cloned into its `column`, shown and laid out as the stock lists do; NULL on
+**	failure.
+*/
+void* Add_List_Cell(void* list, const MsvcString* column, void* example)
+{
+    char* row = (char*)((ListAddRowFn)LIST_ADD_ROW)(list);
+    if (row == NULL) {
+        return NULL;
+    }
+    row[ROW_FLAG] = 0;
+    void* cell = ((RowSetItemFn)ROW_SET_ITEM)(row, column, example, true);
+    if (cell == NULL) {
+        return NULL;
+    }
+    Set_Hidden(cell, false);
+    ((SetFlagFn)(*(SIZE_T**)cell)[CELL_LAYOUT / 4])(cell, true);
+    return cell;
+}
+
+/*
 **	A widget inside one list row's own scene.
 */
 void* Row_Widget(void* row_scene, const char* name, SIZE_T cast)
@@ -3028,17 +3048,10 @@ void Enc_Fill_List(void)
     void* example = Find_Widget(screen, "MissionList_SampleEntry", AS_EXAMPLE);
     MsvcString column = Lent_String(LIST_COLUMN);
     for (int i = 0; i < EncRowCount && example != NULL; i++) {
-        char* row = (char*)((ListAddRowFn)LIST_ADD_ROW)(list);
-        if (row == NULL) {
-            continue;
-        }
-        row[ROW_FLAG] = 0;
-        void* cell = ((RowSetItemFn)ROW_SET_ITEM)(row, &column, example, true);
+        void* cell = Add_List_Cell(list, &column, example);
         if (cell == NULL) {
             continue;
         }
-        Set_Hidden(cell, false);
-        ((SetFlagFn)(*(SIZE_T**)cell)[CELL_LAYOUT / 4])(cell, true);
         void* row_scene = *(void**)((char*)cell + ROW_CELL_SCENE);
         const EncRow& r = EncRows[i];
         void* button = Row_Widget(row_scene, "MissionElementButton_GDI", AS_ICON_BUTTON);
@@ -4195,18 +4208,11 @@ void Online_Fill_List(void* screen)
     memset(OnlineHighlights, 0, sizeof(OnlineHighlights));
     MsvcString column = Lent_String(ONLINE_COLUMN);
     for (int i = 0; i < OnlineGameCount; i++) {
-        char* row = (char*)((ListAddRowFn)LIST_ADD_ROW)(list);
-        if (row == NULL) {
-            break;
-        }
-        row[ROW_FLAG] = 0;
-        void* cell = ((RowSetItemFn)ROW_SET_ITEM)(row, &column, example, true);
+        void* cell = Add_List_Cell(list, &column, example);
         if (cell == NULL) {
             break;
         }
         OnlineListedCount = i + 1;
-        Set_Hidden(cell, false);
-        ((SetFlagFn)(*(SIZE_T**)cell)[CELL_LAYOUT / 4])(cell, true);
         void* row_scene = *(void**)((char*)cell + ROW_CELL_SCENE);
         ((BindEventFn)BIND_EVENT)(screen, ROW_EVENT_CLICKED, cell, (void*)&Online_Row_Click, i);
         const TF_Online_Game& game = OnlineListed[i];
@@ -6535,17 +6541,10 @@ void TF_Lan_Lobby_Briefing(const wchar_t* text)
     ((ListClearFn)LIST_CLEAR)(list);
     MsvcString column = Lent_String(BRIEF_COLUMN);
     for (int i = 0; i < count; i++) {
-        char* row = (char*)((ListAddRowFn)LIST_ADD_ROW)(list);
-        if (row == NULL) {
-            break;
-        }
-        row[ROW_FLAG] = 0;
-        void* cell = ((RowSetItemFn)ROW_SET_ITEM)(row, &column, example, true);
+        void* cell = Add_List_Cell(list, &column, example);
         if (cell == NULL) {
             break;
         }
-        Set_Hidden(cell, false);
-        ((SetFlagFn)(*(SIZE_T**)cell)[CELL_LAYOUT / 4])(cell, true);
         void* row_scene = *(void**)((char*)cell + ROW_CELL_SCENE);
         Set_Text(Row_Widget(row_scene, "Map_Name_Text", AS_TEXT), lines[i]);
     }
