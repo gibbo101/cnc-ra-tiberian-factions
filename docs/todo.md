@@ -242,16 +242,10 @@ Order: the Theatres rebuild, AI pass, campaigns.
   multipliers: `resources/remaster_mods/Vanilla_RA/CCDATA/rules.ini` `[Easy]`/`[Difficult]` still carry the stock spread (Easy Firepower 1.2 / Armor
   1.2 / ROF .8 / Cost .8), and difficulty is meant to be behavioural only. Skirmish never reads them: every house
   gets `Assign_Handicap(Scen.Difficulty)`, Normal, and `CNC_Set_Difficulty` acts only in `GAME_NORMAL`.
-- **Co-op missions** (`coop-missions-design.md`): the CnCNet lobby's lock, Workshop-subscribed co-op maps in the
-  lobby, and the score screen's headline, which names one lobby team.
-  - **Bundled maps' entered triggers.** Some name one player's house, or need both players (AND), so the mission
-    stalls when only one player goes there: Soviets 03's `run3` (the spy never runs on) and `end1`. Audit all 41
-    (`coop_faction_types.py` can list them) and decide per trigger: OR across players, or any human matching.
-  - **Map houses fitted to TF's.** GoodGuy, BadGuy, Germany and France play GDI, Nod, TS GDI and TS Nod in TF, so a
-    map using them as RA sides trades names with a spare house of the right side (`coop_faction_types.py`).
-    Regenerate the maps and record the rule in the doc, also for vanilla campaigns.
-  - **Briefing on the co-op lobby screen.** The launcher's in-game briefing box needs a campaign mission entry; a
-    LAN map has none, and some missions don't pause.
+- **Co-op missions** (`coop-missions-design.md`): the CnCNet lobby's lock, and the lobby lock for a co-op map
+  subscribed from the Workshop.
+  - **Map houses fitted to TF's.** The bundled maps carry it (`coop_faction_types.py`); the rule isn't in the
+    design doc yet, and the vanilla campaigns need the same fit.
 - **Maps past 128x128,** up to 253x253: built on branch `ts-maps` with the TS maps, its doc megamaps.md. Left: a
   253x253 AI match to measure its sector routing, LAN with a joiner, and format 4 in `cnc-map-editor`.
 - **A client of our own (an interest, not started).** An open-source client that replaces ClientG: ClientG loads the
