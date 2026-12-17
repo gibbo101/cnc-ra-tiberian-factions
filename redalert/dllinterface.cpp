@@ -4854,6 +4854,17 @@ static int TF_Thread_Stacks(HANDLE proc, TF_AddrRange* out, int max)
     return complete ? count : -1;
 }
 
+// True when [lo, hi) overlaps none of the count stacks.
+static bool TF_Outside_Stacks(const TF_AddrRange* stacks, int count, SIZE_T lo, SIZE_T hi)
+{
+    for (int k = 0; k < count; k++) {
+        if (hi > stacks[k].lo && lo < stacks[k].hi) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // The slot whose stock record or a faction's crest record a 16-byte record holds; -1 for neither.
 static int TF_Crest_Slot_Of(const TF_CrestSlot* slots, const void* record)
 {
@@ -4868,7 +4879,7 @@ static int TF_Crest_Slot_Of(const TF_CrestSlot* slots, const void* record)
 }
 
 // Walks ClientG's private writable heap, remembering every crest record and writing it the wanted rect.
-// Thread stacks are skipped: a rect copy found there may be gone by the write, which then hits a live frame.
+// Thread stacks are skipped, the list re-taken when a region holds a record so a thread started mid-scan is too.
 static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
 {
     static unsigned char bloom[8192];
@@ -4887,7 +4898,7 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
         return;
     }
     static TF_AddrRange stacks[1024];
-    int const stack_count = TF_Thread_Stacks(proc, stacks, (int)(sizeof(stacks) / sizeof(stacks[0])));
+    int stack_count = TF_Thread_Stacks(proc, stacks, (int)(sizeof(stacks) / sizeof(stacks[0])));
     if (stack_count < 0) {
         CloseHandle(proc);
         return;
@@ -4900,13 +4911,12 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
     while (VirtualQueryEx(proc, (LPCVOID)addr, &mbi, sizeof(mbi)) == sizeof(mbi)) {
         SIZE_T region_base = (SIZE_T)mbi.BaseAddress;
         SIZE_T region_size = mbi.RegionSize;
-        bool writable = (mbi.State == MEM_COMMIT) && (mbi.Type == MEM_PRIVATE)
-                        && (mbi.Protect == PAGE_READWRITE) && region_size <= ((SIZE_T)512 << 20);
-        for (int k = 0; writable && k < stack_count; k++) {
-            writable = (region_base + region_size <= stacks[k].lo || region_base >= stacks[k].hi);
-        }
+        bool writable = (mbi.State == MEM_COMMIT) && (mbi.Type == MEM_PRIVATE) && (mbi.Protect == PAGE_READWRITE)
+                        && region_size <= ((SIZE_T)512 << 20) && stack_count >= 0
+                        && TF_Outside_Stacks(stacks, stack_count, region_base, region_base + region_size);
+        bool rechecked = false;
         if (writable) {
-            for (SIZE_T off = 0; off < region_size; off += (sizeof(scratch) - overlap)) {
+            for (SIZE_T off = 0; writable && off < region_size; off += (sizeof(scratch) - overlap)) {
                 SIZE_T want_bytes = region_size - off;
                 if (want_bytes > sizeof(scratch)) {
                     want_bytes = sizeof(scratch);
@@ -4926,6 +4936,16 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
                     int slot = TF_Crest_Slot_Of(slots, scratch + i);
                     if (slot < 0) {
                         continue;
+                    }
+                    if (!rechecked) {
+                        // Trap: a stack made since the list was taken holds stale rect copies under live frames.
+                        rechecked = true;
+                        stack_count = TF_Thread_Stacks(proc, stacks, (int)(sizeof(stacks) / sizeof(stacks[0])));
+                        writable = stack_count >= 0
+                                   && TF_Outside_Stacks(stacks, stack_count, region_base, region_base + region_size);
+                    }
+                    if (!writable) {
+                        break;
                     }
                     SIZE_T rec_addr = region_base + off + i;
                     TF_Crest_Remember(rec_addr);
@@ -4964,6 +4984,9 @@ static void TF_Crest_Reverify(void)
         return;
     }
     const int REC = 16;
+    TF_AddrRange stacks[1024];
+    int stack_count = 0;
+    bool listed = false; // taken on the first write: a remembered record's memory may since be a thread's stack
     for (int a = 0; a < TF_CrestAddrCount; a++) {
         unsigned char cur[REC];
         SIZE_T got = 0;
@@ -4972,6 +4995,14 @@ static void TF_Crest_Reverify(void)
         }
         int slot = TF_Crest_Slot_Of(slots, cur);
         if (slot >= 0 && memcmp(cur, slots[slot].rect[slots[slot].want], REC) != 0) {
+            if (!listed) {
+                listed = true;
+                stack_count = TF_Thread_Stacks(proc, stacks, (int)(sizeof(stacks) / sizeof(stacks[0])));
+            }
+            if (stack_count < 0
+                || !TF_Outside_Stacks(stacks, stack_count, TF_CrestAddr[a], TF_CrestAddr[a] + (SIZE_T)REC)) {
+                continue;
+            }
             SIZE_T wrote = 0;
             WriteProcessMemory(proc, (LPVOID)TF_CrestAddr[a], slots[slot].rect[slots[slot].want], REC, &wrote);
         }
