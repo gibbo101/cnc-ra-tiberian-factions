@@ -38,6 +38,7 @@ namespace
     char MapName[64];
     bool MapIsCoop = false;
     int SeatRow[8]; // each seat's picker row, -1 when its map leaves the side open
+    int SeatCount = 0;         // the map's seats, each a human's
     unsigned EnemyColours = 0; // the lobby colours of the map houses the humans fight
     bool CreditsOpen = false;  // a seat's section sets no Credits=, so the lobby's apply
     bool TechOpen = false;     // a seat's section sets no TechLevel=, so the lobby's apply
@@ -257,9 +258,11 @@ namespace
             Read_Briefing(name, path);
         }
         SidesSet = true;
+        SeatCount = 0;
         for (int seat = 0; seat < 8; seat++) {
             SeatRow[seat] = Seat_Row(path, seat);
             SidesSet &= SeatRow[seat] >= 0 || !Has_Seat(path, seat);
+            SeatCount += Has_Seat(path, seat) ? 1 : 0;
         }
         EnemyColours = Enemy_Colours(path);
         CreditsOpen = Seat_Leaves(path, "Credits");
@@ -291,17 +294,18 @@ namespace
     }
 
     // Gives each human the seat's side and team 1, moves a human off a colour another human or an enemy map house
-    // wears, moves an AI off the humans' colours, and resends the lobby when anything changed.
-    void Lock_Lobby(SIZE_T manager)
+    // wears, moves an AI off the humans' colours, and resends any change; true when humans fill every seat, no AI.
+    bool Lock_Lobby(SIZE_T manager)
     {
         SIZE_T begin = Read_Dword(manager + TF_LAN_PLAYERS);
         SIZE_T end = Read_Dword(manager + TF_LAN_PLAYERS + 4);
         int count = end > begin ? (int)((end - begin) / TF_LOBBY_RECORD_STRIDE) : 0;
         if (count == 0 || count > MAX_RECORDS || (end - begin) % TF_LOBBY_RECORD_STRIDE != 0
             || !Readable(begin, (SIZE_T)count * TF_LOBBY_RECORD_STRIDE)) {
-            return;
+            return false;
         }
         bool changed = false;
+        bool ai_seated = false;
         unsigned used = 0;
         int seat = 0;
         for (int i = 0; i < count; i++) {
@@ -328,6 +332,7 @@ namespace
             SIZE_T record = begin + i * TF_LOBBY_RECORD_STRIDE;
             int colour = *(int*)(record + TF_LOBBY_OFF_COLOR);
             bool ai = *(unsigned char*)(record + TF_LOBBY_OFF_IS_AI) != 0;
+            ai_seated |= ai;
             if (!ai || colour < 0 || colour >= TF_LOBBY_MAX_COLORS) {
                 continue;
             }
@@ -344,12 +349,13 @@ namespace
         if (changed) {
             ((SendLobbyFn)SEND_LOBBY)((void*)manager, 1, 0, 0);
         }
+        return !ai_seated && seat == SeatCount && SeatCount > 0;
     }
 
-    // Lets the lobby screen start a co-op map whose players all share one team, and only then.
-    void Allow_One_Team(bool allow)
+    // Sets the team count the lobby screen's Start must exceed: the stock 1, 0 for a full co-op lobby whose players
+    // share one team, 127 (never) for a co-op lobby short of players.
+    void Start_Teams_Above(unsigned char least)
     {
-        unsigned char least = allow ? 0 : 1;
         if (*(unsigned char*)(START_TEAMS + 2) != least) {
             TF_Write_Own_Code(START_TEAMS + 2, &least, 1);
         }
@@ -383,10 +389,8 @@ namespace
         } else if (manager == 0 || TF_Lan_Screen_Open()) {
             CoopMatch = false;
         }
-        Allow_One_Team(coop);
-        if (coop) {
-            Lock_Lobby(manager);
-        }
+        bool full = coop && Lock_Lobby(manager);
+        Start_Teams_Above(!coop ? 1 : full ? 0 : 127);
     }
 
 } // namespace
