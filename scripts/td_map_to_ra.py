@@ -70,6 +70,7 @@ RA_TERRAIN = {"T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T1
               "ROCK1", "ROCK2", "ROCK3", "ROCK4", "ROCK5", "ROCK6", "ROCK7"}
 
 EDITOR_SRC = str(steam_library.path("common/CnCRemastered/SOURCECODE/CnCTDRAMapEditor"))
+TD_TEMPLATE_TYPES = os.path.join(EDITOR_SRC, "TiberianDawn", "TemplateTypes.cs")
 
 # ===================================================================== codec
 def lcw_block_decompress(data):
@@ -184,7 +185,7 @@ def convert(td_ini_path, out_path, display_name):
     offy = (RA_W - TD_W) // 2
 
     td_by_id = {tid: (name, w, h) for tid, name, w, h, th in
-                parse_templates(os.path.join(EDITOR_SRC, "TiberianDawn", "TemplateTypes.cs"))}
+                parse_templates(TD_TEMPLATE_TYPES)}
     tile_map = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "td_ra_tile_map.json")))
     ported = {name: info[theater]["ra_id"] for name, info in tile_map.items() if theater in info}
 

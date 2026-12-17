@@ -11,8 +11,31 @@ its faction types. In a Red Alert mission, a house TF gives another faction (Goo
 fielding an RA side's forces trades names with a house of that side fielding none, everywhere the map names it.
 coop_official_maps.py runs it on each bundled map (docs/coop-missions-design.md).
 """
+import os
 import re
 import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def enum(header, name):
+    """{identifier: value} of an enum in redalert/<header>."""
+    with open(os.path.join(REPO, "redalert", header)) as f:
+        text = f.read()
+    body = re.sub(r"//[^\n]*", "", re.search(r"typedef enum " + name + r"[^{]*\{(.*?)\}", text, re.S).group(1))
+    out, value = {}, 0
+    for item in (x.strip() for x in body.split(",")):
+        if not item:
+            continue
+        if "=" in item:
+            key, expr = (s.strip() for s in item.split("="))
+            value = int(expr) if expr.lstrip("-").isdigit() else out[expr]
+        else:
+            key = item
+        out[key] = value
+        value += 1
+    return out
+
 
 ALLIES, SOVIET, GDI, NOD = range(4)
 SIDE_NAMES = ("Allies", "Soviet", "GDI", "Nod")
@@ -33,7 +56,7 @@ RA_STRUCTS = {11: {ALLIES: 118, SOVIET: 117}, 2: {ALLIES: 119, SOVIET: 120}, 14:
 TD_STRUCTS = {102: {GDI: 114, NOD: 113}, 97: {GDI: 115, NOD: 116}}
 RA_UNITS = {11: {ALLIES: 43, SOVIET: 40}}
 TD_UNITS = {22: {GDI: 42, NOD: 41}}
-TEVENT_BUILD, TEVENT_BUILD_UNIT = 19, 20
+TEVENT_BUILD, TEVENT_BUILD_UNIT = (enum("tevent.h", "TEventType")[k] for k in ("TEVENT_BUILD", "TEVENT_BUILD_UNIT"))
 # Events and actions whose data names a house (redalert/tevent.cpp Event_Needs, taction.cpp Action_Needs).
 HOUSE_EVENTS = {1, 3, 5, 9, 10, 11, 24, 25, 26, 30}
 HOUSE_ACTIONS = {1, 2, 3, 6, 9, 13}

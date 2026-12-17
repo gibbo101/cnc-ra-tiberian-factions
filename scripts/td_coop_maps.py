@@ -79,8 +79,8 @@ def main():
     if len(BRIEFINGS) != len(listed):
         raise SystemExit(f"{len(BRIEFINGS)} briefings for {len(listed)} missions")
     briefings = {key: BRIEFINGS[i] for i, (key, _) in enumerate(listed)}
-    templates = {tid: (name, w, h) for tid, name, w, h, _ in td_map_to_ra.parse_templates(
-        os.path.join(td_map_to_ra.EDITOR_SRC, "TiberianDawn", "TemplateTypes.cs"))}
+    templates = {tid: (name, w, h)
+                 for tid, name, w, h, _ in td_map_to_ra.parse_templates(td_map_to_ra.TD_TEMPLATE_TYPES)}
 
     def load(key):
         side = coop_faction_types.NOD if "/NOD/" in f"/{key}" else coop_faction_types.GDI

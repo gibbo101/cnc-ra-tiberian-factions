@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import td_map_to_ra  # noqa: E402
 from td_map_to_ra import get_sec, read_ini  # noqa: E402
 import coop_faction_types  # noqa: E402
+from coop_faction_types import enum  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULES = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA/CCDATA/rules.ini")
@@ -31,25 +32,6 @@ OWN_TYPES = {"TRAN": "TRAN", "LST": "LST"}
 LANDING_FIRST = 40
 GLOBAL_FIRST = 30
 WAVE_MARGIN = 10  # tenths of a minute after a house's last wave: a wave still flying or carried counts as destroyed
-
-
-def enum(header, name):
-    """{identifier: value} of an enum in redalert/<header>."""
-    with open(os.path.join(REPO, "redalert", header)) as f:
-        text = f.read()
-    body = re.sub(r"//[^\n]*", "", re.search(r"typedef enum " + name + r"[^{]*\{(.*?)\}", text, re.S).group(1))
-    out, value = {}, 0
-    for item in (x.strip() for x in body.split(",")):
-        if not item:
-            continue
-        if "=" in item:
-            key, expr = (s.strip() for s in item.split("="))
-            value = int(expr) if expr.lstrip("-").isdigit() else out[expr]
-        else:
-            key = item
-        out[key] = value
-        value += 1
-    return out
 
 
 EV, ACT, TM = enum("tevent.h", "TEventType"), enum("taction.h", "TActionType"), enum("teamtype.h", "TeamMissionType")
@@ -95,8 +77,7 @@ class Ground:
 
     def __init__(self, ini, secs):
         import td_templates
-        names = {tid: name for tid, name, _, _, _ in td_map_to_ra.parse_templates(
-            os.path.join(td_map_to_ra.EDITOR_SRC, "TiberianDawn", "TemplateTypes.cs"))}
+        names = {tid: name for tid, name, _, _, _ in td_map_to_ra.parse_templates(td_map_to_ra.TD_TEMPLATE_TYPES)}
         lands = td_templates.land_specs()
         theatre = dict((k.lower(), v) for k, v in get_sec(secs, "Map")).get("theater", "temperate").lower()
         shores = json.loads(td_templates.SHORE_LAND.read_text()).get(theatre, {})

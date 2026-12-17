@@ -221,16 +221,7 @@ def briefing(roots, group):
     at, size = micro(leaf, LIST_ROW_HEIGHT)
     assert size == 4, 'the map list no longer holds its row height as a float'
     struct.pack_into('<f', leaf, at, BRIEF_ROW_HEIGHT)
-    scenes = []
-
-    def find_row(node):
-        if isinstance(node[1], list):
-            for child in node[1]:
-                find_row(child)
-        elif string_value(node[1]) == MAP_ROW_BUI:
-            scenes.append(node)
-
-    find_row(group[1][-1])
+    scenes = [node for node in leaves(group[1][-1]) if string_value(node[1]) == MAP_ROW_BUI]
     assert len(scenes) == 1, "the map list's example row no longer names its scene once"
     scenes[0][1][:] = string_body(BRIEF_ROW_BUI)
 
