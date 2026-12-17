@@ -153,7 +153,7 @@ def main():
     pv_path = os.path.join(MOD, "Data/XML/CNCMAPPREVIEWDATA.XML")
     with open(pv_path, encoding="latin-1", newline="") as f:
         old = f.read()
-    for block in re.finditer(r"\t\t\t<!-- TF_(TS|RA2|BA)_MAPS BEGIN -->.*?<!-- TF_\1_MAPS END -->\r?\n", old, re.S):
+    for block in re.finditer(r"\t\t\t<!-- TF_((?!TD_)\w+)_MAPS BEGIN -->.*?<!-- TF_\1_MAPS END -->\r?\n", old, re.S):
         at = pv.index("\t\t</CNCMapPreviewData>")
         pv = pv[:at] + block.group(0) + pv[at:]
     with open(pv_path, "w", encoding="latin-1", newline="") as f:

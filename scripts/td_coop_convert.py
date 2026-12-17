@@ -405,13 +405,12 @@ def main():
     ap.add_argument("ini")
     ap.add_argument("out")
     ap.add_argument("--name")
-    ap.add_argument("--side", choices=("gdi", "nod"), help="the players' side; Nod when the map's Player is BadGuy")
+    ap.add_argument("--side", choices=("gdi", "nod"), required=True, help="the players' side")
     ap.add_argument("--reveal", action="store_true", help="reveal the map at the start, for test runs")
     args = ap.parse_args()
     basic = {k.lower(): v for k, v in get_sec(read_ini(args.ini), "Basic")}
     name = args.name or "TD Co-op: " + basic.get("name", os.path.basename(args.ini)).split(" - ")[0]
-    nod = args.side == "nod" if args.side else basic.get("player", "").lower() == "badguy"
-    side = coop_faction_types.NOD if nod else coop_faction_types.GDI
+    side = coop_faction_types.NOD if args.side == "nod" else coop_faction_types.GDI
     convert_map(args.ini, args.out, name, side, "Converted from a TD co-op map", args.reveal)
 
 

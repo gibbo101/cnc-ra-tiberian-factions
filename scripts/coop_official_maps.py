@@ -32,7 +32,7 @@ MOD = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA")
 GAME = str(steam_library.path("common/CnCRemastered/Data"))
 THUMB = "DATA\\ART\\TEXTURES\\SRGB\\MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP.DDS"
 WORKSPACE = os.path.dirname(subprocess.run(["git", "-C", REPO, "rev-parse", "--path-format=absolute",
-                                            "--git-common-dir"], capture_output=True, text=True).stdout.strip())
+                                            "--git-common-dir"], capture_output=True, text=True, check=True).stdout.strip())
 COOP_SOURCES = os.path.join(os.path.dirname(WORKSPACE), "reference/coop-campaigns")
 SOURCE = os.path.join(COOP_SOURCES, "Command_Conquer_Blue_Alert_v2.2")
 CNCMAP = os.path.join(os.path.dirname(WORKSPACE), "cnc-map-editor/MobiusCli/bin/Debug/net8.0/cncmap")
