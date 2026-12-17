@@ -4975,8 +4975,7 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
     // in the campaign and co-op, one per five lobby units in other multiplayer).
     case SPC_TD_AIR_STRIKE:
         if (SuperWeapon[SPC_TD_AIR_STRIKE].Is_Ready()) {
-            int const strike =
-                Bound((TF_Scripted() ? Control.TechLevel / 3 : Session.Options.UnitCount / 5), 1, 3);
+            int const strike = Bound((TF_Scripted() ? Control.TechLevel / 3 : Session.Options.UnitCount / 5), 1, 3);
             Create_Air_Reinforcement(this, AIRCRAFT_TDA10, strike, MISSION_HUNT, ::As_Target(cell), TARGET_NONE);
             if (this == PlayerPtr) {
                 Map.IsTargettingMode = SPC_NONE;

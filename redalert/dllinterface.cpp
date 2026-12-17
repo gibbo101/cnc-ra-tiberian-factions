@@ -396,7 +396,7 @@ public:
 
     static void On_Game_Over(uint64 glyphx_player_id, bool player_wins);
     static void On_Multiplayer_Game_Over(int coop_humans_win = -1); // TF: co-op outcome
-    static void On_Coop_Game_Over(bool humans_win); // TF: co-op game over
+    static void On_Coop_Game_Over(bool humans_win);                 // TF: co-op game over
 
     static void On_Debug_Output(const char* debug_text);
 

@@ -36,12 +36,12 @@ namespace
     UINT_PTR LobbyTimer = 0;
     char MapName[64];
     bool MapIsCoop = false;
-    int SeatRow[8]; // each seat's picker row, -1 when its map leaves the side open
-    int SeatCount = 0;         // the map's seats, each a human's
-    unsigned EnemyColours = 0; // the lobby colours of the map houses the humans fight
-    bool CreditsOpen = false;  // a seat's section sets no Credits=, so the lobby's apply
-    bool TechOpen = false;     // a seat's section sets no TechLevel=, so the lobby's apply
-    bool SidesSet = false;     // the map gives every seat a side
+    int SeatRow[8];                      // each seat's picker row, -1 when its map leaves the side open
+    int SeatCount = 0;                   // the map's seats, each a human's
+    unsigned EnemyColours = 0;           // the lobby colours of the map houses the humans fight
+    bool CreditsOpen = false;            // a seat's section sets no Credits=, so the lobby's apply
+    bool TechOpen = false;               // a seat's section sets no TechLevel=, so the lobby's apply
+    bool SidesSet = false;               // the map gives every seat a side
     wchar_t Briefing[TF_BRIEFING_CHARS]; // the map's lobby description, else its [Briefing] lines
     wchar_t Title[64];                   // the map's lobby name, else its [Basic] Name
     bool CoopMatch = false;              // a co-op lobby closed last, until LAN is left or a non-LAN game starts
