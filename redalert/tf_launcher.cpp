@@ -6495,7 +6495,7 @@ void TF_Lan_Lobby_Hide_Rules(bool hidden, bool credits_open, bool tech_open)
 }
 
 const char* const BRIEF_COLUMN = "MapNameColumn"; // the lobby map list's column, which the briefing list copies
-const int BRIEF_LINES = 32;
+const int BRIEF_LINES = 48;
 const int BRIEF_CHARS = 44; // a line's characters across BRIEF_RECT in scripts/bui_online_build.py
 
 void TF_Lan_Lobby_Briefing(const wchar_t* text)
