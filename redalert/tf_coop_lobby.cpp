@@ -43,6 +43,8 @@ namespace
     bool TechOpen = false;     // a seat's section sets no TechLevel=, so the lobby's apply
     bool SidesSet = false;     // the map gives every seat a side
     wchar_t Briefing[TF_BRIEFING_CHARS]; // the map's lobby description, else its [Briefing] lines
+    wchar_t Title[64];                   // the map's lobby name, else its [Basic] Name
+    bool CoopMatch = false;              // the last lobby closed on a co-op map, and the Join list hasn't opened since
 
     // The map houses by HousesType, Spain to BadGuy, and the lobby colour each wears: its remap colour.
     const char* const MAP_HOUSES[] =
@@ -189,10 +191,16 @@ namespace
         return false;
     }
 
-    // The map's briefing for the lobby: a bundled map's description, else its [Briefing] lines as one paragraph.
+    // The map's title and briefing: a bundled map's lobby name and description, else its [Basic] Name and its
+    // [Briefing] lines as one paragraph.
     void Read_Briefing(const char* name, const char* path)
     {
-        if (TF_Bundled_Map_Description(name, Briefing, TF_BRIEFING_CHARS)) {
+        if (!TF_Bundled_Map_Text(name, "MAP", Title, sizeof(Title) / sizeof(Title[0]))) {
+            char title[64];
+            GetPrivateProfileStringA("Basic", "Name", "", title, sizeof(title), path);
+            MultiByteToWideChar(1252, 0, title, -1, Title, sizeof(Title) / sizeof(Title[0]));
+        }
+        if (TF_Bundled_Map_Text(name, "DESC", Briefing, TF_BRIEFING_CHARS)) {
             return;
         }
         static char section[8192];
@@ -221,6 +229,7 @@ namespace
         MapName[sizeof(MapName) - 1] = 0;
         MapIsCoop = false;
         Briefing[0] = 0;
+        Title[0] = 0;
         char path[MAX_PATH];
         if (!Map_File(name, path, sizeof(path))) {
             return;
@@ -343,8 +352,8 @@ namespace
         return MapIsCoop;
     }
 
-    // Runs on the launcher's UI thread, which also draws the lobby: on a co-op map, hides the rules, greys out the
-    // pickers and shows the briefing on every player's lobby, and the host's lobby is locked and may start.
+    // On the launcher's UI thread: a co-op map hides the lobby's rules, greys its pickers, shows its briefing and
+    // locks the host's lobby to start; a lobby closing on one marks the match a co-op mission until LAN is left.
     void CALLBACK Lobby_Poll(HWND, UINT, UINT_PTR, DWORD)
     {
         SIZE_T manager = Read_Dword(TF_LAN_MANAGER);
@@ -353,6 +362,11 @@ namespace
         TF_Lan_Lobby_Hide_Rules(coop_map, CreditsOpen, TechOpen);
         TF_Lan_Lobby_Lock_Pickers();
         TF_Lan_Lobby_Briefing(coop_map ? Briefing : NULL);
+        if (TF_Lan_Lobby_Open()) {
+            CoopMatch = coop_map;
+        } else if (manager == 0 || TF_Lan_Screen_Open()) {
+            CoopMatch = false;
+        }
         Allow_One_Team(coop);
         if (coop) {
             Lock_Lobby(manager);
@@ -371,6 +385,15 @@ const char* TF_Lan_Map_Name(void)
     const MsvcString* text = (const MsvcString*)(map + TF_LAN_MAP_NAME);
     const char* name = TF_String_Chars(text);
     return text->size < 128 && Readable((SIZE_T)name, text->size + 1) ? name : NULL;
+}
+
+const wchar_t* TF_Coop_Match_Briefing(const wchar_t** title)
+{
+    if (!CoopMatch || !MapIsCoop || Briefing[0] == 0) {
+        return NULL;
+    }
+    *title = Title;
+    return Briefing;
 }
 
 bool TF_Lan_Coop_Selected(bool* sides_set)

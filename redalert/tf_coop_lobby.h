@@ -12,4 +12,7 @@ const char* TF_Lan_Map_Name(void);
 // the map also gives every seat its side.
 bool TF_Lan_Coop_Selected(bool* sides_set);
 
+// The briefing of the co-op mission being played over LAN, with its title; NULL in any other match.
+const wchar_t* TF_Coop_Match_Briefing(const wchar_t** title);
+
 #endif

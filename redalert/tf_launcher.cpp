@@ -6550,6 +6550,16 @@ void TF_Lan_Lobby_Briefing(const wchar_t* text)
     }
 }
 
+bool TF_Lan_Screen_Open(void)
+{
+    return Lan_Screen() != NULL;
+}
+
+bool TF_Lan_Lobby_Open(void)
+{
+    return Lan_Lobby() != NULL;
+}
+
 void TF_Lan_Lobby_Lock_Pickers(void)
 {
     char* lobby = (char*)Lan_Lobby();
@@ -6598,7 +6608,7 @@ bool TF_Bundled_Map_File(const char* entry, char* path, size_t size)
     return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
 }
 
-bool TF_Bundled_Map_Description(const char* entry, wchar_t* out, size_t size)
+bool TF_Bundled_Map_Text(const char* entry, const char* kind, wchar_t* out, size_t size)
 {
     const char* rest = NULL;
     int number = Mod_Map_Number(entry, &rest);
@@ -6608,7 +6618,7 @@ bool TF_Bundled_Map_Description(const char* entry, wchar_t* out, size_t size)
         return false;
     }
     char key[48];
-    snprintf(key, sizeof(key), "TEXT_TF_%s_DESC_%d", set->Prefix + 2, number);
+    snprintf(key, sizeof(key), "TEXT_TF_%s_%s_%d", set->Prefix + 2, kind, number);
     return Lookup_Text(key, out, size);
 }
 
@@ -7037,6 +7047,71 @@ static const char* Cursor_Rings_Install(void)
                : "rings: could not hook";
 }
 
+/*
+**	The pause menu: its setup is the third slot of its behaviour's vtable, and it keeps the campaign briefing's group,
+**	title, number and list at these offsets.
+*/
+const SIZE_T PAUSE_SETUP_SLOT = 0x1C20D38;
+const SIZE_T PAUSE_SETUP = 0x7347E0;
+const int PAUSE_BRIEF_GROUP = 0xA8;
+const int PAUSE_BRIEF_TITLE = 0xAC;
+const int PAUSE_BRIEF_NUMBER = 0xB0;
+const int PAUSE_BRIEF_LIST = 0xB4;
+const int PAUSE_LIST_FLAGS = 0x308; // two bytes the stock fill clears after adding the briefing
+const SIZE_T LIST_ADD_PARAGRAPH = 0x15552A0;
+
+typedef void(__thiscall* PauseSetupFn)(void* menu);
+typedef void(__cdecl* AddParagraphFn)(const MsvcWString* text, void* list);
+
+/*
+**	The pause menu's setup, then in a co-op mission its campaign briefing panel, which multiplayer leaves hidden,
+**	shows the map's title and briefing.
+*/
+static void __fastcall Pause_Setup(void* menu)
+{
+    ((PauseSetupFn)PAUSE_SETUP)(menu);
+    const wchar_t* title = L"";
+    const wchar_t* briefing = TF_Coop_Match_Briefing(&title);
+    char* at = (char*)menu;
+    void* group = *(void**)(at + PAUSE_BRIEF_GROUP);
+    char* list = *(char**)(at + PAUSE_BRIEF_LIST);
+    if (briefing == NULL || group == NULL || list == NULL) {
+        return;
+    }
+    Set_Hidden(group, false);
+    Set_Text(*(void**)(at + PAUSE_BRIEF_TITLE), title);
+    Set_Text(*(void**)(at + PAUSE_BRIEF_NUMBER), L"");
+    MsvcWString text = {};
+    text.Capacity = 7;
+    ((WStringAssignFn)WSTRING_ASSIGN)(&text, briefing, (unsigned)wcslen(briefing));
+    ((ListClearFn)LIST_CLEAR)(list);
+    ((AddParagraphFn)LIST_ADD_PARAGRAPH)(&text, list);
+    Free_WString(&text);
+    list[PAUSE_LIST_FLAGS] = 0;
+    list[PAUSE_LIST_FLAGS + 1] = 0;
+}
+
+/*
+**	Points the pause menu's setup at Pause_Setup, once its slot and the paragraph fill are the stock ones.
+*/
+static const char* Pause_Briefing_Install(void)
+{
+    static const unsigned char setup[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x54};
+    static const unsigned char paragraph[] = {0x55, 0x8B, 0xEC, 0x8B, 0x4D, 0x0C, 0x85, 0xC9};
+    SIZE_T* slot = (SIZE_T*)PAUSE_SETUP_SLOT;
+    if (*slot != PAUSE_SETUP || memcmp((const void*)PAUSE_SETUP, setup, sizeof(setup)) != 0
+        || memcmp((const void*)LIST_ADD_PARAGRAPH, paragraph, sizeof(paragraph)) != 0) {
+        return "pause briefing: unknown launcher build, left alone";
+    }
+    DWORD old;
+    if (!VirtualProtect(slot, sizeof(*slot), PAGE_READWRITE, &old)) {
+        return "pause briefing: could not patch";
+    }
+    *slot = (SIZE_T)&Pause_Setup;
+    VirtualProtect(slot, sizeof(*slot), old, &old);
+    return "pause briefing: on";
+}
+
 const char* TF_Launcher_Install(void)
 {
     /*
@@ -7063,10 +7138,11 @@ const char* TF_Launcher_Install(void)
     const char* power_aim = Power_Aim_Stays_Install();
     const char* colours = TF_Lobby_Colours_Install();
     const char* styles = TF_Sidebar_Theme_Install(TS_Pack_Current);
-    static char result[704];
+    const char* pause = Pause_Briefing_Install();
+    static char result[768];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -7082,7 +7158,8 @@ const char* TF_Launcher_Install(void)
              meter,
              power_aim,
              colours,
-             styles);
+             styles,
+             pause);
     return result;
 }
 
