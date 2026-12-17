@@ -1,8 +1,8 @@
 # Co-op missions
 
 **Status:** Reference. A LAN match on a map flagged `[Basic] IsCoopMode=yes` plays the map as a campaign mission for
-its human players, who win and lose together. The 41 Blue Alert missions ship on the LAN lobby's Co-op tab.
-Built for the next release.
+its human players, who win and lose together. The 41 Blue Alert missions and the 58 Tiberian Dawn
+co-op missions ship on the LAN lobby's Co-op tab. Built for the next release.
 **Open:** the CnCNet lobby's lock; Workshop-subscribed co-op maps in the lobby; the score screen's headline.
 
 The flag follows the convention co-op map packs for Red Alert already use. A map without it plays exactly as
@@ -26,6 +26,12 @@ before. Co-op maps come two ways:
   each player's section gains a `Side=` line. Its objects, base lists, team types and the build events that name a
   building or unit type by number change; a building-exists event keeps the stock number, since each faction type
   sets its stock type's bit in the 32-bit mask that event tests. Every other line stays as the pack ships it.
+- **Bundled, Tiberian Dawn:** the TD co-op pack, shipped by permission, lists as entries 4001 to 4058 under its own
+  headers (GDI, Nod, Covert Operations, Special Operations, Funpark), played as `CCDATA/TFTC<n>.INI`.
+  `scripts/td_coop_maps.py` converts each classic TD map with `td_coop_convert.py`, which adds a Win and Lose rule, and
+  writes it through the same `write_pack`; thumbnails are drawn from TD's classic theatre art. Each map's `[Basic]
+  BriefingTextID=` names its original mission's briefing in the game's own text, matched by the terrain the map keeps,
+  so the briefing shows without the mod carrying the text.
 - **Player-supplied:** a player copies a co-op map into `Documents/CnCRemastered/Local_Custom_Maps/Red_Alert/`
   (or `Custom_Maps/`) and picks it from the LAN lobby's custom list.
 
@@ -88,6 +94,14 @@ and the launcher's two-team rule is back.
 The host reads the selected map from its own copy: a bundled entry from the mod's `CCDATA`, by the upper-cased
 entry name the lobby holds, or a custom map from the two custom map folders. A co-op map that comes from a
 Workshop subscription plays as a co-op mission, but its lobby isn't locked and needs two teams to start.
+
+## The briefing
+
+In a co-op lobby, the right-hand details panel (map, mode, players, climate, size) gives way to the map's briefing in
+a scrolling list, for the host and joiners alike; any other map brings the details back. A bundled map shows the game
+text its `BriefingTextID` names, then its lobby description; any other map shows its `[Briefing]` lines. In the
+match, the pause menu shows the campaign briefing panel that multiplayer hides, with the map's title and the same
+briefing, for every human.
 
 ## The launcher's own co-op campaign
 
