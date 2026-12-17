@@ -58,6 +58,8 @@ script run ask it instead of `Session.Type == GAME_NORMAL`.
 - **Who plays what.** An action aimed at the player (text, speech, sound, reveals, shroud) runs once for each human
   (`TF_Coop_Each_Human`). An object's discovery events fire the first time any human sees it, once.
   Messages are keyed per player, so each human sees each message.
+  An entry trigger that names one player fires for any human's units, except one that needs two players who are
+  both still playing to enter.
 - **Winning and losing.** A Win action makes the humans win when the house it names is a human or allied with
   one, and lose otherwise; a Lose action the reverse. The map's triggers decide defeat: neither losing every
   building nor having no units left knocks a player out, as in the campaign.
