@@ -6,11 +6,12 @@ License: GPL v3.
 Also writes TF_ON_MINIMAP.BUI, the page's copy of the map preview with every start position a plain white ring:
 nobody is placed yet, so the stock slot colours would mean nothing. The loose LAN lobby gains the stock online lobby's
 PRIVATE LOBBY box, and both it and the page carry the stock private-game dialog in the mod's steel buttons, hidden and
-drawn last, so it opens over them. The loose LAN lobby and LAN Join screen gain a Co-op map tab beside Official.
+drawn last, so it opens over them. The loose LAN lobby and LAN Join screen gain a Co-op map tab beside Official, and
+the lobby a list for a co-op map's briefing, with its row scene TF_BRIEF_ROW.BUI.
 
 usage: bui_online_build.py <edited UI_LAN_MULTIPLAYERMENU.BUI> <loose RA_MISSIONSELECT.BUI> <RA_MAIN_MENU BUI>
                           <UI_MENU_MINIMAP base BUI> <edited UI_LAN_GAMELOBBY.BUI> <UI_GAMELOBBY base BUI>
-                          <UI_PRIVATEGAME_DIALOG base BUI> <out GUI dir>
+                          <UI_PRIVATEGAME_DIALOG base BUI> <out GUI dir> <edited UI_LISTBOX_MAPSELECT_ENTRY.BUI>
 """
 import copy
 import os
@@ -42,6 +43,14 @@ DIALOG_GROUP = b'TF_PV_Group'
 LOBBY_TABS = (b'Official', b'Coop', b'Custom', b'Details')
 TAB_STEP, TAB_WIDTH = 0.249, 0.253               # four tabs where the stock three sit (0.331 apart, 0.337 wide)
 COOP_LABEL = b'TEXT_TF_COOP_TAB'                 # written by coop_official_maps.py
+# A co-op map's briefing, over the map preview's details: a copy of the map list, one text line per row.
+BRIEF_RECT = (0.617, 0.2345, 0.213, 0.180)       # right of the preview's picture, above USER MAPS
+BRIEF_ROW_HEIGHT = 0.0225                        # the list's row height (the map list's 0.0352), in setup group units
+LIST_ROW_HEIGHT = 0x05                           # the micro-chunk holding it, in the list's leaf 4
+MAP_LIST_SET, BRIEF_LIST_SET = b'MapListFrame', b'BriefingListFrame'  # EA's briefing set: no row highlight
+MAP_ROW_BUI, BRIEF_ROW_BUI = b'Art\\GUI\\UI_ListBox_MapSelect_Entry.bui', b'Art\\GUI\\RA\\TF_Brief_Row.bui'
+BRIEF_ROW_HIDE = (b'InstanceEntryBG', b'HeaderGroup', b'Legacy_UI', b'Map_Climate_Text', b'Map_Size_Text',
+                  b'Map_Players_Text')
 DIALOG_HOSTS = (b'Launch_Group', b'Enter_Password_Group')  # a hidden whole-screen group to copy as the dialog's
 DIALOG_NAMES = ((b'Button_1', b'TF_PV_Confirm'), (b'Button_2', b'TF_PV_Cancel'), (b'PrivateHeader_Text', b'TF_PV_Header'),
                 (b'PrivateDescription_Text', b'TF_PV_Desc'), (b'RandomCodeEditBox', b'TF_PV_Code'),
@@ -194,9 +203,52 @@ def coop_tab(roots, hidden):
                 widget[at_hidden] = 1 if hidden else 0
 
 
+def briefing(roots, group):
+    """Adds the briefing list and its example row, hidden, to the lobby's setup group for the DLL to fill."""
+    fresh = last_id(roots)
+    example_rect = (0.0, 0.0, BRIEF_RECT[2], BRIEF_ROW_HEIGHT)
+    for name, new, rect in ((b'List_Instances', b'TF_Brief_List', BRIEF_RECT),
+                            (b'List_Box_Entry_Example', b'TF_Brief_Example', example_rect)):
+        clone = copy.deepcopy(element_in(roots, name))
+        set_header(clone, name, new, rect, hidden=True)
+        fresh = renumber(clone, fresh)
+        group[1].append(clone)
+    brief_list = group[1][-2]
+    swapped = sum(replace_texture_set(leaf[1], MAP_LIST_SET, BRIEF_LIST_SET) for leaf in leaves(brief_list))
+    assert swapped > 0, 'the map list no longer names its texture set'
+    body = next(c[1] for c in brief_list[1] if c[0] == 4 and isinstance(c[1], list))
+    leaf = next(c[1] for c in body if c[0] == 4 and not isinstance(c[1], list))
+    at, size = micro(leaf, LIST_ROW_HEIGHT)
+    assert size == 4, 'the map list no longer holds its row height as a float'
+    struct.pack_into('<f', leaf, at, BRIEF_ROW_HEIGHT)
+    scenes = []
+
+    def find_row(node):
+        if isinstance(node[1], list):
+            for child in node[1]:
+                find_row(child)
+        elif string_value(node[1]) == MAP_ROW_BUI:
+            scenes.append(node)
+
+    find_row(group[1][-1])
+    assert len(scenes) == 1, "the map list's example row no longer names its scene once"
+    scenes[0][1][:] = string_body(BRIEF_ROW_BUI)
+
+
+def brief_row(src, out):
+    """The briefing list's row: the map list's row with only its name text, across the whole row."""
+    base, roots = load(src)
+    for name in BRIEF_ROW_HIDE:
+        set_hidden(roots, name)
+    set_header(element_in(roots, b'Map_Name_Text'), b'Map_Name_Text', b'Map_Name_Text', (0.0, 0.0, 1.0, 1.0),
+               hidden=False)
+    write_loose(base, roots, out)
+    print('wrote', out)
+
+
 def lobby(src, online_src, dialog_src, out):
     """The LAN lobby with a Co-op map tab, the stock online lobby's PRIVATE LOBBY box in its bottom bar, hidden until
-    hosting online, and the private-game dialog."""
+    hosting online, the co-op briefing list and the private-game dialog."""
     base, roots = load(src)
     coop_tab(roots, hidden=True)
     _, online = load(online_src)
@@ -205,6 +257,7 @@ def lobby(src, online_src, dialog_src, out):
     group = chain_to(next(r for r in roots if chain_to(r, SETUP_GROUP)), SETUP_GROUP)[-2]
     renumber(box, last_id(roots))
     group[1].append(box)
+    briefing(roots, group)
     embed_dialog(roots, dialog_src)
     write_loose(base, roots, out)
     print('wrote', out)
@@ -219,7 +272,7 @@ def join_screen(src, out):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 9:
+    if len(sys.argv) != 10:
         print(__doc__)
         sys.exit(1)
     gui = sys.argv[8]
@@ -227,3 +280,4 @@ if __name__ == '__main__':
     minimap(sys.argv[4], os.path.join(gui, 'RA', 'TF_ON_MINIMAP.BUI'))
     lobby(sys.argv[5], sys.argv[6], sys.argv[7], os.path.join(gui, 'UI_LAN_GAMELOBBY.BUI'))
     join_screen(sys.argv[1], os.path.join(gui, 'UI_LAN_MULTIPLAYERMENU.BUI'))
+    brief_row(sys.argv[9], os.path.join(gui, 'RA', 'TF_BRIEF_ROW.BUI'))
