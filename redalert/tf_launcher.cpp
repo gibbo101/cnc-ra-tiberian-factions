@@ -5135,7 +5135,7 @@ void __stdcall Online_Menu_Click(void*)
 
 /*
 **	The main menu built: binds ADD-ONS, ENCYCLOPEDIA, SETTINGS, ONLINE and the panel's button, shows the mod's version,
-**	fills the panel and starts its poll.
+**	forgets the last co-op mission, fills the panel and starts its poll.
 */
 void __stdcall Menu_Bound(const DWORD* regs)
 {
@@ -5164,6 +5164,7 @@ void __stdcall Menu_Bound(const DWORD* regs)
     Mod_Version(version, 64);
     Set_Text(Find_Widget(menu, "TF_Version", AS_TEXT), version);
     PanelMenu = menu;
+    TF_Coop_Match_Forget();
     Refresh_Panel(menu);
     if (PanelTimer == 0) {
         PanelTimer = SetTimer(NULL, 0, PANEL_POLL_MS, Panel_Poll);

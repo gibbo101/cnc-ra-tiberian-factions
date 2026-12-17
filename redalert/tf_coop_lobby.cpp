@@ -44,7 +44,7 @@ namespace
     bool SidesSet = false;     // the map gives every seat a side
     wchar_t Briefing[TF_BRIEFING_CHARS]; // the map's lobby description, else its [Briefing] lines
     wchar_t Title[64];                   // the map's lobby name, else its [Basic] Name
-    bool CoopMatch = false;              // the last lobby closed on a co-op map, and the Join list hasn't opened since
+    bool CoopMatch = false;              // the last lobby closed on a co-op map; the Join list or main menu clears it
 
     // The map houses by HousesType, Spain to BadGuy, and the lobby colour each wears: its remap colour.
     const char* const MAP_HOUSES[] =
@@ -395,6 +395,11 @@ const char* TF_Lan_Map_Name(void)
     const MsvcString* text = (const MsvcString*)(map + TF_LAN_MAP_NAME);
     const char* name = TF_String_Chars(text);
     return text->size < 128 && Readable((SIZE_T)name, text->size + 1) ? name : NULL;
+}
+
+void TF_Coop_Match_Forget(void)
+{
+    CoopMatch = false;
 }
 
 const wchar_t* TF_Coop_Match_Briefing(const wchar_t** title)
