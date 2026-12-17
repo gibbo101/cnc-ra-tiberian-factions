@@ -42,6 +42,7 @@ namespace
     bool CreditsOpen = false;  // a seat's section sets no Credits=, so the lobby's apply
     bool TechOpen = false;     // a seat's section sets no TechLevel=, so the lobby's apply
     bool SidesSet = false;     // the map gives every seat a side
+    wchar_t Briefing[TF_BRIEFING_CHARS]; // the map's lobby description, else its [Briefing] lines
 
     // The map houses by HousesType, Spain to BadGuy, and the lobby colour each wears: its remap colour.
     const char* const MAP_HOUSES[] =
@@ -188,13 +189,38 @@ namespace
         return false;
     }
 
-    // Reads whether the selected map is a co-op map, its seats' sides, its enemies' colours and the rules it leaves
-    // to the lobby, from this machine's copy of its file.
+    // The map's briefing for the lobby: a bundled map's description, else its [Briefing] lines as one paragraph.
+    void Read_Briefing(const char* name, const char* path)
+    {
+        if (TF_Bundled_Map_Description(name, Briefing, TF_BRIEFING_CHARS)) {
+            return;
+        }
+        static char section[8192];
+        char text[TF_BRIEFING_CHARS] = "";
+        size_t used = 0;
+        GetPrivateProfileSectionA("Briefing", section, sizeof(section), path);
+        for (char* line = section; *line != 0; line += strlen(line) + 1) {
+            const char* value = strchr(line, '=');
+            value = value != NULL ? value + 1 : line;
+            used += snprintf(text + used, sizeof(text) - used, "%s%s", used > 0 ? " " : "", value);
+            if (used >= sizeof(text) - 1) {
+                break;
+            }
+        }
+        for (char* at = text; *at != 0; at++) {
+            *at = *at == '@' ? ' ' : *at;
+        }
+        MultiByteToWideChar(1252, 0, text, -1, Briefing, TF_BRIEFING_CHARS);
+    }
+
+    // Reads whether the selected map is a co-op map, its briefing, its seats' sides, its enemies' colours and the
+    // rules it leaves to the lobby, from this machine's copy of its file.
     void Read_Map(const char* name)
     {
         strncpy(MapName, name, sizeof(MapName) - 1);
         MapName[sizeof(MapName) - 1] = 0;
         MapIsCoop = false;
+        Briefing[0] = 0;
         char path[MAX_PATH];
         if (!Map_File(name, path, sizeof(path))) {
             return;
@@ -202,6 +228,9 @@ namespace
         char flag[8];
         GetPrivateProfileStringA("Basic", "IsCoopMode", "no", flag, sizeof(flag), path);
         MapIsCoop = flag[0] == 'y' || flag[0] == 'Y' || flag[0] == '1' || flag[0] == 't' || flag[0] == 'T';
+        if (MapIsCoop) {
+            Read_Briefing(name, path);
+        }
         SidesSet = true;
         for (int seat = 0; seat < 8; seat++) {
             SeatRow[seat] = Seat_Row(path, seat);
@@ -314,8 +343,8 @@ namespace
         return MapIsCoop;
     }
 
-    // Runs on the launcher's UI thread, which also draws the lobby: on a co-op map, hides the rules and greys out
-    // the pickers on every player's lobby, and the host's lobby is locked and may start.
+    // Runs on the launcher's UI thread, which also draws the lobby: on a co-op map, hides the rules, greys out the
+    // pickers and shows the briefing on every player's lobby, and the host's lobby is locked and may start.
     void CALLBACK Lobby_Poll(HWND, UINT, UINT_PTR, DWORD)
     {
         SIZE_T manager = Read_Dword(TF_LAN_MANAGER);
@@ -323,6 +352,7 @@ namespace
         bool coop = coop_map && (int)Read_Dword(manager + TF_LAN_STATE) == TF_LAN_HOSTING;
         TF_Lan_Lobby_Hide_Rules(coop_map, CreditsOpen, TechOpen);
         TF_Lan_Lobby_Lock_Pickers();
+        TF_Lan_Lobby_Briefing(coop_map ? Briefing : NULL);
         Allow_One_Team(coop);
         if (coop) {
             Lock_Lobby(manager);

@@ -6493,6 +6493,63 @@ void TF_Lan_Lobby_Hide_Rules(bool hidden, bool credits_open, bool tech_open)
     }
 }
 
+const char* const BRIEF_COLUMN = "MapNameColumn"; // the lobby map list's column, which the briefing list copies
+const int BRIEF_LINES = 32;
+const int BRIEF_CHARS = 44; // a line's characters across BRIEF_RECT in scripts/bui_online_build.py
+
+void TF_Lan_Lobby_Briefing(const wchar_t* text)
+{
+    static bool was_shown = false;
+    static void* filled_list = NULL;
+    static wchar_t filled[TF_BRIEFING_CHARS];
+    bool shown = text != NULL && text[0] != 0;
+    void* lobby = Lan_Lobby();
+    void* list = lobby != NULL ? Find_Widget(lobby, "TF_Brief_List", AS_LISTBOX) : NULL;
+    void* example = lobby != NULL ? Find_Widget(lobby, "TF_Brief_Example", AS_EXAMPLE) : NULL;
+    if (list == NULL || example == NULL) {
+        filled_list = NULL;
+        was_shown = false;
+        return;
+    }
+    if (!shown && !was_shown) {
+        return;
+    }
+    was_shown = shown;
+    void* preview = Sub_Scene(lobby, "Map_Preview_Scene");
+    if (preview != NULL) {
+        Set_Hidden(Row_Raw_Widget(preview, "MapInfoDisplay_Group"), shown);
+    }
+    Set_Hidden(list, !shown);
+    if (!shown || (list == filled_list && wcscmp(filled, text) == 0)) {
+        return;
+    }
+    filled_list = list;
+    swprintf(filled, TF_BRIEFING_CHARS, L"%ls", text);
+    static wchar_t lines[BRIEF_LINES][128];
+    int widths[BRIEF_LINES];
+    for (int& width : widths) {
+        width = BRIEF_CHARS;
+    }
+    int count = Wrap_Text(text, widths, BRIEF_LINES, lines);
+    ((ListClearFn)LIST_CLEAR)(list);
+    MsvcString column = Lent_String(BRIEF_COLUMN);
+    for (int i = 0; i < count; i++) {
+        char* row = (char*)((ListAddRowFn)LIST_ADD_ROW)(list);
+        if (row == NULL) {
+            break;
+        }
+        row[ROW_FLAG] = 0;
+        void* cell = ((RowSetItemFn)ROW_SET_ITEM)(row, &column, example, true);
+        if (cell == NULL) {
+            break;
+        }
+        Set_Hidden(cell, false);
+        ((SetFlagFn)(*(SIZE_T**)cell)[CELL_LAYOUT / 4])(cell, true);
+        void* row_scene = *(void**)((char*)cell + ROW_CELL_SCENE);
+        Set_Text(Row_Widget(row_scene, "Map_Name_Text", AS_TEXT), lines[i]);
+    }
+}
+
 void TF_Lan_Lobby_Lock_Pickers(void)
 {
     char* lobby = (char*)Lan_Lobby();
@@ -6539,6 +6596,20 @@ bool TF_Bundled_Map_File(const char* entry, char* path, size_t size)
     }
     snprintf(path, size, "%s\\CCDATA\\%s%d.INI", folder, set->Prefix, number);
     return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+}
+
+bool TF_Bundled_Map_Description(const char* entry, wchar_t* out, size_t size)
+{
+    const char* rest = NULL;
+    int number = Mod_Map_Number(entry, &rest);
+    const BundledMapsType* set = number != 0 && *rest == 0 ? Bundled_Maps(number) : NULL;
+    out[0] = 0;
+    if (set == NULL) {
+        return false;
+    }
+    char key[48];
+    snprintf(key, sizeof(key), "TEXT_TF_%s_DESC_%d", set->Prefix + 2, number);
+    return Lookup_Text(key, out, size);
 }
 
 // The splash preload always runs, so a tile whose frames sit in another tile's ZIP finds it open; the

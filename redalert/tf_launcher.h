@@ -44,6 +44,11 @@ void TF_Own_Mod_Folder(char* out, size_t size);
 bool TF_Bundled_Map_File(const char* entry, char* path, size_t size);
 
 /*
+**	A bundled map's lobby description, its briefing and its pack's credit, into `out`; false for any other entry.
+*/
+bool TF_Bundled_Map_Description(const char* entry, wchar_t* out, size_t size);
+
+/*
 **	True when the `call` at `site` in ClientG targets `stock_target`; TF_Redirect_Call then points it
 **	at `hook`.
 */
@@ -77,4 +82,11 @@ void TF_Lan_Lobby_Hide_Rules(bool hidden, bool credits_open, bool tech_open);
 **	Greys out the team and faction pickers of the LAN lobby's slots as a co-op map asks; nothing on any other map.
 */
 void TF_Lan_Lobby_Lock_Pickers(void);
+
+/*
+**	Shows `text` in the LAN lobby's briefing list in place of the map preview's details; NULL or empty shows the
+**	details again.
+*/
+const int TF_BRIEFING_CHARS = 2048;
+void TF_Lan_Lobby_Briefing(const wchar_t* text);
 #endif
