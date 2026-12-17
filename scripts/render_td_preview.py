@@ -31,6 +31,7 @@ GAME = str(steam_library.path("common/CnCRemastered"))
 TD_CD1 = os.path.join(GAME, "Data/CNCDATA/TIBERIAN_DAWN/CD1")
 
 CELL = 24      # classic icon size
+SHADOW = 4     # the shapes' shadow index: darkens what is under it
 TD_W = 64
 
 _theaters = {}
@@ -129,14 +130,13 @@ def _blit_shp(px, ox, oy, art, hdr, frame, canvas_w, canvas_h):
                 continue
             pxx = ox + x
             if 0 <= pxx < canvas_w:
-                px[pxx, py] = pal[c]
+                px[pxx, py] = tuple(v // 2 for v in px[pxx, py]) if c == SHADOW else pal[c]
 
 
 def render(theater, bindata, td_by_id, overlay_entries, terrain_entries,
-           start_cells_td, bounds):
-    """Render the TD source to a 512x512 PIL image covering the playable
-    bounds (the lobby-TGA convention). bounds = (x, y, w, h) in TD cells;
-    start_cells_td = TD-grid cell numbers; overlay/terrain_entries =
+           start_cells_td, bounds, size=(512, 512)):
+    """Render the TD source to a PIL image of `size` covering the playable bounds, or at 24 pixels a cell for None.
+    bounds = (x, y, w, h) in TD cells; start_cells_td = TD-grid cell numbers; overlay/terrain_entries =
     [(cell, name)] with classic lowercase names."""
     from PIL import Image
     art = theater_art(theater)
@@ -202,12 +202,23 @@ def render(theater, bindata, td_by_id, overlay_entries, terrain_entries,
 
     bx, by, bw, bh = bounds
     im = im.crop((bx * CELL, by * CELL, (bx + bw) * CELL, (by + bh) * CELL))
-    return im.resize((512, 512), Image.LANCZOS)
+    return im.resize(size, Image.LANCZOS) if size else im
 
 
-def render_png(theater, bindata, td_by_id, overlay_entries, terrain_entries,
-               start_cells_td, bounds):
-    buf = io.BytesIO()
-    render(theater, bindata, td_by_id, overlay_entries, terrain_entries,
-           start_cells_td, bounds).save(buf, "PNG")
-    return buf.getvalue()
+def render_map(secs, bindata, td_by_id, with_starts, size=(512, 512)):
+    """A TD map's picture from its INI sections and .bin (render's size rule), with its seats' start dots when
+    with_starts."""
+    from td_map_to_ra import get_sec
+
+    def entries(name):
+        out = []
+        for k, v in get_sec(secs, name):
+            if k.strip().isdigit():
+                out.append((int(k), v.strip().split(",")[0].lower()))
+        return out
+    mp = {k.lower(): v for k, v in get_sec(secs, "Map")}
+    bounds = tuple(int(mp.get(k, d)) for k, d in (("x", 0), ("y", 0), ("width", TD_W), ("height", TD_W)))
+    starts = [c for _, c in sorted((int(k), int(v)) for k, v in get_sec(secs, "Waypoints")
+                                   if k.isdigit() and int(v) >= 0 and int(k) <= 7)] if with_starts else []
+    return render(mp.get("theater", "temperate"), bindata, td_by_id, entries("Overlay"), entries("Terrain"), starts,
+                  bounds, size)

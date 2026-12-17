@@ -24,7 +24,7 @@ Usage:
   td_map_to_ra.py inspect-ra  <ra.ini|ra.mpr>      # decode+stats (codec self-check)
   td_map_to_ra.py convert <td.ini> <out.mpr> [--name "Display Name"]
 """
-import sys, os, re, struct, base64, argparse, json
+import sys, os, io, re, struct, base64, argparse, json
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shptools import lcw_compress, lcw_decompress
@@ -286,24 +286,9 @@ def convert(td_ini_path, out_path, display_name):
     if preview_png is None:
         try:
             import render_td_preview
-            ov = []
-            for k, v in get_sec(secs, "Overlay"):
-                try:
-                    ov.append((int(k), v.strip().split(",")[0].lower()))
-                except ValueError:
-                    pass
-            terr = []
-            for k, v in get_sec(secs, "Terrain"):
-                try:
-                    terr.append((int(k), v.strip().split(",")[0].lower()))
-                except ValueError:
-                    pass
-            td_starts = [c for _, c in sorted(
-                (int(k), int(v)) for k, v in get_sec(secs, "Waypoints")
-                if k.isdigit() and int(v) >= 0 and int(k) <= 7)] if is_mp_source else []
-            preview_png = render_td_preview.render_png(
-                theater, bindata, td_by_id, ov, terr, td_starts,
-                (tdX, tdY, tdWi, tdHe))
+            buf = io.BytesIO()
+            render_td_preview.render_map(secs, bindata, td_by_id, is_mp_source).save(buf, "PNG")
+            preview_png = buf.getvalue()
             print("  preview: rendered from classic theater art")
         except Exception as e:
             print(f"  preview: classic render unavailable ({e}); block map")
