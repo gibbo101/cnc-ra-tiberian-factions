@@ -20,12 +20,16 @@ before. Co-op maps come two ways:
   entries are 3001 to 3041, played as `CCDATA/TFBA<n>.INI` through the skirmish carrier (`td-base-art.md`), each with
   its own thumbnail, the map's briefing as its description, and a start cell per seat in its preview data, since the
   lobby counts distinct start cells as seats. `scripts/coop_official_maps.py` writes the maps, entries, preview data,
-  text and thumbnails from the pack's `.mpr` files; the thumbnails are rendered by `cnc-map-editor`'s CLI. Each map
-  is written with Tiberian Factions' own construction yards, war factories, helipads and MCVs
-  (`scripts/coop_faction_types.py`): a map house gets its country's side's, the players their campaign's side's, and
-  each player's section gains a `Side=` line. Its objects, base lists, team types and the build events that name a
-  building or unit type by number change; a building-exists event keeps the stock number, since each faction type
-  sets its stock type's bit in the 32-bit mask that event tests. Every other line stays as the pack ships it.
+  text and thumbnails from the pack's `.mpr` files; the thumbnails are rendered by `cnc-map-editor`'s CLI. First its
+  houses are fitted to TF's: GoodGuy, BadGuy, Germany and France play GDI, Nod, TS GDI and TS Nod in Tiberian
+  Factions, so one that fields an Allied or Soviet force trades names with a house of that side that fields none,
+  everywhere the map names it (its section, its objects' owners, `Allies=` and `Player=` lines, and the team types
+  and triggers that name a house by number). Each map is written with Tiberian Factions' own construction yards, war
+  factories, helipads and MCVs (`scripts/coop_faction_types.py`): a map house gets its country's side's, the players
+  their campaign's side's, and each player's section gains a `Side=` line. Its objects, base lists, team types and
+  the build events that name a building or unit type by number change; a building-exists event keeps the stock
+  number, since each faction type sets its stock type's bit in the 32-bit mask that event tests. Every other line
+  stays as the pack ships it, apart from the renamed houses.
 - **Bundled, Tiberian Dawn:** the TD co-op pack, shipped by permission, lists as entries 4001 to 4058 under its own
   headers (GDI, Nod, Covert Operations, Special Operations, Funpark), played as `CCDATA/TFTC<n>.INI`.
   `scripts/td_coop_maps.py` converts each classic TD map with `td_coop_convert.py`, which adds a Win and Lose rule, and

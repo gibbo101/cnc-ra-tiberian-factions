@@ -244,8 +244,8 @@ Order: the Theatres rebuild, AI pass, campaigns.
   gets `Assign_Handicap(Scen.Difficulty)`, Normal, and `CNC_Set_Difficulty` acts only in `GAME_NORMAL`.
 - **Co-op missions** (`coop-missions-design.md`): the CnCNet lobby's lock, and the lobby lock for a co-op map
   subscribed from the Workshop.
-  - **Map houses fitted to TF's.** The bundled maps carry it (`coop_faction_types.py`); the rule isn't in the
-    design doc yet, and the vanilla campaigns need the same fit.
+  - **Map houses fitted to TF's in the vanilla campaigns.** The bundled co-op maps carry the fit
+    (`coop_faction_types.py`); the vanilla campaigns need the same.
 - **Maps past 128x128,** up to 253x253: built on branch `ts-maps` with the TS maps, its doc megamaps.md. Left: a
   253x253 AI match to measure its sector routing, LAN with a joiner, and format 4 in `cnc-map-editor`.
 - **A client of our own (an interest, not started).** An open-source client that replaces ClientG: ClientG loads the
