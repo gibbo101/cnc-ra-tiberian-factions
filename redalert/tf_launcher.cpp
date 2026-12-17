@@ -7119,24 +7119,33 @@ static void __fastcall Pause_Setup(void* menu)
 }
 
 /*
+**	Points a vtable slot at `hook`; false when its page can't be made writable.
+*/
+static bool Swap_Vtable_Slot(SIZE_T slot_at, void* hook)
+{
+    SIZE_T* slot = (SIZE_T*)slot_at;
+    DWORD old;
+    if (!VirtualProtect(slot, sizeof(*slot), PAGE_READWRITE, &old)) {
+        return false;
+    }
+    *slot = (SIZE_T)hook;
+    VirtualProtect(slot, sizeof(*slot), old, &old);
+    return true;
+}
+
+/*
 **	Points the pause menu's setup at Pause_Setup, once its slot and the paragraph fill are the stock ones.
 */
 static const char* Pause_Briefing_Install(void)
 {
     static const unsigned char setup[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x54};
     static const unsigned char paragraph[] = {0x55, 0x8B, 0xEC, 0x8B, 0x4D, 0x0C, 0x85, 0xC9};
-    SIZE_T* slot = (SIZE_T*)PAUSE_SETUP_SLOT;
-    if (*slot != PAUSE_SETUP || memcmp((const void*)PAUSE_SETUP, setup, sizeof(setup)) != 0
+    if (*(SIZE_T*)PAUSE_SETUP_SLOT != PAUSE_SETUP || memcmp((const void*)PAUSE_SETUP, setup, sizeof(setup)) != 0
         || memcmp((const void*)LIST_ADD_PARAGRAPH, paragraph, sizeof(paragraph)) != 0) {
         return "pause briefing: unknown launcher build, left alone";
     }
-    DWORD old;
-    if (!VirtualProtect(slot, sizeof(*slot), PAGE_READWRITE, &old)) {
-        return "pause briefing: could not patch";
-    }
-    *slot = (SIZE_T)&Pause_Setup;
-    VirtualProtect(slot, sizeof(*slot), old, &old);
-    return "pause briefing: on";
+    return Swap_Vtable_Slot(PAUSE_SETUP_SLOT, (void*)&Pause_Setup) ? "pause briefing: on"
+                                                                   : "pause briefing: could not patch";
 }
 
 const char* TF_Launcher_Install(void)
