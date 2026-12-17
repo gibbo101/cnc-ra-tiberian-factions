@@ -313,9 +313,12 @@ def triggers(secs, team_index, enemies, players):
 
 def house_sections(secs, build_level):
     """Every house's section: TD's allies, edge and credits; the players' tech from the map's BuildLevel, and their
-    credits from the lobby."""
+    credits from the lobby. The unused seats get none (None), since the lobby counts a seat per section."""
     out = {}
     for title in HOUSES:
+        if title.startswith("multi") and title not in ("multi1", "multi2"):
+            out[canonical(title)] = None
+            continue
         td = {k.lower(): v for k, v in get_sec(secs, title)}
         allies = [canonical(a) for a in td.get("allies", title).split(",") if house(a) is not None] or [canonical(title)]
         if title in SEATS:
@@ -332,7 +335,7 @@ def house_sections(secs, build_level):
 
 
 def rewrite(path, replace):
-    """Replace or append whole sections in the .mpr td_map_to_ra wrote, keeping its order."""
+    """Replace, append or (given None) drop whole sections in the .mpr td_map_to_ra wrote, keeping its order."""
     text = open(path, encoding="latin-1").read()
     order, body, current = [], {}, None
     for line in text.splitlines():
@@ -344,6 +347,9 @@ def rewrite(path, replace):
         elif current is not None and line:
             body[current].append(line)
     for name, lines in replace.items():
+        if lines is None:
+            order = [n for n in order if n != name]
+            continue
         if name not in body:
             order.insert(order.index("MapPack"), name)
         body[name] = [f"{k}={v}" for k, v in lines]
