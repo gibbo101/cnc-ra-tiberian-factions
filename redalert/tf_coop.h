@@ -7,6 +7,8 @@
 // True while the scenario is a co-op mission.
 bool TF_Coop_Mission(void);
 
+const int TF_COOP_AI_ORDER = 256; // added to a lobby AI's colour in a co-op mission, so houses go to the humans first
+
 // True where a map's script runs as in the campaign: single player, or a co-op mission.
 bool TF_Scripted(void);
 

@@ -6069,12 +6069,12 @@ bool Campaign_List_Install(void)
     return ready && TF_Redirect_Call(LOBBY_SETUP_BUILD_CALL, (SIZE_T)&Lobby_Setup_Build);
 }
 
-static const wchar_t* MapsPopupText = L"";
+static const wchar_t* RefusedPopupText = L"";
 
-void CALLBACK Maps_Addon_Popup_Tick(HWND, UINT, UINT_PTR timer, DWORD)
+void CALLBACK Refused_Popup_Tick(HWND, UINT, UINT_PTR timer, DWORD)
 {
     KillTimer(NULL, timer);
-    Show_Message(MapsPopupText);
+    Show_Message(RefusedPopupText);
 }
 
 /*
@@ -6088,8 +6088,8 @@ void Launch_Refused_Popup(const wchar_t* text)
         return;
     }
     shown = now;
-    MapsPopupText = text;
-    SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Maps_Addon_Popup_Tick);
+    RefusedPopupText = text;
+    SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Refused_Popup_Tick);
 }
 
 /*
@@ -6341,7 +6341,7 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
 {
     TF_Music_Match_Launched();
     TF_Coop_Match_Forget();
-    if (!IsBadReadPtr(name, sizeof(*name)) && name->size < 128 && TF_Coop_Map(TF_String_Chars(name))) {
+    if (!IsBadReadPtr(name, sizeof(*name)) && name->size < 128 && TF_Lobby_Coop_Map(TF_String_Chars(name))) {
         Launch_Refused_Popup(L"Co-op missions are played in the LAN lobby, with a human in every seat.");
         return 0;
     }

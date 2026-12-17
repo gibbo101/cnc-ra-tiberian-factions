@@ -19,7 +19,7 @@ const wchar_t* TF_Coop_Match_Title(void);
 const wchar_t* TF_Coop_Match_Briefing(const wchar_t** title);
 
 // True when `name`, an entry or custom map name, is a co-op map.
-bool TF_Coop_Map(const char* name);
+bool TF_Lobby_Coop_Map(const char* name);
 
 // Forgets the co-op mission played last, so no later match's pause menu shows its briefing.
 void TF_Coop_Match_Forget(void);

@@ -1,5 +1,5 @@
 /*
-**	Co-op maps in ClientG.exe 1.153.745903's LAN lobby: each human shows their seat's side and team 1, wears a colour
+**	Co-op maps in ClientG.exe 1.153.745903's LAN lobby: each human shows their seat's side and team 1, wears a color
 **	no other human or enemy map house wears, and one team may start (docs/coop-missions-design.md).
 */
 #include "function.h"
@@ -36,9 +36,10 @@ namespace
     UINT_PTR LobbyTimer = 0;
     char MapName[64];
     bool MapIsCoop = false;
-    int SeatRow[8];                      // each seat's picker row, -1 when its map leaves the side open
+    const int SEATS = 8;
+    int SeatRow[SEATS];                  // each seat's picker row, -1 when its map leaves the side open
     int SeatCount = 0;                   // the map's seats, each a human's
-    unsigned EnemyColours = 0;           // the lobby colours of the map houses the humans fight
+    unsigned EnemyColors = 0;            // the lobby colours of the map houses the humans fight
     bool CreditsOpen = false;            // a seat's section sets no Credits=, so the lobby's apply
     bool TechOpen = false;               // a seat's section sets no TechLevel=, so the lobby's apply
     bool SidesSet = false;               // the map gives every seat a side
@@ -49,8 +50,24 @@ namespace
     // The map houses by HousesType, Spain to BadGuy, and the lobby colour each wears: its remap colour.
     const char* const MAP_HOUSES[] =
         {"Spain", "Greece", "USSR", "England", "Ukraine", "Germany", "France", "Turkey", "GoodGuy", "BadGuy"};
-    const int MAP_HOUSE_COLOUR[] = {0, 1, 2, 3, 4, 6, 5, 7, 1, 2};
+    const int MAP_HOUSE_COLOR[] = {0, 1, 2, 3, 4, 6, 5, 7, 1, 2};
     const int MAP_HOUSE_COUNT = sizeof(MAP_HOUSES) / sizeof(MAP_HOUSES[0]);
+
+    // The map section of a seat: Multi1 for seat 0.
+    void Seat_Section(int seat, char (&section)[8])
+    {
+        snprintf(section, sizeof(section), "Multi%d", seat + 1);
+    }
+
+    // Calls `each` with every house name on the section's Allies= line.
+    template <typename Fn> void For_Each_Ally(const char* path, const char* section, Fn each)
+    {
+        char allies[256];
+        GetPrivateProfileStringA(section, "Allies", "", allies, sizeof(allies), path);
+        for (char* name = strtok(allies, ", "); name != NULL; name = strtok(NULL, ", ")) {
+            each(name);
+        }
+    }
 
     // The picker row of a seat's side: its Side= line, else the side of the first map house its Allies= line names.
     int Seat_Row(const char* path, int seat)
@@ -58,30 +75,26 @@ namespace
         static const char* const allied[] = {"Spain", "Greece", "England", "Germany", "France", "Turkey", "GoodGuy"};
         static const char* const soviet[] = {"USSR", "Ukraine", "BadGuy"};
         char section[8];
-        char allies[256];
-        snprintf(section, sizeof(section), "Multi%d", seat + 1);
+        char side[16];
+        Seat_Section(seat, section);
         static const char* const sides[] = {"Allies", "Soviet", "GDI", "Nod"};
         static const int side_rows[] = {ALLIES_ROW, SOVIET_ROW, GDI_ROW, NOD_ROW};
-        GetPrivateProfileStringA(section, "Side", "", allies, sizeof(allies), path);
+        GetPrivateProfileStringA(section, "Side", "", side, sizeof(side), path);
         for (int i = 0; i < 4; i++) {
-            if (_stricmp(allies, sides[i]) == 0) {
+            if (_stricmp(side, sides[i]) == 0) {
                 return side_rows[i];
             }
         }
-        GetPrivateProfileStringA(section, "Allies", "", allies, sizeof(allies), path);
-        for (char* name = strtok(allies, ", "); name != NULL; name = strtok(NULL, ", ")) {
+        int row = -1;
+        For_Each_Ally(path, section, [&](const char* name) {
             for (const char* house : allied) {
-                if (_stricmp(name, house) == 0) {
-                    return ALLIES_ROW;
-                }
+                row = row < 0 && _stricmp(name, house) == 0 ? ALLIES_ROW : row;
             }
             for (const char* house : soviet) {
-                if (_stricmp(name, house) == 0) {
-                    return SOVIET_ROW;
-                }
+                row = row < 0 && _stricmp(name, house) == 0 ? SOVIET_ROW : row;
             }
-        }
-        return -1;
+        });
+        return row;
     }
 
     // The host's copy of the selected map's file: a bundled map in this mod, or the player's own custom map.
@@ -114,7 +127,7 @@ namespace
 
     // The lobby colours of the map houses that own an object or a team type and that are no friend of the players:
     // no seat's Allies= line names them, nor do they name a seat.
-    unsigned Enemy_Colours(const char* path)
+    unsigned Enemy_Colors(const char* path)
     {
         static char text[65536];
         bool owns[MAP_HOUSE_COUNT] = {};
@@ -137,27 +150,21 @@ namespace
                 owns[house] = true;
             }
         }
-        for (int seat = 0; seat < 8; seat++) {
+        for (int seat = 0; seat < SEATS; seat++) {
             char section[8];
-            char allies[256];
-            snprintf(section, sizeof(section), "Multi%d", seat + 1);
-            GetPrivateProfileStringA(section, "Allies", "", allies, sizeof(allies), path);
-            for (char* name = strtok(allies, ", "); name != NULL; name = strtok(NULL, ", ")) {
+            Seat_Section(seat, section);
+            For_Each_Ally(path, section, [&](const char* name) {
                 for (int h = 0; h < MAP_HOUSE_COUNT; h++) {
                     owns[h] &= _stricmp(name, MAP_HOUSES[h]) != 0;
                 }
-            }
+            });
         }
-        unsigned colours = 0;
+        unsigned colors = 0;
         for (int h = 0; h < MAP_HOUSE_COUNT; h++) {
-            char allies[256];
-            GetPrivateProfileStringA(MAP_HOUSES[h], "Allies", "", allies, sizeof(allies), path);
-            for (char* name = strtok(allies, ", "); name != NULL; name = strtok(NULL, ", ")) {
-                owns[h] &= _strnicmp(name, "Multi", 5) != 0;
-            }
-            colours |= owns[h] ? 1u << MAP_HOUSE_COLOUR[h] : 0;
+            For_Each_Ally(path, MAP_HOUSES[h], [&](const char* name) { owns[h] &= _strnicmp(name, "Multi", 5) != 0; });
+            colors |= owns[h] ? 1u << MAP_HOUSE_COLOR[h] : 0;
         }
-        return colours;
+        return colors;
     }
 
     // True when the map has a section for the seat.
@@ -165,17 +172,17 @@ namespace
     {
         char section[8];
         char keys[1024];
-        snprintf(section, sizeof(section), "Multi%d", seat + 1);
+        Seat_Section(seat, section);
         return GetPrivateProfileStringA(section, NULL, "", keys, sizeof(keys), path) > 0;
     }
 
     // True when a seat's section leaves `key` to the lobby.
     bool Seat_Leaves(const char* path, const char* key)
     {
-        for (int seat = 0; seat < 8; seat++) {
+        for (int seat = 0; seat < SEATS; seat++) {
             char section[8];
             char value[16];
-            snprintf(section, sizeof(section), "Multi%d", seat + 1);
+            Seat_Section(seat, section);
             if (Has_Seat(path, seat) && GetPrivateProfileStringA(section, key, "", value, sizeof(value), path) == 0) {
                 return true;
             }
@@ -242,28 +249,32 @@ namespace
         }
         SidesSet = true;
         SeatCount = 0;
-        for (int seat = 0; seat < 8; seat++) {
+        for (int seat = 0; seat < SEATS; seat++) {
+            bool has_seat = Has_Seat(path, seat);
             SeatRow[seat] = Seat_Row(path, seat);
-            SidesSet &= SeatRow[seat] >= 0 || !Has_Seat(path, seat);
-            SeatCount += Has_Seat(path, seat) ? 1 : 0;
+            SidesSet &= SeatRow[seat] >= 0 || !has_seat;
+            SeatCount += has_seat ? 1 : 0;
         }
-        EnemyColours = Enemy_Colours(path);
+        EnemyColors = Enemy_Colors(path);
         CreditsOpen = Seat_Leaves(path, "Credits");
         TechOpen = Seat_Leaves(path, "TechLevel");
     }
 
-    // The seat's own colour when it is free, else the first free one, else -1; `taken` holds the colours in use.
-    int Free_Colour(int seat, unsigned taken)
+    // The first lobby colour `taken` doesn't hold, or -1.
+    int First_Free_Color(unsigned taken)
     {
-        if ((taken & (1u << TF_COOP_SEAT_COLOR[seat])) == 0) {
-            return TF_COOP_SEAT_COLOR[seat];
-        }
-        for (int colour = 0; colour < TF_LOBBY_MAX_COLORS; colour++) {
-            if ((taken & (1u << colour)) == 0) {
-                return colour;
+        for (int color = 0; color < TF_LOBBY_MAX_COLORS; color++) {
+            if ((taken & (1u << color)) == 0) {
+                return color;
             }
         }
         return -1;
+    }
+
+    // The seat's own colour when it is free, else the first free one, else -1; `taken` holds the colours in use.
+    int Free_Color(int seat, unsigned taken)
+    {
+        return (taken & (1u << TF_COOP_SEAT_COLOR[seat])) == 0 ? TF_COOP_SEAT_COLOR[seat] : First_Free_Color(taken);
     }
 
     // Sets one field of a player record; true when it changed.
@@ -293,41 +304,38 @@ namespace
         int seat = 0;
         for (int i = 0; i < count; i++) {
             SIZE_T record = begin + i * TF_LOBBY_RECORD_STRIDE;
-            if (*(unsigned char*)(record + TF_LOBBY_OFF_IS_AI) != 0 || seat >= 8) {
+            if (*(unsigned char*)(record + TF_LOBBY_OFF_IS_AI) != 0 || seat >= SEATS) {
                 continue;
             }
-            int colour = *(int*)(record + TF_LOBBY_OFF_COLOR);
-            if (colour < 0 || colour >= TF_LOBBY_MAX_COLORS || ((used | EnemyColours) & (1u << colour)) != 0) {
-                colour = Free_Colour(seat, used | EnemyColours);
-                if (colour < 0) {
-                    colour = Free_Colour(seat, used);
+            int color = *(int*)(record + TF_LOBBY_OFF_COLOR);
+            if (color < 0 || color >= TF_LOBBY_MAX_COLORS || ((used | EnemyColors) & (1u << color)) != 0) {
+                color = Free_Color(seat, used | EnemyColors);
+                if (color < 0) {
+                    color = Free_Color(seat, used);
                 }
-                changed |= Set_Field(record, TF_LOBBY_OFF_COLOR, colour);
+                changed |= Set_Field(record, TF_LOBBY_OFF_COLOR, color);
             }
             changed |= Set_Field(record, TF_LOBBY_OFF_TEAM, 0);
             if (SeatRow[seat] >= 0) {
                 changed |= Set_Field(record, TF_LOBBY_OFF_HOUSE, SeatRow[seat]);
             }
-            used |= 1u << colour;
+            used |= 1u << color;
             seat++;
         }
         for (int i = 0; i < count; i++) {
             SIZE_T record = begin + i * TF_LOBBY_RECORD_STRIDE;
-            int colour = *(int*)(record + TF_LOBBY_OFF_COLOR);
+            int color = *(int*)(record + TF_LOBBY_OFF_COLOR);
             bool ai = *(unsigned char*)(record + TF_LOBBY_OFF_IS_AI) != 0;
             ai_seated |= ai;
-            if (!ai || colour < 0 || colour >= TF_LOBBY_MAX_COLORS) {
+            if (!ai || color < 0 || color >= TF_LOBBY_MAX_COLORS) {
                 continue;
             }
-            if ((used & (1u << colour)) != 0) {
-                int free_colour = 0;
-                while (free_colour < TF_LOBBY_MAX_COLORS - 1 && (used & (1u << free_colour)) != 0) {
-                    free_colour++;
-                }
-                changed |= Set_Field(record, TF_LOBBY_OFF_COLOR, free_colour);
-                colour = free_colour;
+            if ((used & (1u << color)) != 0) {
+                int free_color = First_Free_Color(used);
+                color = free_color >= 0 ? free_color : TF_LOBBY_MAX_COLORS - 1;
+                changed |= Set_Field(record, TF_LOBBY_OFF_COLOR, color);
             }
-            used |= 1u << colour;
+            used |= 1u << color;
         }
         if (changed) {
             ((SendLobbyFn)SEND_LOBBY)((void*)manager, 1, 0, 0);
@@ -390,7 +398,7 @@ const char* TF_Lan_Map_Name(void)
     return text->size < 128 && TF_Readable(name, text->size + 1) ? name : NULL;
 }
 
-bool TF_Coop_Map(const char* name)
+bool TF_Lobby_Coop_Map(const char* name)
 {
     char path[MAX_PATH];
     return Map_File(name, path, sizeof(path)) && Coop_Flag(path);

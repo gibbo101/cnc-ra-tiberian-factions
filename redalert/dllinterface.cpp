@@ -1464,7 +1464,7 @@ void GlyphX_Assign_Houses(void)
         // Find the player with the lowest color index
         //.....................................................................
         index = 0;
-        lowest_color = 512; // TF: above any colour plus the 256 a co-op mission adds to its lobby AI
+        lowest_color = 2 * TF_COOP_AI_ORDER; // TF: above any co-op lobby AI's ordering key
         for (j = 0; j < Session.Players.Count(); j++) {
             //..................................................................
             // If we've already assigned this house, skip it.
@@ -3351,7 +3351,7 @@ static void TF_Coop_Seat_Keys(int* keys)
         if (!TF_Coop_Mission()) {
             keys[j] = color;
         } else if (!MPlayerIsHuman[j]) {
-            keys[j] = 256 + color;
+            keys[j] = TF_COOP_AI_ORDER + color;
         } else {
             keys[j] = by_slot ? slot_of[j] : color;
         }
@@ -4898,7 +4898,7 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
         return;
     }
     static TF_AddrRange stacks[1024];
-    int stack_count = TF_Thread_Stacks(proc, stacks, (int)(sizeof(stacks) / sizeof(stacks[0])));
+    int stack_count = TF_Thread_Stacks(proc, stacks, (int)ARRAY_SIZE(stacks));
     if (stack_count < 0) {
         CloseHandle(proc);
         return;
@@ -4940,7 +4940,7 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
                     if (!rechecked) {
                         // Trap: a stack made since the list was taken holds stale rect copies under live frames.
                         rechecked = true;
-                        stack_count = TF_Thread_Stacks(proc, stacks, (int)(sizeof(stacks) / sizeof(stacks[0])));
+                        stack_count = TF_Thread_Stacks(proc, stacks, (int)ARRAY_SIZE(stacks));
                         writable = stack_count >= 0
                                    && TF_Outside_Stacks(stacks, stack_count, region_base, region_base + region_size);
                     }
@@ -4998,7 +4998,7 @@ static void TF_Crest_Reverify(void)
         if (slot >= 0 && memcmp(cur, slots[slot].rect[slots[slot].want], REC) != 0) {
             if (!listed) {
                 listed = true;
-                stack_count = TF_Thread_Stacks(proc, stacks, (int)(sizeof(stacks) / sizeof(stacks[0])));
+                stack_count = TF_Thread_Stacks(proc, stacks, (int)ARRAY_SIZE(stacks));
             }
             if (stack_count < 0
                 || !TF_Outside_Stacks(stacks, stack_count, TF_CrestAddr[a], TF_CrestAddr[a] + (SIZE_T)REC)) {
