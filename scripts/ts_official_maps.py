@@ -499,10 +499,10 @@ def splice_text(text_begin, text_end, rows):
     with open(path, "rb") as f:
         text = f.read().decode("utf-16")
     lines = text.split("\r\n")
-    begin = next((i for i, l in enumerate(lines) if l.startswith(f'"{text_begin}"')), None)
+    begin = next((i for i, line in enumerate(lines) if line.startswith(f'"{text_begin}"')), None)
     block = [csv_row(text_begin, "")] + rows + [csv_row(text_end, "")]
     if begin is not None:
-        end = next(i for i, l in enumerate(lines) if l.startswith(f'"{text_end}"'))
+        end = next(i for i, line in enumerate(lines) if line.startswith(f'"{text_end}"'))
         lines[begin:end + 1] = block
     else:
         while lines and lines[-1] == "":

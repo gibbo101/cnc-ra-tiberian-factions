@@ -20,7 +20,9 @@ Format notes (verified against common/iconset.cpp + our td_tem_to_ra):
   keyframe chains -- shptools.decode_shp), palette index 0 = transparent.
 - Theatre file extension follows TD's convention: .tem temperate, .win winter.
 """
-import os, struct, sys
+import os
+import struct
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mix_tools import read_mix, ww_crc

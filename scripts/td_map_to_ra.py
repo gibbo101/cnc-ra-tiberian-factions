@@ -24,7 +24,14 @@ Usage:
   td_map_to_ra.py inspect-ra  <ra.ini|ra.mpr>      # decode+stats (codec self-check)
   td_map_to_ra.py convert <td.ini> <out.mpr> [--name "Display Name"]
 """
-import sys, os, io, re, struct, base64, argparse, json
+import argparse
+import base64
+import io
+import json
+import os
+import re
+import struct
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shptools import lcw_compress, lcw_decompress
