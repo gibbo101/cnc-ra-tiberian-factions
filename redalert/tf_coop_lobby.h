@@ -5,7 +5,7 @@
 // menu is built.
 void TF_Coop_Lobby_Start(void);
 
-// The LAN lobby's selected map, an entry or custom map name; NULL with no lobby or no map.
+// The LAN lobby's map as the host last picked it, an entry or custom map name; NULL with no lobby or no map.
 const char* TF_Lan_Map_Name(void);
 
 // True while the LAN lobby's selected map is a co-op map, for the host and the players who join; `sides_set` when

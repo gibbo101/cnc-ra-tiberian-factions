@@ -389,11 +389,17 @@ namespace
 const char* TF_Lan_Map_Name(void)
 {
     SIZE_T manager = TF_Read_Dword(TF_LAN_MANAGER);
-    SIZE_T map = manager == 0 ? 0 : TF_Read_Dword(manager + TF_LAN_MAP);
-    if (map == 0 || !TF_Readable((const void*)(map + TF_LAN_MAP_NAME), sizeof(MsvcString))) {
+    SIZE_T text_at = 0;
+    if (manager != 0 && (int)TF_Read_Dword(manager + TF_LAN_STATE) == TF_LAN_JOINED) {
+        text_at = manager + TF_LAN_GAME_MAP;
+    } else if (manager != 0) {
+        SIZE_T map = TF_Read_Dword(manager + TF_LAN_MAP);
+        text_at = map == 0 ? 0 : map + TF_LAN_MAP_NAME;
+    }
+    if (text_at == 0 || !TF_Readable((const void*)text_at, sizeof(MsvcString))) {
         return NULL;
     }
-    const MsvcString* text = (const MsvcString*)(map + TF_LAN_MAP_NAME);
+    const MsvcString* text = (const MsvcString*)text_at;
     const char* name = TF_String_Chars(text);
     return text->size < 128 && TF_Readable(name, text->size + 1) ? name : NULL;
 }
