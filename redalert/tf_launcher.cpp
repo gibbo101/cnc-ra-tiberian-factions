@@ -6319,12 +6319,13 @@ void __stdcall Stage_Check_Hit(const DWORD* regs)
 #endif
 
 /*
-**	Sends the launch message, Random music forgetting the last house: a mod official-list entry through the skirmish
-**	carrier, a TF_ mission (dev builds) through the mission carrier, anything else as it is.
+**	Sends a non-LAN launch, Random music and the co-op briefing forgetting the last match: a mod official-list entry
+**	through the skirmish carrier, a TF_ mission (dev builds) through the mission carrier, anything else as it is.
 */
 char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* settings, int mode, int a, int b)
 {
     TF_Music_Match_Launched();
+    TF_Coop_Match_Forget();
 #if TF_DEV_BUILD
     CarrierSession = false;
 #endif
