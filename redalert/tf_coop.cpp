@@ -52,6 +52,46 @@ namespace
         return HouseClass::As_Pointer(Session.Players[index]->Player.ID);
     }
 
+    /*
+**	True for a lobby seat's house: a player still playing or one who has left.
+*/
+    bool Seat_House(HousesType house)
+    {
+        HouseClass const* seat = HouseClass::As_Pointer(house);
+        return seat != NULL && seat->Class->House >= HOUSE_MULTI1 && (seat->IsHuman || seat->WasHuman);
+    }
+
+    /*
+**	True for an event that a unit springs by entering a cell, zone or line.
+*/
+    bool Is_Entry_Event(TEventType event)
+    {
+        return event == TEVENT_PLAYER_ENTERED || event == TEVENT_ENTERS_ZONE || event == TEVENT_CROSS_HORIZONTAL
+               || event == TEVENT_CROSS_VERTICAL;
+    }
+
+    /*
+**	True when `event` belongs to a trigger that needs two different human players, both still playing, to enter.
+*/
+    bool Needs_Both_Players(TEventClass const* event)
+    {
+        for (int index = 0; index < TriggerTypes.Count(); index++) {
+            TriggerTypeClass const* type = TriggerTypes.Ptr(index);
+            if (&type->Event1 != event && &type->Event2 != event) {
+                continue;
+            }
+            if (type->EventControl != MULTI_AND || !Is_Entry_Event(type->Event1.Event)
+                || !Is_Entry_Event(type->Event2.Event) || type->Event1.Data.House == type->Event2.Data.House) {
+                return false;
+            }
+            HouseClass const* first = HouseClass::As_Pointer(type->Event1.Data.House);
+            HouseClass const* second = HouseClass::As_Pointer(type->Event2.Data.House);
+            return first != NULL && second != NULL && first->Class->House >= HOUSE_MULTI1
+                   && second->Class->House >= HOUSE_MULTI1 && first->IsHuman && second->IsHuman;
+        }
+        return false;
+    }
+
 } // namespace
 
 bool TF_Coop_Mission(void)
@@ -237,6 +277,15 @@ void TF_Coop_Discovered(TechnoClass* techno, HouseClass* house)
         techno->Trigger->Spring(TEVENT_DISCOVERED, techno);
     }
     owner->IsDiscovered = true;
+}
+
+bool TF_Coop_Enters_For(TEventClass const* event, ObjectClass const* object)
+{
+    if (!Coop || object == NULL || !Seat_House(event->Data.House)) {
+        return false;
+    }
+    HouseClass const* owner = HouseClass::As_Pointer(object->Owner());
+    return owner != NULL && owner->IsHuman && !Needs_Both_Players(event);
 }
 
 long long TF_Coop_Message_Key(long long id, HouseClass const* player)

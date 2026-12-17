@@ -53,6 +53,10 @@ bool TF_Coop_Each_Human(TActionClass& action, HousesType house, ObjectClass* obj
 // campaign. Call last: the events may destroy the object.
 void TF_Coop_Discovered(TechnoClass* techno, HouseClass* house);
 
+// True when `object` belongs to a human whose unit stands in for the player that entry event names: in a co-op mission
+// any human counts, unless the event's trigger needs two players who are both still playing to enter.
+bool TF_Coop_Enters_For(TEventClass const* event, ObjectClass const* object);
+
 // The key a message is sent once by: per message, and in a co-op mission per player too.
 long long TF_Coop_Message_Key(long long id, HouseClass const* player);
 

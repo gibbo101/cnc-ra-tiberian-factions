@@ -42,6 +42,8 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+// TF: co-op entry events
+#include "tf_coop.h"
 
 /*
 **	This is the text name for all of the trigger events. These are used by the scenario editor
@@ -289,7 +291,8 @@ bool TEventClass::operator()(TDEventClass& td,
     */
     if (Event == TEVENT_PLAYER_ENTERED || Event == TEVENT_CROSS_HORIZONTAL || Event == TEVENT_CROSS_VERTICAL
         || Event == TEVENT_ENTERS_ZONE) {
-        if (!object || object->Owner() != Data.House)
+        // TF: in a co-op mission another human's unit can stand in for the player the event names
+        if (!object || (object->Owner() != Data.House && !TF_Coop_Enters_For(this, object)))
             return (false);
         td.IsTripped = true;
         return (true);
