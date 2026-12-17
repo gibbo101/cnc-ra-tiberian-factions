@@ -4,7 +4,8 @@
 usage: td_coop_maps.py [--source DIR]
 Converts each of the pack's classic TD maps (bundled by permission) with td_coop_convert.py and writes them as
 entries 4001 on through coop_official_maps.write_pack: CCDATA/TFTC<n>.INI, their entries, preview data, names,
-campaign headers and thumbnails, drawn from TD's classic theatre art.
+campaign headers and thumbnails, drawn from TD's classic theatre art. Each map's [Basic] BriefingTextID names the
+original mission's briefing in the game's own text, which the lobby and pause menu show.
 """
 import argparse
 import glob
@@ -28,6 +29,22 @@ CAMPAIGNS = [("Campaign/GDI", "GDI", 15, lambda n, title: f"TD Co-op: GDI {n:02d
              ("Covert Operations/*", "CO", 15, lambda n, title: f"TD Co-op: {title}"),
              ("Special Operations/*", "SO", 10, lambda n, title: "TD Co-op: Special Ops " + title.replace("NOD", "Nod")),
              ("Funpark*", "F-CT", 5, lambda n, title: f"TD Co-op: Funpark {n}")]
+
+# Each mission's original briefing key in the game's text, in list order: the TD scenario whose terrain the map keeps.
+# Variants whose terrain the pack changed share one briefing text, so any of them serves.
+BRIEFINGS = ["TEXT_GDI_" + k + "_DESC" for k in (
+    "CAPTURE_THE_BEACHHEAD", "KNOCK_OUT_THE_REFINERY", "DESTROY_THE_SAM_SITES", "GET_THE_RODS_BACK_EAST",
+    "REPAIR_THE_GDI_BASE_GERMANY_B", "INFILTRATE_NOD_BASE", "FINISH_NOD_BASE", "RESTORE_GDI_BRATISLAVA",
+    "SECURE_THE_DANUBE", "FIELD_TEST_ORCA_EAST", "EVACUATE_DELPHI", "EVACUATE_MOBIUS_A", "LEVEL_BIO_RESEARCH_LAB_B",
+    "FISH_IN_A_BARREL", "DESTROY_THE_BASTARD_A")] + ["TEXT_NOD_" + k + "_DESC" for k in (
+    "NIKOOMBAS_DEMISE", "INVASION_OF_EGYPT_NORTH", "PRISONBREAK_WEST", "BLIGHT_ON_OUM_HADJER", "WARTHOG_HUNT",
+    "STEAL_THE_DETONATOR_WEST", "SICK_AND_DYING_SOUTH", "BATTLE_FOR_ZAIRE_EAST", "REINFORCE_EGYPT",
+    "TERMINATE_DOCTOR_WONG", "RECAPTURE_EZEKIELS_WHEEL_WEST", "SECURE_ION_CANNON_SECURITY_CODES",
+    "CRADLE_OF_MY_TEMPLE_NORTHWEST")] + [
+    f"TEXT_COVERT_{'NOD' if n % 2 else 'GDI'}_CAMPAIGN_{(n + 1) // 2}_DESC" for n in range(1, 16)] + [
+    f"TEXT_{k}_EAST_DESC" for k in ("PSX_GDI_60", "PSX_GDI_61", "PSX_GDI_62", "PSX_NOD_60", "PSX_NOD_61", "N64_NOD_30",
+                                    "N64_NOD_90", "N64_NOD_21", "N64_NOD_22", "PSX_GDI_72")] + [
+    f"TEXT_JURASSIC_{n}_DESC" for n in range(1, 6)]
 
 # The campaigns' headers in the lobby's map list, by key prefix; the DLL's BundledGroups table names each one's first
 # entry.
@@ -58,6 +75,9 @@ def main():
     args = ap.parse_args()
     listed = missions(args.source)
     names = dict(listed)
+    if len(BRIEFINGS) != len(listed):
+        raise SystemExit(f"{len(BRIEFINGS)} briefings for {len(listed)} missions")
+    briefings = {key: BRIEFINGS[i] for i, (key, _) in enumerate(listed)}
     templates = {tid: (name, w, h) for tid, name, w, h, _ in td_map_to_ra.parse_templates(
         os.path.join(td_map_to_ra.EDITOR_SRC, "TiberianDawn", "TemplateTypes.cs"))}
 
@@ -67,7 +87,9 @@ def main():
             out = os.path.join(work, "map.mpr")
             convert_map(os.path.join(args.source, key + ".ini"), out, names[key], side, CREDIT[:-1])
             with open(out, encoding="latin-1", newline="") as f:
-                return f.read()
+                text = f.read()
+        assert text.startswith("[Basic]\r\n"), "the converted map no longer opens with [Basic]"
+        return text.replace("[Basic]\r\n", f"[Basic]\r\nBriefingTextID={briefings[key]}\r\n", 1)
 
     def picture(key, mission, work):
         path = os.path.join(args.source, key)
