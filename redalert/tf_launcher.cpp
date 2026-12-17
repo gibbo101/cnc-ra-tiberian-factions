@@ -5573,6 +5573,7 @@ struct BundledMapsType
 
 static const BundledMapsType BundledMaps[] = {
     {3001, "TFBA"},
+    {4001, "TFTC"},
 };
 
 /*
@@ -5589,7 +5590,7 @@ const BundledMapsType* Bundled_Maps(int number)
 }
 
 // Each bundled campaign's first entry and the text of its header in the lobby's map list, in entry order;
-// coop_official_maps.py writes the text.
+// coop_official_maps.py and td_coop_maps.py write the text.
 struct BundledGroupType
 {
     int First;
@@ -5600,6 +5601,11 @@ static const BundledGroupType BundledGroups[] = {
     {3001, "TEXT_TF_BA_HEADER_ALLIES"},
     {3016, "TEXT_TF_BA_HEADER_SOVIETS"},
     {3030, "TEXT_TF_BA_HEADER_EXPANSIONS"},
+    {4001, "TEXT_TF_TC_HEADER_GDI"},
+    {4016, "TEXT_TF_TC_HEADER_NOD"},
+    {4029, "TEXT_TF_TC_HEADER_COVERT"},
+    {4044, "TEXT_TF_TC_HEADER_SPECIAL"},
+    {4054, "TEXT_TF_TC_HEADER_FUNPARK"},
 };
 
 /*
