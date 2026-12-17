@@ -120,6 +120,14 @@ namespace
         return false;
     }
 
+    // True when the map file is flagged [Basic] IsCoopMode=yes.
+    bool Coop_Flag(const char* path)
+    {
+        char flag[8];
+        GetPrivateProfileStringA("Basic", "IsCoopMode", "no", flag, sizeof(flag), path);
+        return flag[0] == 'y' || flag[0] == 'Y' || flag[0] == '1' || flag[0] == 't' || flag[0] == 'T';
+    }
+
     // The lobby colours of the map houses that own an object or a team type and that are no friend of the players:
     // no seat's Allies= line names them, nor do they name a seat.
     unsigned Enemy_Colours(const char* path)
@@ -244,9 +252,7 @@ namespace
         if (!Map_File(name, path, sizeof(path))) {
             return;
         }
-        char flag[8];
-        GetPrivateProfileStringA("Basic", "IsCoopMode", "no", flag, sizeof(flag), path);
-        MapIsCoop = flag[0] == 'y' || flag[0] == 'Y' || flag[0] == '1' || flag[0] == 't' || flag[0] == 'T';
+        MapIsCoop = Coop_Flag(path);
         if (MapIsCoop) {
             Read_Briefing(name, path);
         }
@@ -395,6 +401,12 @@ const char* TF_Lan_Map_Name(void)
     const MsvcString* text = (const MsvcString*)(map + TF_LAN_MAP_NAME);
     const char* name = TF_String_Chars(text);
     return text->size < 128 && Readable((SIZE_T)name, text->size + 1) ? name : NULL;
+}
+
+bool TF_Coop_Map(const char* name)
+{
+    char path[MAX_PATH];
+    return Map_File(name, path, sizeof(path)) && Coop_Flag(path);
 }
 
 void TF_Coop_Match_Forget(void)

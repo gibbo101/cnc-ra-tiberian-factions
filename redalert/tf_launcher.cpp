@@ -6054,9 +6054,6 @@ bool Campaign_List_Install(void)
     return ready && TF_Redirect_Call(LOBBY_SETUP_BUILD_CALL, (SIZE_T)&Lobby_Setup_Build);
 }
 
-/*
-**	The message box for an add-on's map picked or started without the add-on, on the next UI tick and one at a time.
-*/
 static const wchar_t* MapsPopupText = L"";
 
 void CALLBACK Maps_Addon_Popup_Tick(HWND, UINT, UINT_PTR timer, DWORD)
@@ -6065,7 +6062,10 @@ void CALLBACK Maps_Addon_Popup_Tick(HWND, UINT, UINT_PTR timer, DWORD)
     Show_Message(MapsPopupText);
 }
 
-void Maps_Addon_Popup(int addon)
+/*
+**	The message box for a map that can't be started where it was picked, on the next UI tick and one at a time.
+*/
+void Launch_Refused_Popup(const wchar_t* text)
 {
     static DWORD shown = 0;
     DWORD now = GetTickCount();
@@ -6073,12 +6073,20 @@ void Maps_Addon_Popup(int addon)
         return;
     }
     shown = now;
-#if TF_THEATRES
-    MapsPopupText = MapsAddons[addon].Missing;
-#else
-    MapsPopupText = L"This map isn't in this version of Tiberian Factions.";
-#endif
+    MapsPopupText = text;
     SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Maps_Addon_Popup_Tick);
+}
+
+/*
+**	The message box for an add-on's map picked or started without the add-on.
+*/
+void Maps_Addon_Popup(int addon)
+{
+#if TF_THEATRES
+    Launch_Refused_Popup(MapsAddons[addon].Missing);
+#else
+    Launch_Refused_Popup(L"This map isn't in this version of Tiberian Factions.");
+#endif
 }
 
 /*
@@ -6319,13 +6327,17 @@ void __stdcall Stage_Check_Hit(const DWORD* regs)
 #endif
 
 /*
-**	Sends a non-LAN launch, Random music and the co-op briefing forgetting the last match: a mod official-list entry
-**	through the skirmish carrier, a TF_ mission (dev builds) through the mission carrier, anything else as it is.
+**	Sends a non-LAN launch, Random music and the co-op briefing forgetting the last match: a co-op map is refused, a
+**	mod official-list entry goes through the skirmish carrier, a TF_ mission (dev builds) through the mission carrier.
 */
 char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* settings, int mode, int a, int b)
 {
     TF_Music_Match_Launched();
     TF_Coop_Match_Forget();
+    if (!IsBadReadPtr(name, sizeof(*name)) && name->size < 128 && TF_Coop_Map(TF_String_Chars(name))) {
+        Launch_Refused_Popup(L"Co-op missions are played from the LAN lobby's Co-op tab.");
+        return 0;
+    }
 #if TF_DEV_BUILD
     CarrierSession = false;
 #endif
