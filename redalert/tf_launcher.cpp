@@ -6608,6 +6608,11 @@ bool TF_Bundled_Map_File(const char* entry, char* path, size_t size)
     return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
 }
 
+bool TF_Launcher_Text(const char* key, wchar_t* out, size_t size)
+{
+    return Lookup_Text(key, out, size);
+}
+
 bool TF_Bundled_Map_Text(const char* entry, const char* kind, wchar_t* out, size_t size)
 {
     const char* rest = NULL;

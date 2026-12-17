@@ -44,6 +44,11 @@ void TF_Own_Mod_Folder(char* out, size_t size);
 bool TF_Bundled_Map_File(const char* entry, char* path, size_t size);
 
 /*
+**	A text key's string from the launcher's text table into `out`; false, and `out` empty, for a key it lacks.
+*/
+bool TF_Launcher_Text(const char* key, wchar_t* out, size_t size);
+
+/*
 **	A bundled map's lobby text into `out`: `kind` "MAP" for its name, "DESC" for its briefing and pack's credit;
 **	false for any other entry.
 */

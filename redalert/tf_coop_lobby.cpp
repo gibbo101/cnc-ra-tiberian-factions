@@ -191,8 +191,8 @@ namespace
         return false;
     }
 
-    // The map's title and briefing: a bundled map's lobby name and description, else its [Basic] Name and its
-    // [Briefing] lines as one paragraph.
+    // The map's title and briefing: a bundled map's lobby name and description, after the game text its [Basic]
+    // BriefingTextID names; else its [Basic] Name and its [Briefing] lines as one paragraph.
     void Read_Briefing(const char* name, const char* path)
     {
         if (!TF_Bundled_Map_Text(name, "MAP", Title, sizeof(Title) / sizeof(Title[0]))) {
@@ -200,7 +200,17 @@ namespace
             GetPrivateProfileStringA("Basic", "Name", "", title, sizeof(title), path);
             MultiByteToWideChar(1252, 0, title, -1, Title, sizeof(Title) / sizeof(Title[0]));
         }
-        if (TF_Bundled_Map_Text(name, "DESC", Briefing, TF_BRIEFING_CHARS)) {
+        static wchar_t description[TF_BRIEFING_CHARS];
+        if (TF_Bundled_Map_Text(name, "DESC", description, TF_BRIEFING_CHARS)) {
+            char key[64];
+            GetPrivateProfileStringA("Basic", "BriefingTextID", "", key, sizeof(key), path);
+            bool stock = key[0] != 0 && TF_Launcher_Text(key, Briefing, TF_BRIEFING_CHARS);
+            size_t used = wcslen(Briefing);
+            _snwprintf(Briefing + used, TF_BRIEFING_CHARS - used, L"%ls%ls", stock ? L" " : L"", description);
+            Briefing[TF_BRIEFING_CHARS - 1] = 0;
+            for (wchar_t* at = Briefing; *at != 0; at++) {
+                *at = *at == L'\r' || *at == L'\n' ? L' ' : *at;
+            }
             return;
         }
         static char section[8192];
