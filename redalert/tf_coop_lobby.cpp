@@ -1,7 +1,6 @@
 /*
-**	Co-op maps in the LAN lobby, inside ClientG.exe 1.153.745903: while the host has a co-op map selected, each human
-**	shows their seat's side and team 1, keeps a colour no other human or enemy map house wears, and one team may
-**	start (docs/coop-missions-design.md).
+**	Co-op maps in ClientG.exe 1.153.745903's LAN lobby: each human shows their seat's side and team 1, wears a colour
+**	no other human or enemy map house wears, and one team may start (docs/coop-missions-design.md).
 */
 #include "function.h"
 #include "tf_coop_lobby.h"
