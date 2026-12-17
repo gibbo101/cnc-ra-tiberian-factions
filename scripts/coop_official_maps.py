@@ -8,7 +8,9 @@ Writes into resources/remaster_mods/Vanilla_RA/, from Blue Alert v2.2's .mpr fil
   - Data/XML/INSTANCES.XML and CNCMAPPREVIEWDATA.XML: the entries and their preview data, between TF_BA_MAPS markers;
   - Data/ModText.csv: their names, briefings and campaign headers, and the lobby's Co-op tab label;
   - Data/ART/TEXTURES/SRGB: their lobby thumbnails, rendered by cncmap.
-It stops if redalert/tf_launcher.cpp's BundledGroups table doesn't name each campaign's first entry.
+write_pack writes any bundled pack the same way; td_coop_maps.py writes the TD co-op pack with it.
+It stops if redalert/tf_launcher.cpp's BundledMaps and BundledGroups tables don't name the pack and each campaign's
+first entry.
 """
 import argparse
 import os
@@ -31,14 +33,11 @@ GAME = str(steam_library.path("common/CnCRemastered/Data"))
 THUMB = "DATA\\ART\\TEXTURES\\SRGB\\MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP.DDS"
 WORKSPACE = os.path.dirname(subprocess.run(["git", "-C", REPO, "rev-parse", "--path-format=absolute",
                                             "--git-common-dir"], capture_output=True, text=True).stdout.strip())
-SOURCE = os.path.join(os.path.dirname(WORKSPACE), "reference/coop-campaigns/Command_Conquer_Blue_Alert_v2.2")
+COOP_SOURCES = os.path.join(os.path.dirname(WORKSPACE), "reference/coop-campaigns")
+SOURCE = os.path.join(COOP_SOURCES, "Command_Conquer_Blue_Alert_v2.2")
 CNCMAP = os.path.join(os.path.dirname(WORKSPACE), "cnc-map-editor/MobiusCli/bin/Debug/net8.0/cncmap")
-FIRST = 3001
-TAG = "BA"
 PLAYERS = 2
-CREDIT = "Blue Alert co-op mission by TaxOwlbear."
-BEGIN, END = f"\t<!-- TF_{TAG}_MAPS BEGIN -->\n", f"\t<!-- TF_{TAG}_MAPS END -->\n"
-TEXT_BEGIN, TEXT_END = f"// TF_{TAG}_MAPS BEGIN", f"// TF_{TAG}_MAPS END"
+INSTANCES_ANCHOR = "\t<!-- TF_TD_MAPS BEGIN -->"
 
 # (file stem, lobby name): the Allied and Soviet campaigns in order, then the expansions' missions by their own names.
 MISSIONS = ([(f"CNCBAA{n:02d}", f"Blue Alert: Allies {n:02d}") for n in range(1, 10)]
@@ -57,12 +56,27 @@ HEADERS = [("CNCBAA", "ALLIES", "Blue Alert Co-op: Allied Campaign"),
            ("CNCBAS", "SOVIETS", "Blue Alert Co-op: Soviet Campaign"),
            ("BAEX", "EXPANSIONS", "Blue Alert Co-op: Expansion Missions")]
 
-# Theatre: the lobby's climate text, its ambient sound.
+# Map theatre: the lobby's climate text, its ambient sound, the preview data's theatre.
 CLIMATES = {
-    "SNOW": ("TEXT_CNC_CLIMATE_SNOW", "Ambient_Arctic_Day"),
-    "TEMPERATE": ("TEXT_CNC_CLIMATE_TEMPERATE", "Ambient_Temperate_Day"),
-    "INTERIOR": (f"TEXT_TF_{TAG}_CLIMATE_INTERIOR", "Ambient_Interior"),
+    "SNOW": ("TEXT_CNC_CLIMATE_SNOW", "Ambient_Arctic_Day", "SNOW"),
+    "TEMPERATE": ("TEXT_CNC_CLIMATE_TEMPERATE", "Ambient_Temperate_Day", "TEMPERATE"),
+    "INTERIOR": ("TEXT_TF_BA_CLIMATE_INTERIOR", "Ambient_Interior", "INTERIOR"),
+    "TDTEMPERATE": ("TEXT_CNC_CLIMATE_TEMPERATE", "Ambient_Temperate_Day", "TEMPERATE"),
+    "TDDESERT": ("TEXT_CNC_CLIMATE_DESERT", "Ambient_Desert_Day", "DESERT"),
+    "TDWINTER": ("TEXT_CNC_CLIMATE_WINTER", "Ambient_Temperate_Day", "WINTER"),
 }
+
+
+class Pack:
+    """A bundled set of co-op missions, entries `first` on, played from CCDATA/TF<tag><n>.INI. missions = [(key,
+    lobby name)], headers = [(key prefix, header key, text)]; load(key) gives a mission's converted map text and
+    picture(key, mission, work) its thumbnail picture; extra_rows go in the pack's ModText block too."""
+
+    def __init__(self, tag, first, credit, missions, headers, load, picture, extra_rows=()):
+        self.tag, self.first, self.credit, self.missions, self.headers = tag, first, credit, missions, headers
+        self.load, self.picture, self.extra_rows = load, picture, list(extra_rows)
+        self.begin, self.end = f"\t<!-- TF_{tag}_MAPS BEGIN -->\n", f"\t<!-- TF_{tag}_MAPS END -->\n"
+        self.text_begin, self.text_end = f"// TF_{tag}_MAPS BEGIN", f"// TF_{tag}_MAPS END"
 
 
 def sections(text):
@@ -78,15 +92,13 @@ def sections(text):
     return out
 
 
-def read_map(path):
+def read_map(text):
     """The map's bounds, briefing and a distinct start cell per seat (its waypoint, else the map's home cell moved
     along the row): the lobby counts distinct start cells as seats."""
-    with open(path, encoding="latin-1", newline="") as f:
-        text = f.read()
     ini = sections(text)
     basic, info = dict(ini.get("Basic", [])), dict(ini.get("Map", []))
     if basic.get("IsCoopMode", "").lower() not in ("yes", "true", "1"):
-        raise SystemExit(f"{path} has no [Basic] IsCoopMode=yes")
+        raise SystemExit(f"{basic.get('Name', 'a map')} has no [Basic] IsCoopMode=yes")
     x, y, w, h = (int(info[k]) for k in ("X", "Y", "Width", "Height"))
     waypoints = {int(k): int(v) for k, v in ini.get("Waypoints", []) if k.isdigit()}
     home = waypoints.get(98, (y + h // 2) * 128 + x + w // 2)
@@ -101,32 +113,27 @@ def read_map(path):
             "starts": starts, "briefing": re.sub(r"\s+", " ", briefing), "text": text}
 
 
-def lobby_name(name, mission):
-    return name or "Blue Alert: " + re.sub(r"^BAEX\d*:\s*", "", mission["name"])
-
-
-def thumbnail(cncmap, mission, header, work):
-    """The lobby thumbnail, DXT5 like the base game's: the map's bounds, without the editor's markers, centred on a
-    black 512 by 512 square its longer side fills."""
-    bare = re.sub(r"^\[(Waypoints|CellTriggers)\][^\[]*", "", mission["text"], flags=re.M)
+def cncmap_picture(cncmap, text, work):
+    """The bounds of the map `text` drawn by cncmap, without the editor's markers."""
+    bare = re.sub(r"^\[(Waypoints|CellTriggers)\][^\[]*", "", text, flags=re.M)
     src, png = os.path.join(work, "map.mpr"), os.path.join(work, "map.png")
     with open(src, "w", encoding="latin-1") as f:
         f.write(bare)
     subprocess.run([cncmap, "render", src, png, "--bounds-only", "--scale", "0.25"], check=True,
                    stdout=subprocess.DEVNULL)
-    return square_thumbnail(Image.open(png), mission["w"], mission["h"], header)
+    return Image.open(png)
 
 
-def entry(number, mission):
-    climate, ambient = CLIMATES[mission["theatre"]]
+def entry(tag, number, mission):
+    climate, ambient, _ = CLIMATES[mission["theatre"]]
     w, h = mission["w"], mission["h"]
     return (f'\t<Instance Name="Mobius_Red_Alert_Multiplayer_{number}_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">\n'
             f"\t\t<MaxPlayers>{PLAYERS}</MaxPlayers>\n"
-            f"\t\t<LocationNameTextID> TEXT_TF_{TAG}_MAP_{number} </LocationNameTextID>\n"
-            f'\t\t<LocationDescriptionTextID network="client"> TEXT_TF_{TAG}_DESC_{number} </LocationDescriptionTextID>\n'
+            f"\t\t<LocationNameTextID> TEXT_TF_{tag}_MAP_{number} </LocationNameTextID>\n"
+            f'\t\t<LocationDescriptionTextID network="client"> TEXT_TF_{tag}_DESC_{number} </LocationDescriptionTextID>\n'
             f"\t\t<Mission>{number}</Mission>\n"
             f'\t\t<JSONDataText> {{ "cnc_climate_text_id" : "{climate}", "cnc_size_value" : {w * h}, '
-            f'"cnc_size_text_id" : "TEXT_TF_{TAG}_SIZE_{w}X{h}" }} </JSONDataText>\n'
+            f'"cnc_size_text_id" : "TEXT_TF_{tag}_SIZE_{w}X{h}" }} </JSONDataText>\n'
             f"\t\t<AmbientSFXEnvironmentName> {ambient} </AmbientSFXEnvironmentName>\n"
             "\t\t<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>\n"
             "\t</Instance>\n")
@@ -137,7 +144,7 @@ def preview(number, mission):
     return (f'\t\t\t<INIData Name="MOBIUS_RED_ALERT_MULTIPLAYER_{number}_MAP">\n'
             f"\t\t\t\t<MapTileX>{mission['x']}</MapTileX>\n\t\t\t\t<MapTileY>{mission['y']}</MapTileY>\n"
             f"\t\t\t\t<MapTileWidth>{mission['w']}</MapTileWidth>\n\t\t\t\t<MapTileHeight>{mission['h']}</MapTileHeight>\n"
-            f"\t\t\t\t<Theater>{mission['theatre']}</Theater>\n"
+            f"\t\t\t\t<Theater>{CLIMATES[mission['theatre']][2]}</Theater>\n"
             f"\t\t\t\t<Waypoints>{waypoints}\n\t\t\t\t</Waypoints>\n\t\t\t</INIData>\n")
 
 
@@ -148,23 +155,62 @@ def splice_file(path, encoding, block, begin, end, anchor):
         f.write(td_official_splice(text, block, begin, end, anchor))
 
 
-def group_starts():
-    """{header key: first entry} of each campaign, from MISSIONS."""
+def group_starts(pack):
+    """{header key: first entry} of each of the pack's campaigns."""
     starts = {}
-    for number, (stem, _) in enumerate(MISSIONS, FIRST):
-        for prefix, key, _ in HEADERS:
-            if stem.startswith(prefix):
-                starts.setdefault(key, number)
+    for number, (key, _) in enumerate(pack.missions, pack.first):
+        for prefix, header, _ in pack.headers:
+            if key.startswith(prefix):
+                starts.setdefault(header, number)
     return starts
 
 
-def check_dll_groups():
-    """Stops unless the DLL's BundledGroups table names each campaign's first entry and header."""
+def check_dll_tables(pack):
+    """Stops unless the DLL's BundledMaps table names the pack and its BundledGroups table each campaign's first
+    entry and header."""
     with open(os.path.join(REPO, "redalert/tf_launcher.cpp"), encoding="utf-8") as f:
         source = f.read()
-    table = {key: int(n) for n, key in re.findall(r'\{(\d+), "TEXT_TF_' + TAG + r'_HEADER_(\w+)"\}', source)}
-    if table != group_starts():
-        raise SystemExit(f"BundledGroups in redalert/tf_launcher.cpp is {table}, the maps need {group_starts()}")
+    if f'{{{pack.first}, "TF{pack.tag}"}}' not in source:
+        raise SystemExit(f'BundledMaps in redalert/tf_launcher.cpp needs {{{pack.first}, "TF{pack.tag}"}}')
+    table = {key: int(n) for n, key in re.findall(r'\{(\d+), "TEXT_TF_' + pack.tag + r'_HEADER_(\w+)"\}', source)}
+    if table != group_starts(pack):
+        raise SystemExit(f"BundledGroups in redalert/tf_launcher.cpp is {table}, the maps need {group_starts(pack)}")
+
+
+def write_pack(pack):
+    """Writes the pack's maps, thumbnails, entries, preview data and text into the mod."""
+    check_dll_tables(pack)
+    header = read_member(os.path.join(GAME, "TEXTURES_SRGB.MEG"), THUMB)[:128]
+    tag = pack.tag
+    entries, previews, rows, sizes, headed = [], [], [], set(), set()
+    with tempfile.TemporaryDirectory() as work:
+        for number, (key, name) in enumerate(pack.missions, pack.first):
+            text = pack.load(key)
+            mission = read_map(text)
+            with open(os.path.join(MOD, f"CCDATA/TF{tag}{number}.INI"), "w", encoding="latin-1", newline="") as f:
+                f.write(text)
+            thumb = os.path.join(MOD, f"Data/ART/TEXTURES/SRGB/MOBIUS_RED_ALERT_MULTIPLAYER_{number}_MAP.DDS")
+            with open(thumb, "wb") as f:
+                f.write(square_thumbnail(pack.picture(key, mission, work), mission["w"], mission["h"], header))
+            description = (mission["briefing"] + " " if mission["briefing"] else "") + pack.credit
+            entries.append(entry(tag, number, mission))
+            previews.append(preview(number, mission))
+            rows += [csv_row(f"TEXT_TF_{tag}_MAP_{number}", name.replace('"', "'")),
+                     csv_row(f"TEXT_TF_{tag}_DESC_{number}", description.replace('"', "'"))]
+            sizes.add((mission["w"], mission["h"]))
+            for prefix, header_key, header_text in pack.headers:
+                if key.startswith(prefix) and header_key not in headed:
+                    headed.add(header_key)
+                    rows.append(csv_row(f"TEXT_TF_{tag}_HEADER_{header_key}", header_text))
+            print(f"{number}  {key:44} {mission['theatre']:11} {mission['w']}x{mission['h']}  {name}")
+    rows += [csv_row(f"TEXT_TF_{tag}_SIZE_{w}X{h}", f"{w} x {h}") for w, h in sorted(sizes)]
+    rows += pack.extra_rows
+    splice_file(os.path.join(MOD, "Data/XML/INSTANCES.XML"), "utf-8", "".join(entries), pack.begin, pack.end,
+                INSTANCES_ANCHOR)
+    splice_file(os.path.join(MOD, "Data/XML/CNCMAPPREVIEWDATA.XML"), "latin-1", "".join(previews),
+                "\t\t" + pack.begin, "\t\t" + pack.end, "\t\t</CNCMapPreviewData>")
+    splice_text(pack.text_begin, pack.text_end, rows)
+    print(f"{len(entries)} maps listed")
 
 
 def main():
@@ -172,40 +218,21 @@ def main():
     ap.add_argument("--source", default=SOURCE)
     ap.add_argument("--cncmap", default=CNCMAP)
     args = ap.parse_args()
-    check_dll_groups()
-    header = read_member(os.path.join(GAME, "TEXTURES_SRGB.MEG"), THUMB)[:128]
-    entries, previews, rows, sizes, headed = [], [], [], set(), set()
-    with tempfile.TemporaryDirectory() as work:
-        for number, (stem, name) in enumerate(MISSIONS, FIRST):
-            path = os.path.join(args.source, stem + ".mpr")
-            mission = read_map(path)
-            side = next(v for prefix, v in SIDES.items() if stem.startswith(prefix))
-            with open(os.path.join(MOD, f"CCDATA/TF{TAG}{number}.INI"), "w", encoding="latin-1", newline="") as f:
-                f.write(convert(mission["text"], side)[0])
-            thumb = os.path.join(MOD, f"Data/ART/TEXTURES/SRGB/MOBIUS_RED_ALERT_MULTIPLAYER_{number}_MAP.DDS")
-            with open(thumb, "wb") as f:
-                f.write(thumbnail(args.cncmap, mission, header, work))
-            title = lobby_name(name, mission)
-            description = (mission["briefing"] + " " if mission["briefing"] else "") + CREDIT
-            entries.append(entry(number, mission))
-            previews.append(preview(number, mission))
-            rows += [csv_row(f"TEXT_TF_{TAG}_MAP_{number}", title.replace('"', "'")),
-                     csv_row(f"TEXT_TF_{TAG}_DESC_{number}", description.replace('"', "'"))]
-            sizes.add((mission["w"], mission["h"]))
-            for prefix, key, text in HEADERS:
-                if stem.startswith(prefix) and key not in headed:
-                    headed.add(key)
-                    rows.append(csv_row(f"TEXT_TF_{TAG}_HEADER_{key}", text))
-            print(f"{number}  {stem:14} {mission['theatre']:9} {mission['w']}x{mission['h']}  {title}")
-    rows += [csv_row(f"TEXT_TF_{TAG}_SIZE_{w}X{h}", f"{w} x {h}") for w, h in sorted(sizes)]
-    rows.append(csv_row(f"TEXT_TF_{TAG}_CLIMATE_INTERIOR", "Interior"))
-    rows.append(csv_row("TEXT_TF_COOP_TAB", "Co-op"))
-    splice_file(os.path.join(MOD, "Data/XML/INSTANCES.XML"), "utf-8", "".join(entries), BEGIN, END,
-                "\t<!-- TF_TD_MAPS BEGIN -->")
-    splice_file(os.path.join(MOD, "Data/XML/CNCMAPPREVIEWDATA.XML"), "latin-1", "".join(previews),
-                "\t\t" + BEGIN, "\t\t" + END, "\t\t</CNCMapPreviewData>")
-    splice_text(TEXT_BEGIN, TEXT_END, rows)
-    print(f"{len(entries)} maps listed")
+
+    def source(stem):
+        with open(os.path.join(args.source, stem + ".mpr"), encoding="latin-1", newline="") as f:
+            return f.read()
+
+    def load(stem):
+        return convert(source(stem), next(v for prefix, v in SIDES.items() if stem.startswith(prefix)))[0]
+
+    def picture(stem, mission, work):
+        return cncmap_picture(args.cncmap, source(stem), work)
+
+    missions = [(stem, name or "Blue Alert: " + re.sub(r"^BAEX\d*:\s*", "", read_map(source(stem))["name"]))
+                for stem, name in MISSIONS]
+    write_pack(Pack("BA", 3001, "Blue Alert co-op mission by TaxOwlbear.", missions, HEADERS, load, picture,
+                    [csv_row("TEXT_TF_BA_CLIMATE_INTERIOR", "Interior"), csv_row("TEXT_TF_COOP_TAB", "Co-op")]))
 
 
 if __name__ == "__main__":
