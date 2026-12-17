@@ -3950,6 +3950,24 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Player_Switch_To_AI(uin
         return;
     }
 
+    // TF: a co-op mission plays on without a player who leaves: their forces stay on the map, idle.
+    if (TF_Coop_Mission()) {
+        if (player_id != 0) {
+            DLLExportClass::Set_Player_Context(player_id);
+            if (PlayerPtr) {
+                TF_Coop_Leave(PlayerPtr);
+                for (int index = 0; index < Houses.Count(); index++) {
+                    HouseClass* house = Houses.Ptr(index);
+                    if (house != NULL && house->IsActive && house->IsHuman) {
+                        DLLExportClass::On_Message(
+                            house, "An ally has left the mission.", 60.0f, MESSAGE_TYPE_DIRECT, -1);
+                    }
+                }
+            }
+        }
+        return;
+    }
+
 #ifdef KILL_PLAYER_ON_DISCONNECT
 
     /*
@@ -4028,6 +4046,10 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Player_Switch_To_AI(uin
 extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Human_Team_Wins(uint64 quitting_player_id)
 {
     GlyphX_Debug_Print("CNC_Handle_Human_Team_Wins");
+    // TF: only a co-op mission's triggers end it, so a player leaving hands no one a win.
+    if (TF_Coop_Mission()) {
+        return;
+    }
     DLLExportClass::Force_Human_Team_Wins(quitting_player_id);
 }
 
