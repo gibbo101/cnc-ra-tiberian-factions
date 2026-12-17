@@ -5912,8 +5912,11 @@ void* Lobby_Tab_Button(void* lobby, int tab)
                                  : *(void**)((char*)lobby + 0xD0 + 4 * tab);
 }
 
+static bool UserMapsHidden = false;
+
 /*
-**	Shows `tab` as the lobby's open one.
+**	Shows `tab` as the lobby's open one. The Co-op tab hides User Maps, whose Workshop maps never play as co-op, and
+**	leaving it brings the button back outside the online lobby, which keeps it hidden.
 */
 void Lobby_Tab_Toggles(void* lobby, int tab)
 {
@@ -5922,6 +5925,11 @@ void Lobby_Tab_Toggles(void* lobby, int tab)
         if (button != NULL) {
             ((SetToggledFn)SET_TOGGLED)(button, i == tab, 0, 1);
         }
+    }
+    bool coop = tab == LOBBY_TAB_COOP;
+    if (coop || UserMapsHidden) {
+        Set_Hidden(Find_Button(lobby, "Icon_Button_BrowseWorkshop"), coop || OnlineLobbySeen);
+        UserMapsHidden = coop;
     }
 }
 
@@ -5998,6 +6006,7 @@ void __fastcall Lobby_Setup_Build(void* lobby, void*)
     void* coop_tab = Find_Widget(lobby, COOP_TAB, AS_ICON_BUTTON);
     CoopTabPresent = coop_tab != NULL;
     CoopTabShown = false;
+    UserMapsHidden = false;
     if (coop_tab != NULL) {
         ((BindEventFn)LOBBY_BIND_EVENT)(lobby, CLICK_EVENT, coop_tab, (void*)&Lobby_Coop_Click, 0);
         ((BindEventFn)LOBBY_BIND_EVENT)(lobby, LOBBY_TAB_SOUND_EVENT, coop_tab, (void*)LOBBY_TAB_SOUND, 0);
