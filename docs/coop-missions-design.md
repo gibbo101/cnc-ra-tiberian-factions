@@ -3,7 +3,7 @@
 **Status:** Reference. A LAN match on a map flagged `[Basic] IsCoopMode=yes` plays the map as a campaign mission for
 its human players, who win and lose together. The 41 Blue Alert missions and the 58 Tiberian Dawn
 co-op missions ship on the LAN lobby's Co-op tab. Built for the next release.
-**Open:** the CnCNet lobby's lock; the lobby lock for a co-op map subscribed from the Workshop; the score screen's headline.
+**Open:** the CnCNet lobby's lock; the lobby lock for a co-op map subscribed from the Workshop.
 
 The flag follows the convention co-op map packs for Red Alert already use. A map without it plays exactly as
 before. Co-op maps come two ways:
