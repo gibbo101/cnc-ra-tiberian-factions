@@ -252,9 +252,9 @@ def trig(persist, owner, control, e1, e2, a1, a2=(0, -1, -1, 0)):
     return ",".join(str(x) for x in (persist, owner, control, 1 if a2[0] else 0, *e1, *e2, *a1, *a2))
 
 
-def triggers(secs, team_index, enemies, players):
+def triggers(secs, team_index, enemies, seated):
     """TD's time reinforcements and special weapons, then the win rule (every enemy house empty once its last wave
-    has landed) and the lose rule (either player empty, once that player's last wave has landed if they start empty)."""
+    has landed) and the lose rule (either player empty, once that player's last wave has landed if it has waves)."""
     out, last, arrivals, skipped = [], 0, {}, {}
     no_event = (0, -1, 0)
     for name, value in get_sec(secs, "Triggers"):
@@ -295,15 +295,15 @@ def triggers(secs, team_index, enemies, players):
     else:
         print(f"  no win rule: {len(enemies)} enemy houses")
     losers = [[ACT["TACTION_LOSE"], -1, -1, HOUSES[h] - 256] for h in ("multi1", "multi2")]
-    if players:
+    if seated == {"multi1", "multi2"}:
         out.append(("tflose", trig(0, HOUSES["multi1"], 2, (EV["TEVENT_ALL_DESTROYED"], -1, HOUSES["multi1"]),
                                    (EV["TEVENT_ALL_DESTROYED"], -1, HOUSES["multi2"]), losers[0], losers[1])))
     else:
         for i, seat in enumerate(("multi1", "multi2")):
-            if seat not in arrivals:
+            if seat not in arrivals and seat not in seated:
                 print(f"  no lose rule for {seat}: it starts with nothing and no wave brings it any")
                 continue
-            landed = (EV["TEVENT_TIME"], -1, arrivals[seat] + WAVE_MARGIN)
+            landed = (EV["TEVENT_TIME"], -1, arrivals[seat] + WAVE_MARGIN if seat in arrivals else 0)
             empty = (EV["TEVENT_ALL_DESTROYED"], -1, HOUSES[seat])
             out.append((f"tflose{i}", trig(0, HOUSES["multi1"], 1, landed, empty, losers[0], losers[1])))
     if skipped:
@@ -375,9 +375,9 @@ def convert_map(ini, out, name, side, author, reveal=False):
     owners = {house(line.split(",")[0]) for lines in placed.values() for line in lines}
     owners |= {owner for _, _, owner in team_list}
     enemies = sorted(h for h in owners if h is not None and h not in (HOUSES["neutral"],) and h < HOUSES["multi1"])
-    players = all(any(line.lower().startswith(seat + ",") for lines in placed.values() for line in lines)
-                  for seat in ("multi1", "multi2"))
-    trig_list = triggers(secs, team_index, enemies, players)
+    seated = {seat for seat in ("multi1", "multi2")
+              if any(line.lower().startswith(seat + ",") for lines in placed.values() for line in lines)}
+    trig_list = triggers(secs, team_index, enemies, seated)
     if reveal:
         trig_list.append(("tfshow", trig(0, HOUSES["multi1"], 0, (EV["TEVENT_TIME"], -1, 0), (0, -1, 0),
                                          (ACT["TACTION_REVEAL_ALL"], -1, -1, 0))))
