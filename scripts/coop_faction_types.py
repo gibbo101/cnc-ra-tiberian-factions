@@ -54,17 +54,22 @@ STRUCT_TABLES = ((RA_STRUCTS, RA_SIDES), (TD_STRUCTS, TD_SIDES))
 UNIT_TABLES = ((RA_UNITS, RA_SIDES), (TD_UNITS, TD_SIDES))
 
 
-def sections(text):
-    """{section: {key: value}} of an INI's text."""
+def ini_sections(text):
+    """{section: [(key, value), ...]} of an INI's text, in file order."""
     out, current = {}, None
     for line in text.splitlines():
         m = re.match(r"\s*\[([^\]]+)\]", line)
         if m:
-            current = out.setdefault(m.group(1), {})
+            current = out.setdefault(m.group(1), [])
         elif current is not None and "=" in line and not line.lstrip().startswith(";"):
             key, value = line.split("=", 1)
-            current[key.strip()] = value.strip()
+            current.append((key.strip(), value.strip()))
     return out
+
+
+def sections(text):
+    """{section: {key: value}} of an INI's text; a repeated key keeps its last value."""
+    return {name: dict(pairs) for name, pairs in ini_sections(text).items()}
 
 
 def any_swap(stock, house, mission, tables):

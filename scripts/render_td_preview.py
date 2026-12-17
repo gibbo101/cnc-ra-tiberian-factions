@@ -137,9 +137,8 @@ def _blit_shp(px, ox, oy, art, hdr, frame, canvas_w, canvas_h):
 
 def render(theater, bindata, td_by_id, overlay_entries, terrain_entries,
            start_cells_td, bounds, size=(512, 512)):
-    """Render the TD source to a PIL image of `size` covering the playable bounds, or at 24 pixels a cell for None.
-    bounds = (x, y, w, h) in TD cells; start_cells_td = TD-grid cell numbers; overlay/terrain_entries =
-    [(cell, name)] with classic lowercase names."""
+    """The TD source as a PIL image of `size` over the playable `bounds` (x, y, w, h in TD cells), or 24 px a cell for
+    None. Start cells are TD cell numbers; overlay and terrain entries are (cell, classic lowercase name)."""
     from PIL import Image
     art = theater_art(theater)
     W = H = TD_W * CELL

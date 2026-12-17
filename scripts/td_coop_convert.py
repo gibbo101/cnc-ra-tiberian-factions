@@ -20,12 +20,11 @@ import coop_faction_types  # noqa: E402
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULES = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA/CCDATA/rules.ini")
 OFFSET = (td_map_to_ra.RA_W - td_map_to_ra.TD_W) // 2
-NAMES = ["Spain", "Greece", "USSR", "England", "Ukraine", "Germany", "France", "Turkey", "GoodGuy", "BadGuy", "Neutral",
-         "Special", "Multi1", "Multi2", "Multi3", "Multi4", "Multi5", "Multi6", "Multi7", "Multi8"]
+NAMES = coop_faction_types.HOUSES
 HOUSES = {name.lower(): index for index, name in enumerate(NAMES)}
 SEATS = {"multi1": 0, "multi2": 1, "multi3": 2, "multi4": 3}
 TD_HOME, TD_REINF = 26, 27
-RA_HOME, RA_REINF = 98, 99
+RA_HOME, RA_REINF = td_map_to_ra.RA_HOME, 99
 TRANSPORTS = {"TRAN", "LST"}
 VESSELS = {"TDBOAT", "LST"}
 OWN_TYPES = {"TRAN": "TRAN", "LST": "LST"}
@@ -36,7 +35,8 @@ WAVE_MARGIN = 10  # tenths of a minute after a house's last wave: a wave still f
 
 def enum(header, name):
     """{identifier: value} of an enum in redalert/<header>."""
-    text = open(os.path.join(REPO, "redalert", header)).read()
+    with open(os.path.join(REPO, "redalert", header)) as f:
+        text = f.read()
     body = re.sub(r"//[^\n]*", "", re.search(r"typedef enum " + name + r"[^{]*\{(.*?)\}", text, re.S).group(1))
     out, value = {}, 0
     for item in (x.strip() for x in body.split(",")):
@@ -100,7 +100,8 @@ class Ground:
         lands = td_templates.land_specs()
         theatre = dict((k.lower(), v) for k, v in get_sec(secs, "Map")).get("theater", "temperate").lower()
         shores = json.loads(td_templates.SHORE_LAND.read_text()).get(theatre, {})
-        data = open(os.path.splitext(ini)[0] + ".bin", "rb").read()
+        with open(os.path.splitext(ini)[0] + ".bin", "rb") as f:
+            data = f.read()
         self.land = []
         for i in range(td_map_to_ra.TD_W ** 2):
             tid, icon = data[i * 2], data[i * 2 + 1]
@@ -198,6 +199,11 @@ def objects(secs, known, dropped):
     return out
 
 
+def house_data(name):
+    """A seat's house as a Win or Lose action's data, which RA reads from -256 up as a house number."""
+    return HOUSES[name] - 256
+
+
 def canonical(name):
     return NAMES[house(name)]
 
@@ -264,7 +270,8 @@ def triggers(secs, team_index, enemies, seated):
         persist = int(p[5]) if len(p) > 5 else 0
         if event == "time" and action in SPECIALS:
             act, special, taker = SPECIALS[action]
-            players_side = owner.lower() in SEATS or owner.lower() in ("goodguy", "badguy") and house(owner) not in enemies
+            players_side = (owner.lower() in SEATS
+                            or (owner.lower() in ("goodguy", "badguy") and house(owner) not in enemies))
             takers = [taker] if taker else list(SEATS)[:2] if players_side else []
             for i, who in enumerate(takers):
                 out.append((name + "abcd"[i] if len(takers) > 1 else name,
@@ -282,7 +289,7 @@ def triggers(secs, team_index, enemies, seated):
         elif owner.lower() in ("multi1", "multi2"):
             arrivals[owner.lower()] = max(arrivals.get(owner.lower(), 0), data)
     last += WAVE_MARGIN
-    winners = [ACT["TACTION_WIN"], -1, -1, HOUSES["multi1"] - 256], [ACT["TACTION_WIN"], -1, -1, HOUSES["multi2"] - 256]
+    winners = [[ACT["TACTION_WIN"], -1, -1, house_data(h)] for h in ("multi1", "multi2")]
     if len(enemies) == 1:
         out.append(("tfwin", trig(0, HOUSES["multi1"], 1, (EV["TEVENT_TIME"], -1, last),
                                   (EV["TEVENT_ALL_DESTROYED"], -1, enemies[0]), winners[0], winners[1])))
@@ -295,7 +302,7 @@ def triggers(secs, team_index, enemies, seated):
                                   (EV["TEVENT_GLOBAL_SET"], -1, GLOBAL_FIRST + 1), winners[0], winners[1])))
     else:
         print(f"  no win rule: {len(enemies)} enemy houses")
-    losers = [[ACT["TACTION_LOSE"], -1, -1, HOUSES[h] - 256] for h in ("multi1", "multi2")]
+    losers = [[ACT["TACTION_LOSE"], -1, -1, house_data(h)] for h in ("multi1", "multi2")]
     if seated == {"multi1", "multi2"}:
         out.append(("tflose", trig(0, HOUSES["multi1"], 2, (EV["TEVENT_ALL_DESTROYED"], -1, HOUSES["multi1"]),
                                    (EV["TEVENT_ALL_DESTROYED"], -1, HOUSES["multi2"]), losers[0], losers[1])))
@@ -321,7 +328,8 @@ def house_sections(secs, build_level):
             out[canonical(title)] = None
             continue
         td = {k.lower(): v for k, v in get_sec(secs, title)}
-        allies = [canonical(a) for a in td.get("allies", title).split(",") if house(a) is not None] or [canonical(title)]
+        allies = ([canonical(a) for a in td.get("allies", title).split(",") if house(a) is not None]
+                  or [canonical(title)])
         if title in SEATS:
             allies = [canonical(s) for s in ("multi1", "multi2")]
         lines = [("Allies", ",".join(dict.fromkeys(allies))),
@@ -337,7 +345,8 @@ def house_sections(secs, build_level):
 
 def rewrite(path, replace):
     """Replace, append or (given None) drop whole sections in the .mpr td_map_to_ra wrote, keeping its order."""
-    text = open(path, encoding="latin-1").read()
+    with open(path, encoding="latin-1") as f:
+        text = f.read()
     order, body, current = [], {}, None
     for line in text.splitlines():
         m = re.match(r"\[([^\]]+)\]$", line)
@@ -388,8 +397,10 @@ def convert_map(ini, out, name, side, author, reveal=False):
     waypoints = {int(k): cell(v) for k, v in get_sec(secs, "Waypoints") if k.isdigit() and int(v) >= 0}
     seat_cells = [waypoints[k] for k in SEATS.values() if k in waypoints]
     if TD_HOME not in waypoints and seat_cells:
-        mid = [sum(c % 128 for c in seat_cells) // len(seat_cells), sum(c // 128 for c in seat_cells) // len(seat_cells)]
-        waypoints[TD_HOME] = mid[1] * 128 + mid[0]
+        width = td_map_to_ra.RA_W
+        x = sum(c % width for c in seat_cells) // len(seat_cells)
+        y = sum(c // width for c in seat_cells) // len(seat_cells)
+        waypoints[TD_HOME] = y * width + x
     rows = sorted([(waypoint(k), c) for k, c in waypoints.items()] + [(k, cell(v)) for k, v in landings.items()])
 
     blossoms = [v for _, v in read_ini(out).get("STRUCTURES", [])]

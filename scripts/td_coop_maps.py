@@ -27,7 +27,8 @@ CREDIT = "Tiberian Dawn co-op mission by )0_0(."
 CAMPAIGNS = [("Campaign/GDI", "GDI", 15, lambda n, title: f"TD Co-op: GDI {n:02d}"),
              ("Campaign/NOD", "NOD", 13, lambda n, title: f"TD Co-op: Nod {n:02d}"),
              ("Covert Operations/*", "CO", 15, lambda n, title: f"TD Co-op: {title}"),
-             ("Special Operations/*", "SO", 10, lambda n, title: "TD Co-op: Special Ops " + title.replace("NOD", "Nod")),
+             ("Special Operations/*", "SO", 10,
+              lambda n, title: "TD Co-op: Special Ops " + title.replace("NOD", "Nod")),
              ("Funpark*", "F-CT", 5, lambda n, title: f"TD Co-op: Funpark {n}")]
 
 # Each mission's original briefing key in the game's text, in list order: the TD scenario whose terrain the map keeps.
@@ -88,7 +89,8 @@ def main():
             convert_map(os.path.join(args.source, key + ".ini"), out, names[key], side, CREDIT[:-1])
             with open(out, encoding="latin-1", newline="") as f:
                 text = f.read()
-        assert text.startswith("[Basic]\r\n"), "the converted map no longer opens with [Basic]"
+        if not text.startswith("[Basic]\r\n"):
+            raise SystemExit("the converted map no longer opens with [Basic]")
         return text.replace("[Basic]\r\n", f"[Basic]\r\nBriefingTextID={briefings[key]}\r\n", 1)
 
     def picture(key, mission, work):

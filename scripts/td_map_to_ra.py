@@ -40,6 +40,7 @@ import steam_library
 # ----- map geometry -----
 TD_W = 64
 RA_W = 128
+RA_HOME = 98  # RA's home waypoint
 RA_CELLS = RA_W * RA_W            # 16384
 MAPPACK_RAW = RA_CELLS * 2 + RA_CELLS   # 49152 (TType u16 + TIcon u8)
 BLOCK = 8192                      # LCWPipe default uncompressed block size

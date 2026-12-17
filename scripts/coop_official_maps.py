@@ -5,7 +5,8 @@ usage: coop_official_maps.py [--source DIR] [--cncmap PATH]
 Writes into resources/remaster_mods/Vanilla_RA/, from Blue Alert v2.2's .mpr files (bundled by permission):
   - CCDATA/TFBA<n>.INI: each map with Tiberian Factions' Allied and Soviet yards, war factories, helipads and MCVs
     (coop_faction_types.py), entries numbered from 3001 in the order of MISSIONS;
-  - Data/XML/INSTANCES.XML and CNCMAPPREVIEWDATA.XML: the entries and their preview data, between the pack's TF_<tag>_MAPS markers;
+  - Data/XML/INSTANCES.XML and CNCMAPPREVIEWDATA.XML: the entries and their preview data, between the pack's
+    TF_<tag>_MAPS markers;
   - Data/ModText.csv: their names, briefings and campaign headers, and the lobby's Co-op tab label;
   - Data/ART/TEXTURES/SRGB: their lobby thumbnails, rendered by cncmap.
 write_pack writes any bundled pack the same way; td_coop_maps.py writes the TD co-op pack with it.
@@ -23,16 +24,17 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import steam_library  # noqa: E402
-from coop_faction_types import convert  # noqa: E402
+from coop_faction_types import convert, ini_sections  # noqa: E402
 from meg_extract import read_member  # noqa: E402
+from td_map_to_ra import RA_HOME, RA_W  # noqa: E402
 from ts_official_maps import csv_row, splice_text, square_thumbnail, td_official_splice  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOD = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA")
 GAME = str(steam_library.path("common/CnCRemastered/Data"))
 THUMB = "DATA\\ART\\TEXTURES\\SRGB\\MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP.DDS"
-WORKSPACE = os.path.dirname(subprocess.run(["git", "-C", REPO, "rev-parse", "--path-format=absolute",
-                                            "--git-common-dir"], capture_output=True, text=True, check=True).stdout.strip())
+GIT_COMMON_DIR = ["git", "-C", REPO, "rev-parse", "--path-format=absolute", "--git-common-dir"]
+WORKSPACE = os.path.dirname(subprocess.run(GIT_COMMON_DIR, capture_output=True, text=True, check=True).stdout.strip())
 COOP_SOURCES = os.path.join(os.path.dirname(WORKSPACE), "reference/coop-campaigns")
 SOURCE = os.path.join(COOP_SOURCES, "Command_Conquer_Blue_Alert_v2.2")
 CNCMAP = os.path.join(os.path.dirname(WORKSPACE), "cnc-map-editor/MobiusCli/bin/Debug/net8.0/cncmap")
@@ -79,29 +81,16 @@ class Pack:
         self.text_begin, self.text_end = f"// TF_{tag}_MAPS BEGIN", f"// TF_{tag}_MAPS END"
 
 
-def sections(text):
-    """{section: [(key, value), ...]} of an INI's text, in file order."""
-    out, current = {}, None
-    for line in text.splitlines():
-        m = re.match(r"\s*\[([^\]]+)\]", line)
-        if m:
-            current = out.setdefault(m.group(1), [])
-        elif current is not None and "=" in line and not line.lstrip().startswith(";"):
-            key, value = line.split("=", 1)
-            current.append((key.strip(), value.strip()))
-    return out
-
-
 def read_map(text):
     """The map's bounds, briefing and a distinct start cell per seat (its waypoint, else the map's home cell moved
     along the row): the lobby counts distinct start cells as seats."""
-    ini = sections(text)
+    ini = ini_sections(text)
     basic, info = dict(ini.get("Basic", [])), dict(ini.get("Map", []))
     if basic.get("IsCoopMode", "").lower() not in ("yes", "true", "1"):
         raise SystemExit(f"{basic.get('Name', 'a map')} has no [Basic] IsCoopMode=yes")
     x, y, w, h = (int(info[k]) for k in ("X", "Y", "Width", "Height"))
     waypoints = {int(k): int(v) for k, v in ini.get("Waypoints", []) if k.isdigit()}
-    home = waypoints.get(98, (y + h // 2) * 128 + x + w // 2)
+    home = waypoints.get(RA_HOME, (y + h // 2) * RA_W + x + w // 2)
     starts = []
     for seat in range(PLAYERS):
         cell = waypoints.get(seat, home)
@@ -127,10 +116,12 @@ def cncmap_picture(cncmap, text, work):
 def entry(tag, number, mission):
     climate, ambient, _ = CLIMATES[mission["theatre"]]
     w, h = mission["w"], mission["h"]
-    return (f'\t<Instance Name="Mobius_Red_Alert_Multiplayer_{number}_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">\n'
+    return (f'\t<Instance Name="Mobius_Red_Alert_Multiplayer_{number}_Map"'
+            ' Variant="Mobius_Red_Alert_Multiplayer_Base">\n'
             f"\t\t<MaxPlayers>{PLAYERS}</MaxPlayers>\n"
             f"\t\t<LocationNameTextID> TEXT_TF_{tag}_MAP_{number} </LocationNameTextID>\n"
-            f'\t\t<LocationDescriptionTextID network="client"> TEXT_TF_{tag}_DESC_{number} </LocationDescriptionTextID>\n'
+            '\t\t<LocationDescriptionTextID network="client">'
+            f" TEXT_TF_{tag}_DESC_{number} </LocationDescriptionTextID>\n"
             f"\t\t<Mission>{number}</Mission>\n"
             f'\t\t<JSONDataText> {{ "cnc_climate_text_id" : "{climate}", "cnc_size_value" : {w * h}, '
             f'"cnc_size_text_id" : "TEXT_TF_{tag}_SIZE_{w}X{h}" }} </JSONDataText>\n'
