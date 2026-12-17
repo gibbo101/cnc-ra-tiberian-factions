@@ -3,10 +3,10 @@
 **Status:** Reference. A LAN match on a map flagged `[Basic] IsCoopMode=yes` plays the map as a campaign mission for
 its human players, who win and lose together. The 41 Blue Alert missions and the 58 Tiberian Dawn
 co-op missions ship on the LAN lobby's Co-op tab. Built for the next release.
-**Open:** the CnCNet lobby's lock; Workshop-subscribed co-op maps in the lobby; the score screen's headline.
+**Open:** the CnCNet lobby's lock; refusing a co-op map subscribed from the Workshop; the score screen's headline.
 
 The flag follows the convention co-op map packs for Red Alert already use. A map without it plays exactly as
-before. Co-op maps come two ways:
+before. Only the mod's own co-op maps start:
 
 - **Bundled:** Blue Alert v2.2, shipped by permission with the author's maps on TF's faction buildings, lists as `Blue
   Alert: Allies 01` to `Soviets 14` and the expansions' twelve by name. In the LAN lobby, which CnCNet games use too,
@@ -32,8 +32,10 @@ before. Co-op maps come two ways:
   writes it through the same `write_pack`; thumbnails are drawn from TD's classic theatre art. Each map's `[Basic]
   BriefingTextID=` names its original mission's briefing in the game's own text, matched by the terrain the map keeps,
   so the briefing shows without the mod carrying the text.
-- **Player-supplied:** a player copies a co-op map into `Documents/CnCRemastered/Local_Custom_Maps/Red_Alert/`
-  (or `Custom_Maps/`) and picks it from the LAN lobby's custom list.
+- **A player's own co-op map** (in `Local_Custom_Maps/` or `Custom_Maps/`) doesn't start. Picked from the LAN
+  lobby's Custom tab, it shows "Co-op missions are played on the Co-op tab's maps." where the briefing goes and Start
+  stays off, and the Co-op tab hides User Maps. Skirmish, Load and Restart refuse any co-op map with "Co-op missions
+  are played from the LAN lobby's Co-op tab."
 
 ## The match (`tf_coop.cpp`)
 
@@ -66,7 +68,6 @@ script run ask it instead of `Session.Type == GAME_NORMAL`.
   section leaves them out.
 - **Settings.** The AI switches are ignored, as in a campaign mission (`player-settings.md`): the map houses pick
   targets, hunt and aim superweapons as the campaign's do, however the map was started.
-- **Saves.** A saved co-op mission (one played solo from Skirmish's Custom list) loads as one.
 
 ## The lobby (`tf_coop_lobby.cpp`)
 
@@ -85,15 +86,16 @@ records run only on the host's. While its selected map is a co-op map:
   Level where a player's section leaves them out (see Rules above); the team pickers are greyed out, and the faction
   pickers too when the map gives every seat its side;
 - any other pick is undone at the next tick and the lobby is sent again, without unreadying the joiners;
-- Start may be pressed with every player on one team, which the launcher otherwise refuses.
+- Start works only when humans fill every seat the map has (its `Multi` sections) and no AI is in the lobby, all
+  on one team, which the launcher otherwise refuses.
 
 The lobby's layout is in `tf_lobby_layout.h`, shared with the DLL's lobby reads; each patched site is checked
 against ClientG 1.153's own bytes first and left alone on any other build. On a skirmish map nothing is touched,
 and the launcher's two-team rule is back.
 
 The host reads the selected map from its own copy: a bundled entry from the mod's `CCDATA`, by the upper-cased
-entry name the lobby holds, or a custom map from the two custom map folders. A co-op map that comes from a
-Workshop subscription plays as a co-op mission, but its lobby isn't locked and needs two teams to start.
+entry name the lobby holds, or a custom map from the two custom map folders. A co-op map from a Workshop
+subscription isn't read, so it isn't refused or locked, and plays as a co-op mission once started.
 
 ## The briefing
 
