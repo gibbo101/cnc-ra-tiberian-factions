@@ -17,9 +17,7 @@ namespace
     int MapCredits[MULTI_HOUSES]; // each human house's Credits= from the map, -1 when its section has none
     int MapTech[MULTI_HOUSES];    // each human house's TechLevel= from the map, -1 when its section has none
 
-    /*
-**	The action types that act on the player alone, through PlayerPtr.
-*/
+    // The action types that act on the player alone, through PlayerPtr.
     bool Is_Player_Action(TActionType action)
     {
         return action == TACTION_TEXT_TRIGGER || action == TACTION_PLAY_SPEECH || action == TACTION_PLAY_SOUND
@@ -27,9 +25,7 @@ namespace
                || action == TACTION_CREEP_SHADOW;
     }
 
-    /*
-**	Allies a house with the Multi houses its Allies= line names, which the stock owner list leaves out.
-*/
+    // Allies a house with the Multi houses its Allies= line names, which the stock owner list leaves out.
     void Ally_Named_Players(CCINIClass& ini, HouseClass* house)
     {
         char buffer[128];
@@ -44,36 +40,28 @@ namespace
         }
     }
 
-    /*
-**	The house of the lobby player at `index` while a human plays it, else NULL.
-*/
+    // The house of the lobby player at `index` while a human plays it, else NULL.
     HouseClass* Human_At(int index)
     {
         HouseClass* house = HouseClass::As_Pointer(Session.Players[index]->Player.ID);
         return house != NULL && house->IsHuman ? house : NULL;
     }
 
-    /*
-**	True for a lobby seat's house: a player still playing or one who has left.
-*/
+    // True for a lobby seat's house: a player still playing or one who has left.
     bool Seat_House(HousesType house)
     {
         HouseClass const* seat = HouseClass::As_Pointer(house);
         return seat != NULL && seat->Class->House >= HOUSE_MULTI1 && (seat->IsHuman || seat->WasHuman);
     }
 
-    /*
-**	True for an event that a unit springs by entering a cell, zone or line.
-*/
+    // True for an event that a unit springs by entering a cell, zone or line.
     bool Is_Entry_Event(TEventType event)
     {
         return event == TEVENT_PLAYER_ENTERED || event == TEVENT_ENTERS_ZONE || event == TEVENT_CROSS_HORIZONTAL
                || event == TEVENT_CROSS_VERTICAL;
     }
 
-    /*
-**	True when `event` belongs to a trigger that needs two different human players, both still playing, to enter.
-*/
+    // True when `event` belongs to a trigger that needs two different human players, both still playing, to enter.
     bool Needs_Both_Players(TEventClass const* event)
     {
         for (int index = 0; index < TriggerTypes.Count(); index++) {
