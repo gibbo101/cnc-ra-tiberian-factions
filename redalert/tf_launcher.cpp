@@ -6344,7 +6344,7 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
     TF_Music_Match_Launched();
     TF_Coop_Match_Forget();
     if (!IsBadReadPtr(name, sizeof(*name)) && name->size < 128 && TF_Coop_Map(TF_String_Chars(name))) {
-        Launch_Refused_Popup(L"Co-op missions are played from the LAN lobby's Co-op tab.");
+        Launch_Refused_Popup(L"Co-op missions are played in the LAN lobby, with a human in every seat.");
         return 0;
     }
 #if TF_DEV_BUILD
