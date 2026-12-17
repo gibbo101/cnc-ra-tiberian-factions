@@ -37,6 +37,7 @@ namespace
     UINT_PTR LobbyTimer = 0;
     char MapName[64];
     bool MapIsCoop = false;
+    bool MapBundled = false; // one of this mod's maps, the only co-op maps that may start
     int SeatRow[8]; // each seat's picker row, -1 when its map leaves the side open
     int SeatCount = 0;         // the map's seats, each a human's
     unsigned EnemyColours = 0; // the lobby colours of the map houses the humans fight
@@ -240,22 +241,28 @@ namespace
         MultiByteToWideChar(1252, 0, text, -1, Briefing, TF_BRIEFING_CHARS);
     }
 
-    // Reads whether the selected map is a co-op map, its briefing, its seats' sides, its enemies' colours and the
-    // rules it leaves to the lobby, from this machine's copy of its file.
+    // Reads whether the selected map is co-op and the mod's own, its briefing (a refusal for a player's co-op map),
+    // its seats' sides, its enemies' colours and the rules it leaves to the lobby, from this machine's copy.
     void Read_Map(const char* name)
     {
         strncpy(MapName, name, sizeof(MapName) - 1);
         MapName[sizeof(MapName) - 1] = 0;
         MapIsCoop = false;
+        MapBundled = false;
         Briefing[0] = 0;
         Title[0] = 0;
         char path[MAX_PATH];
         if (!Map_File(name, path, sizeof(path))) {
             return;
         }
+        char bundled[MAX_PATH];
+        MapBundled = TF_Bundled_Map_File(name, bundled, sizeof(bundled));
         MapIsCoop = Coop_Flag(path);
-        if (MapIsCoop) {
+        if (MapIsCoop && MapBundled) {
             Read_Briefing(name, path);
+        } else if (MapIsCoop) {
+            wcsncpy(Briefing, L"Co-op missions are played on the Co-op tab's maps.", TF_BRIEFING_CHARS - 1);
+            Briefing[TF_BRIEFING_CHARS - 1] = 0;
         }
         SidesSet = true;
         SeatCount = 0;
@@ -374,8 +381,8 @@ namespace
         return MapIsCoop;
     }
 
-    // On the launcher's UI thread: a co-op map hides the lobby's rules, greys its pickers, shows its briefing and
-    // locks the host's lobby to start; a lobby closing on one marks the match a co-op mission until LAN is left.
+    // On the launcher's UI thread: a co-op map hides the lobby's rules, greys its pickers, shows its briefing and lets
+    // Start run only for the mod's map with every seat a human's; a lobby closing on one marks the match co-op.
     void CALLBACK Lobby_Poll(HWND, UINT, UINT_PTR, DWORD)
     {
         SIZE_T manager = Read_Dword(TF_LAN_MANAGER);
@@ -389,7 +396,7 @@ namespace
         } else if (manager == 0 || TF_Lan_Screen_Open()) {
             CoopMatch = false;
         }
-        bool full = coop && Lock_Lobby(manager);
+        bool full = coop && Lock_Lobby(manager) && MapBundled;
         Start_Teams_Above(!coop ? 1 : full ? 0 : 127);
     }
 
