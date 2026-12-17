@@ -187,7 +187,8 @@ def objects(secs, known, dropped):
             p = [s.strip() for s in value.split(",")]
             kind = OWN_TYPES.get(p[1].upper()) or type_name(p[1], known)
             if house(p[0]) is None or kind is None:
-                dropped[p[1].upper()] = dropped.get(p[1].upper(), 0) + 1
+                key = p[1].upper() if kind is None else "house " + p[0]
+                dropped[key] = dropped.get(key, 0) + 1
                 continue
             p[0], p[1], p[3] = canonical(p[0]), kind, str(cell(p[3]))
             p[-1] = "None"
