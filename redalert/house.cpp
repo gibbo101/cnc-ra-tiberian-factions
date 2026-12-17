@@ -4346,6 +4346,11 @@ void HouseClass::Special_Weapon_AI(SpecialWeaponType id)
 {
     assert(Houses.ID(this) == ID);
 
+    // TF: a player who has left a co-op mission fires nothing; their forces stay idle.
+    if (TF_Coop_Mission() && WasHuman) {
+        return;
+    }
+
     /*
     ** Loop through all of the building objects on the map
     ** and see which ones are available.
@@ -4967,11 +4972,11 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
         break;
 
     // TF: TD Airstrike: one to three A-10s make three napalm passes on the cell, counted as TD does (by tech level
-    // in the campaign, one per five lobby units in multiplayer).
+    // in the campaign and co-op, one per five lobby units in other multiplayer).
     case SPC_TD_AIR_STRIKE:
         if (SuperWeapon[SPC_TD_AIR_STRIKE].Is_Ready()) {
             int const strike =
-                Bound((Session.Type == GAME_NORMAL ? Control.TechLevel / 3 : Session.Options.UnitCount / 5), 1, 3);
+                Bound((TF_Scripted() ? Control.TechLevel / 3 : Session.Options.UnitCount / 5), 1, 3);
             Create_Air_Reinforcement(this, AIRCRAFT_TDA10, strike, MISSION_HUNT, ::As_Target(cell), TARGET_NONE);
             if (this == PlayerPtr) {
                 Map.IsTargettingMode = SPC_NONE;
