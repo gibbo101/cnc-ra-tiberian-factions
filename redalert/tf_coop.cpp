@@ -178,6 +178,14 @@ void TF_Coop_Flag_Humans(bool win)
     }
 }
 
+void TF_Coop_Leave(HouseClass* house)
+{
+    house->WasHuman = true;
+    house->IsHuman = false;
+    house->IQ = 0;
+    house->IsBaseBuilding = false;
+}
+
 void TF_Coop_Defeat_Humans(void)
 {
     if (!Coop) {

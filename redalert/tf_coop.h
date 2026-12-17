@@ -40,6 +40,9 @@ bool TF_Coop_Humans_Side(HousesType house);
 // Flags every human player to win, or to lose: a co-op mission's win and lose actions are the team's.
 void TF_Coop_Flag_Humans(bool win);
 
+// A player who leaves a co-op mission: their house stays, under no one's control, and builds or attacks nothing.
+void TF_Coop_Leave(HouseClass* house);
+
 // Marks every human player defeated, so the match's end reports each of them as having lost.
 void TF_Coop_Defeat_Humans(void);
 
