@@ -1945,6 +1945,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Custom_Instance(const ch
 {
     // TF: a match starts from the default difficulty; a skirmish's lobby value arrives after this call.
     TF_Lobby_Difficulty_Reset();
+    // TF: the player's switches, read once for the match.
+    TF_Settings_Load(!multiplayer);
 
     DLLExportClass::Set_Content_Directory(content_directory);
 
@@ -1959,8 +1961,6 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Custom_Instance(const ch
 
     INIClass ini;
     ini.Load(file);
-    // TF: the player's switches, read once for the match.
-    TF_Settings_Load(!multiplayer);
 
     ini.Get_String("Basic", "Name", "No Name", name_buffer, sizeof(name_buffer));
     ini.Get_String("Digest", "1", "No Digest", digest_buffer, sizeof(digest_buffer));
