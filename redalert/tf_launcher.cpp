@@ -7148,6 +7148,41 @@ static const char* Pause_Briefing_Install(void)
                                                                    : "pause briefing: could not patch";
 }
 
+/*
+**	The multiplayer score screen: its setup, which fills the headline with the winning team, is this vtable slot.
+*/
+const SIZE_T SCORE_SETUP_SLOT = 0x1C10700;
+const SIZE_T SCORE_SETUP = 0x639E30;
+
+typedef void(__thiscall* ScoreSetupFn)(void* screen);
+
+/*
+**	The score screen's setup, then in a co-op mission the headline names the mission instead of a winning team, and
+**	the winner's line goes, since the players won or lost together.
+*/
+static void __fastcall Score_Setup(void* screen)
+{
+    ((ScoreSetupFn)SCORE_SETUP)(screen);
+    const wchar_t* title = TF_Coop_Match_Title();
+    if (title != NULL) {
+        Show_Text(screen, "FactionWin_Header_Text", title);
+        Show_Text(screen, "PlayerWin_Header_Text", NULL);
+    }
+}
+
+/*
+**	Points the score screen's setup at Score_Setup, once its slot is the stock one.
+*/
+static const char* Score_Headline_Install(void)
+{
+    static const unsigned char setup[] = {0x55, 0x8B, 0xEC, 0x81, 0xEC, 0xFC, 0x03, 0x00, 0x00};
+    if (*(SIZE_T*)SCORE_SETUP_SLOT != SCORE_SETUP || memcmp((const void*)SCORE_SETUP, setup, sizeof(setup)) != 0) {
+        return "co-op score headline: unknown launcher build, left alone";
+    }
+    return Swap_Vtable_Slot(SCORE_SETUP_SLOT, (void*)&Score_Setup) ? "co-op score headline: on"
+                                                                   : "co-op score headline: could not patch";
+}
+
 const char* TF_Launcher_Install(void)
 {
     /*
@@ -7175,10 +7210,11 @@ const char* TF_Launcher_Install(void)
     const char* colours = TF_Lobby_Colours_Install();
     const char* styles = TF_Sidebar_Theme_Install(TS_Pack_Current);
     const char* pause = Pause_Briefing_Install();
-    static char result[768];
+    const char* score = Score_Headline_Install();
+    static char result[1024];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -7195,7 +7231,8 @@ const char* TF_Launcher_Install(void)
              power_aim,
              colours,
              styles,
-             pause);
+             pause,
+             score);
     return result;
 }
 

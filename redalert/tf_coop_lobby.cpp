@@ -418,6 +418,11 @@ void TF_Coop_Match_Forget(void)
     CoopMatch = false;
 }
 
+const wchar_t* TF_Coop_Match_Title(void)
+{
+    return CoopMatch && MapIsCoop && Title[0] != 0 ? Title : NULL;
+}
+
 const wchar_t* TF_Coop_Match_Briefing(const wchar_t** title)
 {
     if (!CoopMatch || !MapIsCoop || Briefing[0] == 0) {
