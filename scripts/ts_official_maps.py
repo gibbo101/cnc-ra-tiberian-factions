@@ -31,7 +31,6 @@ import meg_build  # noqa: E402
 import ra2_map  # noqa: E402
 import ts_map  # noqa: E402
 import ts_map_picture as picture_mod  # noqa: E402
-import r2_pack_garrison_fx as garrison_fx  # noqa: E402
 from ts_pack_pods import write_zip  # noqa: E402
 from meg_extract import read_member  # noqa: E402
 import steam_library  # noqa: E402
@@ -334,6 +333,7 @@ def write_bridge_tiles(addon, pack):
 def ra2_extras(install, pack):
     """RA2 Theatres' art and sound beyond its maps', in the add-on: the tech buildings' object art the maps name in
     [TFObjectArt], once per RA2 theatre, and the garrison flashes and shot sound (docs/ra2-theatres.md)."""
+    import r2_pack_garrison_fx as garrison_fx
     srgb = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT")
     wanted = {}
     for f in sorted(os.listdir(os.path.join(pack, "CCDATA"))):
@@ -363,6 +363,7 @@ def ra2_extras(install, pack):
 def write_ra2_extras_lists(pack):
     """The add-on's object art and flashes in the mod's RA_STRUCTURES.XML and RA_VFX.XML, identical sets drawn from one
     ZIP, and its sound event in the mod's SFXEVENTSNONLOCALIZED.XML."""
+    import r2_pack_garrison_fx as garrison_fx
     srgb = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT")
     for kind in ("STRUCTURES", "VFX"):
         folder = os.path.join(srgb, kind)
