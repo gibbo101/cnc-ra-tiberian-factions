@@ -4986,7 +4986,8 @@ static void TF_Crest_Reverify(void)
     const int REC = 16;
     TF_AddrRange stacks[1024];
     int stack_count = 0;
-    bool listed = false; // taken on the first write: a remembered record's memory may since be a thread's stack
+    // Trap: a remembered record's memory may since be a thread's stack, and writing there crashes ClientG.
+    bool listed = false;
     for (int a = 0; a < TF_CrestAddrCount; a++) {
         unsigned char cur[REC];
         SIZE_T got = 0;
