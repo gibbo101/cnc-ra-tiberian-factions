@@ -68,11 +68,11 @@ CLIMATES = {
 
 
 class Pack:
-    """A bundled set of co-op missions, entries `first` on, played from CCDATA/TF<tag><n>.INI. missions = [(key,
-    lobby name)], headers = [(key prefix, header key, text)]; load(key) gives a mission's converted map text and
-    picture(key, mission, work) its thumbnail picture; extra_rows go in the pack's ModText block too."""
+    """A bundled set of co-op missions, entries `first` on, played from CCDATA/TF<tag><n>.INI."""
 
     def __init__(self, tag, first, credit, missions, headers, load, picture, extra_rows=()):
+        """missions = [(key, lobby name)], headers = [(key prefix, header key, text)]; load(key) gives a mission's
+        map text, picture(key, mission, work) its thumbnail; extra_rows join the pack's ModText block."""
         self.tag, self.first, self.credit, self.missions, self.headers = tag, first, credit, missions, headers
         self.load, self.picture, self.extra_rows = load, picture, list(extra_rows)
         self.begin, self.end = f"\t<!-- TF_{tag}_MAPS BEGIN -->\n", f"\t<!-- TF_{tag}_MAPS END -->\n"

@@ -89,16 +89,21 @@ void TF_Lan_Lobby_Hide_Rules(bool hidden, bool credits_open, bool tech_open);
 */
 void TF_Lan_Lobby_Lock_Pickers(void);
 
+const int TF_BRIEFING_CHARS = 2048;
+
 /*
 **	Shows `text` in the LAN lobby's briefing list in place of the map preview's details; NULL or empty shows the
 **	details again.
 */
-const int TF_BRIEFING_CHARS = 2048;
 void TF_Lan_Lobby_Briefing(const wchar_t* text);
 
 /*
-**	True while the LAN screen (the Join list) or the LAN game lobby is open.
+**	True while the LAN screen (the Join list) is open.
 */
 bool TF_Lan_Screen_Open(void);
+
+/*
+**	True while the LAN game lobby is open.
+*/
 bool TF_Lan_Lobby_Open(void);
 #endif
