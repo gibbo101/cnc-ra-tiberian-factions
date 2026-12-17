@@ -3,10 +3,10 @@
 **Status:** Reference. A LAN match on a map flagged `[Basic] IsCoopMode=yes` plays the map as a campaign mission for
 its human players, who win and lose together. The 41 Blue Alert missions and the 58 Tiberian Dawn
 co-op missions ship on the LAN lobby's Co-op tab. Built for the next release.
-**Open:** the CnCNet lobby's lock; refusing a co-op map subscribed from the Workshop; the score screen's headline.
+**Open:** the CnCNet lobby's lock; the lobby lock for a co-op map subscribed from the Workshop; the score screen's headline.
 
 The flag follows the convention co-op map packs for Red Alert already use. A map without it plays exactly as
-before. Only the mod's own co-op maps start:
+before. Co-op maps come two ways:
 
 - **Bundled:** Blue Alert v2.2, shipped by permission with the author's maps on TF's faction buildings, lists as `Blue
   Alert: Allies 01` to `Soviets 14` and the expansions' twelve by name. In the LAN lobby, which CnCNet games use too,
@@ -32,10 +32,10 @@ before. Only the mod's own co-op maps start:
   writes it through the same `write_pack`; thumbnails are drawn from TD's classic theatre art. Each map's `[Basic]
   BriefingTextID=` names its original mission's briefing in the game's own text, matched by the terrain the map keeps,
   so the briefing shows without the mod carrying the text.
-- **A player's own co-op map** (in `Local_Custom_Maps/` or `Custom_Maps/`) doesn't start. Picked from the LAN
-  lobby's Custom tab, it shows "Co-op missions are played on the Co-op tab's maps." where the briefing goes and Start
-  stays off, and the Co-op tab hides User Maps. Skirmish, Load and Restart refuse any co-op map with "Co-op missions
-  are played from the LAN lobby's Co-op tab."
+- **A player's own co-op map:** a player copies a co-op map into `Documents/CnCRemastered/Local_Custom_Maps/Red_Alert/`
+  (or `Custom_Maps/`) and picks it from the LAN lobby's Custom tab, where it plays as a co-op mission with the same
+  lobby rules; the Co-op tab lists only the mod's maps and hides User Maps. Skirmish, Load and Restart refuse any
+  co-op map with "Co-op missions are played in the LAN lobby, with a human in every seat."
 
 ## The match (`tf_coop.cpp`)
 
