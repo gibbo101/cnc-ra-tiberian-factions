@@ -97,6 +97,7 @@ extern void Init_SpeechTD(void);
 #include "tf_ts_maps.h"
 #include "tf_garrison.h"
 #include "tf_eva_mailbox.h"
+#include "tf_campaigns.h"
 #include "tf_asset_pack.h"
 #include "tf_range_rings.h"
 #include "tf_ring_line_art.h"
@@ -1843,6 +1844,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Instance_Variation(int s
     TF_Patch_ClientG_Crest();
     TF_Patch_ClientG_Click_Specials();
     TF_Tell_Launchers_Start();
+    // TF: a campaign's house colours, set before the first export carries them to the launcher.
+    TF_Campaign_Mission_Started();
 
     return true;
 }
@@ -2087,6 +2090,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Custom_Instance(const ch
     TF_Patch_ClientG_Crest();
     TF_Patch_ClientG_Click_Specials();
     TF_Tell_Launchers_Start();
+    // TF: a campaign's house colours, set before the first export carries them to the launcher.
+    TF_Campaign_Mission_Started();
 
     return true;
 }
