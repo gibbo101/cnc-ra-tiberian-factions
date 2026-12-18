@@ -24,13 +24,15 @@
       "name": "BadGuy",
       "unit_color": "BAD_UNIT",
       "building_color": "BAD_STRUCTURE",
-      "file_prefix": "TF"
+      "file_prefix": "TF",
+      "solo_only": true
     },
     {
       "name": "USSR",
       "unit_color": "TF_USSR",
       "building_color": "TF_USSR",
-      "file_prefix": "TF"
+      "file_prefix": "TF",
+      "solo_only": true
     }
   ],
   "buildings": [
