@@ -286,10 +286,18 @@ THEATERS = [
     {"slot": 5, "name": "Winter"},
 ]
 
+# The houses TF's DLL repaints (Data/XML/CNCRATEAMCOLORS.XML): Nod in TD's split in every
+# single-player mission, the Soviets orange only in TF's own missions (files named TF*).
+HOUSES = [
+    {"name": "BadGuy", "unit_color": "BAD_UNIT", "building_color": "BAD_STRUCTURE"},
+    {"name": "USSR", "unit_color": "TF_USSR", "building_color": "TF_USSR", "file_prefix": "TF"},
+]
+
 
 def manifest():
-    return {"format": 1, "game_type": "RA", "map": MAP, "theaters": THEATERS, "buildings": BUILDINGS, "units": UNITS,
-            "infantry": INFANTRY, "templates": templates(), "overlays": OVERLAYS, "resources": RESOURCES}
+    return {"format": 1, "game_type": "RA", "map": MAP, "theaters": THEATERS, "houses": HOUSES,
+            "buildings": BUILDINGS, "units": UNITS, "infantry": INFANTRY, "templates": templates(),
+            "overlays": OVERLAYS, "resources": RESOURCES}
 
 
 def normalized(m):

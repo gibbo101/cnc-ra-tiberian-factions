@@ -19,6 +19,19 @@
       "name": "Winter"
     }
   ],
+  "houses": [
+    {
+      "name": "BadGuy",
+      "unit_color": "BAD_UNIT",
+      "building_color": "BAD_STRUCTURE"
+    },
+    {
+      "name": "USSR",
+      "unit_color": "TF_USSR",
+      "building_color": "TF_USSR",
+      "file_prefix": "TF"
+    }
+  ],
   "buildings": [
     {
       "id": 87,
