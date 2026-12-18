@@ -363,9 +363,11 @@ const SIZE_T TAB_CAVE = 0x1BE9580;
 const SIZE_T TAB_RECORD = 0x62CEE0;
 const SIZE_T LIST_COUNT = 0xF6E320;
 const SIZE_T AS_TEXT = 0x5A1110;
+const SIZE_T AS_QUAD = 0x5ED0F0;
 const DWORD SCREEN_TAB_RECORDS = 0x12C;
 const DWORD SCREEN_CURRENT_TAB = 0x154;
 const DWORD RECORD_LIST = 0x20;
+const int FIRST_TAB = 6;
 const int CUSTOM_TAB = 11;
 
 typedef void(__thiscall* TabSwitchFn)(void* screen, int tab);
@@ -374,13 +376,44 @@ typedef int(__thiscall* ListCountFn)(void* list);
 
 void TS_Nod_Tab_Switched(void* screen);
 void Set_Text(void* widget, const wchar_t* text);
+void* Find_Button(void* owner, const char* name);
+
+const char* const PAGE_TABS[] = {"Ally", "USSR", "Aftermath_Allied", "Aftermath_USSR", "Ant", "Custom", "TSNod"};
+const char* const PAGE_BANNERS[] = {"TF_Banner_RA", "TF_Banner_TD", "TF_Banner_TS"};
+const int PAGE_CUSTOM_TAB = 5;
+
+/*
+**	Hides the page's Custom tab, and on the Custom Missions page every tab and game banner over the one list.
+*/
+void Hide_Page_Tabs(void* screen, bool custom_page)
+{
+    for (int i = 0; i < (int)(sizeof(PAGE_TABS) / sizeof(PAGE_TABS[0])); i++) {
+        if (!custom_page && i != PAGE_CUSTOM_TAB) {
+            continue;
+        }
+        char name[48];
+        snprintf(name, sizeof(name), "CampaignSelect_%s_Button", PAGE_TABS[i]);
+        Set_Hidden(Find_Button(screen, name), true);
+        snprintf(name, sizeof(name), "CampaignSelect_%s_Disabled", PAGE_TABS[i]);
+        Set_Hidden(Find_Widget(screen, name, AS_QUAD), true);
+    }
+    for (int i = 0; custom_page && i < (int)(sizeof(PAGE_BANNERS) / sizeof(PAGE_BANNERS[0])); i++) {
+        Set_Hidden(Find_Widget(screen, PAGE_BANNERS[i], AS_TEXT), true);
+    }
+}
 
 /*
 **	Campaign page tab switch: the stock switch, the selector's campaign as the header, then COMING SOON over the
-**	list while the open campaign tab has no missions. The Custom tab holds players' own missions and never shows it.
+**	list while the open campaign tab has no missions. Only the Custom Missions page opens the Custom tab.
 */
 void __fastcall Tab_Switch(void* screen, void*, int tab)
 {
+    bool custom_page = TF_Campaign_Picked() == TF_CAMPAIGN_CUSTOM;
+    if (custom_page) {
+        tab = CUSTOM_TAB;
+    } else if (tab == CUSTOM_TAB) {
+        tab = FIRST_TAB;
+    }
     ((TabSwitchFn)TAB_CAVE)(screen, tab);
     TS_Nod_Tab_Switched(screen);
     wchar_t title[64];
@@ -396,6 +429,7 @@ void __fastcall Tab_Switch(void* screen, void*, int tab)
         count = list == NULL ? 0 : ((ListCountFn)LIST_COUNT)(list);
     }
     Set_Hidden(Find_Widget(screen, "TF_Coming_Soon", AS_TEXT), count > 0 || current == CUSTOM_TAB);
+    Hide_Page_Tabs(screen, custom_page);
 }
 
 const SIZE_T MISSION_LABEL = 0x118D710;
@@ -435,6 +469,58 @@ MsvcWString* __fastcall Mission_Label(const void* instance, void*, MsvcWString* 
     }
     ((WStringAssignFn)WSTRING_ASSIGN)(out, text, (unsigned)length);
     return out;
+}
+
+/*
+**	The page's tab sort files each mission into a tab category; fan missions are left out of every campaign tab, and
+**	the Custom Missions page lists only its Custom tab.
+*/
+const SIZE_T TAB_SORT_SHOWN_TEST = 0x633597;
+const SIZE_T TAB_SORT_RESUME = 0x6335A4;
+const SIZE_T TAB_SORT_NEXT = 0x6338C7;
+const SIZE_T TAB_SORT_CAVE = 0x1BE9900;
+const int TAB_SORT_CAVE_SIZE = 96;
+
+/*
+**	True when `instance` stays off the page's campaign tabs.
+*/
+bool __stdcall Mission_Left_Out(const char* instance)
+{
+    return Instance_Field(instance, INSTANCE_CUSTOM) != 0 || TF_Campaign_Picked() == TF_CAMPAIGN_CUSTOM;
+}
+
+const char* Mission_Tabs_Install(void)
+{
+    static const unsigned char stock[13] = {
+        0x80, 0xB8, 0x6B, 0x05, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x23, 0x03, 0x00, 0x00};
+    if (memcmp((const void*)TAB_SORT_SHOWN_TEST, stock, sizeof(stock)) != 0
+        || !Cave_Is_Free(TAB_SORT_CAVE, TAB_SORT_CAVE_SIZE)) {
+        return "mission tabs: unknown launcher build, left alone";
+    }
+    // clang-format off
+    unsigned char cave[] = {
+        0x50,                                     // push eax: the instance
+        0xE8, 0, 0, 0, 0,                         // call Mission_Left_Out
+        0x84, 0xC0,                               // test al, al
+        0x0F, 0x85, 0, 0, 0, 0,                   // jnz the loop's next mission
+        0x8B, 0x45, 0xFC,                         // mov eax, [ebp-4]
+        0x80, 0xB8, 0x6B, 0x05, 0x00, 0x00, 0x00, // cmp byte [eax+0x56B], 0: shown
+        0x0F, 0x84, 0, 0, 0, 0,                   // je the loop's next mission
+        0xE9, 0, 0, 0, 0,                         // jmp the stock sort
+    };
+    // clang-format on
+    static_assert(sizeof(cave) <= TAB_SORT_CAVE_SIZE, "the tab sort cave outgrew its room");
+    TF_Put_Rel32(cave + 2, TAB_SORT_CAVE + 6, (SIZE_T)&Mission_Left_Out);
+    TF_Put_Rel32(cave + 10, TAB_SORT_CAVE + 14, TAB_SORT_NEXT);
+    TF_Put_Rel32(cave + 26, TAB_SORT_CAVE + 30, TAB_SORT_NEXT);
+    TF_Put_Rel32(cave + 31, TAB_SORT_CAVE + 35, TAB_SORT_RESUME);
+    unsigned char hook[13] = {0xE9, 0, 0, 0, 0, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90};
+    TF_Put_Rel32(hook + 1, TAB_SORT_SHOWN_TEST + 5, TAB_SORT_CAVE);
+    if (!TF_Write_Own_Code(TAB_SORT_CAVE, cave, sizeof(cave))
+        || !TF_Write_Own_Code(TAB_SORT_SHOWN_TEST, hook, sizeof(hook))) {
+        return "mission tabs: write failed";
+    }
+    return "mission tabs: on";
 }
 
 /*
@@ -1465,7 +1551,6 @@ void Restart_Game(void)
 const SIZE_T MENU_BIND_HOOK = 0x6B185B;
 const SIZE_T MENU_BIND_CAVE = 0x1BE95E0;
 const SIZE_T AS_TEXT_BUTTON = 0x5EF8A0;
-const SIZE_T AS_QUAD = 0x5ED0F0;
 const SIZE_T SET_TEXT = 0xF1D270;
 const SIZE_T BIND_EVENT = 0x6A9F50;
 const int CLICK_EVENT = 0x21;
@@ -7448,10 +7533,11 @@ const char* TF_Launcher_Install(void)
     const char* score = Score_Headline_Install();
     const char* selector = Campaign_Select_Install();
     const char* colours_in_missions = Team_Colour_Install();
+    const char* mission_tabs = Mission_Tabs_Install();
     static char result[1024];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -7471,7 +7557,8 @@ const char* TF_Launcher_Install(void)
              pause,
              score,
              selector,
-             colours_in_missions);
+             colours_in_missions,
+             mission_tabs);
     return result;
 }
 

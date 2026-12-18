@@ -20,6 +20,7 @@ namespace
         {"TD", false, false},
         {"RADUST", false, false},
         {"TDDUST", false, false},
+        {"CUSTOM", true, true},
     };
 
     int Picked = TF_CAMPAIGN_TF;
