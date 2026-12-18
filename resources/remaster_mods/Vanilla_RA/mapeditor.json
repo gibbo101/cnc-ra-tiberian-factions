@@ -23,7 +23,8 @@
     {
       "name": "BadGuy",
       "unit_color": "BAD_UNIT",
-      "building_color": "BAD_STRUCTURE"
+      "building_color": "BAD_STRUCTURE",
+      "file_prefix": "TF"
     },
     {
       "name": "USSR",

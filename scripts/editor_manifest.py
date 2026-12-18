@@ -286,10 +286,10 @@ THEATERS = [
     {"slot": 5, "name": "Winter"},
 ]
 
-# The houses TF's DLL repaints (Data/XML/CNCRATEAMCOLORS.XML): Nod in TD's split in every
-# single-player mission, the Soviets orange only in TF's own missions (files named TF*).
+# The houses TF's DLL repaints (Data/XML/CNCRATEAMCOLORS.XML) in TF's own single-player missions
+# (files named TF*): Nod in TD's split, the Soviets orange.
 HOUSES = [
-    {"name": "BadGuy", "unit_color": "BAD_UNIT", "building_color": "BAD_STRUCTURE"},
+    {"name": "BadGuy", "unit_color": "BAD_UNIT", "building_color": "BAD_STRUCTURE", "file_prefix": "TF"},
     {"name": "USSR", "unit_color": "TF_USSR", "building_color": "TF_USSR", "file_prefix": "TF"},
 ]
 
