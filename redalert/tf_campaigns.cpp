@@ -25,6 +25,10 @@ namespace
     int Picked = TF_CAMPAIGN_TF;
     const char* const MOD_MISSION_PREFIX = "TF"; // the mod's own campaign missions, TF*.INI
 
+    // The remaps that mark a mod mission's houses for the launcher; a mission can't set a house's remap itself.
+    const PlayerColorType SOVIET_ORANGE = PCOLOR_ORANGE;
+    const PlayerColorType NOD_TD_LOOK = PCOLOR_GREY;
+
     // True when the mission playing is one of the mod's own, its file named TF*; a custom mission's name is its path.
     bool Mod_Mission(void)
     {
@@ -79,18 +83,25 @@ void TF_Campaign_Pick(int campaign)
 
 void TF_Campaign_Mission_Started(void)
 {
+    if (Session.Type != GAME_NORMAL || !Mod_Mission()) {
+        return;
+    }
     HouseClass* soviets = HouseClass::As_Pointer(HOUSE_USSR);
-    if (Session.Type == GAME_NORMAL && Mod_Mission() && soviets != NULL) {
-        soviets->RemapColor = PCOLOR_ORANGE;
+    HouseClass* nod = HouseClass::As_Pointer(HOUSE_BAD);
+    if (soviets != NULL) {
+        soviets->RemapColor = SOVIET_ORANGE;
+    }
+    if (nod != NULL) {
+        nod->RemapColor = NOD_TD_LOOK;
     }
 }
 
 const char* TF_Campaign_Team_Colour(int owner, int remap, bool building)
 {
-    if (owner == HOUSE_BAD) {
+    if (owner == HOUSE_BAD && remap == NOD_TD_LOOK) {
         return building ? "BAD_STRUCTURE" : "BAD_UNIT";
     }
-    if (owner == HOUSE_USSR && remap == PCOLOR_ORANGE) {
+    if (owner == HOUSE_USSR && remap == SOVIET_ORANGE) {
         return "TF_USSR";
     }
     return NULL;

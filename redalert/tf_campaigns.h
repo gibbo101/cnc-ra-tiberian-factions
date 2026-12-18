@@ -29,11 +29,11 @@ int TF_Campaign_Picked(void);
 void TF_Campaign_Pick(int campaign);
 
 // In the game, once a mission's houses are set up: in a single-player mission of the mod's own campaign, its file
-// named TF*, the Soviets take the orange remap, which reaches the launchers with every object.
+// named TF*, marks the Soviets and Nod (BadGuy) by remap, which reaches the launchers with every object.
 void TF_Campaign_Mission_Started(void);
 
-// In a launcher: the colour name (CNCRATEAMCOLORS.XML) for an object `owner` owns, exported with `remap`: Nod's as
-// TD paints them, red buildings and white units, and the orange Soviets of the mod's own campaign; NULL keeps stock.
+// In a launcher: the colour name (CNCRATEAMCOLORS.XML) for an object `owner` owns, exported with `remap`: in the mod's
+// own campaign, Nod as TD paints it (red buildings, white units) and the Soviets orange; NULL keeps stock.
 const char* TF_Campaign_Team_Colour(int owner, int remap, bool building);
 
 #endif
