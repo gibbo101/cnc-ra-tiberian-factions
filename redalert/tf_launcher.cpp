@@ -2652,6 +2652,82 @@ const char* Campaign_Select_Install(void)
                                                                     : "campaign selector: write failed";
 }
 
+/*
+**	The launcher's Red Alert team colour pick names a colour (CNCRATEAMCOLORS.XML) by house, a mission's enemies all as
+**	BAD and its allies as GOOD. Those cases and USSR's go through TF_Campaign_Team_Colour first, by the real owner.
+*/
+const SIZE_T TEAM_COLOUR_CASES = 0x150DC94; // the house switch's jump table, one address per house
+const SIZE_T TEAM_COLOUR_DONE = 0x150D822;
+const SIZE_T TEAM_COLOUR_USSR = 0x150DA3C;
+const SIZE_T TEAM_COLOUR_GOOD = 0x150D96B;
+const SIZE_T TEAM_COLOUR_BAD = 0x150D97F;
+const SIZE_T TEAM_COLOUR_CAVE = 0x1BE98C0;
+const int TEAM_COLOUR_CAVE_SIZE = 64;
+const int CLIENT_OBJECT_TYPE = 0x54;  // a DllObjectTypeEnum in the launcher's copy of an object
+const int CLIENT_OBJECT_REMAP = 0xFC; // the object's exported RemapColor
+
+/*
+**	A house case of the launcher's pick for `owner`'s object: writes the campaign's colour name into `name` and
+**	returns 1, or 0 to let the stock case name it.
+*/
+int __stdcall Team_Colour_Hit(int, int owner, void* name, const char* object)
+{
+    if (object == NULL) {
+        return 0;
+    }
+    bool building = *(const int*)(object + CLIENT_OBJECT_TYPE) == BUILDING;
+    const char* colour = TF_Campaign_Team_Colour(owner, (signed char)object[CLIENT_OBJECT_REMAP], building);
+    if (colour == NULL) {
+        return 0;
+    }
+    ((StringAssignFn)STRING_ASSIGN)(name, colour, strlen(colour));
+    return 1;
+}
+
+/*
+**	Points the USSR, GOOD and BAD cases at a cave that asks Team_Colour_Hit, then carries on to the stock case.
+*/
+const char* Team_Colour_Install(void)
+{
+    SIZE_T* cases = (SIZE_T*)TEAM_COLOUR_CASES;
+    if (cases[HOUSE_USSR] != TEAM_COLOUR_USSR || cases[HOUSE_GOOD] != TEAM_COLOUR_GOOD
+        || cases[HOUSE_BAD] != TEAM_COLOUR_BAD || !Cave_Is_Free(TEAM_COLOUR_CAVE, TEAM_COLOUR_CAVE_SIZE)) {
+        return "campaign colours: unknown launcher build, left alone";
+    }
+    // clang-format off
+    unsigned char cave[] = {
+        0x50,                         // push eax: the case
+        0xFF, 0x75, 0xC4,             // push [ebp-0x3C]: the object
+        0x8D, 0x4D, 0xE4, 0x51,       // lea ecx, [ebp-0x1C]; push ecx: the colour name
+        0x0F, 0xBE, 0x55, 0xCB, 0x52, // movsx edx, byte [ebp-0x35]; push edx: the owner
+        0x50,                         // push eax
+        0xE8, 0, 0, 0, 0,             // call Team_Colour_Hit
+        0x59,                         // pop ecx
+        0x85, 0xC0,                   // test eax, eax
+        0x0F, 0x85, 0, 0, 0, 0,       // jnz done
+        0x83, 0xF9, HOUSE_USSR,       // cmp ecx, HOUSE_USSR
+        0x0F, 0x84, 0, 0, 0, 0,       // je the stock USSR case
+        0x83, 0xF9, HOUSE_GOOD,       // cmp ecx, HOUSE_GOOD
+        0x0F, 0x84, 0, 0, 0, 0,       // je the stock GOOD case
+        0xE9, 0, 0, 0, 0,             // jmp the stock BAD case
+    };
+    // clang-format on
+    static_assert(sizeof(cave) <= TEAM_COLOUR_CAVE_SIZE, "the team colour cave outgrew its room");
+    TF_Put_Rel32(cave + 15, TEAM_COLOUR_CAVE + 19, (SIZE_T)&Team_Colour_Hit);
+    TF_Put_Rel32(cave + 24, TEAM_COLOUR_CAVE + 28, TEAM_COLOUR_DONE);
+    TF_Put_Rel32(cave + 33, TEAM_COLOUR_CAVE + 37, TEAM_COLOUR_USSR);
+    TF_Put_Rel32(cave + 42, TEAM_COLOUR_CAVE + 46, TEAM_COLOUR_GOOD);
+    TF_Put_Rel32(cave + 47, TEAM_COLOUR_CAVE + 51, TEAM_COLOUR_BAD);
+    SIZE_T hooked = TEAM_COLOUR_CAVE;
+    if (!TF_Write_Own_Code(TEAM_COLOUR_CAVE, cave, sizeof(cave))
+        || !TF_Write_Own_Code((SIZE_T)&cases[HOUSE_USSR], (const unsigned char*)&hooked, sizeof(hooked))
+        || !TF_Write_Own_Code((SIZE_T)&cases[HOUSE_GOOD], (const unsigned char*)&hooked, sizeof(hooked))
+        || !TF_Write_Own_Code((SIZE_T)&cases[HOUSE_BAD], (const unsigned char*)&hooked, sizeof(hooked))) {
+        return "campaign colours: write failed";
+    }
+    return "campaign colours: on";
+}
+
 const char* const TS_NOD_TAB = "CampaignSelect_TSNod_Button";
 const char* const TS_GDI_TAB = "CampaignSelect_Ant_Button";
 const int ANT_CATEGORY = 10;
@@ -7371,10 +7447,11 @@ const char* TF_Launcher_Install(void)
     const char* pause = Pause_Briefing_Install();
     const char* score = Score_Headline_Install();
     const char* selector = Campaign_Select_Install();
+    const char* colours_in_missions = Team_Colour_Install();
     static char result[1024];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -7393,7 +7470,8 @@ const char* TF_Launcher_Install(void)
              styles,
              pause,
              score,
-             selector);
+             selector,
+             colours_in_missions);
     return result;
 }
 

@@ -1,3 +1,4 @@
+#include "function.h"
 #include "tf_campaigns.h"
 #include "tf_launcher.h"
 
@@ -22,6 +23,17 @@ namespace
     };
 
     int Picked = TF_CAMPAIGN_TF;
+    const char* const MOD_MISSION_PREFIX = "TF"; // the mod's own campaign missions, TF*.INI
+
+    // True when the mission playing is one of the mod's own, its file named TF*; a custom mission's name is its path.
+    bool Mod_Mission(void)
+    {
+        const char* name = Scen.ScenarioName;
+        for (const char* at = name; *at != 0; at++) {
+            name = *at == '\\' || *at == '/' ? at + 1 : name;
+        }
+        return _strnicmp(name, MOD_MISSION_PREFIX, strlen(MOD_MISSION_PREFIX)) == 0;
+    }
 
     bool Valid(int campaign)
     {
@@ -63,4 +75,23 @@ void TF_Campaign_Pick(int campaign)
     if (Valid(campaign)) {
         Picked = campaign;
     }
+}
+
+void TF_Campaign_Mission_Started(void)
+{
+    HouseClass* soviets = HouseClass::As_Pointer(HOUSE_USSR);
+    if (Session.Type == GAME_NORMAL && Mod_Mission() && soviets != NULL) {
+        soviets->RemapColor = PCOLOR_ORANGE;
+    }
+}
+
+const char* TF_Campaign_Team_Colour(int owner, int remap, bool building)
+{
+    if (owner == HOUSE_BAD) {
+        return building ? "BAD_STRUCTURE" : "BAD_UNIT";
+    }
+    if (owner == HOUSE_USSR && remap == PCOLOR_ORANGE) {
+        return "TF_USSR";
+    }
+    return NULL;
 }
