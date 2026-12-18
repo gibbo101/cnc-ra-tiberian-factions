@@ -17,7 +17,7 @@ from bui_mainmenu_pack_notice import element_in, set_header, set_label
 from bui_tree import chain_to, last_id, load, micro, renumber, string_body, write_loose
 from campaign_select_art import CAMPAIGN_LOGOS
 
-ROW_TOP, ROW_STEP, ROW_HEIGHT = 358, 58, 52      # a row per campaign: CAMPAIGN_ROWS in redalert/tf_launcher.cpp
+ROW_TOP, ROW_STEP, ROW_HEIGHT = 356, 49, 44      # a row per campaign, TF_CAMPAIGN_COUNT in redalert/tf_campaigns.h
 DETAIL_LINES = 4
 
 
@@ -33,11 +33,11 @@ def widgets(roots, menu):
         out.append(quad(menu, b'BonusButtonGlow_Quad', b'TF_CS_Glow%d' % row, (209, y - 2, 407, ROW_HEIGHT + 4), None))
         out.append(quad(menu, b'Jurassic_Button_1', b'TF_CS_Row%d' % row, (209, y - 2, 407, ROW_HEIGHT + 4), None,
                         hidden=False))
-        out.append(quad(menu, b'Button_BG', b'TF_CS_Logo%d' % row, (219, y + 3, 82, 46), logo_texture(campaign),
+        out.append(quad(menu, b'Button_BG', b'TF_CS_Logo%d' % row, (226, y + 3, 68, 38), logo_texture(campaign),
                         hidden=False))
-        out.append(text(roots, SMALL_TEXT, b'TF_CS_Name%d' % row, (318, y + 5, 290, 22), b'NAME', BRIGHT, LEFT))
-        out.append(text(roots, SMALL_TEXT, b'TF_CS_State%d' % row, (318, y + 28, 290, 20), b'STATE', GREEN, LEFT))
-        out.append(text(roots, SMALL_TEXT, b'TF_CS_Warn%d' % row, (318, y + 28, 290, 20), b'STATE', AMBER, LEFT))
+        out.append(text(roots, SMALL_TEXT, b'TF_CS_Name%d' % row, (318, y + 2, 290, 22), b'NAME', BRIGHT, LEFT))
+        out.append(text(roots, SMALL_TEXT, b'TF_CS_State%d' % row, (318, y + 23, 290, 20), b'STATE', GREEN, LEFT))
+        out.append(text(roots, SMALL_TEXT, b'TF_CS_Warn%d' % row, (318, y + 23, 290, 20), b'STATE', AMBER, LEFT))
     out.append(text(roots, BIG_TEXT, b'TF_CS_DName', (660, 312, 410, 28), b'NAME', BRIGHT, CENTRE))
     for row, campaign in enumerate(CAMPAIGN_LOGOS):
         out.append(quad(menu, b'Button_BG', b'TF_CS_DLogo%d' % row, (735, 356, 260, 100), logo_texture(campaign)))
