@@ -15,10 +15,13 @@ two sides. Addresses are ClientG.exe 1.153.745903 (`redalert/tf_launcher.cpp`).
 - Two columns in TD's green-on-gunmetal look: the campaign title and mission list on the left;
   the mission's name, label, briefing, Introduction / Completion and difficulty on the right.
 - A tab row with game banners: **RED ALERT** over Allies and Soviets, **TIBERIAN DAWN** over GDI
-  and Nod, **TIBERIAN SUN** over TS GDI and TS Nod, and Custom on its own.
+  and Nod, **TIBERIAN SUN** over TS GDI and TS Nod.
 - Each mission row carries its faction's crest, and its label reads the faction and number
   (`GDI 1`, `Nod 1`, `TS GDI 1`; RA missions keep their stock labels).
-- A faction tab with no missions shows **COMING SOON**. Custom never does.
+- A faction tab with no missions shows **COMING SOON**.
+- Players' downloaded missions are on the campaign selector's **Custom Missions** row: it opens the page on
+  ClientG's own custom list, every tab and banner hidden. Campaign pages have no Custom tab and leave fan missions
+  off their tabs.
 
 ## Tabs
 
@@ -33,7 +36,7 @@ expansion and Ant tabs as the TD and TS factions.
 | Nod | 9 | Soviet expansions | RA, Counterstrike or Aftermath base, Soviet house **or NOD** |
 | TS GDI | 10 | Ant | RA, Ant base, any house |
 | TS Nod | 10, borrowed | none: the mod's own button | never: it reads COMING SOON while TS GDI's list is empty |
-| Custom | 11 | Custom | the player's own maps |
+| Custom | 11 | Custom | the player's own maps; only the Custom Missions page opens it, its tab hidden |
 
 The bold parts are the mod's: stock ClientG drops a GDI or Nod mission from every RA tab. The
 house is ClientG's ExternalFactionType: GDI 0, NOD 1, Jurassic 2, Spain 3, Greece 4, England 5,
