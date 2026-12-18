@@ -6,8 +6,9 @@
 #    MISSION SELECT promoted), rebuilt from the pristine base BUI by
 #    scripts/bui_mainmenu_build.py (docs/bui-front-end-modding.md)
 #  - loose beside it: the main menu with the ADD-ONS row and the add-ons notice (bui_mainmenu_pack_notice.py), the
-#    notice's and the ADD-ONS screen's art (pack_panel_art.py), the ADD-ONS screen (bui_addons_build.py) and the
-#    Settings page (bui_settings_build.py)
+#    notice's and the ADD-ONS screen's art (pack_panel_art.py), the ADD-ONS screen (bui_addons_build.py), the
+#    campaign selector and its logos (bui_campaign_select_build.py, campaign_select_art.py) and the Settings page
+#    (bui_settings_build.py)
 #  - loose beside it: both tactical HUD scenes with the power button in the Repair and Sell row
 #    (bui_hud_power_build.py; their textures come from power_button_art.py), and the TS sides' scenes, TD's on
 #    their own art, each with its own tab and power bar scenes (bui_hud_ts_build.py; their textures come from
@@ -106,9 +107,12 @@ if ! (cd "$SRGB_DIR" && grep " MT_COMMANDBAR_COMMON.TGA$" "$OLDPWD/scripts/campa
 fi
 python3 scripts/bui_mainmenu_pack_notice.py "$EDIT_BUI" "$DATA_DIR/ART/GUI/RA_MAIN_MENU.BUI"
 python3 scripts/pack_panel_art.py "$SRGB_DIR"
-echo "==> Writing the loose ADD-ONS screen from the CAMPAIGNS page's frame"
+python3 scripts/campaign_select_art.py "$SRGB_DIR"
+echo "==> Writing the loose ADD-ONS screen and campaign selector from the CAMPAIGNS page's frame"
 python3 scripts/bui_addons_build.py "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" scripts/bui_work/UI_BONUSCONTENT.base.BUI \
     "$EDIT_BUI" "$DATA_DIR/ART/GUI/RA/TF_ADDONS.BUI"
+python3 scripts/bui_campaign_select_build.py "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" "$EDIT_BUI" \
+    "$DATA_DIR/ART/GUI/RA/TF_CAMPAIGNS.BUI"
 python3 scripts/bui_settings_build.py "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" scripts/bui_work/UI_BONUSCONTENT.base.BUI \
     "$EDIT_BUI" "$DATA_DIR/ART/GUI/RA/TF_SETTINGS.BUI"
 

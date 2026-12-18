@@ -202,6 +202,7 @@ if(BUILD_REMASTERRA)
         dllinterfaceeditor.cpp
         tf_launcher.cpp
         tf_coop_lobby.cpp
+        tf_campaigns.cpp
         tf_lobby_colours.cpp
         tf_see_through.cpp
         tf_encyclopedia.cpp

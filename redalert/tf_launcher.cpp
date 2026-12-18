@@ -17,6 +17,7 @@
 #include "tf_lan_bridge.h"
 #include "tf_lobby_colours.h"
 #include "tf_coop_lobby.h"
+#include "tf_campaigns.h"
 #include "tf_online.h"
 #include "tf_sidebar_theme.h"
 
@@ -372,15 +373,20 @@ typedef void*(__thiscall* TabRecordFn)(void* records, const int* tab);
 typedef int(__thiscall* ListCountFn)(void* list);
 
 void TS_Nod_Tab_Switched(void* screen);
+void Set_Text(void* widget, const wchar_t* text);
 
 /*
-**	Campaign page tab switch: the stock switch, then COMING SOON over the list while the open
-**	campaign tab has no missions. The Custom tab holds players' own missions and never shows it.
+**	Campaign page tab switch: the stock switch, the selector's campaign as the header, then COMING SOON over the
+**	list while the open campaign tab has no missions. The Custom tab holds players' own missions and never shows it.
 */
 void __fastcall Tab_Switch(void* screen, void*, int tab)
 {
     ((TabSwitchFn)TAB_CAVE)(screen, tab);
     TS_Nod_Tab_Switched(screen);
+    wchar_t title[64];
+    if (TF_Campaign_Text(TF_Campaign_Picked(), "TITLE", title, 64)) {
+        Set_Text(Find_Widget(screen, "UI_MissionSelect_Header_Text", AS_TEXT), title);
+    }
     char* base = (char*)screen;
     int current = *(const int*)(base + SCREEN_CURRENT_TAB);
     int count = 0;
@@ -2503,6 +2509,147 @@ void Bind_Click(void* screen, void* button, void* handler, int data)
     if (button != NULL) {
         ((BindEventFn)BIND_EVENT)(screen, CLICK_EVENT, button, handler, data);
     }
+}
+
+/*
+**	The campaign selector (scripts/bui_campaign_select_build.py): CAMPAIGNS opens it over the main menu, a row per
+**	campaign, and OPEN shows the CAMPAIGNS page for the picked one through the stock button's own handler.
+*/
+const SIZE_T CAMPAIGNS_BINDING = 0x6B16FB;
+const SIZE_T OPEN_CAMPAIGN_PAGE = 0x6B31D0;
+const int CAMPAIGN_DETAIL_LINES = 4; // DETAIL_LINES in scripts/bui_campaign_select_build.py
+
+typedef void(__stdcall* MenuClickFn)(void* data);
+
+void* CampaignsScene = NULL;
+int CampaignsSelected = TF_CAMPAIGN_TF;
+
+void* Campaigns_Screen(void)
+{
+    return Scene_Impl(CampaignsScene);
+}
+
+/*
+**	A campaign's text for one of its parts, or NULL when the mod has none, kept in `out`.
+*/
+const wchar_t* Campaign_Part(int campaign, const char* part, wchar_t* out, size_t size)
+{
+    return TF_Campaign_Text(campaign, part, out, size) ? out : NULL;
+}
+
+/*
+**	Shows every row's name and state, and the selected campaign's logo, description and status on the right; OPEN
+**	shows only for a campaign whose page is there.
+*/
+void Refresh_Campaigns(void)
+{
+    void* screen = Campaigns_Screen();
+    if (screen == NULL) {
+        return;
+    }
+    wchar_t text[128];
+    Show_Text(screen, "TF_CS_Intro", TF_Launcher_Text("TEXT_TF_CAMPAIGNS_INTRO", text, 128) ? text : NULL);
+    for (int row = 0; row < TF_CAMPAIGN_COUNT; row++) {
+        char name[24], green[24], amber[24];
+        snprintf(name, sizeof(name), "TF_CS_Name%d", row);
+        snprintf(green, sizeof(green), "TF_CS_State%d", row);
+        snprintf(amber, sizeof(amber), "TF_CS_Warn%d", row);
+        Set_Hidden(Indexed_Widget(screen, "TF_CS_Glow", row, AS_QUAD), row != CampaignsSelected);
+        Set_Hidden(Indexed_Widget(screen, "TF_CS_DLogo", row, AS_QUAD), row != CampaignsSelected);
+        Show_Text(screen, name, Campaign_Part(row, "NAME", text, 128));
+        Set_Twin_Text(screen, green, amber, Campaign_Part(row, "STATE", text, 128), !TF_Campaign_Ready(row));
+    }
+    Show_Text(screen, "TF_CS_DName", Campaign_Part(CampaignsSelected, "NAME", text, 128));
+    for (int line = 0; line < CAMPAIGN_DETAIL_LINES; line++) {
+        char part[8], widget[16];
+        snprintf(part, sizeof(part), "DESC%d", line + 1);
+        snprintf(widget, sizeof(widget), "TF_CS_DLine%d", line);
+        Show_Text(screen, widget, Campaign_Part(CampaignsSelected, part, text, 128));
+    }
+    Show_Text(screen, "TF_CS_DCredit", Campaign_Part(CampaignsSelected, "CREDIT", text, 128));
+    Set_Twin_Text(screen,
+                  "TF_CS_Status",
+                  "TF_CS_StatusW",
+                  Campaign_Part(CampaignsSelected, "STATE", text, 128),
+                  !TF_Campaign_Ready(CampaignsSelected));
+    bool opens = TF_Campaign_Opens(CampaignsSelected);
+    Set_Hidden(Find_Widget(screen, "StartButton_Text", AS_TEXT), !opens);
+    Set_Hidden(Find_Button(screen, "Start_Button"), !opens);
+}
+
+void Close_Campaigns(void)
+{
+    Scene_Close(&CampaignsScene);
+}
+
+void __stdcall Campaigns_Back_Click(void*)
+{
+    Close_Campaigns();
+}
+
+/*
+**	OPEN: the CAMPAIGNS page for the selected campaign, the selector closed under it.
+*/
+void __stdcall Campaigns_Open_Click(void*)
+{
+    if (!TF_Campaign_Opens(CampaignsSelected)) {
+        return;
+    }
+    TF_Campaign_Pick(CampaignsSelected);
+    Close_Campaigns();
+    ((MenuClickFn)OPEN_CAMPAIGN_PAGE)(NULL);
+}
+
+/*
+**	A row: shows its campaign on the right. ClientG calls with the screen object plus the row.
+*/
+void __fastcall Campaigns_Row_Click(char* screen_plus_row, void*, void*)
+{
+    void* screen = Campaigns_Screen();
+    int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
+    if (row >= 0 && row < TF_CAMPAIGN_COUNT) {
+        CampaignsSelected = row;
+        Refresh_Campaigns();
+    }
+}
+
+/*
+**	The main menu's CAMPAIGNS: opens the selector on the campaign last picked.
+*/
+void __stdcall Campaigns_Menu_Click(void*)
+{
+    if (CampaignsScene != NULL) {
+        return;
+    }
+    void* screen = Scene_Open(&CampaignsScene, "RA/TF_Campaigns");
+    if (screen == NULL) {
+        return;
+    }
+    Bind_Click(screen, Find_Button(screen, "Back_Button"), (void*)&Campaigns_Back_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "Start_Button"), (void*)&Campaigns_Open_Click, 0);
+    for (int row = 0; row < TF_CAMPAIGN_COUNT; row++) {
+        char name[16];
+        snprintf(name, sizeof(name), "TF_CS_Row%d", row);
+        Bind_Click(screen, Find_Button(screen, name), (void*)&Campaigns_Row_Click, row);
+    }
+    CampaignsSelected = TF_Campaign_Picked();
+    Refresh_Campaigns();
+}
+
+/*
+**	Points the main menu's CAMPAIGNS button at the selector; the stock handler still opens the page from OPEN.
+*/
+const char* Campaign_Select_Install(void)
+{
+    static const unsigned char stock[5] = {0x68, 0xD0, 0x31, 0x6B, 0x00};
+    if (memcmp((const void*)CAMPAIGNS_BINDING, stock, sizeof(stock)) != 0) {
+        return "campaign selector: unknown launcher build, left alone";
+    }
+    unsigned char push[5] = {0x68};
+    SIZE_T handler = (SIZE_T)&Campaigns_Menu_Click;
+    memcpy(push + 1, &handler, sizeof(handler));
+    return TF_Write_Own_Code(CAMPAIGNS_BINDING, push, sizeof(push)) ? "campaign selector: on"
+                                                                    : "campaign selector: write failed";
 }
 
 const char* const TS_NOD_TAB = "CampaignSelect_TSNod_Button";
@@ -7223,10 +7370,11 @@ const char* TF_Launcher_Install(void)
     const char* styles = TF_Sidebar_Theme_Install(TS_Pack_Current);
     const char* pause = Pause_Briefing_Install();
     const char* score = Score_Headline_Install();
+    const char* selector = Campaign_Select_Install();
     static char result[1024];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -7244,7 +7392,8 @@ const char* TF_Launcher_Install(void)
              colours,
              styles,
              pause,
-             score);
+             score,
+             selector);
     return result;
 }
 
