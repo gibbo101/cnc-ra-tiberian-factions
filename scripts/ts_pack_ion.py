@@ -9,8 +9,8 @@ The launcher cannot tile an anim, so the beam ships PRE-TILED: the segment
 stacked vertically (it wrap-tiles cleanly, that is what Tiled=yes means).
 
 Decoded against ANIM.PAL with NO team remap, scaled x4 (TS cell 48 px -> RA
-cell 192 canvas px, the TSDIG contract), canvas = classic stub x 8
-(build_tfassets.sh: TSIONBM 15x480, TSIONRNG 104x51).
+cell 192 canvas px, the TSDIG contract). The ring's canvas = classic stub x 8 (TSIONRNG
+104x51); the beam draws its 120x3840 on an 8x240 stub at VirtualScale 0x200.
 
 Also emits:
 - BuildIcon_SW_TSION.tga — the TS satellite cameo (IONCICON, CAMEO.PAL) for
@@ -39,9 +39,8 @@ import asset_packs
 
 RAW = f"{ART}/.raw"
 SCALE = 4.0
-# 8 x 480 = 3840 canvas px. The TD beam's art is 2038px but renders at VirtualScale 0x200 (adata.cpp) = ~4076
-# virtual px; ours draws at 0x100 to keep the narrow TS column width, so the height must be tiled in at pack time
-# (the TD beam enters from the top of the screen; the TS one must too).
+# 8 x 480 = 3840 canvas px, 20 cells. The launcher caps a frame near 10 cells, so the beam draws at
+# VirtualScale 0x200 on an 8x240 stub (adata.cpp, build_tfassets.sh), as TD's own beam does.
 BEAM_SEGMENTS = 8
 
 

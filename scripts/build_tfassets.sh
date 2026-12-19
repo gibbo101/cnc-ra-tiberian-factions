@@ -711,9 +711,9 @@ PACK_ARGS+=("$TMPDIR/tssonicw_stub.shp:TSSONICW.SHP")
 # (TSDIG.ZIP is a 512 canvas, scripts/ts_pack_dig.py).
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsdig_stub.shp" 64 64 37
 PACK_ARGS+=("$TMPDIR/tsdig_stub.shp:TSDIG.SHP")
-# TS ion strike pair (scripts/ts_pack_ion.py): beam canvas 120x3840 (matches the TD beam's ~4076 virtual px: TD draws at VirtualScale 0x200, ours at 0x100), ring
-# 832x408, both / 8 for the classic dims the launcher sizes the HD art off.
-python3 scripts/gen_stub_shp.py "$TMPDIR/tsionbm_stub.shp" 15 480 15
+# TS ion strike pair (scripts/ts_pack_ion.py): beam canvas 120x3840 on an 8x240 stub drawn at VirtualScale 0x200,
+# as the launcher caps a frame near 256 px; ring 832x408 on a stub of its canvas / 8.
+python3 scripts/gen_stub_shp.py "$TMPDIR/tsionbm_stub.shp" 8 240 15
 PACK_ARGS+=("$TMPDIR/tsionbm_stub.shp:TSIONBM.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsionrng_stub.shp" 104 51 15
 PACK_ARGS+=("$TMPDIR/tsionrng_stub.shp:TSIONRNG.SHP")
