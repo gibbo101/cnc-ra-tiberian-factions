@@ -1,14 +1,8 @@
 #!/usr/bin/env python3
-"""Build TDIONSFX.ZIP, the TD Ion Cannon beam, 70 cells tall from EA's TD IONSFX.ZIP.
+"""Builds TDIONSFX.ZIP, the TD Ion Cannon beam 70 cells tall on a 21x240 stub at VirtualScale 0x700, from EA's
+IONSFX.ZIP frames: EA's tip, top flare and ground blast, with EA's own beam body tiled between them.
 
-EA's beam is a 768x2038 canvas on a 72x191 frame at VirtualScale 0x200, about 16 cells. The launcher shrinks a
-frame taller than about 10 cells, so the tall beam is a 21x240 stub at 0x700 (adata.cpp, build_tfassets.sh): a
-147x1680 box, 70 cells. Each frame keeps EA's tip, top flare and ground blast, and the beam's body between them is
-EA's own body tiled, so the beads keep their size. The canvas is 4 px per classic pixel, 588x6720.
-
-Reads TEXTURES_TD_SRGB.MEG from the game install; writes the mod's TDIONSFX.ZIP. Member names are unchanged, so
-RA_VFX.XML needs no edit.
-
+Usage: td_ion_tall.py   (reads TEXTURES_TD_SRGB.MEG from the game install)
 License: GPL v3.
 """
 import io
@@ -30,18 +24,24 @@ OUT = os.path.join(REPO, "resources", "remaster_mods", "Vanilla_RA", "Data", "AR
                    "RED_ALERT", "VFX", "TDIONSFX.ZIP")
 MEMBER = "DATA\\ART\\TEXTURES\\SRGB\\TIBERIAN_DAWN\\VFX\\IONSFX.ZIP"
 
+# EA's canvas; the drawn box (147x1680 classic px); the working canvas at EA's 5.33 px per classic px; the
+# shipped canvas at 4.
 SRC_W, SRC_H = 768, 2038
 BOX_W, BOX_H = 147, 1680
 WORK_W, WORK_H = 784, 8960
 OUT_W, OUT_H = 588, 6720
+# EA canvas row of the beam's foot, and the rows the canvas gains above it.
 GROUND = 1912
 GROW = WORK_H - SRC_H
 STRETCH = (GROUND + GROW) / GROUND
+# Rows of EA's tip and top flare kept as drawn; the EA row where the ground blast starts.
 TIP = 150
 CAP = 200
 BLAST_TOP = 1700
+# Shortest body slice that is tiled, and the rows each crossfade spans.
 MIN_SLAB = 240
 OVERLAP = 32
+# Frames whose bodies stand in for a frame too short to give its own slab.
 DESCEND_FRAME = 4
 RETRACT_FRAME = 6
 
@@ -92,6 +92,7 @@ def add(acc, piece, y, fin=0, fout=0):
 
 
 def flatten(acc):
+    """The RGBA image add() has summed into acc."""
     colour, alpha = acc
     rgb = np.where(alpha > 0, colour / np.maximum(alpha, 1e-6), 0)
     return np.concatenate([rgb, np.clip(alpha, 0, 1)], axis=2)
@@ -129,6 +130,7 @@ def column(slab, h):
 
 
 def build(frames):
+    """EA's frames rebuilt on the tall canvas: descending and retracting beams tiled, the ground blast moved down."""
     r4, r6 = rows(frames[DESCEND_FRAME]), rows(frames[RETRACT_FRAME])
     spare_descend = periodic(frames[DESCEND_FRAME][r4[0]:r4[1] - TIP])
     spare_retract = periodic(frames[RETRACT_FRAME][r6[0] + CAP:BLAST_TOP])
@@ -166,6 +168,7 @@ def build(frames):
 
 
 def write_zip(frames):
+    """Writes each frame cropped to its art, with the .meta the launcher places it by."""
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
         for i, img in enumerate(frames):
             base = f"tdionsfx-{i:04d}"

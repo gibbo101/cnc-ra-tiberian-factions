@@ -710,7 +710,7 @@ PACK_ARGS+=("$TMPDIR/tssonicw_stub.shp:TSSONICW.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsdig_stub.shp" 64 64 37
 PACK_ARGS+=("$TMPDIR/tsdig_stub.shp:TSDIG.SHP")
 # TS ion strike pair (scripts/ts_pack_ion.py): beam canvas 60x7200 on a 2x240 stub drawn at VirtualScale 0x700,
-# as the launcher caps a frame near 256 px; ring 832x408 on a stub of its canvas / 8.
+# as the launcher caps a frame near 10 cells (240 px); ring 832x408 on a stub of its canvas / 8.
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsionbm_stub.shp" 2 240 15
 PACK_ARGS+=("$TMPDIR/tsionbm_stub.shp:TSIONBM.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsionrng_stub.shp" 104 51 15
