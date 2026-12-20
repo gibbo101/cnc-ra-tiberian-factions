@@ -109,8 +109,6 @@ ENTRIES=(
     # M5 Tier 4 — superweapon hosts.
     "EYE.SHP:TDEYE.SHP"
     "EYEMAKE.SHP:TDEYEMAKE.SHP"
-    # M5 Phase E2 — Ion Cannon beam-strike anim (ANIM_TD_ION_CANNON).
-    "IONSFX.SHP:TDIONSFX.SHP"
     # Combat vehicle arc — vehicle death frag explosion (ANIM_TDFRAG2; TD ANIM_FRAG2
     # uses the SHP named FRAG3). Used by the GDI Medium Tank's death.
     "FRAG3.SHP:TDFRAG3.SHP"
@@ -717,6 +715,9 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/tsionbm_stub.shp" 2 240 15
 PACK_ARGS+=("$TMPDIR/tsionbm_stub.shp:TSIONBM.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsionrng_stub.shp" 104 51 15
 PACK_ARGS+=("$TMPDIR/tsionrng_stub.shp:TSIONRNG.SHP")
+# TD Ion Cannon beam (scripts/td_ion_tall.py): canvas 588x6720 on a 21x240 stub at VirtualScale 0x700, 70 cells.
+python3 scripts/gen_stub_shp.py "$TMPDIR/tdionsfx_stub.shp" 21 240 15
+PACK_ARGS+=("$TMPDIR/tdionsfx_stub.shp:TDIONSFX.SHP")
 # C&C3 railgun shot, blue and orange (scripts/c3_rail_beam.py): glow dot 64 px and impact 256 px, 12 frames each,
 # muzzle 192 px 5 frames, each / 16 * 3 for the classic dims.
 python3 scripts/gen_stub_shp.py "$TMPDIR/c3railglow_stub.shp" 12 12 12

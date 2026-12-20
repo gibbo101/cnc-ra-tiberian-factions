@@ -67,7 +67,7 @@ static AnimTypeClass const TdIonCannon(ANIM_TD_ION_CANNON, // Animation number.
                                        VOC_TD_ION1,        // Sound (routed to TDC/TDR_SFX_TDION1).
                                        ANIM_NONE,          // ChainTo (Middle() spawns ART_EXP1 with the damage).
                                        32,                 // Virtual stages.
-                                       0x200               // Virtual scale.
+                                       0x700               // Virtual scale: 70 cells on a 21x240 stub (td_ion_tall.py).
 );
 
 // TD vehicle frag explosion (ANIM_TDFRAG2), ported from TD's ANIM_FRAG2, whose art is FRAG3; RA ships only FRAG1.
