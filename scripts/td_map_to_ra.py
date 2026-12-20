@@ -53,12 +53,12 @@ OVERLAY_TIB01 = 25                # must match redalert/defines.h OVERLAY_TIB01
 # DLL's OverlayType enum (defines.h). TIB01 now lives at the END of the enum
 # (index 25) so V12-V18 and the crate/fence/flag overlays keep their VANILLA RA
 # index values -- required so stock campaign maps read correctly. V12-V18 are
-# decorative farm fields. WALLS (SBAG/CYCL/BRIK/BARB/WOOD) are intentionally NOT
-# carried: in SP source maps they are the campaign bases' perimeter fences, which
-# read as abandoned fortifications in skirmish. Crates and TD's
-# ROAD overlay are dropped too.
+# decorative farm fields. WALLS (SBAG/CYCL/BRIK/BARB/WOOD) are carried only for
+# missions (keep_walls): in a skirmish map they are a campaign base's perimeter,
+# which reads as abandoned fortifications. Crates and TD's ROAD overlay are dropped.
 OVERLAY_CARRY = {"V12": 13, "V13": 14, "V14": 15, "V15": 16, "V16": 17,
                  "V17": 18, "V18": 19}
+OVERLAY_WALLS = {"SBAG": 0, "CYCL": 1, "BRIK": 2, "BARB": 3, "WOOD": 4}
 
 # TD theatre -> the DLL's theatre of the same name (Theaters[] in const.cpp); the lobby's climate label is
 # TD's own, so TD temperate shows as TEMPERATE.
@@ -162,7 +162,7 @@ def td_cell(x, y):
 def ra_cell(x, y):
     return y * RA_W + x
 
-def convert(td_ini_path, out_path, display_name):
+def convert(td_ini_path, out_path, display_name, keep_walls=False):
     base = os.path.splitext(td_ini_path)[0]
     bin_path = base + ".BIN"
     if not os.path.exists(bin_path):
@@ -228,8 +228,8 @@ def convert(td_ini_path, out_path, display_name):
         if m:
             overlay[rc] = OVERLAY_TIB01
             tib += 1
-        elif name in OVERLAY_CARRY:
-            overlay[rc] = OVERLAY_CARRY[name]
+        elif name in OVERLAY_CARRY or (keep_walls and name in OVERLAY_WALLS):
+            overlay[rc] = OVERLAY_CARRY.get(name, OVERLAY_WALLS.get(name))
             carried[name] = carried.get(name, 0) + 1
     if carried:
         print(f"  carried overlays: {carried}")
