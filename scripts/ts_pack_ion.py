@@ -9,8 +9,8 @@ The launcher cannot tile an anim, so the beam ships PRE-TILED: the segment
 stacked vertically (it wrap-tiles cleanly, that is what Tiled=yes means).
 
 Decoded against ANIM.PAL with NO team remap, scaled x4 (TS cell 48 px -> RA
-cell 192 canvas px, the TSDIG contract), canvas = classic stub x 8
-(build_tfassets.sh: TSIONBM 15x480, TSIONRNG 104x51).
+cell 192 canvas px, the TSDIG contract), on a canvas = classic stub x 8 (TSIONRNG 104x51).
+The beam is scaled x2 into a 60x7200 canvas on a 2x240 stub drawn at VirtualScale 0x700.
 
 Also emits:
 - BuildIcon_SW_TSION.tga — the TS satellite cameo (IONCICON, CAMEO.PAL) for
@@ -39,10 +39,11 @@ import asset_packs
 
 RAW = f"{ART}/.raw"
 SCALE = 4.0
-# 8 x 480 = 3840 canvas px. The TD beam's art is 2038px but renders at VirtualScale 0x200 (adata.cpp) = ~4076
-# virtual px; ours draws at 0x100 to keep the narrow TS column width, so the height must be tiled in at pack time
-# (the TD beam enters from the top of the screen; the TS one must too).
-BEAM_SEGMENTS = 8
+# 30 x 240 = 7200 canvas px: 70 cells, past the top of the screen at the widest zoom. The launcher caps a
+# frame near 10 cells, so the beam draws at VirtualScale 0x700 on a 2x240 stub (adata.cpp, build_tfassets.sh).
+BEAM_SCALE = 2.0
+BEAM_WIDTH = 60
+BEAM_SEGMENTS = 30
 
 
 def tga_bytes(img):
@@ -85,11 +86,11 @@ def decode(shp, pal, remap=None):
 def main():
     anim_pal = ts_shp.load_pal(f"{RAW}/ANIM.PAL")
 
-    # Beam: each frame's 29x120 segment stacked BEAM_SEGMENTS high, x4.
+    # Beam: each frame's 29x120 segment stacked BEAM_SEGMENTS high, x2.
     beam = []
     for W, H, im in decode("IONBEAM.SHP", anim_pal):
-        seg = im.resize((round(W * SCALE), round(H * SCALE)), Image.LANCZOS)
-        canvas = Image.new("RGBA", (120, seg.height * BEAM_SEGMENTS), (0, 0, 0, 0))
+        seg = im.resize((round(W * BEAM_SCALE), round(H * BEAM_SCALE)), Image.LANCZOS)
+        canvas = Image.new("RGBA", (BEAM_WIDTH, seg.height * BEAM_SEGMENTS), (0, 0, 0, 0))
         x = round(canvas.width / 2 - seg.width / 2)
         for s in range(BEAM_SEGMENTS):
             canvas.alpha_composite(seg, (x, canvas.height - (s + 1) * seg.height))

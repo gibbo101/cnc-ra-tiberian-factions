@@ -15761,8 +15761,8 @@
 					</Frames>
 				</Value>
 			</Tile>
-			<!-- Tiberian Factions: ANIM_TD_ION_CANNON. Resolves to base game
-			     ionsfx-XXXX.tga frames in TEXTURES_TD_SRGB.MEG IONSFX.ZIP. -->
+			<!-- Tiberian Factions: ANIM_TD_ION_CANNON, 70 cells tall. TF's own
+			     TDIONSFX.ZIP, built by scripts/td_ion_tall.py. -->
 			<Tile>
 				<Key>
 					<Name>TDIONSFX</Name>
