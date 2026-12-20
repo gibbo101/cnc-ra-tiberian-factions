@@ -120,6 +120,17 @@ public:
     virtual bool Start_Driver(COORDINATE& headto);
     virtual int Mission_Retreat(void);
     virtual int Mission_Unload(void);
+    // TF: TD's gunboat and hovercraft keep TD's own orders (docs/naval-and-air-units.md).
+    virtual bool Unlimbo(COORDINATE coord, DirType dir = DIR_N);
+    virtual int Mission_Guard(void);
+    virtual int Mission_Move(void);
+    virtual int Mission_Attack(void);
+    virtual int Mission_Hunt(void);
+    virtual bool Can_Player_Move(void) const;
+    bool TF_Gunboat_Faces_East(void) const;
+    void TF_Gunboat_Sail_From(CELL cell);
+    void TF_Gunboat_Plot_Course(void);
+    bool TF_Hovercraft_Unload(void);
     void LST_Open_Door(void);
     void LST_Close_Door(void);
     virtual FireDataType Fire_Data(int) const;
