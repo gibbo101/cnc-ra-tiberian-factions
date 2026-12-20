@@ -14,7 +14,6 @@ License: GPL v3.
 import io
 import json
 import os
-import subprocess
 import sys
 import zipfile
 
@@ -23,7 +22,8 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import meg_extract
+import meg_extract  # noqa: E402
+import steam_library  # noqa: E402
 
 REPO = os.path.dirname(HERE)
 OUT = os.path.join(REPO, "resources", "remaster_mods", "Vanilla_RA", "Data", "ART", "TEXTURES", "SRGB",
@@ -42,17 +42,13 @@ CAP = 200
 BLAST_TOP = 1700
 MIN_SLAB = 240
 OVERLAP = 32
-
-
-def game_data():
-    out = subprocess.run([sys.executable, os.path.join(HERE, "steam_library.py"), "path",
-                          "common/CnCRemastered/Data"], check=True, capture_output=True, text=True)
-    return out.stdout.strip()
+DESCEND_FRAME = 4
+RETRACT_FRAME = 6
 
 
 def load_frames():
     """EA's frames as RGBA arrays on the full 768x2038 canvas, frame 0 first."""
-    data = meg_extract.read_member(os.path.join(game_data(), "TEXTURES_TD_SRGB.MEG"), MEMBER)
+    data = meg_extract.read_member(str(steam_library.path("common/CnCRemastered/Data/TEXTURES_TD_SRGB.MEG")), MEMBER)
     z = zipfile.ZipFile(io.BytesIO(data))
     frames, k = [], 0
     while f"ionsfx-{k:04d}.tga" in z.namelist():
@@ -133,35 +129,33 @@ def column(slab, h):
 
 
 def build(frames):
-    r4, r6 = rows(frames[4]), rows(frames[6])
-    spare_descend = frames[4][r4[0]:r4[1] - TIP]
-    spare_retract = frames[6][r6[0] + CAP:BLAST_TOP]
+    r4, r6 = rows(frames[DESCEND_FRAME]), rows(frames[RETRACT_FRAME])
+    spare_descend = periodic(frames[DESCEND_FRAME][r4[0]:r4[1] - TIP])
+    spare_retract = periodic(frames[RETRACT_FRAME][r6[0] + CAP:BLAST_TOP])
     out = []
     for f in frames:
         acc = (np.zeros((WORK_H, SRC_W, 3), np.float32), np.zeros((WORK_H, SRC_W, 1), np.float32))
         r = rows(f)
-        if r is None:
-            pass
-        elif r[0] == 0:
+        if r and r[0] == 0:
             b = r[1]
             nb = round(b * STRETCH) if b <= GROUND else b + GROW
-            slab = periodic(f[0:b - TIP] if b - TIP >= MIN_SLAB * 2 else spare_descend)
+            slab = periodic(f[0:b - TIP]) if b - TIP >= MIN_SLAB * 2 else spare_descend
             body_end = nb - TIP + OVERLAP
             if body_end > OVERLAP:
                 add(acc, column(slab, body_end), 0, fout=OVERLAP)
-                add(acc, f[b - TIP:b], nb - TIP, fin=OVERLAP)
+                add(acc, f[max(b - TIP, 0):b], nb - TIP, fin=OVERLAP)
             else:
-                add(acc, f[b - TIP:b], nb - TIP)
-        elif r[0] < BLAST_TOP:
+                add(acc, f[max(b - TIP, 0):b], nb - TIP)
+        elif r and r[0] < BLAST_TOP:
             t = r[0]
             nt = round(t * STRETCH)
             keep = max(t + CAP, BLAST_TOP)
-            slab = periodic(f[t + CAP:BLAST_TOP] if BLAST_TOP - (t + CAP) >= MIN_SLAB * 2 else spare_retract)
+            slab = periodic(f[t + CAP:BLAST_TOP]) if BLAST_TOP - (t + CAP) >= MIN_SLAB * 2 else spare_retract
             top, bottom = nt + CAP - OVERLAP, keep + GROW + OVERLAP
             add(acc, f[t:t + CAP], nt, fout=OVERLAP)
             add(acc, column(slab, bottom - top), top, fin=OVERLAP, fout=OVERLAP)
             add(acc, f[keep:], keep + GROW, fin=OVERLAP)
-        else:
+        elif r:
             add(acc, f, GROW)
         canvas = np.zeros((WORK_H, WORK_W, 4), np.float32)
         x = (WORK_W - SRC_W) // 2
