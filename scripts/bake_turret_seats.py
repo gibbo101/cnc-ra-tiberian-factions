@@ -21,7 +21,7 @@ from PIL import Image
 BASE = os.path.expanduser("~/Desktop/turret-marking")
 PX_PER_CLASSIC = 128 / 24        # HD art px (=virtual px at 128px/cell) per classic px
 # marks on RENDER canvases must apply the tileset pack scale first (art px = render px * pack)
-PACK_SCALE = {"TDBOAT": 0.652}   # clones are marked on their native art canvases (1.0)
+PACK_SCALE = {}   # clones are marked on their native art canvases (1.0)
 HEADINGS = {"N": 0.0, "NE": math.radians(45), "E": math.radians(90)}
 
 def dot_clusters(path, rgb, heading):
@@ -101,7 +101,7 @@ def run(ship, rgb, tag):
         print(f"        {{{round(cx):4d}, {round(cy):4d}}},   // {s*22.5:.1f} deg")
     print("    };")
 
-ships = sys.argv[1:] or ["TDBOAT", "TDPT", "TDDD", "TDCA"]
+ships = sys.argv[1:] or ["TDPT", "TDDD", "TDCA"]
 for ship in ships:
     run(ship, (255, 0, 0), "fore")
     if ship == "TDCA":
