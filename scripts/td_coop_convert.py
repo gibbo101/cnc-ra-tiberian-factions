@@ -300,9 +300,9 @@ def triggers(secs, team_index, enemies, seated):
     return out
 
 
-def house_sections(secs, build_level):
-    """Every house's section: TD's allies, edge and credits; the players' tech from the map's BuildLevel, and their
-    credits from the lobby. The unused seats get none (None), since the lobby counts a seat per section."""
+def house_sections(secs, build_level, credits=None):
+    """Every house's section: TD's allies, edge and credits; the players' tech level and credits (in hundreds, None
+    leaving them to the lobby). The unused seats get none (None), since the lobby counts a seat per section."""
     out = {}
     for title in HOUSES:
         if title.startswith("multi") and title not in ("multi1", "multi2"):
@@ -318,10 +318,21 @@ def house_sections(secs, build_level):
                  ("MaxBuilding", 150), ("MaxUnit", 150), ("MaxInfantry", 150), ("MaxVessel", 150)]
         if title in SEATS:
             lines.append(("TechLevel", build_level))
+            if credits is not None:
+                lines.append(("Credits", credits))
         else:
             lines += [("Credits", td.get("credits", 0)), ("TechLevel", 99)]
         out[canonical(title)] = lines
     return out
+
+
+def pack_settings(basic):
+    """(tech level, credits in hundreds or None): the lobby settings the pack's author names a mission with, as in
+    "GDI 2 - $ 4400 - LVL 1", where the name gives them; the map's BuildLevel and the lobby's credits otherwise."""
+    title = basic.get("name", "")
+    level, money = re.search(r"\bLVL\s*(\d+)", title), re.search(r"\$\s*(\d+)", title)
+    return (int(level.group(1)) if level else int(basic.get("buildlevel", 99)),
+            int(money.group(1)) // 100 if money else None)
 
 
 def rewrite(path, replace):
@@ -356,7 +367,7 @@ def convert_map(ini, out, name, side, author, reveal=False):
     (coop_faction_types GDI or NOD), and prints what was converted and what was left out."""
     secs = read_ini(ini)
     basic = {k.lower(): v for k, v in get_sec(secs, "Basic")}
-    td_map_to_ra.convert(ini, out, name)
+    td_map_to_ra.convert(ini, out, name, keep_walls=True)
 
     known, dropped = rules_types(), {}
     placed = objects(secs, known, dropped)
@@ -394,7 +405,7 @@ def convert_map(ini, out, name, side, author, reveal=False):
                "TeamTypes": [(n, line) for n, line, _ in team_list],
                "Trigs": trig_list,
                "Waypoints": rows}
-    replace.update(house_sections(secs, int(basic.get("buildlevel", 99))))
+    replace.update(house_sections(secs, *pack_settings(basic)))
     rewrite(out, replace)
     with open(out, encoding="latin-1", newline="") as f:
         text = coop_faction_types.convert(f.read(), side)[0]
