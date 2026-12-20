@@ -24,7 +24,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import steam_library  # noqa: E402
-from coop_faction_types import convert, ini_sections  # noqa: E402
+from coop_faction_types import convert, ini_sections, sections  # noqa: E402
 from meg_extract import read_member  # noqa: E402
 from td_map_to_ra import RA_HOME, RA_W  # noqa: E402
 from ts_official_maps import csv_row, splice_text, square_thumbnail, td_official_splice  # noqa: E402
@@ -102,6 +102,46 @@ def read_map(text):
             "starts": starts, "briefing": re.sub(r"\s+", " ", briefing), "text": text}
 
 
+def add_missing_seats(text):
+    """Gives every seat a section: a map without one for Multi<n> gets a copy of Multi1's, allied with Multi1 and with
+    every house Multi1 is allied with, so the lobby counts the seat and the two players share a side."""
+    if "Multi1" not in sections(text):
+        return text
+    eol = "\r\n" if "\r\n" in text else "\n"
+    for seat in range(2, PLAYERS + 1):
+        name = f"Multi{seat}"
+        if name in sections(text):
+            continue
+        lines, out, section, first = text.split(eol), [], None, []
+        for line in lines:
+            header = re.match(r"\[(\w+)\]", line)
+            if header:
+                if section == "Multi1":
+                    out.append(None)
+                section = header.group(1)
+            elif line.startswith("Allies="):
+                allies = [a for a in line[7:].split(",") if a]
+                if (section == "Multi1" or "Multi1" in allies) and name not in allies:
+                    line = "Allies=" + ",".join(allies + [name])
+            if section == "Multi1" and line.strip():
+                first.append(line)
+            out.append(line)
+        if section == "Multi1":
+            out.append(None)
+        if not any(line.startswith("Allies=") for line in first):
+            first.append("Allies=" + name)
+            out.insert(out.index(None), "Allies=" + name)
+        seat_lines = [f"[{name}]"]
+        for line in first[1:]:
+            if line.startswith("Allies="):
+                line = "Allies=" + ",".join(["Multi1"] + [a for a in line[7:].split(",") if a != name])
+            seat_lines.append(line)
+        at = out.index(None)
+        out[at:at + 1] = seat_lines + [""]
+        text = eol.join(out)
+    return text
+
+
 def cncmap_picture(cncmap, text, work):
     """The bounds of the map `text` drawn by cncmap, without the editor's markers."""
     bare = re.sub(r"^\[(Waypoints|CellTriggers)\][^\[]*", "", text, flags=re.M)
@@ -176,7 +216,7 @@ def write_pack(pack):
     entries, previews, rows, sizes, headed = [], [], [], set(), set()
     with tempfile.TemporaryDirectory() as work:
         for number, (key, name) in enumerate(pack.missions, pack.first):
-            text = pack.load(key)
+            text = add_missing_seats(pack.load(key))
             mission = read_map(text)
             with open(os.path.join(MOD, f"CCDATA/TF{tag}{number}.INI"), "w", encoding="latin-1", newline="") as f:
                 f.write(text)
