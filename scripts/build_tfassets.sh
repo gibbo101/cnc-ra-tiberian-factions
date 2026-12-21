@@ -111,6 +111,9 @@ ENTRIES=(
     "RAPT.SHP:TDRAPT.SHP"
     "STEG.SHP:TDSTEG.SHP"
     "ARCO.SHP:TDARCO.SHP"
+    # TD's gunboat and hovercraft: the launcher sizes their HD art by these classic frames.
+    "BOAT.SHP:TDBOAT.SHP"
+    "LST.SHP:TDLST.SHP"
     "PROC.SHP:TDPROC.SHP"
     "PROCMAKE.SHP:TDPROCMAKE.SHP"
     # M5 Tier 4 — superweapon hosts.
