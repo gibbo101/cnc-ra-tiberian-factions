@@ -19,10 +19,12 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def enum(header, name):
-    """{identifier: value} of an enum in redalert/<header>."""
+    """{identifier: value} of an enum in redalert/<header>, every #if branch taken."""
     with open(os.path.join(REPO, "redalert", header)) as f:
         text = f.read()
-    body = re.sub(r"//[^\n]*", "", re.search(r"typedef enum " + name + r"[^{]*\{(.*?)\}", text, re.S).group(1))
+    body = re.search(r"typedef enum " + name + r"[^{]*\{(.*?)\}", text, re.S).group(1)
+    body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
+    body = re.sub(r"^\s*#[^\n]*(\\\n[^\n]*)*", "", re.sub(r"//[^\n]*", "", body), flags=re.M)
     out, value = {}, 0
     for item in (x.strip() for x in body.split(",")):
         if not item:
@@ -52,10 +54,20 @@ RA_NAMES = {"MCV": {ALLIES: "AMCV", SOVIET: "SMCV"}, "FACT": {ALLIES: "AFACT", S
             "WEAP": {ALLIES: "AWEAP", SOVIET: "SWEAP"}, "HPAD": {ALLIES: "AHPAD", SOVIET: "SHPAD"}}
 TD_NAMES = {"TDMCV": {GDI: "TDGMCV", NOD: "TDNMCV"}, "TDFACT": {GDI: "TDGFACT", NOD: "TDNFACT"},
             "TDHPAD": {GDI: "TDGHPAD", NOD: "TDNHPAD"}}
-RA_STRUCTS = {11: {ALLIES: 118, SOVIET: 117}, 2: {ALLIES: 119, SOVIET: 120}, 14: {ALLIES: 121, SOVIET: 122}}
-TD_STRUCTS = {102: {GDI: 114, NOD: 113}, 97: {GDI: 115, NOD: 116}}
-RA_UNITS = {11: {ALLIES: 43, SOVIET: 40}}
-TD_UNITS = {22: {GDI: 42, NOD: 41}}
+STRUCTS, UNITS = enum("defines.h", "StructType"), enum("defines.h", "UnitType")
+STOCK_STRUCTS = {"FACT": "CONST", "WEAP": "WEAP", "HPAD": "HELIPAD", "TDFACT": "TDFACT", "TDHPAD": "TDHPAD"}
+
+
+def by_number(names, table, stock, prefix):
+    """The INI-name swaps of the types in `stock` as {stock number: {side: faction type number}}."""
+    return {table[prefix + stock[k]]: {side: table[prefix + v] for side, v in names[k].items()}
+            for k in names if k in stock}
+
+
+RA_STRUCTS = by_number(RA_NAMES, STRUCTS, STOCK_STRUCTS, "STRUCT_")
+TD_STRUCTS = by_number(TD_NAMES, STRUCTS, STOCK_STRUCTS, "STRUCT_")
+RA_UNITS = by_number(RA_NAMES, UNITS, {"MCV": "MCV"}, "UNIT_")
+TD_UNITS = by_number(TD_NAMES, UNITS, {"TDMCV": "TDMCV"}, "UNIT_")
 TEVENT_BUILD, TEVENT_BUILD_UNIT = (enum("tevent.h", "TEventType")[k] for k in ("TEVENT_BUILD", "TEVENT_BUILD_UNIT"))
 # Events and actions whose data names a house (redalert/tevent.cpp Event_Needs, taction.cpp Action_Needs).
 HOUSE_EVENTS = {1, 3, 5, 9, 10, 11, 24, 25, 26, 30}
