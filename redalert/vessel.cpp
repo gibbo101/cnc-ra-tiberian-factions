@@ -2197,6 +2197,19 @@ bool VesselClass::TF_Hovercraft_Exit_Map(void)
     return (true);
 }
 
+// True when TD's hovercraft, empty, stands on a cell next to the map's edge.
+bool VesselClass::TF_Hovercraft_At_Edge(void) const
+{
+    if (Is_Something_Attached()) {
+        return (false);
+    }
+    CELL here = Coord_Cell(Center_Coord());
+    int x = Cell_X(here);
+    int y = Cell_Y(here);
+    return x <= Map.MapCellX || y <= Map.MapCellY || x >= Map.MapCellX + Map.MapCellWidth - 1
+           || y >= Map.MapCellY + Map.MapCellHeight - 1;
+}
+
 // Whether a cell beside `cell` is ground the passenger's kind can stand on, whoever stands there now.
 bool VesselClass::TF_Hovercraft_Has_Shore(CELL cell, FootClass const* passenger) const
 {
@@ -2391,6 +2404,14 @@ int VesselClass::Mission_Retreat(void)
 {
     assert(Vessels.ID(this) == ID);
     assert(IsActive);
+    if (*this == VESSEL_TDLST && TF_Hovercraft_At_Edge()) { // TF: TD's hovercraft is gone once it reaches an edge
+        if (Team.Is_Valid()) {
+            Team->Remove(this);
+        }
+        Stun();
+        delete this;
+        return (0);
+    }
     if (*this == VESSEL_TDLST && TF_Hovercraft_Exit_Map()) { // TF: TD's hovercraft leaves straight off the bottom edge
         return (TICKS_PER_SECOND);
     }
