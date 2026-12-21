@@ -8,6 +8,7 @@ Writes into the mod, from Red Dust v1.1's .mpr files and Tiberian Dust 0.2.1's T
     Soviets 200+n; CCDATA/TFDU<n>.INI: each Tiberian Dust mission converted (td_sp_convert.py), GDI n as 300+n;
   - Data/XML/INSTANCES.XML: the missions' instances, between the TF_DUST_MISSIONS markers;
   - Data/XML/CAMPAIGNS/TF_DUST*.XML and the two campaign manifests: each campaign and its stages, one mission each;
+  - Data/XML/CAMPAIGNS/RA_AFTERMATH.XML: Tiberian Dust's missions in the stock campaign that orders the GDI tab;
   - Data/ModText.csv: the missions' names and briefings.
 The mission carrier plays instance TF_<map> from <map>.INI. Tiberian Dust's files are named TF* so GoodGuy plays GDI.
 """
@@ -46,6 +47,8 @@ CAMPAIGNS = [("TF_RADUST_ALLIES_CAMPAIGN", "red", "RDA", 14, 101, "DUST", "Mobiu
               "Faction4")]
 CREDITS = {"red": "Red Dust mission by TaxOwlbear.", "tiberian": "Tiberian Dust mission by TaxOwlbear."}
 SIDES = {"RDA": ALLIES, "RDS": SOVIET}
+# An expansion tab orders its missions by their place in the tab's stock campaign and drops any it lacks.
+TAB_CAMPAIGNS = {"Mobius_Aftermath_Allied_Map_Base": ("RA_AFTERMATH.XML", "RA_Aftermath_Allied_CAMPAIGN")}
 MANIFESTS = {"PROGRESSIVECAMPAIGNFILES.XML": ["Campaigns/TF_Dust.xml", "Campaigns/TF_DustMaps.xml"],
              "PROGRESSIVECAMPAIGNMISSIONFILES.XML": ["Campaigns/TF_Dust_Missions.xml"]}
 
@@ -94,7 +97,7 @@ def instance(map_name, number, base, house, campaign, theatre, first):
 def campaign_files(campaigns):
     """The campaigns, their one-mission stages, and each mission's definition chaining to the next stage."""
     types, maps, missions = [], [], []
-    for name, faction, stems in campaigns:
+    for name, faction, stems, _ in campaigns:
         entries = "".join(f"\t\t\t<Entry>TF_{m}</Entry>\n" for m in stems)
         types.append(f'\t<ProgressiveCampaignTypeClass Name="{name}">\n\t\t<Faction>{faction}</Faction>\n'
                      f"\t\t<CampaignMissions>\n{entries}\t\t</CampaignMissions>\n"
@@ -122,6 +125,23 @@ def manifest(stock, added):
     lines = "".join(f"\t<File>{path}</File>\n" for path in added)
     at = stock.rindex("</Campaign_Files>")
     return stock[:at].rstrip() + "\n\n" + lines + stock[at:]
+
+
+def tab_campaign_files(campaigns):
+    """Each stock campaign file an expansion tab orders by, with the bundled missions on that tab added to it."""
+    files = {}
+    for _, _, stems, base in campaigns:
+        if base not in TAB_CAMPAIGNS:
+            continue
+        file, name = TAB_CAMPAIGNS[base]
+        if file not in files:
+            files[file] = read_member(CONFIG_MEG, f"DATA\\XML\\CAMPAIGNS\\{file}").decode("utf-8-sig")
+            files[file] = files[file].replace("\r\n", "\n")
+        text = files[file]
+        at = text.index("</CampaignMissions>", text.index(f'Name="{name}"'))
+        entries = "".join(f"\t<Entry>TF_{m}</Entry>\n\t\t" for m in stems)
+        files[file] = text[:at] + entries + text[at:]
+    return files
 
 
 def write(path, text, encoding="utf-8"):
@@ -155,11 +175,11 @@ def main():
                      csv_row(f"TEXT_TF_DUST_{number}_DESC", f"{brief} {CREDITS[pack]}".strip().replace('"', "'"))]
             maps.append(map_name)
             print(f"{number}  {stem}  {theatre:9}  {title}")
-        campaigns.append((name, faction, maps))
+        campaigns.append((name, faction, maps, base))
     rows += [csv_row("TEXT_TF_LABEL_ALLIES", "Allies"), csv_row("TEXT_TF_LABEL_SOVIETS", "Soviets")]
     splice_file(os.path.join(MOD, "Data/XML/INSTANCES.XML"), "utf-8", "".join(instances), BEGIN, END,
                 INSTANCES_ANCHOR)
-    for file, text in campaign_files(campaigns).items():
+    for file, text in {**campaign_files(campaigns), **tab_campaign_files(campaigns)}.items():
         write(os.path.join(MOD, "Data/XML/CAMPAIGNS", file), text)
     for file, added in MANIFESTS.items():
         stock = read_member(CONFIG_MEG, f"DATA\\XML\\{file}").decode("utf-8-sig").replace("\r\n", "\n")

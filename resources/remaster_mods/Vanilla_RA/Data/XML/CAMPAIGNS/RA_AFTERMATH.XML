@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<Campaigns>
+	<ProgressiveCampaignTypeClass Name="RA_Aftermath_Allied_CAMPAIGN">
+		<Faction>Faction4</Faction>
+
+		<IntroMovie>TD/GDI1.bk2</IntroMovie>
+
+		<CampaignMissions>
+			<Entry>Mobius_Counterstrike_Allied_Campaign_1_Map</Entry>
+			<Entry>Mobius_Counterstrike_Allied_Campaign_2_Map</Entry>
+			<Entry>Mobius_Counterstrike_Allied_Campaign_3_Map</Entry>
+			<Entry>Mobius_Counterstrike_Allied_Campaign_4_Map</Entry>
+			<Entry>Mobius_Counterstrike_Allied_Campaign_5_Map</Entry>
+			<Entry>Mobius_Counterstrike_Allied_Campaign_6_Map</Entry>
+			<Entry>Mobius_Counterstrike_Allied_Campaign_7_Map</Entry>
+			<Entry>Mobius_Counterstrike_Allied_Campaign_8_Map</Entry>
+		
+			<Entry>Mobius_Aftermath_Allied_Campaign_1_Map</Entry>
+			<Entry>Mobius_Aftermath_Allied_Campaign_2_Map</Entry>
+			<Entry>Mobius_Aftermath_Allied_Campaign_3_Map</Entry>
+			<Entry>Mobius_Aftermath_Allied_Campaign_4_Map</Entry>
+			<Entry>Mobius_Aftermath_Allied_Campaign_5_Map</Entry>
+			<Entry>Mobius_Aftermath_Allied_Campaign_6_Map</Entry>
+			<Entry>Mobius_Aftermath_Allied_Campaign_7_Map</Entry>
+			<Entry>Mobius_Aftermath_Allied_Campaign_8_Map</Entry>
+			<Entry>Mobius_Aftermath_Allied_Campaign_9_Map</Entry>
+			<Entry>TF_TFDU301</Entry>
+			<Entry>TF_TFDU302</Entry>
+			<Entry>TF_TFDU303</Entry>
+			<Entry>TF_TFDU304</Entry>
+			<Entry>TF_TFDU305</Entry>
+		</CampaignMissions>
+		<SharedInitialData></SharedInitialData>
+	</ProgressiveCampaignTypeClass>
+	
+	<ProgressiveCampaignTypeClass Name="RA_Aftermath_USSR_CAMPAIGN">
+		<Faction>Faction5</Faction>
+
+		<IntroMovie>TD/GDI1.bk2</IntroMovie>
+
+		<CampaignMissions>
+			<Entry>Mobius_Counterstrike_USSR_Campaign_1_Map</Entry>
+			<Entry>Mobius_Counterstrike_USSR_Campaign_2_Map</Entry>
+			<Entry>Mobius_Counterstrike_USSR_Campaign_3_Map</Entry>
+			<Entry>Mobius_Counterstrike_USSR_Campaign_4_Map</Entry>
+			<Entry>Mobius_Counterstrike_USSR_Campaign_5_Map</Entry>
+			<Entry>Mobius_Counterstrike_USSR_Campaign_6_Map</Entry>
+			<Entry>Mobius_Counterstrike_USSR_Campaign_7_Map</Entry>
+			<Entry>Mobius_Counterstrike_USSR_Campaign_8_Map</Entry>
+		
+			<Entry>Mobius_Aftermath_USSR_Campaign_1_Map</Entry>
+			<Entry>Mobius_Aftermath_USSR_Campaign_2_Map</Entry>
+			<Entry>Mobius_Aftermath_USSR_Campaign_3_Map</Entry>
+			<Entry>Mobius_Aftermath_USSR_Campaign_4_Map</Entry>
+			<Entry>Mobius_Aftermath_USSR_Campaign_5_Map</Entry>
+			<Entry>Mobius_Aftermath_USSR_Campaign_6_Map</Entry>
+			<Entry>Mobius_Aftermath_USSR_Campaign_7_Map</Entry>
+			<Entry>Mobius_Aftermath_USSR_Campaign_8_Map</Entry>
+			<Entry>Mobius_Aftermath_USSR_Campaign_9_Map</Entry>
+		</CampaignMissions>
+		<SharedInitialData></SharedInitialData>
+	</ProgressiveCampaignTypeClass>
+	
+</Campaigns>
