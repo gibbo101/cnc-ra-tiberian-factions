@@ -20,8 +20,6 @@ from PIL import Image
 
 BASE = os.path.expanduser("~/Desktop/turret-marking")
 PX_PER_CLASSIC = 128 / 24        # HD art px (=virtual px at 128px/cell) per classic px
-# marks on RENDER canvases must apply the tileset pack scale first (art px = render px * pack)
-PACK_SCALE = {}   # clones are marked on their native art canvases (1.0)
 HEADINGS = {"N": 0.0, "NE": math.radians(45), "E": math.radians(90)}
 
 def dot_clusters(path, rgb, heading):
@@ -95,9 +93,8 @@ def run(ship, rgb, tag):
     print(f"  {ship} {tag}: a={a:.1f} b={b:.1f} C={C:.3f} L={L:.1f}  (NE dx consistency err {err:.1f}px)")
     print(f"    // {ship} {tag} turret seat, classic px (from Luke's dot marks)")
     print(f"    static const signed char {ship.lower()}_{tag}[16][2] = {{")
-    pack = PACK_SCALE.get(ship, 1.0)
     for s, (dx, dy) in enumerate(table(a, b, C, L)):
-        cx, cy = dx * pack / PX_PER_CLASSIC, dy * pack / PX_PER_CLASSIC
+        cx, cy = dx / PX_PER_CLASSIC, dy / PX_PER_CLASSIC
         print(f"        {{{round(cx):4d}, {round(cy):4d}}},   // {s*22.5:.1f} deg")
     print("    };")
 
