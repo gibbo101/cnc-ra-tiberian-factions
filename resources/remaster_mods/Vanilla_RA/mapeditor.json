@@ -5117,6 +5117,158 @@
       "layouts": 8
     }
   ],
+  "terrain": [
+    {
+      "id": 35,
+      "name": "t04",
+      "text_id": "TEXT_PROP_TITLE_TREE",
+      "width": 1,
+      "height": 1,
+      "occupy_mask": "1",
+      "center": [
+        8,
+        9
+      ],
+      "theaters": [
+        "Desert"
+      ]
+    },
+    {
+      "id": 36,
+      "name": "t09",
+      "text_id": "TEXT_PROP_TITLE_TREE",
+      "width": 2,
+      "height": 1,
+      "occupy_mask": "10",
+      "center": [
+        11,
+        22
+      ],
+      "theaters": [
+        "Desert"
+      ]
+    },
+    {
+      "id": 37,
+      "name": "t18",
+      "text_id": "TEXT_PROP_TITLE_TREE",
+      "width": 3,
+      "height": 2,
+      "occupy_mask": "000 010",
+      "center": [
+        33,
+        40
+      ],
+      "theaters": [
+        "Desert"
+      ]
+    },
+    {
+      "id": 38,
+      "name": "rock1",
+      "text_id": "TEXT_PROP_TITLE_ROCK",
+      "width": 3,
+      "height": 2,
+      "occupy_mask": "000 110",
+      "center": [
+        33,
+        41
+      ],
+      "theaters": [
+        "Desert"
+      ]
+    },
+    {
+      "id": 39,
+      "name": "rock2",
+      "text_id": "TEXT_PROP_TITLE_ROCK",
+      "width": 3,
+      "height": 1,
+      "occupy_mask": "110",
+      "center": [
+        24,
+        23
+      ],
+      "theaters": [
+        "Desert"
+      ]
+    },
+    {
+      "id": 40,
+      "name": "rock3",
+      "text_id": "TEXT_PROP_TITLE_ROCK",
+      "width": 3,
+      "height": 2,
+      "occupy_mask": "000 110",
+      "center": [
+        20,
+        39
+      ],
+      "theaters": [
+        "Desert"
+      ]
+    },
+    {
+      "id": 41,
+      "name": "rock4",
+      "text_id": "TEXT_PROP_TITLE_ROCK",
+      "width": 2,
+      "height": 1,
+      "occupy_mask": "10",
+      "center": [
+        12,
+        20
+      ],
+      "theaters": [
+        "Desert"
+      ]
+    },
+    {
+      "id": 42,
+      "name": "rock5",
+      "text_id": "TEXT_PROP_TITLE_ROCK",
+      "width": 2,
+      "height": 1,
+      "occupy_mask": "10",
+      "center": [
+        17,
+        19
+      ],
+      "theaters": [
+        "Desert"
+      ]
+    },
+    {
+      "id": 43,
+      "name": "rock6",
+      "text_id": "TEXT_PROP_TITLE_ROCK",
+      "width": 3,
+      "height": 2,
+      "occupy_mask": "000 111",
+      "center": [
+        28,
+        40
+      ],
+      "theaters": [
+        "Desert"
+      ]
+    },
+    {
+      "id": 44,
+      "name": "rock7",
+      "text_id": "TEXT_PROP_TITLE_ROCK",
+      "width": 5,
+      "height": 1,
+      "occupy_mask": "11110",
+      "center": [
+        57,
+        22
+      ],
+      "theaters": [
+        "Desert"
+      ]
+    }
+  ],
   "resources": [
     {
       "flavor": "tiberium",

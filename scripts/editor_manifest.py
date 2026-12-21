@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from coop_faction_types import enum
 from td_templates import MAPPER_JSON, REPO
 
 OUT = REPO / "resources/remaster_mods/Vanilla_RA/mapeditor.json"
@@ -281,6 +282,47 @@ OVERLAYS = [
 ]
 
 
+TDATA = REPO / "redalert/tdata.cpp"
+TERRAIN_THEATERS = {"THEATERF_DESERT": "Desert", "THEATERF_TDTEMPERATE": "TDTemperate", "THEATERF_WINTER": "Winter"}
+TERRAIN_TEXT = {"TXT_TREE": "TEXT_PROP_TITLE_TREE", "TXT_ROCK": "TEXT_PROP_TITLE_ROCK"}
+
+
+def terrain():
+    """TD's own terrain types from tdata.cpp: the box spans the occupy and overlap cells, the mask the occupied ones."""
+    text = TDATA.read_text()
+    lists = {m.group(1): [x.strip() for x in m.group(2).split(",") if "REFRESH_EOL" not in x]
+             for m in re.finditer(r"short const (_List\w+)\[\]\s*=\s*\{([^}]*)\}", text)}
+
+    def cells(name):
+        out = []
+        for term in lists.get(name, []) if name else []:
+            dy = 0
+            m = re.match(r"MAP_CELL_W(?:\s*\*\s*(\d+))?(?:\s*\+\s*(\d+))?$", term)
+            if m:
+                dy, dx = int(m.group(1) or 1), int(m.group(2) or 0)
+            else:
+                dx = int(term)
+            out.append((dx, dy))
+        return out
+
+    types = enum("defines.h", "TerrainType")
+    out = []
+    for m in re.finditer(r"TerrainTypeClass const \w+\((TERRAIN_\w+),\s*([^,]+),\s*XYP_COORD\((\d+),\s*(\d+)\),"
+                         r"[^\"]*\"(\w+)\",\s*(TXT_\w+),\s*\(short const\*\)(_List\w+),\s*"
+                         r"(?:\(short const\*\)(_List\w+)|NULL)", text, re.S):
+        if types[m.group(1)] < types["TERRAIN_TREE4"]:
+            continue
+        occupy, overlap = cells(m.group(7)), cells(m.group(8))
+        width = max(x for x, _ in occupy + overlap) + 1
+        height = max(y for _, y in occupy + overlap) + 1
+        mask = " ".join("".join("1" if (x, y) in occupy else "0" for x in range(width)) for y in range(height))
+        out.append({"id": types[m.group(1)], "name": m.group(5).lower(), "text_id": TERRAIN_TEXT[m.group(6)],
+                    "width": width, "height": height, "occupy_mask": mask,
+                    "center": [int(m.group(3)), int(m.group(4))],
+                    "theaters": [TERRAIN_THEATERS[f.strip()] for f in m.group(2).split("|")]})
+    return out
+
+
 # TF's DLL reads maps on the 256 grid, written as NewINIFormat 4 (docs/megamaps.md).
 MAP = {"grid": 256, "ini_format": 4}
 
@@ -305,7 +347,7 @@ HOUSES = [
 def manifest():
     return {"format": 1, "game_type": "RA", "map": MAP, "theaters": THEATERS, "houses": HOUSES,
             "buildings": BUILDINGS, "units": UNITS, "infantry": INFANTRY, "templates": templates(),
-            "overlays": OVERLAYS, "resources": RESOURCES}
+            "overlays": OVERLAYS, "terrain": terrain(), "resources": RESOURCES}
 
 
 def normalized(m):
