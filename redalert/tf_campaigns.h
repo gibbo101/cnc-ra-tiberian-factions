@@ -42,7 +42,7 @@ int TF_Campaign_First_Tab(int campaign);
 // GoodGuy acts as GDI and BadGuy as Nod, where every other mission casts them as Greece and the USSR.
 void TF_Campaign_Houses_Read(void);
 
-// In the game, once a mission's houses are set up: in a single-player mission of the mod's own campaign, its file
+// In the game, once a mission's houses are set up: in a single-player or co-op mission of the mod's own, its file
 // named TF*, marks the Soviets, Nod (BadGuy) and GDI (GoodGuy) by remap, which reaches the launchers with every object.
 void TF_Campaign_Mission_Started(void);
 

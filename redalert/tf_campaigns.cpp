@@ -1,5 +1,6 @@
 #include "function.h"
 #include "tf_campaigns.h"
+#include "tf_coop.h"
 #include "tf_launcher.h"
 
 #include <stdio.h>
@@ -124,7 +125,7 @@ void TF_Campaign_Houses_Read(void)
 
 void TF_Campaign_Mission_Started(void)
 {
-    if (Session.Type != GAME_NORMAL || !Mod_Mission()) {
+    if ((Session.Type != GAME_NORMAL && !TF_Coop_Mission()) || !Mod_Mission()) {
         return;
     }
     HouseClass* soviets = HouseClass::As_Pointer(HOUSE_USSR);
