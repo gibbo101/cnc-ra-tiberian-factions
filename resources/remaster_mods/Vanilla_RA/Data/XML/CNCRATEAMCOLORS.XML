@@ -497,47 +497,6 @@
 			<B>0.015686</B>
 		</RadarMapColor>
 	</TeamColorTypeClass>
-	<TeamColorTypeClass Name="TF_USSR" Variant="BASE_TEAM">
-		<LowerBounds>
-			<R>0.26</R>
-			<G>1</G>
-			<B>0</B>
-		</LowerBounds>
-		<UpperBounds>
-			<R>0</R>
-			<G>1</G>
-			<B>0.22</B>
-		</UpperBounds>
-		<Fudge>0</Fudge>
-		<HSVShift>
-			<X>0.721</X>
-			<Y>0.382</Y>
-			<Z>0</Z>
-		</HSVShift>
-		<InputLevels>
-			<X>0</X>
-			<Y>1</Y>
-			<Z>1</Z>
-		</InputLevels>
-		<OutputLevels>
-			<X>0</X>
-			<Y>1</Y>
-		</OutputLevels>
-		<OverallInputLevels>
-			<X>0</X>
-			<Y>1</Y>
-			<Z>1</Z>
-		</OverallInputLevels>
-		<OverallOutputLevels>
-			<X>0</X>
-			<Y>1</Y>
-		</OverallOutputLevels>
-		<RadarMapColor>
-			<R>0.9215686</R>
-			<G>0.3252595</G>
-			<B>0</B>
-		</RadarMapColor>
-	</TeamColorTypeClass>
 	<TeamColorTypeClass Name="NEUTRAL">
 		<RadarMapColor>
 			<R>0.364706</R>

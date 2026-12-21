@@ -29,8 +29,15 @@
     },
     {
       "name": "USSR",
-      "unit_color": "TF_USSR",
-      "building_color": "TF_USSR",
+      "unit_color": "MULTI5",
+      "building_color": "MULTI5",
+      "file_prefix": "TF",
+      "solo_only": true
+    },
+    {
+      "name": "GoodGuy",
+      "unit_color": "MULTI1",
+      "building_color": "MULTI1",
       "file_prefix": "TF",
       "solo_only": true
     }

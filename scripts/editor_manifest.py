@@ -293,11 +293,12 @@ THEATERS = [
 ]
 
 # The houses TF's DLL repaints (Data/XML/CNCRATEAMCOLORS.XML) in TF's own single-player missions
-# (files named TF*): Nod in TD's split, the Soviets orange.
+# (files named TF*): Nod in TD's split, the Soviets in skirmish orange and GDI in skirmish yellow.
 HOUSES = [
     {"name": "BadGuy", "unit_color": "BAD_UNIT", "building_color": "BAD_STRUCTURE", "file_prefix": "TF",
      "solo_only": True},
-    {"name": "USSR", "unit_color": "TF_USSR", "building_color": "TF_USSR", "file_prefix": "TF", "solo_only": True},
+    {"name": "USSR", "unit_color": "MULTI5", "building_color": "MULTI5", "file_prefix": "TF", "solo_only": True},
+    {"name": "GoodGuy", "unit_color": "MULTI1", "building_color": "MULTI1", "file_prefix": "TF", "solo_only": True},
 ]
 
 
