@@ -1586,7 +1586,9 @@ void FootClass::Per_Cell_Process(PCPType why)
         **	unit and this unit is on an attack type mission. But only if the target
         **	is slow enough for leading to make sense.
         */
-        if (Target_Legal(TarCom) && (What_Am_I() != RTTI_INFANTRY || !((InfantryClass*)this)->Class->IsDog)) {
+        // TF: TD's gunboat sails on past what it fires at.
+        if (Target_Legal(TarCom) && (What_Am_I() != RTTI_INFANTRY || !((InfantryClass*)this)->Class->IsDog)
+            && (What_Am_I() != RTTI_VESSEL || *((VesselClass*)this) != VESSEL_TDGUNBOAT)) {
             int primary = What_Weapon_Should_I_Use(TarCom);
             bool inrange = In_Range(TarCom, primary);
             TechnoClass const* techno = As_Techno(TarCom);

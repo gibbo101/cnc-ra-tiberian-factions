@@ -2060,8 +2060,8 @@ typedef enum VesselType : char
 #ifdef FIXIT_CARRIER //	checked - ajw 9/28/98
     VESSEL_CARRIER,
 #endif
-    VESSEL_TDGUNBOAT, // TD Gunboat "TDBOAT" (GDI): TDTomahawk and DepthCharge. vdata.cpp VesselTdGunBoat.
-    VESSEL_TDLST,     // TD Hovercraft "TDLST" (GDI+Nod): transport for 5. vdata.cpp VesselTdLST.
+    VESSEL_TDGUNBOAT, // TD Gunboat "TDBOAT": the mission gunboat, firing TDTomahawk. vdata.cpp VesselTdGunBoat.
+    VESSEL_TDLST,     // TD Hovercraft "TDLST": the mission transport for 5. vdata.cpp VesselTdLST.
     VESSEL_TDOBLISUB, // Nod Obelisk Attack Sub: cloakable, fires TDObeliskSubLaser. vdata.cpp VesselTdObeliskSub.
     VESSEL_TDNSUB,    // Nod Submarine, a clone of SS (Owner=BadGuy). vdata.cpp VesselTdNodSub.
     // TF: the GDI surface fleet, clones of the Allied ships built at TDGYARD. IsTurretEquipped stays true so
