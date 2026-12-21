@@ -67,7 +67,7 @@ static AnimTypeClass const TdIonCannon(ANIM_TD_ION_CANNON, // Animation number.
                                        VOC_TD_ION1,        // Sound (routed to TDC/TDR_SFX_TDION1).
                                        ANIM_NONE,          // ChainTo (Middle() spawns ART_EXP1 with the damage).
                                        32,                 // Virtual stages.
-                                       0x200               // Virtual scale.
+                                       0x700               // Virtual scale: 70 cells on a 21x240 stub (td_ion_tall.py).
 );
 
 // TD vehicle frag explosion (ANIM_TDFRAG2), ported from TD's ANIM_FRAG2, whose art is FRAG3; RA ships only FRAG1.
@@ -2410,7 +2410,7 @@ static AnimTypeClass const TsDig(ANIM_TS_DIG, "TSDIG", 64, 18, false, false, fal
 
 // TS Ion Cannon strike (SPC_TS_ION_CANNON): the beam deals all its damage (AnimClass::Middle); the ring is TS's
 // IonBlast=RING1 flash. Art from scripts/ts_pack_ion.py, the beam pre-tiled, as the launcher can't tile anims.
-static AnimTypeClass const TsIonBeam(ANIM_TS_ION_BEAM, "TSIONBM", 48, 11, false, false, false, true, true, false, false, false, false, 0, 2, 0, 0, 0, 15, 0, VOC_TS_ION1, ANIM_NONE, 15, 0x100);
+static AnimTypeClass const TsIonBeam(ANIM_TS_ION_BEAM, "TSIONBM", 48, 11, false, false, false, true, true, false, false, false, false, 0, 2, 0, 0, 0, 15, 0, VOC_TS_ION1, ANIM_NONE, 15, 0x700);
 static AnimTypeClass const TsIonRing(ANIM_TS_ION_RING, "TSIONRNG", 48, 7, false, false, false, false, false, false, true, false, false, 0, 1, 0, 0, 0, 15, 0, VOC_NONE, ANIM_NONE, 15, 0x100);
 
 // C&C3's railgun shot (scripts/c3_rail_beam.py), laid along the line by TF_Railgun_Beam: core glow dots, the muzzle
