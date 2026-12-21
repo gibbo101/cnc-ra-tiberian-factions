@@ -2381,9 +2381,8 @@ static void TF_Home_Key_Tick(void)
     _was_down = down;
 }
 
-#if TF_DEV_BUILD || TF_BETA_BUILD
-// Per frame, when TF_Dev_Outcome_Keys allows: Ctrl+Shift+W wins the mission for the player in context, Ctrl+Shift+L
-// loses it.
+#if TF_DEV_BUILD
+// Per frame, dev builds: Ctrl+Shift+W wins the mission for the player in context and Ctrl+Shift+L loses it.
 static void TF_Dev_Outcome_Key_Tick(void)
 {
     static bool _was_down = false;
@@ -2505,7 +2504,7 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player
 
     TF_Home_Key_Tick();
 
-#if TF_DEV_BUILD || TF_BETA_BUILD
+#if TF_DEV_BUILD
     TF_Dev_Outcome_Key_Tick();
 #endif
 

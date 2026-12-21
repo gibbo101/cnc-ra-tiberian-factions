@@ -70,7 +70,7 @@
 #include "carry.h"
 #include "common/framelimit.h"
 
-#if TF_DEV_BUILD || TF_BETA_BUILD
+#if TF_DEV_BUILD
 // True when the file Documents/CnCRemastered/<name> exists.
 static bool TF_Dev_Flag_Exists(const char* name)
 {
@@ -89,9 +89,7 @@ static bool TF_Dev_Flag_Exists(const char* name)
     fclose(f);
     return true;
 }
-#endif
 
-#if TF_DEV_BUILD
 // Empties the dev log Documents/CnCRemastered/<name>; writers that hold it open in append mode carry on from the top.
 static void TF_Dev_Log_Reset(const char* name)
 {
@@ -177,23 +175,6 @@ bool TF_Dev_Cheats(void)
     static int cached = -1;
     if (cached < 0) {
         cached = TF_Dev_Flag_Exists("tf_dev_off.flag") ? 0 : 1;
-    }
-    return cached != 0;
-#else
-    return false;
-#endif
-}
-
-// The dev win and lose keys: on with the dev cheats, and in a beta build only while Documents/CnCRemastered/
-// tf_dev_keys.flag exists (read once). Always false in a release build.
-bool TF_Dev_Outcome_Keys(void)
-{
-#if TF_DEV_BUILD
-    return TF_Dev_Cheats();
-#elif TF_BETA_BUILD
-    static int cached = -1;
-    if (cached < 0) {
-        cached = TF_Dev_Flag_Exists("tf_dev_keys.flag") ? 1 : 0;
     }
     return cached != 0;
 #else
