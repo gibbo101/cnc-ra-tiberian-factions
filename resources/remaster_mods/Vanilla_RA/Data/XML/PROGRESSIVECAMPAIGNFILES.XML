@@ -1,0 +1,19 @@
+<?xml version="1.0" ?>
+<Campaign_Files>
+	<File>Campaigns/CampaignMaps.xml</File>
+	
+	<File>Campaigns/GDI.xml</File>
+	<File>Campaigns/NOD.xml</File>
+   <File>Campaigns/Console.xml</File>
+	<File>Campaigns/Funpark.xml</File>
+	<File>Campaigns/Ant.xml</File>
+
+	<File>Campaigns/RA_CampaignMaps.xml</File>
+	<File>Campaigns/RA_Allies.xml</File>
+	<File>Campaigns/RA_USSR.xml</File>
+	<File>Campaigns/RA_Aftermath.xml</File>
+	<!-- <File>Campaigns/RA_Counterstrike.xml</File> -->
+
+	<File>Campaigns/TF_Dust.xml</File>
+	<File>Campaigns/TF_DustMaps.xml</File>
+</Campaign_Files>

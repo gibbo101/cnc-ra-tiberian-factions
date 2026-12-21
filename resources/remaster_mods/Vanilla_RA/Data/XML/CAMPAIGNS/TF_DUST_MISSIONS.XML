@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/dust_campaigns.py. -->
+<CampaignMissions>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST101">
+		<MapStageUnlock network="client">2</MapStageUnlock>
+		<Instance>TF_DUST101</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST102">
+		<MapStageUnlock network="client">3</MapStageUnlock>
+		<Instance>TF_DUST102</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST103">
+		<MapStageUnlock network="client">4</MapStageUnlock>
+		<Instance>TF_DUST103</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST104">
+		<MapStageUnlock network="client">5</MapStageUnlock>
+		<Instance>TF_DUST104</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST105">
+		<MapStageUnlock network="client">6</MapStageUnlock>
+		<Instance>TF_DUST105</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST106">
+		<MapStageUnlock network="client">7</MapStageUnlock>
+		<Instance>TF_DUST106</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST107">
+		<MapStageUnlock network="client">8</MapStageUnlock>
+		<Instance>TF_DUST107</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST108">
+		<MapStageUnlock network="client">9</MapStageUnlock>
+		<Instance>TF_DUST108</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST109">
+		<MapStageUnlock network="client">10</MapStageUnlock>
+		<Instance>TF_DUST109</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST110">
+		<MapStageUnlock network="client">11</MapStageUnlock>
+		<Instance>TF_DUST110</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST111">
+		<MapStageUnlock network="client">12</MapStageUnlock>
+		<Instance>TF_DUST111</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST112">
+		<MapStageUnlock network="client">13</MapStageUnlock>
+		<Instance>TF_DUST112</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST113">
+		<MapStageUnlock network="client">14</MapStageUnlock>
+		<Instance>TF_DUST113</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST114">
+		<MapStageUnlock network="client">-1</MapStageUnlock>
+		<Instance>TF_DUST114</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST201">
+		<MapStageUnlock network="client">2</MapStageUnlock>
+		<Instance>TF_DUST201</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST202">
+		<MapStageUnlock network="client">3</MapStageUnlock>
+		<Instance>TF_DUST202</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST203">
+		<MapStageUnlock network="client">4</MapStageUnlock>
+		<Instance>TF_DUST203</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST204">
+		<MapStageUnlock network="client">5</MapStageUnlock>
+		<Instance>TF_DUST204</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST205">
+		<MapStageUnlock network="client">6</MapStageUnlock>
+		<Instance>TF_DUST205</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST206">
+		<MapStageUnlock network="client">7</MapStageUnlock>
+		<Instance>TF_DUST206</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST207">
+		<MapStageUnlock network="client">8</MapStageUnlock>
+		<Instance>TF_DUST207</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST208">
+		<MapStageUnlock network="client">9</MapStageUnlock>
+		<Instance>TF_DUST208</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST209">
+		<MapStageUnlock network="client">10</MapStageUnlock>
+		<Instance>TF_DUST209</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST210">
+		<MapStageUnlock network="client">11</MapStageUnlock>
+		<Instance>TF_DUST210</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST211">
+		<MapStageUnlock network="client">12</MapStageUnlock>
+		<Instance>TF_DUST211</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST212">
+		<MapStageUnlock network="client">13</MapStageUnlock>
+		<Instance>TF_DUST212</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST213">
+		<MapStageUnlock network="client">14</MapStageUnlock>
+		<Instance>TF_DUST213</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_DUST214">
+		<MapStageUnlock network="client">-1</MapStageUnlock>
+		<Instance>TF_DUST214</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFDU301">
+		<MapStageUnlock network="client">2</MapStageUnlock>
+		<Instance>TF_TFDU301</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFDU302">
+		<MapStageUnlock network="client">3</MapStageUnlock>
+		<Instance>TF_TFDU302</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFDU303">
+		<MapStageUnlock network="client">4</MapStageUnlock>
+		<Instance>TF_TFDU303</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFDU304">
+		<MapStageUnlock network="client">5</MapStageUnlock>
+		<Instance>TF_TFDU304</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFDU305">
+		<MapStageUnlock network="client">-1</MapStageUnlock>
+		<Instance>TF_TFDU305</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+</CampaignMissions>

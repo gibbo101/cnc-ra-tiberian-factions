@@ -7147,6 +7147,374 @@ Red Alert Afterrmath
 		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
 	</Instance>
 	<!-- TF_TC_MAPS END -->
+	<!-- TF_DUST_MISSIONS BEGIN -->
+	<Instance Name="TF_DUST101" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_101</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_101_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>101</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST102" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_102</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_102_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>102</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST103" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_103</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_103_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>103</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST104" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_104</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_104_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>104</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST105" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_105</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_105_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>105</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST106" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_106</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_106_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>106</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST107" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_107</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_107_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Interior</AmbientSFXEnvironmentName>
+		<Mission>107</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST108" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_108</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_108_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>108</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST109" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_109</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_109_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>109</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST110" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_110</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_110_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>110</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST111" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_111</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_111_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>111</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST112" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_112</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_112_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>112</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST113" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_113</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_113_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>113</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST114" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_114</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_114_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>114</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST201" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_201</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_201_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>201</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST202" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_202</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_202_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>202</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST203" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_203</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_203_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>203</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST204" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_204</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_204_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>204</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST205" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_205</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_205_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>205</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST206" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_206</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_206_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>206</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST207" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_207</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_207_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>207</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST208" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_208</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_208_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>208</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST209" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_209</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_209_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>209</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST210" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_210</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_210_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>210</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST211" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_211</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_211_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>211</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST212" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_212</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_212_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>212</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST213" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_213</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_213_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>213</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST214" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_214</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_214_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>214</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFDU301" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_TF_DUST_301</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_301_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>301</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TDDUST_GDI_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFDU302" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_TF_DUST_302</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_302_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>302</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TDDUST_GDI_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFDU303" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_TF_DUST_303</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_303_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>303</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TDDUST_GDI_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFDU304" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_TF_DUST_304</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_304_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>304</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TDDUST_GDI_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFDU305" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_TF_DUST_305</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_305_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>305</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TDDUST_GDI_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<!-- TF_DUST_MISSIONS END -->
 	<!-- TF_TD_MAPS BEGIN -->
 	<Instance Name="Mobius_Red_Alert_Multiplayer_999_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
 
