@@ -117,8 +117,8 @@ memory at the menu is unchanged; a TD map in the match costs what any TD-terrain
 
 1. **TD's own classic data and the map pipeline.** Done: TD's templates and desert terrain on the
    TD theatres; `scripts/td_map_to_ra.py` writes a TD map in its own theatre, every template as the
-   DLL's TD template; `editor_manifest.py` lists the templates. The native map editor doesn't know
-   the TD theatres or the new terrain types yet.
+   DLL's TD template; `editor_manifest.py` lists the templates. The native map editor reads the TD
+   theatres from the manifest; TD's desert terrain types are still unknown to it.
 2. **Ore on TD slots.** Ore (`GOLD01-04`, `GEM01-04`) is only in RA's terrain tilesets, so the
    mod ships TD's three terrain tileset XMLs with an empty root and RA's ore tiles added (data
    only). Ore mines are in `RA_VFX` and should draw on any slot.

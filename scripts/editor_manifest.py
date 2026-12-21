@@ -257,8 +257,9 @@ def templates():
                 continue
             if [w, h] != info["size"]:
                 raise SystemExit(f"{td_name}: fork size {w}x{h} != mapper size {info['size']}")
+            # On a TD theatre the DLL sends TD's own name (TDSH17 as SH17), the tile in TD's tileset.
             entries[ra_id] = {"id": ra_id, "name": ra_name, "width": w, "height": h,
-                              "lands": lands, "mask": mask}
+                              "lands": lands, "mask": mask, "art": td_name}
     return [entries[i] for i in sorted(entries)]
 
 
@@ -283,10 +284,27 @@ OVERLAYS = [
 # TF's DLL reads maps on the 256 grid, written as NewINIFormat 4 (docs/megamaps.md).
 MAP = {"grid": 256, "ini_format": 4}
 
+# The theatres TF adds: the names a map's Theater= key takes, by the slot whose tileset
+# Data/XML/GameConstants_Mod.xml gives in CNCRATheaterTilesets.
+THEATERS = [
+    {"slot": 3, "name": "Desert"},
+    {"slot": 4, "name": "TDTemperate"},
+    {"slot": 5, "name": "Winter"},
+]
+
+# The houses TF's DLL repaints (Data/XML/CNCRATEAMCOLORS.XML) in TF's own single-player missions
+# (files named TF*): Nod in TD's split, the Soviets orange.
+HOUSES = [
+    {"name": "BadGuy", "unit_color": "BAD_UNIT", "building_color": "BAD_STRUCTURE", "file_prefix": "TF",
+     "solo_only": True},
+    {"name": "USSR", "unit_color": "TF_USSR", "building_color": "TF_USSR", "file_prefix": "TF", "solo_only": True},
+]
+
 
 def manifest():
-    return {"format": 1, "game_type": "RA", "map": MAP, "buildings": BUILDINGS, "units": UNITS,
-            "infantry": INFANTRY, "templates": templates(), "overlays": OVERLAYS, "resources": RESOURCES}
+    return {"format": 1, "game_type": "RA", "map": MAP, "theaters": THEATERS, "houses": HOUSES,
+            "buildings": BUILDINGS, "units": UNITS, "infantry": INFANTRY, "templates": templates(),
+            "overlays": OVERLAYS, "resources": RESOURCES}
 
 
 def normalized(m):
