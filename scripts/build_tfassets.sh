@@ -104,7 +104,7 @@ ENTRIES=(
     # Tiberium ecosystem -- Visceroid creature (UNIT_TDVICE), spawned when infantry
     # die in Tiberium. Constant-animation blob; vice.shp carries its anim frames.
     "VICE.SHP:TDVICE.SHP"
-    # TD's dinosaurs and map-placed civilians, for maps converted from TD: each dinosaur's death anim
+    # TD's dinosaurs and its ARCO oil tanker, for maps converted from TD: each dinosaur's death anim
     # draws from its own SHP.
     "TRIC.SHP:TDTRIC.SHP"
     "TREX.SHP:TDTREX.SHP"
