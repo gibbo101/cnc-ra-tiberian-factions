@@ -32,16 +32,16 @@ MOVIE_KEYS = ("Intro", "Brief", "Win", "Lose", "Action")
 ATTACKS = {"attack units": "QUARRY_ANYTHING", "attack base": "QUARRY_BUILDINGS", "rampage": "QUARRY_ANYTHING"}
 HOUSE_EVENTS = {"all destr.": "TEVENT_ALL_DESTROYED", "units destr.": "TEVENT_UNITS_DESTROYED",
                 "bldgs destr.": "TEVENT_BUILDINGS_DESTROYED"}
-OBJECT_EVENTS = {"destroyed": "TEVENT_DESTROYED", "discovered": "TEVENT_DISCOVERED", "attacked": "TEVENT_ATTACKED",
-                 "any": "TEVENT_ANY"}
+OBJECT_EVENTS = {"destroyed": "TEVENT_DESTROYED", "discovered": "TEVENT_DISCOVERED", "attacked": "TEVENT_ATTACKED"}
 COUNT_EVENTS = {"# units dstr.": "TEVENT_NUNITS_DESTROYED", "# bldgs dstr.": "TEVENT_NBUILDINGS_DESTROYED"}
 DESTROY_TRIGGER = re.compile(r"dstry trig '(\w+)'")
 # TD's StructType order (TIBERIANDAWN/DEFINES.H) by INI name, which a Built It trigger's data indexes.
 TD_STRUCTS = ("WEAP", "GTWR", "ATWR", "OBLI", "HQ", "GUN", "FACT", "PROC", "SILO", "HPAD", "SAM", "AFLD", "NUKE",
               "NUK2", "HOSP", "PYLE", "ARCO", "FIX", "BIO", "HAND", "TMPL", "EYE", "MISS")
-# The global an Allow Win trigger on the player's house sets; the player's Win triggers wait for it, as TD's
-# Blockage holds a win back until every such trigger has gone off.
-ALLOW_WIN_GLOBAL = 27
+# With Allow Win on the player's house, a Win sets WIN_PENDING (TD's IsToWin) and each Allow Win its own global;
+# one rule trigger wins once all are set, as TD's Blockage holds the win until every Allow Win has gone off.
+WIN_PENDING = 26
+ALLOW_WIN_GLOBALS = (27, 25, 24, 23, 22, 21, 20, 19, 18)
 MULTI_AND, MULTI_LINKED = 1, 3
 HOUSES_BY_INDEX = {index: name for name, index in HOUSES.items()}
 
@@ -55,8 +55,10 @@ class Trigger:
 
 
 def links(secs):
-    """{trigger name, lowered: [(section, owner house)]} for every object and cell naming a trigger."""
+    """{trigger name, lowered: [(section, owner house)]} for every object, terrain object and cell naming a trigger."""
     out = {}
+    for _, value in get_sec(secs, "TERRAIN"):
+        out.setdefault(value.split(",")[-1].strip().lower(), []).append(("TERRAIN", None))
     for section, owner_field in (("STRUCTURES", 0), ("UNITS", 0), ("INFANTRY", 0)):
         for _, value in get_sec(secs, section):
             p = [s.strip() for s in value.split(",")]
@@ -66,15 +68,27 @@ def links(secs):
     return out
 
 
-def never_fires(t, teams, kept, attached):
+def built_struct(td_struct, known):
+    """TF's StructType number for TD's StructType number td_struct, or None for a building TF lacks."""
+    kind = type_name(TD_STRUCTS[td_struct], known) if 0 <= td_struct < len(TD_STRUCTS) else None
+    return STRUCTS.get("STRUCT_" + kind) if kind else None
+
+
+def never_fires(t, teams, kept, attached, known):
     """Why TD can never spring or carry out t, or None. TD adds every trigger naming a house to that house's list and
     counts it as one more attachment, so a semi-persistent object trigger with a house never runs out of attachments."""
     if t.house is not None and t.persist == SEMI and t.event in OBJECT_EVENTS:
         return "semi-persistent with a house"
-    if t.house is None and (t.event == "time" or t.event in HOUSE_EVENTS or t.event == "player enters"):
+    if t.house is None and (t.event in ("time", "player enters", "civ. evac.", "built it") or t.event in HOUSE_EVENTS
+                            or t.event in COUNT_EVENTS):
         return f"{t.event} with no house"
-    if t.event in OBJECT_EVENTS and t.name.lower() not in attached:
+    if t.event == "any" and t.action != "cap=win/des=lose":
+        return "Any with an action other than Cap=Win/Des=Lose, which RA would fire at once"
+    attacked_house = t.event == "attacked" and t.house is not None
+    if (t.event in OBJECT_EVENTS or t.event == "any") and t.name.lower() not in attached and not attacked_house:
         return "no object carries it"
+    if t.event == "built it" and built_struct(t.data, known) is None:
+        return f"builds TD structure {t.data}, which TF has no type for"
     if t.action in ("reinforce.", "create team", "dstry teams") and t.team.lower() not in teams:
         return f"team {t.team!r} does not exist"
     destroyed = DESTROY_TRIGGER.fullmatch(t.action)
@@ -107,7 +121,8 @@ def team_types(secs, known, dropped):
             if kind in ("move", "unload"):
                 missions.append(f"{TM['TMISSION_' + kind.upper()]}:{waypoint(arg)}")
             elif kind == "attack civil.":
-                missions.append(f"{TM['TMISSION_ATTACK']}:{QUARRY['QUARRY_INFANTRY']}")
+                missions.append(f"{TM['TMISSION_ATTACK']}:{QUARRY['QUARRY_TD_CIVILIANS']}")
+                timed.add(kind)
             elif kind in ATTACKS:
                 missions.append(f"{TM['TMISSION_ATTACK']}:{QUARRY[ATTACKS[kind]]}")
                 timed.add(kind)
@@ -128,9 +143,16 @@ def team_types(secs, known, dropped):
     return out
 
 
-def translate(t, team_index, trig_index, player, enemies, attached, known, allow_win):
+def translate(t, team_index, trig_index, player, enemies, attached, known, allow_globals):
     """t as an RA trigger line, or None: TD's rules for who an action reaches, spelled out for RA."""
     owner = t.house if t.house is not None else player
+    if t.action == "cap=win/des=lose":
+        if t.event != "any":
+            return None
+        win, lose = ((ACT["TACTION_" + a], -1, -1, house_data(HOUSES_BY_INDEX[player])) for a in ("WIN", "LOSE"))
+        win = (ACT["TACTION_SET_GLOBAL"], -1, -1, WIN_PENDING) if allow_globals else win
+        return trig(t.persist, owner, MULTI_LINKED, (EV["TEVENT_PLAYER_ENTERED"], -1, player),
+                    (EV["TEVENT_DESTROYED"], -1, 0), win, lose)
     if t.event == "time":
         event, spring = (EV["TEVENT_TIME"], -1, t.data), "house"
     elif t.event in HOUSE_EVENTS:
@@ -145,20 +167,16 @@ def translate(t, team_index, trig_index, player, enemies, attached, known, allow
     elif t.event == "civ. evac.":
         event, spring = (EV["TEVENT_EVAC_CIVILIAN"], -1, 0), "house"
     elif t.event == "built it":
-        event, spring = (EV["TEVENT_BUILD"], -1, STRUCTS["STRUCT_" + type_name(TD_STRUCTS[t.data], known)]), "house"
+        event, spring = (EV["TEVENT_BUILD"], -1, built_struct(t.data, known)), "house"
     else:
         return None
-    if t.action == "cap=win/des=lose":
-        if t.event != "any":
-            return None
-        win, lose = ((ACT["TACTION_" + a], -1, -1, house_data(HOUSES_BY_INDEX[player])) for a in ("WIN", "LOSE"))
-        return trig(t.persist, owner, MULTI_LINKED, (EV["TEVENT_PLAYER_ENTERED"], -1, player),
-                    (EV["TEVENT_DESTROYED"], -1, 0), win, lose)
 
     def to(houses, action):
         return [(ACT[action], -1, -1, house_data(HOUSES_BY_INDEX[h])) for h in houses]
 
-    if t.action in ("win", "lose"):
+    if t.action == "win" and allow_globals:
+        actions = [(ACT["TACTION_SET_GLOBAL"], -1, -1, WIN_PENDING)]
+    elif t.action in ("win", "lose"):
         actions = to([player], "TACTION_" + t.action.upper())
     elif t.action == "reinforce.":
         actions = [(ACT["TACTION_REINFORCEMENTS"], team_index[t.team.lower()], -1, 0)]
@@ -184,17 +202,33 @@ def translate(t, team_index, trig_index, player, enemies, attached, known, allow
     elif t.action == "dstry teams":
         actions = [(ACT["TACTION_DESTROY_TEAM"], team_index[t.team.lower()], -1, 0)]
     elif t.action == "allow win":
-        actions = [(ACT["TACTION_SET_GLOBAL"], -1, -1, ALLOW_WIN_GLOBAL)] if t.house == player else [NO_ACTION]
+        global_ = allow_globals.get(t.name.lower())
+        actions = [(ACT["TACTION_SET_GLOBAL"], -1, -1, global_)] if global_ is not None else [NO_ACTION]
     elif t.action in ("dz", "dz at 'z'"):
         actions = [(ACT["TACTION_DZ"], -1, -1, 25)]
     else:
         return None
     if len(actions) > 2:
         print(f"  {t.name}: {len(actions)} actions, only the first two kept")
-    if t.action == "win" and allow_win:
-        return trig(t.persist, owner, MULTI_AND, event, (EV["TEVENT_GLOBAL_SET"], -1, ALLOW_WIN_GLOBAL), actions[0],
-                    actions[1] if len(actions) > 1 else NO_ACTION)
     return trig(t.persist, owner, 0, event, NO_EVENT, actions[0], actions[1] if len(actions) > 1 else NO_ACTION)
+
+
+def win_rules(allow_globals, player):
+    """[(name, RA trigger line)]: the triggers that win once a Win is pending and every Allow Win has gone off."""
+    globals_ = sorted(allow_globals.values(), reverse=True)
+    if not globals_:
+        return []
+    spare = [g for g in ALLOW_WIN_GLOBALS if g not in globals_]
+    rules, done = [], globals_[0]
+    for i, g in enumerate(globals_[1:]):
+        both = spare.pop(0)
+        rules.append((f"tfallow{i}", trig(0, player, MULTI_AND, (EV["TEVENT_GLOBAL_SET"], -1, done),
+                                          (EV["TEVENT_GLOBAL_SET"], -1, g), (ACT["TACTION_SET_GLOBAL"], -1, -1, both))))
+        done = both
+    win = (ACT["TACTION_WIN"], -1, -1, house_data(HOUSES_BY_INDEX[player]))
+    rules.append(("tfwin", trig(0, player, MULTI_AND, (EV["TEVENT_GLOBAL_SET"], -1, WIN_PENDING),
+                                (EV["TEVENT_GLOBAL_SET"], -1, done), win)))
+    return rules
 
 
 def placed_objects(secs, known, kept, dropped):
@@ -270,7 +304,7 @@ def convert_map(ini, out, name, author="Converted from a TD mission"):
     kept, left_out = {t.name.lower() for t in td_trigs}, {}
     while True:
         dead = {t.name.lower(): why for t in td_trigs if t.name.lower() in kept
-                for why in [never_fires(t, teams, kept, attached)] if why}
+                for why in [never_fires(t, teams, kept, attached, known)] if why}
         if not dead:
             break
         kept -= set(dead)
@@ -284,12 +318,17 @@ def convert_map(ini, out, name, author="Converted from a TD mission"):
     trig_index = {t.name.lower(): i for i, t in enumerate(order)}
     team_index = {n.lower(): i for i, (n, _) in enumerate(team_list)}
     trig_list = []
-    allow_win = any(t.action == "allow win" and t.house == player for t in order)
+    allowers = [t.name.lower() for t in order if t.action == "allow win" and t.house == player]
+    if len(allowers) > (len(ALLOW_WIN_GLOBALS) + 1) // 2:
+        raise SystemExit(f"{len(allowers)} Allow Win triggers, more than the spare globals can chain")
+    allow_globals = dict(zip(allowers, ALLOW_WIN_GLOBALS))
     for t in order:
-        line = translate(t, team_index, trig_index, player, enemies, attached.get(t.name.lower(), []), known, allow_win)
+        line = translate(t, team_index, trig_index, player, enemies, attached.get(t.name.lower(), []), known,
+                         allow_globals)
         if line is None:
             raise SystemExit(f"{t.name}: no translation for {t.event} -> {t.action}")
         trig_list.append((t.name, line))
+    trig_list += win_rules(allow_globals, player)
 
     td_waypoints = {int(k): int(v) for k, v in get_sec(secs, "Waypoints") if k.isdigit() and int(v) >= 0}
     if TD_HOME not in td_waypoints and START_MARK in td_waypoints:
@@ -324,7 +363,6 @@ def convert_map(ini, out, name, author="Converted from a TD mission"):
     if briefing:
         replace["Briefing"] = briefing
     replace.update(house_sections(secs, int(basic.get("buildlevel", 99))))
-    # TD lets the player capture any building carrying a Cap=Win/Des=Lose trigger (TIBERIANDAWN/BUILDING.CPP).
     capture = {t.name.lower() for t in order if t.action == "cap=win/des=lose"}
     for line in placed["STRUCTURES"]:
         p = line.split(",")
@@ -339,7 +377,7 @@ def convert_map(ini, out, name, author="Converted from a TD mission"):
     print(f"  {name}: {sum(len(v) for v in placed.values())} objects, {len(team_list)} teams, {len(trig_list)} "
           f"triggers, {len(cell_trigs)} trigger cells, enemies {[HOUSES_BY_INDEX[h] for h in enemies]}")
     for trigger, why in left_out.items():
-        print(f"  never fires in TD, left out: {trigger} ({why})")
+        print(f"  left out: {trigger} ({why})")
     if dropped:
         print(f"  not in TF, left out: {dropped}")
 
