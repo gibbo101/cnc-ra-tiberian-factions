@@ -4989,7 +4989,9 @@ static void TF_Crest_Reverify(void)
         return;
     }
     const int REC = 16;
-    TF_AddrRange stacks[1024];
+    const DWORD SNAPSHOT_GAP_MS = 1000; // the thread snapshot is system-wide: at most one a second on the game thread
+    static TF_AddrRange stacks[1024];
+    static DWORD snapshot_at = 0;
     int stack_count = 0;
     // Trap: a remembered record's memory may since be a thread's stack, and writing there crashes ClientG.
     bool listed = false;
@@ -5002,7 +5004,11 @@ static void TF_Crest_Reverify(void)
         int slot = TF_Crest_Slot_Of(slots, cur);
         if (slot >= 0 && memcmp(cur, slots[slot].rect[slots[slot].want], REC) != 0) {
             if (!listed) {
+                if (GetTickCount() - snapshot_at < SNAPSHOT_GAP_MS) {
+                    break;
+                }
                 listed = true;
+                snapshot_at = GetTickCount();
                 stack_count = TF_Thread_Stacks(proc, stacks, (int)ARRAY_SIZE(stacks));
             }
             if (stack_count < 0
