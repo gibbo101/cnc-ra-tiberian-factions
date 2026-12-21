@@ -21,9 +21,8 @@
 #define TF_LOBBY_HOUSE_BIAS   2
 #define TF_LOBBY_HOUSE_RANDOM 42
 
-// The LAN lobby manager's fixed pointer; its player vector's begin and end; its state, TF_LAN_HOSTING or
-// TF_LAN_JOINED; the host's selected map, whose name is an MSVC string at TF_LAN_MAP_NAME; and in a joined lobby the
-// game's map name, an MSVC string at TF_LAN_GAME_MAP that follows the host's picks.
+// The LAN lobby manager's pointer, player vector, state (hosting or joined), the host's map pick and, joined, the
+// game's map name; both names are MSVC strings.
 #define TF_LAN_MANAGER  0x1FA8874
 #define TF_LAN_PLAYERS  0x1F0
 #define TF_LAN_STATE    0x224

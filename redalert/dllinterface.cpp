@@ -6487,7 +6487,7 @@ void DLLExportClass::On_Coop_Game_Over(bool humans_win)
  * History: 6/19/2019 - LLL
  * History: 10/31/2019 - MBL - Adding the multi-player score stats support for debrief
  **************************************************************************************************/
-void DLLExportClass::On_Multiplayer_Game_Over(int coop_humans_win)
+void DLLExportClass::On_Multiplayer_Game_Over(int coop_humans_win) // TF: co-op outcome
 {
     if (EventCallback == NULL) {
         return;
