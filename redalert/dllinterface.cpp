@@ -2381,6 +2381,27 @@ static void TF_Home_Key_Tick(void)
     _was_down = down;
 }
 
+#if TF_DEV_BUILD
+// Per frame, dev builds: Ctrl+Shift+W wins the mission for the player in context and Ctrl+Shift+L loses it.
+static void TF_Dev_Outcome_Key_Tick(void)
+{
+    static bool _was_down = false;
+    bool ctrl_shift = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+    bool win = ctrl_shift && (GetAsyncKeyState('W') & 0x8000) != 0;
+    bool lose = ctrl_shift && (GetAsyncKeyState('L') & 0x8000) != 0;
+    bool down =
+        (win || lose) && TF_Dev_Cheats() && PlayerPtr != NULL && TF_Game_Has_Keyboard() && TF_Keys_Have_One_Owner();
+    if (down && !_was_down) {
+        if (win) {
+            PlayerPtr->Flag_To_Win();
+        } else {
+            PlayerPtr->Flag_To_Lose();
+        }
+    }
+    _was_down = down;
+}
+#endif
+
 // For a moment after a house's select-all order (its launcher's mod command 2, or the host's 'A' key), drops
 // the harvesters and MCVs its launcher hands over; the launcher itself leaves out only the stock pair.
 static bool TF_Select_All_Excludes(ObjectClass* object)
@@ -2482,6 +2503,10 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player
     TF_Deploy_Key_Tick();
 
     TF_Home_Key_Tick();
+
+#if TF_DEV_BUILD
+    TF_Dev_Outcome_Key_Tick();
+#endif
 
     TF_Sensor_Tick();
 
