@@ -402,18 +402,23 @@ void Hide_Page_Tabs(void* screen, bool custom_page)
     }
 }
 
+bool PageOpening = false;
+
 /*
 **	Campaign page tab switch: the stock switch, the selector's campaign as the header, then COMING SOON over the
-**	list while the open campaign tab has no missions. Only the Custom Missions page opens the Custom tab.
+**	list while the open campaign tab has no missions. The page opens on its campaign's first tab.
 */
 void __fastcall Tab_Switch(void* screen, void*, int tab)
 {
     bool custom_page = TF_Campaign_Picked() == TF_CAMPAIGN_CUSTOM;
     if (custom_page) {
         tab = CUSTOM_TAB;
+    } else if (PageOpening) {
+        tab = TF_Campaign_First_Tab(TF_Campaign_Picked());
     } else if (tab == CUSTOM_TAB) {
         tab = FIRST_TAB;
     }
+    PageOpening = false;
     ((TabSwitchFn)TAB_CAVE)(screen, tab);
     TS_Nod_Tab_Switched(screen);
     wchar_t title[64];
@@ -2691,6 +2696,7 @@ void __stdcall Campaigns_Open_Click(void*)
     }
     TF_Campaign_Pick(CampaignsSelected);
     Close_Campaigns();
+    PageOpening = true;
     ((MenuClickFn)OPEN_CAMPAIGN_PAGE)(NULL);
 }
 

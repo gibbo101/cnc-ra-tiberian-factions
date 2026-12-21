@@ -14,15 +14,16 @@ namespace
         bool Ready;
         int FirstMission; // its missions' <Mission> numbers, FirstMission to LastMission
         int LastMission;
+        int FirstTab; // the launcher's tab category the CAMPAIGNS page opens on
     };
 
     const CampaignInfo CAMPAIGNS[TF_CAMPAIGN_COUNT] = {
-        {"TF", true, false, 1, 99},
-        {"RA", false, false, 0, 0},
-        {"TD", false, false, 0, 0},
-        {"RADUST", true, true, 101, 299},
-        {"TDDUST", true, true, 301, 399},
-        {"CUSTOM", true, true, 0, 0},
+        {"TF", true, false, 1, 99, 6},
+        {"RA", false, false, 0, 0, 6},
+        {"TD", false, false, 0, 0, 6},
+        {"RADUST", true, true, 101, 299, 6},
+        {"TDDUST", true, true, 301, 399, 8},
+        {"CUSTOM", true, true, 0, 0, 11},
     };
     const int MISSIONS_PER_HUNDRED = 100; // a bundled campaign numbers each side's missions from the next hundred
 
@@ -92,6 +93,11 @@ int TF_Campaign_Mission_Number(int mission)
 int TF_Campaign_Picked(void)
 {
     return Picked;
+}
+
+int TF_Campaign_First_Tab(int campaign)
+{
+    return CAMPAIGNS[Valid(campaign) ? campaign : TF_CAMPAIGN_TF].FirstTab;
 }
 
 void TF_Campaign_Pick(int campaign)

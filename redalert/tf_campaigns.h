@@ -35,6 +35,9 @@ int TF_Campaign_Mission_Number(int mission);
 int TF_Campaign_Picked(void);
 void TF_Campaign_Pick(int campaign);
 
+// The launcher's tab category (Allies 6, Soviets 7, the GDI tab 8, Custom 11) the campaign's page opens on.
+int TF_Campaign_First_Tab(int campaign);
+
 // In the game, once a scenario's houses are read: in a single-player mission of the mod's own, its file named TF*,
 // GoodGuy acts as GDI and BadGuy as Nod, where every other mission casts them as Greece and the USSR.
 void TF_Campaign_Houses_Read(void);
