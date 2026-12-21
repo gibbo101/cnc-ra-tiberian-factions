@@ -493,12 +493,13 @@ def write_text(addon, rows):
 
 
 def splice_text(text_begin, text_end, rows):
-    """Puts `rows` between the text_begin and text_end marker rows of ModText.csv (UTF-16 with a BOM, CRLF), adding
-    the block at the end the first time."""
+    """Puts `rows` between the text_begin and text_end marker rows of ModText.csv (UTF-16 with a BOM), adding the
+    block at the end the first time, in the line ending of the file's first row."""
     path = os.path.join(MOD, "Data/ModText.csv")
     with open(path, "rb") as f:
         text = f.read().decode("utf-16")
-    lines = text.split("\r\n")
+    nl = "\r\n" if text.split("\n", 1)[0].endswith("\r") else "\n"
+    lines = text.replace("\r\n", "\n").split("\n")
     begin = next((i for i, line in enumerate(lines) if line.startswith(f'"{text_begin}"')), None)
     block = [csv_row(text_begin, "")] + rows + [csv_row(text_end, "")]
     if begin is not None:
@@ -509,7 +510,7 @@ def splice_text(text_begin, text_end, rows):
             lines.pop()
         lines += block + [""]
     with open(path, "wb") as f:
-        f.write("\r\n".join(lines).encode("utf-16"))
+        f.write(nl.join(lines).encode("utf-16"))
 
 
 TIB_VARIANTS = 8        # redalert/tf_ts_maps.cpp picks one per cell
