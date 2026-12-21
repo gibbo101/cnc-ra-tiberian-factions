@@ -16,4 +16,6 @@
 
 	<File>Campaigns/TF_Dust.xml</File>
 	<File>Campaigns/TF_DustMaps.xml</File>
+	<File>Campaigns/TF_TD.xml</File>
+	<File>Campaigns/TF_TDMaps.xml</File>
 </Campaign_Files>

@@ -30,6 +30,32 @@
 			<Entry>TF_TFDU303</Entry>
 			<Entry>TF_TFDU304</Entry>
 			<Entry>TF_TFDU305</Entry>
+			<Entry>TF_TFTG401</Entry>
+			<Entry>TF_TFTG402</Entry>
+			<Entry>TF_TFTG403</Entry>
+			<Entry>TF_TFTG404</Entry>
+			<Entry>TF_TFTG405</Entry>
+			<Entry>TF_TFTG406</Entry>
+			<Entry>TF_TFTG407</Entry>
+			<Entry>TF_TFTG408</Entry>
+			<Entry>TF_TFTG409</Entry>
+			<Entry>TF_TFTG410</Entry>
+			<Entry>TF_TFTG411</Entry>
+			<Entry>TF_TFTG412</Entry>
+			<Entry>TF_TFTG413</Entry>
+			<Entry>TF_TFTG414</Entry>
+			<Entry>TF_TFTG415</Entry>
+			<Entry>TF_TFTG416</Entry>
+			<Entry>TF_TFTG417</Entry>
+			<Entry>TF_TFTG418</Entry>
+			<Entry>TF_TFTG419</Entry>
+			<Entry>TF_TFTG420</Entry>
+			<Entry>TF_TFTG421</Entry>
+			<Entry>TF_TFTG422</Entry>
+			<Entry>TF_TFTG423</Entry>
+			<Entry>TF_TFTG424</Entry>
+			<Entry>TF_TFTG425</Entry>
+			<Entry>TF_TFTG426</Entry>
 		</CampaignMissions>
 		<SharedInitialData></SharedInitialData>
 	</ProgressiveCampaignTypeClass>
@@ -58,6 +84,31 @@
 			<Entry>Mobius_Aftermath_USSR_Campaign_7_Map</Entry>
 			<Entry>Mobius_Aftermath_USSR_Campaign_8_Map</Entry>
 			<Entry>Mobius_Aftermath_USSR_Campaign_9_Map</Entry>
+			<Entry>TF_TFTN501</Entry>
+			<Entry>TF_TFTN502</Entry>
+			<Entry>TF_TFTN503</Entry>
+			<Entry>TF_TFTN504</Entry>
+			<Entry>TF_TFTN505</Entry>
+			<Entry>TF_TFTN506</Entry>
+			<Entry>TF_TFTN507</Entry>
+			<Entry>TF_TFTN508</Entry>
+			<Entry>TF_TFTN509</Entry>
+			<Entry>TF_TFTN510</Entry>
+			<Entry>TF_TFTN511</Entry>
+			<Entry>TF_TFTN512</Entry>
+			<Entry>TF_TFTN513</Entry>
+			<Entry>TF_TFTN514</Entry>
+			<Entry>TF_TFTN515</Entry>
+			<Entry>TF_TFTN516</Entry>
+			<Entry>TF_TFTN517</Entry>
+			<Entry>TF_TFTN518</Entry>
+			<Entry>TF_TFTN519</Entry>
+			<Entry>TF_TFTN520</Entry>
+			<Entry>TF_TFTN521</Entry>
+			<Entry>TF_TFTN522</Entry>
+			<Entry>TF_TFTN523</Entry>
+			<Entry>TF_TFTN524</Entry>
+			<Entry>TF_TFTN525</Entry>
 		</CampaignMissions>
 		<SharedInitialData></SharedInitialData>
 	</ProgressiveCampaignTypeClass>

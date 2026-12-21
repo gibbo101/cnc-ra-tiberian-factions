@@ -7514,6 +7514,620 @@ Red Alert Afterrmath
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
+	<Instance Name="TF_TFTG401" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_CAPTURE_THE_BEACHHEAD</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_CAPTURE_THE_BEACHHEAD_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>401</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_GDI01_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG402" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_KNOCK_OUT_THE_REFINERY</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_KNOCK_OUT_THE_REFINERY_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>402</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI02_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG403" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_DESTROY_THE_SAM_SITES</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_DESTROY_THE_SAM_SITES_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>403</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI03_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG404" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_TAKE_TAKE_BIALYSTOK_MIDDLE</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_TAKE_TAKE_BIALYSTOK_MIDDLE_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>404</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI04b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG405" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_GET_THE_RODS_BACK_WEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_GET_THE_RODS_BACK_WEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>404</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI04a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG406" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_GET_THE_RODS_BACK_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_GET_THE_RODS_BACK_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>404</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI04c_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG407" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_REPAIR_THE_GDI_BASE_GERMANY_A</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_REPAIR_THE_GDI_BASE_GERMANY_A_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>405</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI06a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG408" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_REPAIR_THE_GDI_BASE_GERMANY_B</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_REPAIR_THE_GDI_BASE_GERMANY_B_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>405</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI06b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG409" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_REPAIR_THE_GDI_BASE_UKRAINE_A</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_REPAIR_THE_GDI_BASE_UKRAINE_A_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>405</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI05a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG410" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_REPAIR_THE_GDI_BASE_UKRAINE_B</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_REPAIR_THE_GDI_BASE_UKRAINE_B_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>405</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI05b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG411" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_INFILTRATE_NOD_BASE</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_INFILTRATE_NOD_BASE_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>406</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI07_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG412" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_FINISH_NOD_BASE</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_FINISH_NOD_BASE_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>407</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI08_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG413" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_RESTORE_GDI_SALZBURG</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_RESTORE_GDI_SALZBURG_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>408</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI09a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG414" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_RESTORE_GDI_BRATISLAVA</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_RESTORE_GDI_BRATISLAVA_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>408</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI09b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG415" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_SECURE_THE_DANUBE</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_SECURE_THE_DANUBE_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>409</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI10a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG416" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_FIELD_TEST_ORCA_WEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_FIELD_TEST_ORCA_WEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>410</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI11a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG417" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_FIELD_TEST_ORCA_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_FIELD_TEST_ORCA_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>410</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI11b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG418" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_EVACUATE_DELPHI</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_EVACUATE_DELPHI_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>411</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI12_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG419" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_EVACUATE_MOBIUS_A</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_EVACUATE_MOBIUS_A_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>412</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI13a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG420" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_EVACUATE_MOBIUS_B</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_EVACUATE_MOBIUS_B_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>412</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI13b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG421" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_LEVEL_BIO_RESEARCH_LAB_A</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_LEVEL_BIO_RESEARCH_LAB_A_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>413</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI14a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG422" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_LEVEL_BIO_RESEARCH_LAB_B</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_LEVEL_BIO_RESEARCH_LAB_B_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>413</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI14b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG423" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_FISH_IN_A_BARREL</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_FISH_IN_A_BARREL_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>414</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI15_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG424" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_DESTROY_THE_BASTARD_A</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_DESTROY_THE_BASTARD_A_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>415</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI16a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG425" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_DESTROY_THE_BASTARD_B</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_DESTROY_THE_BASTARD_B_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>415</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI16b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG426" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_DESTROY_THE_BASTARD_C</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_DESTROY_THE_BASTARD_C_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>415</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI16c_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN501" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_NIKOOMBAS_DEMISE</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_NIKOOMBAS_DEMISE_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>501</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_NOD01_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN502" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_INVASION_OF_EGYPT_NORTH</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_INVASION_OF_EGYPT_NORTH_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>502</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD02a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN503" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_INVASION_OF_EGYPT_SOUTH</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_INVASION_OF_EGYPT_SOUTH_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>502</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD02b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN504" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_PRISONBREAK_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_PRISONBREAK_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>503</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD03a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN505" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_PRISONBREAK_WEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_PRISONBREAK_WEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>503</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD03b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN506" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_BLIGHT_ON_OUM_HADJER</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_BLIGHT_ON_OUM_HADJER_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>504</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD04a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN507" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_MAO_CIVIL_WAR</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_MAO_CIVIL_WAR_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>504</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD04b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN508" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_WARTHOG_HUNT</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_WARTHOG_HUNT_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>505</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD05_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN509" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_STEAL_THE_DETONATOR_WEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_STEAL_THE_DETONATOR_WEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>506</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD06a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN510" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_STEAL_THE_DETONATOR_CENTER</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_STEAL_THE_DETONATOR_CENTER_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>506</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD06b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN511" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_STEAL_THE_DETONATOR_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_STEAL_THE_DETONATOR_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>506</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD06c_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN512" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_SICK_AND_DYING_NORTHWEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_SICK_AND_DYING_NORTHWEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>507</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD07a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN513" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_SICK_AND_DYING_SOUTH</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_SICK_AND_DYING_SOUTH_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>507</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD07b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN514" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_ORCA_THEFT</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_ORCA_THEFT_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>507</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD07c_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN515" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_BATTLE_FOR_ZAIRE_WEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_BATTLE_FOR_ZAIRE_WEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>508</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD08a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN516" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_BATTLE_FOR_ZAIRE_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_BATTLE_FOR_ZAIRE_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>508</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD08b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN517" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_REINFORCE_EGYPT</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_REINFORCE_EGYPT_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>509</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD09_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN518" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_TERMINATE_DOCTOR_WONG</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_TERMINATE_DOCTOR_WONG_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>510</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD10a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN519" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_DESTROY_THE_MAMMOTH_TANK_FACILITY</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_DESTROY_THE_MAMMOTH_TANK_FACILITY_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>510</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD10b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN520" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_RECAPTURE_EZEKIELS_WHEEL_WEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_RECAPTURE_EZEKIELS_WHEEL_WEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>511</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD11a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN521" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_RECAPTURE_EZEKIELS_WHEEL_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_RECAPTURE_EZEKIELS_WHEEL_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>511</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD11b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN522" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_SECURE_ION_CANNON_SECURITY_CODES</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_SECURE_ION_CANNON_SECURITY_CODES_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>512</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD12_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN523" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_CRADLE_OF_MY_TEMPLE_NORTHWEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_CRADLE_OF_MY_TEMPLE_NORTHWEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>513</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD13a_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN524" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_CRADLE_OF_MY_TEMPLE_NORTHEAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_CRADLE_OF_MY_TEMPLE_NORTHEAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>513</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD13b_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN525" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_CRADLE_OF_MY_TEMPLE_SOUTHEAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_CRADLE_OF_MY_TEMPLE_SOUTHEAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>513</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD13c_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
 	<!-- TF_DUST_MISSIONS END -->
 	<!-- TF_TD_MAPS BEGIN -->
 	<Instance Name="Mobius_Red_Alert_Multiplayer_999_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
