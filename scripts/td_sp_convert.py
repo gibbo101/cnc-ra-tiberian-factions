@@ -8,6 +8,7 @@ A trigger that can never fire in TD is left out, with every link to it.
 """
 import argparse
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,6 +18,7 @@ import coop_faction_types  # noqa: E402
 from coop_faction_types import enum  # noqa: E402
 from td_coop_convert import (ACT, EV, HOUSES, OWN_TYPES, SPC, SPECIALS, TD_HOME, TM, VESSELS,  # noqa: E402
                              canonical, cell, house, house_data, rewrite, rules_types, trig, type_name, waypoint)
+from coop_faction_types import STRUCTS  # noqa: E402
 
 QUARRY = enum("defines.h", "QuarryType")
 NO_EVENT = (0, -1, 0)
@@ -30,7 +32,17 @@ MOVIE_KEYS = ("Intro", "Brief", "Win", "Lose", "Action")
 ATTACKS = {"attack units": "QUARRY_ANYTHING", "attack base": "QUARRY_BUILDINGS", "rampage": "QUARRY_ANYTHING"}
 HOUSE_EVENTS = {"all destr.": "TEVENT_ALL_DESTROYED", "units destr.": "TEVENT_UNITS_DESTROYED",
                 "bldgs destr.": "TEVENT_BUILDINGS_DESTROYED"}
-OBJECT_EVENTS = {"destroyed": "TEVENT_DESTROYED", "discovered": "TEVENT_DISCOVERED", "attacked": "TEVENT_ATTACKED"}
+OBJECT_EVENTS = {"destroyed": "TEVENT_DESTROYED", "discovered": "TEVENT_DISCOVERED", "attacked": "TEVENT_ATTACKED",
+                 "any": "TEVENT_ANY"}
+COUNT_EVENTS = {"# units dstr.": "TEVENT_NUNITS_DESTROYED", "# bldgs dstr.": "TEVENT_NBUILDINGS_DESTROYED"}
+DESTROY_TRIGGER = re.compile(r"dstry trig '(\w+)'")
+# TD's StructType order (TIBERIANDAWN/DEFINES.H) by INI name, which a Built It trigger's data indexes.
+TD_STRUCTS = ("WEAP", "GTWR", "ATWR", "OBLI", "HQ", "GUN", "FACT", "PROC", "SILO", "HPAD", "SAM", "AFLD", "NUKE",
+              "NUK2", "HOSP", "PYLE", "ARCO", "FIX", "BIO", "HAND", "TMPL", "EYE", "MISS")
+# The global an Allow Win trigger on the player's house sets; the player's Win triggers wait for it, as TD's
+# Blockage holds a win back until every such trigger has gone off.
+ALLOW_WIN_GLOBAL = 27
+MULTI_AND, MULTI_LINKED = 1, 3
 HOUSES_BY_INDEX = {index: name for name, index in HOUSES.items()}
 
 
@@ -54,17 +66,22 @@ def links(secs):
     return out
 
 
-def never_fires(t, teams, kept):
+def never_fires(t, teams, kept, attached):
     """Why TD can never spring or carry out t, or None. TD adds every trigger naming a house to that house's list and
     counts it as one more attachment, so a semi-persistent object trigger with a house never runs out of attachments."""
     if t.house is not None and t.persist == SEMI and t.event in OBJECT_EVENTS:
         return "semi-persistent with a house"
     if t.house is None and (t.event == "time" or t.event in HOUSE_EVENTS or t.event == "player enters"):
         return f"{t.event} with no house"
-    if t.action in ("reinforce.", "create team") and t.team.lower() not in teams:
+    if t.event in OBJECT_EVENTS and t.name.lower() not in attached:
+        return "no object carries it"
+    if t.action in ("reinforce.", "create team", "dstry teams") and t.team.lower() not in teams:
         return f"team {t.team!r} does not exist"
-    if t.action == "dstry trig 'xxxx'" and "xxxx" not in kept:
-        return "trigger XXXX is not kept"
+    destroyed = DESTROY_TRIGGER.fullmatch(t.action)
+    if destroyed and destroyed.group(1) not in kept:
+        return f"trigger {destroyed.group(1).upper()} is not kept"
+    if t.action == "allow win" and t.house is None:
+        return "Allow Win with no house holds back no win"
     return None
 
 
@@ -89,6 +106,8 @@ def team_types(secs, known, dropped):
             kind, arg = kind.lower(), int(arg)
             if kind in ("move", "unload"):
                 missions.append(f"{TM['TMISSION_' + kind.upper()]}:{waypoint(arg)}")
+            elif kind == "attack civil.":
+                missions.append(f"{TM['TMISSION_ATTACK']}:{QUARRY['QUARRY_INFANTRY']}")
             elif kind in ATTACKS:
                 missions.append(f"{TM['TMISSION_ATTACK']}:{QUARRY[ATTACKS[kind]]}")
                 timed.add(kind)
@@ -109,7 +128,7 @@ def team_types(secs, known, dropped):
     return out
 
 
-def translate(t, team_index, trig_index, player, enemies, attached):
+def translate(t, team_index, trig_index, player, enemies, attached, known, allow_win):
     """t as an RA trigger line, or None: TD's rules for who an action reaches, spelled out for RA."""
     owner = t.house if t.house is not None else player
     if t.event == "time":
@@ -121,8 +140,20 @@ def translate(t, team_index, trig_index, player, enemies, attached):
     elif t.event == "player enters":
         cells = any(section == "CellTriggers" for section, _ in attached)
         event, spring = (EV["TEVENT_PLAYER_ENTERED"], -1, owner), "cell" if cells else "object"
+    elif t.event in COUNT_EVENTS:
+        event, spring = (EV[COUNT_EVENTS[t.event]], -1, t.data), "house"
+    elif t.event == "civ. evac.":
+        event, spring = (EV["TEVENT_EVAC_CIVILIAN"], -1, 0), "house"
+    elif t.event == "built it":
+        event, spring = (EV["TEVENT_BUILD"], -1, STRUCTS["STRUCT_" + type_name(TD_STRUCTS[t.data], known)]), "house"
     else:
         return None
+    if t.action == "cap=win/des=lose":
+        if t.event != "any":
+            return None
+        win, lose = ((ACT["TACTION_" + a], -1, -1, house_data(HOUSES_BY_INDEX[player])) for a in ("WIN", "LOSE"))
+        return trig(t.persist, owner, MULTI_LINKED, (EV["TEVENT_PLAYER_ENTERED"], -1, player),
+                    (EV["TEVENT_DESTROYED"], -1, 0), win, lose)
 
     def to(houses, action):
         return [(ACT[action], -1, -1, house_data(HOUSES_BY_INDEX[h])) for h in houses]
@@ -148,14 +179,21 @@ def translate(t, team_index, trig_index, player, enemies, attached):
         act, special, taker = SPECIALS[t.action]
         owner = HOUSES[taker]
         actions = [(ACT[act], -1, -1, SPC[special])]
-    elif t.action == "dstry trig 'xxxx'":
-        actions = [(ACT["TACTION_DESTROY_TRIGGER"], -1, trig_index["xxxx"], 0)]
-    elif t.action == "dz":
+    elif DESTROY_TRIGGER.fullmatch(t.action):
+        actions = [(ACT["TACTION_DESTROY_TRIGGER"], -1, trig_index[DESTROY_TRIGGER.fullmatch(t.action).group(1)], 0)]
+    elif t.action == "dstry teams":
+        actions = [(ACT["TACTION_DESTROY_TEAM"], team_index[t.team.lower()], -1, 0)]
+    elif t.action == "allow win":
+        actions = [(ACT["TACTION_SET_GLOBAL"], -1, -1, ALLOW_WIN_GLOBAL)] if t.house == player else [NO_ACTION]
+    elif t.action in ("dz", "dz at 'z'"):
         actions = [(ACT["TACTION_DZ"], -1, -1, 25)]
     else:
         return None
     if len(actions) > 2:
         print(f"  {t.name}: {len(actions)} actions, only the first two kept")
+    if t.action == "win" and allow_win:
+        return trig(t.persist, owner, MULTI_AND, event, (EV["TEVENT_GLOBAL_SET"], -1, ALLOW_WIN_GLOBAL), actions[0],
+                    actions[1] if len(actions) > 1 else NO_ACTION)
     return trig(t.persist, owner, 0, event, NO_EVENT, actions[0], actions[1] if len(actions) > 1 else NO_ACTION)
 
 
@@ -232,7 +270,7 @@ def convert_map(ini, out, name, author="Converted from a TD mission"):
     kept, left_out = {t.name.lower() for t in td_trigs}, {}
     while True:
         dead = {t.name.lower(): why for t in td_trigs if t.name.lower() in kept
-                for why in [never_fires(t, teams, kept)] if why}
+                for why in [never_fires(t, teams, kept, attached)] if why}
         if not dead:
             break
         kept -= set(dead)
@@ -246,8 +284,9 @@ def convert_map(ini, out, name, author="Converted from a TD mission"):
     trig_index = {t.name.lower(): i for i, t in enumerate(order)}
     team_index = {n.lower(): i for i, (n, _) in enumerate(team_list)}
     trig_list = []
+    allow_win = any(t.action == "allow win" and t.house == player for t in order)
     for t in order:
-        line = translate(t, team_index, trig_index, player, enemies, attached.get(t.name.lower(), []))
+        line = translate(t, team_index, trig_index, player, enemies, attached.get(t.name.lower(), []), known, allow_win)
         if line is None:
             raise SystemExit(f"{t.name}: no translation for {t.event} -> {t.action}")
         trig_list.append((t.name, line))
@@ -285,6 +324,12 @@ def convert_map(ini, out, name, author="Converted from a TD mission"):
     if briefing:
         replace["Briefing"] = briefing
     replace.update(house_sections(secs, int(basic.get("buildlevel", 99))))
+    # TD lets the player capture any building carrying a Cap=Win/Des=Lose trigger (TIBERIANDAWN/BUILDING.CPP).
+    capture = {t.name.lower() for t in order if t.action == "cap=win/des=lose"}
+    for line in placed["STRUCTURES"]:
+        p = line.split(",")
+        if p[5].lower() in capture:
+            replace[p[1]] = [("Capturable", "true")]
     rewrite(out, replace)
     with open(out, encoding="latin-1", newline="") as f:
         side = coop_faction_types.NOD if basic.get("player", "").strip().lower() == "badguy" else coop_faction_types.GDI
