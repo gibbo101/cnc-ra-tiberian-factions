@@ -22,7 +22,8 @@ import xml.dom.minidom
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import steam_library  # noqa: E402
 from coop_faction_types import ALLIES, SOVIET, convert, ini_sections  # noqa: E402
-from coop_official_maps import CLIMATES, INSTANCES_ANCHOR, WORKSPACE, briefing_text, splice_file  # noqa: E402
+from coop_official_maps import (CLIMATES, INSTANCES_ANCHOR, WORKSPACE, briefing_text, remove_unlisted_maps,  # noqa: E402
+                                splice_file)
 from meg_extract import read_member  # noqa: E402
 from td_map_to_ra import get_sec, read_ini  # noqa: E402
 from td_sp_convert import convert_map  # noqa: E402
@@ -171,6 +172,9 @@ def main():
             maps.append(map_name)
             print(f"{number}  {stem}  {theatre:9}  {title}")
         campaigns.append((name, faction, maps, base))
+    written = {m for _, _, maps, _ in campaigns for m in maps}
+    for mod_prefix in {c[5] for c in CAMPAIGNS}:
+        remove_unlisted_maps(mod_prefix, written)
     rows += [csv_row("TEXT_TF_LABEL_ALLIES", "Allies"), csv_row("TEXT_TF_LABEL_SOVIETS", "Soviets")]
     splice_file(os.path.join(MOD, "Data/XML/INSTANCES.XML"), "utf-8", "".join(instances), BEGIN, END,
                 INSTANCES_ANCHOR)

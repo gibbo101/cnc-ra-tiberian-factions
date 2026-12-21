@@ -217,6 +217,16 @@ def check_dll_tables(pack):
         raise SystemExit(f"BundledGroups in redalert/tf_launcher.cpp is {table}, the maps need {group_starts(pack)}")
 
 
+def remove_unlisted_maps(prefix, listed):
+    """Deletes the mod's CCDATA/<prefix><number>.INI maps whose names aren't in listed."""
+    ccdata = os.path.join(MOD, "CCDATA")
+    for file in os.listdir(ccdata):
+        stem, ext = os.path.splitext(file)
+        if ext == ".INI" and re.fullmatch(re.escape(prefix) + r"\d+", stem) and stem not in listed:
+            os.remove(os.path.join(ccdata, file))
+            print(f"removed CCDATA/{file}: no longer listed")
+
+
 def write_pack(pack):
     """Writes the pack's maps, thumbnails, entries, preview data and text into the mod."""
     check_dll_tables(pack)
@@ -243,6 +253,7 @@ def write_pack(pack):
                     headed.add(header_key)
                     rows.append(csv_row(f"TEXT_TF_{tag}_HEADER_{header_key}", header_text))
             print(f"{number}  {key:44} {mission['theatre']:11} {mission['w']}x{mission['h']}  {name}")
+    remove_unlisted_maps(f"TF{tag}", {f"TF{tag}{n}" for n in range(pack.first, pack.first + len(pack.missions))})
     rows += [csv_row(f"TEXT_TF_{tag}_SIZE_{w}X{h}", f"{w} x {h}") for w, h in sorted(sizes)]
     rows += pack.extra_rows
     splice_file(os.path.join(MOD, "Data/XML/INSTANCES.XML"), "utf-8", "".join(entries), pack.begin, pack.end,
