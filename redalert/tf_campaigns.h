@@ -25,9 +25,19 @@ bool TF_Campaign_Ready(int campaign);
 // `out`; false, and `out` empty, for a key the mod lacks.
 bool TF_Campaign_Text(int campaign, const char* part, wchar_t* out, size_t size);
 
+// The campaign whose missions carry <Mission> number `mission`; TF_CAMPAIGN_COUNT for none.
+int TF_Campaign_Of_Mission(int mission);
+
+// The number a mission's label shows: a campaign numbering a side's missions from 101 or 201 shows 1 on.
+int TF_Campaign_Mission_Number(int mission);
+
 // The campaign the CAMPAIGNS page shows: the selector's last pick, Tiberian Factions' own before any.
 int TF_Campaign_Picked(void);
 void TF_Campaign_Pick(int campaign);
+
+// In the game, once a scenario's houses are read: in a single-player mission of the mod's own, its file named TF*,
+// GoodGuy acts as GDI and BadGuy as Nod, where every other mission casts them as Greece and the USSR.
+void TF_Campaign_Houses_Read(void);
 
 // In the game, once a mission's houses are set up: in a single-player mission of the mod's own campaign, its file
 // named TF*, marks the Soviets and Nod (BadGuy) by remap, which reaches the launchers with every object.

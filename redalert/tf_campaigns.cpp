@@ -12,16 +12,19 @@ namespace
         const char* Id; // the ModText keys' and the logo's id
         bool Opens;
         bool Ready;
+        int FirstMission; // its missions' <Mission> numbers, FirstMission to LastMission
+        int LastMission;
     };
 
     const CampaignInfo CAMPAIGNS[TF_CAMPAIGN_COUNT] = {
-        {"TF", true, false},
-        {"RA", false, false},
-        {"TD", false, false},
-        {"RADUST", false, false},
-        {"TDDUST", false, false},
-        {"CUSTOM", true, true},
+        {"TF", true, false, 1, 99},
+        {"RA", false, false, 0, 0},
+        {"TD", false, false, 0, 0},
+        {"RADUST", true, true, 101, 299},
+        {"TDDUST", true, true, 301, 399},
+        {"CUSTOM", true, true, 0, 0},
     };
+    const int MISSIONS_PER_HUNDRED = 100; // a bundled campaign numbers each side's missions from the next hundred
 
     int Picked = TF_CAMPAIGN_TF;
     const char* const MOD_MISSION_PREFIX = "TF"; // the mod's own campaign missions, TF*.INI
@@ -70,6 +73,21 @@ bool TF_Campaign_Text(int campaign, const char* part, wchar_t* out, size_t size)
     return TF_Launcher_Text(key, out, size);
 }
 
+int TF_Campaign_Of_Mission(int mission)
+{
+    for (int campaign = 0; campaign < TF_CAMPAIGN_COUNT; campaign++) {
+        if (mission >= CAMPAIGNS[campaign].FirstMission && mission <= CAMPAIGNS[campaign].LastMission) {
+            return campaign;
+        }
+    }
+    return TF_CAMPAIGN_COUNT;
+}
+
+int TF_Campaign_Mission_Number(int mission)
+{
+    return mission > MISSIONS_PER_HUNDRED ? mission % MISSIONS_PER_HUNDRED : mission;
+}
+
 int TF_Campaign_Picked(void)
 {
     return Picked;
@@ -79,6 +97,21 @@ void TF_Campaign_Pick(int campaign)
 {
     if (Valid(campaign)) {
         Picked = campaign;
+    }
+}
+
+void TF_Campaign_Houses_Read(void)
+{
+    if (Session.Type != GAME_NORMAL || !Mod_Mission()) {
+        return;
+    }
+    HouseClass* gdi = HouseClass::As_Pointer(HOUSE_GOOD);
+    HouseClass* nod = HouseClass::As_Pointer(HOUSE_BAD);
+    if (gdi != NULL) {
+        gdi->ActLike = HOUSE_GOOD;
+    }
+    if (nod != NULL) {
+        nod->ActLike = HOUSE_BAD;
     }
 }
 

@@ -443,26 +443,33 @@ typedef MsvcWString*(__thiscall* TextLookupFn)(void* manager, MsvcWString* out, 
 typedef void(__thiscall* WStringAssignFn)(MsvcWString* self, const wchar_t* text, unsigned size);
 
 /*
-**	The mission's label on the campaign page: a GDI or Nod mission reads as its faction and
-**	number ("GDI 1", "TS GDI 1" on the Tiberian Sun tab); any other mission, Tiberian Dawn's own
-**	included, keeps the stock label.
+**	The mission's label on the campaign page: a GDI or Nod mission, or one of a bundled campaign's, reads as its
+**	faction and number ("GDI 1", "TS GDI 1", "Allies 1"); any other mission keeps the stock label.
 */
 MsvcWString* __fastcall Mission_Label(const void* instance, void*, MsvcWString* out)
 {
     DWORD faction = Instance_Field(instance, INSTANCE_FACTION);
-    bool ours = (faction == FACTION_GDI || faction == FACTION_NOD) && Instance_Field(instance, INSTANCE_GAME) == GAME_RED_ALERT
+    DWORD mission = Instance_Field(instance, INSTANCE_MISSION);
+    bool td_side = faction == FACTION_GDI || faction == FACTION_NOD;
+    bool bundled = TF_Campaign_Of_Mission((int)mission) != TF_CAMPAIGN_TF
+                   && TF_Campaign_Of_Mission((int)mission) != TF_CAMPAIGN_COUNT;
+    bool ours = (td_side || bundled) && Instance_Field(instance, INSTANCE_GAME) == GAME_RED_ALERT
                 && Instance_Field(instance, INSTANCE_CUSTOM) == 0 && ((const char*)instance)[INSTANCE_NO_LABEL] == 0;
     if (!ours) {
         return ((MissionLabelFn)LABEL_CAVE)(instance, out);
     }
-    const char* key = "TEXT_TF_LABEL_NOD";
+    const char* key = "TEXT_TF_LABEL_SOVIETS";
     if (faction == FACTION_GDI) {
         key = Instance_Field(instance, INSTANCE_EXPANSION) == EXPANSION_ANT ? "TEXT_TF_LABEL_TSGDI" : "TEXT_TF_LABEL_GDI";
+    } else if (faction == FACTION_NOD) {
+        key = "TEXT_TF_LABEL_NOD";
+    } else if (faction >= FACTION_SPAIN && faction <= FACTION_FRANCE) {
+        key = "TEXT_TF_LABEL_ALLIES";
     }
     ((TextLookupFn)TEXT_LOOKUP)((void*)TEXT_MANAGER, out, key);
     wchar_t text[64];
     const wchar_t* name = Wide_Chars(out);
-    int length = _snwprintf(text, 63, L"%.40ls %lu", name, Instance_Field(instance, INSTANCE_MISSION));
+    int length = _snwprintf(text, 63, L"%.40ls %d", name, TF_Campaign_Mission_Number((int)mission));
     text[63] = 0;
     if (length < 0) {
         length = (int)wcslen(text);
@@ -472,8 +479,8 @@ MsvcWString* __fastcall Mission_Label(const void* instance, void*, MsvcWString* 
 }
 
 /*
-**	The page's tab sort files each mission into a tab category; fan missions are left out of every campaign tab, and
-**	the Custom Missions page lists only its Custom tab.
+**	The page's tab sort files each mission into a tab category; a campaign page lists only its own campaign's missions,
+**	and the Custom Missions page only its Custom tab.
 */
 const SIZE_T TAB_SORT_SHOWN_TEST = 0x633597;
 const SIZE_T TAB_SORT_RESUME = 0x6335A4;
@@ -486,7 +493,9 @@ const int TAB_SORT_CAVE_SIZE = 96;
 */
 bool __stdcall Mission_Left_Out(const char* instance)
 {
-    return Instance_Field(instance, INSTANCE_CUSTOM) != 0 || TF_Campaign_Picked() == TF_CAMPAIGN_CUSTOM;
+    int picked = TF_Campaign_Picked();
+    return Instance_Field(instance, INSTANCE_CUSTOM) != 0 || picked == TF_CAMPAIGN_CUSTOM
+           || TF_Campaign_Of_Mission((int)Instance_Field(instance, INSTANCE_MISSION)) != picked;
 }
 
 const char* Mission_Tabs_Install(void)
@@ -6571,37 +6580,31 @@ void __stdcall Set_Texture_Hit(const DWORD* regs)
     *arg = &swapped;
 }
 
-#if TF_DEV_BUILD
 /*
-**	The mission carrier, unfinished (docs/campaigns-page.md): a mod mission launches under a
-**	stock instance's name, so the instance server accepts it, and plays the mod's own map.
+**	The mission carrier (docs/campaigns-page.md): a TF_<map> mission launches under a stock instance's
+**	name, so the instance server accepts it, and plays the mod's own <map>.INI.
 */
-const SIZE_T CAMPAIGN_OVER_CALL = 0x627BA0;
-const SIZE_T MENU_RETURN = 0x6ABCD0;
-const SIZE_T SHOW_CREDITS = 0x6E4890;
-const SIZE_T STAGE_CHECK = 0x627BF1;
-const SIZE_T STAGE_CHECK_CAVE = 0x1BE93A0;
 const DWORD CARRIER_KEY = 0x96C5CC5F;
 const DWORD MISSION_LIST_ROW_CALLER = 0x64A02A;
 const DWORD MISSION_LIST_OPEN_CALLER = 0x63358C;
 const DWORD MISSION_LIST_SELECT_CALLER = 0x632A99;
+const char MOD_MISSION_PREFIX[] = "TF_";
 
 bool CarrierSession = false;
 DWORD CarrierLaunchedKey = 0;
 
-typedef void(__thiscall* MenuReturnFn)(void* menu);
-typedef void(__stdcall* ShowCreditsFn)(void* unused);
-
 /*
-**	Launches a TF_ mission under the carrier's name and key with its map handed over, while ClientG
-**	keeps the instance it launched.
+**	Launches a TF_<map> mission under the carrier's name and key with <map>.INI handed over, while
+**	ClientG keeps the instance it launched.
 */
 char Mission_Carrier_Send(void* ipc, const MsvcString* name, void* settings, int mode, int a, int b)
 {
     static char carrier_text[] = "MOBIUS_ALLIED_CAMPAIGN_1_MAP";
     InstanceNameView carrier = {};
     Carrier_Name(carrier, carrier_text, sizeof(carrier_text) - 1, CARRIER_KEY);
-    Write_Handoff("SCG01EA.INI");
+    char map[64];
+    snprintf(map, sizeof(map), "%.50s.INI", TF_String_Chars(name) + sizeof(MOD_MISSION_PREFIX) - 1);
+    Write_Handoff(map);
     char sent = ((LaunchSendFn)LAUNCH_SEND)(ipc, &carrier, settings, mode, a, b);
     CarrierSession = sent != 0;
     if (!sent) {
@@ -6610,6 +6613,16 @@ char Mission_Carrier_Send(void* ipc, const MsvcString* name, void* settings, int
     CarrierLaunchedKey = Name_Key(TF_String_Chars(name));
     return sent;
 }
+
+#if TF_DEV_BUILD
+const SIZE_T CAMPAIGN_OVER_CALL = 0x627BA0;
+const SIZE_T MENU_RETURN = 0x6ABCD0;
+const SIZE_T SHOW_CREDITS = 0x6E4890;
+const SIZE_T STAGE_CHECK = 0x627BF1;
+const SIZE_T STAGE_CHECK_CAVE = 0x1BE93A0;
+
+typedef void(__thiscall* MenuReturnFn)(void* menu);
+typedef void(__stdcall* ShowCreditsFn)(void* unused);
 
 /*
 **	Runs where ClientG leaves a finished campaign for the menu; a mod campaign then rolls the
@@ -6643,7 +6656,7 @@ void __stdcall Stage_Check_Hit(const DWORD* regs)
 
 /*
 **	Sends a non-LAN launch, Random music and the co-op briefing forgetting the last match: a co-op map is refused, a
-**	mod official-list entry goes through the skirmish carrier, a TF_ mission (dev builds) through the mission carrier.
+**	mod official-list entry goes through the skirmish carrier, a TF_ mission through the mission carrier.
 */
 char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* settings, int mode, int a, int b)
 {
@@ -6653,9 +6666,7 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
         Launch_Refused_Popup(L"Co-op missions are played in the LAN lobby, with a human in every seat.");
         return 0;
     }
-#if TF_DEV_BUILD
     CarrierSession = false;
-#endif
     int number = Mod_Map_Number(name);
     int addon = Maps_Addon(number);
     if (addon >= 0) {
@@ -6668,11 +6679,10 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
     if (number != 0) {
         return Skirmish_Carrier_Send(ipc, name, number, settings, mode, a, b);
     }
-#if TF_DEV_BUILD
-    if (!IsBadReadPtr(name, sizeof(*name)) && name->size < 128 && strncmp(TF_String_Chars(name), "TF_", 3) == 0) {
+    if (!IsBadReadPtr(name, sizeof(*name)) && name->size < 128
+        && strncmp(TF_String_Chars(name), MOD_MISSION_PREFIX, sizeof(MOD_MISSION_PREFIX) - 1) == 0) {
         return Mission_Carrier_Send(ipc, name, settings, mode, a, b);
     }
-#endif
     return ((LaunchSendFn)LAUNCH_SEND)(ipc, name, settings, mode, a, b);
 }
 
@@ -6707,7 +6717,7 @@ void __fastcall Lobby_Ipc_Send(void* ipc, void*, void* message)
 
 /*
 **	At the instance lookup by key: D6's reads as the entry last launched or shown under it, so the loading
-**	screen names that map, except where the mission list looks up the mission carrier (dev builds).
+**	screen names that map; the mission carrier's reads as the mission launched under it, except in the mission list.
 */
 void __stdcall Key_Lookup_Hit(const DWORD* regs)
 {
@@ -6716,13 +6726,11 @@ void __stdcall Key_Lookup_Hit(const DWORD* regs)
         *(DWORD*)(stack + 4) = CarrierEntryKey;
         return;
     }
-#if TF_DEV_BUILD
     DWORD ret = *(const DWORD*)stack;
     if (CarrierSession && *(const DWORD*)(stack + 4) == CARRIER_KEY && ret != MISSION_LIST_ROW_CALLER
         && ret != MISSION_LIST_OPEN_CALLER && ret != MISSION_LIST_SELECT_CALLER) {
         *(DWORD*)(stack + 4) = CarrierLaunchedKey;
     }
-#endif
 }
 
 /*
@@ -7565,9 +7573,7 @@ const char* TF_Launcher_Install(void)
 bool TF_Launcher_Take_Carrier_Map(char* map, size_t size, const char* launched_map, bool campaign)
 {
     bool carrier = launched_map != NULL && _stricmp(launched_map, HASTINGS_MAP) == 0;
-#if TF_DEV_BUILD
     carrier = carrier || (campaign && (launched_map == NULL || launched_map[0] == 0));
-#endif
     char handoff[MAX_PATH];
     if (!carrier || !Handoff_Path(handoff, sizeof(handoff))) {
         return false;

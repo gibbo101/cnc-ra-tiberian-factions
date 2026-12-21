@@ -63,6 +63,7 @@
 #include "tf_grid.h"
 #include "tf_ts_maps.h"
 #include "tf_coop.h"
+#include "tf_campaigns.h"
 #include "msgbox.h"
 #include "textbtn.h"
 #include "factory.h"
@@ -2500,6 +2501,7 @@ bool Read_Scenario_INI(char* fname, bool)
     HouseClass::Read_INI(ini);
     // TF: notes a co-op map and applies its house rules, keeping its human houses' credits and tech for the lobby's.
     TF_Coop_Read(ini, _build_tech[BuildLevel]);
+    TF_Campaign_Houses_Read(); // TF: in the mod's own missions GoodGuy plays GDI and BadGuy Nod
     Call_Back();
 
     /*
