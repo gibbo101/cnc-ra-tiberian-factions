@@ -34,10 +34,12 @@ MOD = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA")
 GAME = str(steam_library.path("common/CnCRemastered/Data"))
 THUMB = "DATA\\ART\\TEXTURES\\SRGB\\MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP.DDS"
 GIT_COMMON_DIR = ["git", "-C", REPO, "rev-parse", "--path-format=absolute", "--git-common-dir"]
-WORKSPACE = os.path.dirname(subprocess.run(GIT_COMMON_DIR, capture_output=True, text=True, check=True).stdout.strip())
-COOP_SOURCES = os.path.join(os.path.dirname(WORKSPACE), "reference/coop-campaigns")
+GIT_DIR = subprocess.run(GIT_COMMON_DIR, capture_output=True, text=True, check=True).stdout.strip()
+MAIN_CHECKOUT = os.path.dirname(GIT_DIR)
+WORKSPACE = os.path.dirname(MAIN_CHECKOUT)
+COOP_SOURCES = os.path.join(WORKSPACE, "reference/coop-campaigns")
 SOURCE = os.path.join(COOP_SOURCES, "Command_Conquer_Blue_Alert_v2.2")
-CNCMAP = os.path.join(os.path.dirname(WORKSPACE), "cnc-map-editor/MobiusCli/bin/Debug/net8.0/cncmap")
+CNCMAP = os.path.join(WORKSPACE, "cnc-map-editor/MobiusCli/bin/Debug/net8.0/cncmap")
 PLAYERS = 2
 INSTANCES_ANCHOR = "\t<!-- TF_TD_MAPS BEGIN -->"
 
@@ -97,9 +99,13 @@ def read_map(text):
         while cell in starts:
             cell += 1
         starts.append(cell)
-    briefing = " ".join(v for _, v in ini.get("Briefing", [])).replace("@", " ").strip()
     return {"name": basic.get("Name", ""), "theatre": info["Theater"].upper(), "x": x, "y": y, "w": w, "h": h,
-            "starts": starts, "briefing": re.sub(r"\s+", " ", briefing), "text": text}
+            "starts": starts, "briefing": briefing_text(ini), "text": text}
+
+
+def briefing_text(ini):
+    """A map's [Briefing] lines as one paragraph, its @ line breaks as spaces."""
+    return re.sub(r"\s+", " ", " ".join(v for _, v in ini.get("Briefing", [])).replace("@", " ")).strip()
 
 
 def add_missing_seats(text):
@@ -180,8 +186,11 @@ def preview(number, mission):
 
 
 def splice_file(path, encoding, block, begin, end, anchor):
+    """Replaces the file's marked block, or inserts it before anchor on the first run."""
     with open(path, encoding=encoding, newline="") as f:
         text = f.read()
+    if begin.strip() not in text and anchor not in text:
+        raise SystemExit(f"{path} has no {anchor.strip()}: run td_official_maps.py first")
     with open(path, "w", encoding=encoding, newline="") as f:
         f.write(td_official_splice(text, block, begin, end, anchor))
 

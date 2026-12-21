@@ -15,7 +15,6 @@ The mission carrier plays instance TF_<map> from <map>.INI. Tiberian Dust's file
 import argparse
 import os
 import re
-import subprocess
 import sys
 import tempfile
 import xml.dom.minidom
@@ -23,7 +22,7 @@ import xml.dom.minidom
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import steam_library  # noqa: E402
 from coop_faction_types import ALLIES, SOVIET, convert, ini_sections  # noqa: E402
-from coop_official_maps import CLIMATES, INSTANCES_ANCHOR, splice_file  # noqa: E402
+from coop_official_maps import CLIMATES, INSTANCES_ANCHOR, WORKSPACE, briefing_text, splice_file  # noqa: E402
 from meg_extract import read_member  # noqa: E402
 from td_map_to_ra import get_sec, read_ini  # noqa: E402
 from td_sp_convert import convert_map  # noqa: E402
@@ -32,9 +31,7 @@ from ts_official_maps import csv_row, splice_text  # noqa: E402
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOD = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA")
 CONFIG_MEG = str(steam_library.path("common/CnCRemastered/Data/CONFIG.MEG"))
-GIT_COMMON_DIR = ["git", "-C", REPO, "rev-parse", "--path-format=absolute", "--git-common-dir"]
-WORKSPACE = os.path.dirname(subprocess.run(GIT_COMMON_DIR, capture_output=True, text=True, check=True).stdout.strip())
-SOURCES = os.path.join(os.path.dirname(WORKSPACE), "reference/sp-campaigns")
+SOURCES = os.path.join(WORKSPACE, "reference/sp-campaigns")
 TEXT_BEGIN, TEXT_END = "// TF_DUST_MISSIONS BEGIN", "// TF_DUST_MISSIONS END"
 BEGIN, END = "\t<!-- TF_DUST_MISSIONS BEGIN -->\n", "\t<!-- TF_DUST_MISSIONS END -->\n"
 
@@ -56,9 +53,7 @@ MANIFESTS = {"PROGRESSIVECAMPAIGNFILES.XML": ["Campaigns/TF_Dust.xml", "Campaign
 def read_mission(text):
     """The mission's name, theatre and [Briefing] lines as one paragraph."""
     ini = ini_sections(text)
-    lines = " ".join(v for _, v in ini.get("Briefing", [])).replace("@", " ")
-    return (dict(ini.get("Basic", [])).get("Name", ""), dict(ini.get("Map", []))["Theater"].upper(),
-            re.sub(r"\s+", " ", lines).strip())
+    return dict(ini.get("Basic", [])).get("Name", ""), dict(ini.get("Map", []))["Theater"].upper(), briefing_text(ini)
 
 
 def red_dust(source_dir, stem):
