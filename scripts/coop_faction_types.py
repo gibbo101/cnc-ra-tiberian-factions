@@ -123,6 +123,16 @@ def house_swaps(ini):
             fields = value.split(",")
             if len(fields) > 1:
                 owned.setdefault(fields[0], set()).add(fields[1])
+    # A house's forces include its team types' members and its rebuild list, which arrive after the start.
+    for value in ini.get("TeamTypes", {}).values():
+        fields = value.split(",")
+        if house_named(fields[0]) and len(fields) > 7 and fields[7].isdigit():
+            owned.setdefault(house_named(fields[0]), set()).update(
+                member.split(":")[0] for member in fields[8:8 + int(fields[7])])
+    base = ini.get("Base", {})
+    if base.get("Player"):
+        owned.setdefault(base["Player"], set()).update(
+            value.split(",")[0] for key, value in base.items() if key[:1].isdigit())
 
     def side_of(house):
         types = owned.get(house, set())
