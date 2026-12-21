@@ -159,7 +159,6 @@ def translate(t, team_index, trig_index, player, enemies, attached):
     return trig(t.persist, owner, 0, event, NO_EVENT, actions[0], actions[1] if len(actions) > 1 else NO_ACTION)
 
 
-
 def placed_objects(secs, known, kept, dropped):
     """Structures, units, infantry and ships in RA's order, each line's house and type renamed, a trigger kept
     only when it is converted."""
@@ -288,7 +287,8 @@ def convert_map(ini, out, name, author="Converted from a TD mission"):
     replace.update(house_sections(secs, int(basic.get("buildlevel", 99))))
     rewrite(out, replace)
     with open(out, encoding="latin-1", newline="") as f:
-        text = coop_faction_types.convert(f.read(), coop_faction_types.GDI)[0]
+        side = coop_faction_types.NOD if basic.get("player", "").strip().lower() == "badguy" else coop_faction_types.GDI
+        text = coop_faction_types.convert(f.read(), side)[0]
     with open(out, "w", encoding="latin-1", newline="") as f:
         f.write(text)
     print(f"  {name}: {sum(len(v) for v in placed.values())} objects, {len(team_list)} teams, {len(trig_list)} "
