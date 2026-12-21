@@ -12,18 +12,18 @@ namespace
         const char* Id; // the ModText keys' and the logo's id
         bool Opens;
         bool Ready;
-        int FirstMission; // its missions' <Mission> numbers, FirstMission to LastMission
+        int FirstMission; // its missions' <Mission> numbers, FirstMission to LastMission; none when First > Last
         int LastMission;
         int FirstTab; // the launcher's tab category the CAMPAIGNS page opens on
     };
 
     const CampaignInfo CAMPAIGNS[TF_CAMPAIGN_COUNT] = {
         {"TF", true, false, 1, 99, 6},
-        {"RA", false, false, 0, 0, 6},
-        {"TD", false, false, 0, 0, 6},
+        {"RA", false, false, 1, 0, 6},
+        {"TD", false, false, 1, 0, 6},
         {"RADUST", true, true, 101, 299, 6},
         {"TDDUST", true, true, 301, 399, 8},
-        {"CUSTOM", true, true, 0, 0, 11},
+        {"CUSTOM", true, true, 1, 0, 11},
     };
     const int MISSIONS_PER_HUNDRED = 100; // a bundled campaign numbers each side's missions from the next hundred
 
