@@ -2167,10 +2167,65 @@ void VesselClass::TF_Gunboat_Plot_Course(void)
     Path[count] = FACING_NONE;
 }
 
-// Puts every passenger of TD's hovercraft ashore at once, each in a cell beside it it can enter. True once empty.
+// Sends TD's hovercraft straight south off the map, once nothing stands in a three-cell swath down to the edge.
+void VesselClass::TF_Hovercraft_Exit_Map(void)
+{
+    if (Team.Is_Valid()) {
+        Team->Remove(this);
+    }
+    if (Target_Legal(NavCom)) {
+        return;
+    }
+    CELL here = Coord_Cell(Center_Coord());
+    for (int x = Cell_X(here) - 1; x <= Cell_X(here) + 1; x++) {
+        for (int y = Cell_Y(here) + 1; y < Map.MapCellY + Map.MapCellHeight; y++) {
+            TechnoClass* blocker = Map[XY_Cell(x, y)].Cell_Techno();
+            if (blocker != NULL && blocker != this) {
+                return;
+            }
+        }
+    }
+    Assign_Destination(::As_Target(XY_Cell(Cell_X(here), Map.MapCellY + Map.MapCellHeight)));
+    Set_Speed(255);
+}
+
+// Whether a cell beside `cell` is ground the passenger's kind can stand on, whoever stands there now.
+bool VesselClass::TF_Hovercraft_Has_Shore(CELL cell, FootClass const* passenger) const
+{
+    for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
+        CELL beside = Adjacent_Cell(cell, face);
+        if (Map.In_Radar(beside) && Map[beside].Is_Clear_To_Move(passenger->Techno_Type_Class()->Speed, true, true)) {
+            return (true);
+        }
+    }
+    return (false);
+}
+
+// The nearest water cell within four cells that TD's hovercraft can sail to with shore beside it, else 0.
+CELL VesselClass::TF_Hovercraft_Find_Shore(FootClass const* passenger) const
+{
+    CELL here = Coord_Cell(Coord);
+    for (int ring = 1; ring <= 4; ring++) {
+        for (int dy = -ring; dy <= ring; dy++) {
+            for (int dx = -ring; dx <= ring; dx++) {
+                if (dx != -ring && dx != ring && dy != -ring && dy != ring) {
+                    continue;
+                }
+                CELL cell = XY_Cell(Cell_X(here) + dx, Cell_Y(here) + dy);
+                if (Map.In_Radar(cell) && Can_Enter_Cell(cell) == MOVE_OK && TF_Hovercraft_Has_Shore(cell, passenger)) {
+                    return (cell);
+                }
+            }
+        }
+    }
+    return (0);
+}
+
+// Puts every passenger of TD's hovercraft ashore at once, each in a cell beside it it can enter and walking a cell
+// inland. With no shore beside it, it sails to some; else blockers move aside. True once empty.
 bool VesselClass::TF_Hovercraft_Unload(void)
 {
-    if (IsRotating) {
+    if (IsRotating || Target_Legal(NavCom)) {
         return (false);
     }
     const int HELD_MAX = 16;
@@ -2193,12 +2248,12 @@ bool VesselClass::TF_Hovercraft_Unload(void)
             if (taken || !Map.In_Radar(cell) || passenger->Can_Enter_Cell(cell) != MOVE_OK) {
                 continue;
             }
-            ScenarioInit++;
-            placed = passenger->Unlimbo(Coord_Move(Coord, toward, CELL_LEPTON_W / 2), toward);
-            ScenarioInit--;
+            placed = passenger->Unlimbo(Cell_Coord(cell), toward);
             if (placed) {
+                CELL inland = Adjacent_Cell(cell, toward);
+                bool walk_on = Map.In_Radar(inland) && passenger->Can_Enter_Cell(inland) == MOVE_OK;
                 passenger->Assign_Mission(MISSION_MOVE);
-                passenger->Assign_Destination(::As_Target(cell));
+                passenger->Assign_Destination(::As_Target(walk_on ? inland : cell));
                 passenger->Commence();
                 passenger->Look(false);
                 if (is_vehicle) {
@@ -2208,6 +2263,19 @@ bool VesselClass::TF_Hovercraft_Unload(void)
         }
         if (!placed) {
             held[held_count++] = passenger;
+        }
+    }
+    if (held_count > 0 && !TF_Hovercraft_Has_Shore(Coord_Cell(Coord), held[0])) {
+        CELL shore = TF_Hovercraft_Find_Shore(held[0]);
+        if (shore != 0) {
+            Assign_Destination(::As_Target(shore));
+        }
+    } else if (held_count > 0) {
+        for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
+            CellClass* beside = Map[Coord].Adjacent_Cell(face);
+            if (beside != NULL && beside->Is_Clear_To_Move(SPEED_TRACK, true, true)) {
+                beside->Incoming(0, true);
+            }
         }
     }
     while (held_count > 0) {
@@ -2314,6 +2382,10 @@ int VesselClass::Mission_Retreat(void)
 {
     assert(Vessels.ID(this) == ID);
     assert(IsActive);
+    if (*this == VESSEL_TDLST) {
+        TF_Hovercraft_Exit_Map(); // TF: TD's hovercraft leaves straight off the bottom edge
+        return (TICKS_PER_SECOND);
+    }
 
     enum
     {
