@@ -10,11 +10,12 @@ Writes into the mod, from Red Dust v1.1's .mpr files and Tiberian Dust 0.2.1's T
   - Data/XML/CAMPAIGNS/TF_DUST*.XML and the two campaign manifests: each campaign and its stages, one mission each;
   - Data/XML/CAMPAIGNS/RA_AFTERMATH.XML: Tiberian Dust's missions in the stock campaign that orders the GDI tab;
   - Data/ModText.csv: the missions' names and briefings.
-  - CCDATA/TFTG<n>.INI and TFTN<n>.INI: TD's GDI and Nod missions converted (td_sp_convert.py), with TD's stock
-    names, briefings and map-select screens, GDI mission n as 400+n and Nod's as 500+n;
+  - CCDATA/TFTG<n>.INI and TFTN<n>.INI: TD's GDI and Nod missions converted (td_sp_convert.py) in campaign order from
+    401 and 501, with TD's stock names, briefings and map-select screens; GDI mission n is <Mission> 400+n, Nod's 500+n;
 The mission carrier plays instance TF_<map> from <map>.INI. Tiberian Dust's files are named TF* so GoodGuy plays GDI.
 """
 import argparse
+import functools
 import os
 import re
 import sys
@@ -167,14 +168,19 @@ def config_xml(path):
     return read_member(CONFIG_MEG, f"DATA\\XML\\{path}").decode("utf-8-sig").replace("\r\n", "\n")
 
 
+@functools.cache
+def td_general_mix():
+    """The game's own GENERAL.MIX as {name CRC: file}."""
+    _, _, entries, blob = read_mix(TD_GENERAL_MIX)
+    return {entry: blob[offset:offset + size] for entry, offset, size in entries}
+
+
 def td_mission_file(name):
     """A TD mission's .ini or .bin, from the game's own GENERAL.MIX."""
-    _, _, entries, blob = read_mix(TD_GENERAL_MIX)
-    crc = ww_crc(name)
-    for entry, offset, size in entries:
-        if entry == crc:
-            return blob[offset:offset + size]
-    raise SystemExit(f"{name} is not in {TD_GENERAL_MIX}")
+    mix = td_general_mix()
+    if ww_crc(name) not in mix:
+        raise SystemExit(f"{name} is not in {TD_GENERAL_MIX}")
+    return mix[ww_crc(name)]
 
 
 def td_campaign_missions(side, campaign):
@@ -193,8 +199,8 @@ def td_mission(side, stock_instance, map_name):
     """The TD mission the stock instance plays, converted to Red Alert's format."""
     number = int(xml_field(stock_instance, "Mission"))
     direction = (xml_field(stock_instance, "ScenarioDirection") or "East")[0]
-    stem = f"sc{'g' if side == 'GDI' else 'b'}{number:02d}{direction}{xml_field(stock_instance, 'ScenarioVariant') or 'A'}"
-    stem = stem.lower()
+    variant = xml_field(stock_instance, "ScenarioVariant") or "A"
+    stem = f"sc{'g' if side == 'GDI' else 'b'}{number:02d}{direction}{variant}".lower()
     with tempfile.TemporaryDirectory() as work:
         for ext in (".ini", ".bin"):
             with open(os.path.join(work, stem + ext), "wb") as f:
@@ -248,7 +254,8 @@ def td_campaigns(instances):
                                f"\t\t<Instance>TF_{map_name}</Instance>\n\t</ProgressiveCampaignMissionTypeClass>\n")
             names[stock_name] = f"TF_{map_name}"
             maps.append(map_name)
-            print(f"{first - 1 + number}  {map_name}  {stem}  {theatre:11}  {xml_field(stock_instance, TD_INSTANCE_FIELDS[0])}")
+            name_text = xml_field(stock_instance, TD_INSTANCE_FIELDS[0])
+            print(f"{first - 1 + number}  {map_name}  {stem}  {theatre:11}  {name_text}")
         remove_unlisted_maps(prefix, set(maps))
         entries = "".join(f"\t\t\t<Entry>TF_{m}</Entry>\n" for m in maps)
         types.append(f'\t<ProgressiveCampaignTypeClass Name="{campaign}">\n\t\t<Faction>{faction}</Faction>\n'
