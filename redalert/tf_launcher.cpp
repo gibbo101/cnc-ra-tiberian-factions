@@ -2828,6 +2828,84 @@ const char* Team_Colour_Install(void)
     return "campaign colours: on";
 }
 
+/*
+**	GDI and Nod missions' briefing and score screens, which pick an Allied or Soviet backdrop by the mission's side,
+**	show TD's own score backdrop.
+*/
+const SIZE_T IS_ALLIED_FACTION = 0x1185AA0;
+const SIZE_T IS_SOVIET_FACTION = 0x1185AD0;
+const SIZE_T SCORE_SIDE_CALL = 0x64108C;
+const SIZE_T SCORE_ALLIED_QUAD = 0x641108; // the Allied backdrop's quad is in esi here
+const SIZE_T SCORE_QUAD_CAVE = 0x1BE9980;
+const SIZE_T BRIEFING_SIDE_CALL = 0x706599;
+const char* const TD_BACKDROP = "ui_scorebg";
+const char* const BRIEFING_SOVIET_BACKDROP = "BriefingSoviet.tga";
+bool ScoreTdSide = false;
+bool BriefingTdSide = false;
+
+typedef bool(__cdecl* FactionTestFn)(int faction);
+bool Set_Picture(void* quad, const char* texture);
+
+bool TD_Faction(int faction)
+{
+    return faction == FACTION_GDI || faction == FACTION_NOD;
+}
+
+/*
+**	The score screen's side test: a GDI or Nod mission shows the Allied backdrop's quad, which then draws TD's.
+*/
+bool __cdecl Score_Allied_Side(int faction)
+{
+    ScoreTdSide = TD_Faction(faction);
+    return ScoreTdSide || ((FactionTestFn)IS_ALLIED_FACTION)(faction);
+}
+
+void __stdcall Score_Backdrop_Hit(const DWORD* regs)
+{
+    void* quad = (void*)regs[1];
+    if (ScoreTdSide && quad != NULL) {
+        Set_Picture(quad, TD_BACKDROP);
+    }
+}
+
+/*
+**	The briefing's side test: a GDI or Nod mission asks for the Soviet backdrop, which Briefing_Backdrop swaps.
+*/
+bool __cdecl Briefing_Soviet_Side(int faction)
+{
+    BriefingTdSide = TD_Faction(faction);
+    return BriefingTdSide || ((FactionTestFn)IS_SOVIET_FACTION)(faction);
+}
+
+/*
+**	At the set-texture call: TD's backdrop in place of the Soviet briefing's for a GDI or Nod mission; false otherwise.
+*/
+bool Briefing_Backdrop(MsvcString** name)
+{
+    static MsvcString td = Lent_String(TD_BACKDROP);
+    if (!BriefingTdSide || _stricmp(TF_String_Chars(*name), BRIEFING_SOVIET_BACKDROP) != 0) {
+        return false;
+    }
+    BriefingTdSide = false;
+    *name = &td;
+    return true;
+}
+
+const char* Td_Backdrops_Install(void)
+{
+    static const unsigned char quad_stock[] = {0x89, 0xBD, 0x1C, 0xFF, 0xFF, 0xFF};
+    if (!TF_Call_Ready(SCORE_SIDE_CALL, IS_ALLIED_FACTION) || !TF_Call_Ready(BRIEFING_SIDE_CALL, IS_SOVIET_FACTION)
+        || !Snapshot_Ready(SCORE_ALLIED_QUAD, quad_stock, sizeof(quad_stock), SCORE_QUAD_CAVE)) {
+        return "TD backdrops: unknown launcher build, left alone";
+    }
+    return TF_Redirect_Call(SCORE_SIDE_CALL, (SIZE_T)&Score_Allied_Side)
+                   && TF_Redirect_Call(BRIEFING_SIDE_CALL, (SIZE_T)&Briefing_Soviet_Side)
+                   && Snapshot_Hook(
+                       SCORE_ALLIED_QUAD, quad_stock, sizeof(quad_stock), SCORE_QUAD_CAVE, (SIZE_T)&Score_Backdrop_Hit)
+               ? "TD backdrops: on"
+               : "TD backdrops: could not patch";
+}
+
 const char* const TS_NOD_TAB = "CampaignSelect_TSNod_Button";
 const char* const TS_GDI_TAB = "CampaignSelect_Ant_Button";
 const int ANT_CATEGORY = 10;
@@ -6550,7 +6628,7 @@ void __stdcall Set_Texture_Hit(const DWORD* regs)
     static char text[96];
     MsvcString** arg = (MsvcString**)(regs[3] + 8);
     const MsvcString* name = *arg;
-    if (IsBadReadPtr(name, sizeof(*name)) || name->size >= 64) {
+    if (IsBadReadPtr(name, sizeof(*name)) || name->size >= 64 || Briefing_Backdrop(arg)) {
         return;
     }
     const char* rest = NULL;
@@ -7548,10 +7626,11 @@ const char* TF_Launcher_Install(void)
     const char* selector = Campaign_Select_Install();
     const char* colours_in_missions = Team_Colour_Install();
     const char* mission_tabs = Mission_Tabs_Install();
+    const char* backdrops = Td_Backdrops_Install();
     static char result[1024];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -7572,7 +7651,8 @@ const char* TF_Launcher_Install(void)
              score,
              selector,
              colours_in_missions,
-             mission_tabs);
+             mission_tabs,
+             backdrops);
     return result;
 }
 
