@@ -499,8 +499,11 @@ const int TAB_SORT_CAVE_SIZE = 96;
 bool __stdcall Mission_Left_Out(const char* instance)
 {
     int picked = TF_Campaign_Picked();
-    return Instance_Field(instance, INSTANCE_CUSTOM) != 0 || picked == TF_CAMPAIGN_CUSTOM
-           || TF_Campaign_Of_Mission((int)Instance_Field(instance, INSTANCE_MISSION)) != picked;
+    DWORD faction = Instance_Field(instance, INSTANCE_FACTION);
+    int campaign = TF_Campaign_Of_Instance((int)Instance_Field(instance, INSTANCE_MISSION),
+                                           faction == FACTION_GDI || faction == FACTION_NOD,
+                                           Instance_Field(instance, INSTANCE_EXPANSION) != 0);
+    return Instance_Field(instance, INSTANCE_CUSTOM) != 0 || picked == TF_CAMPAIGN_CUSTOM || campaign != picked;
 }
 
 const char* Mission_Tabs_Install(void)

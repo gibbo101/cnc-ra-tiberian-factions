@@ -20,8 +20,8 @@ namespace
 
     const CampaignInfo CAMPAIGNS[TF_CAMPAIGN_COUNT] = {
         {"TF", true, false, 1, 99, 6},
-        {"RA", false, false, 1, 0, 6},
-        {"TD", false, false, 1, 0, 6},
+        {"RA", true, true, 1, 0, 6},
+        {"TD", true, true, 401, 599, 8},
         {"RADUST", true, true, 101, 299, 6},
         {"TDDUST", true, true, 301, 399, 8},
         {"CUSTOM", true, true, 1, 0, 11},
@@ -84,6 +84,15 @@ int TF_Campaign_Of_Mission(int mission)
         }
     }
     return TF_CAMPAIGN_COUNT;
+}
+
+int TF_Campaign_Of_Instance(int mission, bool td_house, bool expansion)
+{
+    int campaign = TF_Campaign_Of_Mission(mission);
+    if (campaign == TF_CAMPAIGN_TF && !td_house) {
+        return expansion ? TF_CAMPAIGN_COUNT : TF_CAMPAIGN_RA;
+    }
+    return campaign;
 }
 
 int TF_Campaign_Mission_Number(int mission)
