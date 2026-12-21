@@ -114,7 +114,8 @@ char const* const QuarryName[QUARRY_COUNT] = {"N/A",
                                               "Base Defenses",
                                               "Base Threats",
                                               "Power Facilities",
-                                              "Fake Buildings"};
+                                              "Fake Buildings",
+                                              "Civilians"}; // TF: QUARRY_TD_CIVILIANS
 
 /***************************************************************************
 **	These are the text names for the formation types.

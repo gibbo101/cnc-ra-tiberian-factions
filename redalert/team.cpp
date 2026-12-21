@@ -2737,6 +2737,10 @@ int TeamClass::TMission_Attack(void)
             Assign_Mission_Target(candidate->Greatest_Threat(THREAT_FAKES));
             break;
 
+        case QUARRY_TD_CIVILIANS: // TF: TD's Attack Civilians
+            Assign_Mission_Target(candidate->Greatest_Threat(THREAT_CIVILIANS));
+            break;
+
         default:
             break;
         }

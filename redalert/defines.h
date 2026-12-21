@@ -3222,6 +3222,8 @@ typedef enum QuarryType : unsigned char
     QUARRY_THREAT,     // Attack enemies near friendly base.
     QUARRY_POWER,      // Attack power facilities.
     QUARRY_FAKES,      // Prefer to attack fake buildings.
+    // TF: TD's Attack Civilians team mission: Neutral's buildings, infantry and vehicles.
+    QUARRY_TD_CIVILIANS,
 
     QUARRY_COUNT,
     QUARRY_FIRST = 0
