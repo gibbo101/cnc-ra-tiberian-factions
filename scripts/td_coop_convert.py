@@ -31,6 +31,8 @@ VESSELS = {"TDBOAT", "TDLST"}
 OWN_TYPES = {"TRAN": "TRAN"}
 LANDING_FIRST = 40
 GLOBAL_FIRST = 30
+# TD's own tech levels for the walls TF's skirmish rules open at level 1.
+TD_TECH_LEVELS = {"SBAG": 2, "CYCL": 5}
 WAVE_MARGIN = 10  # tenths of a minute after a house's last wave: a wave still flying or carried counts as destroyed
 
 
@@ -406,6 +408,7 @@ def convert_map(ini, out, name, side, author, reveal=False):
                "Trigs": trig_list,
                "Waypoints": rows}
     replace.update(house_sections(secs, *pack_settings(basic)))
+    replace.update({kind: [("TechLevel", level)] for kind, level in TD_TECH_LEVELS.items()})
     rewrite(out, replace)
     with open(out, encoding="latin-1", newline="") as f:
         text = coop_faction_types.convert(f.read(), side)[0]
