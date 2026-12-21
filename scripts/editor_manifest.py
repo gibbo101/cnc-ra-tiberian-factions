@@ -327,11 +327,12 @@ def terrain():
 MAP = {"grid": 256, "ini_format": 4}
 
 # The theatres TF adds: the names a map's Theater= key takes, by the slot whose tileset
-# Data/XML/GameConstants_Mod.xml gives in CNCRATheaterTilesets.
+# Data/XML/GameConstants_Mod.xml gives in CNCRATheaterTilesets; their Tiberium draws as TD's TI1 to TI12.
+TD_TIBERIUM_ART = {"tib01": {"art": "ti", "variants": 12}}
 THEATERS = [
-    {"slot": 3, "name": "Desert"},
-    {"slot": 4, "name": "TDTemperate"},
-    {"slot": 5, "name": "Winter"},
+    {"slot": 3, "name": "Desert", "overlay_art": TD_TIBERIUM_ART},
+    {"slot": 4, "name": "TDTemperate", "overlay_art": TD_TIBERIUM_ART},
+    {"slot": 5, "name": "Winter", "overlay_art": TD_TIBERIUM_ART},
 ]
 
 # The houses TF's DLL repaints (Data/XML/CNCRATEAMCOLORS.XML) in TF's own single-player missions

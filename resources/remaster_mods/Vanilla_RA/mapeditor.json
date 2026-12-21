@@ -8,15 +8,33 @@
   "theaters": [
     {
       "slot": 3,
-      "name": "Desert"
+      "name": "Desert",
+      "overlay_art": {
+        "tib01": {
+          "art": "ti",
+          "variants": 12
+        }
+      }
     },
     {
       "slot": 4,
-      "name": "TDTemperate"
+      "name": "TDTemperate",
+      "overlay_art": {
+        "tib01": {
+          "art": "ti",
+          "variants": 12
+        }
+      }
     },
     {
       "slot": 5,
-      "name": "Winter"
+      "name": "Winter",
+      "overlay_art": {
+        "tib01": {
+          "art": "ti",
+          "variants": 12
+        }
+      }
     }
   ],
   "houses": [
