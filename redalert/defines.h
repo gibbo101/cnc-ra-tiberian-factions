@@ -2982,7 +2982,7 @@ typedef enum AnimType : short
     ANIM_BEACON,
 
     // TF: anims ported from TD.
-    ANIM_TD_ION_CANNON, // TD GDI Ion Cannon beam strike (TDIONSFX shape).
+    ANIM_TD_ION_CANNON, // TD GDI Ion Cannon beam strike (TFIONSFX shape).
     ANIM_TDFRAG2,       // TD vehicle death explosion (FRAG3 art), TD's ANIM_FRAG2.
 
     // TF: Flame Tank jets, apart from ANIM_FLAME_* so each art is anchored alone. Keep them contiguous:

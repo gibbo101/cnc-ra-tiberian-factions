@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds TDIONSFX.ZIP, the TD Ion Cannon beam 70 cells tall on a 21x240 stub at VirtualScale 0x700, from EA's
+"""Builds TFIONSFX.ZIP, the TD Ion Cannon beam 70 cells tall on a 21x240 stub at VirtualScale 0x700, from EA's
 IONSFX.ZIP frames: EA's tip, top flare and ground blast, with EA's own beam body tiled between them.
 
 Usage: td_ion_tall.py   (reads TEXTURES_TD_SRGB.MEG from the game install)
@@ -21,7 +21,7 @@ import steam_library  # noqa: E402
 
 REPO = os.path.dirname(HERE)
 OUT = os.path.join(REPO, "resources", "remaster_mods", "Vanilla_RA", "Data", "ART", "TEXTURES", "SRGB",
-                   "RED_ALERT", "VFX", "TDIONSFX.ZIP")
+                   "RED_ALERT", "VFX", "TFIONSFX.ZIP")
 MEMBER = "DATA\\ART\\TEXTURES\\SRGB\\TIBERIAN_DAWN\\VFX\\IONSFX.ZIP"
 
 # EA's canvas; the drawn box (147x1680 classic px); the working canvas at EA's 5.33 px per classic px; the
@@ -171,7 +171,7 @@ def write_zip(frames):
     """Writes each frame cropped to its art, with the .meta the launcher places it by."""
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
         for i, img in enumerate(frames):
-            base = f"tdionsfx-{i:04d}"
+            base = f"tfionsfx-{i:04d}"
             W, H = img.size
             bb = img.getchannel("A").getbbox() or (W // 2 - 1, H - 2, W // 2 + 1, H)
             x0 = min(bb[0], W - bb[2])

@@ -723,8 +723,8 @@ PACK_ARGS+=("$TMPDIR/tsionbm_stub.shp:TSIONBM.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsionrng_stub.shp" 104 51 15
 PACK_ARGS+=("$TMPDIR/tsionrng_stub.shp:TSIONRNG.SHP")
 # TD Ion Cannon beam (scripts/td_ion_tall.py): canvas 588x6720 on a 21x240 stub at VirtualScale 0x700, 70 cells.
-python3 scripts/gen_stub_shp.py "$TMPDIR/tdionsfx_stub.shp" 21 240 15
-PACK_ARGS+=("$TMPDIR/tdionsfx_stub.shp:TDIONSFX.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tfionsfx_stub.shp" 21 240 15
+PACK_ARGS+=("$TMPDIR/tfionsfx_stub.shp:TFIONSFX.SHP")
 # C&C3 railgun shot, blue and orange (scripts/c3_rail_beam.py): glow dot 64 px and impact 256 px, 12 frames each,
 # muzzle 192 px 5 frames, each / 16 * 3 for the classic dims.
 python3 scripts/gen_stub_shp.py "$TMPDIR/c3railglow_stub.shp" 12 12 12
