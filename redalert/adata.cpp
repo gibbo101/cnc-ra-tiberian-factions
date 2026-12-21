@@ -45,7 +45,7 @@
 // TD Ion Cannon beam (ANIM_TD_ION_CANNON), ported from TD's ANIM_ION_CANNON. AnimClass::Middle deals its 600 damage
 // and spawns ART_EXP1 on that frame, rather than chaining the blast to the end of the anim.
 static AnimTypeClass const TdIonCannon(ANIM_TD_ION_CANNON, // Animation number.
-                                       "TDIONSFX",         // Data name of animation.
+                                       "TFIONSFX",         // Data name of animation.
                                        48,                 // Maximum dimension of animation.
                                        11,                 // Biggest animation stage.
                                        false,              // Theater specific art imagery?
