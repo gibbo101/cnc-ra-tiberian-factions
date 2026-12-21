@@ -261,7 +261,7 @@ MoveType VesselClass::Can_Enter_Cell(CELL cell, FacingType) const
     if ((unsigned)cell >= MAP_CELL_TOTAL)
         return (MOVE_NO);
 
-    // TF: TD's gunboat always sails on, so nothing on the water turns it aside.
+    // TF: TD's gunboat enters any cell, as in TD, so nothing turns it from its row.
     if (*this == VESSEL_TDGUNBOAT) {
         return (MOVE_OK);
     }
@@ -1032,7 +1032,7 @@ ResultType VesselClass::Take_Damage(int& damage, int distance, WarheadType warhe
 
     ResultType res = RESULT_NONE;
 
-    // TF: an Obelisk's laser always sinks TD's gunboat.
+    // TF: any laser hit sinks TD's gunboat.
     if (*this == VESSEL_TDGUNBOAT && warhead == WARHEAD_LASER) {
         damage = Strength * 3;
     }
@@ -2073,7 +2073,7 @@ int VesselClass::Mission_Guard(void)
         Assign_Mission(MISSION_HUNT);
         return (TICKS_PER_SECOND);
     }
-    if (*this == VESSEL_TDLST) {
+    if (*this == VESSEL_TDLST && !Team.Is_Valid()) {
         Assign_Mission(How_Many() ? MISSION_UNLOAD : MISSION_RETREAT);
         return (TICKS_PER_SECOND);
     }
@@ -2108,7 +2108,7 @@ int VesselClass::Mission_Hunt(void)
     }
     if (!Target_Legal(NavCom)) {
         CELL cell = Coord_Cell(Coord);
-        int x = TF_Gunboat_Faces_East() ? Map.MapCellX + Map.MapCellWidth : Map.MapCellX - 1;
+        int x = PrimaryFacing == DIR_W ? Map.MapCellX - 1 : Map.MapCellX + Map.MapCellWidth;
         Assign_Destination(::As_Target(XY_Cell(x, Cell_Y(cell))));
         Set_Speed(255);
     }
@@ -2145,7 +2145,7 @@ void VesselClass::TF_Gunboat_Sail_From(CELL cell)
     Assign_Destination(::As_Target(XY_Cell(east ? Map.MapCellX + Map.MapCellWidth : Map.MapCellX - 1, Cell_Y(cell))));
     Set_Speed(255);
     PrimaryFacing = east ? DIR_E : DIR_W;
-    Mark(MARK_DOWN);
+    Mark(MARK_CHANGE);
 }
 
 // Fills TD's gunboat's empty path with straight steps along its row toward NavCom, in place of a path search, so
@@ -2168,25 +2168,32 @@ void VesselClass::TF_Gunboat_Plot_Course(void)
 }
 
 // Sends TD's hovercraft straight south off the map, once nothing stands in a three-cell swath down to the edge.
-void VesselClass::TF_Hovercraft_Exit_Map(void)
+// False when its own column south crosses land, for the caller to retreat by RA's edge instead.
+bool VesselClass::TF_Hovercraft_Exit_Map(void)
 {
     if (Team.Is_Valid()) {
         Team->Remove(this);
     }
     if (Target_Legal(NavCom)) {
-        return;
+        return (true);
     }
     CELL here = Coord_Cell(Center_Coord());
+    for (int y = Cell_Y(here) + 1; y < Map.MapCellY + Map.MapCellHeight; y++) {
+        if (Ground[Map[XY_Cell(Cell_X(here), y)].Land_Type()].Cost[Class->Speed] == 0) {
+            return (false);
+        }
+    }
     for (int x = Cell_X(here) - 1; x <= Cell_X(here) + 1; x++) {
         for (int y = Cell_Y(here) + 1; y < Map.MapCellY + Map.MapCellHeight; y++) {
             TechnoClass* blocker = Map[XY_Cell(x, y)].Cell_Techno();
             if (blocker != NULL && blocker != this) {
-                return;
+                return (true);
             }
         }
     }
     Assign_Destination(::As_Target(XY_Cell(Cell_X(here), Map.MapCellY + Map.MapCellHeight)));
     Set_Speed(255);
+    return (true);
 }
 
 // Whether a cell beside `cell` is ground the passenger's kind can stand on, whoever stands there now.
@@ -2268,6 +2275,7 @@ bool VesselClass::TF_Hovercraft_Unload(void)
     if (held_count > 0 && !TF_Hovercraft_Has_Shore(Coord_Cell(Coord), held[0])) {
         CELL shore = TF_Hovercraft_Find_Shore(held[0]);
         if (shore != 0) {
+            Assign_Mission(MISSION_MOVE);
             Assign_Destination(::As_Target(shore));
         }
     } else if (held_count > 0) {
@@ -2382,8 +2390,7 @@ int VesselClass::Mission_Retreat(void)
 {
     assert(Vessels.ID(this) == ID);
     assert(IsActive);
-    if (*this == VESSEL_TDLST) {
-        TF_Hovercraft_Exit_Map(); // TF: TD's hovercraft leaves straight off the bottom edge
+    if (*this == VESSEL_TDLST && TF_Hovercraft_Exit_Map()) { // TF: TD's hovercraft leaves straight off the bottom edge
         return (TICKS_PER_SECOND);
     }
 
