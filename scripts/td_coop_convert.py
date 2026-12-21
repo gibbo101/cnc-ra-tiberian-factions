@@ -30,7 +30,7 @@ TRANSPORTS = {"TRAN", "LST"}
 VESSELS = {"TDBOAT", "TDLST"}
 OWN_TYPES = {"TRAN": "TRAN"}
 LANDING_FIRST = 40
-GLOBAL_FIRST = 30
+GLOBAL_FIRST = 28  # Red Alert has globals 0 to 29
 # TD's own tech levels for the walls TF's skirmish rules open at level 1.
 TD_TECH_LEVELS = {"SBAG": 2, "CYCL": 5}
 WAVE_MARGIN = 10  # tenths of a minute after a house's last wave: a wave still flying or carried counts as destroyed
