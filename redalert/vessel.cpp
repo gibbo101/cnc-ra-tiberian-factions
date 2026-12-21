@@ -2167,8 +2167,8 @@ void VesselClass::TF_Gunboat_Plot_Course(void)
     Path[count] = FACING_NONE;
 }
 
-// Sends TD's hovercraft straight south off the map, once nothing stands in a three-cell swath down to the edge.
-// False when its own column south crosses land, for the caller to retreat by RA's edge instead.
+// Sends TD's hovercraft straight south off the map when nothing afloat stands in a three-cell swath down to the edge.
+// False when its column south crosses land or a ship is in the way, for the caller to retreat by RA's edge instead.
 bool VesselClass::TF_Hovercraft_Exit_Map(void)
 {
     if (Team.Is_Valid()) {
@@ -2185,9 +2185,10 @@ bool VesselClass::TF_Hovercraft_Exit_Map(void)
     }
     for (int x = Cell_X(here) - 1; x <= Cell_X(here) + 1; x++) {
         for (int y = Cell_Y(here) + 1; y < Map.MapCellY + Map.MapCellHeight; y++) {
-            TechnoClass* blocker = Map[XY_Cell(x, y)].Cell_Techno();
-            if (blocker != NULL && blocker != this) {
-                return (true);
+            CellClass& cell = Map[XY_Cell(x, y)];
+            TechnoClass* blocker = cell.Cell_Techno();
+            if (blocker != NULL && blocker != this && Ground[cell.Land_Type()].Cost[Class->Speed] != 0) {
+                return (false);
             }
         }
     }
