@@ -744,6 +744,12 @@ void EventClass::Execute(void)
                     techno->Assign_Destination(techno->RememberedNavCom);
                 }
                 techno->Assign_Mission(Data.MegaMission.Mission);
+                // TF: an order for the mission a unit is finishing replaces the idle mission it had queued.
+                MissionType ordered =
+                    Data.MegaMission.Mission == MISSION_QMOVE ? MISSION_MOVE : Data.MegaMission.Mission;
+                if (techno->Mission == ordered && techno->MissionQueue != MISSION_NONE) {
+                    techno->MissionQueue = ordered;
+                }
                 techno->ResetAttackMove(0);
             }
 

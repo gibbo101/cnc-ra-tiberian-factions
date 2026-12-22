@@ -3029,7 +3029,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             }
 
             if (What_Am_I() != RTTI_AIRCRAFT && !(What_Am_I() == RTTI_INFANTRY && ((InfantryClass*)this)->Is_Jumpjet())
-                && Target_Legal(TarCom) && !Is_In_Same_Zone(As_Cell(TarCom))) {
+                && Target_Legal(TarCom) && !Can_Reach_Target(TarCom)) {
                 int primary = What_Weapon_Should_I_Use(TarCom);
                 if (!In_Range(TarCom, primary)) {
                     Assign_Target(TARGET_NONE);
@@ -3156,11 +3156,11 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         **	Perform a maintenance check to see that if somehow this object is trying to fire
         **	upon an object it can never hit (because it can't reach it), then abort the tarcom
         */
-        // TF: a jumpjet flies across zones like an aircraft, so it keeps its target, as in TS. A garrison keeps an
-        // ordered target until its soldiers take it.
+        // TF: a jumpjet keeps its target across zones, and a garrison an ordered one until its soldiers take it.
+        // Soldiers are judged between steps, since a step can cross the corner of a cell in no zone, such as a tree's.
         if (What_Am_I() != RTTI_AIRCRAFT && !(What_Am_I() == RTTI_INFANTRY && ((InfantryClass*)this)->Is_Jumpjet())
             && !TF_Garrison_Armed(this) && Target_Legal(TarCom) && (!Is_Foot() || !((FootClass*)this)->Team.Is_Valid())
-            && (!Is_Foot() || !Is_In_Same_Zone(As_Cell(TarCom)))) {
+            && (!Is_Foot() || (!((FootClass*)this)->IsDriving && !Can_Reach_Target(TarCom)))) {
             int primary = What_Weapon_Should_I_Use(TarCom);
             if (!In_Range(TarCom, primary)) {
                 Assign_Target(TARGET_NONE);
@@ -6251,6 +6251,25 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
                || TF_Ts_Tube_Reaches(zone, Coord_Cell(Center_Coord()), cell);
     }
 
+    // TF: true when this unit can get to `target`: in its zone, or a soldier crossing a cell in no zone, such as a
+    // tree's, beside one that is.
+    bool TechnoClass::Can_Reach_Target(TARGET target) const
+    {
+        CELL cell = As_Cell(target);
+        if (Is_In_Same_Zone(cell)) {
+            return (true);
+        }
+        if (As_Infantry(target) != NULL && Map[cell].Zones[Techno_Type_Class()->MZone] == 0) {
+            for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
+                CELL beside = Adjacent_Cell(cell, face);
+                if (Map.In_Radar(beside) && Is_In_Same_Zone(beside)) {
+                    return (true);
+                }
+            }
+        }
+        return (false);
+    }
+
     /***********************************************************************************************
      * TechnoClass::Base_Is_Attacked -- Handle panic response to base being attacked.              *
      *                                                                                             *
@@ -6920,7 +6939,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         **	Determine that if there is an existing target it is still legal
         **	and within range.
         */
-        if (Target_Legal(TarCom)) {
+        // TF: a guard scan leaves alone the target of an attack order that has yet to start.
+        if (Target_Legal(TarCom) && MissionQueue != MISSION_ATTACK) {
             if ((threat & THREAT_RANGE)) {
                 int primary = What_Weapon_Should_I_Use(TarCom);
                 if (!In_Range(TarCom, primary)) {
