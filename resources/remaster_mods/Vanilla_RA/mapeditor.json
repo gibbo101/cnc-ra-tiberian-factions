@@ -40,6 +40,7 @@
   "houses": [
     {
       "name": "BadGuy",
+      "display_name": "Nod",
       "unit_color": "BAD_UNIT",
       "building_color": "BAD_STRUCTURE",
       "file_prefix": "TF",
@@ -54,10 +55,25 @@
     },
     {
       "name": "GoodGuy",
+      "display_name": "GDI",
       "unit_color": "MULTI1",
       "building_color": "MULTI1",
       "file_prefix": "TF",
       "solo_only": true
+    },
+    {
+      "name": "Germany",
+      "display_name": "TS GDI"
+    },
+    {
+      "name": "France",
+      "display_name": "TS Nod"
+    }
+  ],
+  "quarries": [
+    {
+      "id": 12,
+      "name": "Civilians"
     }
   ],
   "buildings": [

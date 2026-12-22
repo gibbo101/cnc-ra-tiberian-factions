@@ -335,18 +335,26 @@ THEATERS = [
     {"slot": 5, "name": "Winter", "overlay_art": TD_TIBERIUM_ART},
 ]
 
-# The houses TF's DLL repaints (Data/XML/CNCRATEAMCOLORS.XML) in TF's own single-player missions
-# (files named TF*): Nod in TD's split, the Soviets in skirmish orange and GDI in skirmish yellow.
+# The factions behind the houses, as the DLL assigns them (HOUSEF_GDI, HOUSEF_NOD, HOUSEF_TSGDI and HOUSEF_TSNOD
+# in redalert/defines.h). The colours are those of TF's own single-player missions (files named TF*).
 HOUSES = [
-    {"name": "BadGuy", "unit_color": "BAD_UNIT", "building_color": "BAD_STRUCTURE", "file_prefix": "TF",
-     "solo_only": True},
+    {"name": "BadGuy", "display_name": "Nod", "unit_color": "BAD_UNIT", "building_color": "BAD_STRUCTURE",
+     "file_prefix": "TF", "solo_only": True},
     {"name": "USSR", "unit_color": "MULTI5", "building_color": "MULTI5", "file_prefix": "TF", "solo_only": True},
-    {"name": "GoodGuy", "unit_color": "MULTI1", "building_color": "MULTI1", "file_prefix": "TF", "solo_only": True},
+    {"name": "GoodGuy", "display_name": "GDI", "unit_color": "MULTI1", "building_color": "MULTI1",
+     "file_prefix": "TF", "solo_only": True},
+    {"name": "Germany", "display_name": "TS GDI"},
+    {"name": "France", "display_name": "TS Nod"},
 ]
+
+# Targets the DLL adds to the "Attack a Type" team order, by QuarryType number (redalert/defines.h),
+# named as in const.cpp's QuarryName.
+QUARRIES = [{"id": 12, "name": "Civilians"}]
 
 
 def manifest():
     return {"format": 1, "game_type": "RA", "map": MAP, "theaters": THEATERS, "houses": HOUSES,
+            "quarries": QUARRIES,
             "buildings": BUILDINGS, "units": UNITS, "infantry": INFANTRY, "templates": templates(),
             "overlays": OVERLAYS, "terrain": terrain(), "resources": RESOURCES}
 
