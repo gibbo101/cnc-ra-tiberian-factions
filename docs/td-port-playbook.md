@@ -453,7 +453,7 @@ Porting TD's BSTATE_ACTIVE → AUX1 → AUX2 refinery cycle requires more than t
 
 **Diagnosis:** a Nod Gun Turret (40 damage, AP) took 14 shots to kill a NUKE power plant, not 7: a damage trace (`MOD_DEBUG_DAMAGE.txt`, from `TechnoClass::Take_Damage`) showed `str 400->370`, so the listed 200 was 400 at runtime, measured against a TD DLL built from the `tiberiandawn/` tree.
 
-**Fix:** `redalert/bdata.cpp` `BuildingTypeClass::Read_INI` (`bdata.cpp:6262-6267`), after `TechnoTypeClass::Read_INI`, doubles `MaxStrength` for every building whose INI name starts `TD` (units have their own `Read_INI`), and adds 3 to its sight (`balance-deep-dive.md`). `rules.ini` holds **TD's listed strength** and the engine doubles it, for every future TD building too.
+**Fix:** `redalert/bdata.cpp` `BuildingTypeClass::Read_INI` (`bdata.cpp:6262-6267`), after `TechnoTypeClass::Read_INI`, doubles `MaxStrength` for every building whose INI name starts `TD` (units have their own `Read_INI`), and adds 3 to its sight (`balance-deep-dive.md`), only where the file being read gives `Strength=` (and the extra sight only where it gives `Sight=`). `rules.ini` holds **TD's listed strength** and the engine doubles it, for every future TD building too.
 
 **Sub-trap:** before adding a blanket multiplier, check every existing value is TD's raw one. TDPROC (900 against TD's 450) and TDWEAP (1000 against 500) held doubled values, and the multiplier would have quadrupled them; `rules.ini` holds 450 and 500.
 

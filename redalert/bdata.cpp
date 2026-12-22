@@ -7076,8 +7076,12 @@ bool BuildingTypeClass::Read_INI(CCINIClass& ini)
         // TF: a building whose IniName starts with TD gets double its listed strength, as TD's own buildings do,
         // and three more cells of sight, since TD's sight ranges read short at RA's scale.
         if (Name()[0] == 'T' && Name()[1] == 'D') {
-            MaxStrength *= 2;
-            SightRange += 3;
+            if (ini.Is_Present(Name(), "Strength")) {
+                MaxStrength *= 2;
+            }
+            if (ini.Is_Present(Name(), "Sight")) {
+                SightRange += 3;
+            }
         }
         Speed = ini.Get_Bool(Name(), "WaterBound", (Speed == SPEED_FLOAT)) ? SPEED_FLOAT : SPEED_NONE;
         Capacity = ini.Get_Int(Name(), "Storage", Capacity);
