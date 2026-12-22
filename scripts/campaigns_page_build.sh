@@ -13,7 +13,7 @@ TEXTURES_MEG="$(python3 scripts/steam_library.py path common/CnCRemastered/Data/
 TEXTURES="RA_UI_MISSIONSELECT_BG.DDS RA_UI_MISSIONSELECT_BG_BLUE.DDS RA_UI_MISSIONSELECT_BG_RED.DDS
           RA_UI_MISSIONSELECT_SCANLINES_BLUE.DDS RA_UI_MISSIONSELECT_SCANLINES_RED.DDS
           TF_UI_MISSIONSELECT_ITEMLIST_TSGDI_OFF.DDS TF_UI_MISSIONSELECT_ITEMLIST_TSGDI_SELECTED.DDS
-          MT_COMMANDBAR_COMMON.TGA"
+          TF_UI_BRIEFING_BG.DDS MT_COMMANDBAR_COMMON.TGA"
 
 if [[ ! -f "$ATLAS" ]]; then
     echo "ERROR: no UI atlas at $ATLAS. Copy main's (it is gitignored) before building the page." >&2
@@ -34,6 +34,8 @@ python3 scripts/campaigns_screen.py "$WORK/RA_MISSIONSELECT.base.BUI" "$WORK/UI_
     "$DATA/ART/GUI/RA/RA_MISSIONSELECT.BUI"
 python3 scripts/campaigns_rows.py "$WORK/RA_MISSIONSELECT_LISTENTRY.base.BUI" \
     "$WORK/UI_MISSIONSELECT_LISTENTRY.base.BUI" "$DATA/ART/GUI/RA/RA_MISSIONSELECT_LISTENTRY.BUI"
+echo "==> Briefing screen"
+python3 scripts/briefing_screen_build.py "$DATA"
 echo "==> Tab icons and row crests in the UI atlas"
 python3 scripts/campaigns_atlas.py "$ATLAS" "$MTD"
 python3 scripts/campaigns_row_art.py "$ATLAS" "$MTD" "$STOCK/RA_UI_MISSIONSELECT_BG.DDS" "$SRGB"
