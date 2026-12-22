@@ -2088,14 +2088,14 @@ static bool TF_Is_Sub(VesselClass const* vessel)
             || t == VESSEL_TDMSUB);
 }
 
-// Whether the house still has a building an enemy could attack and find. Most added types set no scan bit
-// (TF_Building_Scan_Bit), so the defeat checks count buildings here; mines are insignificant or no target.
-static bool TF_Has_Standing_Building(HouseClass const* house)
+// Whether the house still has a building, of type `first` or later, an enemy could attack and find; mines don't
+// count. Most added types set no scan bit (TF_Building_Scan_Bit), so defeat and destroyed checks count them here.
+bool TF_Has_Standing_Building(HouseClass const* house, StructType first)
 {
     for (int i = 0; i < Buildings.Count(); i++) {
         BuildingClass const* b = Buildings.Ptr(i);
-        if (b != NULL && b->House == house && !b->IsInLimbo && b->Strength > 0 && b->Class->IsLegalTarget
-            && !b->Class->IsInsignificant) {
+        if (b != NULL && b->House == house && b->Class->Type >= first && !b->IsInLimbo && b->Strength > 0
+            && b->Class->IsLegalTarget && !b->Class->IsInsignificant) {
             return (true);
         }
     }

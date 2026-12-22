@@ -464,7 +464,8 @@ bool TEventClass::operator()(TDEventClass& td,
         **	Verify that all buildings have been destroyed.
         */
         case TEVENT_BUILDINGS_DESTROYED:
-            if (hptr->ActiveBScan)
+            // TF: the scan bits miss most added buildings, so those are counted too.
+            if (hptr->ActiveBScan || TF_Has_Standing_Building(hptr, STRUCT_TDOBLI))
                 return (false);
             break;
 
@@ -481,7 +482,10 @@ bool TEventClass::operator()(TDEventClass& td,
         **	Verify that all buildings and units have been destroyed.
         */
         case TEVENT_ALL_DESTROYED:
-            if (hptr->ActiveBScan | hptr->ActiveUScan | hptr->ActiveIScan | hptr->ActiveVScan)
+            // TF: added buildings count too, and a TD gunboat left afloat doesn't keep its house in, as in TD.
+            if (hptr->ActiveBScan | hptr->ActiveUScan | hptr->ActiveIScan
+                    | (hptr->ActiveVScan & ~(1L << VESSEL_TDGUNBOAT))
+                || TF_Has_Standing_Building(hptr, STRUCT_TDOBLI))
                 return (false);
             break;
 
