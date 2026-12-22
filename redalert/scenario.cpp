@@ -311,6 +311,7 @@ ScenarioClass::ScenarioClass(void)
     , IsTruckCrate(false)
     , IsMoneyTiberium(false)
     , EnableEvac(true)
+    , IsTempleIoned(false) // TF: scenario.h
     ,
 #ifdef FIXIT_VERSION_3 //	For endgame auto-sonar pulse.
 #define AUTOSONAR_PERIOD TICKS_PER_SECOND * 40
@@ -963,6 +964,7 @@ void Clear_Scenario(void)
     Scen.IsTruckCrate = false;
     Scen.IsMoneyTiberium = false;
     Scen.IsNoMapSel = false;
+    Scen.IsTempleIoned = false; // TF: scenario.h
     Scen.CarryOverCap = 0;
     Scen.CarryOverPercent = 0;
     Scen.TransitTheme = THEME_NONE;

@@ -2571,6 +2571,10 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
         res = TechnoClass::Take_Damage(damage, distance, warhead, source, forced);
         switch (res) {
         case RESULT_DESTROYED:
+            // TF: GDI's last mission ends by whether the Ion Cannon took the Temple of Nod, as in TD.
+            if (*this == STRUCT_TDTMPL) {
+                Scen.IsTempleIoned = warhead == WARHEAD_TDPB;
+            }
 
             /*
             **	Add the building to the base prebuild list if allowed. This will force

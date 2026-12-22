@@ -6179,13 +6179,16 @@ int DLLExportClass::RA_Calculate_Score(int uspoints, int leadership, int economy
 void DLLExportClass::Calculate_Single_Player_Score(EventCallbackStruct& event)
 {
     // Adapted from Red Alert SCORE.CPP Presentation() - LLL
-    int house = (PlayerPtr->Class->House == HOUSE_USSR || PlayerPtr->Class->House == HOUSE_UKRAINE); // 0 or 1
+    // TF: a Nod player is rated on its own side's losses.
+    int house = (PlayerPtr->Class->House == HOUSE_USSR || PlayerPtr->Class->House == HOUSE_UKRAINE
+                 || PlayerPtr->Class->House == HOUSE_BAD); // 0 or 1
 
-    int good_units_lost = (HouseClass::As_Pointer(HOUSE_GOOD))->UnitsLost;
-    int bad_units_lost = (HouseClass::As_Pointer(HOUSE_BAD))->UnitsLost;
+    // TF: the losses start at 0, since the loop below counts GoodGuy and BadGuy too.
+    int good_units_lost = 0;
+    int bad_units_lost = 0;
     int neutral_units_lost = (HouseClass::As_Pointer(HOUSE_NEUTRAL))->UnitsLost;
-    int good_buildings_lost = (HouseClass::As_Pointer(HOUSE_GOOD))->BuildingsLost;
-    int bad_buildings_lost = (HouseClass::As_Pointer(HOUSE_BAD))->BuildingsLost;
+    int good_buildings_lost = 0;
+    int bad_buildings_lost = 0;
     int neutral_buildings_lost = (HouseClass::As_Pointer(HOUSE_NEUTRAL))->BuildingsLost;
     int good_credits_harvested = (HouseClass::As_Pointer(HOUSE_GOOD))->HarvestedCredits;
     int bad_credits_harvested = (HouseClass::As_Pointer(HOUSE_BAD))->HarvestedCredits;
@@ -6235,7 +6238,8 @@ void DLLExportClass::Calculate_Single_Player_Score(EventCallbackStruct& event)
         if ((house) && (owner == HOUSE_USSR || owner == HOUSE_BAD || owner == HOUSE_UKRAINE)) {
             leadership++;
         } else {
-            if ((!house) && (object->Owner() == HOUSE_GREECE)) {
+            // TF: a GDI player's own side is GoodGuy, not Greece.
+            if ((!house) && (owner == (PlayerPtr->Class->House == HOUSE_GOOD ? HOUSE_GOOD : HOUSE_GREECE))) {
                 leadership++;
             }
         }
@@ -6483,7 +6487,15 @@ void DLLExportClass::On_Game_Over(uint64 glyphx_Player_id, bool player_wins)
 
     // Campaign win & credits
     if (Scen.IsEndOfGame) {
-        if (PlayerPtr->ActLike == HOUSE_USSR) {
+        // TF: a TD campaign ends as in TD, GDI's by whether the Ion Cannon took the Temple.
+        if (PlayerPtr->ActLike == HOUSE_GOOD) {
+            if (player_wins && Scen.IsTempleIoned) {
+                new_event.GameOver.MovieName = "TD/GDIFINB";
+            }
+            new_event.GameOver.AfterScoreMovieName = Scen.IsTempleIoned ? "TD/GDIEND2" : "TD/GDIEND1";
+        } else if (PlayerPtr->ActLike == HOUSE_BAD) {
+            new_event.GameOver.AfterScoreMovieName = "TD/NODFINAL";
+        } else if (PlayerPtr->ActLike == HOUSE_USSR) {
             new_event.GameOver.AfterScoreMovieName = VQName[VQ_SOVFINAL];
         } else {
             new_event.GameOver.AfterScoreMovieName = VQName[VQ_ALLYEND];
