@@ -53,7 +53,17 @@ const char* TF_Faction_Key(int lobby_faction)
 
 const char* TF_House_Faction_Key(int house)
 {
-    return house == HOUSE_GOOD ? "GDI" : house == HOUSE_BAD ? "NOD" : TF_Faction_Key(house + 2);
+    switch (house) {
+    case HOUSE_GOOD:
+        return "GDI";
+    case HOUSE_BAD:
+        return "NOD";
+    case HOUSE_SPAIN:
+    case HOUSE_GREECE:
+        return "ALLIES";
+    default:
+        return TF_Faction_Key(house + 2);
+    }
 }
 
 bool TF_Documents_Path(const char* file, char* path, size_t size)

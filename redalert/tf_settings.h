@@ -17,8 +17,8 @@ const char TF_SETTINGS_FILE[] = "tf_settings.ini";
 const char* TF_Faction_Key(int lobby_faction);
 
 /*
-**	A house's key in the settings files: GDI and NOD for the houses the lobby's Spain and Greece rows play,
-**	else its lobby value's. NULL for any other house.
+**	A house's key in the settings files, by the house it acts as: Spain and Greece are Allies here, unlike the
+**	lobby rows of their names. NULL for any other house.
 */
 const char* TF_House_Faction_Key(int house);
 
