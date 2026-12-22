@@ -2381,24 +2381,38 @@ static void TF_Home_Key_Tick(void)
     _was_down = down;
 }
 
-#if TF_DEV_BUILD
-// Per frame, dev builds: Ctrl+Shift+W wins the mission for the player in context and Ctrl+Shift+L loses it.
-static void TF_Dev_Outcome_Key_Tick(void)
+#if TF_TEST_KEYS
+// Per frame, dev and beta builds, for a lone human: Ctrl+Shift and W wins, L loses, R reveals the whole map, C switches
+// the dev cheats. A beta build has no cheats while two humans play.
+static void TF_Test_Keys_Tick(void)
 {
     static bool _was_down = false;
     bool ctrl_shift = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
     bool win = ctrl_shift && (GetAsyncKeyState('W') & 0x8000) != 0;
     bool lose = ctrl_shift && (GetAsyncKeyState('L') & 0x8000) != 0;
-    bool down =
-        (win || lose) && TF_Dev_Cheats() && PlayerPtr != NULL && TF_Game_Has_Keyboard() && TF_Keys_Have_One_Owner();
+    bool reveal = ctrl_shift && (GetAsyncKeyState('R') & 0x8000) != 0;
+    bool cheats = ctrl_shift && (GetAsyncKeyState('C') & 0x8000) != 0;
+    bool alone = TF_Keys_Have_One_Owner();
+    bool down = (win || lose || reveal || cheats) && PlayerPtr != NULL && TF_Game_Has_Keyboard() && alone;
     if (down && !_was_down) {
         if (win) {
             PlayerPtr->Flag_To_Win();
-        } else {
+        } else if (lose) {
             PlayerPtr->Flag_To_Lose();
+        } else if (cheats) {
+            TF_Dev_Cheats_Set(!TF_Dev_Cheats());
+            On_Message(TF_Dev_Cheats() ? "Test cheats ON" : "Test cheats OFF", 5.0f, -1);
+        } else if (!PlayerPtr->IsVisionary) {
+            TF_Reveal_Whole_Map(PlayerPtr);
+            On_Message("Whole map revealed", 5.0f, -1);
         }
     }
     _was_down = down;
+#if TF_BETA_BUILD
+    if (!alone) {
+        TF_Dev_Cheats_Set(false);
+    }
+#endif
 }
 #endif
 
@@ -2504,8 +2518,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player
 
     TF_Home_Key_Tick();
 
-#if TF_DEV_BUILD
-    TF_Dev_Outcome_Key_Tick();
+#if TF_TEST_KEYS
+    TF_Test_Keys_Tick();
 #endif
 
     TF_Sensor_Tick();

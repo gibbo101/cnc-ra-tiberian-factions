@@ -13,4 +13,8 @@
 #define TF_BETA_BUILD 0
 #endif
 
+// TF_TEST_KEYS 1, in dev and beta builds, compiles in the test keys (TF_Test_Keys_Tick) and the cheats they switch,
+// which a beta build starts with off.
+#define TF_TEST_KEYS (TF_DEV_BUILD || TF_BETA_BUILD)
+
 #endif

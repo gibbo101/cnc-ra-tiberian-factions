@@ -153,6 +153,8 @@ extern void TF_Sensors_Clear(void);                            // forgets the ph
 extern void TF_Ring_Cursors_Clear(void); // forgets each player's placing and aiming (dllinterface.cpp)
 extern void TF_Dev_Tunneller(UnitClass* unit, CELL a, CELL b); // dev: a Sub APC digging to and fro (scenario.cpp)
 extern void TF_Dev_Tunneller_Tick(void);
+extern void TF_Dev_Cheats_Set(bool on);
+extern void TF_Reveal_Whole_Map(HouseClass* house);
 extern bool TF_Dev_Cheats(void); // TF dev-cheats runtime gate (see defines.h TF_DEV_BUILD)
 extern bool TF_Dev_Reveal(void); // full-map reveal on its own (tf_dev_reveal.flag) even when the other cheats are off
 extern bool TF_Has_Standing_Building(HouseClass const* house, StructType first = STRUCT_NONE);

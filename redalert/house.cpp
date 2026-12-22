@@ -2691,9 +2691,8 @@ void HouseClass::Super_Weapon_Handler(void)
 
         if (super->Is_Present()) {
 
-#if TF_DEV_BUILD
+#if TF_TEST_KEYS
             // TF: dev cheat: a human house's superweapons recharge in 5 seconds and still announce ready.
-            // tf_dev_off.flag turns it off with the other dev cheats.
             if (TF_Dev_Cheats() && IsHuman && !super->Is_Ready()) {
                 super->Cap_Recharge(TICKS_PER_SECOND * 5);
             }

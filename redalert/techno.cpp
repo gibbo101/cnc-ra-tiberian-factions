@@ -7884,7 +7884,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
 
         // TF: with dev cheats on, human houses build everything in 15 ticks (about a second). Release builds
         // compile it out.
-#if TF_DEV_BUILD
+#if TF_TEST_KEYS
         if (TF_Dev_Cheats() && hptr->IsHuman) {
             return 15;
         }

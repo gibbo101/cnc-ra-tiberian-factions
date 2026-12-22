@@ -167,16 +167,39 @@ void TF_Dev_Tunneller_Tick(void)
 #endif
 }
 
-// Gates the dev cheats: true in a dev build unless Documents/CnCRemastered/tf_dev_off.flag exists
-// (read once, at first call). Always false in a release build.
+#if TF_TEST_KEYS
+static int TFDevCheats = -1; // -1 until first asked or set
+
+// Switches the dev cheats on or off for the rest of the run.
+void TF_Dev_Cheats_Set(bool on)
+{
+    TFDevCheats = on ? 1 : 0;
+}
+
+// Shows `house` the whole map for the rest of the match.
+void TF_Reveal_Whole_Map(HouseClass* house)
+{
+    house->IsVisionary = true;
+    // TF: scans only the square holding the map
+    for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
+        Map.Map_Cell(cell, house);
+    }
+}
+#endif
+
+// Gates the dev cheats. They start on in a dev build, unless Documents/CnCRemastered/tf_dev_off.flag exists, and off
+// in a beta build; always false in a release build.
 bool TF_Dev_Cheats(void)
 {
+#if TF_TEST_KEYS
+    if (TFDevCheats < 0) {
 #if TF_DEV_BUILD
-    static int cached = -1;
-    if (cached < 0) {
-        cached = TF_Dev_Flag_Exists("tf_dev_off.flag") ? 0 : 1;
+        TF_Dev_Cheats_Set(!TF_Dev_Flag_Exists("tf_dev_off.flag"));
+#else
+        TF_Dev_Cheats_Set(false);
+#endif
     }
-    return cached != 0;
+    return TFDevCheats != 0;
 #else
     return false;
 #endif
@@ -715,11 +738,7 @@ bool Read_Scenario(char* name)
 #if TF_DEV_BUILD
     TF_Dev_Log_Reset("tf_astar.log"); // TF: each match's pathfinding log starts empty
     if (TF_Dev_Reveal() && Session.Type != GAME_NORMAL && PlayerPtr != NULL && !PlayerPtr->IsVisionary) {
-        PlayerPtr->IsVisionary = true;
-        // TF: scans only the square holding the map
-        for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
-            Map.Map_Cell(cell, PlayerPtr);
-        }
+        TF_Reveal_Whole_Map(PlayerPtr);
     }
 
     if (TF_Dev_Rich_Start() && Session.Type != GAME_NORMAL && PlayerPtr != NULL) {
