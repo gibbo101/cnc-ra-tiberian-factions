@@ -7,7 +7,9 @@ the map's objects, houses, waypoints, team types and time triggers in Red Alert'
 td_coop_maps.py bundles the TD co-op pack with it.
 """
 import argparse
+import functools
 import json
+import math
 import os
 import re
 import sys
@@ -21,6 +23,8 @@ from coop_faction_types import enum  # noqa: E402
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULES = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA/CCDATA/rules.ini")
 OFFSET = (td_map_to_ra.RA_W - td_map_to_ra.TD_W) // 2
+# How much nearer its aim, in cells, a landing must be for a hovercraft to steer there and not run straight.
+DETOUR = 5
 NAMES = coop_faction_types.HOUSES
 HOUSES = {name.lower(): index for index, name in enumerate(NAMES)}
 SEATS = {"multi1": 0, "multi2": 1, "multi3": 2, "multi4": 3}
@@ -28,11 +32,22 @@ TD_HOME, TD_REINF = 26, 27
 RA_HOME, RA_REINF = td_map_to_ra.RA_HOME, 99
 TRANSPORTS = {"TRAN", "LST"}
 VESSELS = {"TDBOAT", "TDLST"}
-OWN_TYPES = {"TRAN": "TRAN"}
+# TD's MSAM is GDI's rocket launcher and its MLRS is Nod's SSM launcher; TF names them the other way round.
+OWN_TYPES = {"TRAN": "TRAN", "MSAM": "TDMLRS", "MLRS": "TDMSAM"}
 LANDING_FIRST = 40
 GLOBAL_FIRST = 28  # Red Alert has globals 0 to 29
-# TD's own tech levels for the walls TF's skirmish rules open at level 1.
-TD_TECH_LEVELS = {"SBAG": 2, "CYCL": 5}
+# Each type TD's players can build: its multiplayer build level and its first single-player scenario
+# (TIBERIANDAWN BDATA.CPP, UDATA.CPP, IDATA.CPP, AADATA.CPP; 98 is out of the campaigns' reach).
+TD_LEVELS = {
+    "TDNUKE": (0, 1), "TDPYLE": (0, 1), "TDHAND": (0, 2), "TDPROC": (1, 2), "TDSILO": (1, 2), "TDHQ": (2, 3),
+    "TDWEAP": (2, 5), "TDAFLD": (2, 5), "TDSAM": (6, 5), "TDGTWR": (2, 7), "TDGUN": (2, 8), "TDFIX": (5, 8),
+    "TDHPAD": (6, 10), "TDOBLI": (4, 11), "TDATWR": (4, 13), "TDEYE": (7, 13), "TDTMPL": (7, 13), "TDNUK2": (5, 13),
+    "SBAG": (2, 5), "CYCL": (5, 9), "BRIK": (7, 13),
+    "TDJEEP": (2, 5), "TDBGGY": (4, 5), "TDBIKE": (2, 5), "TDAPC": (4, 5), "TDLTNK": (3, 5), "TDMTNK": (3, 7),
+    "TDHARV": (2, 7), "TDFTNK": (4, 9), "TDARTY": (6, 9), "TDMLRS": (7, 11), "TDSTNK": (5, 12), "TDHTNK": (5, 13),
+    "TDMCV": (7, 15), "TDMSAM": (7, 98),
+    "TDE1": (1, 1), "TDE2": (1, 3), "TDE3": (2, 3), "TDE4": (1, 5), "TDE5": (7, 98), "TDE6": (3, 2),
+    "TDRMBO": (7, 98), "TDORCA": (6, 10), "TDHELI": (6, 10), "TRAN": (6, 98)}
 WAVE_MARGIN = 10  # tenths of a minute after a house's last wave: a wave still flying or carried counts as destroyed
 
 
@@ -45,9 +60,21 @@ SPECIALS = {"airstrike": ("TACTION_FULL_SPECIAL", "SPC_TD_AIR_STRIKE", None),
             "ion cannon": ("TACTION_1_SPECIAL", "SPC_TD_ION_CANNON", "goodguy")}
 
 
+@functools.cache
+def rules():
+    """TF's rules.ini as {section, uppered: {key, lowered: value}}."""
+    return {name.upper(): {k.lower(): v.split(";")[0].strip() for k, v in lines}
+            for name, lines in read_ini(RULES).items()}
+
+
 def rules_types():
-    with open(RULES, encoding="latin-1") as f:
-        return {m.group(1).upper() for m in re.finditer(r"^\[([^\]]+)\]", f.read(), re.M)}
+    return set(rules())
+
+
+def skirmish_level_fixes():
+    """[(type, [("TechLevel", TD's build level)])] for each type TF's skirmish rules open at another level than TD."""
+    return [(kind, [("TechLevel", level)]) for kind, (level, _) in TD_LEVELS.items()
+            if int(rules()[kind]["techlevel"]) != level]
 
 
 def type_name(td, known):
@@ -95,6 +122,7 @@ class Ground:
             self.land.append(td_templates.SHORE_LETTER.get(letter, land))
         info = {k.lower(): int(v) for k, v in get_sec(secs, "Map") if k.lower() in ("x", "y", "width", "height")}
         self.x, self.y, self.w, self.h = info["x"], info["y"], info["width"], info["height"]
+        self.seas = {}
 
     def at(self, x, y):
         inside = self.x <= x < self.x + self.w and self.y <= y < self.y + self.h
@@ -103,6 +131,14 @@ class Ground:
     def water(self, x, y):
         inside = 0 <= x < td_map_to_ra.TD_W and 0 <= y < td_map_to_ra.TD_W
         return inside and self.land[y * td_map_to_ra.TD_W + x] == "WATER"
+
+    def runs_out(self, cx, cy):
+        """Whether open water runs straight from (cx, cy) off the map on any side, as TF's hovercraft needs
+        (VesselClass::TF_Hovercraft_Edge_Cell)."""
+        left, top, right, bottom = self.x - 1, self.y - 1, self.x + self.w, self.y + self.h
+        lanes = ([(cx, y) for y in range(cy + 1, bottom + 1)], [(cx, y) for y in range(top, cy)],
+                 [(x, cy) for x in range(cx + 1, right + 1)], [(x, cy) for x in range(left, cx)])
+        return any(all(self.water(*spot) for spot in lane) for lane in lanes)
 
     def entry(self, cx, cy):
         """The water cell a ship sent to (cx, cy) enters by, as RA's reinforcement scan (DisplayClass::Calculated_Cell)
@@ -140,27 +176,69 @@ class Ground:
         return seen
 
     def landing(self, td_cell):
-        """The water cell nearest td_cell with passable ground beside it that a ship entering where RA sends it can
-        reach, where an RA transport ship unloads."""
+        """The water cell nearest td_cell with passable ground beside it where a hovercraft unloads: one with a straight
+        run off the map, or one a ship can steer to when that lies DETOUR cells nearer."""
         x, y = td_cell % td_map_to_ra.TD_W, td_cell // td_map_to_ra.TD_W
-        best, seas = None, {}
-        for cy in range(self.y, self.y + self.h):
-            for cx in range(self.x, self.x + self.w):
-                if self.at(cx, cy) != "WATER":
-                    continue
-                if not any(self.at(cx + dx, cy + dy) in self.PASSABLE for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
-                    continue
-                way_in = self.entry(cx, cy)
-                if way_in is None:
-                    continue
-                if way_in not in seas:
-                    seas[way_in] = self.sea_from(way_in)
-                if (cx, cy) not in seas[way_in]:
-                    continue
-                d = (cx - x) ** 2 + (cy - y) ** 2
-                if best is None or d < best[0]:
-                    best = (d, cy * td_map_to_ra.TD_W + cx)
-        return best[1] if best else None
+        shore = [(cx, cy) for cy in range(self.y, self.y + self.h) for cx in range(self.x, self.x + self.w)
+                 if self.at(cx, cy) == "WATER"
+                 and any(self.at(cx + dx, cy + dy) in self.PASSABLE for dx in (-1, 0, 1) for dy in (-1, 0, 1))]
+        shore.sort(key=lambda spot: math.dist(spot, (x, y)))
+        straight = next((spot for spot in shore if self.runs_out(*spot)), None)
+        steered = next((spot for spot in shore if self.steers_to(spot)), None)
+        best = straight or steered
+        if straight and steered and math.dist(straight, (x, y)) - math.dist(steered, (x, y)) > DETOUR:
+            best = steered
+        return best and best[1] * td_map_to_ra.TD_W + best[0]
+
+    def steers_to(self, spot):
+        """Whether a ship entering where RA sends it for `spot` can sail there."""
+        way_in = self.entry(*spot)
+        if way_in not in self.seas:
+            self.seas[way_in] = self.sea_from(way_in) if way_in else set()
+        return spot in self.seas[way_in]
+
+    def beach(self, blocked):
+        """The water cell below the shore TD lands a hovercraft at (SOURCE_BEACH, TIBERIANDAWN/DISPLAY.CPP): up from the
+        south edge to the first land, on a column with room ahead. `blocked` holds the cells objects and trees are on."""
+        columns = []
+        for x in range(self.x, self.x + self.w):
+            y = self.y + self.h
+            if not self.water(x, y) or not self.water(x, y - 1):
+                continue
+            while y > self.y and self.water(x, y) and (x, y) not in blocked:
+                y -= 1
+            clear = not any((x, y - ahead) in blocked for ahead in range(3))
+            if clear and self.at(x, y) in ("BEACH", "CLEAR", "ROAD"):
+                columns.append((x, y))
+        inner = [columns[i] for i in range(1, len(columns) - 1)
+                 if columns[i - 1][0] + 1 == columns[i][0] == columns[i + 1][0] - 1]
+        spots = inner or columns
+        if not spots:
+            return None
+        x, y = spots[len(spots) - (len(spots) // 4 or 1)]
+        return (y + 1) * td_map_to_ra.TD_W + x
+
+
+@functools.cache
+def footprints():
+    """{TD building or terrain object: the (x, y) offsets it occupies}, from the game's map editor source."""
+    out = {}
+    for file in ("BuildingTypes.cs", "TerrainTypes.cs"):
+        with open(os.path.join(td_map_to_ra.EDITOR_SRC, "TiberianDawn", file), encoding="latin-1") as f:
+            types = re.findall(r'new \w+Type\(\d+, "(\w+)".*?new bool\[(\d+), (\d+)\] (.*)', f.read())
+        for name, height, width, mask in types:
+            solid = re.findall(r"true|false", mask)[:int(height) * int(width)]
+            out[name.upper()] = [(i % int(width), i // int(width)) for i, s in enumerate(solid) if s == "true"]
+    return out
+
+
+def blocked_cells(secs):
+    """{(x, y)} of every cell a TD object or tree occupies."""
+    placed = [(int(c), value.split(",")[0]) for c, value in get_sec(secs, "TERRAIN")]
+    for section in ("STRUCTURES", "UNITS", "INFANTRY"):
+        placed += [(int(p[3]), p[1]) for p in (value.split(",") for _, value in get_sec(secs, section))]
+    return {(c % td_map_to_ra.TD_W + dx, c // td_map_to_ra.TD_W + dy) for c, kind in placed
+            for dx, dy in footprints().get(kind.strip().upper(), [(0, 0)])}
 
 
 def objects(secs, known, dropped):
@@ -218,6 +296,8 @@ def teams(secs, known, dropped, ground, landings):
         seat = SEATS.get(p[0].lower())
         target = RA_REINF if "TRAN" in kinds or seat is None else seat
         aim = td_waypoints.get(TD_REINF if seat is None else seat)
+        if "LST" in kinds and "TRAN" not in kinds and aim is None:
+            aim = ground.beach(blocked_cells(secs))
         if "LST" in kinds and "TRAN" not in kinds and aim is not None:
             water = ground.landing(aim)
             if water is None:
@@ -240,6 +320,21 @@ def teams(secs, known, dropped, ground, landings):
 def trig(persist, owner, control, e1, e2, a1, a2=(0, -1, -1, 0)):
     """An RA [Trigs] line: events are (event, team, data), actions (action, team, trigger, data)."""
     return ",".join(str(x) for x in (persist, owner, control, 1 if a2[0] else 0, *e1, *e2, *a1, *a2))
+
+
+def unique_names(rows):
+    """The (name, line) rows with each repeat of a name numbered: the game keeps only a section's first of a name."""
+    out, taken = [], {name.lower() for name, _ in rows}
+    seen = set()
+    for name, line in rows:
+        free, n = name, 2
+        if name.lower() in seen:
+            while free.lower() in taken:
+                free, n = f"{name}_{n}", n + 1
+            taken.add(free.lower())
+        seen.add(name.lower())
+        out.append((free, line))
+    return out
 
 
 def triggers(secs, team_index, enemies, seated):
@@ -299,7 +394,7 @@ def triggers(secs, team_index, enemies, seated):
             out.append((f"tflose{i}", trig(0, HOUSES["multi1"], 1, landed, empty, losers[0], losers[1])))
     if skipped:
         print(f"  triggers left out: {skipped}")
-    return out
+    return unique_names(out)
 
 
 def house_sections(secs, build_level, credits=None):
@@ -408,7 +503,7 @@ def convert_map(ini, out, name, side, author, reveal=False):
                "Trigs": trig_list,
                "Waypoints": rows}
     replace.update(house_sections(secs, *pack_settings(basic)))
-    replace.update({kind: [("TechLevel", level)] for kind, level in TD_TECH_LEVELS.items()})
+    replace.update(skirmish_level_fixes())
     rewrite(out, replace)
     with open(out, encoding="latin-1", newline="") as f:
         text = coop_faction_types.convert(f.read(), side)[0]

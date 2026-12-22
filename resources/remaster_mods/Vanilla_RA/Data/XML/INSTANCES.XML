@@ -3556,7 +3556,7 @@ Red Alert Afterrmath
 		<Mission>1</Mission>		
 		<ExternalGameID>RedAlert</ExternalGameID>
     <IsUnlockedAtStart>true</IsUnlockedAtStart>
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>	
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>	
     <MissionSelectMapTexture>UI_Allies01_MapState.tga</MissionSelectMapTexture>
 	
     <BriefMovieName network="client">ALLY1</BriefMovieName>
@@ -3572,7 +3572,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
 		<Mission>2</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>				
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>				
     <MissionSelectMapTexture>UI_Allies02_MapState.tga</MissionSelectMapTexture>
 	
     <BriefMovieName network="client">ALLY2</BriefMovieName>
@@ -3588,7 +3588,7 @@ Red Alert Afterrmath
 		<Mission>3</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies03a_MapState.tga</MissionSelectMapTexture>
 	
     <ActionMovieName network="client">BRDGTILT</ActionMovieName>
@@ -3603,7 +3603,7 @@ Red Alert Afterrmath
 		<Mission>3</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies03b_MapState.tga</MissionSelectMapTexture>
 
     <ActionMovieName network="client">BRDGTILT</ActionMovieName>
@@ -3617,7 +3617,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
 		<Mission>4</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies04_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY4</BriefMovieName>
@@ -3633,7 +3633,7 @@ Red Alert Afterrmath
 		<Mission>5</Mission>
 		<ScenarioVariant>A</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies05a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY5</BriefMovieName>
@@ -3649,7 +3649,7 @@ Red Alert Afterrmath
 		<Mission>5</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies05b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY5</BriefMovieName>
@@ -3665,7 +3665,7 @@ Red Alert Afterrmath
 		<Mission>5</Mission>
 		<ScenarioVariant>C</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies05c_MapState.tga</MissionSelectMapTexture>
 	
     <BriefMovieName network="client">ALLY5</BriefMovieName>
@@ -3681,7 +3681,7 @@ Red Alert Afterrmath
 		<Mission>6</Mission>
 		<ScenarioVariant>A</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies06a_MapState.tga</MissionSelectMapTexture>
 	
     <BriefMovieName network="client">ALLY6</BriefMovieName>
@@ -3697,7 +3697,7 @@ Red Alert Afterrmath
 		<Mission>6</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies06b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY6</BriefMovieName>
@@ -3712,7 +3712,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
 		<Mission>7</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies07_MapState.tga</MissionSelectMapTexture>
 
     <ActionMovieName network="client">SHORBOM1</ActionMovieName>
@@ -3727,7 +3727,7 @@ Red Alert Afterrmath
 		<Mission>8</Mission>
 		<ScenarioVariant>A</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies08a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY8</BriefMovieName>
@@ -3743,7 +3743,7 @@ Red Alert Afterrmath
 		<Mission>8</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies08b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY8</BriefMovieName>
@@ -3759,7 +3759,7 @@ Red Alert Afterrmath
 		<Mission>9</Mission>
 		<ScenarioVariant>A</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies09a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY9</BriefMovieName>
@@ -3775,7 +3775,7 @@ Red Alert Afterrmath
 		<Mission>9</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies09b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY9</BriefMovieName>
@@ -3791,7 +3791,7 @@ Red Alert Afterrmath
 		<Mission>10</Mission>
 		<ScenarioVariant>A</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies10_MapState.tga</MissionSelectMapTexture>
 	
     <BriefMovieName network="client">ALLY10</BriefMovieName>
@@ -3807,7 +3807,7 @@ Red Alert Afterrmath
 		<Mission>10</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies10_MapState.tga</MissionSelectMapTexture>
 
     <ActionMovieName network="client">ELEVATOR</ActionMovieName>
@@ -3822,7 +3822,7 @@ Red Alert Afterrmath
 		<Mission>11</Mission>
 		<ScenarioVariant>A</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies11a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY11</BriefMovieName>
@@ -3844,7 +3844,7 @@ Red Alert Afterrmath
 		<Mission>11</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies11b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY11</BriefMovieName>
@@ -3865,7 +3865,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
 		<Mission>12</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies12_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY12</BriefMovieName>
@@ -3880,7 +3880,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Interior </AmbientSFXEnvironmentName>
 		<Mission>13</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies13_MapState.tga</MissionSelectMapTexture>
 
 
@@ -3895,7 +3895,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
 		<Mission>14</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies14_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY14</BriefMovieName>
@@ -3974,7 +3974,7 @@ Red Alert Afterrmath
 		<Mission>1</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
 		<IsUnlockedAtStart>true</IsUnlockedAtStart>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet01_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET1</BriefMovieName>
@@ -3991,7 +3991,7 @@ Red Alert Afterrmath
 		<Mission>2</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet02a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET2</BriefMovieName>
@@ -4007,7 +4007,7 @@ Red Alert Afterrmath
 		<Mission>2</Mission>
 		<ScenarioVariant>B</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet02b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET2</BriefMovieName>
@@ -4022,7 +4022,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
 		<Mission>3</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet03_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET3</BriefMovieName>
@@ -4038,7 +4038,7 @@ Red Alert Afterrmath
 		<Mission>4</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet04a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET4</BriefMovieName>
@@ -4054,7 +4054,7 @@ Red Alert Afterrmath
 		<Mission>4</Mission>
 		<ScenarioVariant>B</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet04b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET4</BriefMovieName>
@@ -4069,7 +4069,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
 		<Mission>5</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet05_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET5</BriefMovieName>
@@ -4085,7 +4085,7 @@ Red Alert Afterrmath
 		<Mission>6</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet06a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET6</BriefMovieName>
@@ -4101,7 +4101,7 @@ Red Alert Afterrmath
 		<Mission>6</Mission>
 		<ScenarioVariant>B</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet06b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET6</BriefMovieName>
@@ -4116,7 +4116,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Interior </AmbientSFXEnvironmentName>
 		<Mission>7</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet07_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET7</BriefMovieName>
@@ -4132,7 +4132,7 @@ Red Alert Afterrmath
 		<Mission>8</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet08a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET8</BriefMovieName>
@@ -4148,7 +4148,7 @@ Red Alert Afterrmath
 		<Mission>8</Mission>
 		<ScenarioVariant>B</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet08b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET8</BriefMovieName>
@@ -4163,7 +4163,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
 		<Mission>9</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet09_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET9</BriefMovieName>
@@ -4178,7 +4178,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
 		<Mission>10</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet10_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET10</BriefMovieName>
@@ -4194,7 +4194,7 @@ Red Alert Afterrmath
 		<Mission>11</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet11a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET11</BriefMovieName>
@@ -4210,7 +4210,7 @@ Red Alert Afterrmath
 		<Mission>11</Mission>
 		<ScenarioVariant>B</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet11b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET11</BriefMovieName>
@@ -4225,7 +4225,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
 		<Mission>12</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet12_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET12</BriefMovieName>
@@ -4241,7 +4241,7 @@ Red Alert Afterrmath
 		<Mission>13</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet13a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET13</BriefMovieName>
@@ -4257,7 +4257,7 @@ Red Alert Afterrmath
 		<Mission>13</Mission>
 		<ScenarioVariant>B</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet13b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET13</BriefMovieName>
@@ -4272,7 +4272,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
 		<Mission>14</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet14_MapState.tga</MissionSelectMapTexture>
 
     <IntroMovieName network="client">CRONFAIL</IntroMovieName>
@@ -7524,6 +7524,9 @@ Red Alert Afterrmath
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<IsUnlockedAtStart>true</IsUnlockedAtStart>
 		<MissionSelectMapTexture>UI_GDI01_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI1</BriefMovieName>
+		<ActionMovieName network="client">TD/LANDING</ActionMovieName>
+		<WinMovieName network="client">TD/CONSYARD</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7536,6 +7539,8 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI02_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI2</BriefMovieName>
+		<WinMovieName network="client">TD/FLAG</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7548,6 +7553,9 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI03_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI3</BriefMovieName>
+		<ActionMovieName network="client">TD/SAMDIE</ActionMovieName>
+		<WinMovieName network="client">TD/BOMBAWAY</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7560,6 +7568,10 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI04b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/BKGROUND</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI4A</BriefMovieName>
+		<ActionMovieName network="client">TD/NODSWEEP</ActionMovieName>
+		<WinMovieName network="client">TD/BURDET1</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7572,6 +7584,10 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI04a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/BKGROUND</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI4B</BriefMovieName>
+		<ActionMovieName network="client">TD/NITEJUMP</ActionMovieName>
+		<WinMovieName network="client">TD/BURDET1</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7584,6 +7600,10 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI04c_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/BKGROUND</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI4B</BriefMovieName>
+		<ActionMovieName network="client">TD/NITEJUMP</ActionMovieName>
+		<WinMovieName network="client">TD/BURDET1</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7596,6 +7616,10 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI06a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/PODIUM</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI5</BriefMovieName>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/NODLOSE</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7608,6 +7632,10 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI06b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/PODIUM</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI5</BriefMovieName>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/NODLOSE</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7620,6 +7648,10 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI05a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/PODIUM</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI5</BriefMovieName>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/NODLOSE</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7632,6 +7664,10 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI05b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/PODIUM</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI5</BriefMovieName>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/NODLOSE</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7644,6 +7680,9 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI07_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI6</BriefMovieName>
+		<ActionMovieName network="client">TD/NITEJUMP</ActionMovieName>
+		<WinMovieName network="client">TD/SABOTAGE</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7656,6 +7695,9 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI08_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI7</BriefMovieName>
+		<ActionMovieName network="client">TD/TURTKILL</ActionMovieName>
+		<WinMovieName network="client">TD/PINTLE</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7668,6 +7710,9 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI09a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TBRINFO1</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI8A</BriefMovieName>
+		<WinMovieName network="client">TD/PARATROP</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7680,6 +7725,10 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI09b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TBRINFO1</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI8B</BriefMovieName>
+		<ActionMovieName network="client">TD/DESOLAT</ActionMovieName>
+		<WinMovieName network="client">TD/HELLVALY</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7692,6 +7741,8 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI10a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI9</BriefMovieName>
+		<WinMovieName network="client">TD/GUNBOAT</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7704,6 +7755,10 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI11a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TBRINFO2</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI10</BriefMovieName>
+		<ActionMovieName network="client">TD/BCANYON</ActionMovieName>
+		<WinMovieName network="client">TD/NODFLEES</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7716,6 +7771,10 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI11b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TBRINFO2</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI10</BriefMovieName>
+		<ActionMovieName network="client">TD/BCANYON</ActionMovieName>
+		<WinMovieName network="client">TD/NODFLEES</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7728,6 +7787,9 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI12_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI11</BriefMovieName>
+		<ActionMovieName network="client">TD/LANDING</ActionMovieName>
+		<WinMovieName network="client">TD/BANNER</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7740,6 +7802,9 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI13a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TBRINFO3</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI12</BriefMovieName>
+		<WinMovieName network="client">TD/SAMDIE</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7752,6 +7817,9 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI13b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TBRINFO3</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI12</BriefMovieName>
+		<WinMovieName network="client">TD/SAMDIE</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7764,6 +7832,9 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI14a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI13</BriefMovieName>
+		<ActionMovieName network="client">TD/VISOR</ActionMovieName>
+		<WinMovieName network="client">TD/BOMBFLEE</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7776,6 +7847,9 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI14b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI13</BriefMovieName>
+		<ActionMovieName network="client">TD/VISOR</ActionMovieName>
+		<WinMovieName network="client">TD/BOMBFLEE</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7788,6 +7862,7 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI15_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI14</BriefMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7800,6 +7875,8 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI16a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI15</BriefMovieName>
+		<WinMovieName network="client">TD/GDIFINA</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7812,6 +7889,8 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI16b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI15</BriefMovieName>
+		<WinMovieName network="client">TD/GDIFINA</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7824,6 +7903,8 @@ Red Alert Afterrmath
 		<House>GDI</House>
 		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_GDI16c_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI15</BriefMovieName>
+		<WinMovieName network="client">TD/GDIFINA</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7837,6 +7918,7 @@ Red Alert Afterrmath
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<IsUnlockedAtStart>true</IsUnlockedAtStart>
 		<MissionSelectMapTexture>UI_NOD01_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD1</BriefMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7849,6 +7931,9 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD02a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD2</BriefMovieName>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/AIRSTRK</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7861,6 +7946,9 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD02b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD2</BriefMovieName>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/AIRSTRK</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7873,6 +7961,9 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD03a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD3</BriefMovieName>
+		<ActionMovieName network="client">TD/DESSWEEP</ActionMovieName>
+		<WinMovieName network="client">TD/DESFLEES</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7885,6 +7976,9 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD03b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD3</BriefMovieName>
+		<ActionMovieName network="client">TD/DESSWEEP</ActionMovieName>
+		<WinMovieName network="client">TD/DESFLEES</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7897,6 +7991,7 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD04a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD4A</BriefMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7909,6 +8004,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD04b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD4B</BriefMovieName>
+		<ActionMovieName network="client">TD/RETRO</ActionMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7921,6 +8018,10 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD05_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/SETHPRE</IntroMovieName>
+		<BriefMovieName network="client">TD/NOD5</BriefMovieName>
+		<ActionMovieName network="client">TD/SAMSITE</ActionMovieName>
+		<WinMovieName network="client">TD/INSITES</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7933,6 +8034,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD06a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD6</BriefMovieName>
+		<ActionMovieName network="client">TD/SUNDIAL</ActionMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7945,6 +8048,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD06b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD6</BriefMovieName>
+		<ActionMovieName network="client">TD/SUNDIAL</ActionMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7957,6 +8062,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD06c_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD6</BriefMovieName>
+		<ActionMovieName network="client">TD/SUNDIAL</ActionMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7969,6 +8076,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD07a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD7A</BriefMovieName>
+		<ActionMovieName network="client">TD/TANKGO</ActionMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7981,6 +8090,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD07b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD7A</BriefMovieName>
+		<ActionMovieName network="client">TD/TANKGO</ActionMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -7993,6 +8104,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD07c_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD7B</BriefMovieName>
+		<ActionMovieName network="client">TD/BCANYON</ActionMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -8005,6 +8118,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD08a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TIBERFX</IntroMovieName>
+		<BriefMovieName network="client">TD/NOD8</BriefMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -8017,6 +8132,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD08b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TIBERFX</IntroMovieName>
+		<BriefMovieName network="client">TD/NOD8</BriefMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -8029,6 +8146,7 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD09_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD9</BriefMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -8041,6 +8159,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD10a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/KANEPRE</IntroMovieName>
+		<BriefMovieName network="client">TD/NOD10A</BriefMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -8053,6 +8173,9 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD10b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/KANEPRE</IntroMovieName>
+		<BriefMovieName network="client">TD/NOD10B</BriefMovieName>
+		<WinMovieName network="client">TD/TANKKILL</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -8065,6 +8188,9 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD11a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD11</BriefMovieName>
+		<ActionMovieName network="client">TD/STEALTH</ActionMovieName>
+		<WinMovieName network="client">TD/OBEL</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -8077,6 +8203,9 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD11b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD11</BriefMovieName>
+		<ActionMovieName network="client">TD/STEALTH</ActionMovieName>
+		<WinMovieName network="client">TD/OBEL</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -8089,6 +8218,9 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD12_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD12</BriefMovieName>
+		<ActionMovieName network="client">TD/AKIRA</ActionMovieName>
+		<WinMovieName network="client">TD/SPYCRASH</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -8101,6 +8233,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD13a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD13</BriefMovieName>
+		<WinMovieName network="client">TD/NODFINAL</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -8113,6 +8247,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD13b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD13</BriefMovieName>
+		<WinMovieName network="client">TD/NODFINAL</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
@@ -8125,6 +8261,8 @@ Red Alert Afterrmath
 		<House>NOD</House>
 		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
 		<MissionSelectMapTexture>UI_NOD13c_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD13</BriefMovieName>
+		<WinMovieName network="client">TD/NODFINAL</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>

@@ -16,8 +16,9 @@ import td_map_to_ra  # noqa: E402
 from td_map_to_ra import get_sec, read_ini  # noqa: E402
 import coop_faction_types  # noqa: E402
 from coop_faction_types import enum  # noqa: E402
-from td_coop_convert import (ACT, EV, HOUSES, OWN_TYPES, SPC, SPECIALS, TD_HOME, TM, VESSELS,  # noqa: E402
-                             canonical, cell, house, house_data, rewrite, rules_types, trig, type_name, waypoint)
+from td_coop_convert import (ACT, EV, HOUSES, LANDING_FIRST, OWN_TYPES, REPO, SPC, SPECIALS, TD_HOME,  # noqa: E402
+                             TD_LEVELS, TM, VESSELS, Ground, blocked_cells, canonical, cell, house, house_data,
+                             rewrite, rules, rules_types, trig, type_name, waypoint)
 from coop_faction_types import STRUCTS  # noqa: E402
 
 QUARRY = enum("defines.h", "QuarryType")
@@ -27,6 +28,8 @@ SEMI = 1
 TD_WAYPOINTS = 28
 # TD reads waypoints 0-27 only; the editors these missions were made with mark the player's start view as 28.
 START_MARK = 28
+# TD checks no house for being destroyed in a mission's first 30 seconds (EndCountDown); in tenths of a minute.
+SAFE_START = 5
 MOVIE_KEYS = ("Intro", "Brief", "Win", "Lose", "Action")
 # TD attack missions time out after their argument and RA's never do; each keeps only its quarry.
 ATTACKS = {"attack units": "QUARRY_ANYTHING", "attack base": "QUARRY_BUILDINGS", "rampage": "QUARRY_ANYTHING"}
@@ -44,6 +47,16 @@ WIN_PENDING = 26
 ALLOW_WIN_GLOBALS = (27, 25, 24, 23, 22, 21, 20, 19, 18)
 MULTI_AND, MULTI_LINKED = 1, 3
 HOUSES_BY_INDEX = {index: name for name, index in HOUSES.items()}
+# A tech level no mission reaches. Not -1, which bars the computer houses too.
+NEVER = 99
+# TD's single-player rules by the player's side over TD_LEVELS (HouseClass::Can_Build, TIBERIANDAWN/HOUSE.CPP). The
+# APC needs none for Nod: like TD, its Owner= leaves it to a captured GDI factory.
+SIDE_LEVELS = {"goodguy": {"TDE3": 7, "SBAG": 8, "TDTMPL": NEVER, "TDOBLI": NEVER},
+               "badguy": {"TDNUK2": 12, "TDHPAD": NEVER, "TDEYE": NEVER, "TDMLRS": NEVER}}
+# TD plays a map with no BuildLevel at this level.
+TD_DEFAULT_LEVEL = 98
+# The free specials TF gives a Communications Center, Airstrip or Hand of Nod by tech level, which TD has none of.
+SPECIAL_LEVELS = ("GPSTechLevel", "ParaTech", "SpyPlaneTech")
 
 
 class Trigger:
@@ -99,8 +112,21 @@ def never_fires(t, teams, kept, attached, known):
     return None
 
 
-def team_types(secs, known, dropped):
-    """[(name, RA team line)] from TD's team types, every mission kept that RA can do."""
+def hovercraft_landing(secs, ground, landings):
+    """The RA waypoint of the water a hovercraft team unloads at, by TD's own beach. None when the map has no such
+    shore. New ones are added to landings, {RA waypoint: TD cell}."""
+    aim = ground.beach(blocked_cells(secs))
+    water = None if aim is None else ground.landing(aim)
+    if water is None:
+        return None
+    target = next((k for k, v in landings.items() if v == water), LANDING_FIRST + len(landings))
+    landings[target] = water
+    return target
+
+
+def team_types(secs, known, dropped, ground, landings):
+    """[(name, RA team line)] from TD's team types, every mission kept that RA can do. A hovercraft team lands before
+    its missions, as TD's does, its landing water added to landings."""
     out, timed = [], set()
     for name, value in get_sec(secs, "TeamTypes"):
         p = [s.strip() for s in value.split(",")]
@@ -114,11 +140,20 @@ def team_types(secs, known, dropped):
             else:
                 classes.append(f"{kind}:{number}")
         rest = p[11 + count:]
-        missions = []
-        for mission in rest[1:1 + int(rest[0])]:
+        missions, origin, orders = [], -1, rest[1:1 + int(rest[0])]
+        if any(c.startswith("TDLST:") for c in classes):
+            origin = hovercraft_landing(secs, ground, landings)
+            if origin is None:
+                dropped["LST team " + name] = 1
+                origin = -1
+            else:
+                missions = [f"{TM['TMISSION_MOVE']}:{origin}", f"{TM['TMISSION_UNLOAD']}:{origin}"]
+        for mission in orders:
             kind, arg = (s.strip() for s in mission.split(":"))
             kind, arg = kind.lower(), int(arg)
-            if kind in ("move", "unload"):
+            if kind in ("move", "unload") and arg < 0:
+                missions.append(f"{TM['TMISSION_GUARD']}:1")
+            elif kind in ("move", "unload"):
                 missions.append(f"{TM['TMISSION_' + kind.upper()]}:{waypoint(arg)}")
             elif kind == "attack civil.":
                 missions.append(f"{TM['TMISSION_ATTACK']}:{QUARRY['QUARRY_TD_CIVILIANS']}")
@@ -136,7 +171,7 @@ def team_types(secs, known, dropped):
             dropped[f"empty team {name}"] = 1
             continue
         flags = (int(p[1]) and 1) | (int(p[3]) and 2) | (int(p[4]) and 4) | (prebuilt and 8) | (reinforcable and 16)
-        line = [owner, flags, p[6], p[8], p[7], -1, -1, len(classes), *classes, len(missions), *missions]
+        line = [owner, flags, p[6], p[8], p[7], origin, -1, len(classes), *classes, len(missions), *missions]
         out.append((name, ",".join(str(x) for x in line)))
     if timed:
         print(f"  attack missions whose TD timeout RA cannot keep: {sorted(timed)}")
@@ -183,7 +218,7 @@ def translate(t, team_index, trig_index, player, enemies, attached, known, allow
     elif t.action == "create team":
         actions = [(ACT["TACTION_CREATE_TEAM"], team_index[t.team.lower()], -1, 0)]
     elif t.action == "production" and t.house is not None:
-        actions = to([t.house], "TACTION_BEGIN_PRODUCTION")
+        actions = to([opponent(player) if spring == "cell" else t.house], "TACTION_BEGIN_PRODUCTION")
     elif t.action == "autocreate":
         alerted = ({h for _, h in attached if h is not None} if spring == "object"
                    else set(enemies) if spring == "cell" else {owner})
@@ -208,9 +243,10 @@ def translate(t, team_index, trig_index, player, enemies, attached, known, allow
         actions = [(ACT["TACTION_DZ"], -1, -1, 25)]
     else:
         return None
+    control, second = (MULTI_AND, (EV["TEVENT_TIME"], -1, SAFE_START)) if t.event in HOUSE_EVENTS else (0, NO_EVENT)
     if len(actions) > 2:
         print(f"  {t.name}: {len(actions)} actions, only the first two kept")
-    return trig(t.persist, owner, 0, event, NO_EVENT, actions[0], actions[1] if len(actions) > 1 else NO_ACTION)
+    return trig(t.persist, owner, control, event, second, actions[0], actions[1] if len(actions) > 1 else NO_ACTION)
 
 
 def win_rules(allow_globals, player):
@@ -251,13 +287,17 @@ def placed_objects(secs, known, kept, dropped):
     return out
 
 
+def opponent(player):
+    """The house TD's own code takes for the player's enemy."""
+    return HOUSES["badguy" if player == HOUSES["goodguy"] else "goodguy"]
+
+
 def base_list(secs, player, known):
     """TD's rebuild list, which belongs to the house that is not the player (TIBERIANDAWN/BASE.CPP), with each
     building's coordinate as its top-left cell."""
     count = int(dict((k.lower(), v) for k, v in get_sec(secs, "Base")).get("count", 0))
     entries = dict(get_sec(secs, "Base"))
-    owner = "BadGuy" if player == HOUSES["goodguy"] else "GoodGuy"
-    lines = [("Player", owner), ("Count", 0)]
+    lines = [("Player", canonical(HOUSES_BY_INDEX[opponent(player)])), ("Count", 0)]
     for i in range(count):
         kind, coord = entries[f"{i:03d}"].split(",")
         kind, coord = type_name(kind, known), int(coord)
@@ -269,9 +309,28 @@ def base_list(secs, player, known):
     return lines
 
 
-def house_sections(secs, build_level):
-    """Every RA house: TD's allies, edge, credits and limits where TD has the house. TD's BuildLevel limits every
-    house's production, so it is every house's tech level. Multi houses get none."""
+def tech_levels(player, build_level):
+    """{type: [(key, value)]} giving the player what TD's single-player rules let it build at build_level. Every type a
+    TD house could own that TD's campaigns lack is out of reach; TS types need a TS yard, which no mission has."""
+    side = HOUSES_BY_INDEX[player]
+    levels = {kind: scenario for kind, (_, scenario) in TD_LEVELS.items()}
+    levels.update(SIDE_LEVELS.get(side, {}))
+    for kind, keys in rules().items():
+        owners = {o.strip().lower() for o in keys.get("owner", "").split(",")}
+        if kind not in levels and not kind.startswith("TS") and owners & {"goodguy", "badguy"} \
+                and 0 <= int(keys.get("techlevel", -1)) < NEVER:
+            levels[kind] = NEVER
+    out = {kind: [("TechLevel", level)] for kind, level in levels.items()}
+    if side == "badguy" and build_level == 11:
+        out["TDSTNK"] = [("TechLevel", 11), ("Prerequisite", "MISS")]
+    # Red Alert resets Incoming when a mission has a General section without it.
+    out["General"] = [("Incoming", rules()["GENERAL"]["incoming"]), *((key, NEVER) for key in SPECIAL_LEVELS)]
+    return out
+
+
+def house_sections(secs, player, build_level):
+    """Every RA house: TD's allies, edge, credits and limits where TD has the house. TD's BuildLevel is every house's
+    tech level; GDI's second mission still builds as its first. Multi houses get none."""
     out = {}
     for title in HOUSES:
         if title.startswith("multi"):
@@ -281,23 +340,64 @@ def house_sections(secs, build_level):
         allies = ([canonical(a) for a in td.get("allies", title).split(",") if house(a) is not None]
                   or [canonical(title)])
         max_unit = td.get("maxunit", 150)
+        level = 1 if build_level == 2 and title == "goodguy" == HOUSES_BY_INDEX[player] else build_level
         out[canonical(title)] = [("Allies", ",".join(dict.fromkeys(allies))),
                                  ("Edge", td.get("edge", "North").capitalize()),
                                  ("Credits", td.get("credits", 0)),
                                  ("MaxBuilding", td.get("maxbuilding", 150)), ("MaxUnit", max_unit),
-                                 ("MaxInfantry", max_unit), ("MaxVessel", 150), ("TechLevel", build_level)]
+                                 ("MaxInfantry", max_unit), ("MaxVessel", 150), ("TechLevel", level)]
     return out
+
+
+def game_fixes(mission, secs):
+    """Edits secs as TD's own code edits these missions (TIBERIANDAWN/INI.CPP, INFANTRY.CPP, BUILDING.CPP). TD's Chan
+    appears as the Technology Center falls; here he waits beside it, and both must fall for the win."""
+    structures, trigs = get_sec(secs, "STRUCTURES"), get_sec(secs, "Triggers")
+
+    def attach(kind, trigger):
+        i = next(i for i, (_, v) in enumerate(structures) if re.fullmatch(rf"GoodGuy,{kind},.*,None", v, re.I))
+        structures[i] = (structures[i][0], structures[i][1].rsplit(",", 1)[0] + "," + trigger)
+
+    if mission == "scg08eb":
+        infantry = get_sec(secs, "INFANTRY")
+        infantry[:] = [(k, re.sub(r"^(\w+),C7,", r"\1,C5,", v)) for k, v in infantry]
+    elif mission == "scb09ea":
+        attach("HQ", "dely")
+    elif mission == "scb10ea":
+        attach("MISS", "miss")
+        trigs.append(("miss", "Destroyed,Allow Win,0,BadGuy,None,0"))
+    elif mission == "scb13eb":
+        entered = ("276", "340", "404", "468")
+        cells = get_sec(secs, "CellTriggers")
+        cells[:] = [(c, "prod" if c in entered else name) for c, name in cells]
+        trigs[:] = [(k, re.sub(r"\d$", "2", v) if k.lower() == "xxxx" else v) for k, v in trigs]
+        trigs.append(("prod", "Player Enters,Production,0,BadGuy,None,0"))
+    elif mission == "scb13ec":
+        attach("HQ", "delx")
+
+
+def movies(stem, basic):
+    """A TD mission's movies as Basic lines, named in the launcher's TD folder. The last missions name none in their own
+    files: TD's code picks their endings (On_Game_Over, TIBERIANDAWN/DLLInterface.cpp)."""
+    named = {k: basic.get(k.lower(), "x") for k in MOVIE_KEYS}
+    lines = {k: "<none>" if v.lower() in ("x", "", "<none>") else f"TD/{v.upper()}" for k, v in named.items()}
+    if stem.startswith("scg15"):
+        lines["Win"] = "TD/GDIFINA"
+    if stem.startswith(("scg15", "scb13")):
+        lines["EndOfGame"] = "yes"
+    return lines
 
 
 def convert_map(ini, out, name, author="Converted from a TD mission"):
     """Writes the TF solo triplet for the TD mission `ini` at `out` and prints what was converted and left out."""
     secs = read_ini(ini)
+    game_fixes(os.path.splitext(os.path.basename(ini))[0].lower(), secs)
     basic = {k.lower(): v for k, v in get_sec(secs, "Basic")}
     player = house(basic.get("player", "GoodGuy"))
     td_map_to_ra.convert(ini, out, name, keep_walls=True)
 
-    known, dropped = rules_types(), {}
-    team_list = team_types(secs, known, dropped)
+    known, dropped, landings = rules_types(), {}, {}
+    team_list = team_types(secs, known, dropped, Ground(ini, secs), landings)
     teams = {n.lower() for n, _ in team_list}
     attached = links(secs)
     td_trigs = [Trigger(n, v) for n, v in get_sec(secs, "Triggers")]
@@ -334,11 +434,12 @@ def convert_map(ini, out, name, author="Converted from a TD mission"):
     if TD_HOME not in td_waypoints and START_MARK in td_waypoints:
         td_waypoints[TD_HOME] = td_waypoints[START_MARK]
     waypoints = [(waypoint(k), cell(v)) for k, v in td_waypoints.items() if k < TD_WAYPOINTS]
+    waypoints += [(k, cell(v)) for k, v in landings.items()]
     cell_trigs = [(cell(c), n.strip()) for c, n in get_sec(secs, "CellTriggers") if n.strip().lower() in kept]
     briefing = get_sec(secs, "Briefing")
 
     blossoms = [v for _, v in read_ini(out).get("STRUCTURES", [])]
-    basic_lines = []
+    basic_lines, played = [], movies(os.path.splitext(os.path.basename(ini))[0].lower(), basic)
     for k, v in read_ini(out)["Basic"]:
         if k == "Player":
             v = canonical(HOUSES_BY_INDEX[player])
@@ -346,10 +447,10 @@ def convert_map(ini, out, name, author="Converted from a TD mission"):
             v = "True"
         elif k == "Author":
             v = author
-        elif k in MOVIE_KEYS:
-            movie = basic.get(k.lower(), "x")
-            v = "<none>" if movie.lower() in ("x", "", "<none>") else movie
+        elif k in played:
+            v = played.pop(k)
         basic_lines.append((k, v))
+    basic_lines += played.items()
     replace = {"Basic": basic_lines,
                "STRUCTURES": list(enumerate(blossoms + placed["STRUCTURES"])),
                "UNITS": list(enumerate(placed["UNITS"])),
@@ -362,12 +463,14 @@ def convert_map(ini, out, name, author="Converted from a TD mission"):
                "Waypoints": sorted(waypoints)}
     if briefing:
         replace["Briefing"] = briefing
-    replace.update(house_sections(secs, int(basic.get("buildlevel", 99))))
+    build_level = int(basic.get("buildlevel", TD_DEFAULT_LEVEL))
+    replace.update(house_sections(secs, player, build_level))
+    replace.update(tech_levels(player, build_level))
     capture = {t.name.lower() for t in order if t.action == "cap=win/des=lose"}
     for line in placed["STRUCTURES"]:
         p = line.split(",")
         if p[5].lower() in capture:
-            replace[p[1]] = [("Capturable", "true")]
+            replace[p[1]] = list({**dict(replace.get(p[1], [])), "Capturable": "true"}.items())
     rewrite(out, replace)
     with open(out, encoding="latin-1", newline="") as f:
         side = coop_faction_types.NOD if basic.get("player", "").strip().lower() == "badguy" else coop_faction_types.GDI

@@ -49,6 +49,12 @@ CAMPAIGNS = [("TF_RADUST_ALLIES_CAMPAIGN", "red", "RDA", 14, 101, "DUST", "Mobiu
               "Faction4")]
 CREDITS = {"red": "Red Dust mission by TaxOwlbear.", "tiberian": "Tiberian Dust mission by TaxOwlbear."}
 SIDES = {"RDA": ALLIES, "RDS": SOVIET}
+# Red Dust lines TF corrects, {mission: (its line, TF's)}: a misspelled theme, and a Lose rule on losing an object
+# where no object carries it, given the house's defeat as its sister missions have.
+RED_DUST_FIXES = {"RDA02": ("Theme=VERTOR1A", "Theme=VECTOR1A"),
+                  "RDS04": ("Lose=0,2,0,0,7,-1,0,0,-1,0,2,-1,-1,-254,0,-1,-1,-1",
+                            "Lose=0,2,0,0,11,-1,2,0,-1,0,2,-1,-1,-254,0,-1,-1,-1")}
+LAST_MISSIONS = {f"{prefix}{count:02d}" for _, _, prefix, count, *_ in CAMPAIGNS}
 # An expansion tab orders its missions by their place in the tab's stock campaign and drops any it lacks.
 TAB_CAMPAIGNS = {"Mobius_Aftermath_Allied_Map_Base": ("RA_AFTERMATH.XML", "RA_Aftermath_Allied_CAMPAIGN"),
                  "Mobius_Aftermath_USSR_Map_Base": ("RA_AFTERMATH.XML", "RA_Aftermath_USSR_CAMPAIGN")}
@@ -62,6 +68,7 @@ TD_CAMPAIGNS = [("TF_TD_GDI_CAMPAIGN", "GDI", "GDI", "TFTG", 401, "Mobius_Afterm
                 ("TF_TD_NOD_CAMPAIGN", "NOD", "NOD", "TFTN", 501, "Mobius_Aftermath_USSR_Map_Base", "NOD",
                  "Faction5")]
 TD_INSTANCE_FIELDS = ("LocationNameTextID", "MissionBriefingTextID", "MissionSelectMapTexture")
+MOVIE_FIELDS = ("IntroMovieName", "BriefMovieName", "ActionMovieName", "WinMovieName")
 
 
 def read_mission(text):
@@ -71,9 +78,14 @@ def read_mission(text):
 
 
 def red_dust(source_dir, stem):
-    """A Red Dust mission's text with TF's house fit."""
+    """A Red Dust mission's text with TF's house fit and corrections, ending the game only on its side's last."""
     with open(os.path.join(source_dir, stem + ".mpr"), encoding="latin-1", newline="") as f:
-        return convert(f.read(), SIDES[stem[:3]])[0]
+        text = convert(f.read(), SIDES[stem[:3]])[0]
+    old, new = RED_DUST_FIXES.get(stem, ("", ""))
+    if old and f"\n{old}\r\n" not in text:
+        raise SystemExit(f"{stem} has no line {old}")
+    ending = "yes" if stem in LAST_MISSIONS else "no"
+    return re.sub(r"(?m)^EndOfGame=\w+", f"EndOfGame={ending}", text.replace(f"\n{old}\r\n", f"\n{new}\r\n"))
 
 
 def tiberian_dust(source_dir, stem):
@@ -212,11 +224,13 @@ def td_mission(side, stock_instance, map_name):
 
 
 def td_instance(map_name, number, base, house, campaign, theatre, stock_instance, first):
-    """An instance playing the converted mission, with the stock TD mission's text and map-select art."""
+    """An instance playing the converted mission, with the stock TD mission's text, map-select art and movies."""
     ambient = CLIMATES.get(theatre, CLIMATES["TEMPERATE"])[1]
     unlocked = "\n\t\t<IsUnlockedAtStart>true</IsUnlockedAtStart>" if first else ""
     name_text, brief_text, map_art = (xml_field(stock_instance, tag) for tag in TD_INSTANCE_FIELDS)
     art = f"\n\t\t<MissionSelectMapTexture>{map_art}</MissionSelectMapTexture>" if map_art else ""
+    movies = [(tag, xml_field(stock_instance, tag)) for tag in MOVIE_FIELDS]
+    art += "".join(f'\n\t\t<{tag} network="client">TD/{movie}</{tag}>' for tag, movie in movies if movie)
     return (f'\t<Instance Name="TF_{map_name}" Variant="{base}">\n'
             f"\t\t<LocationNameTextID>{name_text}</LocationNameTextID>\n"
             f'\t\t<MissionBriefingTextID network="client">{brief_text}</MissionBriefingTextID>\n'
