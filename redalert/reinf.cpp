@@ -454,6 +454,16 @@ bool Do_Reinforcements(TeamTypeClass const* teamtype)
     }
 #endif
 
+    // TF: TD's hovercraft comes straight in to its landing, from the edge open water runs to.
+    CELL landing = teamtype->Origin != -1 ? Scen.Waypoint[teamtype->Origin] : -1;
+    if (landing != -1 && object->What_Am_I() == RTTI_VESSEL && *((VesselClass*)object) == VESSEL_TDLST) {
+        CELL edge = VesselClass::TF_Hovercraft_Edge_Cell(landing);
+        if (edge != 0) {
+            cell = edge;
+            eface = Dir_Facing(Direction(edge, landing));
+        }
+    }
+
     CELL newcell = cell;
 
     FootClass* o = (FootClass*)(ObjectClass*)object->Next;

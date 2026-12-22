@@ -131,6 +131,7 @@ public:
     void TF_Gunboat_Sail_From(CELL cell);
     void TF_Gunboat_Plot_Course(void);
     bool TF_Hovercraft_Unload(void);
+    static CELL TF_Hovercraft_Edge_Cell(CELL cell);
     bool TF_Hovercraft_Exit_Map(void);
     bool TF_Hovercraft_At_Edge(void) const;
     bool TF_Hovercraft_Has_Shore(CELL cell, FootClass const* passenger) const;
