@@ -360,6 +360,10 @@ typedef enum VQType
     VQ_RETALIATION_WINS,
     VQ_RETALIATION_ANTS,
 
+    // TF: Tiberian Dawn's movies, in VQName's order.
+    VQ_TD_FIRST,
+    VQ_TD_LAST = VQ_TD_FIRST + 84,
+
     VQ_COUNT,
     VQ_FIRST = 0
 } VQType;
