@@ -23,6 +23,20 @@ namespace
         {0x55, 0x8B, 0xEC, 0x51, 0x57, 0x8B, 0xF9, 0x83, 0xBF, 0x24, 0x02, 0x00, 0x00, 0x03};
     typedef void(__thiscall* SendLobbyFn)(void* manager, int send, int unready, int extra);
 
+    // The Start button's launch: asks every player once to lock, and is false when one isn't ready.
+    const SIZE_T LAUNCH_MATCH = 0x79A620;
+    const unsigned char LAUNCH_MATCH_STOCK[] =
+        {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x4C, 0xA1, 0x68, 0x80, 0xF8, 0x01, 0x33, 0xC5};
+    typedef bool(__thiscall* LaunchMatchFn)(void* manager);
+    const DWORD LOCK_RETRY_MS = 1000;
+    const DWORD LOCK_GIVE_UP_MS = 10000;
+
+    // Opens `more` of the lobby's seats, up to the map's, and sends the lobby when `send` is set.
+    const SIZE_T OPEN_SEATS = 0x7936A0;
+    const unsigned char OPEN_SEATS_STOCK[] =
+        {0x55, 0x8B, 0xEC, 0x57, 0x8B, 0xF9, 0x83, 0xBF, 0x24, 0x02, 0x00, 0x00, 0x03};
+    typedef void(__thiscall* OpenSeatsFn)(void* manager, int more, int send);
+
     const int ALLIES_ROW = HOUSE_ENGLAND + TF_LOBBY_HOUSE_BIAS;
     const int SOVIET_ROW = HOUSE_USSR + TF_LOBBY_HOUSE_BIAS;
     const int GDI_ROW = HOUSE_SPAIN + TF_LOBBY_HOUSE_BIAS;
@@ -287,15 +301,74 @@ namespace
         return true;
     }
 
+    // The lobby's player records, or 0 when there are none to read; `count` holds how many.
+    SIZE_T Lobby_Records(SIZE_T manager, int* count)
+    {
+        SIZE_T begin = TF_Read_Dword(manager + TF_LAN_PLAYERS);
+        SIZE_T end = TF_Read_Dword(manager + TF_LAN_PLAYERS + 4);
+        *count = end > begin ? (int)((end - begin) / TF_LOBBY_RECORD_STRIDE) : 0;
+        if (*count == 0 || *count > MAX_RECORDS || (end - begin) % TF_LOBBY_RECORD_STRIDE != 0
+            || !TF_Readable((const void*)begin, (SIZE_T)*count * TF_LOBBY_RECORD_STRIDE)) {
+            return 0;
+        }
+        return begin;
+    }
+
+    // Asks again for the players' locks while a launch waits on them: the launcher broadcasts one request, and a
+    // lost request or answer would leave the lobby waiting for good. Hands the lobby back when a player is gone.
+    void Retry_Launch(SIZE_T manager)
+    {
+        static DWORD began = 0;
+        static DWORD asked = 0;
+        int* launch = (int*)(manager + TF_LAN_LAUNCH);
+        if (*launch != TF_LAN_LAUNCHED || *(unsigned char*)(manager + TF_LAN_LOCKED) != 0) {
+            began = 0;
+            return;
+        }
+        DWORD now = GetTickCount();
+        if (began == 0) {
+            began = asked = now != 0 ? now : 1;
+            return;
+        }
+        if (now - asked < LOCK_RETRY_MS) {
+            return;
+        }
+        asked = now;
+        int count = 0;
+        int humans = 0;
+        SIZE_T begin = Lobby_Records(manager, &count);
+        for (int i = 0; i < count && begin != 0; i++) {
+            humans += *(unsigned char*)(begin + i * TF_LOBBY_RECORD_STRIDE + TF_LOBBY_OFF_IS_AI) == 0;
+        }
+        *launch = 0;
+        if (humans > 1 && now - began < LOCK_GIVE_UP_MS && ((LaunchMatchFn)LAUNCH_MATCH)((void*)manager)) {
+            return;
+        }
+        began = 0;
+        for (int i = 0; i < count && begin != 0; i++) {
+            *(unsigned char*)(begin + i * TF_LOBBY_RECORD_STRIDE + TF_LOBBY_OFF_LOCKED) = 0;
+        }
+        TF_Lan_Lobby_Launch_Ended();
+        ((SendLobbyFn)SEND_LOBBY)((void*)manager, 1, 0, 0);
+    }
+
+    // Opens every seat of a co-op map: a new lobby on the last map picked has only the host's, so shows as full.
+    void Open_Coop_Seats(SIZE_T manager)
+    {
+        int seats = (int)TF_Read_Dword(manager + TF_LAN_SEATS);
+        int most = (int)TF_Read_Dword(TF_Read_Dword(manager + TF_LAN_MAP) + TF_LAN_MAP_SEATS);
+        if (seats > 0 && seats < SeatCount && SeatCount <= most && TF_Read_Dword(manager + TF_LAN_LAUNCH) == 0) {
+            ((OpenSeatsFn)OPEN_SEATS)((void*)manager, SeatCount - seats, 1);
+        }
+    }
+
     // Gives each human the seat's side and team 1, moves a human off a colour another human or an enemy map house
     // wears, moves an AI off the humans' colours, and resends any change; true when humans fill every seat, no AI.
     bool Lock_Lobby(SIZE_T manager)
     {
-        SIZE_T begin = TF_Read_Dword(manager + TF_LAN_PLAYERS);
-        SIZE_T end = TF_Read_Dword(manager + TF_LAN_PLAYERS + 4);
-        int count = end > begin ? (int)((end - begin) / TF_LOBBY_RECORD_STRIDE) : 0;
-        if (count == 0 || count > MAX_RECORDS || (end - begin) % TF_LOBBY_RECORD_STRIDE != 0
-            || !TF_Readable((const void*)begin, (SIZE_T)count * TF_LOBBY_RECORD_STRIDE)) {
+        int count = 0;
+        SIZE_T begin = Lobby_Records(manager, &count);
+        if (begin == 0) {
             return false;
         }
         bool changed = false;
@@ -352,6 +425,12 @@ namespace
         }
     }
 
+    // True when the launcher's code at `at` is this build's.
+    template <size_t N> bool Stock_Bytes(SIZE_T at, const unsigned char (&stock)[N])
+    {
+        return TF_Readable((const void*)at, N) && memcmp((const void*)at, stock, N) == 0;
+    }
+
     // True while the LAN lobby's selected map is a co-op map.
     bool Coop_Selected(void)
     {
@@ -365,13 +444,14 @@ namespace
         return MapIsCoop;
     }
 
-    // On the launcher's UI thread: a co-op map hides the lobby's rules, greys its pickers, shows its briefing and
-    // locks the host's lobby to start; a lobby closing on one marks the match a co-op mission until LAN is left.
+    // On the launcher's UI thread: sees a host's launch through, gives a co-op map's lobby its seats, lock and
+    // briefing, and marks the match a co-op mission when the lobby closes on one, until LAN is left.
     void CALLBACK Lobby_Poll(HWND, UINT, UINT_PTR, DWORD)
     {
         SIZE_T manager = TF_Read_Dword(TF_LAN_MANAGER);
         bool coop_map = manager != 0 && Coop_Selected();
-        bool coop = coop_map && (int)TF_Read_Dword(manager + TF_LAN_STATE) == TF_LAN_HOSTING;
+        bool hosting = manager != 0 && (int)TF_Read_Dword(manager + TF_LAN_STATE) == TF_LAN_HOSTING;
+        bool coop = coop_map && hosting;
         TF_Lan_Lobby_Hide_Rules(coop_map, CreditsOpen, TechOpen);
         TF_Lan_Lobby_Lock_Pickers();
         TF_Lan_Lobby_Briefing(coop_map ? Briefing : NULL);
@@ -379,6 +459,12 @@ namespace
             CoopMatch = coop_map;
         } else if (manager == 0 || TF_Lan_Screen_Open()) {
             CoopMatch = false;
+        }
+        if (hosting && TF_Lan_Lobby_Open()) {
+            Retry_Launch(manager);
+        }
+        if (coop) {
+            Open_Coop_Seats(manager);
         }
         bool full = coop && Lock_Lobby(manager);
         Start_Teams_Above(!coop ? 1 : full ? 0 : 127);
@@ -438,10 +524,8 @@ bool TF_Lan_Coop_Selected(bool* sides_set)
 
 void TF_Coop_Lobby_Start(void)
 {
-    if (LobbyTimer != 0 || !TF_Readable((const void*)SEND_LOBBY, sizeof(SEND_LOBBY_STOCK))
-        || memcmp((const void*)SEND_LOBBY, SEND_LOBBY_STOCK, sizeof(SEND_LOBBY_STOCK)) != 0
-        || !TF_Readable((const void*)START_TEAMS, sizeof(START_TEAMS_STOCK))
-        || memcmp((const void*)START_TEAMS, START_TEAMS_STOCK, sizeof(START_TEAMS_STOCK)) != 0) {
+    if (LobbyTimer != 0 || !Stock_Bytes(SEND_LOBBY, SEND_LOBBY_STOCK) || !Stock_Bytes(START_TEAMS, START_TEAMS_STOCK)
+        || !Stock_Bytes(LAUNCH_MATCH, LAUNCH_MATCH_STOCK) || !Stock_Bytes(OPEN_SEATS, OPEN_SEATS_STOCK)) {
         return;
     }
     LobbyTimer = SetTimer(NULL, 0, LOBBY_POLL_MS, Lobby_Poll);

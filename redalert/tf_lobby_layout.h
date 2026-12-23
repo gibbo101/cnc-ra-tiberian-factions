@@ -30,7 +30,16 @@
 #define TF_LAN_JOINED   4
 #define TF_LAN_MAP      0x220
 #define TF_LAN_MAP_NAME 0x1C
+#define TF_LAN_MAP_SEATS 0xD4
 #define TF_LAN_GAME_MAP 0xD0
+
+// The host's launch stage (0 none, 1 waiting for every player's lock), whether all have locked, and the open seats.
+#define TF_LAN_LAUNCH   0x22C
+#define TF_LAN_LAUNCHED 1
+#define TF_LAN_LOCKED   0x4C
+#define TF_LAN_SEATS    0x270
+// +0x5E is a byte, set once a player has locked for the launch.
+#define TF_LOBBY_OFF_LOCKED 0x5E
 
 // A co-op seat's lobby colour: the colour Red Alert's house table gives Multi1, Multi2 and on.
 static const int TF_COOP_SEAT_COLOR[8] = {0, 1, 2, 3, 4, 6, 5, 7};

@@ -1241,6 +1241,8 @@ const DWORD SLOT_TEAM_COMBO = 0x6C;
 const SIZE_T COMBO_SET_ENABLED = 0xFA05F0;
 const SIZE_T SLOT_VTABLE = 0x1C13E30; // a lobby player slot's own vtable
 const DWORD LOBBY_SLOTS = 0xAC;       // the lobby's vector of player slots
+const DWORD LOBBY_LAUNCHING = 0x171;  // set by Start: the lobby's refresh then leaves the host's buttons off
+const DWORD LOBBY_HOST_BUTTON = 0xD4; // the host's one button that Start turns off and the refresh doesn't restore
 const DWORD COMBO_LIST = 0x1C;
 const int STOCK_FACTION_ROWS = 9;
 const int STOCK_UKRAINE_ROW = 4;
@@ -7320,6 +7322,16 @@ bool TF_Lan_Screen_Open(void)
 bool TF_Lan_Lobby_Open(void)
 {
     return Lan_Lobby() != NULL;
+}
+
+void TF_Lan_Lobby_Launch_Ended(void)
+{
+    char* lobby = (char*)Lan_Lobby();
+    if (lobby == NULL || IsBadReadPtr(lobby + LOBBY_HOST_BUTTON, LOBBY_LAUNCHING + 1 - LOBBY_HOST_BUTTON)) {
+        return;
+    }
+    lobby[LOBBY_LAUNCHING] = 0;
+    Set_Enabled(*(void**)(lobby + LOBBY_HOST_BUTTON), true);
 }
 
 void TF_Lan_Lobby_Lock_Pickers(void)

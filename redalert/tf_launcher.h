@@ -113,4 +113,9 @@ bool TF_Lan_Screen_Open(void);
 **	True while the LAN game lobby is open.
 */
 bool TF_Lan_Lobby_Open(void);
+
+/*
+**	Ends the lobby's launching state, so its next refresh gives the host's Start and Back buttons back.
+*/
+void TF_Lan_Lobby_Launch_Ended(void);
 #endif
