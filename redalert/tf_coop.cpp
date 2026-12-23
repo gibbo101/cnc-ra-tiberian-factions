@@ -129,6 +129,7 @@ void TF_Coop_Read(CCINIClass& ini, int lobby_tech)
     Special.ModernBalance = false;
     MPSuperWeaponDisable = false;
     TF_UnholyAlliance = false;
+    Special.IsEarlyWin = false;
     Scen.EnableEvac = ini.Get_Bool("Basic", "EnableEvac", true);
     for (HousesType house = HOUSE_FIRST; house < HOUSE_COUNT; house++) {
         char const* name = HouseTypeClass::As_Reference(house).IniName;
@@ -247,6 +248,20 @@ bool TF_Coop_Each_Human(TActionClass& action, HousesType house, ObjectClass* obj
     }
     PlayerPtr = kept;
     running = outer;
+    return true;
+}
+
+bool TF_Coop_Reveal(CELL cell, int range)
+{
+    if (!Coop) {
+        return false;
+    }
+    for (int index = 0; index < Session.Players.Count(); index++) {
+        HouseClass* human = Human_At(index);
+        if (human != NULL) {
+            Map.Sight_From(cell, range, human, false);
+        }
+    }
     return true;
 }
 

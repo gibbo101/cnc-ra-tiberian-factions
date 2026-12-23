@@ -51,6 +51,9 @@ void TF_Coop_Defeat_Humans(void);
 // Runs an action aimed at the player once for each human player in a co-op mission; false when it is not one.
 bool TF_Coop_Each_Human(TActionClass& action, HousesType house, ObjectClass* object, int id, CELL cell);
 
+// Shows every human the map within `range` cells of `cell`; false, doing nothing, outside a co-op mission.
+bool TF_Coop_Reveal(CELL cell, int range);
+
 // The humans' first sight of a map house's object springs its discovery events once, as the player's does in the
 // campaign. Call last: the events may destroy the object.
 void TF_Coop_Discovered(TechnoClass* techno, HouseClass* house);

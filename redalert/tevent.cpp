@@ -487,6 +487,9 @@ bool TEventClass::operator()(TDEventClass& td,
                     | (hptr->ActiveVScan & ~(1L << VESSEL_TDGUNBOAT))
                 || TF_Has_Standing_Building(hptr, STRUCT_TDOBLI))
                 return (false);
+            // TF: a co-op player whose first units are still driving in from the map's edge isn't destroyed.
+            if (TF_Coop_Human(hptr) && (hptr->UScan | hptr->IScan))
+                return (false);
             break;
 
         default:
