@@ -544,7 +544,8 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     **	Play the speech data specified.
     */
     case TACTION_PLAY_SPEECH:
-        Speak(Data.Speech);
+        // TF: a stock map keeps its speech in the low byte under unused high bytes, and VoxType is wider here.
+        Speak(Data.Value < 0 ? (VoxType)(signed char)Data.Value : Data.Speech);
         break;
 
     /*
