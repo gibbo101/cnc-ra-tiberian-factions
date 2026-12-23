@@ -5629,10 +5629,36 @@ typedef int(__cdecl* StorageSizeFn)(void* storage, const char* name);
 typedef int(__cdecl* StorageReadFn)(void* storage, const char* name, void* data, int size);
 
 /*
-**	A cloud save's bytes through Steam's remote storage, in a malloc'd block; NULL when unreadable.
+**	A save's bytes from a file on disk, in a malloc'd block; NULL when unreadable.
+*/
+unsigned char* Read_Save_File(const char* path, size_t* size)
+{
+    FILE* f = fopen(path, "rb");
+    if (f == NULL) {
+        return NULL;
+    }
+    fseek(f, 0, SEEK_END);
+    long bytes = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    unsigned char* data = bytes > 0 ? (unsigned char*)malloc(bytes) : NULL;
+    if (data != NULL && fread(data, 1, bytes, f) != (size_t)bytes) {
+        free(data);
+        data = NULL;
+    }
+    fclose(f);
+    *size = data != NULL ? (size_t)bytes : 0;
+    return data;
+}
+
+/*
+**	A save's bytes in a malloc'd block, from disk when the launcher names it by its path and through Steam's remote
+**	storage otherwise; NULL when unreadable.
 */
 unsigned char* Read_Save(const char* name, size_t* size)
 {
+    if (strchr(name, '\\') != NULL) {
+        return Read_Save_File(name, size);
+    }
     SteamStorageFn get = (SteamStorageFn)Steam_Export("SteamAPI_SteamRemoteStorage_v016");
     StorageSizeFn file_size = (StorageSizeFn)Steam_Export("SteamAPI_ISteamRemoteStorage_GetFileSize");
     StorageReadFn read = (StorageReadFn)Steam_Export("SteamAPI_ISteamRemoteStorage_FileRead");
@@ -5737,6 +5763,20 @@ void __stdcall Load_Map_Checked(DWORD* regs)
 }
 
 /*
+**	The quick load key's pick of a save: false, the launcher's answer for no save, when this build can't load it, so
+**	the mission in play goes on.
+*/
+const SIZE_T QUICK_LOAD_PICK_CALL = 0x73F585;
+const SIZE_T QUICK_LOAD_PICK = 0x73CE90;
+typedef bool(__thiscall* QuickLoadPickFn)(void* input, MsvcString* name, void* header);
+
+bool __fastcall Quick_Load_Pick(void* input, void*, MsvcString* name, void* header)
+{
+    return ((QuickLoadPickFn)QUICK_LOAD_PICK)(input, name, header)
+           && Listed_Save_Check(TF_String_Chars(name)) == SAVE_LOADABLE;
+}
+
+/*
 **	At the missing-map reason: cmp byte [SaveRefused],0 / je stock / push [length] / push [text] /
 **	jmp back; stock: the original push 0x1C / push "TEXT_LOAD_MISSING_CUSTOM_MAP" / jmp back.
 */
@@ -5826,6 +5866,10 @@ const char* Pack_Notice_Install(void)
         || !Snapshot_Hook(
             LOAD_MAP_CHECKED, checked_stock, sizeof(checked_stock), LOAD_MAP_CAVE, (SIZE_T)&Load_Map_Checked)) {
         return "pack notice installed; save check: unknown launcher build, left alone";
+    }
+    if (!TF_Call_Ready(QUICK_LOAD_PICK_CALL, QUICK_LOAD_PICK)
+        || !TF_Redirect_Call(QUICK_LOAD_PICK_CALL, (SIZE_T)&Quick_Load_Pick)) {
+        return "pack notice installed; quick load check: unknown launcher build, left alone";
     }
     return "pack notice installed";
 }
