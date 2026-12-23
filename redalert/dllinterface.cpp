@@ -2382,16 +2382,16 @@ static void TF_Home_Key_Tick(void)
 }
 
 #if TF_TEST_KEYS
-// Per frame, dev and beta builds, for a lone human: Ctrl+Shift and W wins, L loses, R reveals the whole map, C switches
-// the dev cheats. A beta build has no cheats while two humans play.
+// Per frame, dev and beta builds, for a lone human: Ctrl+Shift and W wins, K loses, R reveals the whole map, T switches
+// the dev cheats (the launcher has Ctrl+L and Ctrl+C). A beta build has no cheats while two humans play.
 static void TF_Test_Keys_Tick(void)
 {
     static bool _was_down = false;
     bool ctrl_shift = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
     bool win = ctrl_shift && (GetAsyncKeyState('W') & 0x8000) != 0;
-    bool lose = ctrl_shift && (GetAsyncKeyState('L') & 0x8000) != 0;
+    bool lose = ctrl_shift && (GetAsyncKeyState('K') & 0x8000) != 0;
     bool reveal = ctrl_shift && (GetAsyncKeyState('R') & 0x8000) != 0;
-    bool cheats = ctrl_shift && (GetAsyncKeyState('C') & 0x8000) != 0;
+    bool cheats = ctrl_shift && (GetAsyncKeyState('T') & 0x8000) != 0;
     bool alone = TF_Keys_Have_One_Owner();
     bool down = (win || lose || reveal || cheats) && PlayerPtr != NULL && TF_Game_Has_Keyboard() && alone;
     if (down && !_was_down) {
