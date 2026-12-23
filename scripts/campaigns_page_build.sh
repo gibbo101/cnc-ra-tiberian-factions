@@ -21,7 +21,8 @@ if [[ ! -f "$ATLAS" ]]; then
 fi
 STOCK="$(mktemp -d)"
 trap 'scripts/clear_dir.sh "$STOCK"' EXIT
-for t in UI_MISSIONSELECT_BG.DDS UI_LOADGAME_BG_SCANLINES.DDS RA_UI_MISSIONSELECT_BG.DDS MT_COMMANDBAR_COMMON.MTD; do
+for t in UI_MISSIONSELECT_BG.DDS UI_LOADGAME_BG_SCANLINES.DDS RA_UI_MISSIONSELECT_BG.DDS MT_COMMANDBAR_COMMON.MTD \
+    MT_COMMANDBAR_COMMON.TGA; do
     python3 scripts/meg_extract.py extract "$TEXTURES_MEG" "DATA\\ART\\TEXTURES\\SRGB\\$t" "$STOCK" >/dev/null
 done
 MTD="$STOCK/MT_COMMANDBAR_COMMON.MTD"
@@ -37,7 +38,7 @@ python3 scripts/campaigns_rows.py "$WORK/RA_MISSIONSELECT_LISTENTRY.base.BUI" \
 echo "==> Briefing screen"
 python3 scripts/briefing_screen_build.py "$DATA"
 echo "==> Tab icons and row crests in the UI atlas"
-python3 scripts/campaigns_atlas.py "$ATLAS" "$MTD"
+python3 scripts/campaigns_atlas.py "$ATLAS" "$MTD" "$STOCK/MT_COMMANDBAR_COMMON.TGA"
 python3 scripts/campaigns_row_art.py "$ATLAS" "$MTD" "$STOCK/RA_UI_MISSIONSELECT_BG.DDS" "$SRGB"
 echo "==> Stock missions hidden, mod missions added"
 python3 scripts/campaigns_instances.py "$WORK/INSTANCES.base.XML" "$WORK/missions.xml" "$DATA/XML/INSTANCES.XML"

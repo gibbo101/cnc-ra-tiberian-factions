@@ -228,7 +228,10 @@ const DWORD INSTANCE_CUSTOM = 0x6A4;
 const DWORD INSTANCE_NO_LABEL = 0x1B2;
 const DWORD INSTANCE_GAME = 0x4C8;
 const DWORD GAME_RED_ALERT = 2;
+const DWORD INSTANCE_SHOWN = 0x56B;
+const DWORD EXPANSION_COUNTERSTRIKE = 2;
 const DWORD EXPANSION_ANT = 3;
+const DWORD EXPANSION_AFTERMATH = 4;
 enum
 {
     FACTION_GDI = 0,
@@ -247,24 +250,18 @@ DWORD Instance_Field(const void* instance, DWORD offset)
     return *(const DWORD*)((const char*)instance + offset);
 }
 
-const SIZE_T EXPANSION_ALLIED_CALL = 0x63382F;
-const SIZE_T EXPANSION_SOVIET_CALL = 0x633878;
 const SIZE_T IS_ALLIED_SIDE = 0x118E830;
-const SIZE_T IS_SOVIET_SIDE = 0x118E840;
 
 /*
-**	Side tests for expansion missions on the campaign page: GDI missions join the Allied
-**	expansion tab and Nod missions the Soviet one, which the page shows as GDI and Nod.
+**	The side a mission is on, GDI counted with the Allies and Nod with the Soviets.
 */
-bool __fastcall Expansion_Allied_Side(const void* instance)
+bool Allied_Side(DWORD faction)
 {
-    DWORD faction = Instance_Field(instance, INSTANCE_FACTION);
     return faction == FACTION_GDI || (faction >= FACTION_SPAIN && faction <= FACTION_FRANCE);
 }
 
-bool __fastcall Expansion_Soviet_Side(const void* instance)
+bool Soviet_Side(DWORD faction)
 {
-    DWORD faction = Instance_Field(instance, INSTANCE_FACTION);
     return faction == FACTION_NOD || faction == FACTION_USSR || faction == FACTION_UKRAINE;
 }
 
@@ -367,8 +364,15 @@ const SIZE_T AS_QUAD = 0x5ED0F0;
 const DWORD SCREEN_TAB_RECORDS = 0x12C;
 const DWORD SCREEN_CURRENT_TAB = 0x154;
 const DWORD RECORD_LIST = 0x20;
-const int FIRST_TAB = 6;
-const int CUSTOM_TAB = 11;
+enum
+{
+    TAB_ALLIES = 6,
+    TAB_SOVIETS = 7,
+    TAB_EXPANSION_ALLIED = 8, // TF's GDI, Counterstrike, Covert Ops
+    TAB_EXPANSION_SOVIET = 9, // TF's Nod, Aftermath, Special Ops
+    TAB_ANT = 10,             // TF's TS GDI, the Ants, Funpark
+    CUSTOM_TAB = 11
+};
 
 typedef void(__thiscall* TabSwitchFn)(void* screen, int tab);
 typedef void*(__thiscall* TabRecordFn)(void* records, const int* tab);
@@ -377,18 +381,20 @@ typedef int(__thiscall* ListCountFn)(void* list);
 void TS_Nod_Tab_Switched(void* screen);
 void Set_Text(void* widget, const wchar_t* text);
 void* Find_Button(void* owner, const char* name);
+void Bind_Click(void* screen, void* button, void* handler, int data);
+void __fastcall Page_Tab_Click(char* screen_plus_tab, void*, void*);
 
 const char* const PAGE_TABS[] = {"Ally", "USSR", "Aftermath_Allied", "Aftermath_USSR", "Ant", "Custom", "TSNod"};
 const char* const PAGE_BANNERS[] = {"TF_Banner_RA", "TF_Banner_TD", "TF_Banner_TS"};
 const int PAGE_CUSTOM_TAB = 5;
 
 /*
-**	Hides the page's Custom tab, and on the Custom Missions page every tab and game banner over the one list.
+**	Hides the page's Custom tab, and on every page but Tiberian Factions' own the six faction tabs and game banners.
 */
-void Hide_Page_Tabs(void* screen, bool custom_page)
+void Hide_Stock_Tabs(void* screen, bool own_page)
 {
     for (int i = 0; i < (int)(sizeof(PAGE_TABS) / sizeof(PAGE_TABS[0])); i++) {
-        if (!custom_page && i != PAGE_CUSTOM_TAB) {
+        if (own_page && i != PAGE_CUSTOM_TAB) {
             continue;
         }
         char name[48];
@@ -397,8 +403,51 @@ void Hide_Page_Tabs(void* screen, bool custom_page)
         snprintf(name, sizeof(name), "CampaignSelect_%s_Disabled", PAGE_TABS[i]);
         Set_Hidden(Find_Widget(screen, name, AS_QUAD), true);
     }
-    for (int i = 0; custom_page && i < (int)(sizeof(PAGE_BANNERS) / sizeof(PAGE_BANNERS[0])); i++) {
+    for (int i = 0; !own_page && i < (int)(sizeof(PAGE_BANNERS) / sizeof(PAGE_BANNERS[0])); i++) {
         Set_Hidden(Find_Widget(screen, PAGE_BANNERS[i], AS_TEXT), true);
+    }
+}
+
+void* PageTabScreen = NULL;
+
+/*
+**	Shows the picked campaign's own tabs (PAGES in scripts/campaigns_screen.py), each named above and the open one lit,
+**	with its name as the list's heading. A `fresh` screen has its tab buttons bound.
+*/
+void Show_Page_Tabs(void* screen, int current, bool fresh)
+{
+    PageTabScreen = screen;
+    int picked = TF_Campaign_Picked();
+    for (int campaign = 0; campaign < TF_CAMPAIGN_COUNT; campaign++) {
+        for (int tab = TAB_ALLIES; tab <= TAB_ANT; tab++) {
+            char name[32];
+            snprintf(name, sizeof(name), "TF_Tab_%s_%d", TF_Campaign_Id(campaign), tab);
+            void* button = Find_Button(screen, name);
+            if (button == NULL) {
+                continue;
+            }
+            bool shown = campaign == picked && TF_Campaign_Has_Tab(campaign, tab);
+            Set_Hidden(button, !shown);
+            snprintf(name, sizeof(name), "TF_TabName_%s_%d", TF_Campaign_Id(campaign), tab);
+            void* label = Find_Widget(screen, name, AS_TEXT);
+            Set_Hidden(label, !shown);
+            if (!shown) {
+                continue;
+            }
+            if (fresh) {
+                Bind_Click(screen, button, (void*)&Page_Tab_Click, tab);
+            }
+            ((SetToggledFn)SET_TOGGLED)(button, tab == current, 0, 1);
+            char part[8];
+            snprintf(part, sizeof(part), "TAB%d", tab);
+            wchar_t text[64];
+            if (TF_Campaign_Text(campaign, part, text, 64)) {
+                if (tab == current) {
+                    Set_Text(Find_Widget(screen, "UI_CampaignSelect_Header_Text", AS_TEXT), text);
+                }
+                Set_Text(label, _wcsupr(text));
+            }
+        }
     }
 }
 
@@ -406,25 +455,22 @@ bool PageOpening = false;
 bool CarrierSession = false;
 
 /*
-**	Campaign page tab switch: the last carrier mission forgotten, the stock switch, the selector's campaign as the
-**	header, then COMING SOON over a tab with no missions. The page opens on its campaign's first tab.
+**	Campaign page tab switch: the last carrier mission forgotten, the stock switch, the picked campaign's title and
+**	tabs, then COMING SOON over a tab with no missions. The page opens on its campaign's first tab.
 */
 void __fastcall Tab_Switch(void* screen, void*, int tab)
 {
     CarrierSession = false;
-    bool custom_page = TF_Campaign_Picked() == TF_CAMPAIGN_CUSTOM;
-    if (custom_page) {
-        tab = CUSTOM_TAB;
-    } else if (PageOpening) {
-        tab = TF_Campaign_First_Tab(TF_Campaign_Picked());
-    } else if (tab == CUSTOM_TAB) {
-        tab = FIRST_TAB;
+    int picked = TF_Campaign_Picked();
+    bool fresh = screen != PageTabScreen || *(const int*)((char*)screen + SCREEN_CURRENT_TAB) == 0;
+    if (PageOpening || !TF_Campaign_Has_Tab(picked, tab)) {
+        tab = TF_Campaign_First_Tab(picked);
     }
     PageOpening = false;
     ((TabSwitchFn)TAB_CAVE)(screen, tab);
     TS_Nod_Tab_Switched(screen);
     wchar_t title[64];
-    if (TF_Campaign_Text(TF_Campaign_Picked(), "TITLE", title, 64)) {
+    if (TF_Campaign_Text(picked, "TITLE", title, 64)) {
         Set_Text(Find_Widget(screen, "UI_MissionSelect_Header_Text", AS_TEXT), title);
     }
     char* base = (char*)screen;
@@ -436,7 +482,16 @@ void __fastcall Tab_Switch(void* screen, void*, int tab)
         count = list == NULL ? 0 : ((ListCountFn)LIST_COUNT)(list);
     }
     Set_Hidden(Find_Widget(screen, "TF_Coming_Soon", AS_TEXT), count > 0 || current == CUSTOM_TAB);
-    Hide_Page_Tabs(screen, custom_page);
+    Hide_Stock_Tabs(screen, picked == TF_CAMPAIGN_TF);
+    Show_Page_Tabs(screen, current, fresh);
+}
+
+/*
+**	One of a campaign's own tabs. ClientG calls with the screen object plus the tab.
+*/
+void __fastcall Page_Tab_Click(char* screen_plus_tab, void*, void*)
+{
+    Tab_Switch(PageTabScreen, NULL, (int)(screen_plus_tab - (char*)PageTabScreen));
 }
 
 const SIZE_T MISSION_LABEL = 0x118D710;
@@ -490,93 +545,107 @@ MsvcWString* __fastcall Mission_Label(const void* instance, void*, MsvcWString* 
 
 /*
 **	The page's tab sort files each mission into a tab category; a campaign page lists only its own campaign's missions,
-**	the Red Alert page its expansions' on the Allies and Soviets tabs, and the Custom Missions page only its Custom tab.
+**	one tab for each of its sides and expansions.
 */
 const SIZE_T TAB_SORT_SHOWN_TEST = 0x633597;
-const SIZE_T TAB_SORT_SIDES = 0x633792;
-const SIZE_T TAB_SORT_SIDES_CALL = 0x633794;
-const SIZE_T TAB_SORT_RESUME = 0x6335A4;
 const SIZE_T TAB_SORT_NEXT = 0x6338C7;
+const SIZE_T TAB_SORT_FILE[] = {0x63379D, 0x6337ED, 0x633838, 0x633881, 0x633752}; // onto tabs 6 to 10
 const SIZE_T TAB_SORT_CAVE = 0x1BE9900;
 const int TAB_SORT_CAVE_SIZE = 96;
 
-enum MissionFiling
-{
-    FILE_STOCK,
-    FILE_NOWHERE,
-    FILE_BY_SIDE
-};
-
 /*
-**	Where the page files `instance`: on the tab the stock sort picks, on none, or on its side's own tab.
+**	The tab the page lists `instance` on, 0 for none.
 */
-int __stdcall Mission_Filing(const char* instance)
+int Mission_Tab(const char* instance)
 {
     int picked = TF_Campaign_Picked();
+    int mission = (int)Instance_Field(instance, INSTANCE_MISSION);
     DWORD faction = Instance_Field(instance, INSTANCE_FACTION);
-    int campaign = TF_Campaign_Of_Instance((int)Instance_Field(instance, INSTANCE_MISSION),
-                                           faction == FACTION_GDI || faction == FACTION_NOD);
-    if (Instance_Field(instance, INSTANCE_CUSTOM) != 0 || picked == TF_CAMPAIGN_CUSTOM || campaign != picked) {
-        return FILE_NOWHERE;
+    DWORD expansion = Instance_Field(instance, INSTANCE_EXPANSION);
+    if (instance[INSTANCE_SHOWN] == 0 || Instance_Field(instance, INSTANCE_CUSTOM) != 0
+        || Instance_Field(instance, INSTANCE_GAME) != GAME_RED_ALERT || picked == TF_CAMPAIGN_CUSTOM
+        || TF_Campaign_Of_Instance(mission, faction == FACTION_GDI || faction == FACTION_NOD) != picked
+        || (!Allied_Side(faction) && !Soviet_Side(faction))) {
+        return 0;
     }
-    return campaign == TF_CAMPAIGN_RA && Instance_Field(instance, INSTANCE_GAME) == GAME_RED_ALERT ? FILE_BY_SIDE
-                                                                                                   : FILE_STOCK;
+    int side_tab = Allied_Side(faction) ? TAB_ALLIES : TAB_SOVIETS;
+    bool added = expansion == EXPANSION_COUNTERSTRIKE || expansion == EXPANSION_AFTERMATH;
+    switch (picked) {
+    case TF_CAMPAIGN_TD:
+        return TF_Campaign_Bonus_Tab(mission) != 0 ? TF_Campaign_Bonus_Tab(mission) : side_tab;
+
+    case TF_CAMPAIGN_RA:
+        if (added) {
+            return expansion == EXPANSION_COUNTERSTRIKE ? TAB_EXPANSION_ALLIED : TAB_EXPANSION_SOVIET;
+        }
+        return expansion == EXPANSION_ANT ? TAB_ANT : side_tab;
+
+    case TF_CAMPAIGN_TF:
+        if (added) {
+            return Allied_Side(faction) ? TAB_EXPANSION_ALLIED : TAB_EXPANSION_SOVIET;
+        }
+        return expansion == EXPANSION_ANT ? TAB_ANT : side_tab;
+
+    default:
+        return side_tab;
+    }
 }
 
 /*
-**	A tab list's order: missions of different expansions by the expansion, Red Alert's own first and the Ant missions
-**	last, and otherwise the stock order.
+**	Where the stock sort goes on for `instance`: its filing onto Mission_Tab's tab, or the next mission.
+*/
+SIZE_T __stdcall Mission_Filing(const char* instance)
+{
+    int tab = Mission_Tab(instance);
+    return tab != 0 ? TAB_SORT_FILE[tab - TAB_ALLIES] : TAB_SORT_NEXT;
+}
+
+/*
+**	A tab list's order. Tiberian Factions' own page keeps the stock order; the others' tabs hold other missions than
+**	the stock campaigns that order them, so theirs go by side and number, the stock order of a tab with no campaign.
 */
 const SIZE_T MISSION_ORDER = 0x62D060;
 const SIZE_T MISSION_ORDER_CAVE = 0x1BE9960;
-const DWORD EXPANSION_ANT_LAST = 5; // past Aftermath, the highest of ClientG's own expansion numbers
+const SIZE_T SORTED_TAB_RECORD = 0x1FA5F70;
 typedef bool(__thiscall* MissionOrderFn)(void* list, const void* const* a, const void* const* b);
 
 bool __fastcall Mission_Before(void* list, void*, const void* const* a, const void* const* b)
 {
-    DWORD first = Instance_Field(*a, INSTANCE_EXPANSION);
-    DWORD second = Instance_Field(*b, INSTANCE_EXPANSION);
-    if (first == second || TF_Campaign_Picked() != TF_CAMPAIGN_RA) {
-        return ((MissionOrderFn)MISSION_ORDER_CAVE)(list, a, b);
+    void** sorted = (void**)SORTED_TAB_RECORD;
+    void* record = *sorted;
+    if (TF_Campaign_Picked() != TF_CAMPAIGN_TF) {
+        *sorted = NULL;
     }
-    first = first == EXPANSION_ANT ? EXPANSION_ANT_LAST : first;
-    second = second == EXPANSION_ANT ? EXPANSION_ANT_LAST : second;
-    return first < second;
+    bool before = ((MissionOrderFn)MISSION_ORDER_CAVE)(list, a, b);
+    *sorted = record;
+    return before;
 }
 
 const char* Mission_Tabs_Install(void)
 {
     static const unsigned char stock[13] = {
         0x80, 0xB8, 0x6B, 0x05, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x23, 0x03, 0x00, 0x00};
-    static const unsigned char sides_stock[2] = {0x8B, 0xC8};
     static const unsigned char order_stock[9] = {0x55, 0x8B, 0xEC, 0x8B, 0x0D, 0x70, 0x5F, 0xFA, 0x01};
     if (memcmp((const void*)TAB_SORT_SHOWN_TEST, stock, sizeof(stock)) != 0
-        || memcmp((const void*)TAB_SORT_SIDES, sides_stock, sizeof(sides_stock)) != 0
-        || !TF_Call_Ready(TAB_SORT_SIDES_CALL, IS_ALLIED_SIDE)
         || !Detour_Ready(MISSION_ORDER, order_stock, sizeof(order_stock), MISSION_ORDER_CAVE)
         || !Cave_Is_Free(TAB_SORT_CAVE, TAB_SORT_CAVE_SIZE)) {
         return "mission tabs: unknown launcher build, left alone";
     }
+    for (int tab = TAB_ALLIES; tab <= TAB_ANT; tab++) {
+        const unsigned char file_stock[10] = {0x8D, 0x45, 0xF4, 0xC7, 0x45, 0xF4, (unsigned char)tab, 0x00, 0x00, 0x00};
+        if (memcmp((const void*)TAB_SORT_FILE[tab - TAB_ALLIES], file_stock, sizeof(file_stock)) != 0) {
+            return "mission tabs: unknown launcher build, left alone";
+        }
+    }
     // clang-format off
     unsigned char cave[] = {
-        0x50,                                     // push eax: the instance
-        0xE8, 0, 0, 0, 0,                         // call Mission_Filing
-        0x8B, 0xC8,                               // mov ecx, eax
-        0x8B, 0x45, 0xFC,                         // mov eax, [ebp-4]
-        0x80, 0xB8, 0x6B, 0x05, 0x00, 0x00, 0x00, // cmp byte [eax+0x56B], 0: shown
-        0x0F, 0x84, 0, 0, 0, 0,                   // je the loop's next mission
-        0x49,                                     // dec ecx
-        0x0F, 0x88, 0, 0, 0, 0,                   // js the stock sort: FILE_STOCK
-        0x0F, 0x84, 0, 0, 0, 0,                   // je the loop's next mission: FILE_NOWHERE
-        0xE9, 0, 0, 0, 0,                         // jmp the sort by side: FILE_BY_SIDE
+        0x50,             // push eax: the instance
+        0xE8, 0, 0, 0, 0, // call Mission_Filing
+        0xFF, 0xE0,       // jmp eax
     };
     // clang-format on
     static_assert(sizeof(cave) <= TAB_SORT_CAVE_SIZE, "the tab sort cave outgrew its room");
     TF_Put_Rel32(cave + 2, TAB_SORT_CAVE + 6, (SIZE_T)&Mission_Filing);
-    TF_Put_Rel32(cave + 20, TAB_SORT_CAVE + 24, TAB_SORT_NEXT);
-    TF_Put_Rel32(cave + 27, TAB_SORT_CAVE + 31, TAB_SORT_RESUME);
-    TF_Put_Rel32(cave + 33, TAB_SORT_CAVE + 37, TAB_SORT_NEXT);
-    TF_Put_Rel32(cave + 38, TAB_SORT_CAVE + 42, TAB_SORT_SIDES);
     unsigned char hook[13] = {0xE9, 0, 0, 0, 0, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90};
     TF_Put_Rel32(hook + 1, TAB_SORT_SHOWN_TEST + 5, TAB_SORT_CAVE);
     if (!TF_Write_Own_Code(TAB_SORT_CAVE, cave, sizeof(cave))
@@ -597,8 +666,7 @@ const char* Campaign_Page_Install(void)
     static const unsigned char select_stock[6] = {0x55, 0x8B, 0xEC, 0x56, 0x8B, 0xF1};
     static const unsigned char tab_stock[7] = {0x55, 0x8B, 0xEC, 0x51, 0x8B, 0x45, 0x08};
     static const unsigned char label_stock[9] = {0x55, 0x8B, 0xEC, 0x81, 0xEC, 0x84, 0x01, 0x00, 0x00};
-    if (!TF_Call_Ready(EXPANSION_ALLIED_CALL, IS_ALLIED_SIDE) || !TF_Call_Ready(EXPANSION_SOVIET_CALL, IS_SOVIET_SIDE)
-        || memcmp((const void*)ROW_STYLE_BRANCH, style_stock, sizeof(style_stock)) != 0
+    if (memcmp((const void*)ROW_STYLE_BRANCH, style_stock, sizeof(style_stock)) != 0
         || !Detour_Ready(ROW_SELECT, select_stock, sizeof(select_stock), SELECT_CAVE)
         || !Detour_Ready(TAB_SWITCH, tab_stock, sizeof(tab_stock), TAB_CAVE)
         || !Detour_Ready(MISSION_LABEL, label_stock, sizeof(label_stock), LABEL_CAVE)) {
@@ -607,9 +675,7 @@ const char* Campaign_Page_Install(void)
     unsigned char style[14] = {0x8B, 0xD3, 0x8B, 0xCF, 0xE8, 0, 0, 0, 0, 0xE9, 0, 0, 0, 0};
     TF_Put_Rel32(style + 5, ROW_STYLE_BRANCH + 9, (SIZE_T)&Row_Style);
     TF_Put_Rel32(style + 10, ROW_STYLE_BRANCH + 14, ROW_STYLE_DONE);
-    if (!TF_Redirect_Call(EXPANSION_ALLIED_CALL, (SIZE_T)&Expansion_Allied_Side)
-        || !TF_Redirect_Call(EXPANSION_SOVIET_CALL, (SIZE_T)&Expansion_Soviet_Side)
-        || !TF_Write_Own_Code(ROW_STYLE_BRANCH, style, sizeof(style))
+    if (!TF_Write_Own_Code(ROW_STYLE_BRANCH, style, sizeof(style))
         || !Detour(ROW_SELECT, select_stock, sizeof(select_stock), SELECT_CAVE, (SIZE_T)&Row_Select)
         || !Detour(TAB_SWITCH, tab_stock, sizeof(tab_stock), TAB_CAVE, (SIZE_T)&Tab_Switch)
         || !Detour(MISSION_LABEL, label_stock, sizeof(label_stock), LABEL_CAVE, (SIZE_T)&Mission_Label)) {

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Paint the CAMPAIGNS page art into the UI atlas, in place (docs/campaigns-page.md): TD-style tab
-icons for the factions TD lacks, and green mission rows with each faction's crest faded in.
+"""Paint the CAMPAIGNS page art into the UI atlas, in place (docs/campaigns-page.md): TD-style tab icons for the
+factions and expansions TD lacks, and green mission rows with each faction's crest faded in.
 
-usage: campaigns_atlas.py <MT_COMMANDBAR_COMMON.TGA, edited in place> <MT_COMMANDBAR_COMMON.MTD>
+usage: campaigns_atlas.py <MT_COMMANDBAR_COMMON.TGA, edited in place> <MT_COMMANDBAR_COMMON.MTD> <stock .TGA>
 """
 import os
 import struct
@@ -21,6 +21,11 @@ TAB_STATES = ('OFF', 'ON', 'OVER', 'PRESSED', 'DISABLED')
 # field and the bright scorpion), for the TS Nod hexagon, whose thick silver rim swamps the shaded version.
 TAB_TARGETS = [('COVERTOPS', 'allied.png', 'shaded'), ('CONTROLLER', 'soviet.png', 'shaded'),
                ('DINO', 'tsgdi.png', 'shaded'), ('SAVEGAME', 'tsnod.png', 'line')]
+# RA's own tab regions, which only its stock Mission Select draws: its expansions' icons in TD's look, and TD's bonus
+# missions' icons as they were before TAB_TARGETS paints over them.
+RA_TAB_ICONS = ('CS', 'AFTERMATH', 'ANT')
+TD_TAB_COPIES = [('ALLIED', 'COVERTOPS'), ('SOVIET', 'CONTROLLER'), ('CUSTOM', 'DINO')]
+RA_STATE = {'OVER': 'HOVER'}
 LINE_STROKE = 24  # the outer stroke's width, in the emblem's own px
 LINE_RIM = 48     # the rim's width: anything nearer the edge than this is rim, not scorpion
 INSET = (12, 12, 166, 66)
@@ -57,7 +62,8 @@ class Atlas:
 
     def crop(self, r):
         rx, ry, rw, rh = r
-        rows = [bytes(self.data[HDR + (H - 1 - (ry + y)) * ROW + rx * 4:][:rw * 4]) for y in range(rh)]
+        starts = [HDR + (H - 1 - (ry + y)) * ROW + rx * 4 for y in range(rh)]
+        rows = [bytes(self.data[start:start + rw * 4]) for start in starts]
         return Image.frombytes('RGBA', (rw, rh), b''.join(rows), 'raw', 'BGRA')
 
     def place(self, r, img):
@@ -236,6 +242,35 @@ def paint_tabs(atlas):
         print('tab icon', target, '<-', emblem)
 
 
+def ra_tab_icon(stock, icon):
+    """An RA expansion tab's gold icon alone, keyed off the grey steel plate by its colour."""
+    tab = np.asarray(stock.crop(stock.region(f'RA_UI_MISSIONSELECT_TABICON_{icon}_OFF'))).astype(float)
+    alpha = ((tab[..., 0] - tab[..., 2] - 6) * 12).clip(0, 255)
+    return Image.fromarray(np.dstack([tab[..., :3], alpha]).astype('uint8'), 'RGBA')
+
+
+def place_tab(atlas, name, tab):
+    r = atlas.region(name)
+    atlas.place(r, tab if tab.size == (r[2], r[3]) else tab.resize((r[2], r[3]), Image.LANCZOS))
+
+
+def paint_page_tabs(atlas, stock):
+    """The Red Alert and Tiberian Dawn pages' expansion and bonus tabs, on RA's own tab regions."""
+    for state in TAB_STATES:
+        ra = 'RA_UI_MISSIONSELECT_TABICON_%s_' + RA_STATE.get(state, state)
+        for target, source in TD_TAB_COPIES:
+            place_tab(atlas, ra % target, stock.crop(stock.region(f'UI_MISSIONSELECT_TABICON_{source}_{state}')))
+        template = atlas.crop(atlas.region('UI_MISSIONSELECT_TABICON_GDI_%s' % state))
+        clean = erase_emblem(template)
+        for target in RA_TAB_ICONS:
+            ex0, ey0, ex1, ey1 = EMBLEM_BOX
+            icon = recolour(ra_tab_icon(stock, target), ramp(template, clean), (ex1 - ex0 + 24, ey1 - ey0), 0.8)
+            tab = clean.copy()
+            tab.alpha_composite(icon, ((tab.width - icon.width) // 2, (tab.height - icon.height) // 2))
+            place_tab(atlas, ra % target, tab)
+    print('page tabs', *RA_TAB_ICONS, *(source for _, source in TD_TAB_COPIES))
+
+
 def paint_rows(atlas):
     for faction, emblem in ROW_FACTIONS:
         for state, source in ROW_STATES.items():
@@ -247,16 +282,17 @@ def paint_rows(atlas):
         print('rows', faction, '<-', emblem)
 
 
-def main(path, mtd):
+def main(path, mtd, stock):
     atlas = Atlas(path, mtd)
     paint_tabs(atlas)
+    paint_page_tabs(atlas, Atlas(stock, mtd))
     paint_rows(atlas)
     open(path, 'wb').write(bytes(atlas.data))
     print('wrote', path)
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 4:
         print(__doc__)
         sys.exit(1)
     main(*sys.argv[1:])

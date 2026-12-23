@@ -33,18 +33,25 @@ int TF_Campaign_Of_Mission(int mission);
 int TF_Campaign_Of_Instance(int mission, bool td_house);
 
 // The number a mission's label shows: a campaign numbering a side's missions from 101 or 201 shows 1 on, and each of
-// TD's bonus sets counts from 1.
+// TD's bonus sets counts from 1, GDI's missions first.
 int TF_Campaign_Mission_Number(int mission);
 
 // The ModText key naming the bonus set (Covert Ops, Special Ops, Funpark) mission `mission` is in; NULL for none.
 const char* TF_Campaign_Bonus_Label(int mission);
 
+// The tab category TD's bonus mission `mission` is listed on; 0 for any other mission.
+int TF_Campaign_Bonus_Tab(int mission);
+
 // The campaign the CAMPAIGNS page shows: the selector's last pick, Tiberian Factions' own before any.
 int TF_Campaign_Picked(void);
 void TF_Campaign_Pick(int campaign);
 
-// The launcher's tab category (Allies 6, Soviets 7, the GDI tab 8, Custom 11) the campaign's page opens on.
+// The launcher's tab category the campaign's page opens on, and whether the page has tab category `tab` (6 to 11).
 int TF_Campaign_First_Tab(int campaign);
+bool TF_Campaign_Has_Tab(int campaign, int tab);
+
+// The id naming the campaign in its ModText keys and its page's tab widgets.
+const char* TF_Campaign_Id(int campaign);
 
 // In the game, once a scenario's houses are read: in a single-player mission of the mod's own, its file named TF*,
 // GoodGuy acts as GDI and BadGuy as Nod, where every other mission casts them as Greece and the USSR.

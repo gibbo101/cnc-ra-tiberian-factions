@@ -15,16 +15,17 @@ namespace
         bool Ready;
         int FirstMission; // its missions' <Mission> numbers, FirstMission to LastMission; none when First > Last
         int LastMission;
-        int FirstTab; // the launcher's tab category the CAMPAIGNS page opens on
+        int FirstTab; // the launcher's tab categories its CAMPAIGNS page shows, opening on the first
+        int LastTab;
     };
 
     const CampaignInfo CAMPAIGNS[TF_CAMPAIGN_COUNT] = {
-        {"TF", true, false, 1, 99, 6},
-        {"RA", true, true, 1, 0, 6},
-        {"TD", true, true, 401, 599, 8},
-        {"RADUST", true, true, 101, 299, 6},
-        {"TDDUST", true, true, 301, 399, 8},
-        {"CUSTOM", true, true, 1, 0, 11},
+        {"TF", true, false, 1, 99, 6, 10},
+        {"RA", true, true, 1, 0, 6, 10},
+        {"TD", true, true, 401, 599, 6, 10},
+        {"RADUST", true, true, 101, 299, 6, 7},
+        {"TDDUST", true, true, 301, 399, 6, 6},
+        {"CUSTOM", true, true, 1, 0, 11, 11},
     };
     const int MISSIONS_PER_HUNDRED = 100; // a bundled campaign numbers each side's missions from the next hundred
 
@@ -33,13 +34,15 @@ namespace
     {
         int First;
         int Last;
+        int Tab;
+        int GdiMissions; // Nod's are numbered on from them
         const char* Label;
     };
 
     const BonusSet BONUS_SETS[] = {
-        {21, 40, "TEXT_TF_LABEL_COVERT"},
-        {41, 60, "TEXT_TF_LABEL_SPECIAL"},
-        {61, 80, "TEXT_TF_LABEL_FUNPARK"},
+        {21, 40, 8, 7, "TEXT_TF_LABEL_COVERT"},
+        {41, 60, 9, 6, "TEXT_TF_LABEL_SPECIAL"},
+        {61, 80, 10, 5, "TEXT_TF_LABEL_FUNPARK"},
     };
 
     int Picked = TF_CAMPAIGN_TF;
@@ -125,13 +128,23 @@ int TF_Campaign_Mission_Number(int mission)
 {
     int place = mission > MISSIONS_PER_HUNDRED ? mission % MISSIONS_PER_HUNDRED : mission;
     const BonusSet* set = Bonus_Set(mission);
-    return set != NULL ? place - set->First + 1 : place;
+    if (set == NULL) {
+        return place;
+    }
+    bool nod = mission >= CAMPAIGNS[TF_CAMPAIGN_TD].FirstMission + MISSIONS_PER_HUNDRED;
+    return place - set->First + 1 + (nod ? set->GdiMissions : 0);
 }
 
 const char* TF_Campaign_Bonus_Label(int mission)
 {
     const BonusSet* set = Bonus_Set(mission);
     return set != NULL ? set->Label : NULL;
+}
+
+int TF_Campaign_Bonus_Tab(int mission)
+{
+    const BonusSet* set = Bonus_Set(mission);
+    return set != NULL ? set->Tab : 0;
 }
 
 int TF_Campaign_Picked(void)
@@ -142,6 +155,16 @@ int TF_Campaign_Picked(void)
 int TF_Campaign_First_Tab(int campaign)
 {
     return CAMPAIGNS[Valid(campaign) ? campaign : TF_CAMPAIGN_TF].FirstTab;
+}
+
+bool TF_Campaign_Has_Tab(int campaign, int tab)
+{
+    return Valid(campaign) && tab >= CAMPAIGNS[campaign].FirstTab && tab <= CAMPAIGNS[campaign].LastTab;
+}
+
+const char* TF_Campaign_Id(int campaign)
+{
+    return Valid(campaign) ? CAMPAIGNS[campaign].Id : "";
 }
 
 void TF_Campaign_Pick(int campaign)
