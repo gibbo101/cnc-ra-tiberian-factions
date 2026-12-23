@@ -451,7 +451,8 @@ typedef void(__thiscall* WStringAssignFn)(MsvcWString* self, const wchar_t* text
 
 /*
 **	The mission's label on the campaign page: a GDI or Nod mission, or one of a bundled campaign's, reads as its
-**	faction and number ("GDI 1", "TS GDI 1", "Allies 1"); any other mission keeps the stock label.
+**	faction and number ("GDI 1", "TS GDI 1", "Allies 1") or its bonus set's ("Covert Ops 1"); any other mission keeps
+**	the stock label.
 */
 MsvcWString* __fastcall Mission_Label(const void* instance, void*, MsvcWString* out)
 {
@@ -473,6 +474,8 @@ MsvcWString* __fastcall Mission_Label(const void* instance, void*, MsvcWString* 
     } else if (faction >= FACTION_SPAIN && faction <= FACTION_FRANCE) {
         key = "TEXT_TF_LABEL_ALLIES";
     }
+    const char* bonus = TF_Campaign_Bonus_Label((int)mission);
+    key = bonus != NULL ? bonus : key;
     ((TextLookupFn)TEXT_LOOKUP)((void*)TEXT_MANAGER, out, key);
     wchar_t text[64];
     const wchar_t* name = Wide_Chars(out);
@@ -487,56 +490,98 @@ MsvcWString* __fastcall Mission_Label(const void* instance, void*, MsvcWString* 
 
 /*
 **	The page's tab sort files each mission into a tab category; a campaign page lists only its own campaign's missions,
-**	and the Custom Missions page only its Custom tab.
+**	the Red Alert page its expansions' on the Allies and Soviets tabs, and the Custom Missions page only its Custom tab.
 */
 const SIZE_T TAB_SORT_SHOWN_TEST = 0x633597;
+const SIZE_T TAB_SORT_SIDES = 0x633792;
+const SIZE_T TAB_SORT_SIDES_CALL = 0x633794;
 const SIZE_T TAB_SORT_RESUME = 0x6335A4;
 const SIZE_T TAB_SORT_NEXT = 0x6338C7;
 const SIZE_T TAB_SORT_CAVE = 0x1BE9900;
 const int TAB_SORT_CAVE_SIZE = 96;
 
+enum MissionFiling
+{
+    FILE_STOCK,
+    FILE_NOWHERE,
+    FILE_BY_SIDE
+};
+
 /*
-**	True when `instance` stays off the page's campaign tabs.
+**	Where the page files `instance`: on the tab the stock sort picks, on none, or on its side's own tab.
 */
-bool __stdcall Mission_Left_Out(const char* instance)
+int __stdcall Mission_Filing(const char* instance)
 {
     int picked = TF_Campaign_Picked();
     DWORD faction = Instance_Field(instance, INSTANCE_FACTION);
     int campaign = TF_Campaign_Of_Instance((int)Instance_Field(instance, INSTANCE_MISSION),
-                                           faction == FACTION_GDI || faction == FACTION_NOD,
-                                           Instance_Field(instance, INSTANCE_EXPANSION) != 0);
-    return Instance_Field(instance, INSTANCE_CUSTOM) != 0 || picked == TF_CAMPAIGN_CUSTOM || campaign != picked;
+                                           faction == FACTION_GDI || faction == FACTION_NOD);
+    if (Instance_Field(instance, INSTANCE_CUSTOM) != 0 || picked == TF_CAMPAIGN_CUSTOM || campaign != picked) {
+        return FILE_NOWHERE;
+    }
+    return campaign == TF_CAMPAIGN_RA && Instance_Field(instance, INSTANCE_GAME) == GAME_RED_ALERT ? FILE_BY_SIDE
+                                                                                                   : FILE_STOCK;
+}
+
+/*
+**	A tab list's order: missions of different expansions by the expansion, Red Alert's own first and the Ant missions
+**	last, and otherwise the stock order.
+*/
+const SIZE_T MISSION_ORDER = 0x62D060;
+const SIZE_T MISSION_ORDER_CAVE = 0x1BE9960;
+const DWORD EXPANSION_ANT_LAST = 5; // past Aftermath, the highest of ClientG's own expansion numbers
+typedef bool(__thiscall* MissionOrderFn)(void* list, const void* const* a, const void* const* b);
+
+bool __fastcall Mission_Before(void* list, void*, const void* const* a, const void* const* b)
+{
+    DWORD first = Instance_Field(*a, INSTANCE_EXPANSION);
+    DWORD second = Instance_Field(*b, INSTANCE_EXPANSION);
+    if (first == second || TF_Campaign_Picked() != TF_CAMPAIGN_RA) {
+        return ((MissionOrderFn)MISSION_ORDER_CAVE)(list, a, b);
+    }
+    first = first == EXPANSION_ANT ? EXPANSION_ANT_LAST : first;
+    second = second == EXPANSION_ANT ? EXPANSION_ANT_LAST : second;
+    return first < second;
 }
 
 const char* Mission_Tabs_Install(void)
 {
     static const unsigned char stock[13] = {
         0x80, 0xB8, 0x6B, 0x05, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x23, 0x03, 0x00, 0x00};
+    static const unsigned char sides_stock[2] = {0x8B, 0xC8};
+    static const unsigned char order_stock[9] = {0x55, 0x8B, 0xEC, 0x8B, 0x0D, 0x70, 0x5F, 0xFA, 0x01};
     if (memcmp((const void*)TAB_SORT_SHOWN_TEST, stock, sizeof(stock)) != 0
+        || memcmp((const void*)TAB_SORT_SIDES, sides_stock, sizeof(sides_stock)) != 0
+        || !TF_Call_Ready(TAB_SORT_SIDES_CALL, IS_ALLIED_SIDE)
+        || !Detour_Ready(MISSION_ORDER, order_stock, sizeof(order_stock), MISSION_ORDER_CAVE)
         || !Cave_Is_Free(TAB_SORT_CAVE, TAB_SORT_CAVE_SIZE)) {
         return "mission tabs: unknown launcher build, left alone";
     }
     // clang-format off
     unsigned char cave[] = {
         0x50,                                     // push eax: the instance
-        0xE8, 0, 0, 0, 0,                         // call Mission_Left_Out
-        0x84, 0xC0,                               // test al, al
-        0x0F, 0x85, 0, 0, 0, 0,                   // jnz the loop's next mission
+        0xE8, 0, 0, 0, 0,                         // call Mission_Filing
+        0x8B, 0xC8,                               // mov ecx, eax
         0x8B, 0x45, 0xFC,                         // mov eax, [ebp-4]
         0x80, 0xB8, 0x6B, 0x05, 0x00, 0x00, 0x00, // cmp byte [eax+0x56B], 0: shown
         0x0F, 0x84, 0, 0, 0, 0,                   // je the loop's next mission
-        0xE9, 0, 0, 0, 0,                         // jmp the stock sort
+        0x49,                                     // dec ecx
+        0x0F, 0x88, 0, 0, 0, 0,                   // js the stock sort: FILE_STOCK
+        0x0F, 0x84, 0, 0, 0, 0,                   // je the loop's next mission: FILE_NOWHERE
+        0xE9, 0, 0, 0, 0,                         // jmp the sort by side: FILE_BY_SIDE
     };
     // clang-format on
     static_assert(sizeof(cave) <= TAB_SORT_CAVE_SIZE, "the tab sort cave outgrew its room");
-    TF_Put_Rel32(cave + 2, TAB_SORT_CAVE + 6, (SIZE_T)&Mission_Left_Out);
-    TF_Put_Rel32(cave + 10, TAB_SORT_CAVE + 14, TAB_SORT_NEXT);
-    TF_Put_Rel32(cave + 26, TAB_SORT_CAVE + 30, TAB_SORT_NEXT);
-    TF_Put_Rel32(cave + 31, TAB_SORT_CAVE + 35, TAB_SORT_RESUME);
+    TF_Put_Rel32(cave + 2, TAB_SORT_CAVE + 6, (SIZE_T)&Mission_Filing);
+    TF_Put_Rel32(cave + 20, TAB_SORT_CAVE + 24, TAB_SORT_NEXT);
+    TF_Put_Rel32(cave + 27, TAB_SORT_CAVE + 31, TAB_SORT_RESUME);
+    TF_Put_Rel32(cave + 33, TAB_SORT_CAVE + 37, TAB_SORT_NEXT);
+    TF_Put_Rel32(cave + 38, TAB_SORT_CAVE + 42, TAB_SORT_SIDES);
     unsigned char hook[13] = {0xE9, 0, 0, 0, 0, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90};
     TF_Put_Rel32(hook + 1, TAB_SORT_SHOWN_TEST + 5, TAB_SORT_CAVE);
     if (!TF_Write_Own_Code(TAB_SORT_CAVE, cave, sizeof(cave))
-        || !TF_Write_Own_Code(TAB_SORT_SHOWN_TEST, hook, sizeof(hook))) {
+        || !TF_Write_Own_Code(TAB_SORT_SHOWN_TEST, hook, sizeof(hook))
+        || !Detour(MISSION_ORDER, order_stock, sizeof(order_stock), MISSION_ORDER_CAVE, (SIZE_T)&Mission_Before)) {
         return "mission tabs: write failed";
     }
     return "mission tabs: on";

@@ -28,12 +28,16 @@ bool TF_Campaign_Text(int campaign, const char* part, wchar_t* out, size_t size)
 // The campaign whose missions carry <Mission> number `mission`; TF_CAMPAIGN_COUNT for none.
 int TF_Campaign_Of_Mission(int mission);
 
-// The campaign whose page lists a mission: RA's own Allied and Soviet missions are the Red Alert campaign's, and
-// its expansions' missions are on no campaign's page.
-int TF_Campaign_Of_Instance(int mission, bool td_house, bool expansion);
+// The campaign whose page lists a mission: RA's own Allied and Soviet missions, its expansions' among them, are the
+// Red Alert campaign's.
+int TF_Campaign_Of_Instance(int mission, bool td_house);
 
-// The number a mission's label shows: a campaign numbering a side's missions from 101 or 201 shows 1 on.
+// The number a mission's label shows: a campaign numbering a side's missions from 101 or 201 shows 1 on, and each of
+// TD's bonus sets counts from 1.
 int TF_Campaign_Mission_Number(int mission);
+
+// The ModText key naming the bonus set (Covert Ops, Special Ops, Funpark) mission `mission` is in; NULL for none.
+const char* TF_Campaign_Bonus_Label(int mission);
 
 // The campaign the CAMPAIGNS page shows: the selector's last pick, Tiberian Factions' own before any.
 int TF_Campaign_Picked(void);

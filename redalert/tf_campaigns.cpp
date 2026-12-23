@@ -28,6 +28,20 @@ namespace
     };
     const int MISSIONS_PER_HUNDRED = 100; // a bundled campaign numbers each side's missions from the next hundred
 
+    // TD's bonus missions by their place in a side's hundred (TD_CAMPAIGNS in scripts/dust_campaigns.py).
+    struct BonusSet
+    {
+        int First;
+        int Last;
+        const char* Label;
+    };
+
+    const BonusSet BONUS_SETS[] = {
+        {21, 40, "TEXT_TF_LABEL_COVERT"},
+        {41, 60, "TEXT_TF_LABEL_SPECIAL"},
+        {61, 80, "TEXT_TF_LABEL_FUNPARK"},
+    };
+
     int Picked = TF_CAMPAIGN_TF;
     const char* const MOD_MISSION_PREFIX = "TF"; // the mod's own campaign missions, TF*.INI
 
@@ -49,6 +63,21 @@ namespace
     bool Valid(int campaign)
     {
         return campaign >= 0 && campaign < TF_CAMPAIGN_COUNT;
+    }
+
+    // The bonus set mission `mission` is in, NULL for none.
+    const BonusSet* Bonus_Set(int mission)
+    {
+        if (TF_Campaign_Of_Mission(mission) != TF_CAMPAIGN_TD) {
+            return NULL;
+        }
+        int place = mission % MISSIONS_PER_HUNDRED;
+        for (const BonusSet& set : BONUS_SETS) {
+            if (place >= set.First && place <= set.Last) {
+                return &set;
+            }
+        }
+        return NULL;
     }
 
 } // namespace
@@ -86,18 +115,23 @@ int TF_Campaign_Of_Mission(int mission)
     return TF_CAMPAIGN_COUNT;
 }
 
-int TF_Campaign_Of_Instance(int mission, bool td_house, bool expansion)
+int TF_Campaign_Of_Instance(int mission, bool td_house)
 {
     int campaign = TF_Campaign_Of_Mission(mission);
-    if (campaign == TF_CAMPAIGN_TF && !td_house) {
-        return expansion ? TF_CAMPAIGN_COUNT : TF_CAMPAIGN_RA;
-    }
-    return campaign;
+    return campaign == TF_CAMPAIGN_TF && !td_house ? TF_CAMPAIGN_RA : campaign;
 }
 
 int TF_Campaign_Mission_Number(int mission)
 {
-    return mission > MISSIONS_PER_HUNDRED ? mission % MISSIONS_PER_HUNDRED : mission;
+    int place = mission > MISSIONS_PER_HUNDRED ? mission % MISSIONS_PER_HUNDRED : mission;
+    const BonusSet* set = Bonus_Set(mission);
+    return set != NULL ? place - set->First + 1 : place;
+}
+
+const char* TF_Campaign_Bonus_Label(int mission)
+{
+    const BonusSet* set = Bonus_Set(mission);
+    return set != NULL ? set->Label : NULL;
 }
 
 int TF_Campaign_Picked(void)
