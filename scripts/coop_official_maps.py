@@ -148,6 +148,19 @@ def add_missing_seats(text):
     return text
 
 
+def fell_barrel_towers(text):
+    """Soviets 03's flame towers fall with their barrels whoever sets them off, and 18 seconds in at the latest."""
+    eol = "\r\n" if "\r\n" in text else "\n"
+    names = [name for name, _ in ini_sections(text)["Trigs"]]
+    for name in ("fltr", "flt2"):
+        text, count = re.subn(rf"^({name}=\d+,\d+),0,0,6,-1,0,0,-1,0,", r"\1,2,0,6,-1,0,7,-1,0,", text, flags=re.M)
+        if count != 1:
+            raise SystemExit(f"Soviets 03 has no {name} trigger to change")
+    force = "fltx=0,0,0,1,13,-1,3,0,-1,0,22,-1,{},-1,22,-1,{},-1".format(names.index("fltr"), names.index("flt2"))
+    last = next(line for line in text.split(eol) if line.startswith(names[-1] + "=") and line.count(",") == 17)
+    return text.replace(last + eol, last + eol + force + eol, 1)
+
+
 def cncmap_picture(cncmap, text, work):
     """The bounds of the map `text` drawn by cncmap, without the editor's markers."""
     bare = re.sub(r"^\[(Waypoints|CellTriggers)\][^\[]*", "", text, flags=re.M)
@@ -275,7 +288,8 @@ def main():
             return f.read()
 
     def load(stem):
-        return convert(source(stem), next(v for prefix, v in SIDES.items() if stem.startswith(prefix)))[0]
+        text = convert(source(stem), next(v for prefix, v in SIDES.items() if stem.startswith(prefix)))[0]
+        return fell_barrel_towers(text) if stem == "CNCBAS03" else text
 
     def picture(stem, mission, work):
         return cncmap_picture(args.cncmap, source(stem), work)
