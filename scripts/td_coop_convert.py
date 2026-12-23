@@ -241,6 +241,11 @@ def blocked_cells(secs):
             for dx, dy in footprints().get(kind.strip().upper(), [(0, 0)])}
 
 
+def keeps_house_in(kind):
+    """False for the villages, civilians and gunboats the game leaves out when it asks if a house is destroyed."""
+    return re.fullmatch(r"(?:V|C)\d+|TDBOAT", kind.upper()) is None
+
+
 def objects(secs, known, dropped):
     """Structures, units, infantry and ships in RA's order, each line's house and type renamed, triggers cleared."""
     out = {"STRUCTURES": [], "UNITS": [], "INFANTRY": [], "SHIPS": []}
@@ -475,7 +480,8 @@ def convert_map(ini, out, name, side, author, reveal=False):
     owners |= {owner for _, _, owner in team_list}
     enemies = sorted(h for h in owners if h is not None and h not in (HOUSES["neutral"],) and h < HOUSES["multi1"])
     seated = {seat for seat in ("multi1", "multi2")
-              if any(line.lower().startswith(seat + ",") for lines in placed.values() for line in lines)}
+              if any(line.lower().startswith(seat + ",") and keeps_house_in(line.split(",")[1])
+                     for lines in placed.values() for line in lines)}
     trig_list = triggers(secs, team_index, enemies, seated)
     if reveal:
         trig_list.append(("tfshow", trig(0, HOUSES["multi1"], 0, (EV["TEVENT_TIME"], -1, 0), (0, -1, 0),
