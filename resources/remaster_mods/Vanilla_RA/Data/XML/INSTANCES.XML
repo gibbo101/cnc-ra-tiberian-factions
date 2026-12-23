@@ -4331,7 +4331,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">ALLYMORF</WinMovieName>	
 	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_21_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4343,7 +4343,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">SPY</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_22_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4355,7 +4355,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">APCESCPE</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_23_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4368,7 +4368,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">TOOFAR</WinMovieName>
     <Win2MovieName network="client">RETALIATION_ALLIED4</Win2MovieName> 
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_24_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4381,7 +4381,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">ALLYMORF</WinMovieName>
     <Win2MovieName network="client">RETALIATION_ALLIED2</Win2MovieName> 
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_25_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4394,7 +4394,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_ALLIED3</BriefMovieName>
     <WinMovieName network="client">SOVBATL</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_26_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4406,7 +4406,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">AFTRMATH</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_27_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4418,7 +4418,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">MASASSLT</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <!-- ************************* USSR ************************* -->
@@ -4439,7 +4439,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_SOVIET3</BriefMovieName>
     <WinMovieName network="client">SOVTSTAR</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_USSR_Campaign_32_Map" Variant="Mobius_USSR_Counterstrike_Map_Base">
@@ -4451,7 +4451,7 @@ Red Alert Afterrmath
 	
     <WinMovieName network="client">BMAP</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_USSR_Campaign_33_Map" Variant="Mobius_USSR_Counterstrike_Map_Base">
@@ -4464,7 +4464,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_SOVIET1</BriefMovieName>
     <WinMovieName network="client">EXECUTE</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
   
   <Instance Name="Mobius_Counterstrike_USSR_Campaign_34_Map" Variant="Mobius_USSR_Counterstrike_Map_Base">
@@ -4477,7 +4477,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">SOVTSTAR</WinMovieName>
     <Win2MovieName network="client">RETALIATION_SOVIET2</Win2MovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
   
   <Instance Name="Mobius_Counterstrike_USSR_Campaign_35_Map" Variant="Mobius_USSR_Counterstrike_Map_Base">
@@ -4489,7 +4489,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">GRVESTNE</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
   
   <Instance Name="Mobius_Counterstrike_USSR_Campaign_36_Map" Variant="Mobius_USSR_Counterstrike_Map_Base">
@@ -4502,7 +4502,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">SOVTSTAR</WinMovieName>
     <Win2MovieName network="client">RETALIATION_SOVIET4</Win2MovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
 
     <ScheduledText>
        <Entry>
@@ -4521,7 +4521,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">BMAP</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
   
   <Instance Name="Mobius_Counterstrike_USSR_Campaign_38_Map" Variant="Mobius_USSR_Counterstrike_Map_Base">
@@ -4533,7 +4533,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">SOVTSTAR</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <!-- **************************************************************************** -->
@@ -4584,7 +4584,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">ALLYMORF</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Allied_Aftermath_Campaign_41_Map" Variant="Mobius_Aftermath_Allied_Map_Base">
@@ -4596,7 +4596,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">CRONFAIL</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Allied_Aftermath_Campaign_42_Map" Variant="Mobius_Aftermath_Allied_Map_Base">
@@ -4609,7 +4609,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">BATTLE</WinMovieName>
     <Win2MovieName network="client">RETALIATION_ALLIED6</Win2MovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
 
     <ScheduledText>
        <Entry>
@@ -4629,7 +4629,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_ALLIED5</BriefMovieName>
     <WinMovieName network="client">DPTHCHRG</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Allied_Aftermath_Campaign_44_Map" Variant="Mobius_Aftermath_Allied_Map_Base">
@@ -4641,7 +4641,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">MASASSLT</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Allied_Aftermath_Campaign_45_Map" Variant="Mobius_Aftermath_Allied_Map_Base">
@@ -4654,7 +4654,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_ALLIED7</BriefMovieName>
     <WinMovieName network="client">SOVBATL</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Allied_Aftermath_Campaign_46_Map" Variant="Mobius_Aftermath_Allied_Map_Base">
@@ -4666,7 +4666,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">SOVBATL</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
 
      <ScheduledText>
        <Entry>
@@ -4685,7 +4685,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">ALLYMORF</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Allied_Aftermath_Campaign_48_Map" Variant="Mobius_Aftermath_Allied_Map_Base">
@@ -4700,7 +4700,7 @@ Red Alert Afterrmath
     <Win3MovieName network="client">RETALIATION_WINA</Win3MovieName>
     <Win4MovieName network="client">RETALIATION_ALLIED9</Win4MovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
   
   
@@ -4713,7 +4713,7 @@ Red Alert Afterrmath
 	
     <WinMovieName network="client">SOVTSTAR</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_USSR_Aftermath_Campaign_41_Map" Variant="Mobius_Aftermath_USSR_Map_Base">
@@ -4725,7 +4725,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">ONTHPRWL</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_USSR_Aftermath_Campaign_42_Map" Variant="Mobius_Aftermath_USSR_Map_Base">
@@ -4737,7 +4737,7 @@ Red Alert Afterrmath
 	
     <WinMovieName network="client">APCESCPE</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_USSR_Aftermath_Campaign_43_Map" Variant="Mobius_Aftermath_USSR_Map_Base">
@@ -4750,7 +4750,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_SOVIET5</BriefMovieName>
     <WinMovieName network="client">SOVMCV</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_USSR_Aftermath_Campaign_44_Map" Variant="Mobius_Aftermath_USSR_Map_Base">
@@ -4762,7 +4762,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">FLARE</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
 
     <ScheduledText>
        <Entry>
@@ -4782,7 +4782,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">OVERRUN</WinMovieName>
     <Win2MovieName network="client">RETALIATION_SOVIET6</Win2MovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_USSR_Aftermath_Campaign_46_Map" Variant="Mobius_Aftermath_USSR_Map_Base">
@@ -4794,7 +4794,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">SPY</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_USSR_Aftermath_Campaign_47_Map" Variant="Mobius_Aftermath_USSR_Map_Base">
@@ -4809,7 +4809,7 @@ Red Alert Afterrmath
     <Win3MovieName network="client">RETALIATION_WINS</Win3MovieName>
     <Win4MovieName network="client">RETALIATION_SOVIET9</Win4MovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
 
     <ScheduledText>
        <Entry>
@@ -4829,7 +4829,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_SOVIET7</BriefMovieName>
     <WinMovieName network="client">STRAFE</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   
@@ -4866,7 +4866,7 @@ Red Alert Afterrmath
   </Instance>
 
   <Instance Name="Mobius_Ant_Campaign_1_Map" Variant="Mobius_Ant_Map_Base">
-    <IsUnlockedAtStart>false</IsUnlockedAtStart>
+    <IsUnlockedAtStart>true</IsUnlockedAtStart>
     <Mission>01</Mission>
 	<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>		
     <OverrideMapName>sca01ea.ini</OverrideMapName>
@@ -4876,7 +4876,7 @@ Red Alert Afterrmath
     <IntroMovieName network="client">RETALIATION_ANTS</IntroMovieName>
     <BriefMovieName>ANTINTRO</BriefMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Ant_Campaign_2_Map" Variant="Mobius_Ant_Map_Base">
@@ -4885,7 +4885,7 @@ Red Alert Afterrmath
     <OverrideMapName>sca02ea.ini</OverrideMapName>
 	<LocationNameTextID> TEXT_NAME_ANT_CAMPAIGN02 </LocationNameTextID>	
     <MissionBriefingTextID network="client">TEXT_NAME_ANT_CAMPAIGN02_DESC</MissionBriefingTextID>
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Ant_Campaign_3_Map" Variant="Mobius_Ant_Map_Base">
@@ -4894,7 +4894,7 @@ Red Alert Afterrmath
     <OverrideMapName>sca03ea.ini</OverrideMapName>
 	<LocationNameTextID> TEXT_NAME_ANT_CAMPAIGN03 </LocationNameTextID>	
     <MissionBriefingTextID network="client">TEXT_NAME_ANT_CAMPAIGN03_DESC</MissionBriefingTextID>
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Ant_Campaign_4_Map" Variant="Mobius_Ant_Map_Base">
@@ -4906,7 +4906,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">ANTEND</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
 	<!-- **************************************************************************** -->
@@ -7908,6 +7908,260 @@ Red Alert Afterrmath
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>
+	<Instance Name="TF_TFTX421" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_1</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_1_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>421</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/OBEL</ActionMovieName>
+		<WinMovieName network="client">TD/BLACKOUT</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX422" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_2</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_2_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>422</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/VISOR</ActionMovieName>
+		<WinMovieName network="client">TD/BANNER</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX423" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_3</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_3_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>423</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/SABOTAGE</ActionMovieName>
+		<WinMovieName network="client">TD/NODFLEES</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX424" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_4</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_4_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>424</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/INFERNO</ActionMovieName>
+		<WinMovieName network="client">TD/FORESTKL</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX425" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_5</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_5_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>425</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/NUKE</ActionMovieName>
+		<WinMovieName network="client">TD/NODLOSE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX426" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_6</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_6_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>426</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/AIRSTRK</ActionMovieName>
+		<WinMovieName network="client">TD/PARATROP</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX427" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_7</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_7_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>427</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/samdie</ActionMovieName>
+		<WinMovieName network="client">TD/Flag</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX441" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_PSX_GDI_60_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_PSX_GDI_60_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>441</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_PSX_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_ConsoleGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/PSX_MISSION_INTRO_01</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX442" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_PSX_GDI_61_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_PSX_GDI_61_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>442</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_PSX_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_ConsoleGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/PSX_MISSION_INTRO_01</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX443" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_PSX_GDI_62_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_PSX_GDI_62_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>443</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_PSX_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_ConsoleGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/PSX_MISSION_INTRO_02</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX444" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_N64_NOD_30_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_N64_NOD_30_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>444</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_N64_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_N64_ConsoleGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/SCG30EA_INTRO</ActionMovieName>
+		<WinMovieName network="client">TD/N64_GDI_WIN</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX445" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_N64_NOD_90_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_N64_NOD_90_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>445</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_N64_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_N64_ConsoleGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/SCG90EA_INTRO</ActionMovieName>
+		<WinMovieName network="client">TD/N64_GDI_WIN</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX446" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_PSX_GDI_72_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_PSX_GDI_72_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>446</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_SECRET_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_ConsoleGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/PSX_MISSION_INTRO_02</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX461" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_JURASSIC_1</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_JURASSIC_1_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>461</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_FUNPARK_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_Dino_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GENERIC</BriefMovieName>
+		<ActionMovieName network="client">TD/DINO</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX462" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_JURASSIC_2</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_JURASSIC_2_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>462</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_FUNPARK_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_Dino_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX463" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_JURASSIC_3</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_JURASSIC_3_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>463</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_FUNPARK_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_Dino_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX464" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_JURASSIC_4</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_JURASSIC_4_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>464</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_FUNPARK_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_Dino_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX465" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_JURASSIC_5</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_JURASSIC_5_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>465</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_FUNPARK_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_Dino_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
 	<Instance Name="TF_TFTN501" Variant="Mobius_Aftermath_USSR_Map_Base">
 		<LocationNameTextID>TEXT_NOD_NIKOOMBAS_DEMISE</LocationNameTextID>
 		<MissionBriefingTextID network="client">TEXT_NOD_NIKOOMBAS_DEMISE_DESC</MissionBriefingTextID>
@@ -8263,6 +8517,185 @@ Red Alert Afterrmath
 		<MissionSelectMapTexture>UI_NOD13c_MapState.tga</MissionSelectMapTexture>
 		<BriefMovieName network="client">TD/NOD13</BriefMovieName>
 		<WinMovieName network="client">TD/NODFINAL</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX521" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_1</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_1_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>521</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/TANKKILL</ActionMovieName>
+		<WinMovieName network="client">TD/OBEL</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX522" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_2</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_2_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>522</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/NITEJUMP</ActionMovieName>
+		<WinMovieName network="client">TD/NUKE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX523" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_3</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_3_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>523</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/CONSYARD</ActionMovieName>
+		<WinMovieName network="client">TD/INFERNO</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX524" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_4</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_4_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>524</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/NODSWEEP</ActionMovieName>
+		<WinMovieName network="client">TD/DESOLAT</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX525" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_5</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_5_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>525</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/GDILOSE</ActionMovieName>
+		<WinMovieName network="client">TD/STEALTH</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX526" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_6</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_6_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>526</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/DESSWEEP</ActionMovieName>
+		<WinMovieName network="client">TD/SAMSITE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX527" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_7</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_7_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>527</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/INSITES</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX528" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_8</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_8_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>528</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/IONTEST</ActionMovieName>
+		<WinMovieName network="client">TD/BANR_NOD</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX541" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_PSX_NOD_60_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_PSX_NOD_60_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>541</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_PSX_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_ConsoleNod_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/OBEL</BriefMovieName>
+		<ActionMovieName network="client">TD/PSX_MISSION_INTRO_01</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX542" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_PSX_NOD_61_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_PSX_NOD_61_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>542</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_PSX_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_ConsoleNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/PSX_MISSION_INTRO_02</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX543" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_N64_NOD_21_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_N64_NOD_21_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>543</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_N64_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_N64_ConsoleNOD_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/SCB21EA_INTRO</ActionMovieName>
+		<WinMovieName network="client">TD/N64_NOD_WIN</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX544" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_N64_NOD_22_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_N64_NOD_22_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>544</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_N64_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_N64_ConsoleNOD_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/SCB22EA_INTRO</ActionMovieName>
+		<WinMovieName network="client">TD/N64_NOD_WIN</WinMovieName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
 	</Instance>

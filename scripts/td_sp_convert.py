@@ -35,6 +35,7 @@ MOVIE_KEYS = ("Intro", "Brief", "Win", "Lose", "Action")
 ATTACKS = {"attack units": "QUARRY_ANYTHING", "attack base": "QUARRY_BUILDINGS", "rampage": "QUARRY_ANYTHING"}
 HOUSE_EVENTS = {"all destr.": "TEVENT_ALL_DESTROYED", "units destr.": "TEVENT_UNITS_DESTROYED",
                 "bldgs destr.": "TEVENT_BUILDINGS_DESTROYED"}
+HOUSE_SEEN = "house discov."
 OBJECT_EVENTS = {"destroyed": "TEVENT_DESTROYED", "discovered": "TEVENT_DISCOVERED", "attacked": "TEVENT_ATTACKED"}
 COUNT_EVENTS = {"# units dstr.": "TEVENT_NUNITS_DESTROYED", "# bldgs dstr.": "TEVENT_NBUILDINGS_DESTROYED"}
 DESTROY_TRIGGER = re.compile(r"dstry trig '(\w+)'")
@@ -92,8 +93,8 @@ def never_fires(t, teams, kept, attached, known):
     counts it as one more attachment, so a semi-persistent object trigger with a house never runs out of attachments."""
     if t.house is not None and t.persist == SEMI and t.event in OBJECT_EVENTS:
         return "semi-persistent with a house"
-    if t.house is None and (t.event in ("time", "player enters", "civ. evac.", "built it") or t.event in HOUSE_EVENTS
-                            or t.event in COUNT_EVENTS):
+    if t.house is None and (t.event in ("time", "player enters", "civ. evac.", "built it", HOUSE_SEEN)
+                            or t.event in HOUSE_EVENTS or t.event in COUNT_EVENTS):
         return f"{t.event} with no house"
     if t.event == "any" and t.action != "cap=win/des=lose":
         return "Any with an action other than Cap=Win/Des=Lose, which RA would fire at once"
@@ -126,7 +127,7 @@ def hovercraft_landing(secs, ground, landings):
 
 def team_types(secs, known, dropped, ground, landings):
     """[(name, RA team line)] from TD's team types, every mission kept that RA can do. A hovercraft team lands before
-    its missions, as TD's does, its landing water added to landings."""
+    its missions, as TD's does, its landing water added to landings, and leaves by itself, so it is sent to no cell."""
     out, timed = [], set()
     for name, value in get_sec(secs, "TeamTypes"):
         p = [s.strip() for s in value.split(",")]
@@ -144,10 +145,9 @@ def team_types(secs, known, dropped, ground, landings):
         if any(c.startswith("TDLST:") for c in classes):
             origin = hovercraft_landing(secs, ground, landings)
             if origin is None:
-                dropped["LST team " + name] = 1
-                origin = -1
-            else:
-                missions = [f"{TM['TMISSION_MOVE']}:{origin}", f"{TM['TMISSION_UNLOAD']}:{origin}"]
+                dropped[f"LST team {name}, which TD never lands either"] = 1
+                continue
+            missions = [f"{TM['TMISSION_MOVE']}:{origin}", f"{TM['TMISSION_UNLOAD']}:{origin}"]
         for mission in orders:
             kind, arg = (s.strip() for s in mission.split(":"))
             kind, arg = kind.lower(), int(arg)
@@ -161,6 +161,11 @@ def team_types(secs, known, dropped, ground, landings):
             elif kind in ATTACKS:
                 missions.append(f"{TM['TMISSION_ATTACK']}:{QUARRY[ATTACKS[kind]]}")
                 timed.add(kind)
+            elif kind == "move to cell":
+                if origin == -1:
+                    missions.append(f"{TM['TMISSION_MOVECELL']}:{cell(arg)}")
+            elif kind == "defend base":
+                missions.append(f"{TM['TMISSION_GUARD']}:{arg}")
             elif kind in ("guard", "loop"):
                 missions.append(f"{TM['TMISSION_' + kind.upper()]}:{arg}")
             else:
@@ -192,6 +197,8 @@ def translate(t, team_index, trig_index, player, enemies, attached, known, allow
         event, spring = (EV["TEVENT_TIME"], -1, t.data), "house"
     elif t.event in HOUSE_EVENTS:
         event, spring = (EV[HOUSE_EVENTS[t.event]], -1, t.house), "house"
+    elif t.event == HOUSE_SEEN:
+        event, spring = (EV["TEVENT_HOUSE_DISCOVERED"], -1, t.house), "house"
     elif t.event in OBJECT_EVENTS:
         event, spring = (EV[OBJECT_EVENTS[t.event]], -1, 0), "object"
     elif t.event == "player enters":

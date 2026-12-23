@@ -56,6 +56,24 @@
 			<Entry>TF_TFTG424</Entry>
 			<Entry>TF_TFTG425</Entry>
 			<Entry>TF_TFTG426</Entry>
+			<Entry>TF_TFTX421</Entry>
+			<Entry>TF_TFTX422</Entry>
+			<Entry>TF_TFTX423</Entry>
+			<Entry>TF_TFTX424</Entry>
+			<Entry>TF_TFTX425</Entry>
+			<Entry>TF_TFTX426</Entry>
+			<Entry>TF_TFTX427</Entry>
+			<Entry>TF_TFTX441</Entry>
+			<Entry>TF_TFTX442</Entry>
+			<Entry>TF_TFTX443</Entry>
+			<Entry>TF_TFTX444</Entry>
+			<Entry>TF_TFTX445</Entry>
+			<Entry>TF_TFTX446</Entry>
+			<Entry>TF_TFTX461</Entry>
+			<Entry>TF_TFTX462</Entry>
+			<Entry>TF_TFTX463</Entry>
+			<Entry>TF_TFTX464</Entry>
+			<Entry>TF_TFTX465</Entry>
 		</CampaignMissions>
 		<SharedInitialData></SharedInitialData>
 	</ProgressiveCampaignTypeClass>
@@ -109,6 +127,18 @@
 			<Entry>TF_TFTN523</Entry>
 			<Entry>TF_TFTN524</Entry>
 			<Entry>TF_TFTN525</Entry>
+			<Entry>TF_TFTX521</Entry>
+			<Entry>TF_TFTX522</Entry>
+			<Entry>TF_TFTX523</Entry>
+			<Entry>TF_TFTX524</Entry>
+			<Entry>TF_TFTX525</Entry>
+			<Entry>TF_TFTX526</Entry>
+			<Entry>TF_TFTX527</Entry>
+			<Entry>TF_TFTX528</Entry>
+			<Entry>TF_TFTX541</Entry>
+			<Entry>TF_TFTX542</Entry>
+			<Entry>TF_TFTX543</Entry>
+			<Entry>TF_TFTX544</Entry>
 		</CampaignMissions>
 		<SharedInitialData></SharedInitialData>
 	</ProgressiveCampaignTypeClass>

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The bundled single-player campaigns on the CAMPAIGNS page (docs/campaigns-page.md): Red Dust's Allied and Soviet
-missions, Tiberian Dust's GDI missions, and Tiberian Dawn's own GDI and Nod campaigns from the game's files.
+missions, Tiberian Dust's GDI missions, and Tiberian Dawn's own campaigns and bonus missions from the game's files.
 
 usage: dust_campaigns.py [--red-dust DIR] [--tiberian-dust DIR]
 Writes into the mod, from Red Dust v1.1's .mpr files and Tiberian Dust 0.2.1's TD missions (bundled by permission):
@@ -12,6 +12,7 @@ Writes into the mod, from Red Dust v1.1's .mpr files and Tiberian Dust 0.2.1's T
   - Data/ModText.csv: the missions' names and briefings.
   - CCDATA/TFTG<n>.INI and TFTN<n>.INI: TD's GDI and Nod missions converted (td_sp_convert.py) in campaign order from
     401 and 501, with TD's stock names, briefings and map-select screens; GDI mission n is <Mission> 400+n, Nod's 500+n;
+  - CCDATA/TFTX<n>.INI: TD's Covert Ops, Special Ops and Funpark missions, each its own <Mission> number n;
 The mission carrier plays instance TF_<map> from <map>.INI. Tiberian Dust's files are named TF* so GoodGuy plays GDI.
 """
 import argparse
@@ -25,8 +26,8 @@ import xml.dom.minidom
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import steam_library  # noqa: E402
 from coop_faction_types import ALLIES, SOVIET, convert, ini_sections  # noqa: E402
-from coop_official_maps import (CLIMATES, INSTANCES_ANCHOR, WORKSPACE, briefing_text, remove_unlisted_maps,  # noqa: E402
-                                splice_file)
+from coop_official_maps import (CLIMATES, INSTANCES_ANCHOR, WORKSPACE, briefing_text,  # noqa: E402
+                                remove_unlisted_maps, splice_file)
 from meg_extract import read_member  # noqa: E402
 from mix_tools import read_mix, ww_crc  # noqa: E402
 from td_map_to_ra import get_sec, read_ini  # noqa: E402
@@ -61,12 +62,28 @@ TAB_CAMPAIGNS = {"Mobius_Aftermath_Allied_Map_Base": ("RA_AFTERMATH.XML", "RA_Af
 MANIFESTS = {"PROGRESSIVECAMPAIGNFILES.XML": ["Campaigns/TF_Dust.xml", "Campaigns/TF_DustMaps.xml",
                                               "Campaigns/TF_TD.xml", "Campaigns/TF_TDMaps.xml"],
              "PROGRESSIVECAMPAIGNMISSIONFILES.XML": ["Campaigns/TF_Dust_Missions.xml", "Campaigns/TF_TD_Missions.xml"]}
-TD_GENERAL_MIX = str(steam_library.path("common/CnCRemastered/Data/CNCDATA/TIBERIAN_DAWN/CD1/GENERAL.MIX"))
-# (campaign, stock side file, stock map screen, mod file prefix, first number, instance base, house, faction)
-TD_CAMPAIGNS = [("TF_TD_GDI_CAMPAIGN", "GDI", "GDI", "TFTG", 401, "Mobius_Aftermath_Allied_Map_Base", "GDI",
-                 "Faction4"),
-                ("TF_TD_NOD_CAMPAIGN", "NOD", "NOD", "TFTN", 501, "Mobius_Aftermath_USSR_Map_Base", "NOD",
-                 "Faction5")]
+TD_DATA = str(steam_library.path("common/CnCRemastered/Data/CNCDATA/TIBERIAN_DAWN"))
+TD_MIXES = ("CD1/GENERAL.MIX", "CD1/SC-001.MIX")
+CONSOLE_FOLDERS = {"PSX": "CONSOLE_1", "N64": "CONSOLE_2"}
+BONUS = "TFTX"
+# (campaign, stock campaign file, stock campaign, stock map screen or None, mod file prefix, first number, side, all
+# unlocked from the start). The bonus sets' numbers are BONUS_SETS' in redalert/tf_campaigns.cpp.
+TD_CAMPAIGNS = [("TF_TD_GDI_CAMPAIGN", "GDI", "GDI_CAMPAIGN", "GDI", "TFTG", 401, "GDI", False),
+                ("TF_TD_GDI_COVERT_CAMPAIGN", "GDI", "COVERT_OPS_GDI_CAMPAIGN", None, BONUS, 421, "GDI", True),
+                ("TF_TD_GDI_PSX_CAMPAIGN", "CONSOLE", "PSX_GDI_CAMPAIGN", "PSX_GDI_CAMPAIGN", BONUS, 441, "GDI", True),
+                ("TF_TD_GDI_N64_CAMPAIGN", "CONSOLE", "N64_GDI_CAMPAIGN", None, BONUS, 444, "GDI", True),
+                ("TF_TD_GDI_SECRET_CAMPAIGN", "CONSOLE", "PSX_SECRET_MISSION_CAMPAIGN", None, BONUS, 446, "GDI", True),
+                ("TF_TD_FUNPARK_CAMPAIGN", "FUNPARK", "Funpark_CAMPAIGN", "Funpark_CAMPAIGN", BONUS, 461, "GDI", False),
+                ("TF_TD_NOD_CAMPAIGN", "NOD", "NOD_CAMPAIGN", "NOD", "TFTN", 501, "NOD", False),
+                ("TF_TD_NOD_COVERT_CAMPAIGN", "NOD", "COVERT_OPS_NOD_CAMPAIGN", None, BONUS, 521, "NOD", True),
+                ("TF_TD_NOD_PSX_CAMPAIGN", "CONSOLE", "PSX_NOD_CAMPAIGN", "PSX_NOD_CAMPAIGN", BONUS, 541, "NOD", True),
+                ("TF_TD_NOD_N64_CAMPAIGN", "CONSOLE", "N64_NOD_CAMPAIGN", None, BONUS, 543, "NOD", True)]
+# {side: (instance base, faction)}
+TD_SIDES = {"GDI": ("Mobius_Aftermath_Allied_Map_Base", "Faction4"),
+            "NOD": ("Mobius_Aftermath_USSR_Map_Base", "Faction5")}
+SCENARIO_LETTERS = {"GDI": "g", "NOD": "b", "Jurassic": "j"}
+# The N64's first Nod mission is numbered 81 apart from Covert Ops' 21, whose file name it shares.
+N64_NOD_FIRST = {81: 21}
 TD_INSTANCE_FIELDS = ("LocationNameTextID", "MissionBriefingTextID", "MissionSelectMapTexture")
 MOVIE_FIELDS = ("IntroMovieName", "BriefMovieName", "ActionMovieName", "WinMovieName")
 
@@ -171,8 +188,8 @@ def xml_field(body, tag):
 
 
 def xml_block(text, kind, name):
-    """The stock <kind Name="name"> element's text."""
-    start = text.index(f'<{kind} Name="{name}"')
+    """The stock <kind Name="name"> element's text; the stock files don't keep to one case in their names."""
+    start = text.lower().index(f'<{kind} Name="{name}"'.lower())
     return text[start:text.index(f"</{kind}>", start) + len(kind) + 3]
 
 
@@ -181,23 +198,37 @@ def config_xml(path):
 
 
 @functools.cache
-def td_general_mix():
-    """The game's own GENERAL.MIX as {name CRC: file}."""
-    _, _, entries, blob = read_mix(TD_GENERAL_MIX)
-    return {entry: blob[offset:offset + size] for entry, offset, size in entries}
+def td_mixes():
+    """The game's own TD mission mixes as {name CRC: file}."""
+    files = {}
+    for path in TD_MIXES:
+        _, _, entries, blob = read_mix(os.path.join(TD_DATA, path))
+        files.update({entry: blob[offset:offset + size] for entry, offset, size in entries})
+    return files
 
 
-def td_mission_file(name):
-    """A TD mission's .ini or .bin, from the game's own GENERAL.MIX."""
-    mix = td_general_mix()
+def td_mission_file(name, console=""):
+    """A TD mission's .ini or .bin, from the game's own mixes or its folder of a console's missions."""
+    if console:
+        with open(os.path.join(TD_DATA, CONSOLE_FOLDERS[console], name.upper()), "rb") as f:
+            return f.read()
+    mix = td_mixes()
     if ww_crc(name) not in mix:
-        raise SystemExit(f"{name} is not in {TD_GENERAL_MIX}")
+        raise SystemExit(f"{name} is in none of {', '.join(TD_MIXES)}")
     return mix[ww_crc(name)]
 
 
-def td_campaign_missions(side, campaign):
-    """[(stock mission name, its definition, its instance)] in the stock TD campaign's order, Covert Ops left out."""
-    campaigns, missions, stock = config_xml(f"CAMPAIGNS\\{side}.XML"), config_xml(f"CAMPAIGNS\\{side}_MISSIONS.XML"), \
+def funpark_as_gdi(text):
+    """A Funpark mission with its multiplayer house, which no mission may play, as GDI, a house it doesn't use."""
+    text = re.sub(r"(?ims)^\[GoodGuy\].*?(?=^\[)", "", text)
+    if re.search(r"(?i)\bGoodGuy,", text):
+        raise SystemExit("a Funpark mission has objects of GDI's own")
+    return re.sub(r"(?i)\bMulti4\b", "GoodGuy", text)
+
+
+def td_campaign_missions(file, campaign):
+    """[(stock mission name, its definition, its instance)] in the stock TD campaign's order."""
+    campaigns, missions, stock = config_xml(f"CAMPAIGNS\\{file}.XML"), config_xml(f"CAMPAIGNS\\{file}_MISSIONS.XML"), \
         config_xml("INSTANCES.XML")
     order = re.findall(r"<Entry>(\w+)</Entry>", xml_block(campaigns, "ProgressiveCampaignTypeClass", campaign))
     out = []
@@ -210,13 +241,19 @@ def td_campaign_missions(side, campaign):
 def td_mission(side, stock_instance, map_name):
     """The TD mission the stock instance plays, converted to Red Alert's format."""
     number = int(xml_field(stock_instance, "Mission"))
+    base = re.search(r'Variant="Mobius_([A-Za-z0-9]+)', stock_instance).group(1)
+    console, funpark = base if base in CONSOLE_FOLDERS else "", base == "Jurassic"
+    letter = SCENARIO_LETTERS[base if funpark else side]
     direction = (xml_field(stock_instance, "ScenarioDirection") or "East")[0]
     variant = xml_field(stock_instance, "ScenarioVariant") or "A"
-    stem = f"sc{'g' if side == 'GDI' else 'b'}{number:02d}{direction}{variant}".lower()
+    stem = f"sc{letter}{N64_NOD_FIRST.get(number, number):02d}{direction}{variant}".lower()
     with tempfile.TemporaryDirectory() as work:
         for ext in (".ini", ".bin"):
+            data = td_mission_file(stem + ext, console)
+            if funpark and ext == ".ini":
+                data = funpark_as_gdi(data.decode("latin-1")).encode("latin-1")
             with open(os.path.join(work, stem + ext), "wb") as f:
-                f.write(td_mission_file(stem + ext))
+                f.write(data)
         out = os.path.join(work, map_name + ".mpr")
         convert_map(os.path.join(work, stem + ".ini"), out, map_name, "Tiberian Dawn")
         with open(out, encoding="latin-1", newline="") as f:
@@ -245,12 +282,13 @@ def td_instance(map_name, number, base, house, campaign, theatre, stock_instance
 
 
 def td_campaigns(instances):
-    """Writes TD's GDI and Nod campaigns' missions into CCDATA, adds their instances, and returns their campaign files
-    and (campaign, faction, maps, base) for the expansion tabs' order."""
-    types, maps_xml, definitions, tabs = [], [], [], []
+    """Writes TD's campaigns' missions into CCDATA, adds their instances, and returns their campaign files and
+    (campaign, faction, maps, base) for the expansion tabs' order."""
+    types, maps_xml, definitions, tabs, written = [], [], [], [], {}
     stock_maps = config_xml("CAMPAIGNS\\CAMPAIGNMAPS.XML")
-    for campaign, side, screen, prefix, first, base, house, faction in TD_CAMPAIGNS:
-        stock = td_campaign_missions(side, f"{side}_CAMPAIGN")
+    for campaign, file, stock_campaign, screen, prefix, first, side, unlocked in TD_CAMPAIGNS:
+        base, faction = TD_SIDES[side]
+        stock = td_campaign_missions(file, stock_campaign)
         names, maps = {}, []
         for index, (stock_name, definition, stock_instance) in enumerate(stock):
             map_name = f"{prefix}{first + index}"
@@ -258,28 +296,33 @@ def td_campaigns(instances):
             with open(os.path.join(MOD, f"CCDATA/{map_name}.INI"), "w", encoding="latin-1", newline="") as f:
                 f.write(text)
             theatre = read_mission(text)[1]
-            instances.append(td_instance(map_name, first - 1 + number, base, house, campaign, theatre,
-                                         stock_instance, index == 0))
+            number = first + index if prefix == BONUS else first - 1 + number
+            instances.append(td_instance(map_name, number, base, side, campaign, theatre, stock_instance,
+                                         unlocked or index == 0))
             unlock = xml_field(definition, "MapStageUnlock")
+            unlock = f'\n\t\t<MapStageUnlock network="client">{unlock}</MapStageUnlock>' if unlock else ""
             select = xml_field(definition, "MapSelectText")
             select = f'\n\t\t<MapSelectText network="client">{select}</MapSelectText>' if select else ""
-            definitions.append(f'\t<ProgressiveCampaignMissionTypeClass Name="TF_{map_name}">\n'
-                               f'\t\t<MapStageUnlock network="client">{unlock}</MapStageUnlock>{select}\n'
+            definitions.append(f'\t<ProgressiveCampaignMissionTypeClass Name="TF_{map_name}">{unlock}{select}\n'
                                f"\t\t<Instance>TF_{map_name}</Instance>\n\t</ProgressiveCampaignMissionTypeClass>\n")
-            names[stock_name] = f"TF_{map_name}"
+            names[stock_name.lower()] = f"TF_{map_name}"
             maps.append(map_name)
             name_text = xml_field(stock_instance, TD_INSTANCE_FIELDS[0])
-            print(f"{first - 1 + number}  {map_name}  {stem}  {theatre:11}  {name_text}")
-        remove_unlisted_maps(prefix, set(maps))
+            print(f"{number}  {map_name}  {stem}  {theatre:11}  {name_text}")
+        written.setdefault(prefix, set()).update(maps)
         entries = "".join(f"\t\t\t<Entry>TF_{m}</Entry>\n" for m in maps)
         types.append(f'\t<ProgressiveCampaignTypeClass Name="{campaign}">\n\t\t<Faction>{faction}</Faction>\n'
                      f"\t\t<CampaignMissions>\n{entries}\t\t</CampaignMissions>\n"
                      f"\t\t<SharedInitialData></SharedInitialData>\n\t</ProgressiveCampaignTypeClass>\n")
-        screen_xml = xml_block(stock_maps, "CampaignMapSelectMapClass", screen).replace(
-            f'Name="{screen}"', f'Name="{campaign}"', 1)
-        screen_xml = re.sub(r"<Entry>(\w+)</Entry>", lambda e: f"<Entry>{names[e.group(1)]}</Entry>", screen_xml)
-        maps_xml.append(f"\t{screen_xml}\n")
+        if screen:
+            screen_xml = xml_block(stock_maps, "CampaignMapSelectMapClass", screen).replace(
+                f'Name="{screen}"', f'Name="{campaign}"', 1)
+            screen_xml = re.sub(r"<Entry>(\w+)</Entry>", lambda e: f"<Entry>{names[e.group(1).lower()]}</Entry>",
+                                screen_xml)
+            maps_xml.append(f"\t{screen_xml}\n")
         tabs.append((campaign, faction, maps, base))
+    for prefix, maps in written.items():
+        remove_unlisted_maps(prefix, maps)
     head = '<?xml version="1.0" encoding="utf-8"?>\n<!-- Written by scripts/dust_campaigns.py. -->\n'
     return {"TF_TD.XML": f"{head}<Campaigns>\n{''.join(types)}</Campaigns>\n",
             "TF_TDMAPS.XML": f"{head}<Maps>\n{''.join(maps_xml)}</Maps>\n",
@@ -322,7 +365,9 @@ def main():
     for mod_prefix in {c[5] for c in CAMPAIGNS}:
         remove_unlisted_maps(mod_prefix, written)
     td_files, td_tabs = td_campaigns(instances)
-    rows += [csv_row("TEXT_TF_LABEL_ALLIES", "Allies"), csv_row("TEXT_TF_LABEL_SOVIETS", "Soviets")]
+    rows += [csv_row("TEXT_TF_LABEL_ALLIES", "Allies"), csv_row("TEXT_TF_LABEL_SOVIETS", "Soviets"),
+             csv_row("TEXT_TF_LABEL_COVERT", "Covert Ops"), csv_row("TEXT_TF_LABEL_SPECIAL", "Special Ops"),
+             csv_row("TEXT_TF_LABEL_FUNPARK", "Funpark")]
     splice_file(os.path.join(MOD, "Data/XML/INSTANCES.XML"), "utf-8", "".join(instances), BEGIN, END,
                 INSTANCES_ANCHOR)
     for file, text in {**campaign_files(campaigns), **td_files, **tab_campaign_files(campaigns + td_tabs)}.items():
