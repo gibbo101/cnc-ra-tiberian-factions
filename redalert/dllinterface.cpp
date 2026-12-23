@@ -1785,6 +1785,11 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Instance_Variation(int s
         return (false);
     }
 
+    // TF: a co-op mission's own rules replace the lobby's in the copy every tick restores.
+    if (TF_Coop_Mission() && SpecialBackup != NULL) {
+        memcpy(SpecialBackup, &Special, sizeof(SpecialClass));
+    }
+
     DLLExportClass::Reset_Sidebars();
     DLLExportClass::Reset_Player_Context();
     DLLExportClass::Calculate_Start_Positions();
