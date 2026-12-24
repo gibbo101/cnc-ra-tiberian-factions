@@ -3160,7 +3160,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         // Soldiers are judged between steps, since a step can cross the corner of a cell in no zone, such as a tree's.
         if (What_Am_I() != RTTI_AIRCRAFT && !(What_Am_I() == RTTI_INFANTRY && ((InfantryClass*)this)->Is_Jumpjet())
             && !TF_Garrison_Armed(this) && Target_Legal(TarCom) && (!Is_Foot() || !((FootClass*)this)->Team.Is_Valid())
-            && (!Is_Foot() || (!((FootClass*)this)->IsDriving && !Can_Reach_Target(TarCom)))) {
+            && !(What_Am_I() == RTTI_INFANTRY && ((FootClass*)this)->IsDriving)
+            && (!Is_Foot() || !Can_Reach_Target(TarCom))) {
             int primary = What_Weapon_Should_I_Use(TarCom);
             if (!In_Range(TarCom, primary)) {
                 Assign_Target(TARGET_NONE);
