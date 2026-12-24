@@ -31,6 +31,7 @@ START_MARK = 28
 # TD checks no house for being destroyed in a mission's first 30 seconds (EndCountDown); in tenths of a minute.
 SAFE_START = 5
 MOVIE_KEYS = ("Intro", "Brief", "Win", "Lose", "Action")
+NO_MOVIE = ("X", "", "<NONE>", "BODYBAGS")  # the Remastered game has no BODYBAGS
 # TD attack missions time out after their argument and RA's never do; each keeps only its quarry.
 ATTACKS = {"attack units": "QUARRY_ANYTHING", "attack base": "QUARRY_BUILDINGS", "rampage": "QUARRY_ANYTHING"}
 HOUSE_EVENTS = {"all destr.": "TEVENT_ALL_DESTROYED", "units destr.": "TEVENT_UNITS_DESTROYED",
@@ -387,7 +388,7 @@ def movies(stem, basic):
     """A TD mission's movies as Basic lines, named in the launcher's TD folder. The last missions name none in their own
     files: TD's code picks their endings (On_Game_Over, TIBERIANDAWN/DLLInterface.cpp)."""
     named = {k: basic.get(k.lower(), "x") for k in MOVIE_KEYS}
-    lines = {k: "<none>" if v.lower() in ("x", "", "<none>") else f"TD/{v.upper()}" for k, v in named.items()}
+    lines = {k: "<none>" if v.upper() in NO_MOVIE else f"TD/{v.upper()}" for k, v in named.items()}
     if stem.startswith("scg15"):
         lines["Win"] = "TD/GDIFINA"
     if stem.startswith(("scg15", "scb13")):
