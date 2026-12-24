@@ -505,9 +505,8 @@ typedef MsvcWString*(__thiscall* TextLookupFn)(void* manager, MsvcWString* out, 
 typedef void(__thiscall* WStringAssignFn)(MsvcWString* self, const wchar_t* text, unsigned size);
 
 /*
-**	The mission's label on the campaign page: a GDI or Nod mission, or one of a bundled campaign's, reads as its
-**	faction and number ("GDI 1", "TS GDI 1", "Allies 1") or its bonus set's ("Covert Ops 1"); any other mission keeps
-**	the stock label.
+**	The mission's label on the campaign page: a GDI, Nod or bundled campaign's mission reads as its faction and number
+**	("GDI 1", "Allies 1") or its bonus set's ("Covert Ops 1"); any other keeps the stock label.
 */
 MsvcWString* __fastcall Mission_Label(const void* instance, void*, MsvcWString* out)
 {
@@ -4303,9 +4302,7 @@ const char* const COOP_HIDDEN_RULES[] = {"UI_GameMode_ComboBox",
                                          "UI_RedeployableMCV_Checkbox_Group",
                                          "UI_RedeployableMCV_Text",
                                          "UI_SuperWeapons_Checkbox_Group",
-                                         "UI_SuperWeapons_Text",
-                                         "UI_Visceroid_Checkbox_Group",
-                                         "UI_Visceroids_Text"};
+                                         "UI_SuperWeapons_Text"};
 const char* const COOP_CREDITS_RULE[] = {"UI_Credits_Group", "Credits_Title_Text", "Credits_Value_Text"};
 const char* const COOP_TECH_RULE[] = {"UI_TechLevel_Group", "TechLevel_Title_Text", "TechLevel_Value_Text"};
 const SIZE_T AS_SLIDER = 0x610140;
@@ -6049,18 +6046,17 @@ bool Handoff_Path(char* out, size_t size)
 }
 
 /*
-**	Hands the map file the next scenario load plays to the DLL.
+**	Hands the map file the next scenario load plays to the DLL; false when it can't be written.
 */
-void Write_Handoff(const char* map)
+bool Write_Handoff(const char* map)
 {
     char handoff[MAX_PATH];
-    if (Handoff_Path(handoff, sizeof(handoff))) {
-        FILE* f = fopen(handoff, "w");
-        if (f != NULL) {
-            fputs(map, f);
-            fclose(f);
-        }
+    FILE* f = Handoff_Path(handoff, sizeof(handoff)) ? fopen(handoff, "w") : NULL;
+    if (f == NULL) {
+        return false;
     }
+    bool written = fputs(map, f) >= 0;
+    return fclose(f) == 0 && written;
 }
 
 /*
@@ -6863,7 +6859,10 @@ char Mission_Carrier_Send(void* ipc, const MsvcString* name, void* settings, int
     Carrier_Name(carrier, carrier_text, sizeof(carrier_text) - 1, CARRIER_KEY);
     char map[64];
     snprintf(map, sizeof(map), "%.50s.INI", TF_String_Chars(name) + sizeof(MOD_MISSION_PREFIX) - 1);
-    Write_Handoff(map);
+    if (!Write_Handoff(map)) {
+        Launch_Refused_Popup(L"This mission couldn't be started: its launch file couldn't be written.");
+        return 0;
+    }
     char sent = ((LaunchSendFn)LAUNCH_SEND)(ipc, &carrier, settings, mode, a, b);
     CarrierSession = sent != 0;
     if (!sent) {
@@ -7056,6 +7055,7 @@ void __stdcall Header_Read_Hit(const DWORD* regs)
 void __stdcall Load_Mission_Hit(const DWORD* regs)
 {
     DWORD mission = TF_Read_Dword(regs[2] - LOAD_HEADER + HEADER_MISSION);
+    CarrierSession = false; // else the lookup reads the carrier's key as the last mod mission
     CarrierSession = Is_Mod_Mission(mission);
     if (CarrierSession) {
         CarrierLaunchedKey = mission;
@@ -7091,6 +7091,7 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
         && strncmp(TF_String_Chars(name), MOD_MISSION_PREFIX, sizeof(MOD_MISSION_PREFIX) - 1) == 0) {
         return Mission_Carrier_Send(ipc, name, settings, mode, a, b);
     }
+    Clear_Handoff();
     return ((LaunchSendFn)LAUNCH_SEND)(ipc, name, settings, mode, a, b);
 }
 
