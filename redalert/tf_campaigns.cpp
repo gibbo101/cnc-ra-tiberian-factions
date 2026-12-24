@@ -174,6 +174,21 @@ void TF_Campaign_Pick(int campaign)
     }
 }
 
+// RA allies every house with Neutral, where TD follows the map: a house with a team sent to attack civilians isn't.
+static void Free_Civilian_Hunters(void)
+{
+    for (int index = 0; index < TeamTypes.Count(); index++) {
+        TeamTypeClass const* team = TeamTypes.Ptr(index);
+        HouseClass* house = HouseClass::As_Pointer(team->House);
+        for (int step = 0; step < team->MissionCount && house != NULL && !house->IsHuman; step++) {
+            TeamMissionClass const& order = team->MissionList[step];
+            if (order.Mission == TMISSION_ATTACK && order.Data.Quarry == QUARRY_TD_CIVILIANS) {
+                house->Make_Enemy(HOUSE_NEUTRAL);
+            }
+        }
+    }
+}
+
 void TF_Campaign_Houses_Read(void)
 {
     if (Session.Type != GAME_NORMAL || !Mod_Mission()) {
@@ -194,6 +209,7 @@ void TF_Campaign_Mission_Started(void)
     if ((Session.Type != GAME_NORMAL && !TF_Coop_Mission()) || !Mod_Mission()) {
         return;
     }
+    Free_Civilian_Hunters();
     HouseClass* soviets = HouseClass::As_Pointer(HOUSE_USSR);
     HouseClass* nod = HouseClass::As_Pointer(HOUSE_BAD);
     HouseClass* gdi = HouseClass::As_Pointer(HOUSE_GOOD);
