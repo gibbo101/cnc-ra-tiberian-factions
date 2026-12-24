@@ -186,6 +186,7 @@ int main(int argc, char** argv)
             Show_Cameras(state, ids, &buffer[0], (unsigned)buffer.size());
             Show_Sight(state, ids, &buffer[0], (unsigned)buffer.size());
         }
+        static const bool moves = getenv("TF_PROBE_MOVES") != NULL;
         std::map<std::string, int> now;
         if (state(GAME_STATE_LAYERS, coop ? ids[0] : 0, &buffer[0], (unsigned)buffer.size())) {
             const CNCObjectListStruct* list = (const CNCObjectListStruct*)&buffer[0];
@@ -200,7 +201,7 @@ int main(int argc, char** argv)
                 now[key] = o.Strength;
                 if (seen.find(key) == seen.end()) {
                     printf("  %5.1fs + %s at %d,%d strength %d/%d\n", Tick / 15.0, key, o.CellX, o.CellY, o.Strength, o.MaxStrength);
-                } else if (seen[key] != o.Strength) {
+                } else if (seen[key] != o.Strength || (moves && Tick % TICKS == 0)) {
                     printf("  %5.1fs   %s at %d,%d strength %d\n", Tick / 15.0, key, o.CellX, o.CellY, o.Strength);
                 }
             }
