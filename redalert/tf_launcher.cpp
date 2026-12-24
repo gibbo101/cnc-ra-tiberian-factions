@@ -4302,7 +4302,9 @@ const char* const COOP_HIDDEN_RULES[] = {"UI_GameMode_ComboBox",
                                          "UI_RedeployableMCV_Checkbox_Group",
                                          "UI_RedeployableMCV_Text",
                                          "UI_SuperWeapons_Checkbox_Group",
-                                         "UI_SuperWeapons_Text"};
+                                         "UI_SuperWeapons_Text",
+                                         "UI_Visceroid_Checkbox_Group",
+                                         "UI_Visceroids_Text"};
 const char* const COOP_CREDITS_RULE[] = {"UI_Credits_Group", "Credits_Title_Text", "Credits_Value_Text"};
 const char* const COOP_TECH_RULE[] = {"UI_TechLevel_Group", "TechLevel_Title_Text", "TechLevel_Value_Text"};
 const SIZE_T AS_SLIDER = 0x610140;
