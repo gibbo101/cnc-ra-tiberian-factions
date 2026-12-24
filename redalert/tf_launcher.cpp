@@ -6274,7 +6274,7 @@ bool __fastcall Instance_Listed(void* list, void*, const void* instance)
 }
 
 // The Skirmish map select's list site: the bundled campaigns' maps, made for players together, are left out there.
-const SIZE_T SKIRMISH_LISTED_CALLS[] = {0x724C1A};
+const SIZE_T SKIRMISH_LISTED_CALL = 0x724C1A;
 
 bool __fastcall Skirmish_Instance_Listed(void* list, void* edx, const void* instance)
 {
@@ -6335,12 +6335,7 @@ asm(".text\n"
 */
 SIZE_T Instance_Listed_Hook(SIZE_T site)
 {
-    for (SIZE_T skirmish : SKIRMISH_LISTED_CALLS) {
-        if (site == skirmish) {
-            return (SIZE_T)&Skirmish_Instance_Listed;
-        }
-    }
-    return (SIZE_T)&Instance_Listed;
+    return site == SKIRMISH_LISTED_CALL ? (SIZE_T)&Skirmish_Instance_Listed : (SIZE_T)&Instance_Listed;
 }
 
 /*
@@ -6844,7 +6839,7 @@ void __stdcall Set_Texture_Hit(const DWORD* regs)
 const DWORD CARRIER_KEY = 0x96C5CC5F;
 // Where the mission list and the load list look a mission up: there the carrier's entry is its own.
 const DWORD LIST_CALLERS[] = {0x64A02A, 0x63358C, 0x632A99, 0x64C7EB, 0x64CC5C, 0x64DC6A, 0x7EC59F};
-const char MOD_MISSION_PREFIX[] = "TF_";
+const char MISSION_ENTRY_PREFIX[] = "TF_";
 
 DWORD CarrierLaunchedKey = 0;
 
@@ -6858,7 +6853,7 @@ char Mission_Carrier_Send(void* ipc, const MsvcString* name, void* settings, int
     InstanceNameView carrier = {};
     Carrier_Name(carrier, carrier_text, sizeof(carrier_text) - 1, CARRIER_KEY);
     char map[64];
-    snprintf(map, sizeof(map), "%.50s.INI", TF_String_Chars(name) + sizeof(MOD_MISSION_PREFIX) - 1);
+    snprintf(map, sizeof(map), "%.50s.INI", TF_String_Chars(name) + sizeof(MISSION_ENTRY_PREFIX) - 1);
     if (!Write_Handoff(map)) {
         Launch_Refused_Popup(L"This mission couldn't be started: its launch file couldn't be written.");
         return 0;
@@ -7032,8 +7027,8 @@ bool Is_Mod_Mission(DWORD key)
     const char* instance = key == 0 ? NULL : ((InstanceByKeyFn)KEY_LOOKUP)((void*)INSTANCES, key);
     return instance != NULL
            && strncmp(TF_String_Chars((const MsvcString*)(instance + INSTANCE_NAME)),
-                      MOD_MISSION_PREFIX,
-                      sizeof(MOD_MISSION_PREFIX) - 1)
+                      MISSION_ENTRY_PREFIX,
+                      sizeof(MISSION_ENTRY_PREFIX) - 1)
                   == 0;
 }
 
@@ -7088,7 +7083,7 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
         return Skirmish_Carrier_Send(ipc, name, number, settings, mode, a, b);
     }
     if (!IsBadReadPtr(name, sizeof(*name)) && name->size < 128
-        && strncmp(TF_String_Chars(name), MOD_MISSION_PREFIX, sizeof(MOD_MISSION_PREFIX) - 1) == 0) {
+        && strncmp(TF_String_Chars(name), MISSION_ENTRY_PREFIX, sizeof(MISSION_ENTRY_PREFIX) - 1) == 0) {
         return Mission_Carrier_Send(ipc, name, settings, mode, a, b);
     }
     Clear_Handoff();
