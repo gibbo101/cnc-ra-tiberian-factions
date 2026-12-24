@@ -51,6 +51,10 @@ void TF_Coop_Defeat_Humans(void);
 // Runs an action aimed at the player once for each human player in a co-op mission; false when it is not one.
 bool TF_Coop_Each_Human(TActionClass& action, HousesType house, ObjectClass* object, int id, CELL cell);
 
+// Where a human's camera starts in a co-op mission: `average` when it is in sight beside their own units, else their
+// largest group, else where their first team arrives, else the map's home cell.
+CELL TF_Coop_Start_Cell(HousesType house, CELL average);
+
 // Shows every human the map within `range` cells of `cell`; false, doing nothing, outside a co-op mission.
 bool TF_Coop_Reveal(CELL cell, int range);
 

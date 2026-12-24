@@ -3,6 +3,8 @@
 **	for human players who win or lose together (docs/coop-missions-design.md).
 */
 #include "function.h"
+#include <climits>
+#include <vector>
 #include "tf_coop.h"
 #include "tf_settings.h"
 
@@ -79,6 +81,105 @@ namespace
                    && second->Class->House >= HOUSE_MULTI1 && first->IsHuman && second->IsHuman;
         }
         return false;
+    }
+
+    // True when the two cells are no more than `across` columns and `down` rows apart.
+    bool Within(CELL a, CELL b, int across, int down)
+    {
+        return abs(Cell_X(a) - Cell_X(b)) <= across && abs(Cell_Y(a) - Cell_Y(b)) <= down;
+    }
+
+    template <class T> void Add_Own_Cells(TFixedIHeapClass<T>& heap, HousesType house, std::vector<CELL>& cells)
+    {
+        for (int index = 0; index < heap.Count(); index++) {
+            T* object = heap.Ptr(index);
+            if (!object->IsInLimbo && object->House->Class->House == house) {
+                cells.push_back(Coord_Cell(object->Coord));
+            }
+        }
+    }
+
+    // Where the house's own forces stand, or with `civilians` its civilians; civilian buildings never count.
+    std::vector<CELL> Own_Cells(HousesType house, bool civilians)
+    {
+        std::vector<CELL> cells;
+        for (int index = 0; index < Infantry.Count(); index++) {
+            InfantryClass* man = Infantry.Ptr(index);
+            if (!man->IsInLimbo && man->House->Class->House == house && (bool)man->Class->IsCivilian == civilians) {
+                cells.push_back(Coord_Cell(man->Coord));
+            }
+        }
+        if (civilians) {
+            return cells;
+        }
+        for (int index = 0; index < Buildings.Count(); index++) {
+            BuildingClass* building = Buildings.Ptr(index);
+            bool civilian = building->Class->Type >= STRUCT_V01 && building->Class->Type <= STRUCT_BARREL3;
+            if (!building->IsInLimbo && building->House->Class->House == house && !civilian) {
+                cells.push_back(Coord_Cell(building->Coord));
+            }
+        }
+        Add_Own_Cells(Units, house, cells);
+        Add_Own_Cells(Vessels, house, cells);
+        return cells;
+    }
+
+    // The cell with the most others in view of it, -1 when there are none.
+    CELL Largest_Group(std::vector<CELL> const& cells)
+    {
+        CELL largest = -1;
+        int most = 0;
+        for (size_t index = 0; index < cells.size(); index++) {
+            int group = 0;
+            for (size_t other = 0; other < cells.size(); other++) {
+                group += Within(cells[index], cells[other], 10, 6);
+            }
+            if (group > most) {
+                most = group;
+                largest = cells[index];
+            }
+        }
+        return largest;
+    }
+
+    // Where a reinforcement team comes into play: its landing or drop, or the map edge when it walks in far from there.
+    CELL Entry_Cell(TeamTypeClass const* team)
+    {
+        CELL origin = team->Origin >= 0 ? Scen.Waypoint[team->Origin] : -1;
+        if (origin <= 0) {
+            return -1;
+        }
+        for (int index = 0; index < team->ClassCount; index++) {
+            RTTIType kind = team->Members[index].Class->What_Am_I();
+            if (kind == RTTI_VESSELTYPE || kind == RTTI_AIRCRAFTTYPE) {
+                return origin;
+            }
+        }
+        CELL edge = Map.Calculated_Cell(SOURCE_NORTH, team->Origin, -1, SPEED_TRACK);
+        return Within(edge, origin, 10, 6) ? origin : edge;
+    }
+
+    // Where the first team sent to the house by `latest` on the scenario clock comes into play, -1 when none is.
+    CELL First_Arrival(HousesType house, int latest)
+    {
+        CELL cell = -1;
+        int soonest = INT_MAX;
+        for (int index = 0; index < TriggerTypes.Count(); index++) {
+            TriggerTypeClass* trigger = TriggerTypes.Ptr(index);
+            int time = trigger->Event1.Event == TEVENT_TIME ? trigger->Event1.Data.Value : INT_MAX - 1;
+            TActionClass const* actions[] = {&trigger->Action1, &trigger->Action2};
+            for (int slot = 0; slot < 2; slot++) {
+                if (actions[slot]->Action != TACTION_REINFORCEMENTS || !actions[slot]->Team.Is_Valid()) {
+                    continue;
+                }
+                TeamTypeClass const* team = actions[slot]->Team;
+                if (team->House == house && time <= latest && time < soonest && Entry_Cell(team) != -1) {
+                    soonest = time;
+                    cell = Entry_Cell(team);
+                }
+            }
+        }
+        return cell;
     }
 
 } // namespace
@@ -249,6 +350,28 @@ bool TF_Coop_Each_Human(TActionClass& action, HousesType house, ObjectClass* obj
     PlayerPtr = kept;
     running = outer;
     return true;
+}
+
+CELL TF_Coop_Start_Cell(HousesType house, CELL average)
+{
+    std::vector<CELL> forces = Own_Cells(house, false);
+    for (size_t index = 0; index < forces.size(); index++) {
+        if (Within(average, forces[index], 4, 4) && Map[average].Is_Mapped(house)) {
+            return average;
+        }
+    }
+    const int MINUTE = 10; // TEVENT_TIME counts tenths of a minute
+    CELL cell = Largest_Group(forces);
+    if (cell == -1) {
+        cell = First_Arrival(house, MINUTE);
+    }
+    if (cell == -1) {
+        cell = Largest_Group(Own_Cells(house, true));
+    }
+    if (cell == -1) {
+        cell = First_Arrival(house, INT_MAX);
+    }
+    return cell != -1 ? cell : Scen.Waypoint[WAYPT_HOME];
 }
 
 bool TF_Coop_Reveal(CELL cell, int range)
