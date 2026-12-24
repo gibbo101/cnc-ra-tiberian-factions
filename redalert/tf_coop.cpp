@@ -407,7 +407,10 @@ CELL TF_Coop_Start_Cell(HousesType house, CELL average)
     if (cell == -1) {
         cell = First_Arrival(house, INT_MAX);
     }
-    return cell != -1 ? cell : Scen.Waypoint[WAYPT_HOME];
+    if (cell == -1) {
+        cell = Scen.Waypoint[WAYPT_HOME];
+    }
+    return cell != -1 ? cell : average;
 }
 
 bool TF_Coop_Reveal(CELL cell, int range)
@@ -426,7 +429,7 @@ bool TF_Coop_Reveal(CELL cell, int range)
 
 void TF_Coop_Discovered(TechnoClass* techno, HouseClass* house)
 {
-    if (!Coop || ScenarioInit || house == NULL || !house->IsHuman || techno->House->IsHuman) {
+    if (!Coop || house == NULL || !house->IsHuman || techno->House->IsHuman) {
         return;
     }
     for (int index = 0; index < Session.Players.Count(); index++) {
@@ -435,11 +438,10 @@ void TF_Coop_Discovered(TechnoClass* techno, HouseClass* house)
             return;
         }
     }
-    HouseClass* owner = techno->House;
-    if (techno->Trigger.Is_Valid()) {
+    techno->House->IsDiscovered = true;
+    if (!ScenarioInit && techno->Trigger.Is_Valid()) {
         techno->Trigger->Spring(TEVENT_DISCOVERED, techno);
     }
-    owner->IsDiscovered = true;
 }
 
 bool TF_Coop_Seen_Unselected(TechnoClass const* techno)
