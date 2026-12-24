@@ -2387,8 +2387,8 @@ static void TF_Home_Key_Tick(void)
 }
 
 #if TF_TEST_KEYS
-// Per frame, dev and beta builds, for a lone human: Ctrl+Shift and W wins, K loses, R reveals the whole map, T switches
-// the dev cheats (the launcher has Ctrl+L and Ctrl+C). A beta build has no cheats while two humans play.
+// Per frame, dev and beta builds, a lone human's Ctrl+Shift with W wins a mission, K loses it, R reveals the map and T
+// switches the dev cheats (the launcher has Ctrl+L and Ctrl+C). A beta build has no cheats while two humans play.
 static void TF_Test_Keys_Tick(void)
 {
     static bool _was_down = false;
@@ -2400,10 +2400,10 @@ static void TF_Test_Keys_Tick(void)
     bool alone = TF_Keys_Have_One_Owner();
     bool down = (win || lose || reveal || cheats) && PlayerPtr != NULL && TF_Game_Has_Keyboard() && alone;
     if (down && !_was_down) {
-        if (win) {
-            PlayerPtr->Flag_To_Win();
-        } else if (lose) {
-            PlayerPtr->Flag_To_Lose();
+        if (win || lose) {
+            if (TF_Scripted()) {
+                win ? PlayerPtr->Flag_To_Win() : PlayerPtr->Flag_To_Lose();
+            }
         } else if (cheats) {
             TF_Dev_Cheats_Set(!TF_Dev_Cheats());
             On_Message(TF_Dev_Cheats() ? "Test cheats ON" : "Test cheats OFF", 5.0f, -1);
