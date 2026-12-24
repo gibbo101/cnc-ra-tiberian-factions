@@ -61,10 +61,12 @@ namespace
     wchar_t Title[64];                   // the map's lobby name, else its [Basic] Name
     bool CoopMatch = false;              // a co-op lobby closed last, until LAN is left or a non-LAN game starts
 
-    // The map houses by HousesType, Spain to BadGuy, and the lobby colour each wears: its remap colour.
+    // The map houses by HousesType, Spain to BadGuy, and the lobby colour each wears: its remap colour, or on the
+    // mod's own maps the one TF_Campaign_Mission_Started gives it.
     const char* const MAP_HOUSES[] =
         {"Spain", "Greece", "USSR", "England", "Ukraine", "Germany", "France", "Turkey", "GoodGuy", "BadGuy"};
     const int MAP_HOUSE_COLOR[] = {0, 1, 2, 3, 4, 6, 5, 7, 1, 2};
+    const int MOD_MAP_HOUSE_COLOR[] = {0, 1, 4, 3, 4, 6, 5, 7, 0, 2};
     const int MAP_HOUSE_COUNT = sizeof(MAP_HOUSES) / sizeof(MAP_HOUSES[0]);
 
     // The map section of a seat: Multi1 for seat 0.
@@ -141,7 +143,7 @@ namespace
 
     // The lobby colours of the map houses that own an object or a team type and that are no friend of the players:
     // no seat's Allies= line names them, nor do they name a seat.
-    unsigned Enemy_Colors(const char* path)
+    unsigned Enemy_Colors(const char* path, bool mod_map)
     {
         static char text[65536];
         bool owns[MAP_HOUSE_COUNT] = {};
@@ -173,10 +175,11 @@ namespace
                 }
             });
         }
+        const int* worn = mod_map ? MOD_MAP_HOUSE_COLOR : MAP_HOUSE_COLOR;
         unsigned colors = 0;
         for (int h = 0; h < MAP_HOUSE_COUNT; h++) {
             For_Each_Ally(path, MAP_HOUSES[h], [&](const char* name) { owns[h] &= _strnicmp(name, "Multi", 5) != 0; });
-            colors |= owns[h] ? 1u << MAP_HOUSE_COLOR[h] : 0;
+            colors |= owns[h] ? 1u << worn[h] : 0;
         }
         return colors;
     }
@@ -255,12 +258,14 @@ namespace
         Title[0] = 0;
         char path[MAX_PATH];
         if (!Map_File(name, path, sizeof(path))) {
+            MapName[0] = 0; // looked for again on the next poll: a joiner's copy may still be on its way
             return;
         }
         MapIsCoop = Coop_Flag(path);
-        if (MapIsCoop) {
-            Read_Briefing(name, path);
+        if (!MapIsCoop) {
+            return;
         }
+        Read_Briefing(name, path);
         SidesSet = true;
         SeatCount = 0;
         for (int seat = 0; seat < SEATS; seat++) {
@@ -269,7 +274,8 @@ namespace
             SidesSet &= SeatRow[seat] >= 0 || !has_seat;
             SeatCount += has_seat ? 1 : 0;
         }
-        EnemyColors = Enemy_Colors(path);
+        char bundled[MAX_PATH];
+        EnemyColors = Enemy_Colors(path, TF_Bundled_Map_File(name, bundled, sizeof(bundled)));
         CreditsOpen = Seat_Leaves(path, "Credits");
         TechOpen = Seat_Leaves(path, "TechLevel");
     }
