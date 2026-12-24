@@ -12835,6 +12835,11 @@ void DLLExportClass::Calculate_Start_Positions(void)
             int x, y;
             Map.Compute_Start_Pos(x, y);
             MultiplayerStartPositions[i] = XY_Cell(x, y);
+            // TF: a co-op mission's players may start with no units, or with some at both ends of the map.
+            if (TF_Coop_Mission()) {
+                MultiplayerStartPositions[i] =
+                    TF_Coop_Start_Cell(PlayerPtr->Class->House, MultiplayerStartPositions[i]);
+            }
         }
     }
     Map.TacticalCoord = old_tac;
