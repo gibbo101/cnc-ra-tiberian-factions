@@ -1675,7 +1675,7 @@
     {
       "id": 187,
       "name": "tdarco",
-      "text_id": "TEXT_STRUCTURE_TITLE_OIL_TANKER",
+      "text_id": "TEXT_UNIT_TITLE_ARCO",
       "power_production": 0,
       "power_usage": 0,
       "storage": 0,
@@ -2628,17 +2628,15 @@
       "text_id": "TEXT_UNIT_TITLE_WAKE",
       "owner": "GoodGuy",
       "body_frames": [
-        "Frames16Simple"
+        "Frames32Full",
+        "DamageStates"
       ],
-      "turret_frames": [
-        "Frames32Full"
-      ],
-      "turret": "tdboattur",
+      "turret_frames": [],
+      "turret": null,
       "turret2": null,
-      "turret_offset": 14,
-      "turret_y": 1,
+      "turret_offset": 0,
+      "turret_y": 0,
       "flags": [
-        "Turret",
         "Armed"
       ]
     },
