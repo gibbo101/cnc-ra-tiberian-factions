@@ -520,7 +520,8 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     case TACTION_PLAY_MOVIE:
         Hide_Mouse();
         SeenPage.Clear();
-        Play_Movie(VQType(char(Data.Movie)), THEME_NONE, true, true);
+        // TF: only a negative value is a movie number cut to its low byte; the added movies run past 127.
+        Play_Movie(VQType(Data.Value < 0 ? (signed char)Data.Value : Data.Value), THEME_NONE, true, true);
         GamePalette.Set();
         Map.Flag_To_Redraw(true);
         Show_Mouse();
