@@ -204,8 +204,9 @@ def splice_file(path, encoding, block, begin, end, anchor):
         text = f.read()
     if begin.strip() not in text and anchor not in text:
         raise SystemExit(f"{path} has no {anchor.strip()}: run td_official_maps.py first")
+    text = td_official_splice(text, block, begin, end, anchor)
     with open(path, "w", encoding=encoding, newline="") as f:
-        f.write(td_official_splice(text, block, begin, end, anchor))
+        f.write(text)
 
 
 def group_starts(pack):
