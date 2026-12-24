@@ -57,6 +57,54 @@ template <class T> T Entry(HMODULE dll, const char* name)
     }
     return fn;
 }
+
+// Prints when each cell listed in TF_PROBE_CELLS first comes into a player's sight.
+void Show_Sight(StateFn state, const unsigned __int64* ids, unsigned char* buffer, unsigned size)
+{
+    static std::map<int, bool> sighted[2];
+    const char* list = getenv("TF_PROBE_CELLS");
+    for (int i = 0; list != NULL && i < 2; i++) {
+        if (!state(GAME_STATE_STATIC_MAP, ids[i], buffer, size)) {
+            continue;
+        }
+        const CNCMapDataStruct* map = (const CNCMapDataStruct*)buffer;
+        int left = map->MapCellX, top = map->MapCellY, width = map->MapCellWidth;
+        state(GAME_STATE_SHROUD, ids[i], buffer, size);
+        for (const char* at = list; at != NULL; at = strchr(at, ',') ? strchr(at, ',') + 1 : NULL) {
+            int cell = atoi(at);
+            int entry = (cell / 128 - top) * width + cell % 128 - left;
+            if (!sighted[i][cell] && ((const CNCShroudStruct*)buffer)->Entries[entry].IsMapped) {
+                sighted[i][cell] = true;
+                printf("  %5.1fs player %d sees cell %d\n", Tick / 15.0, i + 1, cell);
+            }
+        }
+    }
+}
+
+// Prints each player's camera cell once, and the second its ground is first in sight.
+void Show_Cameras(StateFn state, const unsigned __int64* ids, unsigned char* buffer, unsigned size)
+{
+    static int home[2] = {-1, -1};
+    static bool sighted[2] = {false, false};
+    for (int i = 0; i < 2; i++) {
+        if (home[i] < 0 && state(GAME_STATE_PLAYER_INFO, ids[i], buffer, size)) {
+            const CNCPlayerInfoStruct* info = (const CNCPlayerInfoStruct*)buffer;
+            home[i] = info->HomeCellY * 256 + info->HomeCellX;
+            printf("  %5.1fs player %d camera at %d,%d\n", Tick / 15.0, i + 1, info->HomeCellX, info->HomeCellY);
+        }
+        if (!state(GAME_STATE_STATIC_MAP, ids[i], buffer, size)) {
+            continue;
+        }
+        CNCMapDataStruct map = *(const CNCMapDataStruct*)buffer;
+        int x = home[i] % 256 - map.MapCellX, y = home[i] / 256 - map.MapCellY;
+        if (!sighted[i] && x >= 0 && y >= 0 && x < map.MapCellWidth && y < map.MapCellHeight
+            && state(GAME_STATE_SHROUD, ids[i], buffer, size)
+            && ((const CNCShroudStruct*)buffer)->Entries[y * map.MapCellWidth + x].IsMapped) {
+            sighted[i] = true;
+            printf("  %5.1fs player %d sees the camera's ground\n", Tick / 15.0, i + 1);
+        }
+    }
+}
 } // namespace
 
 int main(int argc, char** argv)
@@ -134,6 +182,10 @@ int main(int argc, char** argv)
     std::vector<unsigned char> buffer(16 << 20);
     std::map<std::string, int> seen;
     for (; Tick < seconds * TICKS; Tick++) {
+        if (coop && Tick % TICKS == 0) {
+            Show_Cameras(state, ids, &buffer[0], (unsigned)buffer.size());
+            Show_Sight(state, ids, &buffer[0], (unsigned)buffer.size());
+        }
         std::map<std::string, int> now;
         if (state(GAME_STATE_LAYERS, coop ? ids[0] : 0, &buffer[0], (unsigned)buffer.size())) {
             const CNCObjectListStruct* list = (const CNCObjectListStruct*)&buffer[0];
