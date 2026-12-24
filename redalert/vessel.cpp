@@ -2194,6 +2194,21 @@ CELL VesselClass::TF_Hovercraft_Edge_Cell(CELL cell)
     return (best);
 }
 
+// The cell just off the map's east edge on its first row that is water from side to side, TD's shipping lane, else 0.
+CELL VesselClass::TF_Shipping_Edge_Cell(void)
+{
+    for (int y = Map.MapCellY; y < Map.MapCellY + Map.MapCellHeight; y++) {
+        int x = Map.MapCellX;
+        while (x < Map.MapCellX + Map.MapCellWidth && Map[XY_Cell(x, y)].Land_Type() == LAND_WATER) {
+            x++;
+        }
+        if (x == Map.MapCellX + Map.MapCellWidth) {
+            return (XY_Cell(x, y));
+        }
+    }
+    return (0);
+}
+
 // Sends TD's hovercraft straight back off the map when nothing afloat stands in a three-cell swath to the edge.
 // False when no open water runs straight out or a ship is in the way, for the caller to retreat by RA's edge instead.
 bool VesselClass::TF_Hovercraft_Exit_Map(void)
@@ -2565,6 +2580,11 @@ void VesselClass::Read_INI(CCINIClass& ini)
 
                         DirType dir = (DirType)atoi(strtok(NULL, ",\r\n"));
                         MissionType mission = MissionClass::Mission_From_Name(strtok(NULL, ",\n\r"));
+                        // TF: TD's gunboat always starts facing west on its patrol, whatever the map says.
+                        if (classid == VESSEL_TDGUNBOAT) {
+                            dir = DIR_W;
+                            mission = MISSION_HUNT;
+                        }
 
                         vessel->Trigger = NULL;
                         TriggerTypeClass* tp = TriggerTypeClass::From_Name(strtok(NULL, ",\r\n"));
@@ -2805,7 +2825,7 @@ void VesselClass::Combat_AI(void)
 
         // TF: a skirmish-AI ship with a live target in range drops its destination to fight it: a turretless hull
         // can't fire with a NavCom (FIRE_MOVING). Humans and campaign scripting keep control of their ships.
-        if (Session.Type != GAME_NORMAL && !House->IsHuman && Target_Legal(NavCom) && In_Range(TarCom, primary)) {
+        if (!TF_Scripted() && !House->IsHuman && Target_Legal(NavCom) && In_Range(TarCom, primary)) {
             Assign_Destination(TARGET_NONE);
         }
 

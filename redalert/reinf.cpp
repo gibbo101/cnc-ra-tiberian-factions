@@ -464,6 +464,15 @@ bool Do_Reinforcements(TeamTypeClass const* teamtype)
         }
     }
 
+    // TF: TD's gunboat arrives by the shipping lane, facing west.
+    if (object->What_Am_I() == RTTI_VESSEL && *((VesselClass*)object) == VESSEL_TDGUNBOAT) {
+        CELL edge = VesselClass::TF_Shipping_Edge_Cell();
+        if (edge != 0) {
+            cell = edge;
+            eface = FACING_W;
+        }
+    }
+
     CELL newcell = cell;
 
     FootClass* o = (FootClass*)(ObjectClass*)object->Next;
