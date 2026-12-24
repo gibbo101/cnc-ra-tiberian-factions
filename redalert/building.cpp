@@ -2027,7 +2027,10 @@ bool BuildingClass::Unlimbo(COORDINATE coord, DirType dir)
             int oldpower = host->Power_Output();
             host->UpgradeTypes[host->UpgradeLevel++] = Class->Type;
             host->House->Adjust_Power(host->Power_Output() - oldpower);
-            host->House->Adjust_Drain(host->IsPoweredDown ? 0 : Class->Drain); // TF: a powered-down host draws none
+            // TF: a powered-down host draws none, and an unopened one adds its plugs' drain when it opens.
+            if (host->HasOpened && !host->IsPoweredDown) {
+                host->House->Adjust_Drain(Class->Drain);
+            }
             host->Strength = host->Class->MaxStrength;
             host->House->IsRecalcNeeded = true;
             host->Mark(MARK_CHANGE);
@@ -3907,8 +3910,11 @@ bool BuildingClass::Limbo(void)
         **	Update the power status of the owner's house.
         */
         House->Adjust_Power(-Power_Output());
-        House->Adjust_Drain(-TF_Drain()); // TF: a powered-down building returns no drain
-        House->Adjust_Capacity(-Class->Capacity, true);
+        // TF: only an opened building has added its drain and storage. A powered-down one returns no drain.
+        if (HasOpened) {
+            House->Adjust_Drain(-TF_Drain());
+            House->Adjust_Capacity(-Class->Capacity, true);
+        }
         if (House == PlayerPtr) {
             Map.PowerClass::IsToRedraw = true;
             Map.Flag_To_Redraw(false);
@@ -4837,10 +4843,13 @@ bool BuildingClass::Captured(HouseClass* newowner)
 
         House->Adjust_Power(-Power_Output());
         LastStrength = 0;
-        // TF: a captured building comes back on for its new owner.
-        House->Adjust_Drain(-TF_Drain());
+        // TF: only an opened building has added its drain and storage. It comes back on for its new owner.
+        int booty = 0;
+        if (HasOpened) {
+            House->Adjust_Drain(-TF_Drain());
+            booty = House->Adjust_Capacity(-Class->Capacity, true);
+        }
         IsPoweredDown = false;
-        int booty = House->Adjust_Capacity(-Class->Capacity, true);
 
         /*
         **	If there is something loaded, then it gets captured as well.
