@@ -99,6 +99,14 @@ namespace
         }
     }
 
+    // True for a building no side is based on: a village's, an oil tanker, a hospital, a bio lab or a mission's own.
+    bool Civilian_Building(BuildingClass const* building)
+    {
+        StructType type = building->Class->Type;
+        return (type >= STRUCT_V01 && type <= STRUCT_BARREL3) || type == STRUCT_TDARCO || type == STRUCT_HOSPITAL
+               || type == STRUCT_BIO_LAB || type == STRUCT_MISSION;
+    }
+
     // Where the house's own forces stand, or with `civilians` its civilians; civilian buildings never count.
     std::vector<CELL> Own_Cells(HousesType house, bool civilians)
     {
@@ -114,8 +122,7 @@ namespace
         }
         for (int index = 0; index < Buildings.Count(); index++) {
             BuildingClass* building = Buildings.Ptr(index);
-            bool civilian = building->Class->Type >= STRUCT_V01 && building->Class->Type <= STRUCT_BARREL3;
-            if (!building->IsInLimbo && building->House->Class->House == house && !civilian) {
+            if (!building->IsInLimbo && building->House->Class->House == house && !Civilian_Building(building)) {
                 cells.push_back(Coord_Cell(building->Coord));
             }
         }
@@ -202,6 +209,35 @@ bool TF_Coop_Scenario_House(HouseClass const* house)
 bool TF_Coop_Human(HouseClass const* house)
 {
     return Coop && house != NULL && house->IsHuman;
+}
+
+bool TF_Coop_Wiped_Out(HouseClass const* house)
+{
+    for (int index = 0; index < Units.Count(); index++) {
+        if (Units.Ptr(index)->House == house) {
+            return false;
+        }
+    }
+    for (int index = 0; index < Vessels.Count(); index++) {
+        VesselClass* vessel = Vessels.Ptr(index);
+        if (vessel->House == house && *vessel != VESSEL_TDGUNBOAT && !vessel->IsInLimbo) {
+            return false;
+        }
+    }
+    for (int index = 0; index < Infantry.Count(); index++) {
+        InfantryClass* man = Infantry.Ptr(index);
+        if (man->House == house && (!man->Class->IsCivilian || *man == INFANTRY_EINSTEIN)) {
+            return false;
+        }
+    }
+    for (int index = 0; index < Buildings.Count(); index++) {
+        BuildingClass* building = Buildings.Ptr(index);
+        if (building->House == house && !building->IsInLimbo && building->Strength > 0
+            && building->Class->IsLegalTarget && !building->Class->IsInsignificant && !Civilian_Building(building)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 void TF_Coop_Clear(void)

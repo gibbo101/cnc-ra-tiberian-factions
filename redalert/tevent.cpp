@@ -482,13 +482,16 @@ bool TEventClass::operator()(TDEventClass& td,
         **	Verify that all buildings and units have been destroyed.
         */
         case TEVENT_ALL_DESTROYED:
+            // TF: a co-op player is destroyed once only civilians are left to them.
+            if (TF_Coop_Human(hptr)) {
+                if (!TF_Coop_Wiped_Out(hptr))
+                    return (false);
+                break;
+            }
             // TF: added buildings count too, and a TD gunboat left afloat doesn't keep its house in, as in TD.
             if (hptr->ActiveBScan | hptr->ActiveUScan | hptr->ActiveIScan
                     | (hptr->ActiveVScan & ~(1L << VESSEL_TDGUNBOAT))
                 || TF_Has_Standing_Building(hptr, STRUCT_TDOBLI))
-                return (false);
-            // TF: a co-op player whose first units are still driving in from the map's edge isn't destroyed.
-            if (TF_Coop_Human(hptr) && (hptr->UScan | hptr->IScan))
                 return (false);
             break;
 

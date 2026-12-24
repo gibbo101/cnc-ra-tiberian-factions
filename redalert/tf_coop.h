@@ -18,6 +18,10 @@ bool TF_Coop_Scenario_House(HouseClass const* house);
 // True for a human player's house in a co-op mission.
 bool TF_Coop_Human(HouseClass const* house);
 
+// True when a co-op player has nothing left to fight with: no unit, soldier, ship or base building, arriving ones
+// included. Civilians and civilian buildings don't count, but Einstein does; a TD gunboat doesn't, as in TD.
+bool TF_Coop_Wiped_Out(HouseClass const* house);
+
 // Forgets the last scenario's co-op state.
 void TF_Coop_Clear(void);
 
@@ -52,7 +56,7 @@ void TF_Coop_Defeat_Humans(void);
 bool TF_Coop_Each_Human(TActionClass& action, HousesType house, ObjectClass* object, int id, CELL cell);
 
 // Where a human's camera starts in a co-op mission: `average` when it is in sight beside their own units, else their
-// largest group, else where their first team arrives, else the map's home cell.
+// largest group, else where their first team arrives, else the map's home cell, else `average`.
 CELL TF_Coop_Start_Cell(HousesType house, CELL average);
 
 // Shows every human the map within `range` cells of `cell`; false, doing nothing, outside a co-op mission.

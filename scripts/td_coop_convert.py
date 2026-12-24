@@ -242,8 +242,8 @@ def blocked_cells(secs):
 
 
 def keeps_house_in(kind):
-    """False for the villages, civilians and gunboats the game leaves out when it asks if a house is destroyed."""
-    return re.fullmatch(r"(?:V|C)\d+|TDBOAT", kind.upper()) is None
+    """False for the civilians, civilian buildings and gunboats TF_Coop_Wiped_Out leaves out for a co-op player."""
+    return re.fullmatch(r"(?:V|C)\d+|CHAN|DELPHI|TDMOEBIUS|HOSP|BIO|MISS|TDARCO|TDBOAT", kind.upper()) is None
 
 
 def objects(secs, known, dropped):
@@ -386,7 +386,7 @@ def triggers(secs, team_index, enemies, seated):
     else:
         print(f"  no win rule: {len(enemies)} enemy houses")
     losers = [[ACT["TACTION_LOSE"], -1, -1, house_data(h)] for h in ("multi1", "multi2")]
-    if seated == {"multi1", "multi2"}:
+    if seated == {"multi1", "multi2"} and not arrivals:
         out.append(("tflose", trig(0, HOUSES["multi1"], 2, (EV["TEVENT_ALL_DESTROYED"], -1, HOUSES["multi1"]),
                                    (EV["TEVENT_ALL_DESTROYED"], -1, HOUSES["multi2"]), losers[0], losers[1])))
     else:
