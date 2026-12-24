@@ -7256,7 +7256,11 @@ void UnitClass::Scatter(COORDINATE threat, bool forced, bool nokidding)
         return;
 
     if (threat == 0) {
-        Assign_Destination(::As_Target(Map.Nearby_Location(Coord_Cell(Coord), Class->Speed)));
+        // TF: cell 0 means no free cell was found, so the vehicle stays put.
+        CELL cell = Map.Nearby_Location(Coord_Cell(Coord), Class->Speed);
+        if (cell != 0) {
+            Assign_Destination(::As_Target(cell));
+        }
     } else {
         DriveClass::Scatter(threat, forced, nokidding);
     }
