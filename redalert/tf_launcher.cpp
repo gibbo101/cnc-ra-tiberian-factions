@@ -543,6 +543,55 @@ MsvcWString* __fastcall Mission_Label(const void* instance, void*, MsvcWString* 
 }
 
 /*
+**	A mission's label where saved games are listed, opened or named: its campaign's name comes first ("Red Dust: Allies
+**	3"), as every campaign numbers its missions from one.
+*/
+const SIZE_T SAVE_TITLE_LABEL = 0x118DC20;
+const SIZE_T LOAD_ROW_LABEL_CALL = 0x64CC8B;
+const SIZE_T LOAD_DETAIL_LABEL_CALL = 0x64DC8E;
+const SIZE_T SAVE_POPUP_LABEL_CALL = 0x651970;
+
+MsvcWString* Campaign_First(const void* instance, MsvcWString* label)
+{
+    DWORD faction = Instance_Field(instance, INSTANCE_FACTION);
+    int campaign = TF_Campaign_Of_Instance((int)Instance_Field(instance, INSTANCE_MISSION),
+                                           faction == FACTION_GDI || faction == FACTION_NOD);
+    wchar_t name[48];
+    if (Instance_Field(instance, INSTANCE_GAME) != GAME_RED_ALERT || Instance_Field(instance, INSTANCE_CUSTOM) != 0
+        || ((const char*)instance)[INSTANCE_NO_LABEL] != 0 || !TF_Campaign_Text(campaign, "NAME", name, 48)) {
+        return label;
+    }
+    wchar_t text[112];
+    _snwprintf(text, 111, L"%.47ls: %.60ls", name, Wide_Chars(label));
+    text[111] = 0;
+    ((WStringAssignFn)WSTRING_ASSIGN)(label, text, (unsigned)wcslen(text));
+    return label;
+}
+
+MsvcWString* __fastcall Load_Game_Label(const void* instance, void*, MsvcWString* out)
+{
+    return Campaign_First(instance, ((MissionLabelFn)MISSION_LABEL)(instance, out));
+}
+
+MsvcWString* __fastcall Save_Popup_Label(const void* instance, void*, MsvcWString* out)
+{
+    return Campaign_First(instance, ((MissionLabelFn)SAVE_TITLE_LABEL)(instance, out));
+}
+
+const char* Save_Labels_Install(void)
+{
+    if (!TF_Call_Ready(LOAD_ROW_LABEL_CALL, MISSION_LABEL) || !TF_Call_Ready(LOAD_DETAIL_LABEL_CALL, MISSION_LABEL)
+        || !TF_Call_Ready(SAVE_POPUP_LABEL_CALL, SAVE_TITLE_LABEL)) {
+        return "save labels: unknown launcher build, left alone";
+    }
+    return TF_Redirect_Call(LOAD_ROW_LABEL_CALL, (SIZE_T)&Load_Game_Label)
+                   && TF_Redirect_Call(LOAD_DETAIL_LABEL_CALL, (SIZE_T)&Load_Game_Label)
+                   && TF_Redirect_Call(SAVE_POPUP_LABEL_CALL, (SIZE_T)&Save_Popup_Label)
+               ? "save labels: on"
+               : "save labels: write failed";
+}
+
+/*
 **	The page's tab sort files each mission into a tab category; a campaign page lists only its own campaign's missions,
 **	one tab for each of its sides and expansions.
 */
@@ -8010,12 +8059,13 @@ const char* TF_Launcher_Install(void)
     const char* selector = Campaign_Select_Install();
     const char* colours_in_missions = Team_Colour_Install();
     const char* mission_tabs = Mission_Tabs_Install();
+    const char* save_labels = Save_Labels_Install();
     const char* backdrops = Td_Backdrops_Install();
     const char* movies = Td_Movies_Install();
     static char result[1024];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -8037,6 +8087,7 @@ const char* TF_Launcher_Install(void)
              selector,
              colours_in_missions,
              mission_tabs,
+             save_labels,
              backdrops,
              movies);
     return result;
