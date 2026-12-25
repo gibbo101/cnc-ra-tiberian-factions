@@ -6940,8 +6940,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         **	Determine that if there is an existing target it is still legal
         **	and within range.
         */
-        // TF: a guard scan leaves alone the target of an attack order that has yet to start.
-        if (Target_Legal(TarCom) && MissionQueue != MISSION_ATTACK) {
+        // TF: a guard scan leaves alone the target of an attack order that has yet to start. Not a plane's: a parked
+        // computer plane trades its far-off pick for whatever is in range, as in vanilla.
+        if (Target_Legal(TarCom) && (MissionQueue != MISSION_ATTACK || What_Am_I() == RTTI_AIRCRAFT)) {
             if ((threat & THREAT_RANGE)) {
                 int primary = What_Weapon_Should_I_Use(TarCom);
                 if (!In_Range(TarCom, primary)) {
