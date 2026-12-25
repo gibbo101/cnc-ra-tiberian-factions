@@ -9080,8 +9080,8 @@ void BuildingClass::Factory_AI(void)
                         }
                     }
 
-                    // TF: a factory builds only its own side's and era's units; another side's order waits for that
-                    // side's factory, which Can_Build has seen stands. Yards are tied to their buildings by Can_Build.
+                    // TF: a factory builds only its own era's units and, outside missions, its own side's; the order
+                    // waits for a factory that fits. Yards are tied to their buildings by Can_Build.
                     if (techno != NULL && Class->ToBuild != RTTI_BUILDINGTYPE && !TF_Factory_Fits(this, techno)) {
                         techno = NULL;
                     }
