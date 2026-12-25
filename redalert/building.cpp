@@ -9050,9 +9050,9 @@ void BuildingClass::Factory_AI(void)
                 */
                 if (House->IsStarted && House->Available_Money() > 10) {
 
-                    // TF: outside missions a computer house runs one order per factory category, as a human does;
-                    // parallel ones would compound Time_To_Build's factory divisor and could fill the factory heap.
-                    if (!House->IsHuman && !TF_Scripted()) {
+                    // TF: a computer house runs one order per factory category: parallel ones compound Time_To_Build's
+                    // divisor and can fill the factory heap. In missions only yards do, or two rebuild one structure.
+                    if (!House->IsHuman && (!TF_Scripted() || Class->ToBuild == RTTI_BUILDINGTYPE)) {
                         bool category_busy = false;
                         for (int index = 0; index < Buildings.Count(); index++) {
                             BuildingClass const* b = Buildings.Ptr(index);
