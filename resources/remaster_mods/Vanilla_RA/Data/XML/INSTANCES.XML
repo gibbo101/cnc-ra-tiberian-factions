@@ -3556,7 +3556,7 @@ Red Alert Afterrmath
 		<Mission>1</Mission>		
 		<ExternalGameID>RedAlert</ExternalGameID>
     <IsUnlockedAtStart>true</IsUnlockedAtStart>
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>	
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>	
     <MissionSelectMapTexture>UI_Allies01_MapState.tga</MissionSelectMapTexture>
 	
     <BriefMovieName network="client">ALLY1</BriefMovieName>
@@ -3572,7 +3572,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
 		<Mission>2</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>				
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>				
     <MissionSelectMapTexture>UI_Allies02_MapState.tga</MissionSelectMapTexture>
 	
     <BriefMovieName network="client">ALLY2</BriefMovieName>
@@ -3588,7 +3588,7 @@ Red Alert Afterrmath
 		<Mission>3</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies03a_MapState.tga</MissionSelectMapTexture>
 	
     <ActionMovieName network="client">BRDGTILT</ActionMovieName>
@@ -3603,7 +3603,7 @@ Red Alert Afterrmath
 		<Mission>3</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies03b_MapState.tga</MissionSelectMapTexture>
 
     <ActionMovieName network="client">BRDGTILT</ActionMovieName>
@@ -3617,7 +3617,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
 		<Mission>4</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies04_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY4</BriefMovieName>
@@ -3633,7 +3633,7 @@ Red Alert Afterrmath
 		<Mission>5</Mission>
 		<ScenarioVariant>A</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies05a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY5</BriefMovieName>
@@ -3649,7 +3649,7 @@ Red Alert Afterrmath
 		<Mission>5</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies05b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY5</BriefMovieName>
@@ -3665,7 +3665,7 @@ Red Alert Afterrmath
 		<Mission>5</Mission>
 		<ScenarioVariant>C</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies05c_MapState.tga</MissionSelectMapTexture>
 	
     <BriefMovieName network="client">ALLY5</BriefMovieName>
@@ -3681,7 +3681,7 @@ Red Alert Afterrmath
 		<Mission>6</Mission>
 		<ScenarioVariant>A</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies06a_MapState.tga</MissionSelectMapTexture>
 	
     <BriefMovieName network="client">ALLY6</BriefMovieName>
@@ -3697,7 +3697,7 @@ Red Alert Afterrmath
 		<Mission>6</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies06b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY6</BriefMovieName>
@@ -3712,7 +3712,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
 		<Mission>7</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies07_MapState.tga</MissionSelectMapTexture>
 
     <ActionMovieName network="client">SHORBOM1</ActionMovieName>
@@ -3727,7 +3727,7 @@ Red Alert Afterrmath
 		<Mission>8</Mission>
 		<ScenarioVariant>A</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies08a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY8</BriefMovieName>
@@ -3743,7 +3743,7 @@ Red Alert Afterrmath
 		<Mission>8</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies08b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY8</BriefMovieName>
@@ -3759,7 +3759,7 @@ Red Alert Afterrmath
 		<Mission>9</Mission>
 		<ScenarioVariant>A</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies09a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY9</BriefMovieName>
@@ -3775,7 +3775,7 @@ Red Alert Afterrmath
 		<Mission>9</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies09b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY9</BriefMovieName>
@@ -3791,7 +3791,7 @@ Red Alert Afterrmath
 		<Mission>10</Mission>
 		<ScenarioVariant>A</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies10_MapState.tga</MissionSelectMapTexture>
 	
     <BriefMovieName network="client">ALLY10</BriefMovieName>
@@ -3807,7 +3807,7 @@ Red Alert Afterrmath
 		<Mission>10</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies10_MapState.tga</MissionSelectMapTexture>
 
     <ActionMovieName network="client">ELEVATOR</ActionMovieName>
@@ -3822,7 +3822,7 @@ Red Alert Afterrmath
 		<Mission>11</Mission>
 		<ScenarioVariant>A</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies11a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY11</BriefMovieName>
@@ -3844,7 +3844,7 @@ Red Alert Afterrmath
 		<Mission>11</Mission>
 		<ScenarioVariant>B</ScenarioVariant>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies11b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY11</BriefMovieName>
@@ -3865,7 +3865,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
 		<Mission>12</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies12_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY12</BriefMovieName>
@@ -3880,7 +3880,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Interior </AmbientSFXEnvironmentName>
 		<Mission>13</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies13_MapState.tga</MissionSelectMapTexture>
 
 
@@ -3895,7 +3895,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
 		<Mission>14</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Allies14_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">ALLY14</BriefMovieName>
@@ -3974,7 +3974,7 @@ Red Alert Afterrmath
 		<Mission>1</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
 		<IsUnlockedAtStart>true</IsUnlockedAtStart>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet01_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET1</BriefMovieName>
@@ -3991,7 +3991,7 @@ Red Alert Afterrmath
 		<Mission>2</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet02a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET2</BriefMovieName>
@@ -4007,7 +4007,7 @@ Red Alert Afterrmath
 		<Mission>2</Mission>
 		<ScenarioVariant>B</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet02b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET2</BriefMovieName>
@@ -4022,7 +4022,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
 		<Mission>3</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet03_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET3</BriefMovieName>
@@ -4038,7 +4038,7 @@ Red Alert Afterrmath
 		<Mission>4</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet04a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET4</BriefMovieName>
@@ -4054,7 +4054,7 @@ Red Alert Afterrmath
 		<Mission>4</Mission>
 		<ScenarioVariant>B</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet04b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET4</BriefMovieName>
@@ -4069,7 +4069,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
 		<Mission>5</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet05_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET5</BriefMovieName>
@@ -4085,7 +4085,7 @@ Red Alert Afterrmath
 		<Mission>6</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet06a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET6</BriefMovieName>
@@ -4101,7 +4101,7 @@ Red Alert Afterrmath
 		<Mission>6</Mission>
 		<ScenarioVariant>B</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet06b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET6</BriefMovieName>
@@ -4116,7 +4116,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Interior </AmbientSFXEnvironmentName>
 		<Mission>7</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet07_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET7</BriefMovieName>
@@ -4132,7 +4132,7 @@ Red Alert Afterrmath
 		<Mission>8</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet08a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET8</BriefMovieName>
@@ -4148,7 +4148,7 @@ Red Alert Afterrmath
 		<Mission>8</Mission>
 		<ScenarioVariant>B</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet08b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET8</BriefMovieName>
@@ -4163,7 +4163,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
 		<Mission>9</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet09_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET9</BriefMovieName>
@@ -4178,7 +4178,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
 		<Mission>10</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet10_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET10</BriefMovieName>
@@ -4194,7 +4194,7 @@ Red Alert Afterrmath
 		<Mission>11</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet11a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET11</BriefMovieName>
@@ -4210,7 +4210,7 @@ Red Alert Afterrmath
 		<Mission>11</Mission>
 		<ScenarioVariant>B</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet11b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET11</BriefMovieName>
@@ -4225,7 +4225,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
 		<Mission>12</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet12_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET12</BriefMovieName>
@@ -4241,7 +4241,7 @@ Red Alert Afterrmath
 		<Mission>13</Mission>
 		<ScenarioVariant>A</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet13a_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET13</BriefMovieName>
@@ -4257,7 +4257,7 @@ Red Alert Afterrmath
 		<Mission>13</Mission>
 		<ScenarioVariant>B</ScenarioVariant>		
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet13b_MapState.tga</MissionSelectMapTexture>
 
     <BriefMovieName network="client">SOVIET13</BriefMovieName>
@@ -4272,7 +4272,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
 		<Mission>14</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<ShowOnMissionSelect>false</ShowOnMissionSelect>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
     <MissionSelectMapTexture>UI_Soviet14_MapState.tga</MissionSelectMapTexture>
 
     <IntroMovieName network="client">CRONFAIL</IntroMovieName>
@@ -4331,7 +4331,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">ALLYMORF</WinMovieName>	
 	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_21_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4343,7 +4343,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">SPY</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_22_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4355,7 +4355,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">APCESCPE</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_23_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4368,7 +4368,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">TOOFAR</WinMovieName>
     <Win2MovieName network="client">RETALIATION_ALLIED4</Win2MovieName> 
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_24_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4381,7 +4381,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">ALLYMORF</WinMovieName>
     <Win2MovieName network="client">RETALIATION_ALLIED2</Win2MovieName> 
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_25_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4394,7 +4394,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_ALLIED3</BriefMovieName>
     <WinMovieName network="client">SOVBATL</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_26_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4406,7 +4406,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">AFTRMATH</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_27_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4418,7 +4418,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">MASASSLT</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <!-- ************************* USSR ************************* -->
@@ -4439,7 +4439,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_SOVIET3</BriefMovieName>
     <WinMovieName network="client">SOVTSTAR</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_USSR_Campaign_32_Map" Variant="Mobius_USSR_Counterstrike_Map_Base">
@@ -4451,7 +4451,7 @@ Red Alert Afterrmath
 	
     <WinMovieName network="client">BMAP</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_USSR_Campaign_33_Map" Variant="Mobius_USSR_Counterstrike_Map_Base">
@@ -4464,7 +4464,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_SOVIET1</BriefMovieName>
     <WinMovieName network="client">EXECUTE</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
   
   <Instance Name="Mobius_Counterstrike_USSR_Campaign_34_Map" Variant="Mobius_USSR_Counterstrike_Map_Base">
@@ -4477,7 +4477,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">SOVTSTAR</WinMovieName>
     <Win2MovieName network="client">RETALIATION_SOVIET2</Win2MovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
   
   <Instance Name="Mobius_Counterstrike_USSR_Campaign_35_Map" Variant="Mobius_USSR_Counterstrike_Map_Base">
@@ -4489,7 +4489,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">GRVESTNE</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
   
   <Instance Name="Mobius_Counterstrike_USSR_Campaign_36_Map" Variant="Mobius_USSR_Counterstrike_Map_Base">
@@ -4502,7 +4502,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">SOVTSTAR</WinMovieName>
     <Win2MovieName network="client">RETALIATION_SOVIET4</Win2MovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
 
     <ScheduledText>
        <Entry>
@@ -4521,7 +4521,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">BMAP</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
   
   <Instance Name="Mobius_Counterstrike_USSR_Campaign_38_Map" Variant="Mobius_USSR_Counterstrike_Map_Base">
@@ -4533,7 +4533,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">SOVTSTAR</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <!-- **************************************************************************** -->
@@ -4584,7 +4584,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">ALLYMORF</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Allied_Aftermath_Campaign_41_Map" Variant="Mobius_Aftermath_Allied_Map_Base">
@@ -4596,7 +4596,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">CRONFAIL</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Allied_Aftermath_Campaign_42_Map" Variant="Mobius_Aftermath_Allied_Map_Base">
@@ -4609,7 +4609,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">BATTLE</WinMovieName>
     <Win2MovieName network="client">RETALIATION_ALLIED6</Win2MovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
 
     <ScheduledText>
        <Entry>
@@ -4629,7 +4629,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_ALLIED5</BriefMovieName>
     <WinMovieName network="client">DPTHCHRG</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Allied_Aftermath_Campaign_44_Map" Variant="Mobius_Aftermath_Allied_Map_Base">
@@ -4641,7 +4641,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">MASASSLT</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Allied_Aftermath_Campaign_45_Map" Variant="Mobius_Aftermath_Allied_Map_Base">
@@ -4654,7 +4654,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_ALLIED7</BriefMovieName>
     <WinMovieName network="client">SOVBATL</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Allied_Aftermath_Campaign_46_Map" Variant="Mobius_Aftermath_Allied_Map_Base">
@@ -4666,7 +4666,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">SOVBATL</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
 
      <ScheduledText>
        <Entry>
@@ -4685,7 +4685,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">ALLYMORF</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Allied_Aftermath_Campaign_48_Map" Variant="Mobius_Aftermath_Allied_Map_Base">
@@ -4700,7 +4700,7 @@ Red Alert Afterrmath
     <Win3MovieName network="client">RETALIATION_WINA</Win3MovieName>
     <Win4MovieName network="client">RETALIATION_ALLIED9</Win4MovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
   
   
@@ -4713,7 +4713,7 @@ Red Alert Afterrmath
 	
     <WinMovieName network="client">SOVTSTAR</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_USSR_Aftermath_Campaign_41_Map" Variant="Mobius_Aftermath_USSR_Map_Base">
@@ -4725,7 +4725,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">ONTHPRWL</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_USSR_Aftermath_Campaign_42_Map" Variant="Mobius_Aftermath_USSR_Map_Base">
@@ -4737,7 +4737,7 @@ Red Alert Afterrmath
 	
     <WinMovieName network="client">APCESCPE</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_USSR_Aftermath_Campaign_43_Map" Variant="Mobius_Aftermath_USSR_Map_Base">
@@ -4750,7 +4750,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_SOVIET5</BriefMovieName>
     <WinMovieName network="client">SOVMCV</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_USSR_Aftermath_Campaign_44_Map" Variant="Mobius_Aftermath_USSR_Map_Base">
@@ -4762,7 +4762,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">FLARE</WinMovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
 
     <ScheduledText>
        <Entry>
@@ -4782,7 +4782,7 @@ Red Alert Afterrmath
     <WinMovieName network="client">OVERRUN</WinMovieName>
     <Win2MovieName network="client">RETALIATION_SOVIET6</Win2MovieName>
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_USSR_Aftermath_Campaign_46_Map" Variant="Mobius_Aftermath_USSR_Map_Base">
@@ -4794,7 +4794,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">SPY</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_USSR_Aftermath_Campaign_47_Map" Variant="Mobius_Aftermath_USSR_Map_Base">
@@ -4809,7 +4809,7 @@ Red Alert Afterrmath
     <Win3MovieName network="client">RETALIATION_WINS</Win3MovieName>
     <Win4MovieName network="client">RETALIATION_SOVIET9</Win4MovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
 
     <ScheduledText>
        <Entry>
@@ -4829,7 +4829,7 @@ Red Alert Afterrmath
     <BriefMovieName network="client">RETALIATION_SOVIET7</BriefMovieName>
     <WinMovieName network="client">STRAFE</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   
@@ -4866,7 +4866,7 @@ Red Alert Afterrmath
   </Instance>
 
   <Instance Name="Mobius_Ant_Campaign_1_Map" Variant="Mobius_Ant_Map_Base">
-    <IsUnlockedAtStart>false</IsUnlockedAtStart>
+    <IsUnlockedAtStart>true</IsUnlockedAtStart>
     <Mission>01</Mission>
 	<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>		
     <OverrideMapName>sca01ea.ini</OverrideMapName>
@@ -4876,7 +4876,7 @@ Red Alert Afterrmath
     <IntroMovieName network="client">RETALIATION_ANTS</IntroMovieName>
     <BriefMovieName>ANTINTRO</BriefMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Ant_Campaign_2_Map" Variant="Mobius_Ant_Map_Base">
@@ -4885,7 +4885,7 @@ Red Alert Afterrmath
     <OverrideMapName>sca02ea.ini</OverrideMapName>
 	<LocationNameTextID> TEXT_NAME_ANT_CAMPAIGN02 </LocationNameTextID>	
     <MissionBriefingTextID network="client">TEXT_NAME_ANT_CAMPAIGN02_DESC</MissionBriefingTextID>
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Ant_Campaign_3_Map" Variant="Mobius_Ant_Map_Base">
@@ -4894,7 +4894,7 @@ Red Alert Afterrmath
     <OverrideMapName>sca03ea.ini</OverrideMapName>
 	<LocationNameTextID> TEXT_NAME_ANT_CAMPAIGN03 </LocationNameTextID>	
     <MissionBriefingTextID network="client">TEXT_NAME_ANT_CAMPAIGN03_DESC</MissionBriefingTextID>
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
   <Instance Name="Mobius_Ant_Campaign_4_Map" Variant="Mobius_Ant_Map_Base">
@@ -4906,7 +4906,7 @@ Red Alert Afterrmath
 
     <WinMovieName network="client">ANTEND</WinMovieName>	
 	
-	<ShowOnMissionSelect>false</ShowOnMissionSelect>
+	<ShowOnMissionSelect>true</ShowOnMissionSelect>
   </Instance>
 
 	<!-- **************************************************************************** -->
@@ -6252,6 +6252,2454 @@ Red Alert Afterrmath
 		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
 	</Instance>
 	<!-- TF_RA2_MAPS END -->
+	<!-- TF_BA_MAPS BEGIN -->
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3001_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3001 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3001 </LocationDescriptionTextID>
+		<Mission>3001</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 1080, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_30X36" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3002_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3002 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3002 </LocationDescriptionTextID>
+		<Mission>3002</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 2100, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_50X42" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3003_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3003 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3003 </LocationDescriptionTextID>
+		<Mission>3003</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 2592, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_72X36" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3004_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3004 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3004 </LocationDescriptionTextID>
+		<Mission>3004</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 3640, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_56X65" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3005_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3005 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3005 </LocationDescriptionTextID>
+		<Mission>3005</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3840, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_60X64" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3006_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3006 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3006 </LocationDescriptionTextID>
+		<Mission>3006</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 5076, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_94X54" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3007_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3007 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3007 </LocationDescriptionTextID>
+		<Mission>3007</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3920, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_98X40" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3008_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3008 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3008 </LocationDescriptionTextID>
+		<Mission>3008</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 4698, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_87X54" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3009_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3009 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3009 </LocationDescriptionTextID>
+		<Mission>3009</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 5880, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_84X70" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3010_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3010 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3010 </LocationDescriptionTextID>
+		<Mission>3010</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 4480, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_80X56" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3011_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3011 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3011 </LocationDescriptionTextID>
+		<Mission>3011</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_TF_BA_CLIMATE_INTERIOR", "cnc_size_value" : 3525, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_47X75" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Interior </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3012_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3012 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3012 </LocationDescriptionTextID>
+		<Mission>3012</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 6450, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_75X86" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3013_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3013 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3013 </LocationDescriptionTextID>
+		<Mission>3013</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 6300, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_90X70" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3014_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3014 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3014 </LocationDescriptionTextID>
+		<Mission>3014</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_TF_BA_CLIMATE_INTERIOR", "cnc_size_value" : 5040, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_90X56" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Interior </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3015_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3015 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3015 </LocationDescriptionTextID>
+		<Mission>3015</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 6816, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_96X71" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3016_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3016 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3016 </LocationDescriptionTextID>
+		<Mission>3016</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 1216, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_32X38" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3017_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3017 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3017 </LocationDescriptionTextID>
+		<Mission>3017</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 1890, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_54X35" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3018_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3018 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3018 </LocationDescriptionTextID>
+		<Mission>3018</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 3430, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_70X49" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3019_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3019 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3019 </LocationDescriptionTextID>
+		<Mission>3019</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 3312, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_72X46" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3020_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3020 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3020 </LocationDescriptionTextID>
+		<Mission>3020</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 4500, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_90X50" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3021_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3021 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3021 </LocationDescriptionTextID>
+		<Mission>3021</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 4929, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_93X53" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3022_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3022 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3022 </LocationDescriptionTextID>
+		<Mission>3022</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_TF_BA_CLIMATE_INTERIOR", "cnc_size_value" : 3150, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_70X45" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Interior </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3023_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3023 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3023 </LocationDescriptionTextID>
+		<Mission>3023</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 8836, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_94X94" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3024_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3024 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3024 </LocationDescriptionTextID>
+		<Mission>3024</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 8484, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_101X84" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3025_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3025 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3025 </LocationDescriptionTextID>
+		<Mission>3025</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 2500, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_100X25" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3026_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3026 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3026 </LocationDescriptionTextID>
+		<Mission>3026</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 7650, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_90X85" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3027_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3027 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3027 </LocationDescriptionTextID>
+		<Mission>3027</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 5244, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_92X57" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3028_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3028 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3028 </LocationDescriptionTextID>
+		<Mission>3028</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 8556, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_92X93" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3029_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3029 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3029 </LocationDescriptionTextID>
+		<Mission>3029</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 8928, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_96X93" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3030_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3030 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3030 </LocationDescriptionTextID>
+		<Mission>3030</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 4030, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_65X62" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3031_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3031 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3031 </LocationDescriptionTextID>
+		<Mission>3031</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 5740, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_70X82" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3032_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3032 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3032 </LocationDescriptionTextID>
+		<Mission>3032</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 4800, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_80X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3033_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3033 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3033 </LocationDescriptionTextID>
+		<Mission>3033</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 6552, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_78X84" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3034_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3034 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3034 </LocationDescriptionTextID>
+		<Mission>3034</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 5624, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_76X74" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3035_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3035 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3035 </LocationDescriptionTextID>
+		<Mission>3035</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 8976, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_88X102" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3036_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3036 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3036 </LocationDescriptionTextID>
+		<Mission>3036</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 8100, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_90X90" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3037_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3037 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3037 </LocationDescriptionTextID>
+		<Mission>3037</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 6560, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_82X80" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3038_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3038 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3038 </LocationDescriptionTextID>
+		<Mission>3038</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 6720, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_96X70" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3039_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3039 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3039 </LocationDescriptionTextID>
+		<Mission>3039</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 4891, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_73X67" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3040_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3040 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3040 </LocationDescriptionTextID>
+		<Mission>3040</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 5694, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_73X78" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_3041_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_BA_MAP_3041 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_BA_DESC_3041 </LocationDescriptionTextID>
+		<Mission>3041</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_SNOW", "cnc_size_value" : 4950, "cnc_size_text_id" : "TEXT_TF_BA_SIZE_66X75" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<!-- TF_BA_MAPS END -->
+	<!-- TF_TC_MAPS BEGIN -->
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4001_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4001 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4001 </LocationDescriptionTextID>
+		<Mission>4001</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 598, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_26X23" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4002_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4002 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4002 </LocationDescriptionTextID>
+		<Mission>4002</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 961, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_31X31" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4003_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4003 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4003 </LocationDescriptionTextID>
+		<Mission>4003</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 1665, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_45X37" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4004_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4004 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4004 </LocationDescriptionTextID>
+		<Mission>4004</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 1836, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_51X36" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4005_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4005 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4005 </LocationDescriptionTextID>
+		<Mission>4005</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 2397, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_51X47" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4006_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4006 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4006 </LocationDescriptionTextID>
+		<Mission>4006</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 2867, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_47X61" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4007_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4007 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4007 </LocationDescriptionTextID>
+		<Mission>4007</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 2900, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_58X50" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4008_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4008 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4008 </LocationDescriptionTextID>
+		<Mission>4008</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3304, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_56X59" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4009_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4009 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4009 </LocationDescriptionTextID>
+		<Mission>4009</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_WINTER", "cnc_size_value" : 2880, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X48" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Arctic_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4010_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4010 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4010 </LocationDescriptionTextID>
+		<Mission>4010</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3192, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_56X57" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4011_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4011 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4011 </LocationDescriptionTextID>
+		<Mission>4011</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3192, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_56X57" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4012_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4012 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4012 </LocationDescriptionTextID>
+		<Mission>4012</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 2915, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_55X53" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4013_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4013 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4013 </LocationDescriptionTextID>
+		<Mission>4013</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3245, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_59X55" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4014_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4014 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4014 </LocationDescriptionTextID>
+		<Mission>4014</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3190, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_55X58" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4015_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4015 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4015 </LocationDescriptionTextID>
+		<Mission>4015</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3660, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_61X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4016_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4016 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4016 </LocationDescriptionTextID>
+		<Mission>4016</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 888, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_37X24" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4017_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4017 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4017 </LocationDescriptionTextID>
+		<Mission>4017</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 936, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_36X26" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4018_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4018 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4018 </LocationDescriptionTextID>
+		<Mission>4018</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 1428, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_42X34" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4019_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4019 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4019 </LocationDescriptionTextID>
+		<Mission>4019</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 2288, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_52X44" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4020_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4020 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4020 </LocationDescriptionTextID>
+		<Mission>4020</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 2565, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_57X45" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4021_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4021 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4021 </LocationDescriptionTextID>
+		<Mission>4021</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 2350, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_47X50" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4022_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4022 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4022 </LocationDescriptionTextID>
+		<Mission>4022</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 2916, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_54X54" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4023_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4023 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4023 </LocationDescriptionTextID>
+		<Mission>4023</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3540, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_59X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4024_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4024 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4024 </LocationDescriptionTextID>
+		<Mission>4024</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3599, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_61X59" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4025_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4025 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4025 </LocationDescriptionTextID>
+		<Mission>4025</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3600, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4026_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4026 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4026 </LocationDescriptionTextID>
+		<Mission>4026</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3364, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_58X58" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4027_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4027 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4027 </LocationDescriptionTextID>
+		<Mission>4027</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3600, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4028_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4028 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4028 </LocationDescriptionTextID>
+		<Mission>4028</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3600, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4029_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4029 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4029 </LocationDescriptionTextID>
+		<Mission>4029</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3600, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4030_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4030 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4030 </LocationDescriptionTextID>
+		<Mission>4030</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3540, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_59X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4031_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4031 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4031 </LocationDescriptionTextID>
+		<Mission>4031</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3844, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_62X62" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4032_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4032 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4032 </LocationDescriptionTextID>
+		<Mission>4032</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3599, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_59X61" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4033_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4033 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4033 </LocationDescriptionTextID>
+		<Mission>4033</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3600, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4034_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4034 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4034 </LocationDescriptionTextID>
+		<Mission>4034</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3249, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_57X57" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4035_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4035 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4035 </LocationDescriptionTextID>
+		<Mission>4035</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3600, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4036_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4036 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4036 </LocationDescriptionTextID>
+		<Mission>4036</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 1980, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_45X44" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4037_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4037 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4037 </LocationDescriptionTextID>
+		<Mission>4037</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3600, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4038_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4038 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4038 </LocationDescriptionTextID>
+		<Mission>4038</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3600, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4039_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4039 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4039 </LocationDescriptionTextID>
+		<Mission>4039</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3660, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X61" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4040_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4040 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4040 </LocationDescriptionTextID>
+		<Mission>4040</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3600, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4041_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4041 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4041 </LocationDescriptionTextID>
+		<Mission>4041</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 2650, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_50X53" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4042_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4042 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4042 </LocationDescriptionTextID>
+		<Mission>4042</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3306, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_57X58" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4043_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4043 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4043 </LocationDescriptionTextID>
+		<Mission>4043</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 2352, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_48X49" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4044_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4044 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4044 </LocationDescriptionTextID>
+		<Mission>4044</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3420, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X57" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4045_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4045 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4045 </LocationDescriptionTextID>
+		<Mission>4045</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3422, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_58X59" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4046_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4046 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4046 </LocationDescriptionTextID>
+		<Mission>4046</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3540, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_59X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4047_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4047 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4047 </LocationDescriptionTextID>
+		<Mission>4047</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 2040, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_51X40" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4048_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4048 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4048 </LocationDescriptionTextID>
+		<Mission>4048</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3016, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_52X58" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4049_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4049 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4049 </LocationDescriptionTextID>
+		<Mission>4049</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 2544, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_48X53" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4050_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4050 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4050 </LocationDescriptionTextID>
+		<Mission>4050</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3600, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_60X60" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4051_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4051 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4051 </LocationDescriptionTextID>
+		<Mission>4051</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3074, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_58X53" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4052_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4052 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4052 </LocationDescriptionTextID>
+		<Mission>4052</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 3844, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_62X62" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4053_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4053 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4053 </LocationDescriptionTextID>
+		<Mission>4053</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 1764, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_42X42" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4054_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4054 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4054 </LocationDescriptionTextID>
+		<Mission>4054</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 2340, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_45X52" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4055_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4055 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4055 </LocationDescriptionTextID>
+		<Mission>4055</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_DESERT", "cnc_size_value" : 1770, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_30X59" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Desert_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4056_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4056 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4056 </LocationDescriptionTextID>
+		<Mission>4056</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 1295, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_37X35" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4057_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4057 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4057 </LocationDescriptionTextID>
+		<Mission>4057</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3844, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_62X62" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<Instance Name="Mobius_Red_Alert_Multiplayer_4058_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
+		<MaxPlayers>2</MaxPlayers>
+		<LocationNameTextID> TEXT_TF_TC_MAP_4058 </LocationNameTextID>
+		<LocationDescriptionTextID network="client"> TEXT_TF_TC_DESC_4058 </LocationDescriptionTextID>
+		<Mission>4058</Mission>
+		<JSONDataText> { "cnc_climate_text_id" : "TEXT_CNC_CLIMATE_TEMPERATE", "cnc_size_value" : 3658, "cnc_size_text_id" : "TEXT_TF_TC_SIZE_59X62" } </JSONDataText>
+		<AmbientSFXEnvironmentName> Ambient_Temperate_Day </AmbientSFXEnvironmentName>
+		<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName>
+	</Instance>
+	<!-- TF_TC_MAPS END -->
+	<!-- TF_DUST_MISSIONS BEGIN -->
+	<Instance Name="TF_DUST101" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_101</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_101_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>101</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST102" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_102</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_102_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>102</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST103" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_103</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_103_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>103</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST104" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_104</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_104_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>104</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST105" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_105</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_105_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>105</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST106" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_106</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_106_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>106</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST107" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_107</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_107_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Interior</AmbientSFXEnvironmentName>
+		<Mission>107</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST108" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_108</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_108_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>108</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST109" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_109</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_109_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>109</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST110" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_110</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_110_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>110</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST111" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_111</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_111_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>111</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST112" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_112</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_112_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>112</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST113" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_113</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_113_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>113</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST114" Variant="Mobius_Allied_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_114</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_114_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>114</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>Greece</House>
+		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST201" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_201</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_201_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>201</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST202" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_202</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_202_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>202</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST203" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_203</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_203_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>203</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST204" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_204</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_204_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>204</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST205" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_205</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_205_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>205</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST206" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_206</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_206_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>206</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST207" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_207</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_207_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>207</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST208" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_208</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_208_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>208</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST209" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_209</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_209_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>209</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST210" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_210</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_210_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>210</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST211" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_211</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_211_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>211</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST212" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_212</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_212_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>212</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST213" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_213</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_213_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>213</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_DUST214" Variant="Mobius_USSR_Campaign_Base">
+		<LocationNameTextID>TEXT_TF_DUST_214</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_214_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>214</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>USSR</House>
+		<DefaultCampaignName>TF_RADUST_USSR_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFDU301" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_TF_DUST_301</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_301_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>301</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TDDUST_GDI_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFDU302" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_TF_DUST_302</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_302_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>302</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TDDUST_GDI_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFDU303" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_TF_DUST_303</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_303_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>303</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TDDUST_GDI_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFDU304" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_TF_DUST_304</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_304_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>304</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TDDUST_GDI_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFDU305" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_TF_DUST_305</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_TF_DUST_305_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>305</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TDDUST_GDI_CAMPAIGN</DefaultCampaignName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG401" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_CAPTURE_THE_BEACHHEAD</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_CAPTURE_THE_BEACHHEAD_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>401</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_GDI01_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI1</BriefMovieName>
+		<ActionMovieName network="client">TD/LANDING</ActionMovieName>
+		<WinMovieName network="client">TD/CONSYARD</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG402" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_KNOCK_OUT_THE_REFINERY</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_KNOCK_OUT_THE_REFINERY_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>402</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI02_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI2</BriefMovieName>
+		<WinMovieName network="client">TD/FLAG</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG403" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_DESTROY_THE_SAM_SITES</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_DESTROY_THE_SAM_SITES_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>403</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI03_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI3</BriefMovieName>
+		<ActionMovieName network="client">TD/SAMDIE</ActionMovieName>
+		<WinMovieName network="client">TD/BOMBAWAY</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG404" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_TAKE_TAKE_BIALYSTOK_MIDDLE</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_TAKE_TAKE_BIALYSTOK_MIDDLE_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>404</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI04b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/BKGROUND</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI4A</BriefMovieName>
+		<ActionMovieName network="client">TD/NODSWEEP</ActionMovieName>
+		<WinMovieName network="client">TD/BURDET1</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG405" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_GET_THE_RODS_BACK_WEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_GET_THE_RODS_BACK_WEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>404</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI04a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/BKGROUND</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI4B</BriefMovieName>
+		<ActionMovieName network="client">TD/NITEJUMP</ActionMovieName>
+		<WinMovieName network="client">TD/BURDET1</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG406" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_GET_THE_RODS_BACK_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_GET_THE_RODS_BACK_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>404</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI04c_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/BKGROUND</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI4B</BriefMovieName>
+		<ActionMovieName network="client">TD/NITEJUMP</ActionMovieName>
+		<WinMovieName network="client">TD/BURDET1</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG407" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_REPAIR_THE_GDI_BASE_GERMANY_A</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_REPAIR_THE_GDI_BASE_GERMANY_A_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>405</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI06a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/PODIUM</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI5</BriefMovieName>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/NODLOSE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG408" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_REPAIR_THE_GDI_BASE_GERMANY_B</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_REPAIR_THE_GDI_BASE_GERMANY_B_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>405</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI06b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/PODIUM</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI5</BriefMovieName>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/NODLOSE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG409" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_REPAIR_THE_GDI_BASE_UKRAINE_A</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_REPAIR_THE_GDI_BASE_UKRAINE_A_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>405</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI05a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/PODIUM</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI5</BriefMovieName>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/NODLOSE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG410" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_REPAIR_THE_GDI_BASE_UKRAINE_B</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_REPAIR_THE_GDI_BASE_UKRAINE_B_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>405</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI05b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/PODIUM</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI5</BriefMovieName>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/NODLOSE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG411" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_INFILTRATE_NOD_BASE</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_INFILTRATE_NOD_BASE_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>406</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI07_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI6</BriefMovieName>
+		<ActionMovieName network="client">TD/NITEJUMP</ActionMovieName>
+		<WinMovieName network="client">TD/SABOTAGE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG412" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_FINISH_NOD_BASE</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_FINISH_NOD_BASE_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>407</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI08_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI7</BriefMovieName>
+		<ActionMovieName network="client">TD/TURTKILL</ActionMovieName>
+		<WinMovieName network="client">TD/PINTLE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG413" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_RESTORE_GDI_SALZBURG</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_RESTORE_GDI_SALZBURG_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>408</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI09a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TBRINFO1</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI8A</BriefMovieName>
+		<WinMovieName network="client">TD/PARATROP</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG414" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_RESTORE_GDI_BRATISLAVA</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_RESTORE_GDI_BRATISLAVA_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>408</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI09b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TBRINFO1</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI8B</BriefMovieName>
+		<ActionMovieName network="client">TD/DESOLAT</ActionMovieName>
+		<WinMovieName network="client">TD/HELLVALY</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG415" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_SECURE_THE_DANUBE</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_SECURE_THE_DANUBE_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
+		<Mission>409</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI10a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI9</BriefMovieName>
+		<WinMovieName network="client">TD/GUNBOAT</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG416" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_FIELD_TEST_ORCA_WEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_FIELD_TEST_ORCA_WEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>410</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI11a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TBRINFO2</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI10</BriefMovieName>
+		<ActionMovieName network="client">TD/BCANYON</ActionMovieName>
+		<WinMovieName network="client">TD/NODFLEES</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG417" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_FIELD_TEST_ORCA_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_FIELD_TEST_ORCA_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>410</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI11b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TBRINFO2</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI10</BriefMovieName>
+		<ActionMovieName network="client">TD/BCANYON</ActionMovieName>
+		<WinMovieName network="client">TD/NODFLEES</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG418" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_EVACUATE_DELPHI</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_EVACUATE_DELPHI_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>411</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI12_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI11</BriefMovieName>
+		<ActionMovieName network="client">TD/LANDING</ActionMovieName>
+		<WinMovieName network="client">TD/BANNER</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG419" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_EVACUATE_MOBIUS_A</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_EVACUATE_MOBIUS_A_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>412</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI13a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TBRINFO3</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI12</BriefMovieName>
+		<WinMovieName network="client">TD/SAMDIE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG420" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_EVACUATE_MOBIUS_B</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_EVACUATE_MOBIUS_B_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>412</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI13b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TBRINFO3</IntroMovieName>
+		<BriefMovieName network="client">TD/GDI12</BriefMovieName>
+		<WinMovieName network="client">TD/SAMDIE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG421" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_LEVEL_BIO_RESEARCH_LAB_A</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_LEVEL_BIO_RESEARCH_LAB_A_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>413</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI14a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI13</BriefMovieName>
+		<ActionMovieName network="client">TD/VISOR</ActionMovieName>
+		<WinMovieName network="client">TD/BOMBFLEE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG422" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_LEVEL_BIO_RESEARCH_LAB_B</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_LEVEL_BIO_RESEARCH_LAB_B_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>413</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI14b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI13</BriefMovieName>
+		<ActionMovieName network="client">TD/VISOR</ActionMovieName>
+		<WinMovieName network="client">TD/BOMBFLEE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG423" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_FISH_IN_A_BARREL</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_FISH_IN_A_BARREL_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>414</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI15_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI14</BriefMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG424" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_DESTROY_THE_BASTARD_A</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_DESTROY_THE_BASTARD_A_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>415</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI16a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI15</BriefMovieName>
+		<WinMovieName network="client">TD/GDIFINA</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG425" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_DESTROY_THE_BASTARD_B</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_DESTROY_THE_BASTARD_B_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>415</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI16b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI15</BriefMovieName>
+		<WinMovieName network="client">TD/GDIFINA</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTG426" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_GDI_DESTROY_THE_BASTARD_C</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_GDI_DESTROY_THE_BASTARD_C_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>415</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_GDI16c_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GDI15</BriefMovieName>
+		<WinMovieName network="client">TD/GDIFINA</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX421" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_1</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_1_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>421</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/OBEL</ActionMovieName>
+		<WinMovieName network="client">TD/BLACKOUT</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX422" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_2</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_2_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>422</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/VISOR</ActionMovieName>
+		<WinMovieName network="client">TD/BANNER</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX423" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_3</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_3_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>423</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/SABOTAGE</ActionMovieName>
+		<WinMovieName network="client">TD/NODFLEES</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX424" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_4</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_4_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>424</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/INFERNO</ActionMovieName>
+		<WinMovieName network="client">TD/FORESTKL</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX425" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_5</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_5_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>425</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/NUKE</ActionMovieName>
+		<WinMovieName network="client">TD/NODLOSE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX426" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_6</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_6_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>426</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/AIRSTRK</ActionMovieName>
+		<WinMovieName network="client">TD/PARATROP</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX427" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_GDI_CAMPAIGN_7</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_GDI_CAMPAIGN_7_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>427</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/samdie</ActionMovieName>
+		<WinMovieName network="client">TD/Flag</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX441" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_PSX_GDI_60_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_PSX_GDI_60_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>441</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_PSX_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_ConsoleGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/PSX_MISSION_INTRO_01</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX442" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_PSX_GDI_61_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_PSX_GDI_61_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>442</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_PSX_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_ConsoleGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/PSX_MISSION_INTRO_01</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX443" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_PSX_GDI_62_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_PSX_GDI_62_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>443</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_PSX_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_ConsoleGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/PSX_MISSION_INTRO_02</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX444" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_N64_NOD_30_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_N64_NOD_30_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>444</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_N64_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_N64_ConsoleGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/SCG30EA_INTRO</ActionMovieName>
+		<WinMovieName network="client">TD/N64_GDI_WIN</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX445" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_N64_NOD_90_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_N64_NOD_90_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>445</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_N64_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_N64_ConsoleGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/SCG90EA_INTRO</ActionMovieName>
+		<WinMovieName network="client">TD/N64_GDI_WIN</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX446" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_PSX_GDI_72_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_PSX_GDI_72_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>446</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_GDI_SECRET_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_ConsoleGDI_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/PSX_MISSION_INTRO_02</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX461" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_JURASSIC_1</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_JURASSIC_1_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>461</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_FUNPARK_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_Dino_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/GENERIC</BriefMovieName>
+		<ActionMovieName network="client">TD/DINO</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX462" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_JURASSIC_2</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_JURASSIC_2_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>462</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_FUNPARK_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_Dino_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX463" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_JURASSIC_3</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_JURASSIC_3_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>463</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_FUNPARK_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_Dino_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX464" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_JURASSIC_4</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_JURASSIC_4_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>464</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_FUNPARK_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_Dino_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX465" Variant="Mobius_Aftermath_Allied_Map_Base">
+		<LocationNameTextID>TEXT_JURASSIC_5</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_JURASSIC_5_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>465</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>GDI</House>
+		<DefaultCampaignName>TF_TD_FUNPARK_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_Dino_MapState.tga</MissionSelectMapTexture>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN501" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_NIKOOMBAS_DEMISE</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_NIKOOMBAS_DEMISE_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>501</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_NOD01_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD1</BriefMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN502" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_INVASION_OF_EGYPT_NORTH</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_INVASION_OF_EGYPT_NORTH_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>502</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD02a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD2</BriefMovieName>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/AIRSTRK</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN503" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_INVASION_OF_EGYPT_SOUTH</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_INVASION_OF_EGYPT_SOUTH_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>502</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD02b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD2</BriefMovieName>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/AIRSTRK</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN504" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_PRISONBREAK_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_PRISONBREAK_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>503</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD03a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD3</BriefMovieName>
+		<ActionMovieName network="client">TD/DESSWEEP</ActionMovieName>
+		<WinMovieName network="client">TD/DESFLEES</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN505" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_PRISONBREAK_WEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_PRISONBREAK_WEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>503</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD03b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD3</BriefMovieName>
+		<ActionMovieName network="client">TD/DESSWEEP</ActionMovieName>
+		<WinMovieName network="client">TD/DESFLEES</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN506" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_BLIGHT_ON_OUM_HADJER</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_BLIGHT_ON_OUM_HADJER_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>504</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD04a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD4A</BriefMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN507" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_MAO_CIVIL_WAR</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_MAO_CIVIL_WAR_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>504</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD04b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD4B</BriefMovieName>
+		<ActionMovieName network="client">TD/RETRO</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN508" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_WARTHOG_HUNT</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_WARTHOG_HUNT_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>505</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD05_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/SETHPRE</IntroMovieName>
+		<BriefMovieName network="client">TD/NOD5</BriefMovieName>
+		<ActionMovieName network="client">TD/SAMSITE</ActionMovieName>
+		<WinMovieName network="client">TD/INSITES</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN509" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_STEAL_THE_DETONATOR_WEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_STEAL_THE_DETONATOR_WEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>506</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD06a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD6</BriefMovieName>
+		<ActionMovieName network="client">TD/SUNDIAL</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN510" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_STEAL_THE_DETONATOR_CENTER</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_STEAL_THE_DETONATOR_CENTER_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>506</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD06b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD6</BriefMovieName>
+		<ActionMovieName network="client">TD/SUNDIAL</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN511" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_STEAL_THE_DETONATOR_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_STEAL_THE_DETONATOR_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>506</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD06c_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD6</BriefMovieName>
+		<ActionMovieName network="client">TD/SUNDIAL</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN512" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_SICK_AND_DYING_NORTHWEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_SICK_AND_DYING_NORTHWEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>507</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD07a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD7A</BriefMovieName>
+		<ActionMovieName network="client">TD/TANKGO</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN513" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_SICK_AND_DYING_SOUTH</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_SICK_AND_DYING_SOUTH_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>507</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD07b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD7A</BriefMovieName>
+		<ActionMovieName network="client">TD/TANKGO</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN514" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_ORCA_THEFT</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_ORCA_THEFT_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>507</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD07c_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD7B</BriefMovieName>
+		<ActionMovieName network="client">TD/BCANYON</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN515" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_BATTLE_FOR_ZAIRE_WEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_BATTLE_FOR_ZAIRE_WEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>508</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD08a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TIBERFX</IntroMovieName>
+		<BriefMovieName network="client">TD/NOD8</BriefMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN516" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_BATTLE_FOR_ZAIRE_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_BATTLE_FOR_ZAIRE_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>508</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD08b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/TIBERFX</IntroMovieName>
+		<BriefMovieName network="client">TD/NOD8</BriefMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN517" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_REINFORCE_EGYPT</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_REINFORCE_EGYPT_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>509</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD09_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD9</BriefMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN518" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_TERMINATE_DOCTOR_WONG</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_TERMINATE_DOCTOR_WONG_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>510</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD10a_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/KANEPRE</IntroMovieName>
+		<BriefMovieName network="client">TD/NOD10A</BriefMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN519" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_DESTROY_THE_MAMMOTH_TANK_FACILITY</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_DESTROY_THE_MAMMOTH_TANK_FACILITY_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>510</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD10b_MapState.tga</MissionSelectMapTexture>
+		<IntroMovieName network="client">TD/KANEPRE</IntroMovieName>
+		<BriefMovieName network="client">TD/NOD10B</BriefMovieName>
+		<WinMovieName network="client">TD/TANKKILL</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN520" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_RECAPTURE_EZEKIELS_WHEEL_WEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_RECAPTURE_EZEKIELS_WHEEL_WEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>511</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD11a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD11</BriefMovieName>
+		<ActionMovieName network="client">TD/STEALTH</ActionMovieName>
+		<WinMovieName network="client">TD/OBEL</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN521" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_RECAPTURE_EZEKIELS_WHEEL_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_RECAPTURE_EZEKIELS_WHEEL_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>511</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD11b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD11</BriefMovieName>
+		<ActionMovieName network="client">TD/STEALTH</ActionMovieName>
+		<WinMovieName network="client">TD/OBEL</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN522" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_SECURE_ION_CANNON_SECURITY_CODES</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_SECURE_ION_CANNON_SECURITY_CODES_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>512</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD12_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD12</BriefMovieName>
+		<ActionMovieName network="client">TD/AKIRA</ActionMovieName>
+		<WinMovieName network="client">TD/SPYCRASH</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN523" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_CRADLE_OF_MY_TEMPLE_NORTHWEST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_CRADLE_OF_MY_TEMPLE_NORTHWEST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>513</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD13a_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD13</BriefMovieName>
+		<WinMovieName network="client">TD/NODFINAL</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN524" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_CRADLE_OF_MY_TEMPLE_NORTHEAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_CRADLE_OF_MY_TEMPLE_NORTHEAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>513</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD13b_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD13</BriefMovieName>
+		<WinMovieName network="client">TD/NODFINAL</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTN525" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_NOD_CRADLE_OF_MY_TEMPLE_SOUTHEAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_NOD_CRADLE_OF_MY_TEMPLE_SOUTHEAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>513</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_CAMPAIGN</DefaultCampaignName>
+		<MissionSelectMapTexture>UI_NOD13c_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/NOD13</BriefMovieName>
+		<WinMovieName network="client">TD/NODFINAL</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX521" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_1</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_1_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>521</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/TANKKILL</ActionMovieName>
+		<WinMovieName network="client">TD/OBEL</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX522" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_2</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_2_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>522</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/NITEJUMP</ActionMovieName>
+		<WinMovieName network="client">TD/NUKE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX523" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_3</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_3_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>523</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/CONSYARD</ActionMovieName>
+		<WinMovieName network="client">TD/INFERNO</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX524" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_4</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_4_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>524</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/NODSWEEP</ActionMovieName>
+		<WinMovieName network="client">TD/DESOLAT</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX525" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_5</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_5_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>525</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/GDILOSE</ActionMovieName>
+		<WinMovieName network="client">TD/STEALTH</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX526" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_6</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_6_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>526</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/DESSWEEP</ActionMovieName>
+		<WinMovieName network="client">TD/SAMSITE</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX527" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_7</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_7_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>527</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/SEIGE</ActionMovieName>
+		<WinMovieName network="client">TD/INSITES</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX528" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_COVERT_NOD_CAMPAIGN_8</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_COVERT_NOD_CAMPAIGN_8_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>528</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_COVERT_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_CovertNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/IONTEST</ActionMovieName>
+		<WinMovieName network="client">TD/BANR_NOD</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX541" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_PSX_NOD_60_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_PSX_NOD_60_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>541</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_PSX_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_ConsoleNod_MapState.tga</MissionSelectMapTexture>
+		<BriefMovieName network="client">TD/OBEL</BriefMovieName>
+		<ActionMovieName network="client">TD/PSX_MISSION_INTRO_01</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX542" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_PSX_NOD_61_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_PSX_NOD_61_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
+		<Mission>542</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_PSX_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_ConsoleNod_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/PSX_MISSION_INTRO_02</ActionMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX543" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_N64_NOD_21_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_N64_NOD_21_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>543</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_N64_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_N64_ConsoleNOD_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/SCB21EA_INTRO</ActionMovieName>
+		<WinMovieName network="client">TD/N64_NOD_WIN</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<Instance Name="TF_TFTX544" Variant="Mobius_Aftermath_USSR_Map_Base">
+		<LocationNameTextID>TEXT_N64_NOD_22_EAST</LocationNameTextID>
+		<MissionBriefingTextID network="client">TEXT_N64_NOD_22_EAST_DESC</MissionBriefingTextID>
+		<AmbientSFXEnvironmentName>Ambient_Desert_Day</AmbientSFXEnvironmentName>
+		<Mission>544</Mission>
+		<ExternalGameID>RedAlert</ExternalGameID>
+		<House>NOD</House>
+		<DefaultCampaignName>TF_TD_NOD_N64_CAMPAIGN</DefaultCampaignName>
+		<IsUnlockedAtStart>true</IsUnlockedAtStart>
+		<MissionSelectMapTexture>UI_N64_ConsoleNOD_MapState.tga</MissionSelectMapTexture>
+		<ActionMovieName network="client">TD/SCB22EA_INTRO</ActionMovieName>
+		<WinMovieName network="client">TD/N64_NOD_WIN</WinMovieName>
+		<ShowOnMissionSelect>true</ShowOnMissionSelect>
+		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
+	</Instance>
+	<!-- TF_DUST_MISSIONS END -->
 	<!-- TF_TD_MAPS BEGIN -->
 	<Instance Name="Mobius_Red_Alert_Multiplayer_999_Map" Variant="Mobius_Red_Alert_Multiplayer_Base">
 

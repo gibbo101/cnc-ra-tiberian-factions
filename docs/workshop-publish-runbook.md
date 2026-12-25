@@ -25,6 +25,7 @@ relaunch and log in, and confirm Steam is up before continuing.
 ## Prerequisites (one-time)
 
 - `.NET 8 SDK` on PATH. If you don't have it: `curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 8.0 --install-dir "$HOME/.dotnet"`, then `export PATH="$HOME/.dotnet:$PATH"`.
+- The uploader targets .NET 8; on a machine with only a newer .NET, run it with `DOTNET_ROLL_FORWARD=Major`.
 - `tools/workshop-uploader/lib/Steamworks.NET.dll` and `tools/workshop-uploader/native/libsteam_api.so` — both extracted from the [Steamworks.NET Standalone release zip](https://github.com/rlabrecque/Steamworks.NET/releases/latest) (`OSX-Linux-x64/` folder). Do not use the NuGet `Steamworks.NET` package — ABI mismatch with current native lib.
 - `tools/workshop-uploader/steam_appid.txt` containing the single line `1213210`.
 

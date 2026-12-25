@@ -315,6 +315,9 @@ public:
     */
     unsigned EnableEvac : 1;
 
+    // TF: the Ion Cannon took the Temple of Nod, which picks GDI's ending.
+    unsigned IsTempleIoned : 1;
+
     /*
     **	This is the fading countdown timer.  As this timer counts down, the
     **	fading to b&w or color will progress.  This timer represents a

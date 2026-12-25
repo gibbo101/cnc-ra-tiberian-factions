@@ -16,6 +16,8 @@
 #include "tf_compressed_art.h"
 #include "tf_lan_bridge.h"
 #include "tf_lobby_colours.h"
+#include "tf_coop_lobby.h"
+#include "tf_campaigns.h"
 #include "tf_online.h"
 #include "tf_sidebar_theme.h"
 
@@ -226,7 +228,10 @@ const DWORD INSTANCE_CUSTOM = 0x6A4;
 const DWORD INSTANCE_NO_LABEL = 0x1B2;
 const DWORD INSTANCE_GAME = 0x4C8;
 const DWORD GAME_RED_ALERT = 2;
+const DWORD INSTANCE_SHOWN = 0x56B;
+const DWORD EXPANSION_COUNTERSTRIKE = 2;
 const DWORD EXPANSION_ANT = 3;
+const DWORD EXPANSION_AFTERMATH = 4;
 enum
 {
     FACTION_GDI = 0,
@@ -245,24 +250,18 @@ DWORD Instance_Field(const void* instance, DWORD offset)
     return *(const DWORD*)((const char*)instance + offset);
 }
 
-const SIZE_T EXPANSION_ALLIED_CALL = 0x63382F;
-const SIZE_T EXPANSION_SOVIET_CALL = 0x633878;
 const SIZE_T IS_ALLIED_SIDE = 0x118E830;
-const SIZE_T IS_SOVIET_SIDE = 0x118E840;
 
 /*
-**	Side tests for expansion missions on the campaign page: GDI missions join the Allied
-**	expansion tab and Nod missions the Soviet one, which the page shows as GDI and Nod.
+**	The side a mission is on, GDI counted with the Allies and Nod with the Soviets.
 */
-bool __fastcall Expansion_Allied_Side(const void* instance)
+bool Allied_Side(DWORD faction)
 {
-    DWORD faction = Instance_Field(instance, INSTANCE_FACTION);
     return faction == FACTION_GDI || (faction >= FACTION_SPAIN && faction <= FACTION_FRANCE);
 }
 
-bool __fastcall Expansion_Soviet_Side(const void* instance)
+bool Soviet_Side(DWORD faction)
 {
-    DWORD faction = Instance_Field(instance, INSTANCE_FACTION);
     return faction == FACTION_NOD || faction == FACTION_USSR || faction == FACTION_UKRAINE;
 }
 
@@ -361,25 +360,119 @@ const SIZE_T TAB_CAVE = 0x1BE9580;
 const SIZE_T TAB_RECORD = 0x62CEE0;
 const SIZE_T LIST_COUNT = 0xF6E320;
 const SIZE_T AS_TEXT = 0x5A1110;
+const SIZE_T AS_QUAD = 0x5ED0F0;
 const DWORD SCREEN_TAB_RECORDS = 0x12C;
 const DWORD SCREEN_CURRENT_TAB = 0x154;
 const DWORD RECORD_LIST = 0x20;
-const int CUSTOM_TAB = 11;
+enum
+{
+    TAB_ALLIES = 6,
+    TAB_SOVIETS = 7,
+    TAB_EXPANSION_ALLIED = 8, // TF's GDI, Counterstrike, Covert Ops
+    TAB_EXPANSION_SOVIET = 9, // TF's Nod, Aftermath, Special Ops
+    TAB_ANT = 10,             // TF's TS GDI, the Ants, Funpark
+    CUSTOM_TAB = 11
+};
 
 typedef void(__thiscall* TabSwitchFn)(void* screen, int tab);
 typedef void*(__thiscall* TabRecordFn)(void* records, const int* tab);
 typedef int(__thiscall* ListCountFn)(void* list);
 
 void TS_Nod_Tab_Switched(void* screen);
+void Set_Text(void* widget, const wchar_t* text);
+void* Find_Button(void* owner, const char* name);
+void Bind_Click(void* screen, void* button, void* handler, int data);
+void __fastcall Page_Tab_Click(char* screen_plus_tab, void*, void*);
+
+const char* const PAGE_TABS[] = {"Ally", "USSR", "Aftermath_Allied", "Aftermath_USSR", "Ant", "Custom", "TSNod"};
+const char* const PAGE_BANNERS[] = {"TF_Banner_RA", "TF_Banner_TD", "TF_Banner_TS"};
+const int PAGE_CUSTOM_TAB = 5;
 
 /*
-**	Campaign page tab switch: the stock switch, then COMING SOON over the list while the open
-**	campaign tab has no missions. The Custom tab holds players' own missions and never shows it.
+**	Hides the page's Custom tab, and on every page but Tiberian Factions' own the six faction tabs and game banners.
+*/
+void Hide_Stock_Tabs(void* screen, bool own_page)
+{
+    for (int i = 0; i < (int)(sizeof(PAGE_TABS) / sizeof(PAGE_TABS[0])); i++) {
+        if (own_page && i != PAGE_CUSTOM_TAB) {
+            continue;
+        }
+        char name[48];
+        snprintf(name, sizeof(name), "CampaignSelect_%s_Button", PAGE_TABS[i]);
+        Set_Hidden(Find_Button(screen, name), true);
+        snprintf(name, sizeof(name), "CampaignSelect_%s_Disabled", PAGE_TABS[i]);
+        Set_Hidden(Find_Widget(screen, name, AS_QUAD), true);
+    }
+    for (int i = 0; !own_page && i < (int)(sizeof(PAGE_BANNERS) / sizeof(PAGE_BANNERS[0])); i++) {
+        Set_Hidden(Find_Widget(screen, PAGE_BANNERS[i], AS_TEXT), true);
+    }
+}
+
+void* PageTabScreen = NULL;
+
+/*
+**	Shows the picked campaign's own tabs (PAGES in scripts/campaigns_screen.py), each named above and the open one lit,
+**	with its name as the list's heading. A `fresh` screen has its tab buttons bound.
+*/
+void Show_Page_Tabs(void* screen, int current, bool fresh)
+{
+    PageTabScreen = screen;
+    int picked = TF_Campaign_Picked();
+    for (int campaign = 0; campaign < TF_CAMPAIGN_COUNT; campaign++) {
+        for (int tab = TAB_ALLIES; tab <= TAB_ANT; tab++) {
+            char name[32];
+            snprintf(name, sizeof(name), "TF_Tab_%s_%d", TF_Campaign_Id(campaign), tab);
+            void* button = Find_Button(screen, name);
+            if (button == NULL) {
+                continue;
+            }
+            bool shown = campaign == picked && TF_Campaign_Has_Tab(campaign, tab);
+            Set_Hidden(button, !shown);
+            snprintf(name, sizeof(name), "TF_TabName_%s_%d", TF_Campaign_Id(campaign), tab);
+            void* label = Find_Widget(screen, name, AS_TEXT);
+            Set_Hidden(label, !shown);
+            if (!shown) {
+                continue;
+            }
+            if (fresh) {
+                Bind_Click(screen, button, (void*)&Page_Tab_Click, tab);
+            }
+            ((SetToggledFn)SET_TOGGLED)(button, tab == current, 0, 1);
+            char part[8];
+            snprintf(part, sizeof(part), "TAB%d", tab);
+            wchar_t text[64];
+            if (TF_Campaign_Text(campaign, part, text, 64)) {
+                if (tab == current) {
+                    Set_Text(Find_Widget(screen, "UI_CampaignSelect_Header_Text", AS_TEXT), text);
+                }
+                Set_Text(label, _wcsupr(text));
+            }
+        }
+    }
+}
+
+bool PageOpening = false;
+bool CarrierSession = false;
+
+/*
+**	Campaign page tab switch: the last carrier mission forgotten, the stock switch, the picked campaign's title and
+**	tabs, then COMING SOON over a tab with no missions. The page opens on its campaign's first tab.
 */
 void __fastcall Tab_Switch(void* screen, void*, int tab)
 {
+    CarrierSession = false;
+    int picked = TF_Campaign_Picked();
+    bool fresh = screen != PageTabScreen || *(const int*)((char*)screen + SCREEN_CURRENT_TAB) == 0;
+    if (PageOpening || !TF_Campaign_Has_Tab(picked, tab)) {
+        tab = TF_Campaign_First_Tab(picked);
+    }
+    PageOpening = false;
     ((TabSwitchFn)TAB_CAVE)(screen, tab);
     TS_Nod_Tab_Switched(screen);
+    wchar_t title[64];
+    if (TF_Campaign_Text(picked, "TITLE", title, 64)) {
+        Set_Text(Find_Widget(screen, "UI_MissionSelect_Header_Text", AS_TEXT), title);
+    }
     char* base = (char*)screen;
     int current = *(const int*)(base + SCREEN_CURRENT_TAB);
     int count = 0;
@@ -389,6 +482,16 @@ void __fastcall Tab_Switch(void* screen, void*, int tab)
         count = list == NULL ? 0 : ((ListCountFn)LIST_COUNT)(list);
     }
     Set_Hidden(Find_Widget(screen, "TF_Coming_Soon", AS_TEXT), count > 0 || current == CUSTOM_TAB);
+    Hide_Stock_Tabs(screen, picked == TF_CAMPAIGN_TF);
+    Show_Page_Tabs(screen, current, fresh);
+}
+
+/*
+**	One of a campaign's own tabs. ClientG calls with the screen object plus the tab.
+*/
+void __fastcall Page_Tab_Click(char* screen_plus_tab, void*, void*)
+{
+    Tab_Switch(PageTabScreen, NULL, (int)(screen_plus_tab - (char*)PageTabScreen));
 }
 
 const SIZE_T MISSION_LABEL = 0x118D710;
@@ -402,32 +505,205 @@ typedef MsvcWString*(__thiscall* TextLookupFn)(void* manager, MsvcWString* out, 
 typedef void(__thiscall* WStringAssignFn)(MsvcWString* self, const wchar_t* text, unsigned size);
 
 /*
-**	The mission's label on the campaign page: a GDI or Nod mission reads as its faction and
-**	number ("GDI 1", "TS GDI 1" on the Tiberian Sun tab); any other mission, Tiberian Dawn's own
-**	included, keeps the stock label.
+**	The mission's label on the campaign page: a GDI, Nod or bundled campaign's mission reads as its faction and number
+**	("GDI 1", "Allies 1") or its bonus set's ("Covert Ops 1"); any other keeps the stock label.
 */
 MsvcWString* __fastcall Mission_Label(const void* instance, void*, MsvcWString* out)
 {
     DWORD faction = Instance_Field(instance, INSTANCE_FACTION);
-    bool ours = (faction == FACTION_GDI || faction == FACTION_NOD) && Instance_Field(instance, INSTANCE_GAME) == GAME_RED_ALERT
+    DWORD mission = Instance_Field(instance, INSTANCE_MISSION);
+    bool td_side = faction == FACTION_GDI || faction == FACTION_NOD;
+    bool bundled = TF_Campaign_Of_Mission((int)mission) != TF_CAMPAIGN_TF
+                   && TF_Campaign_Of_Mission((int)mission) != TF_CAMPAIGN_COUNT;
+    bool ours = (td_side || bundled) && Instance_Field(instance, INSTANCE_GAME) == GAME_RED_ALERT
                 && Instance_Field(instance, INSTANCE_CUSTOM) == 0 && ((const char*)instance)[INSTANCE_NO_LABEL] == 0;
     if (!ours) {
         return ((MissionLabelFn)LABEL_CAVE)(instance, out);
     }
-    const char* key = "TEXT_TF_LABEL_NOD";
+    const char* key = "TEXT_TF_LABEL_SOVIETS";
     if (faction == FACTION_GDI) {
         key = Instance_Field(instance, INSTANCE_EXPANSION) == EXPANSION_ANT ? "TEXT_TF_LABEL_TSGDI" : "TEXT_TF_LABEL_GDI";
+    } else if (faction == FACTION_NOD) {
+        key = "TEXT_TF_LABEL_NOD";
+    } else if (faction >= FACTION_SPAIN && faction <= FACTION_FRANCE) {
+        key = "TEXT_TF_LABEL_ALLIES";
     }
+    const char* bonus = TF_Campaign_Bonus_Label((int)mission);
+    key = bonus != NULL ? bonus : key;
     ((TextLookupFn)TEXT_LOOKUP)((void*)TEXT_MANAGER, out, key);
     wchar_t text[64];
     const wchar_t* name = Wide_Chars(out);
-    int length = _snwprintf(text, 63, L"%.40ls %lu", name, Instance_Field(instance, INSTANCE_MISSION));
+    int length = _snwprintf(text, 63, L"%.40ls %d", name, TF_Campaign_Mission_Number((int)mission));
     text[63] = 0;
     if (length < 0) {
         length = (int)wcslen(text);
     }
     ((WStringAssignFn)WSTRING_ASSIGN)(out, text, (unsigned)length);
     return out;
+}
+
+/*
+**	A mission's label where saved games are listed, opened or named: its campaign's name comes first ("Red Dust: Allies
+**	3"), as every campaign numbers its missions from one.
+*/
+const SIZE_T SAVE_TITLE_LABEL = 0x118DC20;
+const SIZE_T LOAD_ROW_LABEL_CALL = 0x64CC8B;
+const SIZE_T LOAD_DETAIL_LABEL_CALL = 0x64DC8E;
+const SIZE_T SAVE_POPUP_LABEL_CALL = 0x651970;
+
+MsvcWString* Campaign_First(const void* instance, MsvcWString* label)
+{
+    DWORD faction = Instance_Field(instance, INSTANCE_FACTION);
+    int campaign = TF_Campaign_Of_Instance((int)Instance_Field(instance, INSTANCE_MISSION),
+                                           faction == FACTION_GDI || faction == FACTION_NOD);
+    wchar_t name[48];
+    if (Instance_Field(instance, INSTANCE_GAME) != GAME_RED_ALERT || Instance_Field(instance, INSTANCE_CUSTOM) != 0
+        || ((const char*)instance)[INSTANCE_NO_LABEL] != 0 || !TF_Campaign_Text(campaign, "NAME", name, 48)) {
+        return label;
+    }
+    const wchar_t* stock = Wide_Chars(label);
+    stock += wcsspn(stock, L" "); // the stock label opens with a space
+    wchar_t text[112];
+    _snwprintf(text, 111, L"%.47ls: %.60ls", name, stock);
+    text[111] = 0;
+    ((WStringAssignFn)WSTRING_ASSIGN)(label, text, (unsigned)wcslen(text));
+    return label;
+}
+
+MsvcWString* __fastcall Load_Game_Label(const void* instance, void*, MsvcWString* out)
+{
+    return Campaign_First(instance, ((MissionLabelFn)MISSION_LABEL)(instance, out));
+}
+
+MsvcWString* __fastcall Save_Popup_Label(const void* instance, void*, MsvcWString* out)
+{
+    return Campaign_First(instance, ((MissionLabelFn)SAVE_TITLE_LABEL)(instance, out));
+}
+
+const char* Save_Labels_Install(void)
+{
+    if (!TF_Call_Ready(LOAD_ROW_LABEL_CALL, MISSION_LABEL) || !TF_Call_Ready(LOAD_DETAIL_LABEL_CALL, MISSION_LABEL)
+        || !TF_Call_Ready(SAVE_POPUP_LABEL_CALL, SAVE_TITLE_LABEL)) {
+        return "save labels: unknown launcher build, left alone";
+    }
+    return TF_Redirect_Call(LOAD_ROW_LABEL_CALL, (SIZE_T)&Load_Game_Label)
+                   && TF_Redirect_Call(LOAD_DETAIL_LABEL_CALL, (SIZE_T)&Load_Game_Label)
+                   && TF_Redirect_Call(SAVE_POPUP_LABEL_CALL, (SIZE_T)&Save_Popup_Label)
+               ? "save labels: on"
+               : "save labels: write failed";
+}
+
+/*
+**	The page's tab sort files each mission into a tab category; a campaign page lists only its own campaign's missions,
+**	one tab for each of its sides and expansions.
+*/
+const SIZE_T TAB_SORT_SHOWN_TEST = 0x633597;
+const SIZE_T TAB_SORT_NEXT = 0x6338C7;
+const SIZE_T TAB_SORT_FILE[] = {0x63379D, 0x6337ED, 0x633838, 0x633881, 0x633752}; // onto tabs 6 to 10
+const SIZE_T TAB_SORT_CAVE = 0x1BE9900;
+const int TAB_SORT_CAVE_SIZE = 96;
+
+/*
+**	The tab the page lists `instance` on, 0 for none.
+*/
+int Mission_Tab(const char* instance)
+{
+    int picked = TF_Campaign_Picked();
+    int mission = (int)Instance_Field(instance, INSTANCE_MISSION);
+    DWORD faction = Instance_Field(instance, INSTANCE_FACTION);
+    DWORD expansion = Instance_Field(instance, INSTANCE_EXPANSION);
+    if (instance[INSTANCE_SHOWN] == 0 || Instance_Field(instance, INSTANCE_CUSTOM) != 0
+        || Instance_Field(instance, INSTANCE_GAME) != GAME_RED_ALERT || picked == TF_CAMPAIGN_CUSTOM
+        || TF_Campaign_Of_Instance(mission, faction == FACTION_GDI || faction == FACTION_NOD) != picked
+        || (!Allied_Side(faction) && !Soviet_Side(faction))) {
+        return 0;
+    }
+    int side_tab = Allied_Side(faction) ? TAB_ALLIES : TAB_SOVIETS;
+    bool added = expansion == EXPANSION_COUNTERSTRIKE || expansion == EXPANSION_AFTERMATH;
+    switch (picked) {
+    case TF_CAMPAIGN_TD:
+        return TF_Campaign_Bonus_Tab(mission) != 0 ? TF_Campaign_Bonus_Tab(mission) : side_tab;
+
+    case TF_CAMPAIGN_RA:
+        if (added) {
+            return expansion == EXPANSION_COUNTERSTRIKE ? TAB_EXPANSION_ALLIED : TAB_EXPANSION_SOVIET;
+        }
+        return expansion == EXPANSION_ANT ? TAB_ANT : side_tab;
+
+    case TF_CAMPAIGN_TF:
+        if (added) {
+            return Allied_Side(faction) ? TAB_EXPANSION_ALLIED : TAB_EXPANSION_SOVIET;
+        }
+        return expansion == EXPANSION_ANT ? TAB_ANT : side_tab;
+
+    default:
+        return side_tab;
+    }
+}
+
+/*
+**	Where the stock sort goes on for `instance`: its filing onto Mission_Tab's tab, or the next mission.
+*/
+SIZE_T __stdcall Mission_Filing(const char* instance)
+{
+    int tab = Mission_Tab(instance);
+    return tab != 0 ? TAB_SORT_FILE[tab - TAB_ALLIES] : TAB_SORT_NEXT;
+}
+
+/*
+**	A tab list's order. Tiberian Factions' own page keeps the stock order; the others' tabs hold other missions than
+**	the stock campaigns that order them, so theirs go by side and number, the stock order of a tab with no campaign.
+*/
+const SIZE_T MISSION_ORDER = 0x62D060;
+const SIZE_T MISSION_ORDER_CAVE = 0x1BE9960;
+const SIZE_T SORTED_TAB_RECORD = 0x1FA5F70;
+typedef bool(__thiscall* MissionOrderFn)(void* list, const void* const* a, const void* const* b);
+
+bool __fastcall Mission_Before(void* list, void*, const void* const* a, const void* const* b)
+{
+    void** sorted = (void**)SORTED_TAB_RECORD;
+    void* record = *sorted;
+    if (TF_Campaign_Picked() != TF_CAMPAIGN_TF) {
+        *sorted = NULL;
+    }
+    bool before = ((MissionOrderFn)MISSION_ORDER_CAVE)(list, a, b);
+    *sorted = record;
+    return before;
+}
+
+const char* Mission_Tabs_Install(void)
+{
+    static const unsigned char stock[13] = {
+        0x80, 0xB8, 0x6B, 0x05, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x23, 0x03, 0x00, 0x00};
+    static const unsigned char order_stock[9] = {0x55, 0x8B, 0xEC, 0x8B, 0x0D, 0x70, 0x5F, 0xFA, 0x01};
+    if (memcmp((const void*)TAB_SORT_SHOWN_TEST, stock, sizeof(stock)) != 0
+        || !Detour_Ready(MISSION_ORDER, order_stock, sizeof(order_stock), MISSION_ORDER_CAVE)
+        || !Cave_Is_Free(TAB_SORT_CAVE, TAB_SORT_CAVE_SIZE)) {
+        return "mission tabs: unknown launcher build, left alone";
+    }
+    for (int tab = TAB_ALLIES; tab <= TAB_ANT; tab++) {
+        const unsigned char file_stock[10] = {0x8D, 0x45, 0xF4, 0xC7, 0x45, 0xF4, (unsigned char)tab, 0x00, 0x00, 0x00};
+        if (memcmp((const void*)TAB_SORT_FILE[tab - TAB_ALLIES], file_stock, sizeof(file_stock)) != 0) {
+            return "mission tabs: unknown launcher build, left alone";
+        }
+    }
+    // clang-format off
+    unsigned char cave[] = {
+        0x50,             // push eax: the instance
+        0xE8, 0, 0, 0, 0, // call Mission_Filing
+        0xFF, 0xE0,       // jmp eax
+    };
+    // clang-format on
+    static_assert(sizeof(cave) <= TAB_SORT_CAVE_SIZE, "the tab sort cave outgrew its room");
+    TF_Put_Rel32(cave + 2, TAB_SORT_CAVE + 6, (SIZE_T)&Mission_Filing);
+    unsigned char hook[13] = {0xE9, 0, 0, 0, 0, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90};
+    TF_Put_Rel32(hook + 1, TAB_SORT_SHOWN_TEST + 5, TAB_SORT_CAVE);
+    if (!TF_Write_Own_Code(TAB_SORT_CAVE, cave, sizeof(cave))
+        || !TF_Write_Own_Code(TAB_SORT_SHOWN_TEST, hook, sizeof(hook))
+        || !Detour(MISSION_ORDER, order_stock, sizeof(order_stock), MISSION_ORDER_CAVE, (SIZE_T)&Mission_Before)) {
+        return "mission tabs: write failed";
+    }
+    return "mission tabs: on";
 }
 
 /*
@@ -440,8 +716,7 @@ const char* Campaign_Page_Install(void)
     static const unsigned char select_stock[6] = {0x55, 0x8B, 0xEC, 0x56, 0x8B, 0xF1};
     static const unsigned char tab_stock[7] = {0x55, 0x8B, 0xEC, 0x51, 0x8B, 0x45, 0x08};
     static const unsigned char label_stock[9] = {0x55, 0x8B, 0xEC, 0x81, 0xEC, 0x84, 0x01, 0x00, 0x00};
-    if (!TF_Call_Ready(EXPANSION_ALLIED_CALL, IS_ALLIED_SIDE) || !TF_Call_Ready(EXPANSION_SOVIET_CALL, IS_SOVIET_SIDE)
-        || memcmp((const void*)ROW_STYLE_BRANCH, style_stock, sizeof(style_stock)) != 0
+    if (memcmp((const void*)ROW_STYLE_BRANCH, style_stock, sizeof(style_stock)) != 0
         || !Detour_Ready(ROW_SELECT, select_stock, sizeof(select_stock), SELECT_CAVE)
         || !Detour_Ready(TAB_SWITCH, tab_stock, sizeof(tab_stock), TAB_CAVE)
         || !Detour_Ready(MISSION_LABEL, label_stock, sizeof(label_stock), LABEL_CAVE)) {
@@ -450,9 +725,7 @@ const char* Campaign_Page_Install(void)
     unsigned char style[14] = {0x8B, 0xD3, 0x8B, 0xCF, 0xE8, 0, 0, 0, 0, 0xE9, 0, 0, 0, 0};
     TF_Put_Rel32(style + 5, ROW_STYLE_BRANCH + 9, (SIZE_T)&Row_Style);
     TF_Put_Rel32(style + 10, ROW_STYLE_BRANCH + 14, ROW_STYLE_DONE);
-    if (!TF_Redirect_Call(EXPANSION_ALLIED_CALL, (SIZE_T)&Expansion_Allied_Side)
-        || !TF_Redirect_Call(EXPANSION_SOVIET_CALL, (SIZE_T)&Expansion_Soviet_Side)
-        || !TF_Write_Own_Code(ROW_STYLE_BRANCH, style, sizeof(style))
+    if (!TF_Write_Own_Code(ROW_STYLE_BRANCH, style, sizeof(style))
         || !Detour(ROW_SELECT, select_stock, sizeof(select_stock), SELECT_CAVE, (SIZE_T)&Row_Select)
         || !Detour(TAB_SWITCH, tab_stock, sizeof(tab_stock), TAB_CAVE, (SIZE_T)&Tab_Switch)
         || !Detour(MISSION_LABEL, label_stock, sizeof(label_stock), LABEL_CAVE, (SIZE_T)&Mission_Label)) {
@@ -1014,6 +1287,12 @@ const SIZE_T CLIENT_NEW = 0x9509A0;
 const SIZE_T STRING_ASSIGN = 0x565130;
 const SIZE_T STRING_FREE = 0x558C70;
 const DWORD SLOT_FACTION_COMBO = 0x68;
+const DWORD SLOT_TEAM_COMBO = 0x6C;
+const SIZE_T COMBO_SET_ENABLED = 0xFA05F0;
+const SIZE_T SLOT_VTABLE = 0x1C13E30; // a lobby player slot's own vtable
+const DWORD LOBBY_SLOTS = 0xAC;       // the lobby's vector of player slots
+const DWORD LOBBY_LAUNCHING = 0x171;  // set by Start: the lobby's refresh then leaves the host's buttons off
+const DWORD LOBBY_HOST_BUTTON = 0xD4; // the host's one button that Start turns off and the refresh doesn't restore
 const DWORD COMBO_LIST = 0x1C;
 const int STOCK_FACTION_ROWS = 9;
 const int STOCK_UKRAINE_ROW = 4;
@@ -1173,6 +1452,40 @@ const SIZE_T SLOT_SET_FACTION = 0x677950;
 const SIZE_T SLOT_SET_FACTION_CAVE = 0x1BE9650;
 
 typedef void(__thiscall* SlotSetFactionFn)(void* slot, int faction);
+typedef void(__thiscall* ComboSetEnabledFn)(void* combo, bool enabled);
+
+/*
+**	True when the combo setter above still starts as this launcher build's does; checked once.
+*/
+bool Combo_Set_Enabled_Matches(void)
+{
+    static int matches = -1;
+    if (matches < 0) {
+        static const unsigned char set_enabled[8] = {0x55, 0x8B, 0xEC, 0x53, 0x8A, 0x5D, 0x08, 0x56};
+        matches = !IsBadReadPtr((const void*)COMBO_SET_ENABLED, 8)
+                  && memcmp((const void*)COMBO_SET_ENABLED, set_enabled, 8) == 0;
+    }
+    return matches == 1;
+}
+
+/*
+**	Greys out a LAN lobby slot's team picker while the map is a co-op map, and its faction picker when the map sets
+**	every seat's side. The stock slot refresh enables them again; this runs after it and from the lobby poll.
+*/
+void Lock_Coop_Pickers(void* slot)
+{
+    bool sides_set = false;
+    if (Lan_Lobby() == NULL || !Combo_Set_Enabled_Matches() || !TF_Lan_Coop_Selected(&sides_set)) {
+        return;
+    }
+    void* pickers[] = {*(void**)((char*)slot + SLOT_TEAM_COMBO),
+                       sides_set ? *(void**)((char*)slot + SLOT_FACTION_COMBO) : NULL};
+    for (void* combo : pickers) {
+        if (combo != NULL) {
+            ((ComboSetEnabledFn)COMBO_SET_ENABLED)(combo, false);
+        }
+    }
+}
 
 void __fastcall Slot_Set_Faction(void* slot, void*, int faction)
 {
@@ -1182,6 +1495,7 @@ void __fastcall Slot_Set_Faction(void* slot, void*, int faction)
         faction = Listed_Faction(faction);
     }
     ((SlotSetFactionFn)SLOT_SET_FACTION_CAVE)(slot, faction);
+    Lock_Coop_Pickers(slot);
 }
 
 /*
@@ -1419,7 +1733,6 @@ void Restart_Game(void)
 const SIZE_T MENU_BIND_HOOK = 0x6B185B;
 const SIZE_T MENU_BIND_CAVE = 0x1BE95E0;
 const SIZE_T AS_TEXT_BUTTON = 0x5EF8A0;
-const SIZE_T AS_QUAD = 0x5ED0F0;
 const SIZE_T SET_TEXT = 0xF1D270;
 const SIZE_T BIND_EVENT = 0x6A9F50;
 const int CLICK_EVENT = 0x21;
@@ -2465,6 +2778,317 @@ void Bind_Click(void* screen, void* button, void* handler, int data)
     }
 }
 
+/*
+**	The campaign selector (scripts/bui_campaign_select_build.py): CAMPAIGNS opens it over the main menu, a row per
+**	campaign, and OPEN shows the CAMPAIGNS page for the picked one through the stock button's own handler.
+*/
+const SIZE_T CAMPAIGNS_BINDING = 0x6B16FB;
+const SIZE_T OPEN_CAMPAIGN_PAGE = 0x6B31D0;
+const int CAMPAIGN_DETAIL_LINES = 4; // DETAIL_LINES in scripts/bui_campaign_select_build.py
+
+typedef void(__stdcall* MenuClickFn)(void* data);
+
+void* CampaignsScene = NULL;
+int CampaignsSelected = TF_CAMPAIGN_TF;
+
+void* Campaigns_Screen(void)
+{
+    return Scene_Impl(CampaignsScene);
+}
+
+/*
+**	A campaign's text for one of its parts, or NULL when the mod has none, kept in `out`.
+*/
+const wchar_t* Campaign_Part(int campaign, const char* part, wchar_t* out, size_t size)
+{
+    return TF_Campaign_Text(campaign, part, out, size) ? out : NULL;
+}
+
+/*
+**	Shows every row's name and state, and the selected campaign's logo, description and status on the right; OPEN
+**	shows only for a campaign whose page is there.
+*/
+void Refresh_Campaigns(void)
+{
+    void* screen = Campaigns_Screen();
+    if (screen == NULL) {
+        return;
+    }
+    wchar_t text[128];
+    Show_Text(screen, "TF_CS_Intro", TF_Launcher_Text("TEXT_TF_CAMPAIGNS_INTRO", text, 128) ? text : NULL);
+    for (int row = 0; row < TF_CAMPAIGN_COUNT; row++) {
+        char name[24], green[24], amber[24];
+        snprintf(name, sizeof(name), "TF_CS_Name%d", row);
+        snprintf(green, sizeof(green), "TF_CS_State%d", row);
+        snprintf(amber, sizeof(amber), "TF_CS_Warn%d", row);
+        Set_Hidden(Indexed_Widget(screen, "TF_CS_Glow", row, AS_QUAD), row != CampaignsSelected);
+        Set_Hidden(Indexed_Widget(screen, "TF_CS_DLogo", row, AS_QUAD), row != CampaignsSelected);
+        Show_Text(screen, name, Campaign_Part(row, "NAME", text, 128));
+        Set_Twin_Text(screen, green, amber, Campaign_Part(row, "STATE", text, 128), !TF_Campaign_Ready(row));
+    }
+    Show_Text(screen, "TF_CS_DName", Campaign_Part(CampaignsSelected, "NAME", text, 128));
+    for (int line = 0; line < CAMPAIGN_DETAIL_LINES; line++) {
+        char part[8], widget[16];
+        snprintf(part, sizeof(part), "DESC%d", line + 1);
+        snprintf(widget, sizeof(widget), "TF_CS_DLine%d", line);
+        Show_Text(screen, widget, Campaign_Part(CampaignsSelected, part, text, 128));
+    }
+    Show_Text(screen, "TF_CS_DCredit", Campaign_Part(CampaignsSelected, "CREDIT", text, 128));
+    Set_Twin_Text(screen,
+                  "TF_CS_Status",
+                  "TF_CS_StatusW",
+                  Campaign_Part(CampaignsSelected, "STATE", text, 128),
+                  !TF_Campaign_Ready(CampaignsSelected));
+    bool opens = TF_Campaign_Opens(CampaignsSelected);
+    Set_Hidden(Find_Widget(screen, "StartButton_Text", AS_TEXT), !opens);
+    Set_Hidden(Find_Button(screen, "Start_Button"), !opens);
+}
+
+void Close_Campaigns(void)
+{
+    Scene_Close(&CampaignsScene);
+}
+
+void __stdcall Campaigns_Back_Click(void*)
+{
+    Close_Campaigns();
+}
+
+/*
+**	OPEN: the CAMPAIGNS page for the selected campaign, the selector closed under it.
+*/
+void __stdcall Campaigns_Open_Click(void*)
+{
+    if (!TF_Campaign_Opens(CampaignsSelected)) {
+        return;
+    }
+    TF_Campaign_Pick(CampaignsSelected);
+    Close_Campaigns();
+    PageOpening = true;
+    ((MenuClickFn)OPEN_CAMPAIGN_PAGE)(NULL);
+}
+
+/*
+**	A row: shows its campaign on the right. ClientG calls with the screen object plus the row.
+*/
+void __fastcall Campaigns_Row_Click(char* screen_plus_row, void*, void*)
+{
+    void* screen = Campaigns_Screen();
+    int row = screen != NULL ? (int)(screen_plus_row - (char*)screen) : -1;
+    if (row >= 0 && row < TF_CAMPAIGN_COUNT) {
+        CampaignsSelected = row;
+        Refresh_Campaigns();
+    }
+}
+
+/*
+**	The main menu's CAMPAIGNS: opens the selector on the campaign last picked.
+*/
+void __stdcall Campaigns_Menu_Click(void*)
+{
+    if (CampaignsScene != NULL) {
+        return;
+    }
+    void* screen = Scene_Open(&CampaignsScene, "RA/TF_Campaigns");
+    if (screen == NULL) {
+        return;
+    }
+    Bind_Click(screen, Find_Button(screen, "Back_Button"), (void*)&Campaigns_Back_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "Start_Button"), (void*)&Campaigns_Open_Click, 0);
+    for (int row = 0; row < TF_CAMPAIGN_COUNT; row++) {
+        char name[16];
+        snprintf(name, sizeof(name), "TF_CS_Row%d", row);
+        Bind_Click(screen, Find_Button(screen, name), (void*)&Campaigns_Row_Click, row);
+    }
+    CampaignsSelected = TF_Campaign_Picked();
+    Refresh_Campaigns();
+}
+
+/*
+**	Points the main menu's CAMPAIGNS button at the selector; the stock handler still opens the page from OPEN.
+*/
+const char* Campaign_Select_Install(void)
+{
+    static const unsigned char stock[5] = {0x68, 0xD0, 0x31, 0x6B, 0x00};
+    if (memcmp((const void*)CAMPAIGNS_BINDING, stock, sizeof(stock)) != 0) {
+        return "campaign selector: unknown launcher build, left alone";
+    }
+    unsigned char push[5] = {0x68};
+    SIZE_T handler = (SIZE_T)&Campaigns_Menu_Click;
+    memcpy(push + 1, &handler, sizeof(handler));
+    return TF_Write_Own_Code(CAMPAIGNS_BINDING, push, sizeof(push)) ? "campaign selector: on"
+                                                                    : "campaign selector: write failed";
+}
+
+/*
+**	The launcher's Red Alert team colour pick names a colour (CNCRATEAMCOLORS.XML) by house, a mission's enemies all as
+**	BAD and its allies as GOOD. Those cases and USSR's go through TF_Campaign_Team_Colour first, by the real owner.
+*/
+const SIZE_T TEAM_COLOUR_CASES = 0x150DC94; // the house switch's jump table, one address per house
+const SIZE_T TEAM_COLOUR_DONE = 0x150D822;
+const SIZE_T TEAM_COLOUR_USSR = 0x150DA3C;
+const SIZE_T TEAM_COLOUR_GOOD = 0x150D96B;
+const SIZE_T TEAM_COLOUR_BAD = 0x150D97F;
+const SIZE_T TEAM_COLOUR_CAVE = 0x1BE98C0;
+const int TEAM_COLOUR_CAVE_SIZE = 64;
+const int CLIENT_OBJECT_TYPE = 0x54;  // a DllObjectTypeEnum in the launcher's copy of an object
+const int CLIENT_OBJECT_REMAP = 0xFC; // the object's exported RemapColor
+
+/*
+**	A house case of the launcher's pick for `owner`'s object: writes the campaign's colour name into `name` and
+**	returns 1, or 0 to let the stock case name it.
+*/
+int __stdcall Team_Colour_Hit(int, int owner, void* name, const char* object)
+{
+    if (object == NULL) {
+        return 0;
+    }
+    bool building = *(const int*)(object + CLIENT_OBJECT_TYPE) == BUILDING;
+    const char* colour = TF_Campaign_Team_Colour(owner, (signed char)object[CLIENT_OBJECT_REMAP], building);
+    if (colour == NULL) {
+        return 0;
+    }
+    ((StringAssignFn)STRING_ASSIGN)(name, colour, strlen(colour));
+    return 1;
+}
+
+/*
+**	Points the USSR, GOOD and BAD cases at a cave that asks Team_Colour_Hit, then carries on to the stock case.
+*/
+const char* Team_Colour_Install(void)
+{
+    SIZE_T* cases = (SIZE_T*)TEAM_COLOUR_CASES;
+    if (cases[HOUSE_USSR] != TEAM_COLOUR_USSR || cases[HOUSE_GOOD] != TEAM_COLOUR_GOOD
+        || cases[HOUSE_BAD] != TEAM_COLOUR_BAD || !Cave_Is_Free(TEAM_COLOUR_CAVE, TEAM_COLOUR_CAVE_SIZE)) {
+        return "campaign colours: unknown launcher build, left alone";
+    }
+    // clang-format off
+    unsigned char cave[] = {
+        0x50,                         // push eax: the case
+        0xFF, 0x75, 0xC4,             // push [ebp-0x3C]: the object
+        0x8D, 0x4D, 0xE4, 0x51,       // lea ecx, [ebp-0x1C]; push ecx: the colour name
+        0x0F, 0xBE, 0x55, 0xCB, 0x52, // movsx edx, byte [ebp-0x35]; push edx: the owner
+        0x50,                         // push eax
+        0xE8, 0, 0, 0, 0,             // call Team_Colour_Hit
+        0x59,                         // pop ecx
+        0x85, 0xC0,                   // test eax, eax
+        0x0F, 0x85, 0, 0, 0, 0,       // jnz done
+        0x83, 0xF9, HOUSE_USSR,       // cmp ecx, HOUSE_USSR
+        0x0F, 0x84, 0, 0, 0, 0,       // je the stock USSR case
+        0x83, 0xF9, HOUSE_GOOD,       // cmp ecx, HOUSE_GOOD
+        0x0F, 0x84, 0, 0, 0, 0,       // je the stock GOOD case
+        0xE9, 0, 0, 0, 0,             // jmp the stock BAD case
+    };
+    // clang-format on
+    static_assert(sizeof(cave) <= TEAM_COLOUR_CAVE_SIZE, "the team colour cave outgrew its room");
+    TF_Put_Rel32(cave + 15, TEAM_COLOUR_CAVE + 19, (SIZE_T)&Team_Colour_Hit);
+    TF_Put_Rel32(cave + 24, TEAM_COLOUR_CAVE + 28, TEAM_COLOUR_DONE);
+    TF_Put_Rel32(cave + 33, TEAM_COLOUR_CAVE + 37, TEAM_COLOUR_USSR);
+    TF_Put_Rel32(cave + 42, TEAM_COLOUR_CAVE + 46, TEAM_COLOUR_GOOD);
+    TF_Put_Rel32(cave + 47, TEAM_COLOUR_CAVE + 51, TEAM_COLOUR_BAD);
+    SIZE_T hooked = TEAM_COLOUR_CAVE;
+    if (!TF_Write_Own_Code(TEAM_COLOUR_CAVE, cave, sizeof(cave))
+        || !TF_Write_Own_Code((SIZE_T)&cases[HOUSE_USSR], (const unsigned char*)&hooked, sizeof(hooked))
+        || !TF_Write_Own_Code((SIZE_T)&cases[HOUSE_GOOD], (const unsigned char*)&hooked, sizeof(hooked))
+        || !TF_Write_Own_Code((SIZE_T)&cases[HOUSE_BAD], (const unsigned char*)&hooked, sizeof(hooked))) {
+        return "campaign colours: write failed";
+    }
+    return "campaign colours: on";
+}
+
+/*
+**	GDI and Nod missions' briefing and score screens, which pick an Allied or Soviet backdrop by the mission's side,
+**	show TD's own score backdrop.
+*/
+const SIZE_T IS_ALLIED_FACTION = 0x1185AA0;
+const SIZE_T IS_SOVIET_FACTION = 0x1185AD0;
+const SIZE_T SCORE_SIDE_CALL = 0x64108C;
+const SIZE_T SCORE_ALLIED_QUAD = 0x641108; // the Allied backdrop's quad is in esi here
+const SIZE_T SCORE_QUAD_CAVE = 0x1BE9980;
+const SIZE_T BRIEFING_SIDE_CALL = 0x706599;
+const SIZE_T SCORE_SIDE_NAME_CALLS[] = {0x6422E2, 0x6422F4};
+const char* const TD_BACKDROP = "ui_scorebg";
+const char* const TD_BRIEFING_BACKDROP = "TF_UI_BRIEFING_BG";
+const char* const BRIEFING_SOVIET_BACKDROP = "BriefingSoviet.tga";
+bool ScoreTdSide = false;
+bool BriefingTdSide = false;
+
+typedef bool(__cdecl* FactionTestFn)(int faction);
+bool Set_Picture(void* quad, const char* texture);
+
+bool TD_Faction(int faction)
+{
+    return faction == FACTION_GDI || faction == FACTION_NOD;
+}
+
+/*
+**	The score screen's side test: a GDI or Nod mission shows the Allied backdrop's quad, which then draws TD's.
+*/
+bool __cdecl Score_Allied_Side(int faction)
+{
+    ScoreTdSide = TD_Faction(faction);
+    return ScoreTdSide || ((FactionTestFn)IS_ALLIED_FACTION)(faction);
+}
+
+void __stdcall Score_Backdrop_Hit(const DWORD* regs)
+{
+    void* quad = (void*)regs[1];
+    if (ScoreTdSide && quad != NULL) {
+        Set_Picture(quad, TD_BACKDROP);
+    }
+}
+
+/*
+**	The score screen's Allied and Soviet names for its two sides: a GDI or Nod mission keeps the GDI and Nod ones the
+**	screen fills in first.
+*/
+void* __fastcall Score_Side_Name(void* name, void*, const char* text, size_t length)
+{
+    return ScoreTdSide ? name : ((StringAssignFn)STRING_ASSIGN)(name, text, length);
+}
+
+/*
+**	The briefing's side test: a GDI or Nod mission asks for the Soviet backdrop, which Briefing_Backdrop swaps.
+*/
+bool __cdecl Briefing_Soviet_Side(int faction)
+{
+    BriefingTdSide = TD_Faction(faction);
+    return BriefingTdSide || ((FactionTestFn)IS_SOVIET_FACTION)(faction);
+}
+
+/*
+**	At the set-texture call: TF's panel in place of the Soviet briefing's backdrop for a GDI or Nod mission, else false.
+*/
+bool Briefing_Backdrop(MsvcString** name)
+{
+    static MsvcString td = Lent_String(TD_BRIEFING_BACKDROP);
+    if (!BriefingTdSide || _stricmp(TF_String_Chars(*name), BRIEFING_SOVIET_BACKDROP) != 0) {
+        return false;
+    }
+    BriefingTdSide = false;
+    *name = &td;
+    return true;
+}
+
+const char* Td_Backdrops_Install(void)
+{
+    static const unsigned char quad_stock[] = {0x89, 0xBD, 0x1C, 0xFF, 0xFF, 0xFF};
+    if (!TF_Call_Ready(SCORE_SIDE_CALL, IS_ALLIED_FACTION) || !TF_Call_Ready(BRIEFING_SIDE_CALL, IS_SOVIET_FACTION)
+        || !Snapshot_Ready(SCORE_ALLIED_QUAD, quad_stock, sizeof(quad_stock), SCORE_QUAD_CAVE)
+        || !TF_Call_Ready(SCORE_SIDE_NAME_CALLS[0], STRING_ASSIGN)
+        || !TF_Call_Ready(SCORE_SIDE_NAME_CALLS[1], STRING_ASSIGN)) {
+        return "TD backdrops: unknown launcher build, left alone";
+    }
+    return TF_Redirect_Call(SCORE_SIDE_CALL, (SIZE_T)&Score_Allied_Side)
+                   && TF_Redirect_Call(BRIEFING_SIDE_CALL, (SIZE_T)&Briefing_Soviet_Side)
+                   && TF_Redirect_Call(SCORE_SIDE_NAME_CALLS[0], (SIZE_T)&Score_Side_Name)
+                   && TF_Redirect_Call(SCORE_SIDE_NAME_CALLS[1], (SIZE_T)&Score_Side_Name)
+                   && Snapshot_Hook(
+                       SCORE_ALLIED_QUAD, quad_stock, sizeof(quad_stock), SCORE_QUAD_CAVE, (SIZE_T)&Score_Backdrop_Hit)
+               ? "TD backdrops: on"
+               : "TD backdrops: could not patch";
+}
+
 const char* const TS_NOD_TAB = "CampaignSelect_TSNod_Button";
 const char* const TS_GDI_TAB = "CampaignSelect_Ant_Button";
 const int ANT_CATEGORY = 10;
@@ -2789,6 +3413,26 @@ int Wrap_Text(const wchar_t* text, const int* widths, int lines, wchar_t (*out)[
 }
 
 /*
+**	A new row of `list` with `example` cloned into its `column`, shown and laid out as the stock lists do; NULL on
+**	failure.
+*/
+void* Add_List_Cell(void* list, const MsvcString* column, void* example)
+{
+    char* row = (char*)((ListAddRowFn)LIST_ADD_ROW)(list);
+    if (row == NULL) {
+        return NULL;
+    }
+    row[ROW_FLAG] = 0;
+    void* cell = ((RowSetItemFn)ROW_SET_ITEM)(row, column, example, true);
+    if (cell == NULL) {
+        return NULL;
+    }
+    Set_Hidden(cell, false);
+    ((SetFlagFn)(*(SIZE_T**)cell)[CELL_LAYOUT / 4])(cell, true);
+    return cell;
+}
+
+/*
 **	A widget inside one list row's own scene.
 */
 void* Row_Widget(void* row_scene, const char* name, SIZE_T cast)
@@ -2988,17 +3632,10 @@ void Enc_Fill_List(void)
     void* example = Find_Widget(screen, "MissionList_SampleEntry", AS_EXAMPLE);
     MsvcString column = Lent_String(LIST_COLUMN);
     for (int i = 0; i < EncRowCount && example != NULL; i++) {
-        char* row = (char*)((ListAddRowFn)LIST_ADD_ROW)(list);
-        if (row == NULL) {
-            continue;
-        }
-        row[ROW_FLAG] = 0;
-        void* cell = ((RowSetItemFn)ROW_SET_ITEM)(row, &column, example, true);
+        void* cell = Add_List_Cell(list, &column, example);
         if (cell == NULL) {
             continue;
         }
-        Set_Hidden(cell, false);
-        ((SetFlagFn)(*(SIZE_T**)cell)[CELL_LAYOUT / 4])(cell, true);
         void* row_scene = *(void**)((char*)cell + ROW_CELL_SCENE);
         const EncRow& r = EncRows[i];
         void* button = Row_Widget(row_scene, "MissionElementButton_GDI", AS_ICON_BUTTON);
@@ -3696,6 +4333,31 @@ const char* const RULE_CHECKS[] = {"UI_ShroudRegrows_Checkbox_Button", "UI_Moder
 const char* const RULE_SLIDERS[] = {"GameSpeed_Slider", "StartingUnits_Slider", "TechLevel_Slider", "Credits_Slider",
                                     "OreRegrows_Slider"};
 const char* const RULE_HIDDEN[] = {"UI_GameMode_ComboBox", "GameMode_Title_Text"};
+// What a co-op map hides of the rules: all but Game Speed, and Credits and Tech Level unless the map leaves them open.
+const char* const COOP_HIDDEN_RULES[] = {"UI_GameMode_ComboBox",
+                                         "GameMode_Title_Text",
+                                         "UI_StartingUnits_Group",
+                                         "StartingUnits_Title_Text",
+                                         "StartingUnits_Value_Text",
+                                         "UI_OreRegrows_Group",
+                                         "OreRegrows_Title_Text",
+                                         "OreRegrows_Value_Text",
+                                         "UI_ShroudRegrows_Checkbox_Group",
+                                         "UI_ShroudRegrows_Text",
+                                         "UI_ModernBalance_Checkbox_Group",
+                                         "UI_ModernBalance_Text",
+                                         "UI_SidebarQueue_Checkbox_Group",
+                                         "UI_SidebarQueue_Text",
+                                         "UI_Crates_Checkbox_Group",
+                                         "UI_Crates_Text",
+                                         "UI_RedeployableMCV_Checkbox_Group",
+                                         "UI_RedeployableMCV_Text",
+                                         "UI_SuperWeapons_Checkbox_Group",
+                                         "UI_SuperWeapons_Text",
+                                         "UI_Visceroid_Checkbox_Group",
+                                         "UI_Visceroids_Text"};
+const char* const COOP_CREDITS_RULE[] = {"UI_Credits_Group", "Credits_Title_Text", "Credits_Value_Text"};
+const char* const COOP_TECH_RULE[] = {"UI_TechLevel_Group", "TechLevel_Title_Text", "TechLevel_Value_Text"};
 const SIZE_T AS_SLIDER = 0x610140;
 const SIZE_T SLIDER_SET_POSITION = 0xF8AC70;
 const DWORD SLIDER_MAXIMUM = 0x200;
@@ -4130,18 +4792,11 @@ void Online_Fill_List(void* screen)
     memset(OnlineHighlights, 0, sizeof(OnlineHighlights));
     MsvcString column = Lent_String(ONLINE_COLUMN);
     for (int i = 0; i < OnlineGameCount; i++) {
-        char* row = (char*)((ListAddRowFn)LIST_ADD_ROW)(list);
-        if (row == NULL) {
-            break;
-        }
-        row[ROW_FLAG] = 0;
-        void* cell = ((RowSetItemFn)ROW_SET_ITEM)(row, &column, example, true);
+        void* cell = Add_List_Cell(list, &column, example);
         if (cell == NULL) {
             break;
         }
         OnlineListedCount = i + 1;
-        Set_Hidden(cell, false);
-        ((SetFlagFn)(*(SIZE_T**)cell)[CELL_LAYOUT / 4])(cell, true);
         void* row_scene = *(void**)((char*)cell + ROW_CELL_SCENE);
         ((BindEventFn)BIND_EVENT)(screen, ROW_EVENT_CLICKED, cell, (void*)&Online_Row_Click, i);
         const TF_Online_Game& game = OnlineListed[i];
@@ -5070,7 +5725,7 @@ void __stdcall Online_Menu_Click(void*)
 
 /*
 **	The main menu built: binds ADD-ONS, ENCYCLOPEDIA, SETTINGS, ONLINE and the panel's button, shows the mod's version,
-**	fills the panel and starts its poll.
+**	forgets the last co-op mission, fills the panel and starts its poll.
 */
 void __stdcall Menu_Bound(const DWORD* regs)
 {
@@ -5099,10 +5754,12 @@ void __stdcall Menu_Bound(const DWORD* regs)
     Mod_Version(version, 64);
     Set_Text(Find_Widget(menu, "TF_Version", AS_TEXT), version);
     PanelMenu = menu;
+    TF_Coop_Match_Forget();
     Refresh_Panel(menu);
     if (PanelTimer == 0) {
         PanelTimer = SetTimer(NULL, 0, PANEL_POLL_MS, Panel_Poll);
     }
+    TF_Coop_Lobby_Start();
 }
 
 /*
@@ -5135,10 +5792,36 @@ typedef int(__cdecl* StorageSizeFn)(void* storage, const char* name);
 typedef int(__cdecl* StorageReadFn)(void* storage, const char* name, void* data, int size);
 
 /*
-**	A cloud save's bytes through Steam's remote storage, in a malloc'd block; NULL when unreadable.
+**	A save's bytes from a file on disk, in a malloc'd block; NULL when unreadable.
+*/
+unsigned char* Read_Save_File(const char* path, size_t* size)
+{
+    FILE* f = fopen(path, "rb");
+    if (f == NULL) {
+        return NULL;
+    }
+    fseek(f, 0, SEEK_END);
+    long bytes = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    unsigned char* data = bytes > 0 ? (unsigned char*)malloc(bytes) : NULL;
+    if (data != NULL && fread(data, 1, bytes, f) != (size_t)bytes) {
+        free(data);
+        data = NULL;
+    }
+    fclose(f);
+    *size = data != NULL ? (size_t)bytes : 0;
+    return data;
+}
+
+/*
+**	A save's bytes in a malloc'd block, from disk when the launcher names it by its path and through Steam's remote
+**	storage otherwise; NULL when unreadable.
 */
 unsigned char* Read_Save(const char* name, size_t* size)
 {
+    if (strchr(name, '\\') != NULL) {
+        return Read_Save_File(name, size);
+    }
     SteamStorageFn get = (SteamStorageFn)Steam_Export("SteamAPI_SteamRemoteStorage_v016");
     StorageSizeFn file_size = (StorageSizeFn)Steam_Export("SteamAPI_ISteamRemoteStorage_GetFileSize");
     StorageReadFn read = (StorageReadFn)Steam_Export("SteamAPI_ISteamRemoteStorage_FileRead");
@@ -5243,6 +5926,20 @@ void __stdcall Load_Map_Checked(DWORD* regs)
 }
 
 /*
+**	The quick load key's pick of a save: false, the launcher's answer for no save, when this build can't load it, so
+**	the mission in play goes on.
+*/
+const SIZE_T QUICK_LOAD_PICK_CALL = 0x73F585;
+const SIZE_T QUICK_LOAD_PICK = 0x73CE90;
+typedef bool(__thiscall* QuickLoadPickFn)(void* input, MsvcString* name, void* header);
+
+bool __fastcall Quick_Load_Pick(void* input, void*, MsvcString* name, void* header)
+{
+    return ((QuickLoadPickFn)QUICK_LOAD_PICK)(input, name, header)
+           && Listed_Save_Check(TF_String_Chars(name)) == SAVE_LOADABLE;
+}
+
+/*
 **	At the missing-map reason: cmp byte [SaveRefused],0 / je stock / push [length] / push [text] /
 **	jmp back; stock: the original push 0x1C / push "TEXT_LOAD_MISSING_CUSTOM_MAP" / jmp back.
 */
@@ -5333,6 +6030,10 @@ const char* Pack_Notice_Install(void)
             LOAD_MAP_CHECKED, checked_stock, sizeof(checked_stock), LOAD_MAP_CAVE, (SIZE_T)&Load_Map_Checked)) {
         return "pack notice installed; save check: unknown launcher build, left alone";
     }
+    if (!TF_Call_Ready(QUICK_LOAD_PICK_CALL, QUICK_LOAD_PICK)
+        || !TF_Redirect_Call(QUICK_LOAD_PICK_CALL, (SIZE_T)&Quick_Load_Pick)) {
+        return "pack notice installed; quick load check: unknown launcher build, left alone";
+    }
     return "pack notice installed";
 }
 
@@ -5398,18 +6099,17 @@ bool Handoff_Path(char* out, size_t size)
 }
 
 /*
-**	Hands the map file the next scenario load plays to the DLL.
+**	Hands the map file the next scenario load plays to the DLL; false when it can't be written.
 */
-void Write_Handoff(const char* map)
+bool Write_Handoff(const char* map)
 {
     char handoff[MAX_PATH];
-    if (Handoff_Path(handoff, sizeof(handoff))) {
-        FILE* f = fopen(handoff, "w");
-        if (f != NULL) {
-            fputs(map, f);
-            fclose(f);
-        }
+    FILE* f = Handoff_Path(handoff, sizeof(handoff)) ? fopen(handoff, "w") : NULL;
+    if (f == NULL) {
+        return false;
     }
+    bool written = fputs(map, f) >= 0;
+    return fclose(f) == 0 && written;
 }
 
 /*
@@ -5458,6 +6158,16 @@ int Mod_Map_Number(const char* text, const char** rest)
 }
 
 /*
+**	Mod_Map_Number for a name that is the entry and nothing more; 0 otherwise.
+*/
+static int Whole_Map_Number(const char* name)
+{
+    const char* rest = NULL;
+    int number = Mod_Map_Number(name, &rest);
+    return (number != 0 && *rest == 0) ? number : 0;
+}
+
+/*
 **	Mod_Map_Number for a whole launch name.
 */
 int Mod_Map_Number(const MsvcString* name)
@@ -5465,9 +6175,7 @@ int Mod_Map_Number(const MsvcString* name)
     if (IsBadReadPtr(name, sizeof(*name)) || name->size >= 128) {
         return 0;
     }
-    const char* rest = NULL;
-    int number = Mod_Map_Number(TF_String_Chars(name), &rest);
-    return (number != 0 && *rest == 0) ? number : 0;
+    return Whole_Map_Number(TF_String_Chars(name));
 }
 
 static char SkirmishCarrierText[] = "MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP";
@@ -5496,6 +6204,66 @@ static const MapsAddonType MapsAddons[] = {
      L"Red Alert 2's maps need the RA2 Theatres add-on. Switch it on under Options, Mods, then restart the game."},
 };
 const int MAPS_ADDON_COUNT = sizeof(MapsAddons) / sizeof(MapsAddons[0]);
+
+// The mod's own bundled map sets: First to First + 999, played from <Prefix><n>.INI in its CCDATA, each with a
+// thumbnail of its own (docs/coop-missions-design.md).
+struct BundledMapsType
+{
+    int First;
+    const char* Prefix;
+};
+
+static const BundledMapsType BundledMaps[] = {
+    {3001, "TFBA"},
+    {4001, "TFTC"},
+};
+
+/*
+**	The bundled map set an official-list entry number belongs to, or NULL.
+*/
+const BundledMapsType* Bundled_Maps(int number)
+{
+    for (const BundledMapsType& set : BundledMaps) {
+        if (number >= set.First && number < set.First + 1000) {
+            return &set;
+        }
+    }
+    return NULL;
+}
+
+// Each bundled campaign's first entry and the text of its header in the lobby's map list, in entry order;
+// coop_official_maps.py and td_coop_maps.py write the text.
+struct BundledGroupType
+{
+    int First;
+    const char* Header;
+};
+
+static const BundledGroupType BundledGroups[] = {
+    {3001, "TEXT_TF_BA_HEADER_ALLIES"},
+    {3016, "TEXT_TF_BA_HEADER_SOVIETS"},
+    {3030, "TEXT_TF_BA_HEADER_EXPANSIONS"},
+    {4001, "TEXT_TF_TC_HEADER_GDI"},
+    {4016, "TEXT_TF_TC_HEADER_NOD"},
+    {4029, "TEXT_TF_TC_HEADER_COVERT"},
+    {4044, "TEXT_TF_TC_HEADER_SPECIAL"},
+    {4054, "TEXT_TF_TC_HEADER_FUNPARK"},
+};
+
+/*
+**	The bundled campaign an official-list entry number belongs to, or NULL.
+*/
+const BundledGroupType* Bundled_Group(int number)
+{
+    const BundledMapsType* set = Bundled_Maps(number);
+    const BundledGroupType* found = NULL;
+    for (const BundledGroupType& group : BundledGroups) {
+        if (set != NULL && number >= group.First && Bundled_Maps(group.First) == set) {
+            found = &group;
+        }
+    }
+    return found;
+}
 
 /*
 **	The maps add-on an official-list entry number belongs to, or -1.
@@ -5558,18 +6326,383 @@ bool __fastcall Instance_Listed(void* list, void*, const void* instance)
     return addon < 0 || Maps_Addon_Loaded(addon);
 }
 
-/*
-**	The message box for an add-on's map picked or started without the add-on, on the next UI tick and one at a time.
-*/
-static const wchar_t* MapsPopupText = L"";
+// The Skirmish map select's list site: the bundled campaigns' maps, made for players together, are left out there.
+const SIZE_T SKIRMISH_LISTED_CALL = 0x724C1A;
 
-void CALLBACK Maps_Addon_Popup_Tick(HWND, UINT, UINT_PTR timer, DWORD)
+bool __fastcall Skirmish_Instance_Listed(void* list, void* edx, const void* instance)
 {
-    KillTimer(NULL, timer);
-    Show_Message(MapsPopupText);
+    DWORD mission = Instance_Field(instance, INSTANCE_MISSION);
+    return (mission >= 100000 || Bundled_Maps((int)mission) == NULL) && Instance_Listed(list, edx, instance);
 }
 
-void Maps_Addon_Popup(int addon)
+/*
+**	At the Skirmish lobby list's test of a row against the last map picked: a bundled campaign's map, which Skirmish
+**	doesn't list, falls back to the default map.
+*/
+const SIZE_T SKIRMISH_LAST_MAP_TEST = 0x722682;
+const SIZE_T NAME_EQUAL = 0x5A25E0;
+const char* const SKIRMISH_FALLBACK_MAP = "Mobius_Red_Alert_Multiplayer_5_Map";
+
+typedef bool(__cdecl* NameEqualFn)(const char* a, size_t a_size, const char* b, size_t b_size);
+
+bool __cdecl Skirmish_Last_Map_Is(const char* last, size_t last_size, const char* name, size_t name_size)
+{
+    int number = last_size < 128 ? Whole_Map_Number(last) : 0;
+    if (number != 0 && Bundled_Maps(number) != NULL) {
+        return name_size == strlen(SKIRMISH_FALLBACK_MAP) && _strnicmp(name, SKIRMISH_FALLBACK_MAP, name_size) == 0;
+    }
+    return ((NameEqualFn)NAME_EQUAL)(last, last_size, name, name_size);
+}
+
+/*
+**	At the Skirmish lobby list's fetch of a row's widget: a bundled campaign's map gets none, so the list skips it.
+**	Its instance filter is left alone: it compacts the instance list in place without erasing the rest.
+*/
+const SIZE_T SKIRMISH_ROW_WIDGET_CALL = 0x7226ED;
+const SIZE_T SKIRMISH_ROW_WIDGET = 0xF6A620;
+
+typedef void*(__thiscall* RowWidgetFn)(void* list);
+
+extern "C" void* __cdecl TF_Skirmish_Row_Widget(void* list, const MsvcString* name)
+{
+    int number = Mod_Map_Number(name);
+    return number != 0 && Bundled_Maps(number) != NULL ? NULL : ((RowWidgetFn)SKIRMISH_ROW_WIDGET)(list);
+}
+
+/*
+**	Called in place of the row widget fetch (thiscall, no stack arguments): passes the list (ecx) and the row's map
+**	name (esi). Trap: must leave esi, edi, ebx and ebp untouched.
+*/
+extern "C" void TF_Skirmish_Row_Stub(void);
+asm(".text\n"
+    ".globl _TF_Skirmish_Row_Stub\n"
+    "_TF_Skirmish_Row_Stub:\n"
+    "    push %esi\n"
+    "    push %ecx\n"
+    "    call _TF_Skirmish_Row_Widget\n"
+    "    add $8, %esp\n"
+    "    ret\n");
+
+/*
+**	The test hooked at a map list site: the Skirmish map select's leaves the bundled campaigns out.
+*/
+SIZE_T Instance_Listed_Hook(SIZE_T site)
+{
+    return site == SKIRMISH_LISTED_CALL ? (SIZE_T)&Skirmish_Instance_Listed : (SIZE_T)&Instance_Listed;
+}
+
+/*
+**	The LAN lobby's map list, which the CnCNet lobby uses too. With the lobby's Co-op tab, the Official tab lists the
+**	skirmish maps and the Co-op tab the bundled campaigns' maps; without it, those maps list last in the Official list.
+*/
+const SIZE_T LOBBY_MAP_ROW = 0x685950;
+const SIZE_T LOBBY_MAP_ROW_CALLS[] = {0x68E53D, 0x68E6B7, 0x68E74A};
+const SIZE_T LOBBY_LIST_DONE = 0x68E7BF;
+const SIZE_T LOBBY_LIST_DONE_CAVE = 0x1BE9840;
+const int LOBBY_LIST_BUILDER = -0x8C;
+const int CAMPAIGN_ROWS_MAX = 256;
+
+typedef void(__thiscall* LobbyMapRowFn)(void* builder,
+                                        const MsvcString* header,
+                                        const MsvcString* name,
+                                        int a,
+                                        int b,
+                                        const void* extra,
+                                        int players,
+                                        char selected);
+
+struct CampaignRowType
+{
+    const MsvcString* Name;
+    int A;
+    int B;
+    const void* Extra;
+    int Players;
+    char Selected;
+    int Number;
+};
+
+static CampaignRowType CampaignRows[CAMPAIGN_ROWS_MAX];
+static int CampaignRowCount = 0;
+static bool CoopTabPresent = false;
+static bool CoopTabShown = false;
+static char CampaignSelectPending = 0;
+// The size of the launcher's last-picked map name; with none, the builder selects the first map row.
+const SIZE_T LOBBY_LAST_MAP_SIZE = 0x20E0D44;
+
+/*
+**	At the lobby list's calls adding a row: a row of the tab not shown is dropped, passing the first-row selection of a
+**	lobby with no last map to the next map listed, and a bundled campaign's map is held back for the end of the list.
+*/
+void __fastcall Lobby_Map_Row(void* builder,
+                              void*,
+                              const MsvcString* header,
+                              const MsvcString* name,
+                              int a,
+                              int b,
+                              const void* extra,
+                              int players,
+                              char selected)
+{
+    int number = Mod_Map_Number(name);
+    bool bundled = Bundled_Group(number) != NULL;
+    bool map_row = header->size == 0;
+    if (CoopTabPresent && bundled != CoopTabShown) {
+        CampaignSelectPending |= map_row && *(const unsigned*)LOBBY_LAST_MAP_SIZE == 0 ? selected : 0;
+        return;
+    }
+    if (map_row) {
+        selected |= CampaignSelectPending;
+        CampaignSelectPending = 0;
+    }
+    if (!bundled || CampaignRowCount == CAMPAIGN_ROWS_MAX) {
+        ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, header, name, a, b, extra, players, selected);
+        return;
+    }
+    CampaignRowType row = {name, a, b, extra, players, selected, number};
+    int at = CampaignRowCount++;
+    for (; at > 0 && CampaignRows[at - 1].Number > number; at--) {
+        CampaignRows[at] = CampaignRows[at - 1];
+    }
+    CampaignRows[at] = row;
+}
+
+/*
+**	After the lobby list's last stock row: the held-back maps, each campaign's under its header. A header row is named
+**	after its header, since a row whose name matches the builder's selection takes it.
+*/
+void __stdcall Lobby_List_Done_Hit(const DWORD* regs)
+{
+    void* builder = (char*)regs[2] + LOBBY_LIST_BUILDER;
+    MsvcString empty = Lent_String("");
+    const BundledGroupType* open = NULL;
+    for (int i = 0; i < CampaignRowCount; i++) {
+        const CampaignRowType& row = CampaignRows[i];
+        const BundledGroupType* group = Bundled_Group(row.Number);
+        if (group != open) {
+            MsvcString header = Lent_String(group->Header);
+            ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, &header, &header, -1, -1, &empty, 0, 0);
+            open = group;
+        }
+        char selected = row.Selected | CampaignSelectPending;
+        CampaignSelectPending = 0;
+        ((LobbyMapRowFn)LOBBY_MAP_ROW)(builder, &empty, row.Name, row.A, row.B, row.Extra, row.Players, selected);
+    }
+    CampaignRowCount = 0;
+    CampaignSelectPending = 0;
+}
+
+/*
+**	The lobby's map tabs: ClientG's three, whose clicks push their handlers at these sites, and the Co-op tab the mod's
+**	lobby screen adds. The Co-op tab shows the Official tab's list widget.
+*/
+const SIZE_T LOBBY_LIST_BUILD = 0x68E130;
+const SIZE_T LOBBY_SETUP_BUILD_CALL = 0x689C67;
+const SIZE_T LOBBY_LIST_TAB_CLICK = 0x687E00;
+const SIZE_T LOBBY_CUSTOM_TAB_CLICK = 0x687AC0;
+const SIZE_T LOBBY_TAB_SOUND = 0x686FF0;
+const int LOBBY_TAB_SOUND_EVENT = 2;
+const int LOBBY_IS_HOST = 0x170;
+const char* const COOP_TAB = "Coop_Button";
+const char* const COOP_TAB_TEXT = "CoopButton_Text";
+const char* const COOP_TAB_QUAD = "CoopButtonDisabled_Quad";
+
+enum LobbyTabType
+{
+    LOBBY_TAB_RULES,
+    LOBBY_TAB_CUSTOM,
+    LOBBY_TAB_OFFICIAL,
+    LOBBY_TAB_COOP,
+    LOBBY_TAB_COUNT
+};
+
+struct LobbyTabPushType
+{
+    SIZE_T Site;
+    SIZE_T Stock;
+};
+
+// The push of each stock tab's click handler, in LobbyTabType order; the lobby keeps each tab's button at
+// 0xD0 + 4 * tab.
+static const LobbyTabPushType LobbyTabPushes[] = {{0x6892A1, LOBBY_LIST_TAB_CLICK},
+                                                  {0x6892D2, LOBBY_CUSTOM_TAB_CLICK},
+                                                  {0x689303, LOBBY_LIST_TAB_CLICK}};
+
+typedef void(__thiscall* LobbyFn)(void* lobby);
+typedef void(__thiscall* LobbyTabClickFn)(void* lobby, void* event);
+
+/*
+**	The button of the lobby's map tab `tab`; NULL for the Co-op tab on a lobby screen without one. The Co-op tab is
+**	found on this lobby each time: a lobby rebuilt after a match frees the one an earlier lobby held.
+*/
+void* Lobby_Tab_Button(void* lobby, int tab)
+{
+    return tab == LOBBY_TAB_COOP ? Find_Widget(lobby, COOP_TAB, AS_ICON_BUTTON)
+                                 : *(void**)((char*)lobby + 0xD0 + 4 * tab);
+}
+
+static bool UserMapsHidden = false;
+
+/*
+**	Shows `tab` as the lobby's open one. The Co-op tab hides User Maps, whose Workshop maps never play as co-op, and
+**	leaving it brings the button back outside the online lobby, which keeps it hidden.
+*/
+void Lobby_Tab_Toggles(void* lobby, int tab)
+{
+    for (int i = 0; i < LOBBY_TAB_COUNT; i++) {
+        void* button = Lobby_Tab_Button(lobby, i);
+        if (button != NULL) {
+            ((SetToggledFn)SET_TOGGLED)(button, i == tab, 0, 1);
+        }
+    }
+    bool coop = tab == LOBBY_TAB_COOP;
+    if (coop || UserMapsHidden) {
+        Set_Hidden(Find_Button(lobby, "Icon_Button_BrowseWorkshop"), coop || OnlineLobbySeen);
+        UserMapsHidden = coop;
+    }
+}
+
+/*
+**	Marks `tab` as the lobby's open one, and rebuilds the map list when it moves between the Official and Co-op lists.
+*/
+void Lobby_Tab_Opened(void* lobby, int tab)
+{
+    Lobby_Tab_Toggles(lobby, tab);
+    bool coop = tab == LOBBY_TAB_COOP;
+    if ((coop || tab == LOBBY_TAB_OFFICIAL) && coop != CoopTabShown) {
+        CoopTabShown = coop;
+        ((LobbyFn)LOBBY_LIST_BUILD)(lobby);
+    }
+}
+
+/*
+**	True when the LAN lobby's selected map is a bundled campaign's.
+*/
+bool Lobby_Map_Bundled(void)
+{
+    const char* name = TF_Lan_Map_Name();
+    int number = name == NULL ? 0 : Whole_Map_Number(name);
+    return number != 0 && Bundled_Group(number) != NULL;
+}
+
+/*
+**	The Rules tab: ClientG's click, then the open tab's marks.
+*/
+void __fastcall Lobby_Rules_Click(void* lobby, void*, void* event)
+{
+    ((LobbyTabClickFn)LOBBY_LIST_TAB_CLICK)(lobby, event);
+    Lobby_Tab_Opened(lobby, LOBBY_TAB_RULES);
+}
+
+/*
+**	The Custom tab: ClientG's click, then the open tab's marks.
+*/
+void __fastcall Lobby_Custom_Click(void* lobby, void*, void* event)
+{
+    ((LobbyTabClickFn)LOBBY_CUSTOM_TAB_CLICK)(lobby, event);
+    Lobby_Tab_Opened(lobby, LOBBY_TAB_CUSTOM);
+}
+
+/*
+**	The Official tab: ClientG's click, then the open tab's marks and the Official list.
+*/
+void __fastcall Lobby_Official_Click(void* lobby, void*, void* event)
+{
+    ((LobbyTabClickFn)LOBBY_LIST_TAB_CLICK)(lobby, event);
+    Lobby_Tab_Opened(lobby, LOBBY_TAB_OFFICIAL);
+}
+
+/*
+**	The Co-op tab: ClientG's list tab click shows the list widget for any button but Rules.
+*/
+void __fastcall Lobby_Coop_Click(void* lobby, void*, void* event)
+{
+    ((LobbyTabClickFn)LOBBY_LIST_TAB_CLICK)(lobby, event);
+    Lobby_Tab_Opened(lobby, LOBBY_TAB_COOP);
+}
+
+static void* const LobbyTabClicks[] = {(void*)&Lobby_Rules_Click,
+                                       (void*)&Lobby_Custom_Click,
+                                       (void*)&Lobby_Official_Click};
+
+/*
+**	At the lobby setup's first build of its map list: binds and shows the Co-op tab, which the screen ships hidden,
+**	enabled for the host like the Official tab, and opens the host on the list holding the selected map.
+*/
+void __fastcall Lobby_Setup_Build(void* lobby, void*)
+{
+    void* coop_tab = Find_Widget(lobby, COOP_TAB, AS_ICON_BUTTON);
+    CoopTabPresent = coop_tab != NULL;
+    CoopTabShown = false;
+    UserMapsHidden = false;
+    if (coop_tab != NULL) {
+        ((BindEventFn)LOBBY_BIND_EVENT)(lobby, CLICK_EVENT, coop_tab, (void*)&Lobby_Coop_Click, 0);
+        ((BindEventFn)LOBBY_BIND_EVENT)(lobby, LOBBY_TAB_SOUND_EVENT, coop_tab, (void*)LOBBY_TAB_SOUND, 0);
+        Set_Hidden(coop_tab, false);
+        Set_Hidden(Find_Widget(lobby, COOP_TAB_TEXT, AS_TEXT), false);
+        Set_Hidden(Find_Widget(lobby, COOP_TAB_QUAD, AS_QUAD), false);
+        bool host = *((unsigned char*)lobby + LOBBY_IS_HOST) != 0;
+        Set_Enabled(coop_tab, host);
+        CoopTabShown = host && Lobby_Map_Bundled();
+        if (CoopTabShown) {
+            Lobby_Tab_Toggles(lobby, LOBBY_TAB_COOP);
+        } else {
+            ((SetToggledFn)SET_TOGGLED)(coop_tab, false, 0, 1);
+        }
+    }
+    ((LobbyFn)LOBBY_LIST_BUILD)(lobby);
+}
+
+/*
+**	True when the push at `site` pushes `value`.
+*/
+bool Push_Ready(SIZE_T site, SIZE_T value)
+{
+    return *(const unsigned char*)site == 0x68 && *(const SIZE_T*)(site + 1) == value;
+}
+
+/*
+**	Installs the lobby list's tabs and campaign groups: the end-of-list hook first, so no map is ever held back
+**	unlisted, and the tab clicks last, once the list obeys them.
+*/
+bool Campaign_List_Install(void)
+{
+    static const unsigned char done_stock[6] = {0x8B, 0x9D, 0x60, 0xFF, 0xFF, 0xFF};
+    bool ready = TF_Call_Ready(LOBBY_SETUP_BUILD_CALL, LOBBY_LIST_BUILD)
+                 && Snapshot_Ready(LOBBY_LIST_DONE, done_stock, sizeof(done_stock), LOBBY_LIST_DONE_CAVE);
+    for (SIZE_T site : LOBBY_MAP_ROW_CALLS) {
+        ready = ready && TF_Call_Ready(site, LOBBY_MAP_ROW);
+    }
+    for (const LobbyTabPushType& push : LobbyTabPushes) {
+        ready = ready && Push_Ready(push.Site, push.Stock);
+    }
+    if (!ready
+        || !Snapshot_Hook(
+            LOBBY_LIST_DONE, done_stock, sizeof(done_stock), LOBBY_LIST_DONE_CAVE, (SIZE_T)&Lobby_List_Done_Hit)) {
+        return false;
+    }
+    for (SIZE_T site : LOBBY_MAP_ROW_CALLS) {
+        ready = ready && TF_Redirect_Call(site, (SIZE_T)&Lobby_Map_Row);
+    }
+    for (int tab = 0; tab < LOBBY_TAB_COOP; tab++) {
+        SIZE_T click = (SIZE_T)LobbyTabClicks[tab];
+        ready = ready && TF_Write_Own_Code(LobbyTabPushes[tab].Site + 1, (const unsigned char*)&click, sizeof(click));
+    }
+    return ready && TF_Redirect_Call(LOBBY_SETUP_BUILD_CALL, (SIZE_T)&Lobby_Setup_Build);
+}
+
+static const wchar_t* RefusedPopupText = L"";
+
+void CALLBACK Refused_Popup_Tick(HWND, UINT, UINT_PTR timer, DWORD)
+{
+    KillTimer(NULL, timer);
+    Show_Message(RefusedPopupText);
+}
+
+/*
+**	The message box for a map that can't be started where it was picked, on the next UI tick and one at a time.
+*/
+void Launch_Refused_Popup(const wchar_t* text)
 {
     static DWORD shown = 0;
     DWORD now = GetTickCount();
@@ -5577,12 +6710,20 @@ void Maps_Addon_Popup(int addon)
         return;
     }
     shown = now;
+    RefusedPopupText = text;
+    SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Refused_Popup_Tick);
+}
+
+/*
+**	The message box for an add-on's map picked or started without the add-on.
+*/
+void Maps_Addon_Popup(int addon)
+{
 #if TF_THEATRES
-    MapsPopupText = MapsAddons[addon].Missing;
+    Launch_Refused_Popup(MapsAddons[addon].Missing);
 #else
-    MapsPopupText = L"This map isn't in this version of Tiberian Factions.";
+    Launch_Refused_Popup(L"This map isn't in this version of Tiberian Factions.");
 #endif
-    SetTimer(NULL, 0, LOBBY_LEAVE_DELAY_MS, Maps_Addon_Popup_Tick);
 }
 
 /*
@@ -5659,17 +6800,20 @@ const char* Mount_Maps_Addon(int addon)
 }
 
 /*
-**	Readies a mod official-list entry's launch as Hastings' D6: hands its map over (TFTD<n>.INI, an add-on's
-**	<prefix><n>.INI, or SCMD6EA.INI for Hastings' own entry, 999) and has the D6 key read as the entry's.
+**	Readies a mod official-list entry's launch as Hastings' D6: hands its map over (TFTD<n>.INI, an add-on's or
+**	bundled set's <prefix><n>.INI, or SCMD6EA.INI for Hastings' own entry, 999) and has the D6 key read as the entry's.
 */
 void Begin_Carrier_Launch(int number, const MsvcString* name)
 {
     char map[16];
     int addon = Maps_Addon(number);
+    const BundledMapsType* bundled = Bundled_Maps(number);
     if (number == 999) {
         strcpy(map, HASTINGS_MAP);
     } else if (addon >= 0) {
         snprintf(map, sizeof(map), "%s%d.INI", MapsAddons[addon].Prefix, number);
+    } else if (bundled != NULL) {
+        snprintf(map, sizeof(map), "%s%d.INI", bundled->Prefix, number);
     } else {
         snprintf(map, sizeof(map), "TFTD%03d.INI", number);
     }
@@ -5693,9 +6837,8 @@ char Skirmish_Carrier_Send(void* ipc, const MsvcString* name, int number, void* 
 }
 
 /*
-**	At the GUI's set-texture call: a mod entry's thumbnail is the base game's own (TD map n's for 9nn,
-**	community map k's for 979+k, D6's for 999) or an add-on map's own, and D6 then reads as that entry, as a LAN joiner
-**	needs.
+**	At the GUI's set-texture call: a mod entry's thumbnail is the base game's own (TD map n's for 9nn, community map
+**	k's for 979+k, D6's for 999) or an add-on or bundled map's own, and D6 then reads as that entry, as a LAN joiner needs.
 */
 const SIZE_T SET_TEXTURE = 0xF604C0;
 const SIZE_T SET_TEXTURE_CAVE = 0x1BE96C0;
@@ -5706,7 +6849,7 @@ void __stdcall Set_Texture_Hit(const DWORD* regs)
     static char text[96];
     MsvcString** arg = (MsvcString**)(regs[3] + 8);
     const MsvcString* name = *arg;
-    if (IsBadReadPtr(name, sizeof(*name)) || name->size >= 64) {
+    if (IsBadReadPtr(name, sizeof(*name)) || name->size >= 64 || Briefing_Backdrop(arg)) {
         return;
     }
     const char* rest = NULL;
@@ -5726,6 +6869,9 @@ void __stdcall Set_Texture_Hit(const DWORD* regs)
         }
         return;
     }
+    if (Bundled_Maps(number) != NULL) {
+        return;
+    }
     if (number == 999) {
         snprintf(text, sizeof(text), "MOBIUS_RED_ALERT_MULTIPLAYER_D6_MAP%s", rest);
     } else if (number >= 980 && number <= 986) {
@@ -5739,45 +6885,32 @@ void __stdcall Set_Texture_Hit(const DWORD* regs)
     *arg = &swapped;
 }
 
-#if TF_DEV_BUILD
 /*
-**	The mission carrier, unfinished (docs/campaigns-page.md): a mod mission launches under a
-**	stock instance's name, so the instance server accepts it, and plays the mod's own map.
+**	The mission carrier (docs/campaigns-page.md): a TF_<map> mission launches under a stock instance's
+**	name, so the instance server accepts it, and plays the mod's own <map>.INI.
 */
-const SIZE_T CAMPAIGN_OVER_CALL = 0x627BA0;
-const SIZE_T MENU_RETURN = 0x6ABCD0;
-const SIZE_T SHOW_CREDITS = 0x6E4890;
-const SIZE_T STAGE_CHECK = 0x627BF1;
-const SIZE_T STAGE_CHECK_CAVE = 0x1BE93A0;
 const DWORD CARRIER_KEY = 0x96C5CC5F;
-const DWORD MISSION_LIST_ROW_CALLER = 0x64A02A;
-const DWORD MISSION_LIST_OPEN_CALLER = 0x63358C;
-const DWORD MISSION_LIST_SELECT_CALLER = 0x632A99;
+// Where the mission list and the load list look a mission up: there the carrier's entry is its own.
+const DWORD LIST_CALLERS[] = {0x64A02A, 0x63358C, 0x632A99, 0x64C7EB, 0x64CC5C, 0x64DC6A, 0x7EC59F};
+const char MISSION_ENTRY_PREFIX[] = "TF_";
 
-bool CarrierSession = false;
 DWORD CarrierLaunchedKey = 0;
 
-typedef void(__thiscall* MenuReturnFn)(void* menu);
-typedef void(__stdcall* ShowCreditsFn)(void* unused);
-
 /*
-**	A dword of ClientG memory, or 0 when it can't be read.
-*/
-DWORD Read_Dword(DWORD at)
-{
-    return IsBadReadPtr((const void*)at, 4) ? 0 : *(const DWORD*)at;
-}
-
-/*
-**	Launches a TF_ mission under the carrier's name and key with its map handed over, while ClientG
-**	keeps the instance it launched.
+**	Launches a TF_<map> mission under the carrier's name and key with <map>.INI handed over, while
+**	ClientG keeps the instance it launched.
 */
 char Mission_Carrier_Send(void* ipc, const MsvcString* name, void* settings, int mode, int a, int b)
 {
     static char carrier_text[] = "MOBIUS_ALLIED_CAMPAIGN_1_MAP";
     InstanceNameView carrier = {};
     Carrier_Name(carrier, carrier_text, sizeof(carrier_text) - 1, CARRIER_KEY);
-    Write_Handoff("SCG01EA.INI");
+    char map[64];
+    snprintf(map, sizeof(map), "%.50s.INI", TF_String_Chars(name) + sizeof(MISSION_ENTRY_PREFIX) - 1);
+    if (!Write_Handoff(map)) {
+        Launch_Refused_Popup(L"This mission couldn't be started: its launch file couldn't be written.");
+        return 0;
+    }
     char sent = ((LaunchSendFn)LAUNCH_SEND)(ipc, &carrier, settings, mode, a, b);
     CarrierSession = sent != 0;
     if (!sent) {
@@ -5787,46 +6920,209 @@ char Mission_Carrier_Send(void* ipc, const MsvcString* name, void* settings, int
     return sent;
 }
 
+#if TF_DEV_BUILD
+const SIZE_T CAMPAIGN_OVER_CALL = 0x627BA0;
+const SIZE_T MENU_RETURN = 0x6ABCD0;
+const SIZE_T SHOW_CREDITS = 0x6E4890;
+
+typedef void(__thiscall* MenuReturnFn)(void* menu);
+typedef void(__stdcall* ShowCreditsFn)(void* unused);
+
 /*
 **	Runs where ClientG leaves a finished campaign for the menu; a mod campaign then rolls the
 **	credits screen.
 */
 void __fastcall Campaign_Over(void* menu, void*)
 {
+    bool mod_campaign = CarrierSession;
     ((MenuReturnFn)MENU_RETURN)(menu);
-    if (CarrierSession) {
+    if (mod_campaign) {
         CarrierSession = false;
         ((ShowCreditsFn)SHOW_CREDITS)(NULL);
     }
 }
-
-/*
-**	At the campaign map's stage check: a carrier campaign stage holding one mission skips the
-**	map the way the stock single-mission stages do.
-*/
-void __stdcall Stage_Check_Hit(const DWORD* regs)
-{
-    if (!CarrierSession) {
-        return;
-    }
-    DWORD stage = Read_Dword(regs[0] + 0x78);
-    DWORD count = (Read_Dword(stage + 0x78) - Read_Dword(stage + 0x74)) / 32;
-    if (count == 1) {
-        *(unsigned char*)(stage + 0x70) = 1;
-    }
-}
 #endif
 
 /*
-**	Sends the launch message, Random music forgetting the last house: a mod official-list entry through the skirmish
-**	carrier, a TF_ mission (dev builds) through the mission carrier, anything else as it is.
+**	The campaign map screen between missions: ClientG opens one of its four stock maps by the campaign's side.
+*/
+const SIZE_T MAP_SIDE = 0x627241;
+const SIZE_T MAP_SIDE_CAVE = 0x1BE93A0;
+const SIZE_T MAP_FOUND = 0x627901;
+const SIZE_T MAP_FOUND_CAVE = 0x1BE93C0;
+const SIZE_T MAP_TYPE_BY_KEY = 0x127C030;
+const SIZE_T MAP_TYPES = 0x1FA5A64;
+const DWORD MAP_SCREEN_CAMPAIGN = 0xD4;
+const DWORD CAMPAIGN_KEY = 0x1C;
+const DWORD MAP_TYPE_LAYER = 0x20;
+
+typedef char*(__thiscall* MapTypeByKeyFn)(void* types, const DWORD* key);
+
+/*
+**	The campaign map listed under the open campaign's own name, or NULL as for the stock campaigns.
+*/
+char* Own_Campaign_Map(DWORD screen)
+{
+    void* types = *(void**)MAP_TYPES;
+    DWORD campaign = TF_Read_Dword(screen + MAP_SCREEN_CAMPAIGN);
+    if (types == NULL || campaign == 0) {
+        return NULL;
+    }
+    return ((MapTypeByKeyFn)MAP_TYPE_BY_KEY)(types, (const DWORD*)(campaign + CAMPAIGN_KEY));
+}
+
+/*
+**	At the choice of side: a campaign whose own map uses TD's GDI or Nod layer opens as TD's side.
+*/
+void __stdcall Map_Side_Hit(DWORD* regs)
+{
+    const char* map = Own_Campaign_Map(regs[0]);
+    if (map == NULL) {
+        return;
+    }
+    const char* layer = TF_String_Chars((const MsvcString*)(map + MAP_TYPE_LAYER));
+    if (_stricmp(layer, "TD_GDI") == 0) {
+        regs[7] = 0;
+    } else if (_stricmp(layer, "TD_NOD") == 0) {
+        regs[7] = 1;
+    }
+}
+
+/*
+**	Where the stock map has been found: a campaign's own map takes its place.
+*/
+void __stdcall Map_Found_Hit(DWORD* regs)
+{
+    char* map = Own_Campaign_Map(regs[0]);
+    if (map != NULL) {
+        regs[7] = (DWORD)map;
+    }
+}
+
+/*
+**	The three launches that follow a won mission, where ClientG reads the player's side from the campaign (in eax).
+*/
+const SIZE_T NEXT_MISSION_SIDE[] = {0x61D0C9, 0x626D07, 0x6433D6};
+const SIZE_T NEXT_MISSION_SIDE_CAVE[] = {0x1BE93E0, 0x1BE9400, 0x1BE9420};
+const size_t NEXT_MISSION_SIDE_LENGTH[] = {6, 9, 9};
+const int NEXT_MISSION_SITES = sizeof(NEXT_MISSION_SIDE) / sizeof(NEXT_MISSION_SIDE[0]);
+const SIZE_T INSTANCE_SIDE = 0x62DDA0;
+const DWORD CAMPAIGN_SIDE = 0x20;
+const DWORD NO_SIDE = 0xFFFFFFFF;
+
+typedef DWORD(__thiscall* InstanceSideFn)(void* unused, DWORD key);
+
+/*
+**	A mod mission plays as its own house's side, as it does from the campaign page, not as its campaign's.
+*/
+void __stdcall Next_Mission_Side_Hit(DWORD* regs)
+{
+    static DWORD campaign[CAMPAIGN_SIDE / sizeof(DWORD) + 1];
+    if (!CarrierSession) {
+        return;
+    }
+    DWORD side = ((InstanceSideFn)INSTANCE_SIDE)(NULL, CarrierLaunchedKey);
+    if (side != NO_SIDE) {
+        campaign[CAMPAIGN_SIDE / sizeof(DWORD)] = side;
+        regs[7] = (DWORD)campaign;
+    }
+}
+
+const unsigned char* Next_Mission_Side_Stock(int site)
+{
+    static const unsigned char near_stock[6] = {0x8B, 0x40, 0x20, 0x89, 0x45, 0xA8};
+    static const unsigned char far_stock[9] = {0x8B, 0x40, 0x20, 0x89, 0x85, 0x78, 0xFF, 0xFF, 0xFF};
+    return NEXT_MISSION_SIDE_LENGTH[site] == sizeof(near_stock) ? near_stock : far_stock;
+}
+
+bool Next_Mission_Side_Ready(void)
+{
+    static const unsigned char side_stock[8] = {0x55, 0x8B, 0xEC, 0xFF, 0x75, 0x08, 0xB9, 0x00};
+    bool ready = memcmp((const void*)INSTANCE_SIDE, side_stock, sizeof(side_stock)) == 0;
+    for (int i = 0; ready && i < NEXT_MISSION_SITES; i++) {
+        ready = Snapshot_Ready(
+            NEXT_MISSION_SIDE[i], Next_Mission_Side_Stock(i), NEXT_MISSION_SIDE_LENGTH[i], NEXT_MISSION_SIDE_CAVE[i]);
+    }
+    return ready;
+}
+
+bool Next_Mission_Side_Hook(void)
+{
+    bool hooked = true;
+    for (int i = 0; hooked && i < NEXT_MISSION_SITES; i++) {
+        hooked = Snapshot_Hook(NEXT_MISSION_SIDE[i],
+                               Next_Mission_Side_Stock(i),
+                               NEXT_MISSION_SIDE_LENGTH[i],
+                               NEXT_MISSION_SIDE_CAVE[i],
+                               (SIZE_T)&Next_Mission_Side_Hit);
+    }
+    return hooked;
+}
+
+/*
+**	Saved games: a save holds the carrier as its mission and the mission launched as its campaign mission. Every
+**	header read goes through HEADER_READ, and every load through LOAD_MISSION, with its header at a fixed ebp offset.
+*/
+const SIZE_T HEADER_READ = 0x7EC4D0;
+const SIZE_T HEADER_READ_CAVE = 0x1BE9440;
+const SIZE_T LOAD_MISSION = 0x7EDC3A;
+const SIZE_T LOAD_MISSION_CAVE = 0x1BE9460;
+const DWORD LOAD_HEADER = 0x3FC;
+const DWORD HEADER_CAMPAIGN_MISSION = 0x4C;
+const DWORD HEADER_MISSION = 0x54;
+const DWORD INSTANCE_NAME = 0x1C;
+const SIZE_T INSTANCES = 0x20E8300;
+
+typedef const char*(__thiscall* InstanceByKeyFn)(void* instances, DWORD key);
+
+bool Is_Mod_Mission(DWORD key)
+{
+    const char* instance = key == 0 ? NULL : ((InstanceByKeyFn)KEY_LOOKUP)((void*)INSTANCES, key);
+    return instance != NULL
+           && strncmp(TF_String_Chars((const MsvcString*)(instance + INSTANCE_NAME)),
+                      MISSION_ENTRY_PREFIX,
+                      sizeof(MISSION_ENTRY_PREFIX) - 1)
+                  == 0;
+}
+
+/*
+**	A mod mission's save reads as its own mission, not the carrier's.
+*/
+void __stdcall Header_Read_Hit(const DWORD* regs)
+{
+    DWORD header = *(const DWORD*)(regs[3] + 8);
+    DWORD mission = TF_Read_Dword(header + HEADER_CAMPAIGN_MISSION);
+    if (TF_Read_Dword(header + HEADER_MISSION) == CARRIER_KEY && Is_Mod_Mission(mission)) {
+        *(DWORD*)(header + HEADER_MISSION) = mission;
+    }
+}
+
+/*
+**	A loaded mod mission plays on as if launched.
+*/
+void __stdcall Load_Mission_Hit(const DWORD* regs)
+{
+    DWORD mission = TF_Read_Dword(regs[2] - LOAD_HEADER + HEADER_MISSION);
+    CarrierSession = false; // else the lookup reads the carrier's key as the last mod mission
+    CarrierSession = Is_Mod_Mission(mission);
+    if (CarrierSession) {
+        CarrierLaunchedKey = mission;
+    }
+}
+
+/*
+**	Sends a non-LAN launch, Random music and the co-op briefing forgetting the last match: a co-op map is refused, a
+**	mod official-list entry goes through the skirmish carrier, a TF_ mission through the mission carrier.
 */
 char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* settings, int mode, int a, int b)
 {
     TF_Music_Match_Launched();
-#if TF_DEV_BUILD
+    TF_Coop_Match_Forget();
+    if (!IsBadReadPtr(name, sizeof(*name)) && name->size < 128 && TF_Lobby_Coop_Map(TF_String_Chars(name))) {
+        Launch_Refused_Popup(L"Co-op missions are played in the LAN lobby, with a human in every seat.");
+        return 0;
+    }
     CarrierSession = false;
-#endif
     int number = Mod_Map_Number(name);
     int addon = Maps_Addon(number);
     if (addon >= 0) {
@@ -5839,11 +7135,11 @@ char __fastcall Launch_Send(void* ipc, void*, const MsvcString* name, void* sett
     if (number != 0) {
         return Skirmish_Carrier_Send(ipc, name, number, settings, mode, a, b);
     }
-#if TF_DEV_BUILD
-    if (!IsBadReadPtr(name, sizeof(*name)) && name->size < 128 && strncmp(TF_String_Chars(name), "TF_", 3) == 0) {
+    if (!IsBadReadPtr(name, sizeof(*name)) && name->size < 128
+        && strncmp(TF_String_Chars(name), MISSION_ENTRY_PREFIX, sizeof(MISSION_ENTRY_PREFIX) - 1) == 0) {
         return Mission_Carrier_Send(ipc, name, settings, mode, a, b);
     }
-#endif
+    Clear_Handoff();
     return ((LaunchSendFn)LAUNCH_SEND)(ipc, name, settings, mode, a, b);
 }
 
@@ -5878,7 +7174,7 @@ void __fastcall Lobby_Ipc_Send(void* ipc, void*, void* message)
 
 /*
 **	At the instance lookup by key: D6's reads as the entry last launched or shown under it, so the loading
-**	screen names that map, except where the mission list looks up the mission carrier (dev builds).
+**	screen names that map; the mission carrier's reads as the mission launched under it, except in the lists.
 */
 void __stdcall Key_Lookup_Hit(const DWORD* regs)
 {
@@ -5887,13 +7183,15 @@ void __stdcall Key_Lookup_Hit(const DWORD* regs)
         *(DWORD*)(stack + 4) = CarrierEntryKey;
         return;
     }
-#if TF_DEV_BUILD
-    DWORD ret = *(const DWORD*)stack;
-    if (CarrierSession && *(const DWORD*)(stack + 4) == CARRIER_KEY && ret != MISSION_LIST_ROW_CALLER
-        && ret != MISSION_LIST_OPEN_CALLER && ret != MISSION_LIST_SELECT_CALLER) {
-        *(DWORD*)(stack + 4) = CarrierLaunchedKey;
+    if (!CarrierSession || *(const DWORD*)(stack + 4) != CARRIER_KEY) {
+        return;
     }
-#endif
+    for (DWORD caller : LIST_CALLERS) {
+        if (*(const DWORD*)stack == caller) {
+            return;
+        }
+    }
+    *(DWORD*)(stack + 4) = CarrierLaunchedKey;
 }
 
 /*
@@ -5904,29 +7202,41 @@ const char* Carrier_Install(void)
 {
     static const unsigned char lookup_stock[6] = {0x55, 0x8B, 0xEC, 0x56, 0x8B, 0xF1};
     static const unsigned char texture_stock[10] = {0x55, 0x8B, 0xEC, 0x80, 0x3D, 0x68, 0x84, 0xFE, 0x01, 0x00};
+    static const unsigned char side_stock[6] = {0x89, 0x4D, 0x80, 0x83, 0xF8, 0x08};
+    static const unsigned char found_stock[6] = {0x89, 0x87, 0xD0, 0x00, 0x00, 0x00};
+    static const unsigned char header_stock[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x4C};
+    static const unsigned char load_stock[6] = {0xFF, 0xB5, 0x58, 0xFC, 0xFF, 0xFF};
+    static const unsigned char by_key_stock[10] = {0x55, 0x8B, 0xEC, 0x51, 0x53, 0x56, 0x57, 0x8B, 0x7D, 0x08};
     // D6 must always resolve: a client told to load it that finds no entry stalls the whole match.
     SkirmishCarrierKey = Name_Key(SkirmishCarrierText);
     CarrierEntryKey = Name_Key("MOBIUS_RED_ALERT_MULTIPLAYER_999_MAP");
     if (!TF_Call_Ready(LAUNCH_SEND_CALL, LAUNCH_SEND)
         || !Snapshot_Ready(KEY_LOOKUP, lookup_stock, sizeof(lookup_stock), KEY_LOOKUP_CAVE)
-        || !Snapshot_Ready(SET_TEXTURE, texture_stock, sizeof(texture_stock), SET_TEXTURE_CAVE)) {
+        || !Snapshot_Ready(SET_TEXTURE, texture_stock, sizeof(texture_stock), SET_TEXTURE_CAVE)
+        || !Snapshot_Ready(MAP_SIDE, side_stock, sizeof(side_stock), MAP_SIDE_CAVE)
+        || !Snapshot_Ready(MAP_FOUND, found_stock, sizeof(found_stock), MAP_FOUND_CAVE)
+        || memcmp((const void*)MAP_TYPE_BY_KEY, by_key_stock, sizeof(by_key_stock)) != 0 || !Next_Mission_Side_Ready()
+        || !Snapshot_Ready(HEADER_READ, header_stock, sizeof(header_stock), HEADER_READ_CAVE)
+        || !Snapshot_Ready(LOAD_MISSION, load_stock, sizeof(load_stock), LOAD_MISSION_CAVE)) {
         return "carrier: unknown launcher build, left alone";
     }
 #if TF_DEV_BUILD
-    static const unsigned char stage_stock[7] = {0x8B, 0x47, 0x78, 0x80, 0x78, 0x70, 0x00};
-    if (!TF_Call_Ready(CAMPAIGN_OVER_CALL, MENU_RETURN)
-        || !Snapshot_Ready(STAGE_CHECK, stage_stock, sizeof(stage_stock), STAGE_CHECK_CAVE)) {
+    if (!TF_Call_Ready(CAMPAIGN_OVER_CALL, MENU_RETURN)) {
         return "carrier: unknown launcher build, left alone";
     }
-    if (!TF_Redirect_Call(CAMPAIGN_OVER_CALL, (SIZE_T)&Campaign_Over)
-        || !Snapshot_Hook(STAGE_CHECK, stage_stock, sizeof(stage_stock), STAGE_CHECK_CAVE, (SIZE_T)&Stage_Check_Hit)) {
+    if (!TF_Redirect_Call(CAMPAIGN_OVER_CALL, (SIZE_T)&Campaign_Over)) {
         return "carrier: write failed";
     }
 #endif
     if (!TF_Redirect_Call(LAUNCH_SEND_CALL, (SIZE_T)&Launch_Send)
         || !Snapshot_Hook(KEY_LOOKUP, lookup_stock, sizeof(lookup_stock), KEY_LOOKUP_CAVE, (SIZE_T)&Key_Lookup_Hit)
         || !Snapshot_Hook(
-            SET_TEXTURE, texture_stock, sizeof(texture_stock), SET_TEXTURE_CAVE, (SIZE_T)&Set_Texture_Hit)) {
+            SET_TEXTURE, texture_stock, sizeof(texture_stock), SET_TEXTURE_CAVE, (SIZE_T)&Set_Texture_Hit)
+        || !Snapshot_Hook(MAP_SIDE, side_stock, sizeof(side_stock), MAP_SIDE_CAVE, (SIZE_T)&Map_Side_Hit)
+        || !Snapshot_Hook(MAP_FOUND, found_stock, sizeof(found_stock), MAP_FOUND_CAVE, (SIZE_T)&Map_Found_Hit)
+        || !Next_Mission_Side_Hook()
+        || !Snapshot_Hook(HEADER_READ, header_stock, sizeof(header_stock), HEADER_READ_CAVE, (SIZE_T)&Header_Read_Hit)
+        || !Snapshot_Hook(LOAD_MISSION, load_stock, sizeof(load_stock), LOAD_MISSION_CAVE, (SIZE_T)&Load_Mission_Hit)) {
         return "carrier: write failed";
     }
     const int sites = sizeof(OTHER_LAUNCH_CALLS) / sizeof(OTHER_LAUNCH_CALLS[0]);
@@ -5949,24 +7259,147 @@ const char* Carrier_Install(void)
     int list_redirected = 0;
     for (int i = 0; i < list_sites; i++) {
         if (TF_Call_Ready(INSTANCE_LISTED_CALLS[i], INSTANCE_LISTED)
-            && TF_Redirect_Call(INSTANCE_LISTED_CALLS[i], (SIZE_T)&Instance_Listed)) {
+            && TF_Redirect_Call(INSTANCE_LISTED_CALLS[i], Instance_Listed_Hook(INSTANCE_LISTED_CALLS[i]))) {
             list_redirected++;
         }
     }
-    static char result[112];
+    if (TF_Call_Ready(SKIRMISH_LAST_MAP_TEST, NAME_EQUAL)) {
+        TF_Redirect_Call(SKIRMISH_LAST_MAP_TEST, (SIZE_T)&Skirmish_Last_Map_Is);
+    }
+    if (TF_Call_Ready(SKIRMISH_ROW_WIDGET_CALL, SKIRMISH_ROW_WIDGET)) {
+        TF_Redirect_Call(SKIRMISH_ROW_WIDGET_CALL, (SIZE_T)&TF_Skirmish_Row_Stub);
+    }
+    bool campaigns = Campaign_List_Install();
+    static char result[128];
     snprintf(result,
              sizeof(result),
-             "carrier installed, %d of %d launch sites, %d of %d lobby sites, %d of %d list sites",
+             "carrier installed, %d of %d launch sites, %d of %d lobby sites, %d of %d list sites, campaign groups %s",
              redirected + 1,
              sites + 1,
              lobby_redirected,
              lobby_sites,
              list_redirected,
-             list_sites);
+             list_sites,
+             campaigns ? "on" : "off");
     return result;
 }
 
 } // namespace
+
+void TF_Lan_Lobby_Hide_Rules(bool hidden, bool credits_open, bool tech_open)
+{
+    static bool was_hidden = false;
+    if (!hidden && !was_hidden) {
+        return;
+    }
+    was_hidden = hidden;
+    void* lobby = Lan_Lobby();
+    void* scene = lobby != NULL ? Sub_Scene(lobby, "MatchDetails_Scene") : NULL;
+    if (scene == NULL) {
+        return;
+    }
+    for (const char* name : COOP_HIDDEN_RULES) {
+        Set_Hidden(Row_Raw_Widget(scene, name), hidden);
+    }
+    for (const char* name : COOP_CREDITS_RULE) {
+        Set_Hidden(Row_Raw_Widget(scene, name), hidden && !credits_open);
+    }
+    for (const char* name : COOP_TECH_RULE) {
+        Set_Hidden(Row_Raw_Widget(scene, name), hidden && !tech_open);
+    }
+}
+
+const char* const BRIEF_COLUMN = "MapNameColumn"; // the lobby map list's column, which the briefing list copies
+const int BRIEF_LINES = 48;
+const int BRIEF_CHARS = 44; // a line's characters across BRIEF_RECT in scripts/bui_online_build.py
+
+void TF_Lan_Lobby_Briefing(const wchar_t* text)
+{
+    static bool was_shown = false;
+    static void* filled_list = NULL;
+    static wchar_t filled[TF_BRIEFING_CHARS];
+    bool shown = text != NULL && text[0] != 0;
+    if (!shown && !was_shown) {
+        return;
+    }
+    void* lobby = Lan_Lobby();
+    void* list = lobby != NULL ? Find_Widget(lobby, "TF_Brief_List", AS_LISTBOX) : NULL;
+    void* example = lobby != NULL ? Find_Widget(lobby, "TF_Brief_Example", AS_EXAMPLE) : NULL;
+    if (list == NULL || example == NULL) {
+        filled_list = NULL;
+        was_shown = false;
+        return;
+    }
+    was_shown = shown;
+    void* preview = Sub_Scene(lobby, "Map_Preview_Scene");
+    if (preview != NULL) {
+        Set_Hidden(Row_Raw_Widget(preview, "MapInfoDisplay_Group"), shown);
+    }
+    Set_Hidden(list, !shown);
+    if (!shown) {
+        filled_list = NULL;
+        return;
+    }
+    if (list == filled_list && wcscmp(filled, text) == 0) {
+        return;
+    }
+    filled_list = list;
+    swprintf(filled, TF_BRIEFING_CHARS, L"%ls", text);
+    static wchar_t lines[BRIEF_LINES][128];
+    int widths[BRIEF_LINES];
+    for (int& width : widths) {
+        width = BRIEF_CHARS;
+    }
+    int count = Wrap_Text(text, widths, BRIEF_LINES, lines);
+    ((ListClearFn)LIST_CLEAR)(list);
+    MsvcString column = Lent_String(BRIEF_COLUMN);
+    for (int i = 0; i < count; i++) {
+        void* cell = Add_List_Cell(list, &column, example);
+        if (cell == NULL) {
+            break;
+        }
+        void* row_scene = *(void**)((char*)cell + ROW_CELL_SCENE);
+        Set_Text(Row_Widget(row_scene, "Map_Name_Text", AS_TEXT), lines[i]);
+    }
+}
+
+bool TF_Lan_Screen_Open(void)
+{
+    return Lan_Screen() != NULL;
+}
+
+bool TF_Lan_Lobby_Open(void)
+{
+    return Lan_Lobby() != NULL;
+}
+
+void TF_Lan_Lobby_Launch_Ended(void)
+{
+    char* lobby = (char*)Lan_Lobby();
+    if (lobby == NULL || IsBadReadPtr(lobby + LOBBY_HOST_BUTTON, LOBBY_LAUNCHING + 1 - LOBBY_HOST_BUTTON)) {
+        return;
+    }
+    lobby[LOBBY_LAUNCHING] = 0;
+    Set_Enabled(*(void**)(lobby + LOBBY_HOST_BUTTON), true);
+}
+
+void TF_Lan_Lobby_Lock_Pickers(void)
+{
+    char* lobby = (char*)Lan_Lobby();
+    if (lobby == NULL || IsBadReadPtr(lobby + LOBBY_SLOTS, 8)) {
+        return;
+    }
+    void** begin = *(void***)(lobby + LOBBY_SLOTS);
+    void** end = *(void***)(lobby + LOBBY_SLOTS + 4);
+    if (begin == NULL || end < begin || end - begin > 8 || IsBadReadPtr(begin, (end - begin) * sizeof(void*))) {
+        return;
+    }
+    for (void** at = begin; at < end; at++) {
+        if (*at != NULL && !IsBadReadPtr(*at, SLOT_TEAM_COMBO + 4) && *(SIZE_T*)*at == SLOT_VTABLE) {
+            Lock_Coop_Pickers(*at);
+        }
+    }
+}
 
 int TF_Mod_Roots(const MsvcString** first)
 {
@@ -5982,6 +7415,60 @@ int TF_Mod_Roots(const MsvcString** first)
 void TF_Own_Mod_Folder(char* out, size_t size)
 {
     Own_Mod_Folder(out, size);
+}
+
+bool TF_Bundled_Map_File(const char* entry, char* path, size_t size)
+{
+    int number = Whole_Map_Number(entry);
+    const BundledMapsType* set = Bundled_Maps(number);
+    char folder[MAX_PATH];
+    Own_Mod_Folder(folder, sizeof(folder));
+    if (set == NULL || folder[0] == 0) {
+        return false;
+    }
+    snprintf(path, size, "%s\\CCDATA\\%s%d.INI", folder, set->Prefix, number);
+    return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+}
+
+bool TF_Launcher_Text(const char* key, wchar_t* out, size_t size)
+{
+    return Lookup_Text(key, out, size);
+}
+
+/*
+**	True when `size` bytes at `at` lie in one committed, readable region; asks Windows without touching the memory.
+*/
+bool TF_Readable(const void* at, size_t size)
+{
+    const DWORD READABLE = PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE
+                           | PAGE_EXECUTE_WRITECOPY;
+    MEMORY_BASIC_INFORMATION info;
+    if ((SIZE_T)at < 0x10000 || VirtualQuery(at, &info, sizeof(info)) != sizeof(info) || info.State != MEM_COMMIT
+        || (info.Protect & (PAGE_GUARD | PAGE_NOACCESS)) != 0 || (info.Protect & READABLE) == 0) {
+        return false;
+    }
+    return (SIZE_T)at + size <= (SIZE_T)info.BaseAddress + info.RegionSize;
+}
+
+/*
+**	A dword of ClientG memory, or 0 when it can't be read.
+*/
+DWORD TF_Read_Dword(SIZE_T at)
+{
+    return TF_Readable((const void*)at, 4) ? *(const DWORD*)at : 0;
+}
+
+bool TF_Bundled_Map_Text(const char* entry, const char* kind, wchar_t* out, size_t size)
+{
+    int number = Whole_Map_Number(entry);
+    const BundledMapsType* set = Bundled_Maps(number);
+    out[0] = 0;
+    if (set == NULL) {
+        return false;
+    }
+    char key[48];
+    snprintf(key, sizeof(key), "TEXT_TF_%s_%s_%d", set->Prefix + 2, kind, number);
+    return Lookup_Text(key, out, size);
 }
 
 // The splash preload always runs, so a tile whose frames sit in another tile's ZIP finds it open; the
@@ -6409,6 +7896,140 @@ static const char* Cursor_Rings_Install(void)
                : "rings: could not hook";
 }
 
+/*
+**	The pause menu: its setup is the third slot of its behaviour's vtable, and it keeps the campaign briefing's group,
+**	title, number and list at these offsets.
+*/
+const SIZE_T PAUSE_SETUP_SLOT = 0x1C20D38;
+const SIZE_T PAUSE_SETUP = 0x7347E0;
+const int PAUSE_BRIEF_GROUP = 0xA8;
+const int PAUSE_BRIEF_TITLE = 0xAC;
+const int PAUSE_BRIEF_NUMBER = 0xB0;
+const int PAUSE_BRIEF_LIST = 0xB4;
+const int PAUSE_LIST_FLAGS = 0x308; // two bytes the stock fill clears after adding the briefing
+const SIZE_T LIST_ADD_PARAGRAPH = 0x15552A0;
+
+typedef void(__thiscall* PauseSetupFn)(void* menu);
+typedef void(__cdecl* AddParagraphFn)(const MsvcWString* text, void* list);
+
+/*
+**	The pause menu's setup, then in a co-op mission its campaign briefing panel, which multiplayer leaves hidden,
+**	shows the map's title and briefing.
+*/
+static void __fastcall Pause_Setup(void* menu)
+{
+    ((PauseSetupFn)PAUSE_SETUP)(menu);
+    const wchar_t* title = L"";
+    const wchar_t* briefing = TF_Coop_Match_Briefing(&title);
+    char* at = (char*)menu;
+    void* group = *(void**)(at + PAUSE_BRIEF_GROUP);
+    char* list = *(char**)(at + PAUSE_BRIEF_LIST);
+    if (briefing == NULL || group == NULL || list == NULL) {
+        return;
+    }
+    Set_Hidden(group, false);
+    Set_Text(*(void**)(at + PAUSE_BRIEF_TITLE), title);
+    Set_Text(*(void**)(at + PAUSE_BRIEF_NUMBER), L"");
+    MsvcWString text = {};
+    text.Capacity = 7;
+    ((WStringAssignFn)WSTRING_ASSIGN)(&text, briefing, (unsigned)wcslen(briefing));
+    ((ListClearFn)LIST_CLEAR)(list);
+    ((AddParagraphFn)LIST_ADD_PARAGRAPH)(&text, list);
+    Free_WString(&text);
+    list[PAUSE_LIST_FLAGS] = 0;
+    list[PAUSE_LIST_FLAGS + 1] = 0;
+}
+
+/*
+**	Points the pause menu's setup at Pause_Setup, once its slot and the paragraph fill are the stock ones.
+*/
+static const char* Pause_Briefing_Install(void)
+{
+    static const unsigned char setup[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x54};
+    static const unsigned char paragraph[] = {0x55, 0x8B, 0xEC, 0x8B, 0x4D, 0x0C, 0x85, 0xC9};
+    if (*(SIZE_T*)PAUSE_SETUP_SLOT != PAUSE_SETUP || memcmp((const void*)PAUSE_SETUP, setup, sizeof(setup)) != 0
+        || memcmp((const void*)LIST_ADD_PARAGRAPH, paragraph, sizeof(paragraph)) != 0) {
+        return "pause briefing: unknown launcher build, left alone";
+    }
+    void* const hook = (void*)&Pause_Setup;
+    return TF_Write_Own_Code(PAUSE_SETUP_SLOT, (const unsigned char*)&hook, sizeof(hook))
+               ? "pause briefing: on"
+               : "pause briefing: could not patch";
+}
+
+/*
+**	The multiplayer score screen: its setup, which fills the headline with the winning team, is this vtable slot.
+*/
+const SIZE_T SCORE_SETUP_SLOT = 0x1C10700;
+const SIZE_T SCORE_SETUP = 0x639E30;
+
+typedef void(__thiscall* ScoreSetupFn)(void* screen);
+
+/*
+**	The score screen's setup, then in a co-op mission the headline names the mission instead of a winning team, and
+**	the winner's line goes, since the players won or lost together.
+*/
+static void __fastcall Score_Setup(void* screen)
+{
+    ((ScoreSetupFn)SCORE_SETUP)(screen);
+    const wchar_t* title = TF_Coop_Match_Title();
+    if (title != NULL) {
+        Show_Text(screen, "FactionWin_Header_Text", title);
+        Show_Text(screen, "PlayerWin_Header_Text", NULL);
+    }
+}
+
+/*
+**	Points the score screen's setup at Score_Setup, once its slot is the stock one.
+*/
+static const char* Score_Headline_Install(void)
+{
+    static const unsigned char setup[] = {0x55, 0x8B, 0xEC, 0x81, 0xEC, 0xFC, 0x03, 0x00, 0x00};
+    if (*(SIZE_T*)SCORE_SETUP_SLOT != SCORE_SETUP || memcmp((const void*)SCORE_SETUP, setup, sizeof(setup)) != 0) {
+        return "co-op score headline: unknown launcher build, left alone";
+    }
+    void* const hook = (void*)&Score_Setup;
+    return TF_Write_Own_Code(SCORE_SETUP_SLOT, (const unsigned char*)&hook, sizeof(hook))
+               ? "co-op score headline: on"
+               : "co-op score headline: could not patch";
+}
+
+namespace {
+
+typedef void*(__thiscall* StringAppendFn)(MsvcString* path, const char* text, unsigned length);
+
+const SIZE_T STRING_APPEND = 0x565000;
+const SIZE_T MOVIE_NAME_APPENDS[] = {0x63204C, 0x787BC7}; // a screen's movie; a mission's movie event
+
+/*
+**	The append of a movie's name to its "RA/" folder: a name that brings its own "TD/" folder replaces it.
+*/
+void* __fastcall Movie_Name_Append(MsvcString* path, void*, const char* name, unsigned length)
+{
+    if (length > 3 && memcmp(name, "TD/", 3) == 0) {
+        path->size = 0;
+        const_cast<char*>(TF_String_Chars(path))[0] = '\0';
+    }
+    return ((StringAppendFn)STRING_APPEND)(path, name, length);
+}
+
+const char* Td_Movies_Install(void)
+{
+    for (SIZE_T site : MOVIE_NAME_APPENDS) {
+        if (!TF_Call_Ready(site, STRING_APPEND)) {
+            return "TD movies: unknown launcher build, left alone";
+        }
+    }
+    for (SIZE_T site : MOVIE_NAME_APPENDS) {
+        if (!TF_Redirect_Call(site, (SIZE_T)&Movie_Name_Append)) {
+            return "TD movies: could not patch";
+        }
+    }
+    return "TD movies: on";
+}
+
+} // namespace
+
 const char* TF_Launcher_Install(void)
 {
     /*
@@ -6435,10 +8056,18 @@ const char* TF_Launcher_Install(void)
     const char* power_aim = Power_Aim_Stays_Install();
     const char* colours = TF_Lobby_Colours_Install();
     const char* styles = TF_Sidebar_Theme_Install(TS_Pack_Current);
-    static char result[704];
+    const char* pause = Pause_Briefing_Install();
+    const char* score = Score_Headline_Install();
+    const char* selector = Campaign_Select_Install();
+    const char* colours_in_missions = Team_Colour_Install();
+    const char* mission_tabs = Mission_Tabs_Install();
+    const char* save_labels = Save_Labels_Install();
+    const char* backdrops = Td_Backdrops_Install();
+    const char* movies = Td_Movies_Install();
+    static char result[1024];
     snprintf(result,
              sizeof(result),
-             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
+             "%s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s; %s",
              page,
              notice,
              music,
@@ -6454,16 +8083,22 @@ const char* TF_Launcher_Install(void)
              meter,
              power_aim,
              colours,
-             styles);
+             styles,
+             pause,
+             score,
+             selector,
+             colours_in_missions,
+             mission_tabs,
+             save_labels,
+             backdrops,
+             movies);
     return result;
 }
 
 bool TF_Launcher_Take_Carrier_Map(char* map, size_t size, const char* launched_map, bool campaign)
 {
     bool carrier = launched_map != NULL && _stricmp(launched_map, HASTINGS_MAP) == 0;
-#if TF_DEV_BUILD
     carrier = carrier || (campaign && (launched_map == NULL || launched_map[0] == 0));
-#endif
     char handoff[MAX_PATH];
     if (!carrier || !Handoff_Path(handoff, sizeof(handoff))) {
         return false;

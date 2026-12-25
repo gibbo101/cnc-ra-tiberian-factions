@@ -54,6 +54,7 @@
 
 #include "function.h"
 #include "keyframe.h"
+#include "tf_coop.h"
 #define VIC 1
 
 /***********************************************************************************************
@@ -651,7 +652,10 @@ AnimClass::AnimClass(AnimType animnum, COORDINATE coord, unsigned char timedelay
     if (*this == ANIM_LZ_SMOKE) {
         // Added PlayerPtr here as Sight_From now needs to know who to perform the action for. This should be OK as long
         // as it's not used in MP. ST - 8/2/2019 2:34PM
-        Map.Sight_From(Coord_Cell(coord), Rule.DropZoneRadius / CELL_LEPTON_W, PlayerPtr, false);
+        // TF: a co-op mission's flare shows the drop zone to every player.
+        if (!TF_Coop_Reveal(Coord_Cell(coord), Rule.DropZoneRadius / CELL_LEPTON_W)) {
+            Map.Sight_From(Coord_Cell(coord), Rule.DropZoneRadius / CELL_LEPTON_W, PlayerPtr, false);
+        }
     }
 
     if (Class->Loops >= 0) {

@@ -877,6 +877,50 @@ static InfantryTypeClass const TsMhijack(INFANTRY_TSMHIJACK,
                                     0              // pointer to override remap table
 );
 
+// TD Dr. Moebius ([TDMOEBIUS]), ported from TD's MOEBIUS: an unarmed civilian. The table maps TD's MoebiusDos onto
+// RA's DoType order.
+static DoInfoStruct TdMoebiusDoControls[DO_COUNT] = {
+    {0, 1, 1},    // DO_STAND_READY
+    {0, 1, 1},    // DO_STAND_GUARD
+    {0, 1, 1},    // DO_PRONE
+    {56, 6, 6},   // DO_WALK
+    {205, 4, 4},  // DO_FIRE_WEAPON
+    {0, 1, 1},    // DO_LIE_DOWN
+    {8, 6, 6},    // DO_CRAWL
+    {0, 1, 1},    // DO_GET_UP
+    {0, 0, 0},    // DO_FIRE_PRONE
+    {104, 16, 0}, // DO_IDLE1
+    {120, 20, 0}, // DO_IDLE2
+    {212, 8, 0},  // DO_GUN_DEATH
+    {220, 8, 0},  // DO_EXPLOSION_DEATH
+    {228, 12, 0}, // DO_EXPLOSION2_DEATH
+    {228, 12, 0}, // DO_GRENADE_DEATH
+    {240, 18, 0}, // DO_FIRE_DEATH
+    {0, 1, 0},    // DO_GESTURE1
+    {0, 1, 0},    // DO_SALUTE1
+    {0, 1, 0},    // DO_GESTURE2
+    {0, 1, 0},    // DO_SALUTE2
+    {0, 0, 0},    // DO_DOG_MAUL
+};
+static InfantryTypeClass const TdMoebius(INFANTRY_TDMOEBIUS,
+                                         TXT_EINSTEIN, // placeholder: the HD name comes from the launcher's text.
+                                         "TDMOEBIUS",
+                                         0x0035,       // Vertical offset.
+                                         0x0010,       // Primary weapon offset along centerline.
+                                         false,        // Is this a female type?
+                                         false,        // Has crawling animation frames?
+                                         true,         // Is this a civilian?
+                                         false,        // Does this unit use the override remap table?
+                                         true,         // Always use the given name for the infantry?
+                                         false,        // Theater specific graphic image?
+                                         PIP_CIVILIAN, // Transport pip shape/color to use.
+                                         TdMoebiusDoControls,
+                                         TdMoebiusDoControls,
+                                         0, // Frame of projectile launch.
+                                         0, // Frame of projectile launch while prone.
+                                         0  // pointer to override remap table
+);
+
 // Grenadiers
 static InfantryTypeClass const E2(INFANTRY_E2, // Infantry type number.
                                   TXT_E2,      // Translate name number for infantry type.
@@ -1786,6 +1830,7 @@ void InfantryTypeClass::Init_Heap(void)
     new InfantryTypeClass(TsCyborg);
     new InfantryTypeClass(TsCyc2);
     new InfantryTypeClass(TsMhijack);
+    new InfantryTypeClass(TdMoebius);
 }
 
 /***********************************************************************************************
@@ -2106,6 +2151,14 @@ void InfantryTypeClass::One_Time(void)
         ((void const*&)tsmhijack.CameoData) = As_Reference(INFANTRY_E1).CameoData;
     }
 
+    InfantryTypeClass& tdmoebius = As_Reference(INFANTRY_TDMOEBIUS);
+    if (tdmoebius.ImageData == NULL) {
+        ((void const*&)tdmoebius.ImageData) = As_Reference(INFANTRY_E1).ImageData;
+    }
+    if (tdmoebius.CameoData == NULL) {
+        ((void const*&)tdmoebius.CameoData) = As_Reference(INFANTRY_E1).CameoData;
+    }
+
     InfantryTypeClass& tde2 = As_Reference(INFANTRY_TDE2);  // TD Grenadier
     if (tde2.ImageData == NULL) {
         ((void const*&)tde2.ImageData) = As_Reference(INFANTRY_E2).ImageData;
@@ -2173,8 +2226,9 @@ void InfantryTypeClass::One_Time(void)
  *=============================================================================================*/
 int InfantryTypeClass::Full_Name(void) const
 {
+    // TF: Dr. Moebius keeps his name, as Einstein does.
     if (Debug_Map || !IsNominal || Rule.IsNamed || Type == INFANTRY_C10 || Type == INFANTRY_DELPHI
-        || Type == INFANTRY_EINSTEIN) {
+        || Type == INFANTRY_EINSTEIN || Type == INFANTRY_TDMOEBIUS) {
         return (TechnoTypeClass::Full_Name());
     }
     return (TXT_CIVILIAN);

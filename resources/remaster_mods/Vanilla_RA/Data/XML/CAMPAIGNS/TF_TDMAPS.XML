@@ -1,0 +1,521 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/dust_campaigns.py. -->
+<Maps>
+	<CampaignMapSelectMapClass Name="TF_TD_GDI_CAMPAIGN" GuiLayer="TD_GDI" network="client">
+		<IntroMovie>
+			<IntroMovie>TD/earth_e-00.bk2</IntroMovie>
+			<SFXEvents>
+				<MovieSFXEvent Frame="0" SFXEvent="TDR_SFX_APPEAR1" Volume="0.75" />		
+				<MovieSFXEvent Frame="60" SFXEvent="TDR_SFX_TEXT2" />
+
+				<MovieSFXEvent Frame="102" SFXEvent="TDR_SFX_TEXT2" />
+
+				<MovieSFXEvent Frame="114" SFXEvent="TDR_SFX_TARGET1" />
+				<MovieSFXEvent Frame="125" SFXEvent="TDR_SFX_TARGET1" />
+
+				<MovieSFXEvent Frame="125" SFXEvent="TDR_SFX_TEXT2" />
+				<MovieSFXEvent Frame="130" SFXEvent="TDR_SFX_TARGET1" />
+
+				<MovieSFXEvent Frame="150" SFXEvent="TDR_SFX_TEXT2" />
+
+				<MovieSFXEvent Frame="154" SFXEvent="TDR_SFX_BEEPY6" />
+				<MovieSFXEvent Frame="160" SFXEvent="TDR_SFX_BEEPY6" />
+				<MovieSFXEvent Frame="166" SFXEvent="TDR_SFX_BEEPY6" />
+				<MovieSFXEvent Frame="168" SFXEvent="TDR_SFX_WORLD2" />
+
+				<MovieSFXEvent Frame="180" SFXEvent="TDR_SFX_TEXT2" />
+				<MovieSFXEvent Frame="180" SFXEvent="TDR_SFX_BEEPY2" />
+				<MovieSFXEvent Frame="183" SFXEvent="TDR_SFX_BEEPY2" />
+
+				<MovieSFXEvent Frame="185" SFXEvent="TDR_SFX_TEXT2" />
+				<MovieSFXEvent Frame="188" SFXEvent="TDR_SFX_TARGET2" />
+			</SFXEvents>
+		</IntroMovie>
+
+		<DefaultSelectedMapBackground Group="Reference_Map" Image="Europe"/>
+
+		<Stages>		
+			<!-- Stage 1 - NO VISUAL MAP ON THIS STAGE -->		
+			<CampaignMapSelectStageClass>
+				<Maps>
+					<Entry>TF_TFTG401</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 2 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-01.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>60</EnemyProgressionFrame>
+				<LocatingCoordsFrame>120</LocatingCoordsFrame>
+
+				<Maps>
+					<Entry>TF_TFTG402</Entry> <!-- Estonia -->
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 3 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-02.bk2</TerritorySelectMovie>
+				<EnemyProgressionFrame>35</EnemyProgressionFrame>
+				<LocatingCoordsFrame>73</LocatingCoordsFrame>		
+				
+				<Maps>
+					<Entry>TF_TFTG403</Entry>  <!-- Latvia -->
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 4 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-03.bk2</TerritorySelectMovie>
+				<EnemyProgressionFrame>50</EnemyProgressionFrame>
+				<LocatingCoordsFrame>105</LocatingCoordsFrame>		
+				
+				<Maps>
+					<Entry>TF_TFTG405</Entry> <!--Poland -->
+					<Entry>TF_TFTG404</Entry>  <!-- Poland -->
+					<Entry>TF_TFTG406</Entry> <!--Belarus -->
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 5-West, Germany -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-05.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>45</EnemyProgressionFrame>
+				<LocatingCoordsFrame>118</LocatingCoordsFrame>		
+				
+				<Maps>
+					<Entry>TF_TFTG407</Entry>
+					<Entry>TF_TFTG408</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 6-East, Ukraine -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-04.bk2</TerritorySelectMovie>
+				<EnemyProgressionFrame>38</EnemyProgressionFrame>
+				<LocatingCoordsFrame>118</LocatingCoordsFrame>		
+				
+				<Maps>
+					<Entry>TF_TFTG409</Entry>
+					<Entry>TF_TFTG410</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 7 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-06.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>34</EnemyProgressionFrame>
+				<LocatingCoordsFrame>79</LocatingCoordsFrame>
+				
+				<Maps>
+					<Entry>TF_TFTG411</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 8 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-07a.bk2</TerritorySelectMovie>
+				<EnemyProgressionFrame>54</EnemyProgressionFrame>
+				<LocatingCoordsFrame>79</LocatingCoordsFrame>				
+
+				<Maps>
+					<Entry>TF_TFTG412</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+			
+			<!-- Stage 9 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-08.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>33</EnemyProgressionFrame>
+				<LocatingCoordsFrame>79</LocatingCoordsFrame>				
+
+				<Maps>
+					<Entry>TF_TFTG413</Entry>
+					<Entry>TF_TFTG414</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+			
+			<!-- Stage 10 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-09.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>50</EnemyProgressionFrame>
+				<LocatingCoordsFrame>85</LocatingCoordsFrame>				
+
+				<Maps>
+					<Entry>TF_TFTG415</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+			
+			<!-- Stage 11 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-10.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>60</EnemyProgressionFrame>
+				<LocatingCoordsFrame>100</LocatingCoordsFrame>				
+
+				<Maps>
+					<Entry>TF_TFTG416</Entry>
+					<Entry>TF_TFTG417</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+			
+			<!-- Stage 12 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-11.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>68</EnemyProgressionFrame>
+				<LocatingCoordsFrame>95</LocatingCoordsFrame>					
+
+				<Maps>
+					<Entry>TF_TFTG418</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+			
+			<!-- Stage 13 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-12.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>50</EnemyProgressionFrame>
+				<LocatingCoordsFrame>84</LocatingCoordsFrame>	
+
+				<Maps>
+					<Entry>TF_TFTG419</Entry>
+					<Entry>TF_TFTG420</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+			
+			<!-- Stage 14 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-13.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>75</EnemyProgressionFrame>
+				<LocatingCoordsFrame>101</LocatingCoordsFrame>
+				
+				<Maps>
+					<Entry>TF_TFTG421</Entry>
+					<Entry>TF_TFTG422</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+			
+			<!-- Stage 15 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/europe-14.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>44</EnemyProgressionFrame>
+				<LocatingCoordsFrame>71</LocatingCoordsFrame>				
+
+				<Maps>
+					<Entry>TF_TFTG423</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 16 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/bosnia-00.bk2</TerritorySelectMovie>
+				<EnemyProgressionFrame>-1</EnemyProgressionFrame>
+				<LocatingCoordsFrame>35</LocatingCoordsFrame>				
+
+				<SelectedMapBackground Group="Reference_Map" Image="Bosnia"/>
+
+				<Maps>
+					<Entry>TF_TFTG424</Entry> <!-- North-West -->
+					<Entry>TF_TFTG426</Entry> <!-- East -->
+					<Entry>TF_TFTG425</Entry> <!-- South -->
+				</Maps>
+			</CampaignMapSelectStageClass>
+		</Stages>
+	</CampaignMapSelectMapClass>
+	<CampaignMapSelectMapClass Name="TF_TD_GDI_PSX_CAMPAIGN" GuiLayer="TD_PSX" network="client">
+    <SkipMapSelectScreen>true</SkipMapSelectScreen>
+    <DefaultSelectedMapBackground Group="Reference_Map" Image="Africa"/>
+
+    <Stages>
+		<!-- Stage 1 -->
+      <CampaignMapSelectStageClass>
+        <Maps>
+          <Entry>TF_TFTX441</Entry>
+        </Maps>
+      </CampaignMapSelectStageClass>
+
+      <!-- Stage 2 -->
+      <CampaignMapSelectStageClass>
+        <Maps>
+          <Entry>TF_TFTX442</Entry>
+        </Maps>
+      </CampaignMapSelectStageClass>
+
+      <!-- Stage 3 -->
+      <CampaignMapSelectStageClass>
+        <Maps>
+          <Entry>TF_TFTX443</Entry>
+        </Maps>
+      </CampaignMapSelectStageClass>
+
+    </Stages>
+  </CampaignMapSelectMapClass>
+	<CampaignMapSelectMapClass Name="TF_TD_FUNPARK_CAMPAIGN" GuiLayer="TD_Funpark" network="client">
+    <SkipMapSelectScreen>true</SkipMapSelectScreen>
+	  <SkipScoreScreen>true</SkipScoreScreen>
+    <DefaultSelectedMapBackground Group="Reference_Map" Image="Africa"/>
+
+    <Stages>
+      <CampaignMapSelectStageClass>
+        <Maps>
+          <Entry>TF_TFTX461</Entry>
+        </Maps>
+      </CampaignMapSelectStageClass>
+
+      <!-- Stage 2 -->
+      <CampaignMapSelectStageClass>
+        <TerritorySelectMovie>TD/africa-01.bk2</TerritorySelectMovie>
+        <EnemyProgressionFrame>82</EnemyProgressionFrame>
+        <LocatingCoordsFrame>120</LocatingCoordsFrame>
+
+        <Maps>
+          <Entry>TF_TFTX462</Entry>
+        </Maps>
+      </CampaignMapSelectStageClass>
+
+      <!-- Stage 3 -->
+      <CampaignMapSelectStageClass>
+        <TerritorySelectMovie>TD/africa-02.bk2</TerritorySelectMovie>
+        <EnemyProgressionFrame>82</EnemyProgressionFrame>
+        <LocatingCoordsFrame>120</LocatingCoordsFrame>
+
+        <Maps>
+          <Entry>TF_TFTX463</Entry>
+        </Maps>
+      </CampaignMapSelectStageClass>
+
+      <!-- Stage 4 -->
+      <CampaignMapSelectStageClass>
+        <TerritorySelectMovie>TD/africa-03.bk2</TerritorySelectMovie>
+        <EnemyProgressionFrame>82</EnemyProgressionFrame>
+        <LocatingCoordsFrame>120</LocatingCoordsFrame>
+
+        <Maps>
+          <Entry>TF_TFTX464</Entry>
+        </Maps>
+      </CampaignMapSelectStageClass>
+
+      <!-- Stage 5 -->
+      <CampaignMapSelectStageClass>
+        <TerritorySelectMovie>TD/africa-04.bk2</TerritorySelectMovie>
+        <EnemyProgressionFrame>82</EnemyProgressionFrame>
+        <LocatingCoordsFrame>120</LocatingCoordsFrame>
+
+        <Maps>
+          <Entry>TF_TFTX465</Entry>
+        </Maps>
+      </CampaignMapSelectStageClass>
+
+    </Stages>
+  </CampaignMapSelectMapClass>
+	<CampaignMapSelectMapClass Name="TF_TD_NOD_CAMPAIGN" GuiLayer="TD_NOD" network="client">
+		<IntroMovie>
+			<IntroMovie>TD/earth_a-00.bk2</IntroMovie>
+
+			<SFXEvents>
+				<MovieSFXEvent Frame="0" SFXEvent="TDR_SFX_APPEAR1" Volume="0.75" />		
+				<MovieSFXEvent Frame="60" SFXEvent="TDR_SFX_TEXT2" />
+
+				<MovieSFXEvent Frame="102" SFXEvent="TDR_SFX_TEXT2" />
+
+				<MovieSFXEvent Frame="114" SFXEvent="TDR_SFX_TARGET1" />
+				<MovieSFXEvent Frame="125" SFXEvent="TDR_SFX_TARGET1" />
+
+				<MovieSFXEvent Frame="125" SFXEvent="TDR_SFX_TEXT2" />
+				<MovieSFXEvent Frame="130" SFXEvent="TDR_SFX_TARGET1" />
+
+				<MovieSFXEvent Frame="150" SFXEvent="TDR_SFX_TEXT2" />
+
+				<MovieSFXEvent Frame="154" SFXEvent="TDR_SFX_BEEPY6" />
+				<MovieSFXEvent Frame="160" SFXEvent="TDR_SFX_BEEPY6" />
+				<MovieSFXEvent Frame="166" SFXEvent="TDR_SFX_BEEPY6" />
+				<MovieSFXEvent Frame="168" SFXEvent="TDR_SFX_WORLD2" />
+
+				<MovieSFXEvent Frame="180" SFXEvent="TDR_SFX_TEXT2" />
+				<MovieSFXEvent Frame="180" SFXEvent="TDR_SFX_BEEPY2" />
+				<MovieSFXEvent Frame="183" SFXEvent="TDR_SFX_BEEPY2" />
+
+				<MovieSFXEvent Frame="185" SFXEvent="TDR_SFX_TEXT2" />
+				<MovieSFXEvent Frame="188" SFXEvent="TDR_SFX_TARGET2" />
+			</SFXEvents>			
+		</IntroMovie>
+
+		<DefaultSelectedMapBackground Group="Reference_Map" Image="Africa"/>
+
+		<Stages>
+			<!-- Stage 1 - NO VISUAL MAP ON THIS STAGE -->		
+			<CampaignMapSelectStageClass>
+				<Maps>
+					<Entry>TF_TFTN501</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 2 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/africa-01.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>60</EnemyProgressionFrame>
+				<LocatingCoordsFrame>150</LocatingCoordsFrame>
+
+				<Maps>
+					<Entry>TF_TFTN502</Entry>
+					<Entry>TF_TFTN503</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 3 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/africa-02.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>55</EnemyProgressionFrame>
+				<LocatingCoordsFrame>95</LocatingCoordsFrame>
+
+				<Maps>
+					<Entry>TF_TFTN504</Entry>
+					<Entry>TF_TFTN505</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 4 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/africa-03.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>36</EnemyProgressionFrame>
+				<LocatingCoordsFrame>120</LocatingCoordsFrame>
+
+				<Maps>
+					<Entry>TF_TFTN506</Entry>
+					<Entry>TF_TFTN507</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 5 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/africa-04.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>43</EnemyProgressionFrame>
+				<LocatingCoordsFrame>118</LocatingCoordsFrame>
+
+				<Maps>
+					<Entry>TF_TFTN508</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 6 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/africa-05.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>74</EnemyProgressionFrame>
+				<LocatingCoordsFrame>140</LocatingCoordsFrame>
+
+				<Maps>
+					<Entry>TF_TFTN509</Entry>
+					<Entry>TF_TFTN510</Entry>
+					<Entry>TF_TFTN511</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 7 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/africa-06.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>59</EnemyProgressionFrame>
+				<LocatingCoordsFrame>98</LocatingCoordsFrame>
+
+				<Maps>
+					<Entry>TF_TFTN513</Entry>
+					<Entry>TF_TFTN512</Entry>
+					<Entry>TF_TFTN514</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 8 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/africa-07.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>53</EnemyProgressionFrame>
+				<LocatingCoordsFrame>123</LocatingCoordsFrame>
+
+				<Maps>
+					<Entry>TF_TFTN515</Entry>
+					<Entry>TF_TFTN516</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 9 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/africa-08.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>38</EnemyProgressionFrame>
+				<LocatingCoordsFrame>75</LocatingCoordsFrame>
+
+				<Maps>
+					<Entry>TF_TFTN517</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 10 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/africa-09.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>39</EnemyProgressionFrame>
+				<LocatingCoordsFrame>67</LocatingCoordsFrame>
+
+				<Maps>
+					<Entry>TF_TFTN518</Entry>
+					<Entry>TF_TFTN519</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 11 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/africa-10.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>45</EnemyProgressionFrame>
+				<LocatingCoordsFrame>72</LocatingCoordsFrame>
+
+				<Maps>
+					<Entry>TF_TFTN520</Entry>
+					<Entry>TF_TFTN521</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 12 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/africa-11.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>39</EnemyProgressionFrame>
+				<LocatingCoordsFrame>75</LocatingCoordsFrame>
+
+				<Maps>
+					<Entry>TF_TFTN522</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+			<!-- Stage 13 -->
+			<CampaignMapSelectStageClass>
+				<TerritorySelectMovie>TD/s_africa-00.bk2</TerritorySelectMovie> 
+				<EnemyProgressionFrame>-1</EnemyProgressionFrame>
+				<LocatingCoordsFrame>27</LocatingCoordsFrame>
+
+				<SelectedMapBackground Group="Reference_Map" Image="s_Africa"/>
+
+				<Maps>
+					<Entry>TF_TFTN523</Entry>
+					<Entry>TF_TFTN524</Entry>
+					<Entry>TF_TFTN525</Entry>
+				</Maps>
+			</CampaignMapSelectStageClass>
+
+
+		</Stages>
+	</CampaignMapSelectMapClass>
+	<CampaignMapSelectMapClass Name="TF_TD_NOD_PSX_CAMPAIGN" GuiLayer="TD_PSX" network="client">
+    <SkipMapSelectScreen>true</SkipMapSelectScreen>
+    <DefaultSelectedMapBackground Group="Reference_Map" Image="Africa"/>
+
+    <Stages>
+		<!-- Stage 1 -->
+      <CampaignMapSelectStageClass>
+        <Maps>
+          <Entry>TF_TFTX541</Entry>
+        </Maps>
+      </CampaignMapSelectStageClass>
+
+      <!-- Stage 2 -->
+      <CampaignMapSelectStageClass>
+        <Maps>
+          <Entry>TF_TFTX542</Entry>
+        </Maps>
+      </CampaignMapSelectStageClass>
+
+    </Stages>
+  </CampaignMapSelectMapClass>
+</Maps>

@@ -53,7 +53,17 @@ const char* TF_Faction_Key(int lobby_faction)
 
 const char* TF_House_Faction_Key(int house)
 {
-    return house == HOUSE_GOOD ? "GDI" : house == HOUSE_BAD ? "NOD" : TF_Faction_Key(house + 2);
+    switch (house) {
+    case HOUSE_GOOD:
+        return "GDI";
+    case HOUSE_BAD:
+        return "NOD";
+    case HOUSE_SPAIN:
+    case HOUSE_GREECE:
+        return "ALLIES";
+    default:
+        return TF_Faction_Key(house + 2);
+    }
 }
 
 bool TF_Documents_Path(const char* file, char* path, size_t size)
@@ -86,11 +96,14 @@ void TF_Setting_Set(const char* section, const char* key, bool on)
 void TF_Settings_Load(bool campaign)
 {
     HostSidebar = TF_Settings_Sidebar_Bits();
-    AIClassic = !campaign && !TF_Setting_On("AI", "TFAI");
-    AIFairFog = campaign || (!AIClassic && TF_Setting_On("AI", "FairFog"));
-    AIStagedWaves = campaign || (!AIClassic && TF_Setting_On("AI", "StagedWaves"));
-    AINaval = campaign || (!AIClassic && TF_Setting_On("AI", "Naval"));
-    AIEarlyRadar = campaign || (!AIClassic && TF_Setting_On("AI", "EarlyRadar"));
+    AIClassic = !TF_Setting_On("AI", "TFAI");
+    AIFairFog = !AIClassic && TF_Setting_On("AI", "FairFog");
+    AIStagedWaves = !AIClassic && TF_Setting_On("AI", "StagedWaves");
+    AINaval = !AIClassic && TF_Setting_On("AI", "Naval");
+    AIEarlyRadar = !AIClassic && TF_Setting_On("AI", "EarlyRadar");
+    if (campaign) {
+        TF_Settings_Campaign_AI();
+    }
     UnitsAStar = TF_Setting_On("Units", "AStar");
     UnitsGiveWay = TF_Setting_On("Units", "GiveWay");
     UnitsHarvesters = TF_Setting_On("Units", "Harvesters");
@@ -98,6 +111,15 @@ void TF_Settings_Load(bool campaign)
     for (int house = 0; house < TF_SETTINGS_MAX_HOUSES; house++) {
         HouseSidebar[house] = 0;
     }
+}
+
+void TF_Settings_Campaign_AI(void)
+{
+    AIClassic = false;
+    AIFairFog = true;
+    AIStagedWaves = true;
+    AINaval = true;
+    AIEarlyRadar = true;
 }
 
 int TF_Settings_Sidebar_Bits(void)

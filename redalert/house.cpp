@@ -145,6 +145,7 @@
 #include "sidebarglyphx.h"
 #include "tf_settings.h"
 #include "tf_ts_maps.h"
+#include "tf_coop.h"
 
 TFixedIHeapClass<HouseClass::BuildChoiceClass> HouseClass::BuildChoice;
 
@@ -829,6 +830,10 @@ HouseClass::HouseClass(HousesType house)
 
     // TF: the power button's slot: never granted, its clicks come from the HUD (Place_Special_Blast).
     new (&SuperWeapon[SPC_TF_POWER]) SuperClass(1, false, VOX_NONE, VOX_NONE, VOX_NONE, VOX_NONE);
+
+    // TF: TD Airstrike, granted only by a map's trigger. TD's 8-minute recharge (AIR_CANNON_GONE_TIME), unpowered.
+    new (&SuperWeapon[SPC_TD_AIR_STRIKE])
+        SuperClass(TICKS_PER_MINUTE * 8, false, VOX_NONE, VOX_TD_AIRSTRIKE_READY, VOX_NOT_READY, VOX_NOT_READY);
 
     memset(UnitsKilled, '\0', sizeof(UnitsKilled));
     memset(BuildingsKilled, '\0', sizeof(BuildingsKilled));
@@ -1731,7 +1736,8 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
     /*
     **	The computer can always build everything.
     */
-    if (!IsHuman && Session.Type == GAME_NORMAL)
+    // TF: in a co-op mission too, the map's computer houses build as the campaign's do.
+    if (!IsHuman && TF_Scripted())
         return (true);
 
     /*
@@ -2082,14 +2088,14 @@ static bool TF_Is_Sub(VesselClass const* vessel)
             || t == VESSEL_TDMSUB);
 }
 
-// Whether the house still has a building an enemy could attack and find. Most added types set no scan bit
-// (TF_Building_Scan_Bit), so the defeat checks count buildings here; mines are insignificant or no target.
-static bool TF_Has_Standing_Building(HouseClass const* house)
+// Whether the house still has a building, of type `first` or later, an enemy could attack and find; mines don't
+// count. Most added types set no scan bit (TF_Building_Scan_Bit), so defeat and destroyed checks count them here.
+bool TF_Has_Standing_Building(HouseClass const* house, StructType first)
 {
     for (int i = 0; i < Buildings.Count(); i++) {
         BuildingClass const* b = Buildings.Ptr(i);
-        if (b != NULL && b->House == house && !b->IsInLimbo && b->Strength > 0 && b->Class->IsLegalTarget
-            && !b->Class->IsInsignificant) {
+        if (b != NULL && b->House == house && b->Class->Type >= first && !b->IsInLimbo && b->Strength > 0
+            && b->Class->IsLegalTarget && !b->Class->IsInsignificant) {
             return (true);
         }
     }
@@ -2179,9 +2185,9 @@ void HouseClass::AI(void)
     **	production and team creation as well. This is also true if the IQ is high enough to
     **	being base building.
     */
-    // TF: skirmish base-builds from rules.ini's lowered IQProduction so Easy AIs build; campaigns keep vanilla's
-    // MaxIQ threshold so the scripted enemies EA meant to sit still wait for their trigger.
-    int iq_production = (Session.Type == GAME_NORMAL) ? Rule.MaxIQ : Rule.IQProduction;
+    // TF: skirmish base-builds from rules.ini's lowered IQProduction so Easy AIs build; campaigns and co-op missions
+    // keep vanilla's MaxIQ threshold so the scripted enemies EA meant to sit still wait for their trigger.
+    int iq_production = TF_Scripted() ? Rule.MaxIQ : Rule.IQProduction;
     // TF: dev: tf_ai_off.flag stops a skirmish computer house building, producing and sending teams.
     bool const tf_ai_off = !IsHuman && Session.Type != GAME_NORMAL && TF_Dev_AI_Off();
     if (!tf_ai_off && !IsHuman && (IsBaseBuilding || IQ >= iq_production)) {
@@ -2193,9 +2199,10 @@ void HouseClass::AI(void)
     /*
     **	Check to see if the house wins.
     */
-    if (Session.Type == GAME_NORMAL && IsToWin && BorrowedTime == 0 && Blockage <= 0) {
+    // TF: a co-op mission's human players win as the campaign's player does.
+    if (TF_Scripted() && IsToWin && BorrowedTime == 0 && Blockage <= 0) {
         IsToWin = false;
-        if (this == PlayerPtr) {
+        if (this == PlayerPtr || TF_Coop_Human(this)) {
             PlayerWins = true;
         } else {
             PlayerLoses = true;
@@ -2205,9 +2212,11 @@ void HouseClass::AI(void)
     /*
     **	Check to see if the house loses.
     */
-    if (Session.Type == GAME_NORMAL && IsToLose && BorrowedTime == 0) {
+    // TF: a co-op mission's human players lose together, every one of them reported defeated.
+    if (TF_Scripted() && IsToLose && BorrowedTime == 0) {
         IsToLose = false;
-        if (this == PlayerPtr) {
+        if (this == PlayerPtr || TF_Coop_Human(this)) {
+            TF_Coop_Defeat_Humans();
             PlayerLoses = true;
         } else {
             PlayerWins = true;
@@ -2220,7 +2229,8 @@ void HouseClass::AI(void)
     if (IsToDie && BorrowedTime == 0) {
         IsToDie = false;
         Blowup_All();
-        if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
+        // TF: a co-op mission's map houses are never a player defeated.
+        if (Session.Type == GAME_GLYPHX_MULTIPLAYER && !TF_Coop_Scenario_House(this)) {
             MPlayer_Defeated();
         }
     }
@@ -2447,7 +2457,8 @@ void HouseClass::AI(void)
     }
 #endif
 
-    if (Session.Type != GAME_NORMAL) {
+    // TF: a co-op mission's map decides when its players lose, not their buildings.
+    if (!TF_Scripted()) {
         Check_Pertinent_Structures();
     }
 
@@ -2457,9 +2468,10 @@ void HouseClass::AI(void)
     ** may not properly set IScan etc for each house; you have to go
     ** through each object's AI before it will be properly set.
     */
-    // TF: a house is not out while a building it holds still stands (TF_Has_Standing_Building).
+    // TF: a house is not out while a building it holds still stands (TF_Has_Standing_Building); in a co-op mission
+    // the map's triggers decide who is out, as in the campaign.
     if (Session.Type != GAME_NORMAL && !IsDefeated && !ActiveBScan && !ActiveAScan && !UScan && !ActiveIScan
-        && !ActiveVScan && Frame > 0 && !TF_Has_Standing_Building(this)) {
+        && !ActiveVScan && Frame > 0 && !TF_Has_Standing_Building(this) && !TF_Coop_Mission()) {
         MPlayer_Defeated();
     }
 
@@ -2679,9 +2691,8 @@ void HouseClass::Super_Weapon_Handler(void)
 
         if (super->Is_Present()) {
 
-#if TF_DEV_BUILD
+#if TF_TEST_KEYS
             // TF: dev cheat: a human house's superweapons recharge in 5 seconds and still announce ready.
-            // tf_dev_off.flag turns it off with the other dev cheats.
             if (TF_Dev_Cheats() && IsHuman && !super->Is_Ready()) {
                 super->Cap_Recharge(TICKS_PER_SECOND * 5);
             }
@@ -3317,6 +3328,23 @@ void HouseClass::Super_Weapon_Handler(void)
                     Map.Column[1].Flag_To_Redraw();
                 }
             }
+        }
+    }
+
+    // TF: a trigger-granted TD Airstrike: the computer calls it in when ready, and a defeated house loses it.
+    if (SuperWeapon[SPC_TD_AIR_STRIKE].Is_Present()) {
+        if (IsDefeated) {
+            if (SuperWeapon[SPC_TD_AIR_STRIKE].Remove()) {
+                if (this == PlayerPtr) {
+                    if (Map.IsTargettingMode == SPC_TD_AIR_STRIKE) {
+                        Map.IsTargettingMode = SPC_NONE;
+                    }
+                    Map.Column[1].Flag_To_Redraw();
+                }
+                IsRecalcNeeded = true;
+            }
+        } else if (SuperWeapon[SPC_TD_AIR_STRIKE].Is_Ready() && !IsHuman) {
+            Special_Weapon_AI(SPC_TD_AIR_STRIKE);
         }
     }
 
@@ -4317,6 +4345,11 @@ void HouseClass::Special_Weapon_AI(SpecialWeaponType id)
 {
     assert(Houses.ID(this) == ID);
 
+    // TF: a player who has left a co-op mission fires nothing; their forces stay idle.
+    if (TF_Coop_Mission() && WasHuman) {
+        return;
+    }
+
     /*
     ** Loop through all of the building objects on the map
     ** and see which ones are available.
@@ -4333,9 +4366,9 @@ void HouseClass::Special_Weapon_AI(SpecialWeaponType id)
         */
         if (b != NULL && !b->IsInLimbo && b->Strength && !Is_Ally(b)) {
 
-            // TF: in skirmish a computer house aims only at buildings it knows of (TF_Knows); no house aims at a
-            // cloaked building, and the E.M. Pulse only at what one of its EMP Cannons can reach.
-            if (!IsHuman && Session.Type != GAME_NORMAL && !TF_Knows(b)) {
+            // TF: in skirmish, unlike a scripted mission, a computer house aims only at buildings it knows of; no
+            // house aims at a cloaked building, and the E.M. Pulse only at what one of its EMP Cannons can reach.
+            if (!IsHuman && !TF_Scripted() && !TF_Knows(b)) {
                 continue;
             }
 
@@ -4767,6 +4800,21 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
                 launchsite->Assign_Mission(MISSION_MISSILE);
                 launchsite->Commence();
                 NukeDest = cell;
+            } else if (SuperWeapon[SPC_TD_NUKE].Is_One_Time()) {
+                // TF: with no Temple, a map-granted missile falls from the north map edge, as in TD multiplayer.
+                BulletClass* down =
+                    new BulletClass(BULLET_NUKE_DOWN, ::As_Target(cell), NULL, 200, WARHEAD_NUKE, MPH_VERY_FAST);
+                if (down) {
+                    COORDINATE start = Cell_Coord(XY_Cell(Cell_X(cell), Map.MapCellY));
+                    if (!down->Unlimbo(start, DIR_S)) {
+                        delete down;
+                    }
+                }
+                for (int h = 0; h < Houses.Count(); h++) {
+                    if (Houses.Ptr(h)->IsHuman) {
+                        Speak(VOX_TD_INCOMING_NUKE, Houses.Ptr(h));
+                    }
+                }
             }
             if (this == PlayerPtr) {
                 Map.IsTargettingMode = SPC_NONE;
@@ -4919,6 +4967,22 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
             if (building != NULL) {
                 building->TF_Toggle_Power();
             }
+        }
+        break;
+
+    // TF: TD Airstrike: one to three A-10s make three napalm passes on the cell, counted as TD does (by tech level
+    // in the campaign and co-op, one per five lobby units in other multiplayer).
+    case SPC_TD_AIR_STRIKE:
+        if (SuperWeapon[SPC_TD_AIR_STRIKE].Is_Ready()) {
+            int const strike = Bound((TF_Scripted() ? Control.TechLevel / 3 : Session.Options.UnitCount / 5), 1, 3);
+            Create_Air_Reinforcement(this, AIRCRAFT_TDA10, strike, MISSION_HUNT, ::As_Target(cell), TARGET_NONE);
+            if (this == PlayerPtr) {
+                Map.IsTargettingMode = SPC_NONE;
+            }
+            SuperWeapon[SPC_TD_AIR_STRIKE].Discharged(this == PlayerPtr);
+            IsRecalcNeeded = true;
+            fired = true;
+            what = "TD_AIRSTRIKE";
         }
         break;
 
@@ -6014,7 +6078,8 @@ void HouseClass::MPlayer_Defeated(void)
     **	- Find all players' indices in the Session.Score array
     **	- Tally up scores for this game
     */
-    if (num_alive == 1 || num_humans == 0) {
+    // TF: a co-op mission's allied players play on until none is left.
+    if ((num_alive == 1 && !TF_Coop_Mission()) || num_humans == 0) {
         if (PlayerPtr->IsDefeated) {
             PlayerLoses = true;
         } else {
@@ -7100,7 +7165,7 @@ int HouseClass::Expert_AI(void)
 
     // TF: under fair fog, while a house has sighted no enemy building, keep two armed units hunting so Mission_Hunt's
     // blind probe finds the enemy. MCVs (a hunt order deploys them) and harvesters never scout.
-    if (Session.Type != GAME_NORMAL && IsStarted && TF_AI_Fair_Fog() && !TF_Knows_Any_Enemy_Building()) {
+    if (!TF_Scripted() && IsStarted && TF_AI_Fair_Fog() && !TF_Knows_Any_Enemy_Building()) {
         enum
         {
             TF_SCOUT_DETAIL = 2
@@ -7140,7 +7205,7 @@ int HouseClass::Expert_AI(void)
 
     // TF: idle warships patrol their own water zone while blind and mass into one wave once the enemy coast
     // is known. Never send a ship to a land cell such as a hunt waypoint: it can never arrive.
-    if (Session.Type != GAME_NORMAL && IsStarted && Vessels.Count() > 0) {
+    if (!TF_Scripted() && IsStarted && Vessels.Count() > 0) {
         int pzone = 0;
         int psize = 0;
         bool pcoastal = false;
@@ -9672,7 +9737,7 @@ bool HouseClass::TF_Ferry_Assault(int& targetland, bool& second_front) const
 
     targetland = 0;
     second_front = false;
-    if (Session.Type == GAME_NORMAL || !TF_AI_Naval()) {
+    if (TF_Scripted() || !TF_AI_Naval()) {
         return (false);
     }
     if (TF_Ferry_Route_Blocked(&targetland)) {
@@ -9776,7 +9841,7 @@ bool HouseClass::TF_Ferry_Wants_MCV(void) const
 {
     assert(Houses.ID(this) == ID);
 
-    if (Session.Type == GAME_NORMAL || !IsBaseBuilding) {
+    if (TF_Scripted() || !IsBaseBuilding) {
         return (false);
     }
     int hidx = (int)Class->House;
@@ -9818,7 +9883,7 @@ void HouseClass::TF_Ferry_AI(void)
 {
     assert(Houses.ID(this) == ID);
 
-    if (Session.Type == GAME_NORMAL || !IsStarted) {
+    if (TF_Scripted() || !IsStarted) {
         return;
     }
     int hidx = (int)Class->House;
@@ -10386,7 +10451,8 @@ int HouseClass::AI_Building(void)
     if (BuildStructure != STRUCT_NONE)
         return (TICKS_PER_SECOND);
 
-    if (Session.Type == GAME_NORMAL && Base.House == Class->House) {
+    // TF: a co-op mission's map houses rebuild their [Base] as in the campaign.
+    if (TF_Scripted() && Base.House == Class->House) {
         BaseNodeClass* node = Base.Next_Buildable();
         if (node) {
             BuildStructure = node->Type;
@@ -11160,7 +11226,8 @@ int HouseClass::AI_Unit(void)
         }
     }
 
-    if (Session.Type == GAME_NORMAL) {
+    // TF: a co-op mission's map houses build their teams' vehicles as in the campaign.
+    if (TF_Scripted()) {
 
         int counter[UNIT_COUNT];
         memset(counter, 0x00, sizeof(counter));
@@ -11247,7 +11314,7 @@ int HouseClass::AI_Unit(void)
 
         // TF: economy first. Past the garrison, combat vehicles wait while the house is below its refinery or
         // harvester target. Classic AI never holds.
-        if (Session.Type != GAME_NORMAL && !TF_AI_Classic() && CurUnits - tf_harv_owned >= TF_Eco_Garrison_Vehicles()
+        if (!TF_Scripted() && !TF_AI_Classic() && CurUnits - tf_harv_owned >= TF_Eco_Garrison_Vehicles()
             && TF_Eco_Below_Target()) {
             TF_Eco_Hold_Diag(this, "vehicle");
             return (TICKS_PER_SECOND * 2);
@@ -11319,10 +11386,12 @@ int HouseClass::AI_Vessel(void)
         return (TICKS_PER_SECOND);
     }
 
-    if (Session.Type == GAME_NORMAL) {
+    // TF: a co-op mission's map houses build their teams' ships as in the campaign.
+    if (TF_Scripted()) {
 
         int counter[VESSEL_COUNT];
-        if (Session.Type == GAME_NORMAL) {
+        // TF: a co-op mission's map houses start this count from zero, as the campaign's do.
+        if (TF_Scripted()) {
             memset(counter, 0x00, sizeof(counter));
         } else {
             for (VesselType index = VESSEL_FIRST; index < VESSEL_COUNT; index++) {
@@ -11531,10 +11600,11 @@ int HouseClass::AI_Infantry(void)
         return (TICKS_PER_SECOND);
     // TF: outside the campaign an AI trains infantry only up to its share of stock Red Alert's limit, though rules.ini
     // raises the heap so human armies can grow past it.
-    if (Session.Type != GAME_NORMAL && CurInfantry >= TF_AI_Infantry_Share())
+    if (!TF_Scripted() && CurInfantry >= TF_AI_Infantry_Share())
         return (TICKS_PER_SECOND);
 
-    if (Session.Type == GAME_NORMAL) {
+    // TF: a co-op mission's map houses train their teams' infantry as in the campaign.
+    if (TF_Scripted()) {
         TechnoTypeClass const* techno = 0;
         int counter[INFANTRY_COUNT];
         memset(counter, 0x00, sizeof(counter));
@@ -11627,8 +11697,7 @@ int HouseClass::AI_Infantry(void)
     if (IsBaseBuilding) {
         // TF: economy first, as in AI_Unit: past the garrison, infantry waits for the refinery and harvester
         // targets. Classic AI never holds.
-        if (Session.Type != GAME_NORMAL && !TF_AI_Classic() && CurInfantry >= TF_Eco_Garrison_Infantry()
-            && TF_Eco_Below_Target()) {
+        if (!TF_Scripted() && !TF_AI_Classic() && CurInfantry >= TF_Eco_Garrison_Infantry() && TF_Eco_Below_Target()) {
             TF_Eco_Hold_Diag(this, "infantry");
             return (TICKS_PER_SECOND * 2);
         }

@@ -856,6 +856,16 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
+	<!-- Tiberian Factions mod — TD Airstrike (SPC_TD_AIR_STRIKE), granted only by a map's trigger.
+	     AssetName "SW_TDAirStrike"; SuperWeaponType = SW_PARA_BOMB engine-side. TD's own icon and text. -->
+	<ObjectTypeClass Name="RA_SW_TDAIRSTRIKE" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TITLE_GDI_AIRSTRIKE</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_DESC_GDI_AIRSTRIKE</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_TD_Airstrike</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 	<!-- Tiberian Factions mod — Nod recon flight (SPC_TD_SPY_MISSION).
 	     AssetName "SW_TDSpyPlane"; SuperWeaponType = SW_SPY_MISSION
 	     engine-side. Split from the Soviet spy plane so each airstrip's
@@ -9731,4 +9741,53 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 	<!-- TF_RA2_BUILDINGS END -->
+
+	<ObjectTypeClass Name="RA_TDMOEBIUS" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TITLE_MOEBIUS</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_MOEBIUS_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_RA_E1</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TDTRIC" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TITLE_TRIC</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TRIC_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_RA_E1</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TDTREX" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TITLE_TREX</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_TREX_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_RA_E1</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TDRAPT" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TITLE_RAPT</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_RAPT_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_RA_E1</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TDSTEG" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TITLE_STEG</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_STEG_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_RA_E1</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
+	<ObjectTypeClass Name="RA_TDARCO" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TITLE_ARCO</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_CIVILIAN_DESC</ObjectDescriptionTextID>
+			<BuildIcon>BuildIcon_RA_E1</BuildIcon>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+
 </ObjectTypeList>

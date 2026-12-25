@@ -24,7 +24,14 @@ Usage:
   td_map_to_ra.py inspect-ra  <ra.ini|ra.mpr>      # decode+stats (codec self-check)
   td_map_to_ra.py convert <td.ini> <out.mpr> [--name "Display Name"]
 """
-import sys, os, re, struct, base64, argparse, json
+import argparse
+import base64
+import io
+import json
+import os
+import re
+import struct
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shptools import lcw_compress, lcw_decompress
@@ -33,6 +40,7 @@ import steam_library
 # ----- map geometry -----
 TD_W = 64
 RA_W = 128
+RA_HOME = 98  # RA's home waypoint
 RA_CELLS = RA_W * RA_W            # 16384
 MAPPACK_RAW = RA_CELLS * 2 + RA_CELLS   # 49152 (TType u16 + TIcon u8)
 BLOCK = 8192                      # LCWPipe default uncompressed block size
@@ -45,12 +53,12 @@ OVERLAY_TIB01 = 25                # must match redalert/defines.h OVERLAY_TIB01
 # DLL's OverlayType enum (defines.h). TIB01 now lives at the END of the enum
 # (index 25) so V12-V18 and the crate/fence/flag overlays keep their VANILLA RA
 # index values -- required so stock campaign maps read correctly. V12-V18 are
-# decorative farm fields. WALLS (SBAG/CYCL/BRIK/BARB/WOOD) are intentionally NOT
-# carried: in SP source maps they are the campaign bases' perimeter fences, which
-# read as abandoned fortifications in skirmish. Crates and TD's
-# ROAD overlay are dropped too.
+# decorative farm fields. WALLS (SBAG/CYCL/BRIK/BARB/WOOD) are carried only for
+# missions (keep_walls): in a skirmish map they are a campaign base's perimeter,
+# which reads as abandoned fortifications. Crates and TD's ROAD overlay are dropped.
 OVERLAY_CARRY = {"V12": 13, "V13": 14, "V14": 15, "V15": 16, "V16": 17,
                  "V17": 18, "V18": 19}
+OVERLAY_WALLS = {"SBAG": 0, "CYCL": 1, "BRIK": 2, "BARB": 3, "WOOD": 4}
 
 # TD theatre -> the DLL's theatre of the same name (Theaters[] in const.cpp); the lobby's climate label is
 # TD's own, so TD temperate shows as TEMPERATE.
@@ -62,6 +70,7 @@ RA_TERRAIN = {"T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T1
               "ROCK1", "ROCK2", "ROCK3", "ROCK4", "ROCK5", "ROCK6", "ROCK7"}
 
 EDITOR_SRC = str(steam_library.path("common/CnCRemastered/SOURCECODE/CnCTDRAMapEditor"))
+TD_TEMPLATE_TYPES = os.path.join(EDITOR_SRC, "TiberianDawn", "TemplateTypes.cs")
 
 # ===================================================================== codec
 def lcw_block_decompress(data):
@@ -153,7 +162,7 @@ def td_cell(x, y):
 def ra_cell(x, y):
     return y * RA_W + x
 
-def convert(td_ini_path, out_path, display_name):
+def convert(td_ini_path, out_path, display_name, keep_walls=False):
     base = os.path.splitext(td_ini_path)[0]
     bin_path = base + ".BIN"
     if not os.path.exists(bin_path):
@@ -176,7 +185,7 @@ def convert(td_ini_path, out_path, display_name):
     offy = (RA_W - TD_W) // 2
 
     td_by_id = {tid: (name, w, h) for tid, name, w, h, th in
-                parse_templates(os.path.join(EDITOR_SRC, "TiberianDawn", "TemplateTypes.cs"))}
+                parse_templates(TD_TEMPLATE_TYPES)}
     tile_map = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "td_ra_tile_map.json")))
     ported = {name: info[theater]["ra_id"] for name, info in tile_map.items() if theater in info}
 
@@ -219,8 +228,8 @@ def convert(td_ini_path, out_path, display_name):
         if m:
             overlay[rc] = OVERLAY_TIB01
             tib += 1
-        elif name in OVERLAY_CARRY:
-            overlay[rc] = OVERLAY_CARRY[name]
+        elif name in OVERLAY_CARRY or (keep_walls and name in OVERLAY_WALLS):
+            overlay[rc] = OVERLAY_CARRY.get(name, OVERLAY_WALLS.get(name))
             carried[name] = carried.get(name, 0) + 1
     if carried:
         print(f"  carried overlays: {carried}")
@@ -286,24 +295,9 @@ def convert(td_ini_path, out_path, display_name):
     if preview_png is None:
         try:
             import render_td_preview
-            ov = []
-            for k, v in get_sec(secs, "Overlay"):
-                try:
-                    ov.append((int(k), v.strip().split(",")[0].lower()))
-                except ValueError:
-                    pass
-            terr = []
-            for k, v in get_sec(secs, "Terrain"):
-                try:
-                    terr.append((int(k), v.strip().split(",")[0].lower()))
-                except ValueError:
-                    pass
-            td_starts = [c for _, c in sorted(
-                (int(k), int(v)) for k, v in get_sec(secs, "Waypoints")
-                if k.isdigit() and int(v) >= 0 and int(k) <= 7)] if is_mp_source else []
-            preview_png = render_td_preview.render_png(
-                theater, bindata, td_by_id, ov, terr, td_starts,
-                (tdX, tdY, tdWi, tdHe))
+            buf = io.BytesIO()
+            render_td_preview.render_map(secs, bindata, td_by_id, is_mp_source).save(buf, "PNG")
+            preview_png = buf.getvalue()
             print("  preview: rendered from classic theater art")
         except Exception as e:
             print(f"  preview: classic render unavailable ({e}); block map")

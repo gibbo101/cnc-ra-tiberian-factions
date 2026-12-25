@@ -153,6 +153,7 @@
 #include "tf_settings.h"
 #include "tf_ts_maps.h"
 #include "tf_web.h"
+#include "tf_coop.h"
 
 // Detaches what tracks an object that is cloaking. A building keeps its production, which its own Detach_All
 // abandons as on capture or death.
@@ -1101,6 +1102,7 @@ bool TechnoClass::Revealed(HouseClass* house)
             Set_Discovered_By_Player(house);
 
             Look();
+            TF_Coop_Discovered(this, house); // TF: a co-op mission's discovery events fire for its humans
         }
 
         return (true);
@@ -2039,10 +2041,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         return (false);
     }
 
-    // TF: outside the campaign a computer house evaluates only targets it knows of (TF_Knows; discovery is recorded
-    // per house in Revealed). Aircraft are exempt, as in the campaign check above.
-    if (Session.Type != GAME_NORMAL && !House->IsHuman && !House->TF_Knows(object)
-        && object->What_Am_I() != RTTI_AIRCRAFT) {
+    // TF: outside a scripted mission a computer house evaluates only targets it knows of (TF_Knows; discovery is
+    // recorded per house in Revealed). Aircraft are exempt, as in the campaign check above.
+    if (!TF_Scripted() && !House->IsHuman && !House->TF_Knows(object) && object->What_Am_I() != RTTI_AIRCRAFT) {
         BEnd(BENCH_EVAL_OBJECT);
         return (false);
     }
@@ -3028,7 +3029,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             }
 
             if (What_Am_I() != RTTI_AIRCRAFT && !(What_Am_I() == RTTI_INFANTRY && ((InfantryClass*)this)->Is_Jumpjet())
-                && Target_Legal(TarCom) && !Is_In_Same_Zone(As_Cell(TarCom))) {
+                && Target_Legal(TarCom) && !Can_Reach_Target(TarCom)) {
                 int primary = What_Weapon_Should_I_Use(TarCom);
                 if (!In_Range(TarCom, primary)) {
                     Assign_Target(TARGET_NONE);
@@ -3155,11 +3156,12 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         **	Perform a maintenance check to see that if somehow this object is trying to fire
         **	upon an object it can never hit (because it can't reach it), then abort the tarcom
         */
-        // TF: a jumpjet flies across zones like an aircraft, so it keeps its target, as in TS. A garrison keeps an
-        // ordered target until its soldiers take it.
+        // TF: a jumpjet keeps its target across zones, and a garrison an ordered one until its soldiers take it.
+        // Soldiers are judged between steps, since a step can cross the corner of a cell in no zone, such as a tree's.
         if (What_Am_I() != RTTI_AIRCRAFT && !(What_Am_I() == RTTI_INFANTRY && ((InfantryClass*)this)->Is_Jumpjet())
             && !TF_Garrison_Armed(this) && Target_Legal(TarCom) && (!Is_Foot() || !((FootClass*)this)->Team.Is_Valid())
-            && (!Is_Foot() || !Is_In_Same_Zone(As_Cell(TarCom)))) {
+            && !(What_Am_I() == RTTI_INFANTRY && ((FootClass*)this)->IsDriving)
+            && (!Is_Foot() || !Can_Reach_Target(TarCom))) {
             int primary = What_Weapon_Should_I_Use(TarCom);
             if (!In_Range(TarCom, primary)) {
                 Assign_Target(TARGET_NONE);
@@ -6250,6 +6252,25 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
                || TF_Ts_Tube_Reaches(zone, Coord_Cell(Center_Coord()), cell);
     }
 
+    // TF: true when this unit can get to `target`: in its zone, or a soldier crossing a cell in no zone, such as a
+    // tree's, beside one that is.
+    bool TechnoClass::Can_Reach_Target(TARGET target) const
+    {
+        CELL cell = As_Cell(target);
+        if (Is_In_Same_Zone(cell)) {
+            return (true);
+        }
+        if (As_Infantry(target) != NULL && Map[cell].Zones[Techno_Type_Class()->MZone] == 0) {
+            for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
+                CELL beside = Adjacent_Cell(cell, face);
+                if (Map.In_Radar(beside) && Is_In_Same_Zone(beside)) {
+                    return (true);
+                }
+            }
+        }
+        return (false);
+    }
+
     /***********************************************************************************************
      * TechnoClass::Base_Is_Attacked -- Handle panic response to base being attacked.              *
      *                                                                                             *
@@ -6919,7 +6940,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         **	Determine that if there is an existing target it is still legal
         **	and within range.
         */
-        if (Target_Legal(TarCom)) {
+        // TF: a guard scan leaves alone the target of an attack order that has yet to start. Not a plane's: a parked
+        // computer plane trades its far-off pick for whatever is in range, as in vanilla.
+        if (Target_Legal(TarCom) && (MissionQueue != MISSION_ATTACK || What_Am_I() == RTTI_AIRCRAFT)) {
             if ((threat & THREAT_RANGE)) {
                 int primary = What_Weapon_Should_I_Use(TarCom);
                 if (!In_Range(TarCom, primary)) {
@@ -7863,7 +7886,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
 
         // TF: with dev cheats on, human houses build everything in 15 ticks (about a second). Release builds
         // compile it out.
-#if TF_DEV_BUILD
+#if TF_TEST_KEYS
         if (TF_Dev_Cheats() && hptr->IsHuman) {
             return 15;
         }

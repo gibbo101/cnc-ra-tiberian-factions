@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Build the CAMPAIGNS page's mission row (docs/campaigns-page.md): TD's GDI and Nod crest groups
-beside RA's two, plus the mod's own crest groups, all hidden until the DLL shows one per mission.
+beside RA's two, plus the mod's own crest groups, all hidden until the DLL shows one per mission. The rows are
+darkened so the green text reads on them.
 
 usage: campaigns_rows.py <stock RA_MISSIONSELECT_LISTENTRY.BUI> <stock TD UI_MISSIONSELECT_LISTENTRY.BUI> <out .BUI>
 """
 import copy
 import os
+import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bui_tree import (load, headers, leaves, micro, chain_to, last_id, renumber, replace_named_micro,  # noqa: E402
-                      rename_widget, swap_strings, write_loose)
+from bui_tree import (load, headers, leaves, micro, micro_floats, chain_to, last_id, renumber,  # noqa: E402
+                      replace_named_micro, rename_widget, swap_strings, write_loose)
 
 STOCK_GROUPS = (b'MissionFrameBG_Allied_Group', b'MissionFrameBG_Soviet_Group',
                 b'MissionFrameBG_GDI_Group', b'MissionFrameBG_NOD_Group')
@@ -26,6 +28,17 @@ SOURCE_GROUP = b'MissionFrameBG_GDI_Group'
 SOURCE_BUTTON = b'MissionElementButton_GDI'
 SOURCE_SET = b'Mission_Select_ListElement_GDI'
 MOD_GROUPS = [(b'TF_Row_TSGDI', b'TF_Row_TSGDI_B', b'TF_Mission_Select_ListElement_TSGDI')]
+
+ROW_BUTTONS = (b'MissionElementButton_Allied', b'MissionElementButton_Soviet', b'MissionElementButton_GDI',
+               b'MissionElementButton_NOD', b'TF_Row_TSGDI_B')
+ROW_TINT = (0.42, 0.42, 0.42)
+TEXT_TINT = (0.45, 1.0, 0.40)
+
+
+def set_tint(roots, name, rgb):
+    (header,) = headers(roots, name)
+    widget, at = micro_floats(header, 0x03)
+    struct.pack_into('<3f', widget, at, *rgb)
 
 
 def set_hidden(roots, name):
@@ -63,6 +76,10 @@ def main(src, td_row, out):
         assert sum(replace_named_micro(leaf[1], SOURCE_SET, texture_set) for leaf in leaves(clone)) == 1
         fresh = renumber(clone, fresh)
         parent[1].append(clone)
+    for name in ROW_BUTTONS:
+        set_tint(roots, name, ROW_TINT)
+    for name in (b'MissionTitle_Text', b'MissionNumber_Text'):
+        set_tint(roots, name, TEXT_TINT)
     write_loose(base, roots, out)
     print('wrote', out)
 

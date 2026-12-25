@@ -1,7 +1,6 @@
 common/keyframe.cpp	a date	mrparrot 2021-11-22: A better alternative to disabling bigshapebuffer
 redalert/defines.h	a date	Mech Division (dropship-bay group order) — a purchasable TOKEN that never touches the map: Deliver_Cargo expands it into 3 Titans + 2 Wolverines at the unload beat. Cost 2800 (3400 sticker, starport discount — Luke, 2026-08-12).
 redalert/defines.h	a personal name	Mech Division (dropship-bay group order) — a purchasable TOKEN that never touches the map: Deliver_Cargo expands it into 3 Titans + 2 Wolverines at the unload beat. Cost 2800 (3400 sticker, starport discount — Luke, 2026-08-12).
-redalert/dllinterface.cpp	a date	** TEMPORARY (2026-09-06): the credit tick and radar toggle are reported as playing
 redalert/dllinterface.cpp	a date	** Tiberian Factions diag 2026-08-07: the war factory sandwich.
 redalert/dllinterface.cpp	a date	2026-08-13, docs/launcher-render-contracts.md): the launcher
 redalert/dllinterface.cpp	a date	2x2 box, approved 2026-08-13

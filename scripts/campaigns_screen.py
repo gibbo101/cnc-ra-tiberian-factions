@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the CAMPAIGNS page screen (docs/campaigns-page.md): RA's Mission Select widgets moved into
-the two-column layout in TD's look, with game banners over the tabs and a hidden COMING SOON label.
+the two-column layout in TD's look, with game banners over the tabs, a hidden COMING SOON label and each campaign's
+own tabs, hidden until the DLL shows the picked campaign's.
 
 usage: campaigns_screen.py <stock RA_MISSIONSELECT.BUI> <stock TD UI_MISSIONSELECT.BUI> <out .BUI>
 """
@@ -25,6 +26,18 @@ BANNER_Y, BANNER_H = 300, 66
 COMING_SOON = (b'TF_Coming_Soon', b'COMING SOON', (81, 950, 938, 80))
 TS_NOD_TAB = (b'CampaignSelect_TSNod_Button', 5)
 TITLE = b'UI_CampaignSelect_Header_Text'
+# {campaign id: its tabs' button art, on tab categories 6 up} (CAMPAIGNS in redalert/tf_campaigns.cpp). The art that
+# Red Alert's own tab names hold is campaigns_atlas.py's; ALLIES and SOVIETS are painted over two of TD's.
+ALLIES, SOVIETS = b'Mission_Select_Covert_Button', b'Mission_Select_Controller_Button'
+GDI, NOD = b'Mission_Select_GDI_Button', b'Mission_Select_NOD_Button'
+PAGES = {'RA': (ALLIES, SOVIETS, b'RA_Mission_Select_CS_Button', b'RA_Mission_Select_Aftermath_Button',
+                b'RA_Mission_Select_Ant_Button'),
+         'TD': (GDI, NOD, b'RA_Mission_Select_Allied_Button', b'RA_Mission_Select_Soviet_Button',
+                b'RA_Mission_Select_Custom_Button'),
+         'RADUST': (ALLIES, SOVIETS),
+         'TDDUST': (GDI,)}
+FIRST_TAB = 6
+PAGE_TAB_PITCH = TAB_ROW[2] // 5
 
 TD_ART = {
     b'Scanline_Sheen_Blue': b'Scanline_Sheen',
@@ -155,9 +168,8 @@ def add_label(roots, name, label, px, hidden):
     group[1].append(clone)
 
 
-def add_ts_nod_tab(roots):
-    """Clone the TS GDI tab as TS Nod's at its slot, on TD's Save Game tab art (campaigns_atlas.py paints it)."""
-    name, slot = TS_NOD_TAB
+def add_tab(roots, name, art, x, hidden):
+    """Clone the TS GDI tab as button `name` on texture set `art`, `x` px along the tab row."""
     chain = next(c for c in (chain_to(r, b'CampaignSelect_Ant_Button') for r in roots) if c)
     entry = next(chain[i] for i in range(len(chain) - 1, 0, -1) if chain[i][0] == 1 and chain[i - 1][0] == 0)
     parent = chain[chain.index(entry) - 1]
@@ -171,15 +183,29 @@ def add_ts_nod_tab(roots):
             for c in body:
                 retexture(c)
         else:
-            swapped[0] += replace_named_micro(body, b'Mission_Select_Dino_Button', b'Mission_Select_SaveGame_Button')
+            swapped[0] += replace_named_micro(body, b'Mission_Select_Dino_Button', art)
 
     retexture(clone)
     assert swapped[0] == 1, swapped[0]
     renumber(clone, last_id(roots))
     w = chain_to(clone, name)[-1][1][0][1]
     at, size = micro(w, 0x02)
-    struct.pack_into('<4f', w, at, tab_x(slot) / float(TAB_ROW[2]), 0.0, TAB_W / float(TAB_ROW[2]), 1.0)
+    struct.pack_into('<4f', w, at, x / float(TAB_ROW[2]), 0.0, TAB_W / float(TAB_ROW[2]), 1.0)
+    if hidden:
+        at, size = micro(w, 0x09)
+        w[at] = 1
     parent[1].insert(parent[1].index(entry) + 1, clone)
+
+
+def add_page_tabs(roots):
+    """Each campaign's own tabs, centred along the row under their names, all hidden and the names blank."""
+    for campaign, tabs in PAGES.items():
+        start = (TAB_ROW[2] - len(tabs) * PAGE_TAB_PITCH) // 2
+        for index, art in enumerate(tabs):
+            column, tab = start + index * PAGE_TAB_PITCH, f'{campaign}_{FIRST_TAB + index}'.encode()
+            add_tab(roots, b'TF_Tab_' + tab, art, column + (PAGE_TAB_PITCH - TAB_W) // 2, True)
+            add_label(roots, b'TF_TabName_' + tab, b' ', (TAB_ROW[0] + column, BANNER_Y, PAGE_TAB_PITCH, BANNER_H),
+                      True)
 
 
 def main(src, td_screen, out):
@@ -225,7 +251,9 @@ def main(src, td_screen, out):
     missing = [k.decode() for k in TD_ART if k not in counts]
     assert not missing, 'stock screen changed, TD art names not found: %s' % missing
     add_label(roots, *COMING_SOON, True)
-    add_ts_nod_tab(roots)
+    name, slot = TS_NOD_TAB
+    add_tab(roots, name, b'Mission_Select_SaveGame_Button', tab_x(slot), False)
+    add_page_tabs(roots)
     write_loose(base, roots, out)
     print('wrote', out)
 

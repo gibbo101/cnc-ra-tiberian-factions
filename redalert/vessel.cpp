@@ -63,6 +63,7 @@
 
 #include "function.h"
 #include "tf_grid.h"
+#include "tf_coop.h"
 
 // TF: attack-move (CFE port) -- launcher-side Shift state, per local player.
 extern bool DLL_Export_Get_Input_Key_State(KeyNumType key);
@@ -260,6 +261,11 @@ MoveType VesselClass::Can_Enter_Cell(CELL cell, FacingType) const
     if ((unsigned)cell >= MAP_CELL_TOTAL)
         return (MOVE_NO);
 
+    // TF: TD's gunboat enters any cell, as in TD, so nothing turns it from its row.
+    if (*this == VESSEL_TDGUNBOAT) {
+        return (MOVE_OK);
+    }
+
     CellClass const* cellptr = &Map[cell];
 
     /*
@@ -340,9 +346,20 @@ int VesselClass::Shape_Number(void) const
 
     int shapenum = UnitClass::BodyShape[Dir_To_16(PrimaryFacing) * 2] >> 1;
 
-    // TF: the GDI Gunboat's hull is a plain 16-facing body, frame = facing; Draw_It seats its SSAM turret on top.
+    // TF: TD's gunboat frames follow its gun: 0-31 for a westward hull, 96-127 for an eastward one, and 32 more
+    // at half health and again at a quarter.
     if (*this == VESSEL_TDGUNBOAT) {
-        return ((int)Dir_To_16(PrimaryFacing));
+        int gunboat = BodyShape[Dir_To_32(SecondaryFacing)] + (TF_Gunboat_Faces_East() ? 96 : 0);
+        if (Health_Ratio() < fixed(1, 2))
+            gunboat += 32;
+        if (Health_Ratio() < fixed(1, 4))
+            gunboat += 32;
+        return (gunboat);
+    }
+
+    // TF: TD's hovercraft has a single frame.
+    if (*this == VESSEL_TDLST) {
+        return (0);
     }
 
     /*
@@ -417,11 +434,35 @@ void VesselClass::Draw_It(int x, int y, WindowNumberType window) const
         */
         Techno_Draw_Object(shapefile, Shape_Number(), x, y, window, rotation, scale);
 
+        // TF: TD's gunboat trails its wake, which the launcher sorts under the hull; its gun is in the hull frames.
+        if (*this == VESSEL_TDGUNBOAT) {
+            bool east = TF_Gunboat_Faces_East();
+            CC_Draw_Shape(this,
+                          "WAKE",
+                          TechnoTypeClass::WakeShapes,
+                          (east ? 0 : 6) + (Fetch_Stage() % 6),
+                          x + (east ? 0 : 4) - 1,
+                          y + 3,
+                          window,
+                          SHAPE_CENTER | SHAPE_WIN_REL);
+        }
+
+        // TF: TD's hovercraft carries its cargo on deck, drawn where each passenger will stand when it lands.
+        if (*this == VESSEL_TDLST) {
+            int spot = 0;
+            for (ObjectClass* cargo = Attached_Object(); cargo != NULL && spot < 5; cargo = cargo->Next) {
+                COORDINATE stand = StoppingCoordAbs[spot++];
+                cargo->Draw_It(x + Lepton_To_Pixel(Coord_X(stand) - CELL_LEPTON_W / 2),
+                               y + Lepton_To_Pixel(Coord_Y(stand) - CELL_LEPTON_H / 2),
+                               window);
+            }
+        }
+
         /*
         **	If there is a turret, then it must be rendered as well. This may include
         **	firing animation if required.
         */
-        if (Class->IsTurretEquipped) {
+        if (Class->IsTurretEquipped && *this != VESSEL_TDGUNBOAT) { // TF: the gunboat's gun is in its hull frames
             int xx = x;
             int yy = y;
 
@@ -431,19 +472,8 @@ void VesselClass::Draw_It(int x, int y, WindowNumberType window) const
             */
             int shapenum = TechnoClass::BodyShape[tfacing] + 32;
             DirType turdir = DirType(Dir_To_16(PrimaryFacing) * 16);
-            int turret_scale = 0x0100;   // 8.8 fixed draw scale for the turret overlay
 
             switch (Class->Type) {
-            // TF: the GDI Gunboat wears the Allied Destroyer's SSAM box (global art, classic CCW frames) and fires
-            // TD's Tomahawks; Turret_Adjust seats it on the foredeck mount.
-            case VESSEL_TDGUNBOAT:
-                turret_shape_name = "SSAM";
-                shapefile = Get_Image_Data();
-                shapenum = TechnoClass::BodyShape[Dir_To_32(SecondaryFacing)];
-                turret_scale = 0x00B8;   // SSAM is authored at DD proportions -- ~0.72x on this hull
-                Class->Turret_Adjust(turdir, xx, yy);
-                break;
-
             // TF: the GDI clones wear their RA counterparts' turrets, mounts and fire points.
             case VESSEL_TDCA:
             case VESSEL_CA:
@@ -487,7 +517,7 @@ void VesselClass::Draw_It(int x, int y, WindowNumberType window) const
             */
             // Add shape file name forl new shape draw intercept. ST - 8/19/2019 1:42PM
             if (turret_shape_name) {
-                Techno_Draw_Object_Virtual(shapefile, shapenum, xx, yy, window, DIR_N, turret_scale, turret_shape_name);
+                Techno_Draw_Object_Virtual(shapefile, shapenum, xx, yy, window, DIR_N, 0x0100, turret_shape_name);
             } else {
                 Techno_Draw_Object(shapefile, shapenum, xx, yy, window);
             }
@@ -657,6 +687,9 @@ void VesselClass::AI(void)
     **	Process base class AI routine. If as a result of this, the vessel gets
     **	destroyed, then detect this fact and bail early.
     */
+    if (*this == VESSEL_TDGUNBOAT && !IsDriving) {
+        TF_Gunboat_Plot_Course(); // TF: TD's gunboat sails straight along its row
+    }
     DriveClass::AI();
     if (!IsActive) {
         return;
@@ -778,6 +811,14 @@ void VesselClass::Per_Cell_Process(PCPType why)
                     break;
                 }
             }
+        }
+
+        // TF: TD's gunboat turns about once it sails off the map, and patrols back.
+        if (*this == VESSEL_TDGUNBOAT) {
+            if (IsALoaner && !Map.In_Radar(cell)) {
+                TF_Gunboat_Sail_From(cell);
+            }
+            TF_Gunboat_Plot_Course();
         }
 
         /*
@@ -991,6 +1032,11 @@ ResultType VesselClass::Take_Damage(int& damage, int distance, WarheadType warhe
 
     ResultType res = RESULT_NONE;
 
+    // TF: any laser hit sinks TD's gunboat.
+    if (*this == VESSEL_TDGUNBOAT && warhead == WARHEAD_LASER) {
+        damage = Strength * 3;
+    }
+
     /*
     **	In order for a this to be damaged, it must either be a unit
     **	with a crew or a sandworm.
@@ -1038,6 +1084,13 @@ ResultType VesselClass::Take_Damage(int& damage, int distance, WarheadType warhe
         delete this;
 
     } else {
+
+        // TF: TD's gunboat catches fire at half strength, in place of the smoke below.
+        if (*this == VESSEL_TDGUNBOAT && res == RESULT_HALF) {
+            AnimClass* fire = new AnimClass(ANIM_ON_FIRE_MED, Coord_Add(Coord, XYP_Coord(Random_Pick(0, 16) - 8, -2)));
+            if (fire != NULL)
+                fire->Attach_To(this);
+        }
 
         /*
         **	When damaged and below half strength, start smoking if
@@ -1274,6 +1327,11 @@ FireDataType VesselClass::Fire_Data(int which) const
         return {coord, 0x0018};
     }
 
+    // TF: TD's gunboat fires from its gun, TurretOffset pixels along the hull.
+    if (*this == VESSEL_TDGUNBOAT) {
+        return {Coord_Move(coord, PrimaryFacing, Pixel2Lepton[Class->TurretOffset]), 0x0060};
+    }
+
     return (DriveClass::Fire_Data(which));
 }
 
@@ -1308,6 +1366,12 @@ COORDINATE VesselClass::Fire_Coord(int which) const
         coord = Coord_Move(coord, DIR_N, 0x0028);
         coord = Coord_Move(coord, Turret_Facing(), 0x0018);
         return (coord);
+    }
+
+    // TF: TD's gunboat fires from its gun (Fire_Data).
+    if (*this == VESSEL_TDGUNBOAT) {
+        FireDataType data = Fire_Data(which);
+        return (Coord_Move(data.Center, Turret_Facing(), data.Distance));
     }
 
     return (DriveClass::Fire_Coord(which));
@@ -1973,10 +2037,333 @@ int VesselClass::Mission_Unload(void)
         }
         break;
 
+    // TF: TD's hovercraft drops its whole load at once and heads off the map.
+    case VESSEL_TDLST:
+        if (TF_Hovercraft_Unload()) {
+            Assign_Mission(MISSION_RETREAT);
+        }
+        break;
+
     default:
         break;
     }
     return (MissionControl[Mission].Normal_Delay());
+}
+
+// Puts the vessel on the map. TD's gunboat and hovercraft may leave it again, and the gunboat's wake starts.
+bool VesselClass::Unlimbo(COORDINATE coord, DirType dir)
+{
+    if (!DriveClass::Unlimbo(coord, dir)) {
+        return (false);
+    }
+    if (*this == VESSEL_TDGUNBOAT || *this == VESSEL_TDLST) {
+        IsALoaner = true;
+    }
+    if (*this == VESSEL_TDGUNBOAT) {
+        Set_Rate(2);
+        Set_Stage(0);
+    }
+    return (true);
+}
+
+// TD's gunboat hunts whatever it is told, and TD's hovercraft with a load lands it, else heads off the map.
+int VesselClass::Mission_Guard(void)
+{
+    if (*this == VESSEL_TDGUNBOAT) {
+        Assign_Mission(MISSION_HUNT);
+        return (TICKS_PER_SECOND);
+    }
+    if (*this == VESSEL_TDLST && !Team.Is_Valid()) {
+        Assign_Mission(How_Many() ? MISSION_UNLOAD : MISSION_RETREAT);
+        return (TICKS_PER_SECOND);
+    }
+    return (DriveClass::Mission_Guard());
+}
+
+// TD's gunboat hunts whatever it is told.
+int VesselClass::Mission_Move(void)
+{
+    if (*this == VESSEL_TDGUNBOAT) {
+        Assign_Mission(MISSION_HUNT);
+        return (TICKS_PER_SECOND);
+    }
+    return (DriveClass::Mission_Move());
+}
+
+// TD's gunboat hunts whatever it is told.
+int VesselClass::Mission_Attack(void)
+{
+    if (*this == VESSEL_TDGUNBOAT) {
+        Assign_Mission(MISSION_HUNT);
+        return (TICKS_PER_SECOND);
+    }
+    return (DriveClass::Mission_Attack());
+}
+
+// TD's gunboat sails on toward the map edge it faces, firing at whatever comes in range.
+int VesselClass::Mission_Hunt(void)
+{
+    if (*this != VESSEL_TDGUNBOAT) {
+        return (DriveClass::Mission_Hunt());
+    }
+    if (!Target_Legal(NavCom)) {
+        CELL cell = Coord_Cell(Coord);
+        int x = PrimaryFacing == DIR_W ? Map.MapCellX - 1 : Map.MapCellX + Map.MapCellWidth;
+        Assign_Destination(::As_Target(XY_Cell(x, Cell_Y(cell))));
+        Set_Speed(255);
+    }
+    if (!Speed) {
+        Set_Speed(255);
+    }
+    if (!Target_Legal(TarCom) || !In_Range(TarCom, 0)) {
+        Target_Something_Nearby(THREAT_AREA);
+    }
+    return (TICKS_PER_SECOND);
+}
+
+// TD's gunboat and hovercraft take no orders from their player.
+bool VesselClass::Can_Player_Move(void) const
+{
+    if (*this == VESSEL_TDGUNBOAT || *this == VESSEL_TDLST) {
+        return (false);
+    }
+    return (DriveClass::Can_Player_Move());
+}
+
+// Whether TD's gunboat hull points east, which picks its frame set and wake.
+bool VesselClass::TF_Gunboat_Faces_East(void) const
+{
+    FacingType facing = Dir_Facing(PrimaryFacing.Current());
+    return (facing == FACING_NE || facing == FACING_E || facing == FACING_SE);
+}
+
+// Turns TD's gunboat about at the map edge it has sailed past, back along the same row.
+void VesselClass::TF_Gunboat_Sail_From(CELL cell)
+{
+    bool east = Cell_X(cell) <= Map.MapCellX;
+    Assign_Mission(MISSION_HUNT);
+    Assign_Destination(::As_Target(XY_Cell(east ? Map.MapCellX + Map.MapCellWidth : Map.MapCellX - 1, Cell_Y(cell))));
+    Set_Speed(255);
+    PrimaryFacing = east ? DIR_E : DIR_W;
+    Mark(MARK_CHANGE);
+}
+
+// Fills TD's gunboat's empty path with straight steps along its row toward NavCom, in place of a path search, so
+// it can sail past the map edge. Call it only with the gunboat on a cell's centre.
+void VesselClass::TF_Gunboat_Plot_Course(void)
+{
+    if (!Target_Legal(NavCom) || Path[0] != FACING_NONE) {
+        return;
+    }
+    int steps = Cell_X(As_Cell(NavCom)) - Cell_X(Coord_Cell(Coord));
+    FacingType step = steps > 0 ? FACING_E : FACING_W;
+    int count = steps > 0 ? steps : -steps;
+    if (count > CONQUER_PATH_MAX - 1) {
+        count = CONQUER_PATH_MAX - 1;
+    }
+    for (int i = 0; i < count; i++) {
+        Path[i] = step;
+    }
+    Path[count] = FACING_NONE;
+}
+
+// The cell just off the map where open water running straight from `cell` ends: south where it can, as in TD, else by
+// the shortest side. 0 when land lies every way.
+CELL VesselClass::TF_Hovercraft_Edge_Cell(CELL cell)
+{
+    static FacingType const _sides[] = {FACING_S, FACING_E, FACING_W, FACING_N};
+    CELL best = 0;
+    int least = MAP_CELL_W;
+    for (FacingType side : _sides) {
+        CELL at = cell;
+        int steps = 0;
+        bool afloat;
+        do {
+            at = Adjacent_Cell(at, side);
+            steps++;
+            afloat = Ground[Map[at].Land_Type()].Cost[SPEED_FLOAT] != 0;
+        } while (afloat && Map.In_Radar(at));
+        if (afloat && steps < least) {
+            best = at;
+            least = steps;
+            if (side == FACING_S) {
+                break;
+            }
+        }
+    }
+    return (best);
+}
+
+// The cell just off the map's east edge on its first row that is water from side to side, TD's shipping lane, else 0.
+CELL VesselClass::TF_Shipping_Edge_Cell(void)
+{
+    for (int y = Map.MapCellY; y < Map.MapCellY + Map.MapCellHeight; y++) {
+        int x = Map.MapCellX;
+        while (x < Map.MapCellX + Map.MapCellWidth && Map[XY_Cell(x, y)].Land_Type() == LAND_WATER) {
+            x++;
+        }
+        if (x == Map.MapCellX + Map.MapCellWidth) {
+            return (XY_Cell(x, y));
+        }
+    }
+    return (0);
+}
+
+// Sends TD's hovercraft straight back off the map when nothing afloat stands in a three-cell swath to the edge.
+// False when no open water runs straight out or a ship is in the way, for the caller to retreat by RA's edge instead.
+bool VesselClass::TF_Hovercraft_Exit_Map(void)
+{
+    if (Team.Is_Valid()) {
+        Team->Remove(this);
+    }
+    if (Target_Legal(NavCom)) {
+        return (true);
+    }
+    CELL here = Coord_Cell(Center_Coord());
+    CELL edge = TF_Hovercraft_Edge_Cell(here);
+    if (edge == 0) {
+        return (false);
+    }
+    FacingType out = Dir_Facing(::Direction(here, edge));
+    CELL const swath[] = {here, Adjacent_Cell(here, out + FACING_E), Adjacent_Cell(here, out - FACING_E)};
+    for (CELL cell : swath) {
+        for (cell = Adjacent_Cell(cell, out); Map.In_Radar(cell); cell = Adjacent_Cell(cell, out)) {
+            TechnoClass* blocker = Map[cell].Cell_Techno();
+            if (blocker != NULL && blocker != this && Ground[Map[cell].Land_Type()].Cost[Class->Speed] != 0) {
+                return (false);
+            }
+        }
+    }
+    Assign_Destination(::As_Target(edge));
+    Set_Speed(255);
+    return (true);
+}
+
+// True when TD's hovercraft, empty, stands on a cell next to the map's edge.
+bool VesselClass::TF_Hovercraft_At_Edge(void) const
+{
+    if (Is_Something_Attached()) {
+        return (false);
+    }
+    CELL here = Coord_Cell(Center_Coord());
+    int x = Cell_X(here);
+    int y = Cell_Y(here);
+    return x <= Map.MapCellX || y <= Map.MapCellY || x >= Map.MapCellX + Map.MapCellWidth - 1
+           || y >= Map.MapCellY + Map.MapCellHeight - 1;
+}
+
+// Whether a cell beside `cell` is ground the passenger's kind can stand on, whoever stands there now.
+bool VesselClass::TF_Hovercraft_Has_Shore(CELL cell, FootClass const* passenger) const
+{
+    for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
+        CELL beside = Adjacent_Cell(cell, face);
+        if (Map.In_Radar(beside) && Map[beside].Is_Clear_To_Move(passenger->Techno_Type_Class()->Speed, true, true)) {
+            return (true);
+        }
+    }
+    return (false);
+}
+
+// The water cell within four cells where TD's hovercraft can land: straight in from the edge if shore lies that way,
+// else the nearest it can sail to. 0 when there is none, or while another ship holds the one straight ahead.
+CELL VesselClass::TF_Hovercraft_Find_Shore(FootClass const* passenger) const
+{
+    CELL here = Coord_Cell(Coord);
+    CELL edge = TF_Hovercraft_Edge_Cell(here);
+    if (edge != 0) {
+        FacingType inland = Dir_Facing(::Direction(edge, here));
+        CELL cell = here;
+        for (int step = 1; step <= 4; step++) {
+            cell = Adjacent_Cell(cell, inland);
+            if (!Map.In_Radar(cell) || Ground[Map[cell].Land_Type()].Cost[Class->Speed] == 0) {
+                break;
+            }
+            if (TF_Hovercraft_Has_Shore(cell, passenger)) {
+                return (Can_Enter_Cell(cell) == MOVE_OK ? cell : 0);
+            }
+        }
+    }
+    for (int ring = 1; ring <= 4; ring++) {
+        for (int dy = -ring; dy <= ring; dy++) {
+            for (int dx = -ring; dx <= ring; dx++) {
+                if (dx != -ring && dx != ring && dy != -ring && dy != ring) {
+                    continue;
+                }
+                CELL cell = XY_Cell(Cell_X(here) + dx, Cell_Y(here) + dy);
+                if (Map.In_Radar(cell) && Can_Enter_Cell(cell) == MOVE_OK && TF_Hovercraft_Has_Shore(cell, passenger)) {
+                    return (cell);
+                }
+            }
+        }
+    }
+    return (0);
+}
+
+// Puts every passenger of TD's hovercraft ashore at once, each in a cell beside it it can enter and walking a cell
+// inland. With no shore beside it, it sails to some; else blockers move aside. True once empty.
+bool VesselClass::TF_Hovercraft_Unload(void)
+{
+    if (IsRotating || Target_Legal(NavCom)) {
+        return (false);
+    }
+    const int HELD_MAX = 16;
+    FootClass* held[HELD_MAX];
+    int held_count = 0;
+    CELL vehicle_cells[FACING_COUNT];
+    int vehicle_count = 0;
+    DirType ahead = PrimaryFacing.Current();
+    while (Is_Something_Attached() && held_count < HELD_MAX) {
+        FootClass* passenger = Detach_Object();
+        bool is_vehicle = passenger->What_Am_I() == RTTI_UNIT;
+        bool placed = false;
+        for (FacingType face = FACING_N; face < FACING_COUNT && !placed; face++) {
+            DirType toward = ahead + Facing_Dir(face);
+            CELL cell = Adjacent_Cell(Coord_Cell(Coord), toward);
+            bool taken = false;
+            for (int i = 0; i < vehicle_count; i++) {
+                taken = taken || vehicle_cells[i] == cell;
+            }
+            if (taken || !Map.In_Radar(cell) || passenger->Can_Enter_Cell(cell) != MOVE_OK) {
+                continue;
+            }
+            placed = passenger->Unlimbo(Cell_Coord(cell), toward);
+            if (placed) {
+                CELL inland = Adjacent_Cell(cell, toward);
+                bool walk_on = Map.In_Radar(inland) && passenger->Can_Enter_Cell(inland) == MOVE_OK;
+                passenger->Assign_Mission(MISSION_MOVE);
+                passenger->Assign_Destination(::As_Target(walk_on ? inland : cell));
+                passenger->Commence();
+                passenger->Look(false);
+                if (is_vehicle) {
+                    vehicle_cells[vehicle_count++] = cell;
+                }
+            }
+        }
+        if (!placed) {
+            held[held_count++] = passenger;
+        }
+    }
+    if (held_count > 0 && !TF_Hovercraft_Has_Shore(Coord_Cell(Coord), held[0])) {
+        CELL shore = TF_Hovercraft_Find_Shore(held[0]);
+        if (shore != 0) {
+            if (Team.Is_Valid()) {
+                Team->Remove(this); // its team would cancel the move for the unload it is on
+            }
+            Assign_Mission(MISSION_MOVE);
+            Assign_Destination(::As_Target(shore));
+        }
+    } else if (held_count > 0) {
+        for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
+            CellClass* beside = Map[Coord].Adjacent_Cell(face);
+            if (beside != NULL && beside->Is_Clear_To_Move(SPEED_TRACK, true, true)) {
+                beside->Incoming(0, true);
+            }
+        }
+    }
+    while (held_count > 0) {
+        Attach(held[--held_count]);
+    }
+    return (!Is_Something_Attached());
 }
 
 /***********************************************************************************************
@@ -2077,6 +2464,17 @@ int VesselClass::Mission_Retreat(void)
 {
     assert(Vessels.ID(this) == ID);
     assert(IsActive);
+    if (*this == VESSEL_TDLST && TF_Hovercraft_At_Edge()) { // TF: TD's hovercraft is gone once it reaches an edge
+        if (Team.Is_Valid()) {
+            Team->Remove(this);
+        }
+        Stun();
+        delete this;
+        return (0);
+    }
+    if (*this == VESSEL_TDLST && TF_Hovercraft_Exit_Map()) { // TF: TD's hovercraft leaves straight off the edge
+        return (TICKS_PER_SECOND);
+    }
 
     enum
     {
@@ -2182,6 +2580,11 @@ void VesselClass::Read_INI(CCINIClass& ini)
 
                         DirType dir = (DirType)atoi(strtok(NULL, ",\r\n"));
                         MissionType mission = MissionClass::Mission_From_Name(strtok(NULL, ",\n\r"));
+                        // TF: TD's gunboat always starts facing west on its patrol, whatever the map says.
+                        if (classid == VESSEL_TDGUNBOAT) {
+                            dir = DIR_W;
+                            mission = MISSION_HUNT;
+                        }
 
                         vessel->Trigger = NULL;
                         TriggerTypeClass* tp = TriggerTypeClass::From_Name(strtok(NULL, ",\r\n"));
@@ -2199,7 +2602,8 @@ void VesselClass::Read_INI(CCINIClass& ini)
                                 vessel->Strength = vessel->Class->MaxStrength;
                             //						vessel->Strength = Fixed_To_Cardinal(vessel->Class->MaxStrength,
                             //strength);
-                            if (Session.Type == GAME_NORMAL || vessel->House->IsHuman) {
+                            // TF: a co-op mission's ships keep their map orders.
+                            if (TF_Scripted() || vessel->House->IsHuman) {
                                 vessel->Assign_Mission(mission);
                                 vessel->Commence();
                             } else {
@@ -2421,7 +2825,7 @@ void VesselClass::Combat_AI(void)
 
         // TF: a skirmish-AI ship with a live target in range drops its destination to fight it: a turretless hull
         // can't fire with a NavCom (FIRE_MOVING). Humans and campaign scripting keep control of their ships.
-        if (Session.Type != GAME_NORMAL && !House->IsHuman && Target_Legal(NavCom) && In_Range(TarCom, primary)) {
+        if (!TF_Scripted() && !House->IsHuman && Target_Legal(NavCom) && In_Range(TarCom, primary)) {
             Assign_Destination(TARGET_NONE);
         }
 
@@ -2471,6 +2875,9 @@ void VesselClass::Combat_AI(void)
  *=============================================================================================*/
 bool VesselClass::Edge_Of_World_AI(void)
 {
+    if (*this == VESSEL_TDGUNBOAT) {
+        return (false); // TF: TD's gunboat patrols until it is sunk
+    }
     if (!IsDriving && !Map.In_Radar(Coord_Cell(Coord)) && IsLocked) {
         if (Team.Is_Valid())
             Team->IsLeaveMap = true;

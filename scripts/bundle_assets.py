@@ -231,7 +231,7 @@ def patch_ra_structures_xml(td_name, frame_basename, frame_count, *, dry_run=Fal
 
     # Find the closing </Tiles> tag belonging to the first <Tiles> block
     # (there's only one RA_Structures TilesetTypeClass in this file).
-    close_match = re.search(r"\t\t</Tiles>", content)
+    close_match = re.search(r"^[ \t]*</Tiles>", content, re.M)
     if close_match is None:
         raise RuntimeError("Couldn't find </Tiles> close tag in RA_STRUCTURES.XML")
     insert_at = close_match.start()
@@ -336,6 +336,7 @@ def bundle(entry, *, dry_run=False, meg_path=None):
     make_src_name  = f"{td_asset}MAKE.ZIP"
     main_dest = STRUCTURES_DIR / f"{ininame}.ZIP"
     make_dest = STRUCTURES_DIR / f"{ininame}MAKE.ZIP"
+    has_make = entry.get("make", True)  # False for a map-placed building TD ships no buildup for (ARCO)
 
     if not dry_run:
         main_dest.parent.mkdir(parents=True, exist_ok=True)
@@ -344,7 +345,7 @@ def bundle(entry, *, dry_run=False, meg_path=None):
         try:
             if not extract_named_zip(meg_path, main_src_name, tmp_main):
                 raise RuntimeError(f"{main_src_name} not found in {meg_path}")
-            if not extract_named_zip(meg_path, make_src_name, tmp_make):
+            if has_make and not extract_named_zip(meg_path, make_src_name, tmp_make):
                 raise RuntimeError(f"{make_src_name} not found in {meg_path}")
             # Internal filenames: source is `<td_asset_lower>-NNNN.*` (e.g.
             # nuke-0000.tga). Destination is `<ininame_lower>-NNNN.*` (e.g.
@@ -354,11 +355,12 @@ def bundle(entry, *, dry_run=False, meg_path=None):
                 old_prefix=td_asset.lower(),
                 new_prefix=ininame.lower(),
             )
-            repack_zip_with_prefix(
-                tmp_make, make_dest,
-                old_prefix=td_asset.lower() + "make",
-                new_prefix=ininame.lower() + "make",
-            )
+            if has_make:
+                repack_zip_with_prefix(
+                    tmp_make, make_dest,
+                    old_prefix=td_asset.lower() + "make",
+                    new_prefix=ininame.lower() + "make",
+                )
         finally:
             for tmp in (tmp_main, tmp_make):
                 if tmp.exists():
@@ -369,13 +371,13 @@ def bundle(entry, *, dry_run=False, meg_path=None):
     # ZIP discovery resolves to our TD-prefixed ZIP file.
     frame_basename = ininame.lower()
     main_count = count_frames(main_dest) if not dry_run else 0
-    make_count = count_frames(make_dest) if not dry_run else 0
+    make_count = count_frames(make_dest) if has_make and not dry_run else 0
 
     structures_changed_main = patch_ra_structures_xml(
         ininame, frame_basename, main_count, dry_run=dry_run,
         empty_first_shape=False,  # idle: shape 0 is the placed building
     ) if not dry_run else False
-    structures_changed_make = patch_ra_structures_xml(
+    structures_changed_make = has_make and patch_ra_structures_xml(
         f"{ininame}MAKE", frame_basename + "make", make_count, dry_run=dry_run,
         # TD-source MAKE ZIPs start at frame 0001 — shape 0 is the empty
         # placement marker (transparent), shapes 1..N are the buildup frames.
@@ -391,7 +393,7 @@ def bundle(entry, *, dry_run=False, meg_path=None):
 
     return {
         "main_zip":            str(main_dest.relative_to(REPO_ROOT)),
-        "make_zip":            str(make_dest.relative_to(REPO_ROOT)),
+        "make_zip":            str(make_dest.relative_to(REPO_ROOT)) if has_make else "no MAKE",
         "main_frame_count":    main_count,
         "make_frame_count":    make_count,
         "structures_changed":  structures_changed_main or structures_changed_make,
@@ -408,9 +410,19 @@ def main():
     parser.add_argument("names", nargs="*", help="IniName(s) to bundle (e.g. TDPYLE).")
     parser.add_argument("--all", action="store_true", help="Bundle every manifest entry.")
     parser.add_argument("--dry-run", action="store_true", help="Don't write any files; report intent.")
+    parser.add_argument("--td-asset", help="Bundle one building outside the manifest: its TD asset name (e.g. ARCO).")
+    parser.add_argument("--text-name", help="With --td-asset: ObjectNameTextID.")
+    parser.add_argument("--text-desc", help="With --td-asset: ObjectDescriptionTextID.")
+    parser.add_argument("--build-icon", help="With --td-asset: BuildIcon_* region.")
+    parser.add_argument("--no-make", action="store_true", help="With --td-asset: TD ships no buildup archive.")
     args = parser.parse_args()
 
-    if args.all:
+    if args.td_asset:
+        if len(args.names) != 1 or args.all:
+            parser.error("--td-asset takes exactly one IniName")
+        entries = [{"td_asset": args.td_asset, "ininame": args.names[0], "text_id_name": args.text_name,
+                    "text_id_desc": args.text_desc, "build_icon": args.build_icon, "make": not args.no_make}]
+    elif args.all:
         if args.names:
             parser.error("--all takes no positional args")
         entries = list(buildings_manifest.ALL)

@@ -102,6 +102,7 @@ extern bool DLL_Export_Get_Input_Key_State(KeyNumType key);
 ** New sidebar for GlyphX multiplayer. ST - 8/7/2019 10:10AM
 */
 #include "sidebarglyphx.h"
+#include "tf_coop.h"
 
 int const InfantryClass::HumanShape[32] = {0, 0, 7, 7, 7, 7, 6, 6, 6, 6, 5, 5, 5, 5, 5, 4,
                                            4, 4, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0};
@@ -397,6 +398,11 @@ ResultType InfantryClass::Take_Damage(int& damage, int distance, WarheadType war
         Mission = MISSION_NONE;
         Assign_Mission(MISSION_GUARD);
         Commence();
+
+        // TF: a T-Rex or Raptor heals 30 for each infantryman it eats (TD WARHEAD_FEEDME).
+        if (warhead == WARHEAD_TDFEEDME && source != NULL && source->IsActive) {
+            source->Strength = min(source->Strength + 30, (int)source->Class_Of().MaxStrength);
+        }
 
         // TF: a dying Tiberium healer spews Tiberium into its cell and the four beside it (TS TechnoClass::Take_Damage).
         if (Class->IsTiberiumHeal) {
@@ -2246,6 +2252,11 @@ bool InfantryClass::Random_Animate(void)
 
         case 5:
             Do_Action(DO_IDLE1);
+            // TF: an idle Dr. Moebius sometimes thinks aloud once a player has seen him, as in TD.
+            if (*this == INFANTRY_TDMOEBIUS && Sim_Random_Pick(1, 20) == 1 && TF_Coop_Seen_Unselected(this)) {
+                static VocType const _musing[] = {VOC_TD_MPLAN3, VOC_TD_MTIBER1};
+                Sound_Effect(_musing[Random_Pick(0, (int)ARRAY_SIZE(_musing) - 1)], Coord);
+            }
             break;
 
         case 6:
@@ -2903,6 +2914,13 @@ void InfantryClass::Response_Select(void)
     if (!AllowVoice)
         return;
 
+    // TF: Dr. Moebius answers in his own TD lines.
+    if (*this == INFANTRY_TDMOEBIUS) {
+        static VocType const _v[] = {VOC_TD_MYES1, VOC_TD_MCOMND1, VOC_TD_MHELLO1, VOC_TD_MHMMM1};
+        Sound_Effect(_v[Sim_Random_Pick(0, ARRAY_SIZE(_v) - 1)], fixed(1), ID + 1);
+        return;
+    }
+
     if (Class->IsCivilian && *this != INFANTRY_EINSTEIN) {
         VocType response = VOC_NONE;
         if (Class->IsFemale) {
@@ -3061,6 +3079,13 @@ void InfantryClass::Response_Move(void)
 
     if (!AllowVoice)
         return;
+
+    // TF: Dr. Moebius answers in his own TD lines.
+    if (*this == INFANTRY_TDMOEBIUS) {
+        static VocType const _v[] = {VOC_TD_MCOURSE1, VOC_TD_MYESYES1};
+        Sound_Effect(_v[Sim_Random_Pick(0, ARRAY_SIZE(_v) - 1)], fixed(1), ID + 1);
+        return;
+    }
 
     if (Class->IsCivilian && *this != INFANTRY_EINSTEIN) {
         VocType response;
@@ -4077,7 +4102,8 @@ void InfantryClass::Read_INI(CCINIClass& ini)
                                 infantry->Strength = infantry->Class->MaxStrength;
                             //						infantry->Strength = Fixed_To_Cardinal(infantry->Class_Of().MaxStrength,
                             //strength);
-                            if (Session.Type == GAME_NORMAL || infantry->House->IsHuman) {
+                            // TF: a co-op mission's infantry keeps its map orders.
+                            if (TF_Scripted() || infantry->House->IsHuman) {
                                 infantry->Assign_Mission(mission);
                                 infantry->Commence();
                             } else {

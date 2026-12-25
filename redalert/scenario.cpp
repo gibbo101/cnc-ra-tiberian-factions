@@ -62,6 +62,8 @@
 #include "function.h"
 #include "tf_grid.h"
 #include "tf_ts_maps.h"
+#include "tf_coop.h"
+#include "tf_campaigns.h"
 #include "msgbox.h"
 #include "textbtn.h"
 #include "factory.h"
@@ -165,16 +167,39 @@ void TF_Dev_Tunneller_Tick(void)
 #endif
 }
 
-// Gates the dev cheats: true in a dev build unless Documents/CnCRemastered/tf_dev_off.flag exists
-// (read once, at first call). Always false in a release build.
+#if TF_TEST_KEYS
+static int TFDevCheats = -1; // -1 until first asked or set
+
+// Switches the dev cheats on or off for the rest of the run.
+void TF_Dev_Cheats_Set(bool on)
+{
+    TFDevCheats = on ? 1 : 0;
+}
+
+// Shows `house` the whole map for the rest of the match.
+void TF_Reveal_Whole_Map(HouseClass* house)
+{
+    house->IsVisionary = true;
+    // TF: scans only the square holding the map
+    for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
+        Map.Map_Cell(cell, house);
+    }
+}
+#endif
+
+// Gates the dev cheats. They start on in a dev build, unless Documents/CnCRemastered/tf_dev_off.flag exists, and off
+// in a beta build; always false in a release build.
 bool TF_Dev_Cheats(void)
 {
+#if TF_TEST_KEYS
+    if (TFDevCheats < 0) {
 #if TF_DEV_BUILD
-    static int cached = -1;
-    if (cached < 0) {
-        cached = TF_Dev_Flag_Exists("tf_dev_off.flag") ? 0 : 1;
+        TF_Dev_Cheats_Set(!TF_Dev_Flag_Exists("tf_dev_off.flag"));
+#else
+        TF_Dev_Cheats_Set(false);
+#endif
     }
-    return cached != 0;
+    return TFDevCheats != 0;
 #else
     return false;
 #endif
@@ -309,6 +334,7 @@ ScenarioClass::ScenarioClass(void)
     , IsTruckCrate(false)
     , IsMoneyTiberium(false)
     , EnableEvac(true)
+    , IsTempleIoned(false) // TF: scenario.h
     ,
 #ifdef FIXIT_VERSION_3 //	For endgame auto-sonar pulse.
 #define AUTOSONAR_PERIOD TICKS_PER_SECOND * 40
@@ -527,7 +553,8 @@ bool Start_Scenario(char* name, bool briefing)
     ** If there's no briefing movie, restate the mission at the beginning.
     */
 #ifdef REMASTER_BUILD // #if 1 // 12/04/2019 - LLL
-    if (Session.Type == GAME_NORMAL && Scen.BriefMovie == VQ_NONE) {
+    // TF: a co-op mission restates its briefing as the campaign does.
+    if (TF_Scripted() && Scen.BriefMovie == VQ_NONE) {
         Display_Briefing_Text_GlyphX();
     }
 #else
@@ -711,11 +738,7 @@ bool Read_Scenario(char* name)
 #if TF_DEV_BUILD
     TF_Dev_Log_Reset("tf_astar.log"); // TF: each match's pathfinding log starts empty
     if (TF_Dev_Reveal() && Session.Type != GAME_NORMAL && PlayerPtr != NULL && !PlayerPtr->IsVisionary) {
-        PlayerPtr->IsVisionary = true;
-        // TF: scans only the square holding the map
-        for (CELL cell = 0; cell < TF_Grid_Scan_End(); cell = TF_Grid_Scan_Next(cell)) {
-            Map.Map_Cell(cell, PlayerPtr);
-        }
+        TF_Reveal_Whole_Map(PlayerPtr);
     }
 
     if (TF_Dev_Rich_Start() && Session.Type != GAME_NORMAL && PlayerPtr != NULL) {
@@ -934,6 +957,7 @@ void Clear_Scenario(void)
     TF_Ts_Maps_Clear(); // TF: nothing of the last TS map carries into the next scenario
     TF_Sensors_Clear(); // TF: nor do the last scenario's spy plane photos
     TF_Ring_Cursors_Clear(); // TF: nor any player's placing or aiming
+    TF_Coop_Clear();         // TF: nor its co-op mission
     // TCTCTC -- possibly just use in-place new of scenario object?
     ChronalVortex.Stop();
 
@@ -959,6 +983,7 @@ void Clear_Scenario(void)
     Scen.IsTruckCrate = false;
     Scen.IsMoneyTiberium = false;
     Scen.IsNoMapSel = false;
+    Scen.IsTempleIoned = false; // TF: scenario.h
     Scen.CarryOverCap = 0;
     Scen.CarryOverPercent = 0;
     Scen.TransitTheme = THEME_NONE;
@@ -2440,7 +2465,8 @@ bool Read_Scenario_INI(char* fname, bool)
     /*
     **	- Use ore growth and spread values from the special settings.
     */
-    if (Session.Type != GAME_NORMAL) {
+    // TF: a co-op mission keeps the rules' ore growth and spread, as the campaign does.
+    if (Session.Type != GAME_NORMAL && !TF_Coop_Map(ini)) {
         Rule.IsTGrowth = Special.IsTGrowth;
         Rule.IsTSpread = Special.IsTSpread;
     }
@@ -2494,6 +2520,9 @@ bool Read_Scenario_INI(char* fname, bool)
     **	the houses of different types.
     */
     HouseClass::Read_INI(ini);
+    // TF: notes a co-op map and applies its house rules, keeping its human houses' credits and tech for the lobby's.
+    TF_Coop_Read(ini, _build_tech[BuildLevel >= 0 && BuildLevel < ARRAY_SIZE(_build_tech) ? BuildLevel : 0]);
+    TF_Campaign_Houses_Read(); // TF: in the mod's own missions GoodGuy plays GDI and BadGuy Nod
     Call_Back();
 
     /*
@@ -2779,7 +2808,8 @@ bool Read_Scenario_INI(char* fname, bool)
         **	a whole bunch of units.  Session.Options.UnitCount is the total # of units
         **	to create.
         */
-        if (!Debug_Map) {
+        // TF: a co-op mission's players start with what the map gives them.
+        if (!Debug_Map && !TF_Coop_Mission()) {
             int save_init = ScenarioInit; // turn ScenarioInit off
             ScenarioInit = 0;
             Create_Units(ini.Get_Bool("Basic", "Official", false));

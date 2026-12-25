@@ -345,6 +345,7 @@ public:
     bool Is_Allowed_To_Retaliate(TechnoClass const* source) const;
     bool Can_Teleport_Here(CELL cell) const;
     bool Is_In_Same_Zone(CELL cell) const;
+    bool Can_Reach_Target(TARGET target) const; // TF: Is_In_Same_Zone, allowing for a soldier in mid-step
     virtual bool Is_Players_Army(void) const;
     int Combat_Damage(int which = -1) const;
     bool Is_Ready_To_Cloak(void) const;

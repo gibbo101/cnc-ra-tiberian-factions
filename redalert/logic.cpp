@@ -42,6 +42,7 @@
 #include "tf_laserfence.h"
 #include "tf_ts_maps.h"
 #include "tf_path_load.h"
+#include "tf_coop.h"
 
 static unsigned FramesPerSecond = 0;
 
@@ -420,7 +421,8 @@ void LogicClass::AI(void)
     **	House processing is performed.
     */
 #ifdef FIXIT_VERSION_3
-    if (Session.Type != GAME_NORMAL) {
+    // TF: a co-op mission's map houses think too, as in the campaign.
+    if (!TF_Scripted()) {
         for (HousesType house = HOUSE_MULTI1; house < HOUSE_COUNT; house++) {
             HouseClass* hptr = HouseClass::As_Pointer(house);
             if (hptr && hptr->IsActive) {

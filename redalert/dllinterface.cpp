@@ -97,6 +97,7 @@ extern void Init_SpeechTD(void);
 #include "tf_ts_maps.h"
 #include "tf_garrison.h"
 #include "tf_eva_mailbox.h"
+#include "tf_campaigns.h"
 #include "tf_asset_pack.h"
 #include "tf_range_rings.h"
 #include "tf_ring_line_art.h"
@@ -109,6 +110,8 @@ extern void Init_SpeechTD(void);
 #include "tf_megamap.h"
 #include "tf_music.h"
 #include "tf_grid.h"
+#include "tf_coop.h"
+#include "tf_lobby_layout.h"
 // Tiberian Sun GDI's EVA (audio.cpp Init_SpeechTS). A NULL slot is silence.
 extern char const* SpeechTS[VOX_COUNT];
 extern void Init_SpeechTS(void);
@@ -393,7 +396,8 @@ public:
     static void On_Ping(const HouseClass* player_ptr, COORDINATE coord);
 
     static void On_Game_Over(uint64 glyphx_player_id, bool player_wins);
-    static void On_Multiplayer_Game_Over(void);
+    static void On_Multiplayer_Game_Over(int coop_humans_win = -1); // TF: co-op outcome
+    static void On_Coop_Game_Over(bool humans_win);                 // TF: co-op game over
 
     static void On_Debug_Output(const char* debug_text);
 
@@ -566,23 +570,8 @@ int TF_HumanPlayerCount = 1;
 // GlyphX_Assign_Houses before IniName becomes "Computer"; the per-slot difficulty keys off it.
 static int TF_AILobbySlotByHouse[MAX_PLAYERS];
 
-// Per-slot lobby AI difficulty: ClientG's AIPLAYERn record layout (docs/lobby-difficulty-ram-spike.md).
+// Per-slot lobby AI difficulty: ClientG's AIPLAYERn records (tf_lobby_layout.h), one per AI slot.
 #define TF_LOBBY_MAX_AI_SLOTS 16
-#define TF_LOBBY_RECORD_STRIDE 0xA8
-// +0x50 is the team: 0-7, or 8 for a random pick. Range-checked only.
-#define TF_LOBBY_OFF_TEAM 0x50
-#define TF_LOBBY_MAX_TEAM 8
-#define TF_LOBBY_OFF_DIFF 0x64
-// +0x68 is the lobby colour, which ties a record array to this match.
-#define TF_LOBBY_OFF_COLOR 0x68
-// +0x5C is a byte, non-zero in an AI's record and 0 in a human's.
-#define TF_LOBBY_OFF_IS_AI  0x5C
-#define TF_LOBBY_MAX_COLORS 8
-
-// +0x54 is the AI's country in the client's numbering, HousesType + 2, or 42 for a random pick.
-#define TF_LOBBY_OFF_HOUSE 0x54
-#define TF_LOBBY_HOUSE_BIAS 2
-#define TF_LOBBY_HOUSE_RANDOM 42
 
 // Bit n set = this lobby has an AI named AIPLAYERn; the client's AI numbering runs on across lobbies. Captured
 // at CNC_Set_Multiplayer_Data; anchors the lobby scan.
@@ -1385,6 +1374,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Select_Object(uint64 player_id
     return false;
 }
 
+static void TF_Coop_Seat_Keys(int* keys);
+
 /**************************************************************************************************
  * GlyphX_Assign_Houses -- Replacement for Assign_Houses in INI.CPP / SCNEARIO.CPP
  *
@@ -1459,6 +1450,8 @@ void GlyphX_Assign_Houses(void)
     }
 
     random_start_location = 0;
+    int seat_key[MAX_PLAYERS];
+    TF_Coop_Seat_Keys(seat_key); // TF: a co-op mission seats by lobby slot, not colour
 
     //	debugprint( "Assign_Houses()\n" );
     //------------------------------------------------------------------------
@@ -1472,7 +1465,7 @@ void GlyphX_Assign_Houses(void)
         // Find the player with the lowest color index
         //.....................................................................
         index = 0;
-        lowest_color = 255;
+        lowest_color = 2 * TF_COOP_AI_ORDER; // TF: above any co-op lobby AI's ordering key
         for (j = 0; j < Session.Players.Count(); j++) {
             //..................................................................
             // If we've already assigned this house, skip it.
@@ -1480,8 +1473,9 @@ void GlyphX_Assign_Houses(void)
             if (assigned[j]) {
                 continue;
             }
-            if (Session.Players[j]->Player.Color < lowest_color) {
-                lowest_color = Session.Players[j]->Player.Color;
+            int color = seat_key[j]; // TF: the lobby colour, or a co-op mission's slot order
+            if (color < lowest_color) {
+                lowest_color = color;
                 index = j;
             }
         }
@@ -1523,9 +1517,11 @@ void GlyphX_Assign_Houses(void)
             housep->IQ = 0;
         }
 
+        // TF: a co-op mission's map may set a player's credits and tech level, and it has no lobby AI.
         housep->Init_Data((PlayerColorType)(Session.Players[index]->Player.Color),
                           Session.Players[index]->Player.House,
-                          Session.Options.Credits);
+                          TF_Coop_Credits(house, Session.Options.Credits));
+        housep->IsDefeated = housep->IsDefeated || (TF_Coop_Mission() && !housep->IsHuman);
 
         /*
         **	Set the start location override
@@ -1547,7 +1543,8 @@ void GlyphX_Assign_Houses(void)
         **	Convert the build level into an actual tech level to assign to the house.
         **	There isn't a one-to-one correspondence.
         */
-        housep->Control.TechLevel = _build_tech[BuildLevel];
+        // TF: a co-op mission's human houses take the map's TechLevel= where it gives one.
+        housep->Control.TechLevel = TF_Coop_Tech_Level(house, _build_tech[BuildLevel]);
 
         housep->Assign_Handicap(Scen.Difficulty);
 
@@ -1593,6 +1590,7 @@ void GlyphX_Assign_Houses(void)
             }
         }
     }
+    TF_Coop_Ally_Humans(); // TF: a co-op mission's humans are one team
 
 #if TF_DEV_BUILD // TF_AI_DIAG -- resolved alliances, so lobby teams can be checked against the sim.
     {
@@ -1787,6 +1785,11 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Instance_Variation(int s
         return (false);
     }
 
+    // TF: a co-op mission's own rules replace the lobby's in the copy every tick restores.
+    if (TF_Coop_Mission() && SpecialBackup != NULL) {
+        memcpy(SpecialBackup, &Special, sizeof(SpecialClass));
+    }
+
     DLLExportClass::Reset_Sidebars();
     DLLExportClass::Reset_Player_Context();
     DLLExportClass::Calculate_Start_Positions();
@@ -1846,6 +1849,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Instance_Variation(int s
     TF_Patch_ClientG_Crest();
     TF_Patch_ClientG_Click_Specials();
     TF_Tell_Launchers_Start();
+    // TF: a campaign's house colours, set before the first export carries them to the launcher.
+    TF_Campaign_Mission_Started();
 
     return true;
 }
@@ -2090,6 +2095,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Custom_Instance(const ch
     TF_Patch_ClientG_Crest();
     TF_Patch_ClientG_Click_Specials();
     TF_Tell_Launchers_Start();
+    // TF: a campaign's house colours, set before the first export carries them to the launcher.
+    TF_Campaign_Mission_Started();
 
     return true;
 }
@@ -2379,6 +2386,41 @@ static void TF_Home_Key_Tick(void)
     _was_down = down;
 }
 
+#if TF_TEST_KEYS
+// Per frame, dev and beta builds, a lone human's Ctrl+Shift with W wins a mission, K loses it, R reveals the map and T
+// switches the dev cheats (the launcher has Ctrl+L and Ctrl+C). A beta build has no cheats while two humans play.
+static void TF_Test_Keys_Tick(void)
+{
+    static bool _was_down = false;
+    bool ctrl_shift = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+    bool win = ctrl_shift && (GetAsyncKeyState('W') & 0x8000) != 0;
+    bool lose = ctrl_shift && (GetAsyncKeyState('K') & 0x8000) != 0;
+    bool reveal = ctrl_shift && (GetAsyncKeyState('R') & 0x8000) != 0;
+    bool cheats = ctrl_shift && (GetAsyncKeyState('T') & 0x8000) != 0;
+    bool alone = TF_Keys_Have_One_Owner();
+    bool down = (win || lose || reveal || cheats) && PlayerPtr != NULL && TF_Game_Has_Keyboard() && alone;
+    if (down && !_was_down) {
+        if (win || lose) {
+            if (TF_Scripted()) {
+                win ? PlayerPtr->Flag_To_Win() : PlayerPtr->Flag_To_Lose();
+            }
+        } else if (cheats) {
+            TF_Dev_Cheats_Set(!TF_Dev_Cheats());
+            On_Message(TF_Dev_Cheats() ? "Test cheats ON" : "Test cheats OFF", 5.0f, -1);
+        } else if (!PlayerPtr->IsVisionary) {
+            TF_Reveal_Whole_Map(PlayerPtr);
+            On_Message("Whole map revealed", 5.0f, -1);
+        }
+    }
+    _was_down = down;
+#if TF_BETA_BUILD
+    if (!alone) {
+        TF_Dev_Cheats_Set(false);
+    }
+#endif
+}
+#endif
+
 // For a moment after a house's select-all order (its launcher's mod command 2, or the host's 'A' key), drops
 // the harvesters and MCVs its launcher hands over; the launcher itself leaves out only the stock pair.
 static bool TF_Select_All_Excludes(ObjectClass* object)
@@ -2480,6 +2522,10 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player
     TF_Deploy_Key_Tick();
 
     TF_Home_Key_Tick();
+
+#if TF_TEST_KEYS
+    TF_Test_Keys_Tick();
+#endif
 
     TF_Sensor_Tick();
 
@@ -2636,7 +2682,10 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player
         Map.Help_Text(TXT_NONE);
         GlyphX_Debug_Print("PlayerWins = true");
 
-        if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
+        // TF: a co-op mission ends as a mission, every human player winning or losing together.
+        if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER && TF_Coop_Mission()) {
+            DLLExportClass::On_Coop_Game_Over(true);
+        } else if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
             DLLExportClass::On_Multiplayer_Game_Over();
         } else {
             DLLExportClass::On_Game_Over(player_id, true);
@@ -2654,7 +2703,10 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Advance_Instance(uint64 player
         Map.Help_Text(TXT_NONE);
         GlyphX_Debug_Print("PlayerLoses = true");
 
-        if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
+        // TF: a co-op mission ends as a mission, every human player winning or losing together.
+        if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER && TF_Coop_Mission()) {
+            DLLExportClass::On_Coop_Game_Over(false);
+        } else if (GAME_TO_PLAY == GAME_GLYPHX_MULTIPLAYER) {
             DLLExportClass::On_Multiplayer_Game_Over();
         } else {
             DLLExportClass::On_Game_Over(player_id, false);
@@ -3152,9 +3204,14 @@ struct TF_LobbyVectorSite
     SIZE_T state;   // offset of the lobby state, 0 = none
     int hosting;    // state value when this machine hosts
 };
+enum
+{
+    TF_SKIRMISH_SITE,
+    TF_LAN_SITE
+};
 static const TF_LobbyVectorSite TF_LOBBY_VECTOR_SITES[] = {
-    {0x1FA5A6C, 0x4C, 0, 0},      // SkirmishGameManagerClass
-    {0x1FA8874, 0x1F0, 0x224, 3}, // LANMultiplayerManagerClass
+    {0x1FA5A6C, 0x4C, 0, 0},                                        // SkirmishGameManagerClass
+    {TF_LAN_MANAGER, TF_LAN_PLAYERS, TF_LAN_STATE, TF_LAN_HOSTING}, // LANMultiplayerManagerClass
 };
 
 // Reads len bytes at another process's address; false unless all of them arrive.
@@ -3267,6 +3324,87 @@ static bool TF_Read_Lobby_Vectors(HANDLE proc, int* best)
         memcpy(best, read, sizeof(read));
     }
     return found;
+}
+
+// Reads the colours of the humans in the LAN lobby this machine hosts, in slot order, into colors[]. Returns how
+// many, or 0 unless the lobby holds this match's humans.
+static int TF_Read_Lobby_Human_Colors(HANDLE proc, int* colors, int max)
+{
+    const TF_LobbyVectorSite& site = TF_LOBBY_VECTOR_SITES[TF_LAN_SITE];
+    DWORD manager = 0;
+    int state = 0;
+    DWORD span[2] = {0, 0};
+    if (!TF_ClientG_Is_Known(proc) || !TF_Read_Remote(proc, site.manager, &manager, sizeof(manager)) || manager == 0
+        || !TF_Read_Remote(proc, manager + site.state, &state, 4) || state != site.hosting
+        || !TF_Read_Remote(proc, manager + site.vector, span, sizeof(span)) || span[1] <= span[0]) {
+        return 0;
+    }
+    SIZE_T bytes = span[1] - span[0];
+    unsigned char rec[TF_LOBBY_MAX_AI_SLOTS * TF_LOBBY_RECORD_STRIDE];
+    if (bytes % TF_LOBBY_RECORD_STRIDE != 0 || bytes > sizeof(rec) || !TF_Read_Remote(proc, span[0], rec, bytes)) {
+        return 0;
+    }
+    int count = 0;
+    for (SIZE_T at = 0; at < bytes; at += TF_LOBBY_RECORD_STRIDE) {
+        int color;
+        memcpy(&color, rec + at + TF_LOBBY_OFF_COLOR, sizeof(color));
+        if (rec[at + TF_LOBBY_OFF_IS_AI] == 0 && count < max && color >= 0 && color < TF_LOBBY_MAX_COLORS) {
+            colors[count++] = color;
+        }
+    }
+    return count == TF_HumanPlayerCount ? count : 0;
+}
+
+// The colours of this match's humans in lobby slot order, the host's first, from whichever ClientG hosts the LAN
+// lobby. Returns how many, or 0 when none can be read.
+static int TF_Lobby_Human_Colors(int* colors, int max)
+{
+    int count = 0;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) {
+        return 0;
+    }
+    PROCESSENTRY32W pe;
+    pe.dwSize = sizeof(pe);
+    for (bool more = Process32FirstW(snap, &pe); more && count == 0; more = Process32NextW(snap, &pe)) {
+        if (_wcsicmp(pe.szExeFile, L"ClientG.exe") != 0) {
+            continue;
+        }
+        HANDLE proc = OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, FALSE, pe.th32ProcessID);
+        if (proc != NULL) {
+            count = TF_Read_Lobby_Human_Colors(proc, colors, max);
+            CloseHandle(proc);
+        }
+    }
+    CloseHandle(snap);
+    return count;
+}
+
+// The order GlyphX_Assign_Houses seats Session.Players by, lowest first: the lobby colour, or in a co-op mission the
+// humans' lobby slots, the host's first, else their lobby colours, then the lobby AI.
+static void TF_Coop_Seat_Keys(int* keys)
+{
+    int slots[MAX_PLAYERS];
+    int slot_of[MAX_PLAYERS];
+    int humans = TF_Coop_Mission() ? TF_Lobby_Human_Colors(slots, MAX_PLAYERS) : 0;
+    bool by_slot = humans > 0;
+    for (int j = 0; j < Session.Players.Count(); j++) {
+        slot_of[j] = 0;
+        while (slot_of[j] < humans && slots[slot_of[j]] != Session.Players[j]->Player.Color) {
+            slot_of[j]++;
+        }
+        by_slot = by_slot && (!MPlayerIsHuman[j] || slot_of[j] < humans);
+    }
+    for (int j = 0; j < Session.Players.Count(); j++) {
+        int color = Session.Players[j]->Player.Color;
+        if (!TF_Coop_Mission()) {
+            keys[j] = color;
+        } else if (!MPlayerIsHuman[j]) {
+            keys[j] = TF_COOP_AI_ORDER + color;
+        } else {
+            keys[j] = by_slot ? slot_of[j] : color;
+        }
+    }
 }
 
 // Scans one ClientG's private writable memory for full-roster record arrays, registering each for the resolver;
@@ -3861,6 +3999,24 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Player_Switch_To_AI(uin
         return;
     }
 
+    // TF: a co-op mission plays on without a player who leaves: their forces stay on the map, idle.
+    if (TF_Coop_Mission()) {
+        if (player_id != 0) {
+            DLLExportClass::Set_Player_Context(player_id);
+            if (PlayerPtr) {
+                TF_Coop_Leave(PlayerPtr);
+                for (int index = 0; index < Houses.Count(); index++) {
+                    HouseClass* house = Houses.Ptr(index);
+                    if (house != NULL && house->IsActive && house->IsHuman) {
+                        DLLExportClass::On_Message(
+                            house, "An ally has left the mission.", 60.0f, MESSAGE_TYPE_DIRECT, -1);
+                    }
+                }
+            }
+        }
+        return;
+    }
+
 #ifdef KILL_PLAYER_ON_DISCONNECT
 
     /*
@@ -3939,6 +4095,10 @@ extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Player_Switch_To_AI(uin
 extern "C" __declspec(dllexport) void __cdecl CNC_Handle_Human_Team_Wins(uint64 quitting_player_id)
 {
     GlyphX_Debug_Print("CNC_Handle_Human_Team_Wins");
+    // TF: only a co-op mission's triggers end it, so a player leaving hands no one a win.
+    if (TF_Coop_Mission()) {
+        return;
+    }
     DLLExportClass::Force_Human_Team_Wins(quitting_player_id);
 }
 
@@ -4743,6 +4903,17 @@ static int TF_Thread_Stacks(HANDLE proc, TF_AddrRange* out, int max)
     return complete ? count : -1;
 }
 
+// True when [lo, hi) overlaps none of the count stacks.
+static bool TF_Outside_Stacks(const TF_AddrRange* stacks, int count, SIZE_T lo, SIZE_T hi)
+{
+    for (int k = 0; k < count; k++) {
+        if (hi > stacks[k].lo && lo < stacks[k].hi) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // The slot whose stock record or a faction's crest record a 16-byte record holds; -1 for neither.
 static int TF_Crest_Slot_Of(const TF_CrestSlot* slots, const void* record)
 {
@@ -4757,7 +4928,7 @@ static int TF_Crest_Slot_Of(const TF_CrestSlot* slots, const void* record)
 }
 
 // Walks ClientG's private writable heap, remembering every crest record and writing it the wanted rect.
-// Thread stacks are skipped: a rect copy found there may be gone by the write, which then hits a live frame.
+// Thread stacks are skipped, the list re-taken when a region holds a record so a thread started mid-scan is too.
 static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
 {
     static unsigned char bloom[8192];
@@ -4776,7 +4947,7 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
         return;
     }
     static TF_AddrRange stacks[1024];
-    int const stack_count = TF_Thread_Stacks(proc, stacks, (int)(sizeof(stacks) / sizeof(stacks[0])));
+    int stack_count = TF_Thread_Stacks(proc, stacks, (int)ARRAY_SIZE(stacks));
     if (stack_count < 0) {
         CloseHandle(proc);
         return;
@@ -4789,13 +4960,12 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
     while (VirtualQueryEx(proc, (LPCVOID)addr, &mbi, sizeof(mbi)) == sizeof(mbi)) {
         SIZE_T region_base = (SIZE_T)mbi.BaseAddress;
         SIZE_T region_size = mbi.RegionSize;
-        bool writable = (mbi.State == MEM_COMMIT) && (mbi.Type == MEM_PRIVATE)
-                        && (mbi.Protect == PAGE_READWRITE) && region_size <= ((SIZE_T)512 << 20);
-        for (int k = 0; writable && k < stack_count; k++) {
-            writable = (region_base + region_size <= stacks[k].lo || region_base >= stacks[k].hi);
-        }
+        bool writable = (mbi.State == MEM_COMMIT) && (mbi.Type == MEM_PRIVATE) && (mbi.Protect == PAGE_READWRITE)
+                        && region_size <= ((SIZE_T)512 << 20) && stack_count >= 0
+                        && TF_Outside_Stacks(stacks, stack_count, region_base, region_base + region_size);
+        bool rechecked = false;
         if (writable) {
-            for (SIZE_T off = 0; off < region_size; off += (sizeof(scratch) - overlap)) {
+            for (SIZE_T off = 0; writable && off < region_size; off += (sizeof(scratch) - overlap)) {
                 SIZE_T want_bytes = region_size - off;
                 if (want_bytes > sizeof(scratch)) {
                     want_bytes = sizeof(scratch);
@@ -4815,6 +4985,16 @@ static void TF_Crest_Full_Scan(const TF_CrestSlot* slots)
                     int slot = TF_Crest_Slot_Of(slots, scratch + i);
                     if (slot < 0) {
                         continue;
+                    }
+                    if (!rechecked) {
+                        // Trap: a stack made since the list was taken holds stale rect copies under live frames.
+                        rechecked = true;
+                        stack_count = TF_Thread_Stacks(proc, stacks, (int)ARRAY_SIZE(stacks));
+                        writable = stack_count >= 0
+                                   && TF_Outside_Stacks(stacks, stack_count, region_base, region_base + region_size);
+                    }
+                    if (!writable) {
+                        break;
                     }
                     SIZE_T rec_addr = region_base + off + i;
                     TF_Crest_Remember(rec_addr);
@@ -4853,6 +5033,12 @@ static void TF_Crest_Reverify(void)
         return;
     }
     const int REC = 16;
+    const DWORD SNAPSHOT_GAP_MS = 1000; // the thread snapshot is system-wide: at most one a second on the game thread
+    static TF_AddrRange stacks[1024];
+    static DWORD snapshot_at = 0;
+    int stack_count = 0;
+    // Trap: a remembered record's memory may since be a thread's stack, and writing there crashes ClientG.
+    bool listed = false;
     for (int a = 0; a < TF_CrestAddrCount; a++) {
         unsigned char cur[REC];
         SIZE_T got = 0;
@@ -4861,6 +5047,18 @@ static void TF_Crest_Reverify(void)
         }
         int slot = TF_Crest_Slot_Of(slots, cur);
         if (slot >= 0 && memcmp(cur, slots[slot].rect[slots[slot].want], REC) != 0) {
+            if (!listed) {
+                if (GetTickCount() - snapshot_at < SNAPSHOT_GAP_MS) {
+                    break;
+                }
+                listed = true;
+                snapshot_at = GetTickCount();
+                stack_count = TF_Thread_Stacks(proc, stacks, (int)ARRAY_SIZE(stacks));
+            }
+            if (stack_count < 0
+                || !TF_Outside_Stacks(stacks, stack_count, TF_CrestAddr[a], TF_CrestAddr[a] + (SIZE_T)REC)) {
+                continue;
+            }
             SIZE_T wrote = 0;
             WriteProcessMemory(proc, (LPVOID)TF_CrestAddr[a], slots[slot].rect[slots[slot].want], REC, &wrote);
         }
@@ -5700,6 +5898,17 @@ void DLLExportClass::On_Display_Briefing_Text()
 
     EventCallbackStruct new_event;
     new_event.EventType = CALLBACK_EVENT_BRIEFING_SCREEN;
+    // TF: a co-op mission sends the briefing to each human player, as a multiplayer launcher needs a player.
+    if (TF_Coop_Mission()) {
+        for (int index = 0; index < Houses.Count(); index++) {
+            HouseClass* house = Houses.Ptr(index);
+            if (house != NULL && TF_Coop_Human(house)) {
+                new_event.GlyphXPlayerID = Get_GlyphX_Player_ID(house);
+                EventCallback(new_event);
+            }
+        }
+        return;
+    }
     EventCallback(new_event);
 }
 
@@ -5989,13 +6198,16 @@ int DLLExportClass::RA_Calculate_Score(int uspoints, int leadership, int economy
 void DLLExportClass::Calculate_Single_Player_Score(EventCallbackStruct& event)
 {
     // Adapted from Red Alert SCORE.CPP Presentation() - LLL
-    int house = (PlayerPtr->Class->House == HOUSE_USSR || PlayerPtr->Class->House == HOUSE_UKRAINE); // 0 or 1
+    // TF: a Nod player is rated on its own side's losses.
+    int house = (PlayerPtr->Class->House == HOUSE_USSR || PlayerPtr->Class->House == HOUSE_UKRAINE
+                 || PlayerPtr->Class->House == HOUSE_BAD); // 0 or 1
 
-    int good_units_lost = (HouseClass::As_Pointer(HOUSE_GOOD))->UnitsLost;
-    int bad_units_lost = (HouseClass::As_Pointer(HOUSE_BAD))->UnitsLost;
+    // TF: the losses start at 0, since the loop below counts GoodGuy and BadGuy too.
+    int good_units_lost = 0;
+    int bad_units_lost = 0;
     int neutral_units_lost = (HouseClass::As_Pointer(HOUSE_NEUTRAL))->UnitsLost;
-    int good_buildings_lost = (HouseClass::As_Pointer(HOUSE_GOOD))->BuildingsLost;
-    int bad_buildings_lost = (HouseClass::As_Pointer(HOUSE_BAD))->BuildingsLost;
+    int good_buildings_lost = 0;
+    int bad_buildings_lost = 0;
     int neutral_buildings_lost = (HouseClass::As_Pointer(HOUSE_NEUTRAL))->BuildingsLost;
     int good_credits_harvested = (HouseClass::As_Pointer(HOUSE_GOOD))->HarvestedCredits;
     int bad_credits_harvested = (HouseClass::As_Pointer(HOUSE_BAD))->HarvestedCredits;
@@ -6045,7 +6257,8 @@ void DLLExportClass::Calculate_Single_Player_Score(EventCallbackStruct& event)
         if ((house) && (owner == HOUSE_USSR || owner == HOUSE_BAD || owner == HOUSE_UKRAINE)) {
             leadership++;
         } else {
-            if ((!house) && (object->Owner() == HOUSE_GREECE)) {
+            // TF: a GDI player's own side is GoodGuy, not Greece.
+            if ((!house) && (owner == (PlayerPtr->Class->House == HOUSE_GOOD ? HOUSE_GOOD : HOUSE_GREECE))) {
                 leadership++;
             }
         }
@@ -6126,11 +6339,13 @@ void DLLExportClass::On_Message(const HouseClass* player_ptr,
         } else if (message_id == TXT_POWER_AAGUN) {
             localized_text_name = "TEXT_LOW_POWER_MESSAGE_003";
         } else {
-            if (MessagesSent.find(message_id) != MessagesSent.end()) {
+            // TF: a co-op mission sends each message once to each player.
+            int64 sent_key = TF_Coop_Message_Key(message_id, player_ptr);
+            if (MessagesSent.find(sent_key) != MessagesSent.end()) {
                 return;
             }
 
-            MessagesSent.insert(message_id);
+            MessagesSent.insert(sent_key);
 
             localized_text_name = "TEXT_RA_TUTORIAL_MESSAGE_";
             localized_text_name += std::to_string(message_id);
@@ -6291,7 +6506,15 @@ void DLLExportClass::On_Game_Over(uint64 glyphx_Player_id, bool player_wins)
 
     // Campaign win & credits
     if (Scen.IsEndOfGame) {
-        if (PlayerPtr->ActLike == HOUSE_USSR) {
+        // TF: a TD campaign ends as in TD, GDI's by whether the Ion Cannon took the Temple.
+        if (PlayerPtr->ActLike == HOUSE_GOOD) {
+            if (player_wins && Scen.IsTempleIoned) {
+                new_event.GameOver.MovieName = "TD/GDIFINB";
+            }
+            new_event.GameOver.AfterScoreMovieName = Scen.IsTempleIoned ? "TD/GDIEND2" : "TD/GDIEND1";
+        } else if (PlayerPtr->ActLike == HOUSE_BAD) {
+            new_event.GameOver.AfterScoreMovieName = "TD/NODFINAL";
+        } else if (PlayerPtr->ActLike == HOUSE_USSR) {
             new_event.GameOver.AfterScoreMovieName = VQName[VQ_SOVFINAL];
         } else {
             new_event.GameOver.AfterScoreMovieName = VQName[VQ_ALLYEND];
@@ -6304,6 +6527,15 @@ void DLLExportClass::On_Game_Over(uint64 glyphx_Player_id, bool player_wins)
     EventCallback(new_event);
 }
 
+/*
+**	Ends a co-op mission through the multiplayer game over, every human player winning or losing together, so each
+**	gets Mission Accomplished or Mission Failed and the score screen.
+*/
+void DLLExportClass::On_Coop_Game_Over(bool humans_win)
+{
+    On_Multiplayer_Game_Over(humans_win ? 1 : 0);
+}
+
 /**************************************************************************************************
  * DLLExportClass::On_Multiplayer_Game_Over -- Called when the C&C multiplayer game finishes
  *
@@ -6311,7 +6543,7 @@ void DLLExportClass::On_Game_Over(uint64 glyphx_Player_id, bool player_wins)
  * History: 6/19/2019 - LLL
  * History: 10/31/2019 - MBL - Adding the multi-player score stats support for debrief
  **************************************************************************************************/
-void DLLExportClass::On_Multiplayer_Game_Over(void)
+void DLLExportClass::On_Multiplayer_Game_Over(int coop_humans_win) // TF: co-op outcome
 {
     if (EventCallback == NULL) {
         return;
@@ -6390,6 +6622,9 @@ void DLLExportClass::On_Multiplayer_Game_Over(void)
             multi_player_data.IsHuman = (player_ptr->IsHuman || player_ptr->WasHuman);
             multi_player_data.WasHuman = player_ptr->WasHuman;
             multi_player_data.IsWinner = !player_ptr->IsDefeated;
+            if (coop_humans_win >= 0) { // TF: a co-op mission's humans win or lose together, every other house losing
+                multi_player_data.IsWinner = coop_humans_win == 1 && multi_player_data.IsHuman;
+            }
             multi_player_data.Efficiency = economy;
             multi_player_data.Score = total_score;
             multi_player_data.ResourcesGathered = player_ptr->HarvestedCredits;
@@ -9347,6 +9582,13 @@ void DLLExportClass::Convert_Special_Weapon_Type(SpecialWeaponType weapon_type,
             strncpy(weapon_name, "SW_TDSpyPlane", 16);
         }
         break;
+    case SPC_TD_AIR_STRIKE:
+        // TF: the TD Airstrike uses the parabomb's cell targeting; "SW_TDAirStrike" names its cameo entry.
+        dll_weapon_type = SW_PARA_BOMB;
+        if (weapon_name != NULL) {
+            strncpy(weapon_name, "SW_TDAirStrike", 16);
+        }
+        break;
     case SPC_TS_GDI_SCAN:
     case SPC_TS_NOD_SCAN:
         // TF: the TS Radar Scans use the spy plane's targeting; "SW_TSScan" and "SW_TSNScan" name their cameos.
@@ -9392,6 +9634,7 @@ void DLLExportClass::Fill_Sidebar_Entry_From_Special_Weapon(CNCSidebarEntryStruc
     case SPC_TS_MULTIMISSILE:
     case SPC_TS_GDI_SCAN:
     case SPC_TS_NOD_SCAN:
+    case SPC_TD_AIR_STRIKE:
         Convert_Special_Weapon_Type(weapon_type, sidebar_entry_out.SuperWeaponType, sidebar_entry_out.AssetName);
         break;
     default:
@@ -11983,6 +12226,13 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
             }
 
             strncpy(overlay_entry.AssetName, overlay_type.IniName, CNC_OBJECT_ASSET_NAME_LENGTH);
+            // TF: TD's theatres' tilesets lack TIB01 and draw Tiberium from TI1 to TI12, one fixed pick per cell.
+            if (cell_ptr->Overlay == OVERLAY_TIB01 && Scen.Theater >= THEATER_DESERT) {
+                snprintf(overlay_entry.AssetName,
+                         CNC_OBJECT_ASSET_NAME_LENGTH,
+                         "TI%u",
+                         1 + ((unsigned)cell * 2654435761u >> 20) % 12);
+            }
             // TF: Tiberium goes out as GEMS3, whose radar pip is green (TS's blue and RA2's gems as GEMS1, RA2's ore
             // as GOLD1), and TS walls as BRIK for the launcher's wall and sell rules. AssetName draws the real art.
             overlay_entry.Type = (cell_ptr->Overlay == OVERLAY_TSTIBB || cell_ptr->Overlay == OVERLAY_RA2GEMS)
@@ -12585,6 +12835,11 @@ void DLLExportClass::Calculate_Start_Positions(void)
             int x, y;
             Map.Compute_Start_Pos(x, y);
             MultiplayerStartPositions[i] = XY_Cell(x, y);
+            // TF: a co-op mission's players may start with no units, or with some at both ends of the map.
+            if (TF_Coop_Mission()) {
+                MultiplayerStartPositions[i] =
+                    TF_Coop_Start_Cell(PlayerPtr->Class->House, MultiplayerStartPositions[i]);
+            }
         }
     }
     Map.TacticalCoord = old_tac;

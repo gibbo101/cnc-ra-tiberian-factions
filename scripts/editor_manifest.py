@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from coop_faction_types import enum
 from td_templates import MAPPER_JSON, REPO
 
 OUT = REPO / "resources/remaster_mods/Vanilla_RA/mapeditor.json"
@@ -122,6 +123,7 @@ BUILDINGS = [
     {'id': 169, 'name': 'tsnpost', 'display_name': 'Laser Fence Post', 'power_production': 0, 'power_usage': 25, 'storage': 0, 'capturable': True, 'width': 1, 'height': 1, 'occupy_mask': None, 'owner': 'France', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': []},
     {'id': 185, 'name': 'tsart2d', 'display_name': 'Deployed Artillery', 'power_production': 0, 'power_usage': 0, 'storage': 0, 'capturable': False, 'width': 1, 'height': 1, 'occupy_mask': None, 'owner': 'France', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': ['Turret']},
     {'id': 186, 'name': 'tssgend', 'display_name': 'Deployed Stealth Generator', 'power_production': 0, 'power_usage': 0, 'storage': 0, 'capturable': False, 'width': 1, 'height': 1, 'occupy_mask': None, 'owner': 'France', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': []},
+    {'id': 187, 'name': 'tdarco', 'text_id': 'TEXT_UNIT_TITLE_ARCO', 'power_production': 0, 'power_usage': 0, 'storage': 0, 'capturable': False, 'width': 2, 'height': 1, 'occupy_mask': None, 'owner': 'Neutral', 'factory_overlay': None, 'frame_offset': 0, 'graphics_source': None, 'z_order': 'default', 'flags': []},
 ]
 
 UNITS = [
@@ -181,7 +183,7 @@ UNITS = [
     {'id': 14, 'kind': 'aircraft', 'name': 'tsorcab', 'text_id': 'TEXT_UNIT_TSORCAB', 'owner': 'Germany', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
     {'id': 15, 'kind': 'aircraft', 'name': 'tscarry', 'text_id': 'TEXT_UNIT_TSCARRY', 'owner': 'Germany', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': []},
     {'id': 16, 'kind': 'aircraft', 'name': 'tsorcatran', 'text_id': 'TEXT_UNIT_TSORCATRAN', 'owner': 'Germany', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': []},
-    {'id': 7, 'kind': 'vessel', 'name': 'tdboat', 'text_id': 'TEXT_UNIT_TITLE_WAKE', 'owner': 'GoodGuy', 'body_frames': ['Frames16Simple'], 'turret_frames': ['Frames32Full'], 'turret': 'tdboattur', 'turret2': None, 'turret_offset': 14, 'turret_y': 1, 'flags': ['Turret', 'Armed']},
+    {'id': 7, 'kind': 'vessel', 'name': 'tdboat', 'text_id': 'TEXT_UNIT_TITLE_WAKE', 'owner': 'GoodGuy', 'body_frames': ['Frames32Full', 'DamageStates'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
     {'id': 8, 'kind': 'vessel', 'name': 'tdlst', 'text_id': 'TEXT_UNIT_TITLE_LST', 'owner': 'GoodGuy', 'body_frames': ['Frames01Single', 'HasUnloadFrames'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': []},
     {'id': 9, 'kind': 'vessel', 'name': 'tdoblisub', 'text_id': 'TEXT_UNIT_TF_TDOBLISUB', 'owner': 'BadGuy', 'body_frames': ['Frames16Simple'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
     {'id': 10, 'kind': 'vessel', 'name': 'tdnsub', 'text_id': 'TEXT_UNIT_RA_SS', 'owner': 'BadGuy', 'body_frames': ['Frames16Simple'], 'turret_frames': ['Frames32Full'], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
@@ -199,6 +201,10 @@ UNITS = [
     {'id': 71, 'kind': 'vehicle', 'name': 'tssgen', 'display_name': 'Mobile Stealth Generator', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': []},
     {'id': 72, 'kind': 'vehicle', 'name': 'tsfist', 'display_name': 'Fist of Nod', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': []},
     {'id': 73, 'kind': 'vehicle', 'name': 'tsreaper', 'display_name': 'Cyborg Reaper', 'owner': 'France', 'body_frames': ['Frames08Cardinal'], 'walk_frames': 12, 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
+    {'id': 74, 'kind': 'vehicle', 'name': 'tdtric', 'text_id': 'TEXT_UNIT_TITLE_TRIC', 'owner': 'Special', 'body_frames': ['Frames08Cardinal'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed', 'NoRemap']},
+    {'id': 75, 'kind': 'vehicle', 'name': 'tdtrex', 'text_id': 'TEXT_UNIT_TITLE_TREX', 'owner': 'Special', 'body_frames': ['Frames08Cardinal'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed', 'NoRemap']},
+    {'id': 76, 'kind': 'vehicle', 'name': 'tdrapt', 'text_id': 'TEXT_UNIT_TITLE_RAPT', 'owner': 'Special', 'body_frames': ['Frames08Cardinal'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed', 'NoRemap']},
+    {'id': 77, 'kind': 'vehicle', 'name': 'tdsteg', 'text_id': 'TEXT_UNIT_TITLE_STEG', 'owner': 'Special', 'body_frames': ['Frames08Cardinal'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed', 'NoRemap']},
     {'id': 17, 'kind': 'aircraft', 'name': 'tsapache', 'display_name': 'Harpy', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
     {'id': 18, 'kind': 'aircraft', 'name': 'tsscrin', 'display_name': 'Banshee', 'owner': 'France', 'body_frames': ['Frames32Full'], 'turret_frames': [], 'turret': None, 'turret2': None, 'turret_offset': 0, 'turret_y': 0, 'flags': ['Armed']},
 ]
@@ -221,6 +227,7 @@ INFANTRY = [
     {'id': 40, 'name': 'tscyborg', 'display_name': 'Cyborg', 'owner': 'France', 'flags': ['Armed']},
     {'id': 41, 'name': 'tscyc2', 'display_name': 'Cyborg Commando', 'owner': 'France', 'flags': ['Armed']},
     {'id': 42, 'name': 'tsmhijack', 'display_name': 'Mutant Hijacker', 'owner': 'France', 'flags': []},
+    {'id': 43, 'name': 'tdmoebius', 'text_id': 'TEXT_UNIT_TITLE_MOEBIUS', 'owner': 'Neutral', 'flags': []},
 ]
 
 
@@ -251,8 +258,9 @@ def templates():
                 continue
             if [w, h] != info["size"]:
                 raise SystemExit(f"{td_name}: fork size {w}x{h} != mapper size {info['size']}")
+            # On a TD theatre the DLL sends TD's own name (TDSH17 as SH17), the tile in TD's tileset.
             entries[ra_id] = {"id": ra_id, "name": ra_name, "width": w, "height": h,
-                              "lands": lands, "mask": mask}
+                              "lands": lands, "mask": mask, "art": td_name}
     return [entries[i] for i in sorted(entries)]
 
 
@@ -274,13 +282,81 @@ OVERLAYS = [
 ]
 
 
+TDATA = REPO / "redalert/tdata.cpp"
+TERRAIN_THEATERS = {"THEATERF_DESERT": "Desert", "THEATERF_TDTEMPERATE": "TDTemperate", "THEATERF_WINTER": "Winter"}
+TERRAIN_TEXT = {"TXT_TREE": "TEXT_PROP_TITLE_TREE", "TXT_ROCK": "TEXT_PROP_TITLE_ROCK"}
+
+
+def terrain():
+    """TD's own terrain types from tdata.cpp: the box spans the occupy and overlap cells, the mask the occupied ones."""
+    text = TDATA.read_text()
+    lists = {m.group(1): [x.strip() for x in m.group(2).split(",") if "REFRESH_EOL" not in x]
+             for m in re.finditer(r"short const (_List\w+)\[\]\s*=\s*\{([^}]*)\}", text)}
+
+    def cells(name):
+        out = []
+        for term in lists.get(name, []) if name else []:
+            dy = 0
+            m = re.match(r"MAP_CELL_W(?:\s*\*\s*(\d+))?(?:\s*\+\s*(\d+))?$", term)
+            if m:
+                dy, dx = int(m.group(1) or 1), int(m.group(2) or 0)
+            else:
+                dx = int(term)
+            out.append((dx, dy))
+        return out
+
+    types = enum("defines.h", "TerrainType")
+    out = []
+    for m in re.finditer(r"TerrainTypeClass const \w+\((TERRAIN_\w+),\s*([^,]+),\s*XYP_COORD\((\d+),\s*(\d+)\),"
+                         r"[^\"]*\"(\w+)\",\s*(TXT_\w+),\s*\(short const\*\)(_List\w+),\s*"
+                         r"(?:\(short const\*\)(_List\w+)|NULL)", text, re.S):
+        if types[m.group(1)] < types["TERRAIN_TREE4"]:
+            continue
+        occupy, overlap = cells(m.group(7)), cells(m.group(8))
+        width = max(x for x, _ in occupy + overlap) + 1
+        height = max(y for _, y in occupy + overlap) + 1
+        mask = " ".join("".join("1" if (x, y) in occupy else "0" for x in range(width)) for y in range(height))
+        out.append({"id": types[m.group(1)], "name": m.group(5).lower(), "text_id": TERRAIN_TEXT[m.group(6)],
+                    "width": width, "height": height, "occupy_mask": mask,
+                    "center": [int(m.group(3)), int(m.group(4))],
+                    "theaters": [TERRAIN_THEATERS[f.strip()] for f in m.group(2).split("|")]})
+    return out
+
+
 # TF's DLL reads maps on the 256 grid, written as NewINIFormat 4 (docs/megamaps.md).
 MAP = {"grid": 256, "ini_format": 4}
 
+# The theatres TF adds: the names a map's Theater= key takes, by the slot whose tileset
+# Data/XML/GameConstants_Mod.xml gives in CNCRATheaterTilesets; their Tiberium draws as TD's TI1 to TI12.
+TD_TIBERIUM_ART = {"tib01": {"art": "ti", "variants": 12}}
+THEATERS = [
+    {"slot": 3, "name": "Desert", "overlay_art": TD_TIBERIUM_ART},
+    {"slot": 4, "name": "TDTemperate", "overlay_art": TD_TIBERIUM_ART},
+    {"slot": 5, "name": "Winter", "overlay_art": TD_TIBERIUM_ART},
+]
+
+# The factions behind the houses, as the DLL assigns them (HOUSEF_GDI, HOUSEF_NOD, HOUSEF_TSGDI and HOUSEF_TSNOD
+# in redalert/defines.h). The colours are those of TF's own single-player missions (files named TF*).
+HOUSES = [
+    {"name": "BadGuy", "display_name": "Nod", "unit_color": "BAD_UNIT", "building_color": "BAD_STRUCTURE",
+     "file_prefix": "TF", "solo_only": True},
+    {"name": "USSR", "unit_color": "MULTI5", "building_color": "MULTI5", "file_prefix": "TF", "solo_only": True},
+    {"name": "GoodGuy", "display_name": "GDI", "unit_color": "MULTI1", "building_color": "MULTI1",
+     "file_prefix": "TF", "solo_only": True},
+    {"name": "Germany", "display_name": "TS GDI"},
+    {"name": "France", "display_name": "TS Nod"},
+]
+
+# Targets the DLL adds to the "Attack a Type" team order, by QuarryType number (redalert/defines.h),
+# named as in const.cpp's QuarryName.
+QUARRIES = [{"id": 12, "name": "Civilians"}]
+
 
 def manifest():
-    return {"format": 1, "game_type": "RA", "map": MAP, "buildings": BUILDINGS, "units": UNITS,
-            "infantry": INFANTRY, "templates": templates(), "overlays": OVERLAYS, "resources": RESOURCES}
+    return {"format": 1, "game_type": "RA", "map": MAP, "theaters": THEATERS, "houses": HOUSES,
+            "quarries": QUARRIES,
+            "buildings": BUILDINGS, "units": UNITS, "infantry": INFANTRY, "templates": templates(),
+            "overlays": OVERLAYS, "terrain": terrain(), "resources": RESOURCES}
 
 
 def normalized(m):

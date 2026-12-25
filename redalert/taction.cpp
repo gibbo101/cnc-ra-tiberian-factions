@@ -49,6 +49,7 @@
 ** New sidebar for GlyphX multiplayer. ST - 8/7/2019 10:10AM
 */
 #include "sidebarglyphx.h"
+#include "tf_coop.h"
 
 /*
 **	These are the text names for the various actions. If the action name ends with "..." then
@@ -331,6 +332,10 @@ void TActionClass::Decode_Pointers(void)
  *=============================================================================================*/
 bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CELL cell)
 {
+    // TF: in a co-op mission an action aimed at the player reaches every human player.
+    if (TF_Coop_Each_Human(*this, house, object, id, cell)) {
+        return (true);
+    }
     /*
     **	Otherwise, take an appropriate action.
     */
@@ -515,7 +520,8 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     case TACTION_PLAY_MOVIE:
         Hide_Mouse();
         SeenPage.Clear();
-        Play_Movie(VQType(char(Data.Movie)), THEME_NONE, true, true);
+        // TF: only a negative value is a movie number cut to its low byte; the added movies run past 127.
+        Play_Movie(VQType(Data.Value < 0 ? (signed char)Data.Value : Data.Value), THEME_NONE, true, true);
         GamePalette.Set();
         Map.Flag_To_Redraw(true);
         Show_Mouse();
@@ -539,7 +545,8 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     **	Play the speech data specified.
     */
     case TACTION_PLAY_SPEECH:
-        Speak(Data.Speech);
+        // TF: a stock map keeps its speech in the low byte under unused high bytes, and VoxType is wider here.
+        Speak(Data.Value < 0 ? (VoxType)(signed char)Data.Value : Data.Speech);
         break;
 
     /*
@@ -549,6 +556,17 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     case TACTION_FULL_SPECIAL:
         hptr->SuperWeapon[Data.Special].Enable(Action == TACTION_1_SPECIAL, false);
         //			hptr->SuperWeapon[Data.Special].Forced_Charge(PlayerPtr == hptr);
+        // TF: TD's map grants come charged: a player's Airstrike, and any house's one-time nuke or Ion Cannon.
+        if ((Data.Special == SPC_TD_AIR_STRIKE && hptr->IsHuman)
+            || (Action == TACTION_1_SPECIAL && (Data.Special == SPC_TD_NUKE || Data.Special == SPC_TD_ION_CANNON))) {
+            hptr->SuperWeapon[Data.Special].Forced_Charge(false);
+            if (hptr->IsHuman) {
+                Speak(Data.Special == SPC_TD_AIR_STRIKE ? VOX_TD_AIRSTRIKE_READY
+                      : Data.Special == SPC_TD_NUKE     ? VOX_TD_NUKE_AVAILABLE
+                                                        : VOX_TD_ION_READY,
+                      hptr);
+            }
+        }
 
         // Add to Glyphx multiplayer sidebar. ST - 8/7/2019 10:13AM
         if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
@@ -602,7 +620,10 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     **	is only used to determine if it is the player or the computer.
     */
     case TACTION_WIN:
-        if (Data.House == PlayerPtr->Class->House) {
+        // TF: a co-op mission's humans win together when the named house is on their side, else they lose.
+        if (TF_Coop_Mission()) {
+            TF_Coop_Flag_Humans(TF_Coop_Humans_Side(Data.House));
+        } else if (Data.House == PlayerPtr->Class->House) {
             PlayerPtr->Flag_To_Win();
         } else {
             PlayerPtr->Flag_To_Lose();
@@ -614,7 +635,10 @@ bool TActionClass::operator()(HousesType house, ObjectClass* object, int id, CEL
     **	used to determine if it refers to the player or the computer.
     */
     case TACTION_LOSE:
-        if (Data.House != PlayerPtr->Class->House) {
+        // TF: a co-op mission's humans lose together when the named loser is on their side.
+        if (TF_Coop_Mission()) {
+            TF_Coop_Flag_Humans(!TF_Coop_Humans_Side(Data.House));
+        } else if (Data.House != PlayerPtr->Class->House) {
             PlayerPtr->Flag_To_Win();
         } else {
             PlayerPtr->Flag_To_Lose();

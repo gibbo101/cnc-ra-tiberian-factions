@@ -2046,7 +2046,9 @@ int MapClass::Zone_Span(CELL cell, int zone, MZoneType check)
     **	end of the scan. This is necessary because diagonals are considered
     **	adjacent.
     */
-    for (int x = xbegin - 1; x <= xend; x++) {
+    // TF: one cell wider on the right too, so a diagonal step down-right, such as TD's one-cell diagonal bridges,
+    // joins the zone.
+    for (int x = xbegin - 1; x <= xend + 1; x++) {
         pending.push_back(XY_Cell(x, y - 1));
         pending.push_back(XY_Cell(x, y + 1));
     }

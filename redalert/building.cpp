@@ -108,6 +108,7 @@
 #include "tf_settings.h"
 #include "tf_laserfence.h"
 #include "tf_grid.h"
+#include "tf_coop.h"
 #include "tf_garrison.h"
 #include "tf_ts_maps.h"
 #include "utracker.h"
@@ -2571,6 +2572,10 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
         res = TechnoClass::Take_Damage(damage, distance, warhead, source, forced);
         switch (res) {
         case RESULT_DESTROYED:
+            // TF: GDI's last mission ends by whether the Ion Cannon took the Temple of Nod, as in TD.
+            if (*this == STRUCT_TDTMPL) {
+                Scen.IsTempleIoned = warhead == WARHEAD_TDPB;
+            }
 
             /*
             **	Add the building to the base prebuild list if allowed. This will force
@@ -9045,9 +9050,9 @@ void BuildingClass::Factory_AI(void)
                 */
                 if (House->IsStarted && House->Available_Money() > 10) {
 
-                    // TF: a computer house runs one order per factory category, as a human does; parallel orders would
-                    // compound Time_To_Build's factory divisor and could exhaust the FactoryClass heap.
-                    if (!House->IsHuman) {
+                    // TF: a computer house runs one order per factory category: parallel ones compound Time_To_Build's
+                    // divisor and can fill the factory heap. In missions only yards do, or two rebuild one structure.
+                    if (!House->IsHuman && (!TF_Scripted() || Class->ToBuild == RTTI_BUILDINGTYPE)) {
                         bool category_busy = false;
                         for (int index = 0; index < Buildings.Count(); index++) {
                             BuildingClass const* b = Buildings.Ptr(index);
@@ -9075,8 +9080,8 @@ void BuildingClass::Factory_AI(void)
                         }
                     }
 
-                    // TF: a factory builds only its own side's and era's units; another side's order waits for that
-                    // side's factory, which Can_Build has seen stands. Yards are tied to their buildings by Can_Build.
+                    // TF: a factory builds only its own era's units and, outside missions, its own side's; the order
+                    // waits for a factory that fits. Yards are tied to their buildings by Can_Build.
                     if (techno != NULL && Class->ToBuild != RTTI_BUILDINGTYPE && !TF_Factory_Fits(this, techno)) {
                         techno = NULL;
                     }

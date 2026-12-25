@@ -18,6 +18,7 @@ scripts/_td_tems/
 # CAMPAIGNS page textures (~66MB) - build via scripts/campaigns_page_build.sh
 resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/RA_UI_MISSIONSELECT_*.DDS
 resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/TF_UI_MISSIONSELECT_*.DDS
+resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/TF_UI_BRIEFING_BG.DDS
 
 # The green stock screens' textures (~15MB, from EA's art) - build via scripts/ui_green_textures.py
 resources/remaster_mods/Vanilla_RA/Data/ART/TEXTURES/SRGB/RA_UI_OPTIONS_BG_*.DDS

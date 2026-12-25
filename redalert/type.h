@@ -1149,6 +1149,8 @@ public:
 
     // True for a mobile construction vehicle of any faction: the stock-campaign pair and the five faction MCVs.
     bool Is_MCV(void) const;
+    // True for TD's four dinosaurs.
+    bool Is_TD_Dinosaur(void) const;
 
 #ifdef SCENARIO_EDITOR
     virtual void Display(int x, int y, WindowNumberType window, HousesType house) const;

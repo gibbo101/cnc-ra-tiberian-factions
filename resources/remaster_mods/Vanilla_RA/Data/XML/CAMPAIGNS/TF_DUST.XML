@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/dust_campaigns.py. -->
+<Campaigns>
+	<ProgressiveCampaignTypeClass Name="TF_RADUST_ALLIES_CAMPAIGN">
+		<Faction>Faction6</Faction>
+		<CampaignMissions>
+			<Entry>TF_DUST101</Entry>
+			<Entry>TF_DUST102</Entry>
+			<Entry>TF_DUST103</Entry>
+			<Entry>TF_DUST104</Entry>
+			<Entry>TF_DUST105</Entry>
+			<Entry>TF_DUST106</Entry>
+			<Entry>TF_DUST107</Entry>
+			<Entry>TF_DUST108</Entry>
+			<Entry>TF_DUST109</Entry>
+			<Entry>TF_DUST110</Entry>
+			<Entry>TF_DUST111</Entry>
+			<Entry>TF_DUST112</Entry>
+			<Entry>TF_DUST113</Entry>
+			<Entry>TF_DUST114</Entry>
+		</CampaignMissions>
+		<SharedInitialData></SharedInitialData>
+	</ProgressiveCampaignTypeClass>
+	<ProgressiveCampaignTypeClass Name="TF_RADUST_USSR_CAMPAIGN">
+		<Faction>Faction5</Faction>
+		<CampaignMissions>
+			<Entry>TF_DUST201</Entry>
+			<Entry>TF_DUST202</Entry>
+			<Entry>TF_DUST203</Entry>
+			<Entry>TF_DUST204</Entry>
+			<Entry>TF_DUST205</Entry>
+			<Entry>TF_DUST206</Entry>
+			<Entry>TF_DUST207</Entry>
+			<Entry>TF_DUST208</Entry>
+			<Entry>TF_DUST209</Entry>
+			<Entry>TF_DUST210</Entry>
+			<Entry>TF_DUST211</Entry>
+			<Entry>TF_DUST212</Entry>
+			<Entry>TF_DUST213</Entry>
+			<Entry>TF_DUST214</Entry>
+		</CampaignMissions>
+		<SharedInitialData></SharedInitialData>
+	</ProgressiveCampaignTypeClass>
+	<ProgressiveCampaignTypeClass Name="TF_TDDUST_GDI_CAMPAIGN">
+		<Faction>Faction4</Faction>
+		<CampaignMissions>
+			<Entry>TF_TFDU301</Entry>
+			<Entry>TF_TFDU302</Entry>
+			<Entry>TF_TFDU303</Entry>
+			<Entry>TF_TFDU304</Entry>
+			<Entry>TF_TFDU305</Entry>
+		</CampaignMissions>
+		<SharedInitialData></SharedInitialData>
+	</ProgressiveCampaignTypeClass>
+</Campaigns>

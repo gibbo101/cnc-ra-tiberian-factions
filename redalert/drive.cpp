@@ -196,6 +196,13 @@ void DriveClass::Scatter(COORDINATE threat, bool forced, bool nokidding)
     if (What_Am_I() == RTTI_UNIT && ((UnitClass*)this)->Is_In_Tunnel_Cycle())
         return;
 
+    /*
+    **	TF: TD's gunboat and hovercraft never scatter, as in TD.
+    */
+    if (What_Am_I() == RTTI_VESSEL
+        && (*((VesselClass*)this) == VESSEL_TDGUNBOAT || *((VesselClass*)this) == VESSEL_TDLST))
+        return;
+
     if ((What_Am_I() != RTTI_UNIT || !((UnitClass*)this)->IsDumping)
         && (!Target_Legal(NavCom) || (nokidding && !IsRotating))) {
         if (!Target_Legal(TarCom) || forced || Random_Pick(1, 4) == 1) {

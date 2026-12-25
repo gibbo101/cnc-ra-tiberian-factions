@@ -104,6 +104,16 @@ ENTRIES=(
     # Tiberium ecosystem -- Visceroid creature (UNIT_TDVICE), spawned when infantry
     # die in Tiberium. Constant-animation blob; vice.shp carries its anim frames.
     "VICE.SHP:TDVICE.SHP"
+    # TD's dinosaurs and its ARCO oil tanker, for maps converted from TD: each dinosaur's death anim
+    # draws from its own SHP.
+    "TRIC.SHP:TDTRIC.SHP"
+    "TREX.SHP:TDTREX.SHP"
+    "RAPT.SHP:TDRAPT.SHP"
+    "STEG.SHP:TDSTEG.SHP"
+    "ARCO.SHP:TDARCO.SHP"
+    # TD's gunboat and hovercraft: the launcher sizes their HD art by these classic frames.
+    "BOAT.SHP:TDBOAT.SHP"
+    "LST.SHP:TDLST.SHP"
     "PROC.SHP:TDPROC.SHP"
     "PROCMAKE.SHP:TDPROCMAKE.SHP"
     # M5 Tier 4 — superweapon hosts.
@@ -716,8 +726,8 @@ PACK_ARGS+=("$TMPDIR/tsionbm_stub.shp:TSIONBM.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsionrng_stub.shp" 104 51 15
 PACK_ARGS+=("$TMPDIR/tsionrng_stub.shp:TSIONRNG.SHP")
 # TD Ion Cannon beam (scripts/td_ion_tall.py): canvas 588x6720 on a 21x240 stub at VirtualScale 0x700, 70 cells.
-python3 scripts/gen_stub_shp.py "$TMPDIR/tdionsfx_stub.shp" 21 240 15
-PACK_ARGS+=("$TMPDIR/tdionsfx_stub.shp:TDIONSFX.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tfionsfx_stub.shp" 21 240 15
+PACK_ARGS+=("$TMPDIR/tfionsfx_stub.shp:TFIONSFX.SHP")
 # C&C3 railgun shot, blue and orange (scripts/c3_rail_beam.py): glow dot 64 px and impact 256 px, 12 frames each,
 # muzzle 192 px 5 frames, each / 16 * 3 for the classic dims.
 python3 scripts/gen_stub_shp.py "$TMPDIR/c3railglow_stub.shp" 12 12 12

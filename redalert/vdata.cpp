@@ -189,8 +189,8 @@ static VesselTypeClass const VesselTdMSub(VESSEL_TDMSUB,
                                           14              // Turret center offset.
 );
 
-// TD Gunboat (VESSEL_TDGUNBOAT), dormant: TD's scripted gunboat as a GDI warship with an SSAM turret firing
-// Tomahawks, plus depth charges and Sensors against subs. See docs/naval-and-air-units.md.
+// TD Gunboat (VESSEL_TDGUNBOAT): TD's mission gunboat, which patrols its row firing Tomahawks and takes no orders.
+// See docs/naval-and-air-units.md.
 static VesselTypeClass const VesselTdGunBoat(VESSEL_TDGUNBOAT,
                                              TXT_PT,      // Text name (placeholder -- HD name via rules.ini Name=).
                                              "TDBOAT",    // INI name (TD-prefixed; matches the TDBOAT tileset).
@@ -202,12 +202,12 @@ static VesselTypeClass const VesselTdGunBoat(VESSEL_TDGUNBOAT,
                                              0x0000,      // Secondary weapon lateral offset.
                                              false,       // Only has eight facings?
                                              true,        // Always use the given name?
-                                             true,        // Combat turret equipped? Yes -- the RA SSAM box.
+                                             true,        // Combat turret equipped? Yes -- drawn in the hull frames.
                                              8,           // Rotation stages.
-                                             14           // Turret center offset (Turret_Adjust seats this turret).
+                                             14           // Turret center offset (where its Tomahawks leave).
 );
 
-// TD Hovercraft (VESSEL_TDLST), dormant: a GDI and Nod transport on VesselTransport's parameters.
+// TD Hovercraft (VESSEL_TDLST): TD's mission hovercraft, which drops its whole load at once and takes no orders.
 // See docs/naval-and-air-units.md.
 static VesselTypeClass const VesselTdLST(VESSEL_TDLST,
                                          TXT_TRANSPORT, // Text name (placeholder -- HD name via rules.ini Name=).
@@ -723,6 +723,11 @@ void VesselTypeClass::One_Time(void)
         ((void const*&)tdlst.CameoData) = As_Reference(VESSEL_TRANSPORT).CameoData;
     }
 
+    // TF: like TD's, the hovercraft can't be selected, targeted or harmed.
+    tdlst.IsSelectable = false;
+    tdlst.IsLegalTarget = false;
+    tdlst.IsImmune = true;
+
     VesselTypeClass& tdoblisub = As_Reference(VESSEL_TDOBLISUB);
     if (tdoblisub.ImageData == NULL) {
         ((void const*&)tdoblisub.ImageData) = As_Reference(VESSEL_SS).ImageData;
@@ -802,18 +807,6 @@ void VesselTypeClass::Turret_Adjust(DirType dir, int& x, int& y) const
     short yy = y;
 
     switch (Type) {
-    // TF: the TD Gunboat's foredeck turret seat per facing, baked by scripts/bake_turret_seats.py.
-    case VESSEL_TDGUNBOAT: {
-        static const signed char _tdboat_seat[16][2] = {
-            {0, -9},  {4, -8},   {8, -6},   {11, -3},  {12, 1},   {11, 5},  {8, 8},   {5, 10},
-            {0, 11},  {-4, 10},  {-8, 8},   {-11, 5},  {-12, 1},  {-11, -3}, {-8, -6}, {-5, -8},
-        };
-        int f = Dir_To_16(dir);
-        x = xx + _tdboat_seat[f][0];
-        y = yy + _tdboat_seat[f][1];
-        break;
-    }
-
     case VESSEL_TDCA: // = CA
     case VESSEL_CA:
         Normal_Move_Point(xx, yy, dir, 22);

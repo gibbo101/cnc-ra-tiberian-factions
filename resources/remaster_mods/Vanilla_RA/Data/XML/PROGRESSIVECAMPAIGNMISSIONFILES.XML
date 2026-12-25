@@ -1,0 +1,16 @@
+<?xml version="1.0" ?>
+<Campaign_Files>
+	<File>Campaigns/GDI_Missions.xml</File>
+	<File>Campaigns/Nod_Missions.xml</File>
+	<File>Campaigns/Console_Missions.xml</File>
+	<File>Campaigns/Funpark_Missions.xml</File>
+	<File>Campaigns/Ant_Missions.xml</File>
+
+	<File>Campaigns/RA_Allies_Missions.xml</File>
+	<File>Campaigns/RA_USSR_Missions.xml</File>
+	<!-- <File>Campaigns/RA_Counterstrike_Missions.xml</File> -->	
+	<File>Campaigns/RA_Aftermath_Missions.xml</File>
+
+	<File>Campaigns/TF_Dust_Missions.xml</File>
+	<File>Campaigns/TF_TD_Missions.xml</File>
+</Campaign_Files>

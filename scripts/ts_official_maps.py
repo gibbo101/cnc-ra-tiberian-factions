@@ -31,7 +31,6 @@ import meg_build  # noqa: E402
 import ra2_map  # noqa: E402
 import ts_map  # noqa: E402
 import ts_map_picture as picture_mod  # noqa: E402
-import r2_pack_garrison_fx as garrison_fx  # noqa: E402
 from ts_pack_pods import write_zip  # noqa: E402
 from meg_extract import read_member  # noqa: E402
 import steam_library  # noqa: E402
@@ -164,12 +163,17 @@ def civilian_type(name):
 
 
 def thumbnail(conv, header):
-    """The lobby thumbnail, DXT5 like the base game's: the map's playable bounds centred on a black 512 by 512 square
-    its longer side fills, the square the lobby places start markers in."""
-    side = max(conv.width, conv.height)
-    w, h = round(512 * conv.width / side), round(512 * conv.height / side)
+    """The lobby thumbnail of a converted map's playable bounds."""
+    return square_thumbnail(conv.crop, conv.width, conv.height, header)
+
+
+def square_thumbnail(picture, width, height, header):
+    """A lobby thumbnail, DXT5 like the base game's: a map picture of width by height cells centred on a black 512 by
+    512 square its longer side fills, the square the lobby places start markers in."""
+    side = max(width, height)
+    w, h = round(512 * width / side), round(512 * height / side)
     img = Image.new("RGB", (512, 512))
-    img.paste(conv.crop.convert("RGB").resize((w, h), Image.LANCZOS), ((512 - w) // 2, (512 - h) // 2))
+    img.paste(picture.convert("RGB").resize((w, h), Image.LANCZOS), ((512 - w) // 2, (512 - h) // 2))
     return header + dds_dxt5.encode_with_mips(img, 10)
 
 
@@ -329,6 +333,7 @@ def write_bridge_tiles(addon, pack):
 def ra2_extras(install, pack):
     """RA2 Theatres' art and sound beyond its maps', in the add-on: the tech buildings' object art the maps name in
     [TFObjectArt], once per RA2 theatre, and the garrison flashes and shot sound (docs/ra2-theatres.md)."""
+    import r2_pack_garrison_fx as garrison_fx
     srgb = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT")
     wanted = {}
     for f in sorted(os.listdir(os.path.join(pack, "CCDATA"))):
@@ -358,6 +363,7 @@ def ra2_extras(install, pack):
 def write_ra2_extras_lists(pack):
     """The add-on's object art and flashes in the mod's RA_STRUCTURES.XML and RA_VFX.XML, identical sets drawn from one
     ZIP, and its sound event in the mod's SFXEVENTSNONLOCALIZED.XML."""
+    import r2_pack_garrison_fx as garrison_fx
     srgb = os.path.join(pack, "Data/ART/TEXTURES/SRGB/RED_ALERT")
     for kind in ("STRUCTURES", "VFX"):
         folder = os.path.join(srgb, kind)
@@ -482,23 +488,29 @@ def csv_row(text_id, english):
 
 
 def write_text(addon, rows):
-    """Splices an add-on's map strings into ModText.csv (UTF-16 with a BOM, CRLF)."""
-    TEXT_BEGIN, TEXT_END = addon.text_begin, addon.text_end
+    """Splices an add-on's map strings into ModText.csv."""
+    splice_text(addon.text_begin, addon.text_end, rows)
+
+
+def splice_text(text_begin, text_end, rows):
+    """Puts `rows` between the text_begin and text_end marker rows of ModText.csv (UTF-16 with a BOM), adding the
+    block at the end the first time, in the line ending of the file's first row."""
     path = os.path.join(MOD, "Data/ModText.csv")
     with open(path, "rb") as f:
         text = f.read().decode("utf-16")
-    lines = text.split("\r\n")
-    begin = next((i for i, l in enumerate(lines) if l.startswith(f'"{TEXT_BEGIN}"')), None)
-    block = [csv_row(TEXT_BEGIN, "")] + rows + [csv_row(TEXT_END, "")]
+    nl = "\r\n" if text.split("\n", 1)[0].endswith("\r") else "\n"
+    lines = text.replace("\r\n", "\n").split("\n")
+    begin = next((i for i, line in enumerate(lines) if line.startswith(f'"{text_begin}"')), None)
+    block = [csv_row(text_begin, "")] + rows + [csv_row(text_end, "")]
     if begin is not None:
-        end = next(i for i, l in enumerate(lines) if l.startswith(f'"{TEXT_END}"'))
+        end = next(i for i, line in enumerate(lines) if line.startswith(f'"{text_end}"'))
         lines[begin:end + 1] = block
     else:
         while lines and lines[-1] == "":
             lines.pop()
         lines += block + [""]
     with open(path, "wb") as f:
-        f.write("\r\n".join(lines).encode("utf-16"))
+        f.write(nl.join(lines).encode("utf-16"))
 
 
 TIB_VARIANTS = 8        # redalert/tf_ts_maps.cpp picks one per cell

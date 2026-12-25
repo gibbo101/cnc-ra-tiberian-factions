@@ -96,9 +96,11 @@ Listing a map is data, and starting one needs a carrier entry the instance serve
 which has the entries, preview data, thumbnails, hooks and addresses. Each entry also needs its own `Mission`
 number. `PreviewLoadingTextureName` on an entry set neither the lobby's thumbnail nor the loading screen's.
 
-Entry numbers: TD multiplayer map *n* is 9*nn* (Sand Trap, TD's 2, is 902), TD's community maps 1 to 7 are 980 to
-986, and Hastings is 999. The set-texture hook asks for the base game's own thumbnail by that number: TD map *n*'s
-for 9*nn*, TD community map *k*'s for 979+*k*, Hastings' D6 for 999, so no thumbnail ships.
+Entry numbers: TD multiplayer map *n* is 9*nn* (Sand Trap, TD's 2, is 902), TD's community maps 1 to 7 are 980 to 986,
+and Hastings is 999. The TS and RA2 add-ons' maps start at 1001 and 2001, the bundled co-op maps at 3001 (Blue Alert)
+and 4001 (the TD co-op pack) (`coop-missions-design.md`). The set-texture hook asks for the base game's own thumbnail by
+that number: TD map *n*'s for 9*nn*, TD community map *k*'s for 979+*k*, Hastings' D6 for 999, so TD's maps ship no
+thumbnail; the add-ons' and bundled maps ship their own.
 
 TF's carrier is in `tf_launcher.cpp`. InstanceServerG reads the base `Instances.xml` before the DLL loads.
 ClientG sends any entry from 900 up under Hastings' `D6`, whose own client entry is removed so it isn't listed
@@ -115,8 +117,8 @@ memory at the menu is unchanged; a TD map in the match costs what any TD-terrain
 
 1. **TD's own classic data and the map pipeline.** Done: TD's templates and desert terrain on the
    TD theatres; `scripts/td_map_to_ra.py` writes a TD map in its own theatre, every template as the
-   DLL's TD template; `editor_manifest.py` lists the templates. The native map editor doesn't know
-   the TD theatres or the new terrain types yet.
+   DLL's TD template; `editor_manifest.py` lists the templates. The native map editor reads the TD
+   theatres from the manifest; TD's desert terrain types are still unknown to it.
 2. **Ore on TD slots.** Ore (`GOLD01-04`, `GEM01-04`) is only in RA's terrain tilesets, so the
    mod ships TD's three terrain tileset XMLs with an empty root and RA's ore tiles added (data
    only). Ore mines are in `RA_VFX` and should draw on any slot.

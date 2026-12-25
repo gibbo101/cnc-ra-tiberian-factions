@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/dust_campaigns.py. -->
+<CampaignMissions>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG401">
+		<MapStageUnlock network="client">2</MapStageUnlock>
+		<Instance>TF_TFTG401</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG402">
+		<MapStageUnlock network="client">3</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_2</MapSelectText>
+		<Instance>TF_TFTG402</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG403">
+		<MapStageUnlock network="client">4</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_3</MapSelectText>
+		<Instance>TF_TFTG403</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG404">
+		<MapStageUnlock network="client">5</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_4B</MapSelectText>
+		<Instance>TF_TFTG404</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG405">
+		<MapStageUnlock network="client">5</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_4A</MapSelectText>
+		<Instance>TF_TFTG405</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG406">
+		<MapStageUnlock network="client">6</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_4C</MapSelectText>
+		<Instance>TF_TFTG406</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG407">
+		<MapStageUnlock network="client">7</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_5A</MapSelectText>
+		<Instance>TF_TFTG407</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG408">
+		<MapStageUnlock network="client">7</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_5B</MapSelectText>
+		<Instance>TF_TFTG408</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG409">
+		<MapStageUnlock network="client">7</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_6A</MapSelectText>
+		<Instance>TF_TFTG409</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG410">
+		<MapStageUnlock network="client">7</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_6B</MapSelectText>
+		<Instance>TF_TFTG410</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG411">
+		<MapStageUnlock network="client">8</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_7-8</MapSelectText>
+		<Instance>TF_TFTG411</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG412">
+		<MapStageUnlock network="client">9</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_7-8</MapSelectText>
+		<Instance>TF_TFTG412</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG413">
+		<MapStageUnlock network="client">10</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_9A</MapSelectText>
+		<Instance>TF_TFTG413</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG414">
+		<MapStageUnlock network="client">10</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_9B</MapSelectText>
+		<Instance>TF_TFTG414</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG415">
+		<MapStageUnlock network="client">11</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_10</MapSelectText>
+		<Instance>TF_TFTG415</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG416">
+		<MapStageUnlock network="client">12</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_11A</MapSelectText>
+		<Instance>TF_TFTG416</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG417">
+		<MapStageUnlock network="client">12</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_11B</MapSelectText>
+		<Instance>TF_TFTG417</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG418">
+		<MapStageUnlock network="client">13</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_12</MapSelectText>
+		<Instance>TF_TFTG418</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG419">
+		<MapStageUnlock network="client">14</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_13A</MapSelectText>
+		<Instance>TF_TFTG419</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG420">
+		<MapStageUnlock network="client">14</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_13B</MapSelectText>
+		<Instance>TF_TFTG420</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG421">
+		<MapStageUnlock network="client">15</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_14A</MapSelectText>
+		<Instance>TF_TFTG421</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG422">
+		<MapStageUnlock network="client">15</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_14B</MapSelectText>
+		<Instance>TF_TFTG422</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG423">
+		<MapStageUnlock network="client">16</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_15</MapSelectText>
+		<Instance>TF_TFTG423</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG424">
+		<MapStageUnlock network="client">-1</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_16</MapSelectText>
+		<Instance>TF_TFTG424</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG425">
+		<MapStageUnlock network="client">-1</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_16</MapSelectText>
+		<Instance>TF_TFTG425</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTG426">
+		<MapStageUnlock network="client">-1</MapStageUnlock>
+		<MapSelectText network="client">TEXT_GDI_CAMPAIGN_16</MapSelectText>
+		<Instance>TF_TFTG426</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX421">
+		<Instance>TF_TFTX421</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX422">
+		<Instance>TF_TFTX422</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX423">
+		<Instance>TF_TFTX423</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX424">
+		<Instance>TF_TFTX424</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX425">
+		<Instance>TF_TFTX425</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX426">
+		<Instance>TF_TFTX426</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX427">
+		<Instance>TF_TFTX427</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX441">
+		<MapStageUnlock network="client">2</MapStageUnlock>
+		<Instance>TF_TFTX441</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX442">
+		<MapStageUnlock network="client">3</MapStageUnlock>
+		<Instance>TF_TFTX442</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX443">
+		<Instance>TF_TFTX443</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX444">
+		<Instance>TF_TFTX444</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX445">
+		<Instance>TF_TFTX445</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX446">
+		<Instance>TF_TFTX446</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX461">
+		<MapStageUnlock network="client">2</MapStageUnlock>
+		<Instance>TF_TFTX461</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX462">
+		<MapStageUnlock network="client">3</MapStageUnlock>
+		<Instance>TF_TFTX462</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX463">
+		<MapStageUnlock network="client">4</MapStageUnlock>
+		<Instance>TF_TFTX463</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX464">
+		<MapStageUnlock network="client">5</MapStageUnlock>
+		<Instance>TF_TFTX464</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX465">
+		<Instance>TF_TFTX465</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN501">
+		<MapStageUnlock network="client">2</MapStageUnlock>
+		<Instance>TF_TFTN501</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN502">
+		<MapStageUnlock network="client">3</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_2A</MapSelectText>
+		<Instance>TF_TFTN502</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN503">
+		<MapStageUnlock network="client">3</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_2B</MapSelectText>
+		<Instance>TF_TFTN503</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN504">
+		<MapStageUnlock network="client">4</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_3B</MapSelectText>
+		<Instance>TF_TFTN504</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN505">
+		<MapStageUnlock network="client">4</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_3A</MapSelectText>
+		<Instance>TF_TFTN505</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN506">
+		<MapStageUnlock network="client">5</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_4A</MapSelectText>
+		<Instance>TF_TFTN506</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN507">
+		<MapStageUnlock network="client">5</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_4B</MapSelectText>
+		<Instance>TF_TFTN507</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN508">
+		<MapStageUnlock network="client">6</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_5</MapSelectText>
+		<Instance>TF_TFTN508</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN509">
+		<MapStageUnlock network="client">7</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_6A</MapSelectText>
+		<Instance>TF_TFTN509</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN510">
+		<MapStageUnlock network="client">7</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_6B</MapSelectText>
+		<Instance>TF_TFTN510</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN511">
+		<MapStageUnlock network="client">7</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_6C</MapSelectText>
+		<Instance>TF_TFTN511</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN512">
+		<MapStageUnlock network="client">8</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_7A</MapSelectText>
+		<Instance>TF_TFTN512</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN513">
+		<MapStageUnlock network="client">8</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_7B</MapSelectText>
+		<Instance>TF_TFTN513</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN514">
+		<MapStageUnlock network="client">8</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_7C</MapSelectText>
+		<Instance>TF_TFTN514</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN515">
+		<MapStageUnlock network="client">9</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_8A</MapSelectText>
+		<Instance>TF_TFTN515</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN516">
+		<MapStageUnlock network="client">9</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_8B</MapSelectText>
+		<Instance>TF_TFTN516</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN517">
+		<MapStageUnlock network="client">10</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_9</MapSelectText>
+		<Instance>TF_TFTN517</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN518">
+		<MapStageUnlock network="client">11</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_10A</MapSelectText>
+		<Instance>TF_TFTN518</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN519">
+		<MapStageUnlock network="client">11</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_10B</MapSelectText>
+		<Instance>TF_TFTN519</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN520">
+		<MapStageUnlock network="client">12</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_11A</MapSelectText>
+		<Instance>TF_TFTN520</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN521">
+		<MapStageUnlock network="client">12</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_11B</MapSelectText>
+		<Instance>TF_TFTN521</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN522">
+		<MapStageUnlock network="client">13</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_12</MapSelectText>
+		<Instance>TF_TFTN522</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN523">
+		<MapStageUnlock network="client">-1</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_13A</MapSelectText>
+		<Instance>TF_TFTN523</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN524">
+		<MapStageUnlock network="client">-1</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_13B</MapSelectText>
+		<Instance>TF_TFTN524</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTN525">
+		<MapStageUnlock network="client">-1</MapStageUnlock>
+		<MapSelectText network="client">TEXT_NOD_CAMPAIGN_13C</MapSelectText>
+		<Instance>TF_TFTN525</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX521">
+		<Instance>TF_TFTX521</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX522">
+		<Instance>TF_TFTX522</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX523">
+		<Instance>TF_TFTX523</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX524">
+		<Instance>TF_TFTX524</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX525">
+		<Instance>TF_TFTX525</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX526">
+		<Instance>TF_TFTX526</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX527">
+		<Instance>TF_TFTX527</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX528">
+		<Instance>TF_TFTX528</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX541">
+		<MapStageUnlock network="client">2</MapStageUnlock>
+		<Instance>TF_TFTX541</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX542">
+		<Instance>TF_TFTX542</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX543">
+		<Instance>TF_TFTX543</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+	<ProgressiveCampaignMissionTypeClass Name="TF_TFTX544">
+		<Instance>TF_TFTX544</Instance>
+	</ProgressiveCampaignMissionTypeClass>
+</CampaignMissions>
