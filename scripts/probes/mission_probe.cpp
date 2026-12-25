@@ -122,7 +122,7 @@ int main(int argc, char** argv)
         printf("can't load the DLL: %lu\n", GetLastError());
         return 2;
     }
-    std::string data = install + "\\DATA\\CNCDATA\\RED_ALERT\\", content = data + "Aftermath";
+    std::string data = install + "\\DATA\\CNCDATA\\RED_ALERT\\", content = data + (getenv("TF_PROBE_DISC") ? getenv("TF_PROBE_DISC") : "Aftermath");
     Entry<VersionFn>(dll, "CNC_Version")(HOST_VERSION);
     PathFn path = Entry<PathFn>(dll, "CNC_Add_Mod_Path");
     path((mod + "\\CCDATA").c_str());
