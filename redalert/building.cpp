@@ -108,6 +108,7 @@
 #include "tf_settings.h"
 #include "tf_laserfence.h"
 #include "tf_grid.h"
+#include "tf_coop.h"
 #include "tf_garrison.h"
 #include "tf_ts_maps.h"
 #include "utracker.h"
@@ -9049,9 +9050,9 @@ void BuildingClass::Factory_AI(void)
                 */
                 if (House->IsStarted && House->Available_Money() > 10) {
 
-                    // TF: a computer house runs one order per factory category, as a human does; parallel orders would
-                    // compound Time_To_Build's factory divisor and could exhaust the FactoryClass heap.
-                    if (!House->IsHuman) {
+                    // TF: outside missions a computer house runs one order per factory category, as a human does;
+                    // parallel ones would compound Time_To_Build's factory divisor and could fill the factory heap.
+                    if (!House->IsHuman && !TF_Scripted()) {
                         bool category_busy = false;
                         for (int index = 0; index < Buildings.Count(); index++) {
                             BuildingClass const* b = Buildings.Ptr(index);

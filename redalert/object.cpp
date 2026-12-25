@@ -98,6 +98,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_coop.h"
 
 /*
 **	Selected objects have a special marking box around them. This is the shapes that are
@@ -2384,9 +2385,12 @@ void ObjectTypeClass::One_Time(void)
 // the type's Owner=, and a TS-tree type exits only a TS factory, which builds only TS-tree types.
 bool TF_Factory_Fits(BuildingClass const* factory, TechnoTypeClass const* type)
 {
+    // TF: a mission's computer houses order any side's units, as Can_Build lets them; refusing one would block the
+    // factory for the rest of the mission.
     bool const ts_factory = (factory->Is_TS_War_Factory() || *factory == STRUCT_TSPILE || *factory == STRUCT_TSHPAD
                              || *factory == STRUCT_TSDROP || *factory == STRUCT_TSNHAND || *factory == STRUCT_TSNHPAD);
-    return ((1L << factory->ActLike) & type->Get_Ownable()) && ts_factory == TF_Is_TS_Tree_Type(type);
+    bool const side_fits = ((1L << factory->ActLike) & type->Get_Ownable()) != 0;
+    return (side_fits || (!factory->House->IsHuman && TF_Scripted())) && ts_factory == TF_Is_TS_Tree_Type(type);
 }
 
 BuildingClass* ObjectTypeClass::Who_Can_Build_Me(bool intheory, bool legal, HousesType house) const
