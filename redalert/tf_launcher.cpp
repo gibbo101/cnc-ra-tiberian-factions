@@ -561,8 +561,10 @@ MsvcWString* Campaign_First(const void* instance, MsvcWString* label)
         || ((const char*)instance)[INSTANCE_NO_LABEL] != 0 || !TF_Campaign_Text(campaign, "NAME", name, 48)) {
         return label;
     }
+    const wchar_t* stock = Wide_Chars(label);
+    stock += wcsspn(stock, L" "); // the stock label opens with a space
     wchar_t text[112];
-    _snwprintf(text, 111, L"%.47ls: %.60ls", name, Wide_Chars(label));
+    _snwprintf(text, 111, L"%.47ls: %.60ls", name, stock);
     text[111] = 0;
     ((WStringAssignFn)WSTRING_ASSIGN)(label, text, (unsigned)wcslen(text));
     return label;
