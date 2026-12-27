@@ -2147,8 +2147,9 @@ void HouseClass::AI(void)
     if (IsToDie && BorrowedTime == 0) {
         IsToDie = false;
         Blowup_All();
-        // TF: a co-op mission's map houses are never a player defeated.
-        if (Session.Type == GAME_GLYPHX_MULTIPLAYER && !TF_Coop_Scenario_House(this)) {
+        // TF: a player is announced once: not here when their last unit went before this delay ended, nor when the
+        // blast above flagged them again. A co-op mission's map houses are never a player defeated.
+        if (Session.Type == GAME_GLYPHX_MULTIPLAYER && !IsDefeated && !TF_Coop_Scenario_House(this)) {
             MPlayer_Defeated();
         }
     }
