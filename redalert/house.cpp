@@ -146,6 +146,7 @@
 #include "tf_settings.h"
 #include "tf_ts_maps.h"
 #include "tf_coop.h"
+#include "tf_campaigns.h"
 
 TFixedIHeapClass<HouseClass::BuildChoiceClass> HouseClass::BuildChoice;
 
@@ -1713,7 +1714,8 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
     ** game in 'downshifted' mode against CounterStrike or Red Alert, then
     ** don't allow building this unit.
     */
-    if (!NewUnitsEnabled) {
+    // TF: the ID test takes TD's own men and vehicles for Aftermath's, so a TD mission skips it.
+    if (!NewUnitsEnabled && !TF_Campaign_Td_Mission()) {
         switch (type->What_Am_I()) {
         case RTTI_INFANTRYTYPE:
             if (((InfantryTypeClass*)type)->ID >= INFANTRY_RA_COUNT)
