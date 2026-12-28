@@ -2,6 +2,28 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
+## [6.5.0] — 2026-12-28
+
+### Added
+- 99 co-op missions for two players, over LAN or online: TaxOwlbear's Blue Alert in Red Alert, and )0_0('s Tiberian
+  Dawn missions, from GDI and Nod to Covert Ops, Special Ops and Funpark. You win or lose together.
+- The CAMPAIGNS screen: pick a campaign, and each opens on its own page.
+- Tiberian Dawn's own campaigns, playable in Red Alert, with their briefings, maps and movies.
+- Two campaigns by TaxOwlbear: Red Dust, for the Allies and Soviets, and Tiberian Dust, for GDI.
+
+### Changed
+- Red Alert's own campaigns, expansions and Ants are back, on their own page.
+- Saved games say which campaign they're from.
+- Ion Cannon beams strike from the top of the screen.
+- Saved games from earlier versions will not load; Load Game greys them out.
+
+### Fixed
+- Fixed an issue where a LAN host's Start and Back buttons could stay greyed out.
+- Fixed an issue where quick loading a save from another version crashed the match.
+- Fixed an issue where soldiers could lose their target or freeze after an order.
+- Fixed an issue where units couldn't cross some of Tiberian Dawn's diagonal bridges.
+- Fixed an issue where the Ion Cannon's beam was squashed with TD-Assets enabled.
+
 ## [6.1.1] — 2026-12-14
 
 ### Changed

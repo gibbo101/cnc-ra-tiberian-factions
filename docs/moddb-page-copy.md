@@ -46,7 +46,7 @@ authentic art and sound. Six factions on the same map.
 
 <p><i>My son asked me who would win if GDI battled the Soviets. Now we can find out.</i></p>
 
-<h2>Now with online play!</h2>
+<h2>Online play, co-op missions and campaigns!</h2>
 
 <p><b>Making your own mod?</b> Everything building this one taught us is in the
 <a href="https://gibbo101.github.io/remastered-modding-field-manual/">Red Alert Remastered Modding Field Manual</a>.</p>
@@ -89,6 +89,10 @@ every faction gets its own radar crest, sidebar tabs and EVA voice, in LAN games
 picker shows each faction's emblem.</li>
 <li><b>A new front end.</b> The Tiberian Factions title, intro, main menu, loading screen and
 lobbies.</li>
+<li><b>Co-op missions.</b> 99 of them for two players, over LAN or online. Take on TaxOwlbear's Blue Alert in Red
+Alert, or )0_0('s Tiberian Dawn missions.</li>
+<li><b>Campaigns.</b> Red Alert's and Tiberian Dawn's original campaigns return, plus TaxOwlbear's Red Dust and Tiberian
+Dust campaigns. Experience the original campaigns from the opposite perspective!</li>
 <li><b>Online play over Steam.</b> TIBERIAN FACTIONS ONLINE on the main menu hosts and joins games
 with players on the same version and add-ons. It needs the Steam version of C&amp;C Remastered.</li>
 <li><b>Walls and gates.</b> Every faction has a gate that opens for its own units, and
@@ -128,7 +132,7 @@ badly.</p>
 RedAlert.dll (for example CFE Patch Redux). Disable other DLL mods first.</li>
 <li>Single-player skirmish is the main tested mode. LAN and online play work, and every player
 gets their own faction's crest, EVA and hotkeys.</li>
-<li>Saved games from before 5.5 will not load; Load Game greys them out.</li>
+<li>Saved games from earlier versions will not load; Load Game greys them out.</li>
 <li>The Tiberian Sun AIs don't yet use every special building, such as Firestorm Defense, and
 build no navy or transports, so they can't cross water on maps split by sea. No faction's AI
 builds walls or gates.</li>
@@ -139,8 +143,7 @@ builds walls or gates.</li>
 <ul>
 <li><b>A balance pass for TS GDI and TS Nod.</b></li>
 <li><b>Further AI improvements.</b></li>
-<li><b>Tiberian Factions campaigns.</b></li>
-<li><b>Co-op missions</b> for two players.</li>
+<li><b>A Tiberian Factions campaign</b> of our own.</li>
 </ul>
 
 <h2>My other C&amp;C projects</h2>
@@ -162,7 +165,11 @@ DLL source is GPL v3, inherited from EA's 2020 Remastered Collection source rele
 <b>The OpenTS Developers</b> (<a href="https://github.com/OpenTS-Developers/OpenTS">OpenTS</a>,
 the reference for Tiberian Sun's units, weapons and rules). <b>hazelnut</b> (the Tiberian Sun
 GDI emblem, via <a href="https://www.steamgriddb.com/">SteamGridDB</a>). <b>Archivo Black</b>
-(SIL Open Font License), the lettering in the Tiberian Factions title.</p>
+(SIL Open Font License), the lettering in the Tiberian Factions title. <b>TaxOwlbear</b> (the
+<a href="https://www.moddb.com/mods/command-conquer-blue-alert">Blue Alert</a> co-op missions and the
+<a href="https://www.moddb.com/mods/command-conquer-red-dust">Red Dust</a> and
+<a href="https://www.moddb.com/mods/command-conquer-tiberian-dust">Tiberian Dust</a> campaigns, included with permission).
+<b>)0_0(</b> (the Tiberian Dawn co-op missions, included with permission).</p>
 
 <h2>Acknowledgements</h2>
 <p>This project does not bundle these mods, but their work shaped the approach. Thanks to

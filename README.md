@@ -2,7 +2,7 @@
 
 **EA has not endorsed and does not support this product.**
 
-A mod for **Command & Conquer: Red Alert Remastered** that adds **GDI** and **Nod**, the two factions from *Tiberian Dawn*, and **GDI and Nod from *Tiberian Sun***, as fully playable sides alongside the original Allies and Soviets. Pick any of the five in skirmish and fight them all on the same map: **Allies vs Soviets vs GDI vs Nod vs Tiberian Sun GDI**.
+A mod for **Command & Conquer: Red Alert Remastered** that adds **GDI** and **Nod**, the two factions from *Tiberian Dawn*, and **GDI and Nod from *Tiberian Sun***, as fully playable sides alongside the original Allies and Soviets. Pick any of the six in skirmish and fight them all on the same map: **Allies vs Soviets vs GDI vs Nod vs Tiberian Sun GDI vs Tiberian Sun Nod**.
 
 ## What this mod adds
 
@@ -36,9 +36,13 @@ GDI and Nod aren't reskins. They're complete factions with their own bases, armi
 
 **Online play over Steam.** The base game turns its online play off whenever a mod is enabled. **TIBERIAN FACTIONS ONLINE**, on the main menu, hosts and joins games with players on the same version and add-ons.
 
+**Co-op missions for two players.** 99 missions to win or lose together, over LAN or online: 41 Red Alert missions from TaxOwlbear's Blue Alert, and 58 Tiberian Dawn missions by )0_0(, covering GDI, Nod, Covert Operations, Special Operations and Funpark. Pick one from the lobby's Co-op tab and read its briefing there. Every seat needs a person. A co-op map of your own plays from the lobby's Custom tab.
+
+**Campaigns.** CAMPAIGNS on the main menu opens Red Alert's own missions, expansions and Ants included; Tiberian Dawn's, converted to play in Red Alert, bonus missions included; and two campaigns by TaxOwlbear. Red Dust (28 missions, Allied and Soviet) and Tiberian Dust (5 missions, GDI) fight the two wars from the opposite side.
+
 **Walls and gates for every faction.** Each faction builds its own gate, and walls placed in a line fill the gap between them.
 
-**Every faction keeps its own tree, and capturing changes hands.** GDI, Nod, Allies, and Soviets each build their own Construction Yard, MCV, War Factory, and Helipad. Capture a rival's yard or factory and you can build that faction's arsenal too, with badges on the cameos showing which of your factions builds what. The **Unholy Alliance** skirmish mode starts every player with an Allied, Soviet, GDI, Nod, and Tiberian Sun GDI MCV.
+**Every faction keeps its own tree, and capturing changes hands.** GDI, Nod, Allies, and Soviets each build their own Construction Yard, MCV, War Factory, and Helipad. Capture a rival's yard or factory and you can build that faction's arsenal too, with badges on the cameos showing which of your factions builds what. The **Unholy Alliance** skirmish mode starts every player with an Allied, Soviet, GDI, Nod, Tiberian Sun GDI and Tiberian Sun Nod MCV.
 
 **Tiberium.** Green crystal fields alongside Red Alert's ore, worth the same to a harvester. They grow and spread, hurt infantry who walk through them, and infantry who die in them can rise again as visceroids. Blossom trees seed fresh fields around them.
 
@@ -48,13 +52,13 @@ GDI and Nod aren't reskins. They're complete factions with their own bases, armi
 
 **Crate surprises.** Unit crates draw from every faction's vehicles, and a few rare tanks turn up only in crates.
 
-**Computer opponents for every faction.** The AI builds a base, runs an economy and fields an army, with ships on water maps for GDI and Nod. Each AI takes its own Easy, Medium, or Hard setting from the lobby, shown at the start of every match. You can fill a skirmish with any mix of the five sides.
+**Computer opponents for every faction.** The AI builds a base, runs an economy and fields an army, with ships on water maps for GDI and Nod. Each AI takes its own Easy, Medium, or Hard setting from the lobby, shown at the start of every match. You can fill a skirmish with any mix of the six sides.
 
 **Authentic look and sound.** Tiberian Dawn unit and EVA voices, plus building and weapon sound effects including the Obelisk's charge-up and red laser and the Ion Cannon strike.
 
 ## How to play
 
-Subscribe on the Steam Workshop to **Tiberian Factions for Red Alert** and to **Tiberian Sun HD Assets**, which carries the Tiberian Sun art and sounds. Enable both from the mod list when you launch Red Alert in C&C Remastered, then restart the game: it only picks up a change to enabled mods after a restart. Start a skirmish, and GDI, Nod, and TS GDI will appear as selectable factions alongside Allies and Soviets, for you and for the AI. Without the asset pack the mod still plays, but TS GDI is locked.
+Subscribe on the Steam Workshop to **Tiberian Factions for Red Alert** and to **Tiberian Sun HD Assets**, which carries the Tiberian Sun art and sounds. Enable both from the mod list when you launch Red Alert in C&C Remastered, then restart the game: it only picks up a change to enabled mods after a restart. Start a skirmish, and GDI, Nod, TS GDI and TS Nod will appear as selectable factions alongside Allies and Soviets, for you and for the AI. Without the asset pack the mod still plays, but TS GDI and TS Nod are locked.
 
 (Alternatively, download the release zip from GitHub and extract both folders it holds into `Documents/CnCRemastered/Mods/Red_Alert/`.)
 
@@ -100,8 +104,7 @@ In a LAN game each player's `[Sidebar]` is their own, and the host's `[AI]` and 
 
 - **A balance pass for TS GDI and TS Nod:** 5.0.0 uses Tiberian Sun's exact values.
 - **Smarter AI:** continued improvements to how the computer opponents build, defend, and use their armies and superweapons, including naval invasions.
-- **GDI and Nod campaigns:** story campaigns for both factions.
-- **Co-op missions:** scripted missions for two players.
+- **A Tiberian Factions campaign:** a story of our own for GDI and Nod.
 
 ## Compatibility
 
@@ -148,7 +151,7 @@ Tiberian Factions' code, scripts and tools are written with AI assistance. How i
 - **Westwood Studios / EA:** Tiberian Sun (1999) and Red Alert 2 (2000), and **EA Los Angeles:** Command & Conquer 3: Tiberium Wars (2007), whose art and audio the mod uses.
 - **Westwood Studios / EA:** the original game manuals for Command & Conquer, Red Alert, The Aftermath and Tiberian Sun, whose unit and faction descriptions the Faction Encyclopedia quotes.
 - **hazelnut** ([SteamGridDB](https://www.steamgriddb.com/)): the Tiberian Sun GDI emblem on the TS GDI faction's cameo badges and faction icon.
-- **TaxOwlbear** ([Blue Alert](https://www.moddb.com/mods/command-conquer-blue-alert)): the Blue Alert co-op missions, included with the author's permission and adapted to the mod's faction buildings.
+- **TaxOwlbear**: the [Blue Alert](https://www.moddb.com/mods/command-conquer-blue-alert) co-op missions and the [Red Dust](https://www.moddb.com/mods/command-conquer-red-dust) and [Tiberian Dust](https://www.moddb.com/mods/command-conquer-tiberian-dust) campaigns, included with the author's permission. Blue Alert and Red Dust are adapted to the mod's faction buildings, and Tiberian Dust is converted to play in Red Alert.
 - **)0_0(**: the Tiberian Dawn co-op missions, included with the author's permission and converted to play in Red Alert on the mod's GDI and Nod buildings.
 - **[The Assembly Armada](https://github.com/TheAssemblyArmada):** Vanilla Conquer maintainers.
 
