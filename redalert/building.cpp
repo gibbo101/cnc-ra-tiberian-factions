@@ -5866,7 +5866,8 @@ bool BuildingClass::Can_Capture(void) const
     bool can_capture = Class->IsCaptureable && Mission != MISSION_DECONSTRUCTION;
 
     // Only allow capturing of multiplayer-owned structures
-    if (Session.Type != GAME_NORMAL) {
+    // TF: a co-op mission keeps the campaign's rule, as its script may send a spy into one.
+    if (!TF_Scripted()) {
         if (*this == STRUCT_V01) { // Check to fix exploit in specific map 'Tournament Ore Rift'
             can_capture = false;
         }
