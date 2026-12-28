@@ -1,12 +1,12 @@
 # Mission Select and campaign tabs
 
-**Status:** Reference. No campaign ships yet (`gdi-nod-campaign-story.md`; it waits behind the AI
-milestone).
+**Status:** Reference. The mod's bundled campaigns ship through the mission carrier (`campaigns-page.md`); its own
+campaign isn't written yet (`gdi-nod-campaign-story.md`).
 
 Mission Select reads `INSTANCES.XML`. A campaign mission is delivered by shadowing an existing
 Counterstrike or Aftermath slot's scenario INI from the mod's `CCDATA/`, with `[Digest]` stripped
 (proven on the desktop and the Deck). The CAMPAIGNS page (`campaigns-page.md`) owns the
-roster: it hides the stock missions and places the mod's own on each tab.
+roster: it puts every mission on its campaign's own page.
 
 Tools: `scripts/meg_extract.py` (read), **`scripts/meg_pack.py`** (repack — byte-identical round-trip, no integrity check), `scripts/mix_namedb.py` (CRC→name). Format detail: `mix-file-format.md`. Launcher boundary: `launcher-vs-dll-ownership.md`.
 

@@ -523,7 +523,7 @@ The TD flamethrower taught two distinct lessons. Both apply to **any** weapon wh
 ```
 The overlay then resolves the real `TDFLAME-<dir>` tile by IniName. **Generalises: any TD anim that is HD-tile-only needs a donor ImageData or it renders green.**
 
-**(c) TD-prefix the anim names.** See the field manual's [HD tilesets and ZIPs](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/hd-tilesets-and-zips.md#traps), Traps ("Don't reuse a stock tile name"); `FLAME-*` has 208 refs in CONFIG.MEG. TF renames them `TDFLAME-*` everywhere: ctor names, `RA_VFX.XML` tiles and frame paths, bundled ZIPs, rules.ini `Anim=` (same trap as `TDIONSFX`/`TDDRAGON`).
+**(c) TD-prefix the anim names.** See the field manual's [HD tilesets and ZIPs](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/hd-tilesets-and-zips.md#traps), Traps ("Don't reuse a stock tile name"); `FLAME-*` has 208 refs in CONFIG.MEG. TF renames them `TDFLAME-*` everywhere: ctor names, `RA_VFX.XML` tiles and frame paths, bundled ZIPs, rules.ini `Anim=` (same trap as `TDDRAGON`; the Ion Cannon's is `TFIONSFX`, since TD-Assets ships a `TDIONSFX`).
 
 **Process note:** a one-line diagnostic log (`Anim(raw)`, `a(dir)`, `IniName`, the spawned pointer) proves the DLL side and isolates a render-path bug like (b); speculative deploys don't. Ship logging in the *first* test of any new entity (see the infantry recipe).
 

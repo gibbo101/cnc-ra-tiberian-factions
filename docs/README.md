@@ -136,7 +136,7 @@ sections, and `package-for-workshop.sh` runs it.
 ### Maps, campaign and co-op
 - `official-map-hybrids.md` — official maps as Tiberium/Ore hybrids.
 - `official-map-hybrids-list.md` — the generated list of every map.
-- `campaigns-page.md` — the CAMPAIGNS page: tabs, crests, COMING SOON, adding missions to a tab.
+- `campaigns-page.md` — the campaign selector and the CAMPAIGNS page: tabs, bundled campaigns, the mission carrier, saves, adding missions.
 - `campaign-tabs-research.md` — the Mission Select pipeline and hijacked slots.
 - `gdi-nod-campaign-story.md` — the GDI and Nod campaign story.
 - `coop-missions-design.md` — co-op missions.

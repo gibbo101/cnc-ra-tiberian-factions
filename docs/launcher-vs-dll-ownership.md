@@ -250,10 +250,10 @@ rest. Each checks ClientG's bytes before writing and leaves a different build al
 
 | Install | What it patches | Doc |
 |---|---|---|
-| `Campaign_Page_Install` | Mission Select becomes the CAMPAIGNS page | `campaigns-page.md` |
+| `Campaign_Select_Install`, `Campaign_Page_Install`, `Mission_Tabs_Install`, `Save_Labels_Install` | the campaign selector, the CAMPAIGNS page, its tabs, and campaign names on saves | `campaigns-page.md` |
 | `Pack_Notice_Install` | the pack panel, the lobby's faction list, the save check, the ADD-ONS and FACTION ENCYCLOPEDIA buttons | `pack-panel.md`, `encyclopedia.md` |
 | `TF_Music_Install` | the skirmish music and the jukebox | `skirmish-music.md`, `music-import.md` |
-| `Carrier_Install` | the mission carrier's launch calls (dev builds) | `campaigns-page.md` |
+| `Carrier_Install` | the mission carrier: launches, the maps between missions, and saves of the mod's own missions | `campaigns-page.md` |
 | `Keep_Splash_Preload` | the splash preload always runs | `sprite-memory.md` |
 | `TF_Compressed_Art_Install` | sprite frames reach the graphics card as BC7 | `sprite-memory.md` |
 | `TF_Lan_Bridge_Install`, `TF_Online_Install` | the launcher's `sendto` and `connect`, carrying LAN games online | `tf-online.md`, `lan-over-internet.md` |

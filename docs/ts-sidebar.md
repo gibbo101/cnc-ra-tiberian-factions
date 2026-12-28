@@ -1,7 +1,8 @@
 # The TS sidebars and sidebar styles
 
-**Status:** Design; ships in 6.1.0. TS GDI and TS Nod each have their own sidebar, and any faction can play on any
-of the four sidebars (Settings, GENERAL > SIDEBAR STYLE).
+**Status:** Design. TS GDI and TS Nod each have their own sidebar, and any faction can play on any of the four
+sidebars (Settings, GENERAL > SIDEBAR STYLE), in skirmish and in missions. A mission's `<House>` picks whose setting
+it follows.
 **Open:** more styles (Red Alert 2, C&C 3, Red Alert 3).
 
 Each Tiberian Sun side has its own HUD scene beside RA's and TD's: `TS_TACTICAL.BUI` for TS GDI, `TN_TACTICAL.BUI`

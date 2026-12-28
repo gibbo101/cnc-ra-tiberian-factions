@@ -2,7 +2,7 @@
 
 **Status:** Reference. A LAN match on a map flagged `[Basic] IsCoopMode=yes` plays the map as a campaign mission for
 its human players, who win and lose together. The 41 Blue Alert missions and the 58 Tiberian Dawn
-co-op missions ship on the LAN lobby's Co-op tab. Built for the next release.
+co-op missions ship on the LAN lobby's Co-op tab.
 **Open:** the CnCNet lobby's lock; the lobby lock for a co-op map subscribed from the Workshop.
 
 The flag follows the convention co-op map packs for Red Alert already use. A map without it plays exactly as
@@ -57,6 +57,9 @@ script run ask it instead of `Session.Type == GAME_NORMAL`.
   leaves its player nothing to build. The map houses can build everything, as a campaign's do.
 - **Teams.** The humans are allied with each other. A map house's `Allies=` line keeps the Multi houses it names,
   which the stock owner list drops in multiplayer.
+- **As the original.** Villagers are friendly or fair game as the mission's single-player original has them. A
+  player's Temple of Nod arms one missile per mission after TD's 14-minute charge, at the campaign's strength, and a
+  computer's fires only when a trigger says so. The single-player missions play the same missile.
 - **The script.** The map houses build their team types' units, the briefing text shows at start, and civilian
   evacuation follows the map's `EnableEvac=`.
 - **Who plays what.** An action aimed at the player (text, speech, sound, reveals, shroud) runs once for each human
@@ -65,8 +68,10 @@ script run ask it instead of `Session.Type == GAME_NORMAL`.
   An entry trigger that names one player fires for any human's units, except one that needs two players who are
   both still playing to enter.
 - **Winning and losing.** A Win action makes the humans win when the house it names is a human or allied with
-  one, and lose otherwise; a Lose action the reverse. The map's triggers decide defeat: neither losing every
-  building nor having no units left knocks a player out, as in the campaign.
+  one, and lose otherwise; a Lose action the reverse, and every human loses together. The map's triggers decide
+  defeat: neither losing every building nor having no units left knocks a player out. A trigger on a human's forces
+  being destroyed ignores civilians, village buildings, TD's gunboat and ships not yet on the map
+  (`TF_Coop_Wiped_Out`). A player who quits leaves their forces idle and the mission goes on.
 - **Rules.** The campaign's, whatever the lobby set: ore grows and spreads at the rules' rate, the shroud doesn't
   grow back, the MCV redeploys as the rules say, superweapons are on, modern balance is off, the game type is the
   standard one, and no crate appears (random and truck crates are off, and the stock game never places a map's own

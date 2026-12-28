@@ -23,8 +23,10 @@ manual's [Air delivery, fleets and support powers](https://github.com/gibbo101/r
 | both | | the RA `LST` transport |
 | GDI | GDI Airfield (`TDGAFLD`, behind TDHQ) | `TDA10` A-10 Warthog: fixed-wing napalm strafer, 60 HP, 3 runs a sortie, TD's `A10.ZIP` (32 frames) |
 
-**Dormant** (`TechLevel=-1`; enum slots, art and turret seat tables kept for revival): the TD
-Gunboat `TDBOAT`, the Hovercraft `TDLST`, the Obelisk Sub `TDOBLISUB` and a Helicarrier. The
+**Mission ships** (`TechLevel=-1`, never built): the TD Gunboat `TDBOAT` patrols its row firing Tomahawks, and the
+Hovercraft `TDLST` lands its load and leaves. Both keep TD's own orders and take none from the player.
+
+**Dormant** (`TechLevel=-1`; enum slots, art and turret seat tables kept for revival): the Obelisk Sub `TDOBLISUB` and a Helicarrier. The
 Obelisk Sub carries a working charge wind-up: it surfaces, plays the Obelisk power-up hum and is
 exposed for about 3 s before the laser fires (`VesselClass::AI`, gated in `Can_Fire`, the
 `ObeliskCharge` timer); its laser is a clone (`[TDObeliskSubLaser]`) so it tunes apart from the

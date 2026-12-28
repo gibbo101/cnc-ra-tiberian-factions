@@ -236,8 +236,7 @@ Order: the Theatres rebuild, AI pass, campaigns.
 ## Bigger arcs
 
 - **Campaign, "The Inheritance War"** (`gdi-nod-campaign-story.md`, `campaigns-page.md`): waits behind the AI
-  milestone. First task: a launch route that ships, either the mission carrier reading its missions from data or
-  a hijacked Aftermath slot given `<House>GDI</House>`, then GDI mission 1 for real on the GDI tab, with a map,
+  milestone. The mission carrier is its launch route. First task: GDI mission 1 for real on the GDI tab, with a map,
   briefing and win/lose conditions, before committing to all nine. With it, flatten the difficulty stat
   multipliers: `resources/remaster_mods/Vanilla_RA/CCDATA/rules.ini` `[Easy]`/`[Difficult]` still carry the stock spread (Easy Firepower 1.2 / Armor
   1.2 / ROF .8 / Cost .8), and difficulty is meant to be behavioural only. Skirmish never reads them: every house

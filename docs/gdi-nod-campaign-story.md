@@ -133,7 +133,7 @@ from the shadows… We estimated the Brotherhood would tire of the USSR by the e
 - **Hijack only (proven on the desktop and the Deck).** Re-style
   existing CS/AM instances; new instances list but cannot launch (the field manual's
   [Custom campaigns](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/maps-and-lobby/custom-campaigns.md#adding-a-mission-data-shows-it-but-launching-is-the-hard-part),
-  Adding a mission; the mission carrier in `campaigns-page.md` is dev builds only). GDI uses the 9 `Mobius_Aftermath_Allied_Map_Base` slots; Nod the 8
+  Adding a mission), except through the mission carrier (`campaigns-page.md`), which ships and needs no hijacked slot. GDI uses the 9 `Mobius_Aftermath_Allied_Map_Base` slots; Nod the 8
   `Mobius_USSR_Counterstrike_Map_Base` slots, since a slot's tab follows its side and TF's tab sort files Nod
   with the Soviets. The Allied Counterstrike (8) and Soviet Aftermath (9) slots stay in
   reserve — bonus missions, interludes, or a second act. **The delivery is confirmed in game:** a

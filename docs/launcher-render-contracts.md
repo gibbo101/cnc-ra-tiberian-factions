@@ -33,7 +33,7 @@ its frame count dropped, so keep `LineMaxFrames <= 5` on the `Lines[]` path.
 ## 4. Custom anim types render; a stage without a tile draws the white box
 
 A DLL-added `AnimType` with mod-shipped art and a tileset entry renders like any other: the Ion Cannon's
-`TDIONSFX.ZIP`, the C&C3 railgun shot. The tile-per-stage, free-anim, `timedelay` and straight-alpha rules are in
+`TFIONSFX.ZIP`, the C&C3 railgun shot. The tile-per-stage, free-anim, `timedelay` and straight-alpha rules are in
 the field manual's [How the launcher draws sprites](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/art/how-the-launcher-draws-sprites.md#rules),
 rules. Vanilla passes a `timedelay` only for a few fades and fires (`bullet.cpp`, `terrain.cpp`). Have the
 generator patch the tile count into the XML, as `ts_gen_sonicwave.py` does.
