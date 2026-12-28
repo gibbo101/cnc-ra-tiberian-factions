@@ -1,6 +1,7 @@
 // Runs a mission in the mod's RedAlert.dll with no launcher and prints its objects (scripts/probes/mission_probe.sh).
 // usage: mission_probe <install> <mod dir> <map.INI> <coop|USSR|GREECE> <seconds> <TYPE,TYPE|*> [order ..]
-// An order is <second>:<player 1 or 2>:<kind>:<object id>:<cell>[:force], kind an object type number from dllinterface.h.
+// An order is <second>:<player 1 or 2>:<kind>:<object id>:<cell>[:force], the cell counted from the map's own corner,
+// kind an object type number from dllinterface.h.
 #include <windows.h>
 #include <cstdio>
 #include <cstdlib>
@@ -107,6 +108,27 @@ void Show_Cameras(StateFn state, const unsigned __int64* ids, unsigned char* buf
 }
 } // namespace
 
+// Prints what each player's sidebar offers, whenever that changes.
+static void Show_Sidebars(StateFn state, const unsigned __int64* ids, int players, unsigned char* buffer, unsigned size)
+{
+    static std::string last[2] = {"?", "?"};
+    for (int i = 0; i < players; i++) {
+        if (!state(GAME_STATE_SIDEBAR, ids[i], buffer, size)) {
+            printf("  %5.1fs player %d has no sidebar\n", Tick / 15.0, i + 1);
+            continue;
+        }
+        const CNCSidebarStruct* bar = (const CNCSidebarStruct*)buffer;
+        std::string offers;
+        for (int e = 0; e < bar->EntryCount[0] + bar->EntryCount[1]; e++) {
+            offers += std::string(" ") + bar->Entries[e].AssetName;
+        }
+        if (offers != last[i]) {
+            printf("  %5.1fs player %d sidebar:%s\n", Tick / 15.0, i + 1, offers.empty() ? " nothing" : offers.c_str());
+            last[i] = offers;
+        }
+    }
+}
+
 int main(int argc, char** argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -187,6 +209,11 @@ int main(int argc, char** argv)
             Show_Cameras(state, ids, &buffer[0], (unsigned)buffer.size());
             Show_Sight(state, ids, &buffer[0], (unsigned)buffer.size());
         }
+        static const bool sidebar = getenv("TF_PROBE_SIDEBAR") != NULL;
+        static const unsigned __int64 solo[1] = {0};
+        if (sidebar && Tick % TICKS == 0) {
+            Show_Sidebars(state, coop ? ids : solo, coop ? 2 : 1, &buffer[0], (unsigned)buffer.size());
+        }
         static const bool moves = getenv("TF_PROBE_MOVES") != NULL;
         std::map<std::string, int> now;
         if (state(GAME_STATE_LAYERS, coop ? ids[0] : 0, &buffer[0], (unsigned)buffer.size())) {
@@ -201,7 +228,8 @@ int main(int argc, char** argv)
                 snprintf(key, sizeof(key), "%s#%d owner %d", o.TypeName, o.ID, o.Owner);
                 now[key] = o.Strength;
                 if (seen.find(key) == seen.end()) {
-                    printf("  %5.1fs + %s at %d,%d strength %d/%d\n", Tick / 15.0, key, o.CellX, o.CellY, o.Strength, o.MaxStrength);
+                    printf("  %5.1fs + %s at %d,%d strength %d/%d remap %d\n", Tick / 15.0, key, o.CellX, o.CellY,
+                        o.Strength, o.MaxStrength, o.RemapColor);
                 } else if (seen[key] != o.Strength || (moves && Tick % TICKS == 0)) {
                     printf("  %5.1fs   %s at %d,%d strength %d\n", Tick / 15.0, key, o.CellX, o.CellY, o.Strength);
                 }
