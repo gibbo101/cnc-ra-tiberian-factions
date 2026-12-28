@@ -3,6 +3,8 @@
 
 #include <stddef.h>
 
+class HouseClass;
+
 // The campaigns the CAMPAIGNS selector lists, in its order (CAMPAIGN_LOGOS in scripts/campaign_select_art.py).
 enum TFCampaign
 {
@@ -56,6 +58,19 @@ const char* TF_Campaign_Id(int campaign);
 // In the game, once a scenario's houses are read: in a single-player mission of the mod's own, its file named TF*,
 // GoodGuy acts as GDI and BadGuy as Nod, where every other mission casts them as Greece and the USSR.
 void TF_Campaign_Houses_Read(void);
+
+// True in a Tiberian Dawn or Tiberian Dust mission, single player or co-op.
+bool TF_Campaign_Td_Mission(void);
+
+// True in a single-player Tiberian Dawn or Tiberian Dust mission, where the map alone names the civilians' friends.
+bool TF_Campaign_Td_Allies(void);
+
+// The name an object of type `name` goes out to the launchers under, for its tooltip: TD's Nikoomba and Prison in a
+// Tiberian Dawn mission, else NULL.
+const char* TF_Campaign_Type_Name(const char* name);
+
+// The remap a unit of `house` goes out under: its house's, but TD paints Nod's MCV and harvester as it does buildings.
+int TF_Campaign_Unit_Remap(HouseClass const* house, bool mcv_or_harvester);
 
 // In the game, once a mission's houses are set up: in a single-player or co-op mission of the mod's own, its file
 // named TF*, marks the Soviets, Nod (BadGuy) and GDI (GoodGuy) by remap, for the launchers, and sets the houses with teams

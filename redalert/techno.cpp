@@ -154,6 +154,7 @@
 #include "tf_ts_maps.h"
 #include "tf_web.h"
 #include "tf_coop.h"
+#include "tf_campaigns.h"
 
 // Detaches what tracks an object that is cloaking. A building keeps its production, which its own Detach_All
 // abandons as on capture or death.
@@ -2078,6 +2079,13 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             BEnd(BENCH_EVAL_OBJECT);
             return (false);
         }
+    }
+
+    // TF: nobody picks Agent Delphi as a target by himself in a TD mission, as in TD.
+    if (otype == RTTI_INFANTRY && ((InfantryTypeClass const*)tclass)->Type == INFANTRY_DELPHI
+        && TF_Campaign_Td_Mission()) {
+        BEnd(BENCH_EVAL_OBJECT);
+        return (false);
     }
 
     /*

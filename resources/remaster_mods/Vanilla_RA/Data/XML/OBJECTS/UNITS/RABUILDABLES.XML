@@ -961,6 +961,18 @@
 		</CNCEncyclopediaComponent>
 	</ObjectTypeClass>
 
+	<ObjectTypeClass Name="RA_TDC10" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_UNIT_TITLE_C10</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_UNIT_C10_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
+	<ObjectTypeClass Name="RA_TDMISS" Classification="CNCBuildableObject" CanInstantiate="False">
+		<CNCEncyclopediaComponent>
+			<ObjectNameTextID>TEXT_STRUCTURE_TITLE_CIV35</ObjectNameTextID>
+			<ObjectDescriptionTextID>TEXT_STRUCTURE_TITLE_CIV35_DESC</ObjectDescriptionTextID>
+		</CNCEncyclopediaComponent>
+	</ObjectTypeClass>
 	<ObjectTypeClass Name="RA_CHAN" Classification="CNCBuildableObject" CanInstantiate="False">
 		<CNCEncyclopediaComponent>
 			<ObjectNameTextID>TEXT_UNIT_TITLE_CHAN</ObjectNameTextID>

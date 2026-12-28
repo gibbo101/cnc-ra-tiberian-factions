@@ -51,16 +51,36 @@ namespace
     // The remaps that mark a mod mission's houses for the launcher; a mission can't set a house's remap itself.
     const PlayerColorType SOVIET_ORANGE = PCOLOR_ORANGE;
     const PlayerColorType NOD_TD_LOOK = PCOLOR_GREY;
+    const PlayerColorType NOD_TD_RED = PCOLOR_BROWN; // Nod's MCV and harvester, exported only, drawn as its buildings
     const PlayerColorType GDI_YELLOW = PCOLOR_GOLD;
 
-    // True when the mission playing is one of the mod's own, its file named TF*; a custom mission's name is its path.
-    bool Mod_Mission(void)
+    // The file name of the mission playing; a custom mission's scenario name is its path.
+    const char* Mission_File(void)
     {
         const char* name = Scen.ScenarioName;
         for (const char* at = name; *at != 0; at++) {
             name = *at == '\\' || *at == '/' ? at + 1 : name;
         }
-        return _strnicmp(name, MOD_MISSION_PREFIX, strlen(MOD_MISSION_PREFIX)) == 0;
+        return name;
+    }
+
+    // True when the mission playing is one of the mod's own, its file named TF*.
+    bool Mod_Mission(void)
+    {
+        return _strnicmp(Mission_File(), MOD_MISSION_PREFIX, strlen(MOD_MISSION_PREFIX)) == 0;
+    }
+
+    // True when the mission playing is one of TD's or Tiberian Dust's, by its file's name.
+    bool Td_Map(void)
+    {
+        static const char* const TD_PREFIXES[] = {"TFTG", "TFTN", "TFTX", "TFTC", "TFDU"};
+        const char* name = Mission_File();
+        for (const char* prefix : TD_PREFIXES) {
+            if (_strnicmp(name, prefix, strlen(prefix)) == 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     bool Valid(int campaign)
@@ -174,6 +194,34 @@ void TF_Campaign_Pick(int campaign)
     }
 }
 
+bool TF_Campaign_Td_Mission(void)
+{
+    return TF_Scripted() && Td_Map();
+}
+
+bool TF_Campaign_Td_Allies(void)
+{
+    return Session.Type == GAME_NORMAL && Td_Map();
+}
+
+const char* TF_Campaign_Type_Name(const char* name)
+{
+    static const char* const TD_NAMES[][2] = {{"C10", "TDC10"}, {"MISS", "TDMISS"}};
+    for (const char* const* pair : TD_NAMES) {
+        if (_stricmp(name, pair[0]) == 0) {
+            return TF_Campaign_Td_Mission() ? pair[1] : NULL;
+        }
+    }
+    return NULL;
+}
+
+int TF_Campaign_Unit_Remap(HouseClass const* house, bool mcv_or_harvester)
+{
+    bool red = mcv_or_harvester && house->Class->House == HOUSE_BAD && house->RemapColor == NOD_TD_LOOK
+               && TF_Scripted() && Mod_Mission();
+    return red ? NOD_TD_RED : house->RemapColor;
+}
+
 // RA allies every house with Neutral, where TD follows the map: a house with a team sent to attack civilians isn't.
 static void Free_Civilian_Hunters(void)
 {
@@ -228,6 +276,9 @@ const char* TF_Campaign_Team_Colour(int owner, int remap, bool building)
 {
     if (owner == HOUSE_BAD && remap == NOD_TD_LOOK) {
         return building ? "BAD_STRUCTURE" : "BAD_UNIT";
+    }
+    if (owner == HOUSE_BAD && remap == NOD_TD_RED) {
+        return "BAD_STRUCTURE";
     }
     if (owner == HOUSE_USSR && remap == SOVIET_ORANGE) {
         return "MULTI5";
