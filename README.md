@@ -104,7 +104,8 @@ In a LAN game each player's `[Sidebar]` is their own, and the host's `[AI]` and 
 
 - **A balance pass for TS GDI and TS Nod:** 5.0.0 uses Tiberian Sun's exact values.
 - **Smarter AI:** continued improvements to how the computer opponents build, defend, and use their armies and superweapons, including naval invasions.
-- **A Tiberian Factions campaign:** a story of our own for GDI and Nod.
+- **Tiberian Factions campaigns:** story campaigns for GDI and Nod.
+- **Tiberian Factions co-op missions:** missions of our own for two players.
 
 ## Compatibility
 

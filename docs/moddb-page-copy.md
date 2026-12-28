@@ -143,7 +143,8 @@ builds walls or gates.</li>
 <ul>
 <li><b>A balance pass for TS GDI and TS Nod.</b></li>
 <li><b>Further AI improvements.</b></li>
-<li><b>A Tiberian Factions campaign</b> of our own.</li>
+<li><b>Tiberian Factions campaigns.</b></li>
+<li><b>Tiberian Factions co-op missions.</b></li>
 </ul>
 
 <h2>My other C&amp;C projects</h2>
