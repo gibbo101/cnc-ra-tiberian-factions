@@ -118,6 +118,21 @@ static inline bool _Is_It_Breathing(FootClass const* object)
     return (true);
 }
 
+// Whether a team member is TD's hovercraft, which takes no orders from its team.
+static inline bool _Is_Hovercraft(FootClass const* object)
+{
+    return (object->What_Am_I() == RTTI_VESSEL && *((VesselClass const*)object) == VESSEL_TDLST);
+}
+
+// Whether TD's hovercraft is among a team's members, `object` being the first.
+static bool _Has_Hovercraft(FootClass const* object)
+{
+    while (object != nullptr && !_Is_Hovercraft(object)) {
+        object = object->Member;
+    }
+    return (object != nullptr);
+}
+
 /***********************************************************************************************
  * _Is_It_Playing -- Determines if unit is active and an initiated team member.                *
  *                                                                                             *
@@ -138,6 +153,10 @@ static inline bool _Is_It_Breathing(FootClass const* object)
  *=============================================================================================*/
 static inline bool _Is_It_Playing(FootClass const* object)
 {
+    // TF: TD's hovercraft lands and leaves by itself, whatever its team is doing.
+    if (object != nullptr && _Is_Hovercraft(object))
+        return (false);
+
     /*
     **	If the object is not active, then it certainly can be a participating member of the
     **	team.
@@ -414,7 +433,7 @@ void TeamClass::Assign_Mission_Target(TARGET new_target)
         while (unit != NULL) {
             bool tar = (unit->TarCom == MissionTarget);
             bool nav = (unit->NavCom == MissionTarget);
-            if (tar || nav) {
+            if ((tar || nav) && !_Is_Hovercraft(unit)) { // TF: TD's hovercraft keeps its own course
 
                 /*
                 ** If the unit was doing something related to the team mission
@@ -815,7 +834,12 @@ void TeamClass::AI(void)
 
         case TMISSION_MOVE:
         case TMISSION_MOVECELL:
-            Coordinate_Move();
+            // TF: TD's hovercraft finds its own way in, so its team goes straight on to its unloading.
+            if (_Has_Hovercraft(Member)) {
+                IsNextMission = true;
+            } else {
+                Coordinate_Move();
+            }
             break;
 
         /*
@@ -2120,7 +2144,10 @@ int TeamClass::TMission_Unload(void)
 
         Coordinate_Conscript(unit);
 
-        if (_Is_It_Playing(unit)) {
+        // TF: the team holds until TD's hovercraft has landed its load and everybody is off the deck.
+        if (_Is_Hovercraft(unit) || (_Is_It_Breathing(unit) && unit->IsUnloading)) {
+            finished = false;
+        } else if (_Is_It_Playing(unit)) {
             /*
             ** Only assign the mission if the unit is carrying a passenger, OR
             ** if the unit is a minelayer, with mines in it, and the cell it's

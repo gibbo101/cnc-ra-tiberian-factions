@@ -207,8 +207,8 @@ static VesselTypeClass const VesselTdGunBoat(VESSEL_TDGUNBOAT,
                                              14           // Turret center offset (where its Tomahawks leave).
 );
 
-// TD Hovercraft (VESSEL_TDLST): TD's mission hovercraft, which drops its whole load at once and takes no orders.
-// See docs/naval-and-air-units.md.
+// TD Hovercraft (VESSEL_TDLST): TD's mission hovercraft, whose load drives and walks off, and which takes no
+// orders (docs/naval-and-air-units.md).
 static VesselTypeClass const VesselTdLST(VESSEL_TDLST,
                                          TXT_TRANSPORT, // Text name (placeholder -- HD name via rules.ini Name=).
                                          "TDLST",       // INI name (TD-prefixed; matches the TDLST tileset).

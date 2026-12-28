@@ -171,6 +171,12 @@ static FootClass* _Create_Group(TeamTypeClass const* teamtype)
         team->Force_Active();
     }
 
+    // TF: vehicles that carry soldiers ride TD's hovercraft as cargo, like any other.
+    bool hovercraft = false;
+    for (int index = 0; index < teamtype->ClassCount; index++) {
+        hovercraft = hovercraft || teamtype->Members[index].Class == &VesselTypeClass::As_Reference(VESSEL_TDLST);
+    }
+
     bool hasunload = false;
     for (int tm = 0; tm < teamtype->MissionCount; tm++) {
         if (teamtype->MissionList[tm].Mission == TMISSION_UNLOAD) {
@@ -214,7 +220,7 @@ static FootClass* _Create_Group(TeamTypeClass const* teamtype)
                 /*
                 **	Build the list of transporters and passengers.
                 */
-                if (tclass->Max_Passengers() > 0) {
+                if (tclass->Max_Passengers() > 0 && !(hovercraft && tclass->What_Am_I() == RTTI_UNITTYPE)) {
 
                     /*
                     **	Link to the list of transports.
@@ -454,13 +460,27 @@ bool Do_Reinforcements(TeamTypeClass const* teamtype)
     }
 #endif
 
-    // TF: TD's hovercraft comes straight in to its landing, from the edge open water runs to.
+    // TF: TD's hovercraft comes straight in down the lane nearest its landing, its load facing the way it sails.
+    bool hovercraft = object->What_Am_I() == RTTI_VESSEL && *((VesselClass*)object) == VESSEL_TDLST;
     CELL landing = teamtype->Origin != -1 ? Scen.Waypoint[teamtype->Origin] : -1;
-    if (landing != -1 && object->What_Am_I() == RTTI_VESSEL && *((VesselClass*)object) == VESSEL_TDLST) {
-        CELL edge = VesselClass::TF_Hovercraft_Edge_Cell(landing);
-        if (edge != 0) {
-            cell = edge;
-            eface = Dir_Facing(Direction(edge, landing));
+    if (hovercraft) {
+        if (landing == -1) { // TF: with no landing given it makes for the south shore, as in TD
+            landing = XY_Cell(Map.MapCellX + Map.MapCellWidth / 2, Map.MapCellY + Map.MapCellHeight - 1);
+        }
+        cell = VesselClass::TF_Hovercraft_Lane(landing, eface);
+        for (ObjectClass* cargo = object->Attached_Object(); cargo != NULL; cargo = cargo->Next) {
+            ((FootClass*)cargo)->PrimaryFacing = Facing_Dir(eface);
+        }
+        // TF: with no way ashore the hovercraft and its load never set out, as in TD.
+        TeamClass* team = object->Team;
+        while (cell == 0 && object != NULL) {
+            FootClass* next = (FootClass*)(ObjectClass*)object->Next;
+            delete object;
+            object = next;
+        }
+        if (object == NULL) {
+            delete team;
+            return (true);
         }
     }
 
@@ -525,8 +545,11 @@ bool Do_Reinforcements(TeamTypeClass const* teamtype)
             **	mission that it should follow.
             */
             if (object->What_Am_I() != RTTI_AIRCRAFT) {
-                object->Assign_Mission(MISSION_GUARD);
+                object->Assign_Mission(hovercraft ? MISSION_UNLOAD : MISSION_GUARD); // TF: it lands without its team
                 object->Commence();
+                if (hovercraft) {
+                    object->Assign_Destination(::As_Target(landing));
+                }
             }
 
         } else {

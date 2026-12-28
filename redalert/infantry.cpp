@@ -4852,8 +4852,9 @@ void InfantryClass::Movement_AI(void)
             **	the navigation computer.
             */
             // TF: a dest a TS map's tunnel reaches counts as reachable.
+            // TF: a soldier stepping off a hovercraft's deck starts on water, so his zone says nothing yet.
             if ((!IsZoneCheat || Can_Enter_Cell(Coord_Cell(Coord)) != MOVE_NO) && !IsDriving && !IsTethered
-                && Target_Legal(NavCom) && IsLocked
+                && !IsUnloading && Target_Legal(NavCom) && IsLocked
                 && Map[Coord].Zones[Class->MZone] != Map[As_Cell(NavCom)].Zones[Class->MZone]
                 && !TF_Ts_Tube_Reaches(Class->MZone, Coord_Cell(Coord), As_Cell(NavCom))) {
                 // hack: if it's tanya, spy, or engineer, let 'em move there anyway.

@@ -2374,7 +2374,9 @@ void DriveClass::AI(void)
             **	is a navigation target or a remaining path,
             **	then start on a new track.
             */
-            if ((Mission != MISSION_GUARD || Target_Legal(NavCom)) && Mission != MISSION_UNLOAD) {
+            // TF: TD's hovercraft sails to its landing in its unload mission, and off the map whatever zone that is.
+            bool hovercraft = What_Am_I() == RTTI_VESSEL && *((VesselClass*)this) == VESSEL_TDLST;
+            if ((Mission != MISSION_GUARD || Target_Legal(NavCom)) && (Mission != MISSION_UNLOAD || hovercraft)) {
                 if (Target_Legal(NavCom) || Path[0] != FACING_NONE) {
 
                     /*
@@ -2389,7 +2391,7 @@ void DriveClass::AI(void)
                     }
                     if (IsLocked && Mission != MISSION_ENTER && Target_Legal(NavCom)
                         && !Is_In_Same_Zone(As_Cell(NavCom)) && land != LAND_ROCK && land != LAND_WATER
-                        && land != LAND_RIVER && !Team) {
+                        && land != LAND_RIVER && !Team && !hovercraft) {
                         Stop_Driver();
                         Assign_Destination(TARGET_NONE);
                     } else {

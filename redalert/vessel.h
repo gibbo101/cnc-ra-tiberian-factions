@@ -129,14 +129,13 @@ public:
     virtual bool Can_Player_Move(void) const;
     bool TF_Gunboat_Faces_East(void) const;
     void TF_Gunboat_Sail_From(CELL cell);
-    void TF_Gunboat_Plot_Course(void);
+    void TF_Plot_Straight_Course(void);
     bool TF_Hovercraft_Unload(void);
-    static CELL TF_Hovercraft_Edge_Cell(CELL cell);
+    void TF_Hovercraft_Reload(void);
+    static CELL TF_Hovercraft_Lane(CELL& landing, FacingType& inland);
     static CELL TF_Shipping_Edge_Cell(void);
     bool TF_Hovercraft_Exit_Map(void);
-    bool TF_Hovercraft_At_Edge(void) const;
-    bool TF_Hovercraft_Has_Shore(CELL cell, FootClass const* passenger) const;
-    CELL TF_Hovercraft_Find_Shore(FootClass const* passenger) const;
+    bool TF_Hovercraft_Is_Emptying(FootClass*& straggler) const;
     void LST_Open_Door(void);
     void LST_Close_Door(void);
     virtual FireDataType Fire_Data(int) const;
