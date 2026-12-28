@@ -28,6 +28,8 @@ DETOUR = 5
 NAMES = coop_faction_types.HOUSES
 HOUSES = {name.lower(): index for index, name in enumerate(NAMES)}
 SEATS = {"multi1": 0, "multi2": 1, "multi3": 2, "multi4": 3}
+CIVILIAN_HOUSES = ("neutral", "special")
+VILLAGER = re.compile(r"[VC]\d+")
 TD_HOME, TD_REINF = 26, 27
 RA_HOME, RA_REINF = td_map_to_ra.RA_HOME, 99
 TRANSPORTS = {"TRAN", "LST"}
@@ -402,9 +404,46 @@ def triggers(secs, team_index, enemies, seated):
     return unique_names(out)
 
 
-def house_sections(secs, build_level, credits=None):
-    """Every house's section: TD's allies, edge and credits; the players' tech level and credits (in hundreds, None
-    leaving them to the lobby). The unused seats get none (None), since the lobby counts a seat per section."""
+def side_house(side):
+    """The house that plays the players' side in TD's own mission."""
+    return "goodguy" if side == coop_faction_types.GDI else "badguy"
+
+
+def friendly_civilians(secs, title):
+    """The civilian houses a TD or converted mission makes `title` friendly with."""
+    allies = {k.lower(): v for k, v in get_sec(secs, title)}.get("allies", "")
+    return [canonical(a) for a in allies.split(",") if a.strip().lower() in CIVILIAN_HOUSES]
+
+
+def original_owners(placed, original, side):
+    """The placed objects with the players' villagers, and the enemy's that the players' side is friendly with, back
+    with the civilian house that has them in the original mission; one with no villagers changes nothing."""
+    at, kinds = {}, {}
+    friends = friendly_civilians(original, side_house(side))
+    for section in ("STRUCTURES", "INFANTRY"):
+        for _, value in get_sec(original, section):
+            p = value.split(",")
+            at[p[1].upper(), p[3]] = p[0]
+            kinds.setdefault(p[1].upper(), set()).add(p[0])
+    if not any(VILLAGER.fullmatch(kind) for kind in kinds):
+        return placed
+
+    def owner(p):
+        if keeps_house_in(p[1]) or p[1].upper() == "TDBOAT":
+            return p[0]
+        kind = p[1].upper()
+        first = at.get((kind, p[3])) or (min(kinds[kind]) if len(kinds.get(kind, ())) == 1 else None)
+        first = first or (canonical("neutral") if VILLAGER.fullmatch(kind) else p[0])
+        returned = p[0].lower() in SEATS or first in friends
+        return first if returned and first.lower() in CIVILIAN_HOUSES else p[0]
+
+    return {section: [",".join([owner(line.split(",")), *line.split(",")[1:]]) for line in lines]
+            for section, lines in placed.items()}
+
+
+def house_sections(secs, side, build_level, credits=None, original=None):
+    """Every house's section, None for the unused seats, since the lobby counts a seat per section: TD's allies (the
+    civilians' as in the original mission), edge and credits; `credits` is in hundreds, None leaving it to the lobby."""
     out = {}
     for title in HOUSES:
         if title.startswith("multi") and title not in ("multi1", "multi2"):
@@ -415,6 +454,14 @@ def house_sections(secs, build_level, credits=None):
                   or [canonical(title)])
         if title in SEATS:
             allies = [canonical(s) for s in ("multi1", "multi2")]
+        ally_side = side_house(side) if title in SEATS else title
+        if ally_side in ("goodguy", "badguy"):
+            allies = [a for a in allies if a.lower() not in CIVILIAN_HOUSES]
+            allies += friendly_civilians(original or secs, ally_side)
+        elif original and title in CIVILIAN_HOUSES:
+            allies = {k.lower(): v for k, v in get_sec(original, title)}.get("allies", canonical(title)).split(",")
+            if canonical(side_house(side)) in allies:
+                allies += [canonical(s) for s in ("multi1", "multi2")]
         lines = [("Allies", ",".join(dict.fromkeys(allies))),
                  ("Edge", td.get("edge", "North").capitalize()),
                  ("MaxBuilding", 150), ("MaxUnit", 150), ("MaxInfantry", 150), ("MaxVessel", 150)]
@@ -464,15 +511,16 @@ def rewrite(path, replace):
         f.write("\r\n".join(out) + "\r\n")
 
 
-def convert_map(ini, out, name, side, author, reveal=False):
+def convert_map(ini, out, name, side, author, reveal=False, original=None):
     """Writes the TF co-op triplet for the TD map `ini` at `out`, the players' Multi houses playing `side`
-    (coop_faction_types GDI or NOD), and prints what was converted and what was left out."""
+    (GDI or NOD) and its villagers as in `original`, the single-player mission's map; prints what was left out."""
     secs = read_ini(ini)
     basic = {k.lower(): v for k, v in get_sec(secs, "Basic")}
     td_map_to_ra.convert(ini, out, name, keep_walls=True)
 
     known, dropped = rules_types(), {}
     placed = objects(secs, known, dropped)
+    first = read_ini(original) if original else None
     landings = {}
     team_list = teams(secs, known, dropped, Ground(ini, secs), landings)
     team_index = {n: i for i, (n, _, _) in enumerate(team_list)}
@@ -482,6 +530,8 @@ def convert_map(ini, out, name, side, author, reveal=False):
     seated = {seat for seat in ("multi1", "multi2")
               if any(line.lower().startswith(seat + ",") and keeps_house_in(line.split(",")[1])
                      for lines in placed.values() for line in lines)}
+    if first:
+        placed = original_owners(placed, first, side)
     trig_list = triggers(secs, team_index, enemies, seated)
     if reveal:
         trig_list.append(("tfshow", trig(0, HOUSES["multi1"], 0, (EV["TEVENT_TIME"], -1, 0), (0, -1, 0),
@@ -508,7 +558,7 @@ def convert_map(ini, out, name, side, author, reveal=False):
                "TeamTypes": [(n, line) for n, line, _ in team_list],
                "Trigs": trig_list,
                "Waypoints": rows}
-    replace.update(house_sections(secs, *pack_settings(basic)))
+    replace.update(house_sections(secs, side, *pack_settings(basic), original=first))
     replace.update(skirmish_level_fixes())
     rewrite(out, replace)
     with open(out, encoding="latin-1", newline="") as f:

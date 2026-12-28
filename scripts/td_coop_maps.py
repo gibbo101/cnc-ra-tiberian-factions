@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import coop_faction_types  # noqa: E402
 import render_td_preview  # noqa: E402
 import td_map_to_ra  # noqa: E402
-from coop_official_maps import COOP_SOURCES, Pack, write_pack  # noqa: E402
+from coop_official_maps import COOP_SOURCES, MOD, Pack, write_pack  # noqa: E402
 from td_coop_convert import convert_map  # noqa: E402
 
 SOURCE = os.path.join(COOP_SOURCES, "Command_Conquer._Tiberian_Dawn_COOP_2024.02.24")
@@ -46,6 +46,13 @@ BRIEFINGS = ["TEXT_GDI_" + k + "_DESC" for k in (
     f"TEXT_{k}_EAST_DESC" for k in ("PSX_GDI_60", "PSX_GDI_61", "PSX_GDI_62", "PSX_NOD_60", "PSX_NOD_61", "N64_NOD_30",
                                     "N64_NOD_90", "N64_NOD_21", "N64_NOD_22", "PSX_GDI_72")] + [
     f"TEXT_JURASSIC_{n}_DESC" for n in range(1, 6)]
+
+# Each mission's single-player original in list order, its CCDATA/TFT<n>.INI from dust_campaigns.py.
+ORIGINALS = (
+    "G401 G402 G403 G406 G408 G411 G412 G414 G415 G417 G418 G419 G422 G423 G425 N501 N502 N505 N506 "
+    "N508 N510 N513 N516 N517 N518 N520 N522 N523 X521 X421 X522 X422 X523 X423 X524 X424 X525 X425 "
+    "X526 X426 X527 X427 X528 X441 X442 X443 X541 X542 X444 X445 X543 X544 X446 X461 X462 X463 X464 "
+    "X465").split()
 
 # The campaigns' headers in the lobby's map list, by key prefix; the DLL's BundledGroups table names each one's first
 # entry.
@@ -76,8 +83,9 @@ def main():
     args = ap.parse_args()
     listed = missions(args.source)
     names = dict(listed)
-    if len(BRIEFINGS) != len(listed):
-        raise SystemExit(f"{len(BRIEFINGS)} briefings for {len(listed)} missions")
+    if len(BRIEFINGS) != len(listed) or len(ORIGINALS) != len(listed):
+        raise SystemExit(f"{len(BRIEFINGS)} briefings and {len(ORIGINALS)} originals for {len(listed)} missions")
+    originals = {key: ORIGINALS[i] for i, (key, _) in enumerate(listed)}
     briefings = {key: BRIEFINGS[i] for i, (key, _) in enumerate(listed)}
     templates = {tid: (name, w, h)
                  for tid, name, w, h, _ in td_map_to_ra.parse_templates(td_map_to_ra.TD_TEMPLATE_TYPES)}
@@ -86,7 +94,8 @@ def main():
         side = coop_faction_types.NOD if "/NOD/" in f"/{key}" else coop_faction_types.GDI
         with tempfile.TemporaryDirectory() as work:
             out = os.path.join(work, "map.mpr")
-            convert_map(os.path.join(args.source, key + ".ini"), out, names[key], side, CREDIT[:-1])
+            convert_map(os.path.join(args.source, key + ".ini"), out, names[key], side, CREDIT[:-1],
+                        original=os.path.join(MOD, f"CCDATA/TFT{originals[key]}.INI"))
             with open(out, encoding="latin-1", newline="") as f:
                 text = f.read()
         if not text.startswith("[Basic]\r\n"):
