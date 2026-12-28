@@ -7381,7 +7381,8 @@ int HouseClass::Expert_AI(void)
 
         for (HousesType house = HOUSE_FIRST; house < HOUSE_COUNT; house++) {
             HouseClass* h = HouseClass::As_Pointer(house);
-            if (h != NULL && h->IsActive && !h->IsDefeated && !Is_Ally(h)) {
+            // TF: the civilians are nobody's enemy base, even in a TD mission that lets a house attack them.
+            if (h != NULL && h->IsActive && !h->IsDefeated && !Is_Ally(h) && house != HOUSE_NEUTRAL) {
 
                 /*
                 **	Perform a special restriction check to ensure that no enemy is chosen if
@@ -12836,7 +12837,10 @@ void HouseClass::Read_INI(CCINIClass& ini)
 
         int owners = ini.Get_Owners(hname, "Allies", (1 << HOUSE_NEUTRAL));
         p->Make_Ally(index);
-        p->Make_Ally(HOUSE_NEUTRAL);
+        // TF: a TD mission's own Allies list says who is friendly with the civilians, as in TD.
+        if (!TF_Campaign_Td_Allies()) {
+            p->Make_Ally(HOUSE_NEUTRAL);
+        }
         for (HousesType h = HOUSE_FIRST; h < HOUSE_COUNT; h++) {
             if ((owners & (1 << h)) != 0) {
                 p->Make_Ally(h);
