@@ -321,6 +321,11 @@ public:
     unsigned IsQueuedMovementToggle : 1;
 
     /*
+    **	TF: this house has fired its Temple of Nod's missile in this mission, which grants only the one.
+    */
+    unsigned IsMissionNukeSpent : 1;
+
+    /*
     **	This value indicates the degree of smartness to assign to this house.
     **	A value of zero indicates that the player controls everything.
     */

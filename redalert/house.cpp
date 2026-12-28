@@ -624,6 +624,7 @@ HouseClass::HouseClass(HousesType house)
     , IsParanoid(false)
     , IsToLook(true)
     , IsQueuedMovementToggle(false)
+    , IsMissionNukeSpent(false)
     , DidRepair(false)
     , IQ(Control.IQ)
     , State(STATE_BUILDUP)
@@ -3298,13 +3299,15 @@ void HouseClass::Super_Weapon_Handler(void)
     }
 
     // TF: specials granted while the house holds one building, tested by type since some lie past the 32-bit
-    // BScan mask (TF_Single_Building_Specials).
+    // BScan mask (TF_Single_Building_Specials). In a mission a Temple of Nod arms one missile, and only a player's.
     for (int i = 0; i < (int)ARRAY_SIZE(TF_Single_Building_Specials); i++) {
         SpecialWeaponType const special = TF_Single_Building_Specials[i].Special;
         bool const held = Has_Building_Held(TF_Single_Building_Specials[i].Source);
+        bool const mission_nuke = special == SPC_TD_NUKE && TF_Scripted();
+        bool const tied = !SuperWeapon[special].Is_One_Time() || (mission_nuke && (IsHuman || !TF_Coop_Mission()));
         if (SuperWeapon[special].Is_Present()) {
-            if ((!held && !SuperWeapon[special].Is_One_Time()) || IsDefeated) {
-                if (SuperWeapon[special].Remove()) {
+            if ((!held && tied) || IsDefeated) {
+                if (SuperWeapon[special].Remove(mission_nuke)) {
                     if (this == PlayerPtr) {
                         if (Map.IsTargettingMode == special) {
                             Map.IsTargettingMode = SPC_NONE;
@@ -3316,8 +3319,8 @@ void HouseClass::Super_Weapon_Handler(void)
             } else if (SuperWeapon[special].Is_Ready() && !IsHuman) {
                 Special_Weapon_AI(special);
             }
-        } else if (held && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            SuperWeapon[special].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
+        } else if (held && (mission_nuke ? IsHuman && !IsMissionNukeSpent : IsHuman || IQ >= Rule.IQSuperWeapons)) {
+            SuperWeapon[special].Enable(mission_nuke, this == PlayerPtr, !mission_nuke && Power_Fraction() < 1);
             if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
                 if (IsHuman) {
 #ifdef REMASTER_BUILD
@@ -4822,6 +4825,7 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
                 Map.IsTargettingMode = SPC_NONE;
             }
             SuperWeapon[SPC_TD_NUKE].Discharged(this == PlayerPtr);
+            IsMissionNukeSpent = TF_Scripted();
             IsRecalcNeeded = true;
             fired = true;
             what = "TD_NUKE";
