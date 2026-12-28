@@ -199,9 +199,9 @@ bool TF_Campaign_Td_Mission(void)
     return TF_Scripted() && Td_Map();
 }
 
-bool TF_Campaign_Td_Allies(void)
+bool TF_Campaign_Td_Allies(CCINIClass& ini)
 {
-    return Session.Type == GAME_NORMAL && Td_Map();
+    return (Session.Type == GAME_NORMAL || TF_Coop_Map(ini)) && Td_Map();
 }
 
 const char* TF_Campaign_Type_Name(const char* name)

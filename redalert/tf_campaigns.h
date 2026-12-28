@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 
+class CCINIClass;
 class HouseClass;
 
 // The campaigns the CAMPAIGNS selector lists, in its order (CAMPAIGN_LOGOS in scripts/campaign_select_art.py).
@@ -62,8 +63,9 @@ void TF_Campaign_Houses_Read(void);
 // True in a Tiberian Dawn or Tiberian Dust mission, single player or co-op.
 bool TF_Campaign_Td_Mission(void);
 
-// True in a single-player Tiberian Dawn or Tiberian Dust mission, where the map alone names the civilians' friends.
-bool TF_Campaign_Td_Allies(void);
+// True as a Tiberian Dawn or Tiberian Dust mission's map is read, single player or co-op: it alone names the
+// civilians' friends. TF_Campaign_Td_Mission knows a co-op one only once its houses are in.
+bool TF_Campaign_Td_Allies(CCINIClass& ini);
 
 // The name an object of type `name` goes out to the launchers under, for its tooltip: TD's Nikoomba and Prison in a
 // Tiberian Dawn mission, else NULL.

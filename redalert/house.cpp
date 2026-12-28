@@ -12838,7 +12838,7 @@ void HouseClass::Read_INI(CCINIClass& ini)
         int owners = ini.Get_Owners(hname, "Allies", (1 << HOUSE_NEUTRAL));
         p->Make_Ally(index);
         // TF: a TD mission's own Allies list says who is friendly with the civilians, as in TD.
-        if (!TF_Campaign_Td_Allies()) {
+        if (!TF_Campaign_Td_Allies(ini)) {
             p->Make_Ally(HOUSE_NEUTRAL);
         }
         for (HousesType h = HOUSE_FIRST; h < HOUSE_COUNT; h++) {
