@@ -2,7 +2,8 @@
 # Runs a mission in the built RedAlert.dll with no game, Steam or window, and prints what happens to its objects.
 # TF_PROBE_DISC=CD1 or COUNTERSTRIKE reads another disc's missions than Aftermath's. TF_PROBE_MOVES=1 prints every
 # watched object once a second, TF_PROBE_CELLS=cell,.. when each player sees a cell,
-# TF_PROBE_SIDEBAR=1 what each can build, TF_PROBE_PIXELS=1 where each watched object is drawn, five times a second.
+# TF_PROBE_SIDEBAR=1 what each can build, TF_PROBE_PIXELS=1 where each watched object is drawn, in what order and what
+# it rides on, five times a second.
 # usage: [TF_PROBE_STRUCTURES=1] mission_probe.sh <mod dir> <map.INI> <coop|USSR|GREECE> <seconds> <TYPE,..|*> [order ..]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

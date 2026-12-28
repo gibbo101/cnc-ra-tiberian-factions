@@ -233,7 +233,8 @@ int main(int argc, char** argv)
                 snprintf(key, sizeof(key), "%s#%d owner %d", o.TypeName, o.ID, o.Owner);
                 now[key] = o.Strength;
                 if (pixels && Tick % 3 == 0) {
-                    printf("  %5.1fs px %s %d,%d\n", Tick / 15.0, key, o.PositionX, o.PositionY);
+                    printf("  %5.1fs px %s %d,%d sort %d on %d\n", Tick / 15.0, key, o.PositionX, o.PositionY,
+                        o.SortOrder, o.BaseObjectID);
                 }
                 if (seen.find(key) == seen.end()) {
                     printf("  %5.1fs + %s at %d,%d strength %d/%d remap %d\n", Tick / 15.0, key, o.CellX, o.CellY,
