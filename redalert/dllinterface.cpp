@@ -7463,13 +7463,11 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
         new_object.DimensionY = dimy;
         new_object.SimLeptonX = (CurrentDrawCount > 0) ? root_object.SimLeptonX : 0;
         new_object.SimLeptonY = (CurrentDrawCount > 0) ? root_object.SimLeptonY : 0;
-        new_object.BaseObjectID =
-            ((CurrentDrawCount > 0) && (root_object.Type != BUILDING) && (root_object.Type != VESSEL)) ? root_object.ID
-                                                                                                       : 0;
-        new_object.BaseObjectType =
-            ((CurrentDrawCount > 0) && (root_object.Type != BUILDING) && (root_object.Type != VESSEL))
-                ? root_object.Type
-                : UNKNOWN;
+        // TF: the load of TD's hovercraft is tied to it, as in TD, so the launcher moves the two as one.
+        bool tied = CurrentDrawCount > 0 && root_object.Type != BUILDING
+                    && (root_object.Type != VESSEL || strcmp(root_object.TypeName, "TDLST") == 0);
+        new_object.BaseObjectID = tied ? root_object.ID : 0;
+        new_object.BaseObjectType = tied ? root_object.Type : UNKNOWN;
         new_object.NumLines = 0;
         new_object.RecentlyCreated = object->IsRecentlyCreated;
         new_object.NumPips = 0;
@@ -7687,8 +7685,11 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
         new_object.Rotation = (unsigned char)rotation;
         new_object.Scale = scale;
         new_object.SubObject = sub_object;
-        new_object.BaseObjectID = base_object->ID;
-        new_object.BaseObjectType = base_object->Type;
+        // TF: a turret on the deck of TD's hovercraft is tied to the craft, as the hull it sits on is.
+        CNCObjectStruct const& root = ObjectList->Objects[TotalObjectCount];
+        CNCObjectStruct const& carrier = strcmp(root.TypeName, "TDLST") == 0 ? root : *base_object;
+        new_object.BaseObjectID = carrier.ID;
+        new_object.BaseObjectType = carrier.Type;
 
         new_object.FlashingFlags = base_object->FlashingFlags;
         new_object.Cloak = base_object->Cloak;
