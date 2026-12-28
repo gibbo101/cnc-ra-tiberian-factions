@@ -262,9 +262,10 @@ MoveType VesselClass::Can_Enter_Cell(CELL cell, FacingType) const
     if ((unsigned)cell >= MAP_CELL_TOTAL)
         return (MOVE_NO);
 
-    // TF: TD's gunboat and hovercraft enter any cell, so nothing turns them from their line.
+    // TF: TD's gunboat and hovercraft enter any cell, so nothing turns them from their line. The hovercraft only
+    // waits for its place on the beach to clear.
     if (*this == VESSEL_TDGUNBOAT || *this == VESSEL_TDLST) {
-        return (MOVE_OK);
+        return (TF_Hovercraft_Beach_Taken(cell) ? MOVE_MOVING_BLOCK : MOVE_OK);
     }
 
     CellClass const* cellptr = &Map[cell];
@@ -2134,6 +2135,15 @@ bool VesselClass::Can_Player_Move(void) const
     return (DriveClass::Can_Player_Move());
 }
 
+// Sorts TD's hovercraft under everybody on its deck and those driving off it, as in TD.
+COORDINATE VesselClass::Sort_Y(void) const
+{
+    if (*this == VESSEL_TDLST) {
+        return (Coord_Add(Coord, 0xFF000000L));
+    }
+    return (DriveClass::Sort_Y());
+}
+
 // Whether TD's gunboat hull points east, which picks its frame set and wake.
 bool VesselClass::TF_Gunboat_Faces_East(void) const
 {
@@ -2180,6 +2190,24 @@ static bool TF_Hovercraft_Floats(CELL cell, bool leaving = false)
     CellClass const& at = Map[cell];
     return (Ground[at.Land_Type()].Cost[SPEED_FLOAT] != 0 && at.Cell_Terrain() == NULL
             && (leaving || at.Cell_Building() == NULL));
+}
+
+// Whether TD's hovercraft can run up onto `cell`: open ground at the water's edge, with nothing built on it.
+static bool TF_Hovercraft_Beaches(CELL cell)
+{
+    LandType land = Map[cell].Land_Type();
+    return ((land == LAND_BEACH || land == LAND_CLEAR || land == LAND_ROAD) && Map[cell].Cell_Building() == NULL
+            && Map[cell].Is_Clear_To_Move(SPEED_TRACK, true, true));
+}
+
+// Whether `cell` is where this hovercraft lands on the beach and somebody else is on it, or driving onto it.
+bool VesselClass::TF_Hovercraft_Beach_Taken(CELL cell) const
+{
+    if (*this != VESSEL_TDLST || !Map.In_Radar(cell) || As_Cell(NavCom) != cell || TF_Hovercraft_Floats(cell, true)) {
+        return (false);
+    }
+    TechnoClass const* there = Map[cell].Cell_Techno();
+    return ((there != NULL && there != this) || (there == NULL && Map[cell].Flag.Occupy.Vehicle));
 }
 
 // The turns a passenger tries for its way off TD's hovercraft, straight ahead first.
@@ -2255,11 +2283,12 @@ static int TF_Hovercraft_Landing_Faults(CELL landing, FacingType inland)
     return (faults);
 }
 
-// The cell off the map, to the south if it can be, where TD's hovercraft starts its straight lane to the shore nearest
-// `landing`, which moves there. Sets the facing the lane runs in. 0 when no water reaches a shore.
+// The cell off the map, south if it can be, where TD's hovercraft starts its lane to the beach nearest `landing`, or
+// to water beside it. Moves `landing` there and sets `inland` to the lane's facing. 0 when no water reaches a shore.
 CELL VesselClass::TF_Hovercraft_Lane(CELL& landing, FacingType& inland)
 {
     const int NOT_SOUTH = 4;
+    const int SHORT_OF_BEACH = 10;
     static FacingType const _headings[] = {FACING_N, FACING_W, FACING_E, FACING_S};
     CELL const wanted = landing;
     CELL best = 0;
@@ -2273,10 +2302,15 @@ CELL VesselClass::TF_Hovercraft_Lane(CELL& landing, FacingType& inland)
             if (!TF_Hovercraft_Floats(start)) {
                 continue;
             }
-            for (CELL cell = Adjacent_Cell(start, heading); Map.In_Radar(cell) && TF_Hovercraft_Floats(cell);
+            bool afloat = true;
+            for (CELL cell = Adjacent_Cell(start, heading); afloat && Map.In_Radar(cell);
                  cell = Adjacent_Cell(cell, heading)) {
+                afloat = TF_Hovercraft_Floats(cell);
+                if (!afloat && !TF_Hovercraft_Beaches(cell)) {
+                    break;
+                }
                 int score = abs(Cell_X(cell) - Cell_X(wanted)) + abs(Cell_Y(cell) - Cell_Y(wanted))
-                            + (heading == FACING_N ? 0 : NOT_SOUTH);
+                            + (heading == FACING_N ? 0 : NOT_SOUTH) + (afloat ? SHORT_OF_BEACH : 0);
                 int faults = score < least ? TF_Hovercraft_Landing_Faults(cell, heading) : -1;
                 if (faults >= 0 && score + faults < least) {
                     least = score + faults;
@@ -2356,7 +2390,7 @@ static void TF_Hovercraft_Clear_Shore(FootClass const* passenger, CELL landing, 
     const int REACH = 12;
     const int SPAN = REACH * 2 + 1;
     TechnoClass* blocker = Map[ashore].Cell_Techno();
-    if (blocker == NULL) {
+    if (blocker == NULL || Map[ashore].Cell_Vessel() != NULL) { // TF: another hovercraft leaves in its own time
         return;
     }
     if (!blocker->Is_Foot() || !passenger->House->Is_Ally(blocker)) {
@@ -2390,7 +2424,8 @@ static void TF_Hovercraft_Clear_Shore(FootClass const* passenger, CELL landing, 
                 }
                 return;
             }
-            if (there != NULL && there->Is_Foot() && passenger->House->Is_Ally(there)) {
+            if (there != NULL && there->Is_Foot() && passenger->House->Is_Ally(there)
+                && Map[cell].Cell_Vessel() == NULL) {
                 cells[count++] = cell;
             }
         }
@@ -2427,11 +2462,27 @@ void VesselClass::TF_Hovercraft_Reload(void)
 // True once everybody is ashore, or a computer's craft has found the shore blocked for a minute and gives up.
 bool VesselClass::TF_Hovercraft_Unload(void)
 {
-    if (IsDriving || IsRotating || Target_Legal(NavCom)) {
+    if (IsDriving || IsRotating) {
         return (false);
     }
     CELL here = Coord_Cell(Coord);
     FacingType ahead = Dir_Facing(PrimaryFacing.Current());
+    if (Target_Legal(NavCom)) {
+        const int BEACH_WAIT = 15;  // calls, three a second
+        const int QUEUE_WAIT = 180; // behind another hovercraft
+        CELL beach = Adjacent_Cell(here, ahead);
+        if (TF_Hovercraft_Beach_Taken(beach)) {
+            FootClass* first = (FootClass*)Attached_Object();
+            if (first != NULL) {
+                TF_Hovercraft_Clear_Shore(first, here, beach);
+            }
+            if (first == NULL || ++Status >= (Map[beach].Cell_Vessel() != NULL ? QUEUE_WAIT : BEACH_WAIT)) {
+                Status = 0;
+                Assign_Destination(TARGET_NONE);
+            }
+        }
+        return (false);
+    }
     FootClass* straggler;
     if (TF_Hovercraft_Is_Emptying(straggler) && straggler == NULL) {
         return (false);

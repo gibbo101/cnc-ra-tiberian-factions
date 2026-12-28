@@ -127,10 +127,12 @@ public:
     virtual int Mission_Attack(void);
     virtual int Mission_Hunt(void);
     virtual bool Can_Player_Move(void) const;
+    virtual COORDINATE Sort_Y(void) const;
     bool TF_Gunboat_Faces_East(void) const;
     void TF_Gunboat_Sail_From(CELL cell);
     void TF_Plot_Straight_Course(void);
     bool TF_Hovercraft_Unload(void);
+    bool TF_Hovercraft_Beach_Taken(CELL cell) const;
     void TF_Hovercraft_Reload(void);
     static CELL TF_Hovercraft_Lane(CELL& landing, FacingType& inland);
     static CELL TF_Shipping_Edge_Cell(void);

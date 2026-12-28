@@ -1562,7 +1562,8 @@ bool DriveClass::Start_Of_Move(void)
     // TF: give-way in 1-wide corridors, while its switch is on (docs/chokepoint-reservation-design.md). A retreat
     // re-enters through Assign_Destination; the nested pass skips give-way, or a jammed pinch overflows the stack.
     static int giveway_retreat_depth = 0;
-    bool give_way = TF_Units_Give_Way();
+    // TF: TD's hovercraft never gives way, so nothing turns it off its lane.
+    bool give_way = TF_Units_Give_Way() && !(What_Am_I() == RTTI_VESSEL && *((VesselClass*)this) == VESSEL_TDLST);
 
     if (give_way && giveway_retreat_depth == 0 && Infantry_Give_Way() == 2) {
         Stop_Driver();
