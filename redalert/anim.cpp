@@ -1391,6 +1391,18 @@ void AnimClass::Detach(TARGET target, bool all)
 #endif
 }
 
+// Whether a blast in a co-op mission is a Temple of Nod's missile, which hits as hard as the campaign's. Unlike a
+// silo's, that missile names no owner.
+static bool TF_Coop_Mission_Nuke(HousesType ownerhouse)
+{
+    for (int i = 0; ownerhouse == HOUSE_NONE && TF_Coop_Mission() && i < Houses.Count(); i++) {
+        if (Houses.Ptr(i)->IsMissionNukeSpent) {
+            return (true);
+        }
+    }
+    return (false);
+}
+
 /***********************************************************************************************
  * AnimClass::Do_Atom_Damage -- Do atom bomb damage centered around the cell specified.        *
  *                                                                                             *
@@ -1436,7 +1448,8 @@ void AnimClass::Do_Atom_Damage(HousesType ownerhouse, CELL cell)
 
     int radius;
     int rawdamage;
-    if (Session.Type == GAME_NORMAL) {
+    // TF: TD's mission nuke keeps the campaign's strength in co-op.
+    if (Session.Type == GAME_NORMAL || TF_Coop_Mission_Nuke(ownerhouse)) {
         radius = 4;
         rawdamage = Rule.AtomDamage;
 #ifndef REMASTER_BUILD
