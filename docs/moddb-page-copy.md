@@ -132,6 +132,7 @@ badly.</p>
 RedAlert.dll (for example CFE Patch Redux). Disable other DLL mods first.</li>
 <li>Single-player skirmish is the main tested mode. LAN and online play work, and every player
 gets their own faction's crest, EVA and hotkeys.</li>
+<li>Co-op missions can't be played with an AI ally.</li>
 <li>Saved games from earlier versions will not load; Load Game greys them out.</li>
 <li>The Tiberian Sun AIs don't yet use every special building, such as Firestorm Defense, and
 build no navy or transports, so they can't cross water on maps split by sea. No faction's AI
