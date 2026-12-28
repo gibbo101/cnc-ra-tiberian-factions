@@ -210,6 +210,12 @@ for t in t04 t09 t18 rock1 rock2 rock3 rock4 rock5 rock6 rock7; do
     python3 scripts/mix_tools.py extract "$DESERT_MIX" "$t.des" "$TMPDIR" >/dev/null
     PACK_ARGS+=("$TMPDIR/$t.des:$(echo $t | tr a-z A-Z).DES")
 done
+# TD's desert village houses (bdata.cpp STRUCT_V20 to STRUCT_V37), packed raw as .TEM: buildings on a TD theatre
+# load by the borrowed temperate suffix (Theaters[], const.cpp). Without a shape the game never draws them.
+for t in v{20..37}; do
+    python3 scripts/mix_tools.py extract "$DESERT_MIX" "$t.des" "$TMPDIR" >/dev/null
+    PACK_ARGS+=("$TMPDIR/$t.des:${t^^}.TEM")
+done
 
 # TSHVR (Hover MLRS) stub, 96 frames of HD art: hull 0-31, rack 32-63, shadow 64-95.
 # ⚠ 48x48 matches ShapeSize=48,48: Hover_Rack_Seat (udata.cpp) is classic px at this size, so resizing moves every seat.
