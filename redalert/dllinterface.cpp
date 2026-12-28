@@ -1717,7 +1717,8 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Instance_Variation(int s
         Whom = HOUSE_GOOD;
     }
 
-    if (stricmp(faction, "GREECE") == 0 || stricmp(faction, "ALLY") == 0) {
+    // TF: the Allied missions name England, whose launcher entry has the Allied sidebar (campaigns_instances.py).
+    if (stricmp(faction, "GREECE") == 0 || stricmp(faction, "ALLY") == 0 || stricmp(faction, "ENGLAND") == 0) {
         scen_player = SCEN_PLAYER_GREECE;
         Whom = HOUSE_GOOD;
     }
