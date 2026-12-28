@@ -26,10 +26,10 @@ void TF_Music_Match_Launched(void);
 void TF_Music_Lobby_Shown(void);
 
 /*
-**	Records the house the host's message names for this launcher's player: a Random pick's waiting first track plays
-**	its choice, and one served under another house's list in the last 10 seconds (a loaded save) is replaced.
+**	Records the house the host's message names for this launcher's player, in a single-player mission or a match: a
+**	first track waiting for it plays its choice, and one served from another list in the last 10 seconds is replaced.
 */
-void TF_Music_Resolve_House(int house);
+void TF_Music_Resolve_House(int house, bool mission);
 
 /*
 **	On ClientG's thread at each launcher event: plays a replaced first track a quarter second after its house came,

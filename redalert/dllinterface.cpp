@@ -5503,6 +5503,10 @@ extern "C" void __cdecl TF_Launcher_Event_Hook(unsigned char* event)
         return;
     }
     int house = atoi(text + 23);
+    if (target == 0) { // a single-player mission's message carries no player ID
+        TF_Music_Resolve_House(house, true);
+        return;
+    }
     if (*(volatile unsigned char*)TF_CLIENTG_LOCAL_KNOWN == 0) {
         return;
     }
@@ -5512,7 +5516,7 @@ extern "C" void __cdecl TF_Launcher_Event_Hook(unsigned char* event)
     }
     InterlockedExchange(&TF_LauncherActLike, house);
     InterlockedExchange(&TF_LauncherRequest, 1);
-    TF_Music_Resolve_House(house);
+    TF_Music_Resolve_House(house, false);
     const char* const faction = TF_House_Faction_Key(house);
     TF_Radar_Cabal_Want(faction != NULL && strcmp(faction, "TSNOD") == 0);
     TF_Launcher_Send_Sidebar_Choices();
@@ -7105,15 +7109,15 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
             strncpy(new_object.TypeName, civilian_name, CNC_OBJECT_ASSET_NAME_LENGTH);
         }
     }
-
-    if (shape_file_name != NULL) {
-        strncpy(new_object.AssetName, shape_file_name, CNC_OBJECT_ASSET_NAME_LENGTH);
-    } else {
     // TF: a TD mission's characters and buildings keep TD's names on their tooltips.
     char const* mission_name = TF_Campaign_Type_Name(object->Class_Of().IniName);
     if (mission_name != NULL) {
         strncpy(new_object.TypeName, mission_name, CNC_OBJECT_ASSET_NAME_LENGTH);
     }
+
+    if (shape_file_name != NULL) {
+        strncpy(new_object.AssetName, shape_file_name, CNC_OBJECT_ASSET_NAME_LENGTH);
+    } else {
         strncpy(new_object.AssetName, object->Class_Of().Graphic_Name(), CNC_OBJECT_ASSET_NAME_LENGTH);
     }
 
@@ -7277,15 +7281,15 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
     }
 
     new_object.RemapColor = (owner_house != nullptr) ? owner_house->RemapColor : -1;
-
-    if (base_object == NULL) {
-        CNCObjectStruct& root_object = ObjectList->Objects[TotalObjectCount];
-
     // TF: in the mod's missions Nod's MCV and harvester take its buildings' red, as in TD.
     if (owner_house != nullptr && new_object.Type == UNIT) {
         UnitTypeClass const* type = ((UnitClass const*)object)->Class;
         new_object.RemapColor = TF_Campaign_Unit_Remap(owner_house, type->Is_MCV() || type->IsToHarvest);
     }
+
+    if (base_object == NULL) {
+        CNCObjectStruct& root_object = ObjectList->Objects[TotalObjectCount];
+
         if (new_object.Type == BUILDING) {
             BuildingClass* building = (BuildingClass*)object;
 
