@@ -2,7 +2,7 @@
 
 <Campaigns>
 	<ProgressiveCampaignTypeClass Name="RA_Aftermath_Allied_CAMPAIGN">
-		<Faction>Faction4</Faction>
+		<Faction>Faction6</Faction>
 
 		<IntroMovie>TD/GDI1.bk2</IntroMovie>
 

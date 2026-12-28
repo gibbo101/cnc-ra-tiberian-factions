@@ -10,8 +10,8 @@ change size (offsets resolve against the base archive):
     the 66x56 _00 / _01 icons, so all picker rows share one size. scripts/picker_emblems_paint.py paints the plates.
   * TD_HUD: every entry names both tactical scenes, TD's Tactical_UI.bui in TopLevelGUIList and
     RA's RA_Tactical_UI.bui in TopLevelGUIListAlt; the launcher picks one list per game. In the
-    GDI (Faction3), Nod (Faction4), TS GDI (Faction8) and TS Nod (Faction9) entries the two scene names are
-    swapped, so those factions
+    GDI (Faction3), Nod (Faction4), TS GDI (Faction8) and TS Nod (Faction9) entries, and the GDI and Nod
+    missions' (Faction1 and Faction2), the two scene names are swapped, so those factions
     load TD's HUD scene (wide sell/repair/map bar, TD power meter, no side label) while the RA
     sides keep RA's. Same bytes, just exchanged.
   * TS_HUD: the TS GDI and TS Nod entries then name their own scenes (TS_ and TN_Tactical.bui, as long as
@@ -35,7 +35,8 @@ import re
 import sys
 
 ICONS = {'Faction3': '03', 'Faction10': '10'}
-TD_HUD = ['Faction3', 'Faction4']
+# A mission takes its instance's House: GDI is Faction1 and Nod Faction2.
+TD_HUD = ['Faction1', 'Faction2', 'Faction3', 'Faction4']
 # Faction8 = Germany = TS GDI, and only when the fifth faction is switched on; with
 # TF_TS_GDI_FACTION=0 the row is an Allied duplicate and keeps RA's HUD scene.
 if os.environ.get('TF_TS_GDI_FACTION', '1') != '0':
@@ -57,7 +58,8 @@ assert all(len(scene) == len(SCENE_TD) for scene in TS_HUD.values())
 # Each faction's spelling of the scene's folder, as tf_sidebar_theme.cpp's FACTIONS table has it.
 SPELLINGS = {'ALLIES': b'ART/GUI/', 'SOVIETS': b'aRT/GUI/', 'GDI': b'Art/gui/', 'NOD': b'ART/gui/',
              'TSGDI': b'art/GUI/', 'TSNOD': b'art/gui/'}
-STYLE = {'Faction3': 'GDI', 'Faction4': 'NOD', 'Faction5': 'SOVIETS', 'Faction6': 'ALLIES', 'Faction7': 'SOVIETS',
+STYLE = {'Faction1': 'GDI', 'Faction2': 'NOD', 'Faction3': 'GDI', 'Faction4': 'NOD',
+         'Faction5': 'SOVIETS', 'Faction6': 'ALLIES', 'Faction7': 'SOVIETS',
          'Faction8': 'TSGDI' if 'Faction8' in TD_HUD else 'ALLIES',
          'Faction9': 'TSNOD' if 'Faction9' in TD_HUD else 'ALLIES', 'Faction10': 'ALLIES'}
 SCENE_RA_SHORT = b'Art/GUI/RA_Tactical.bui'

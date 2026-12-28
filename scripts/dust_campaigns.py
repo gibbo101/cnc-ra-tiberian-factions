@@ -41,8 +41,9 @@ SOURCES = os.path.join(WORKSPACE, "reference/sp-campaigns")
 TEXT_BEGIN, TEXT_END = "// TF_DUST_MISSIONS BEGIN", "// TF_DUST_MISSIONS END"
 BEGIN, END = "\t<!-- TF_DUST_MISSIONS BEGIN -->\n", "\t<!-- TF_DUST_MISSIONS END -->\n"
 
-# (campaign, pack, file-stem prefix, missions, first mission number, mod file prefix, instance base, house, faction)
-CAMPAIGNS = [("TF_RADUST_ALLIES_CAMPAIGN", "red", "RDA", 14, 101, "DUST", "Mobius_Allied_Campaign_Base", "Greece",
+# (campaign, pack, file-stem prefix, missions, first mission number, mod file prefix, instance base, house, faction).
+# The Allied house is England, as the stock Allied missions' is (campaigns_instances.py).
+CAMPAIGNS = [("TF_RADUST_ALLIES_CAMPAIGN", "red", "RDA", 14, 101, "DUST", "Mobius_Allied_Campaign_Base", "England",
               "Faction6"),
              ("TF_RADUST_USSR_CAMPAIGN", "red", "RDS", 14, 201, "DUST", "Mobius_USSR_Campaign_Base", "USSR",
               "Faction5"),
@@ -59,6 +60,8 @@ LAST_MISSIONS = {f"{prefix}{count:02d}" for _, _, prefix, count, *_ in CAMPAIGNS
 # An expansion tab orders its missions by their place in the tab's stock campaign and drops any it lacks.
 TAB_CAMPAIGNS = {"Mobius_Aftermath_Allied_Map_Base": ("RA_AFTERMATH.XML", "RA_Aftermath_Allied_CAMPAIGN"),
                  "Mobius_Aftermath_USSR_Map_Base": ("RA_AFTERMATH.XML", "RA_Aftermath_USSR_CAMPAIGN")}
+# A campaign's next mission takes its faction entry, and Faction4 is the lobby's Nod (factions_build.py).
+TAB_FACTIONS = {"RA_Aftermath_Allied_CAMPAIGN": ("Faction4", "Faction6")}
 MANIFESTS = {"PROGRESSIVECAMPAIGNFILES.XML": ["Campaigns/TF_Dust.xml", "Campaigns/TF_DustMaps.xml",
                                               "Campaigns/TF_TD.xml", "Campaigns/TF_TDMaps.xml"],
              "PROGRESSIVECAMPAIGNMISSIONFILES.XML": ["Campaigns/TF_Dust_Missions.xml", "Campaigns/TF_TD_Missions.xml"]}
@@ -165,6 +168,13 @@ def manifest(stock, added):
     return stock[:at].rstrip() + "\n\n" + lines + stock[at:]
 
 
+def with_faction(text, campaign, old, new):
+    """A campaign file's text with one campaign's faction entry changed."""
+    line = f'<ProgressiveCampaignTypeClass Name="{campaign}">\n\t\t<Faction>%s</Faction>'
+    assert text.count(line % old) == 1, f"{campaign} doesn't name {old}"
+    return text.replace(line % old, line % new)
+
+
 def tab_campaign_files(campaigns):
     """Each stock campaign file an expansion tab orders by, with the bundled missions on that tab added to it."""
     files = {}
@@ -175,6 +185,8 @@ def tab_campaign_files(campaigns):
         if file not in files:
             files[file] = read_member(CONFIG_MEG, f"DATA\\XML\\CAMPAIGNS\\{file}").decode("utf-8-sig")
             files[file] = files[file].replace("\r\n", "\n")
+            for campaign, (old, new) in TAB_FACTIONS.items():
+                files[file] = with_faction(files[file], campaign, old, new)
         text = files[file]
         at = text.index("</CampaignMissions>", text.index(f'Name="{name}"'))
         entries = "".join(f"\t<Entry>TF_{m}</Entry>\n\t\t" for m in stems)

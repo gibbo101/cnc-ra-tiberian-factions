@@ -176,6 +176,7 @@
   </Instance>
 
   <Instance Name="Base_SimpleRTS_Custom_CNC_RA_Solo_Map_Instance_Template" Variant="Base_SimpleRTS_Custom_CNC_RA_Map_Instance_Template" CanInstantiate="true">
+    <House>England</House>
     <CNCCustomMapIsSoloPlay>true</CNCCustomMapIsSoloPlay>
 
 	<AmbientMusicEventName> MUS_RA_MULTIPLAYER_MODE </AmbientMusicEventName> <!-- TDC_, TDR_, TDB_, RAC_, RAR_, RAB_ prefixes added in code -->
@@ -3540,7 +3541,7 @@ Red Alert Afterrmath
 		<ExternalGamePluginManagerType>External_Game_Plugin_Manager_Object</ExternalGamePluginManagerType>
 		<ExternalGameObjectType>External_Game_Plugin_External_Object</ExternalGameObjectType>
 
-		<House>Greece</House>		
+		<House>England</House>		
 
 		<AmbientMusicEventName> MUS_RA_CAMPAIGN </AmbientMusicEventName> <!-- TDC_, TDR_, TDB_, RAC_, RAR_, RAB_ prefixes added in code -->
 		<!--
@@ -4317,7 +4318,7 @@ Red Alert Afterrmath
   <Instance Name="Mobius_Allied_Counterstrike_Map_Base" Variant="Mobius_Counterstrike_Map_Base">
     <DefaultCampaignName>RA_Aftermath_Allied_CAMPAIGN</DefaultCampaignName>
     <MissionSelectMapTexture>RA_UI_Retaliation_Allies_MapState.tga</MissionSelectMapTexture>
-    <House>Greece</House>
+    <House>England</House>
   </Instance>
 
   <Instance Name="Mobius_Counterstrike_Allied_Campaign_20_Map" Variant="Mobius_Allied_Counterstrike_Map_Base">
@@ -4564,7 +4565,7 @@ Red Alert Afterrmath
   </Instance>
 
   <Instance Name="Mobius_Aftermath_Allied_Map_Base" Variant="Mobius_Aftermath_Map_Base">
-    <House>Greece</House>
+    <House>England</House>
     <DefaultCampaignName>RA_Aftermath_Allied_CAMPAIGN</DefaultCampaignName>
     <MissionSelectMapTexture>RA_UI_Retaliation_Allies_MapState.tga</MissionSelectMapTexture>
   </Instance>
@@ -4849,7 +4850,7 @@ Red Alert Afterrmath
 
     <ServiceRate>45</ServiceRate>
     <ExternalGameID>RedAlert</ExternalGameID>
-    <House>Greece</House>
+    <House>England</House>
 
 <!--    <StartPaused>true</StartPaused> -->
 	 <ShowBriefingScreen>true</ShowBriefingScreen>	
@@ -7154,7 +7155,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
 		<Mission>101</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<IsUnlockedAtStart>true</IsUnlockedAtStart>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
@@ -7166,7 +7167,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
 		<Mission>102</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
@@ -7177,7 +7178,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
 		<Mission>103</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
@@ -7188,7 +7189,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
 		<Mission>104</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
@@ -7199,7 +7200,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
 		<Mission>105</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
@@ -7210,7 +7211,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
 		<Mission>106</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
@@ -7221,7 +7222,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Interior</AmbientSFXEnvironmentName>
 		<Mission>107</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
@@ -7232,7 +7233,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
 		<Mission>108</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
@@ -7243,7 +7244,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
 		<Mission>109</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
@@ -7254,7 +7255,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
 		<Mission>110</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
@@ -7265,7 +7266,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
 		<Mission>111</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
@@ -7276,7 +7277,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
 		<Mission>112</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
@@ -7287,7 +7288,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Arctic_Day</AmbientSFXEnvironmentName>
 		<Mission>113</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
@@ -7298,7 +7299,7 @@ Red Alert Afterrmath
 		<AmbientSFXEnvironmentName>Ambient_Temperate_Day</AmbientSFXEnvironmentName>
 		<Mission>114</Mission>
 		<ExternalGameID>RedAlert</ExternalGameID>
-		<House>Greece</House>
+		<House>England</House>
 		<DefaultCampaignName>TF_RADUST_ALLIES_CAMPAIGN</DefaultCampaignName>
 		<ShowOnMissionSelect>true</ShowOnMissionSelect>
 		<DefaultToLegacyGraphics>true</DefaultToLegacyGraphics>
