@@ -7109,6 +7109,11 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
     if (shape_file_name != NULL) {
         strncpy(new_object.AssetName, shape_file_name, CNC_OBJECT_ASSET_NAME_LENGTH);
     } else {
+    // TF: a TD mission's characters and buildings keep TD's names on their tooltips.
+    char const* mission_name = TF_Campaign_Type_Name(object->Class_Of().IniName);
+    if (mission_name != NULL) {
+        strncpy(new_object.TypeName, mission_name, CNC_OBJECT_ASSET_NAME_LENGTH);
+    }
         strncpy(new_object.AssetName, object->Class_Of().Graphic_Name(), CNC_OBJECT_ASSET_NAME_LENGTH);
     }
 
@@ -7276,6 +7281,11 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
     if (base_object == NULL) {
         CNCObjectStruct& root_object = ObjectList->Objects[TotalObjectCount];
 
+    // TF: in the mod's missions Nod's MCV and harvester take its buildings' red, as in TD.
+    if (owner_house != nullptr && new_object.Type == UNIT) {
+        UnitTypeClass const* type = ((UnitClass const*)object)->Class;
+        new_object.RemapColor = TF_Campaign_Unit_Remap(owner_house, type->Is_MCV() || type->IsToHarvest);
+    }
         if (new_object.Type == BUILDING) {
             BuildingClass* building = (BuildingClass*)object;
 
