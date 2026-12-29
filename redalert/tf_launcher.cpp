@@ -3599,6 +3599,18 @@ bool Enc_Tab_Needs_Pack(void)
 }
 
 /*
+**	Lights the selected row of a list built from TF_ENC_ROW rows; a NULL button is a row that can't be selected.
+*/
+void Toggle_List_Row(void* const* buttons, int count, int selected)
+{
+    for (int i = 0; i < count; i++) {
+        if (buttons[i] != NULL) {
+            ((SetToggledFn)SET_TOGGLED)(buttons[i], i == selected, 0, 1);
+        }
+    }
+}
+
+/*
 **	The details side: the faction's overview for the About row, an entry's picture, description and stats
 **	otherwise; empty for a heading.
 */
@@ -3608,11 +3620,7 @@ void Enc_Show_Row(int row)
     if (screen == NULL) {
         return;
     }
-    for (int i = 0; i < EncRowCount; i++) {
-        if (EncButtons[i] != NULL) {
-            ((SetToggledFn)SET_TOGGLED)(EncButtons[i], i == row, 0, 1);
-        }
-    }
+    Toggle_List_Row(EncButtons, EncRowCount, row);
     EncSelected = row;
     const EncRow* r = row >= 0 && row < EncRowCount ? &EncRows[row] : NULL;
     bool entry = r != NULL && r->Kind == ENC_ROW_ENTRY;

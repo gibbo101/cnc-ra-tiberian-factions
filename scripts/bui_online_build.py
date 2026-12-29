@@ -203,6 +203,22 @@ def coop_tab(roots, hidden):
                 widget[at_hidden] = 1 if hidden else 0
 
 
+def set_row_height(list_element, height):
+    """Sets a list's row height, in its parent's units."""
+    body = next(c[1] for c in list_element[1] if c[0] == 4 and isinstance(c[1], list))
+    leaf = next(c[1] for c in body if c[0] == 4 and not isinstance(c[1], list))
+    at, size = micro(leaf, LIST_ROW_HEIGHT)
+    assert size == 4, 'the list no longer holds its row height as a float'
+    struct.pack_into('<f', leaf, at, height)
+
+
+def set_row_scene(example, old, new):
+    """Makes a list's example row show the scene `new` instead of `old`."""
+    scenes = [leaf for leaf in leaves(example) if string_value(leaf[1]) == old]
+    assert len(scenes) == 1, "the list's example row no longer names its scene once"
+    scenes[0][1][:] = string_body(new)
+
+
 def briefing(roots, group):
     """Adds the briefing list and its example row, hidden, to the lobby's setup group for the DLL to fill."""
     fresh = last_id(roots)
@@ -216,14 +232,8 @@ def briefing(roots, group):
     brief_list = group[1][-2]
     swapped = sum(replace_texture_set(leaf[1], MAP_LIST_SET, BRIEF_LIST_SET) for leaf in leaves(brief_list))
     assert swapped > 0, 'the map list no longer names its texture set'
-    body = next(c[1] for c in brief_list[1] if c[0] == 4 and isinstance(c[1], list))
-    leaf = next(c[1] for c in body if c[0] == 4 and not isinstance(c[1], list))
-    at, size = micro(leaf, LIST_ROW_HEIGHT)
-    assert size == 4, 'the map list no longer holds its row height as a float'
-    struct.pack_into('<f', leaf, at, BRIEF_ROW_HEIGHT)
-    scenes = [node for node in leaves(group[1][-1]) if string_value(node[1]) == MAP_ROW_BUI]
-    assert len(scenes) == 1, "the map list's example row no longer names its scene once"
-    scenes[0][1][:] = string_body(BRIEF_ROW_BUI)
+    set_row_height(brief_list, BRIEF_ROW_HEIGHT)
+    set_row_scene(group[1][-1], MAP_ROW_BUI, BRIEF_ROW_BUI)
 
 
 def brief_row(src, out):
