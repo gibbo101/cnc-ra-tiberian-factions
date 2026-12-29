@@ -54,6 +54,8 @@ main checkout is guaranteed to hold the current ones.
 
 - **Version:** `resources/remaster_mods/Vanilla_RA/ccmod.json`, `version_high = X`,
   `version_low = Y*10 + Z` (5.0.0 is high 5, low 0). Update its `description` if the headline changed.
+- **News:** the release's section in `resources/remaster_mods/Vanilla_RA/whatsnew.ini`, and in `scripts/pack_news/` for a
+  pack that changed (`whats-new.md`); its text is approved with the rest. Left out, the update shows no news.
 - **Copy:** the dated `## [X.Y.Z]` section in `CHANGELOG.md`, the one-line listing entry and any
   feature/limitation changes in `tools/workshop-uploader/workshop.json`'s description,
   `docs/moddb-page-copy.md`, and README.md ("Coming in the next release" folds into the feature list).
@@ -116,7 +118,7 @@ Schema (matches EA's original `.workshop.json` format so existing tutorials rema
 | `title` | Display title — keep consistent across versions. |
 | `description` | Steam BBCode supported: `[b]…[/b]`, `[h2]…[/h2]`, `[list][*]…[/list]`, `[url=…]…[/url]`. |
 | `tags` | Array. TF's are `RA`, `RedAlertMod`; the tags mods and maps use: the field manual's [Publishing to the Workshop from Linux](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/getting-started/publishing-to-the-workshop-from-linux.md#the-manifest), The manifest. |
-| `metadata` | Leave `""`. |
+| `metadata` | Leave `""`: the uploader writes the version from `ccmod.json` itself (`whats-new.md`). |
 
 Change note is NOT persisted in JSON — passed on the command line per submission.
 

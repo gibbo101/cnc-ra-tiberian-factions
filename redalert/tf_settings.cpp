@@ -93,6 +93,23 @@ void TF_Setting_Set(const char* section, const char* key, bool on)
     }
 }
 
+void TF_Setting_Text(const char* section, const char* key, char* out, size_t size)
+{
+    char path[MAX_PATH];
+    out[0] = 0;
+    if (TF_Documents_Path(TF_SETTINGS_FILE, path, sizeof(path))) {
+        GetPrivateProfileStringA(section, key, "", out, (DWORD)size, path);
+    }
+}
+
+void TF_Setting_Set_Text(const char* section, const char* key, const char* text)
+{
+    char path[MAX_PATH];
+    if (TF_Documents_Path(TF_SETTINGS_FILE, path, sizeof(path))) {
+        WritePrivateProfileStringA(section, key, text, path);
+    }
+}
+
 void TF_Settings_Load(bool campaign)
 {
     HostSidebar = TF_Settings_Sidebar_Bits();

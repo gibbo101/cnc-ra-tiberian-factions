@@ -212,6 +212,15 @@ def write_xml(mod, folder, host):
     return files, written
 
 
+def write_news(mod, folder, host):
+    """The pack's news for the WHAT'S NEW screen (docs/whats-new.md), when it has any, and nothing an earlier build left."""
+    news = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pack_news", mod + ".ini")
+    if host == "RA" and os.path.isfile(news):
+        write_if_changed(os.path.join(folder, "whatsnew.ini"), open(news, encoding="utf-8").read())
+    elif os.path.exists(os.path.join(folder, "whatsnew.ini")):
+        os.remove(os.path.join(folder, "whatsnew.ini"))
+
+
 def write_manifest(mod, folder, host):
     """ccmod.json, and for a pack Tiberian Factions requires, the CCDATA marker carrying its version; returns the
     marker's path, or None."""
@@ -451,6 +460,7 @@ def prune(folder, sub, keep):
 def build(mod, folder, host="RA"):
     """The whole Workshop folder for one asset-pack mod, for one game, and nothing an earlier build left."""
     marker = write_manifest(mod, folder, host)
+    write_news(mod, folder, host)
     copy_binaries(mod, folder, host)
     sprite_dds.drop_frames(folder)
     listed, written = write_xml(mod, folder, host)

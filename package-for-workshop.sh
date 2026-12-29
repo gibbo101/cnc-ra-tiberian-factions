@@ -73,6 +73,12 @@ if ! python3 scripts/code_check.py >&2; then
     exit 1
 fi
 
+# A release ships news the WHAT'S NEW screen can read (docs/whats-new.md).
+if ! python3 scripts/whatsnew_check.py >&2; then
+    echo "ERROR: a news file is wrong. Fix it before packaging." >&2
+    exit 1
+fi
+
 # A release ships each distinct frame of a tileset ZIP once (scripts/dedupe_tileset_frames.py).
 if ! python3 scripts/dedupe_tileset_frames.py --check >&2; then
     echo "ERROR: tileset ZIPs hold duplicate frames. Run scripts/dedupe_tileset_frames.py." >&2
