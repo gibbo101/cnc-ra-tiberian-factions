@@ -23,9 +23,12 @@ def rank(version):
 
 def problems(path, newest_allowed):
     """What is wrong with one news file; no release may be newer than `newest_allowed`."""
+    text = path.read_text(encoding='utf-8')
+    if not text.isascii():
+        return [f'{path}: only plain ASCII, since Windows reads the file in the player\'s own code page']
     news = configparser.ConfigParser(interpolation=None, strict=True)
     news.optionxform = str
-    news.read_string(path.read_text(encoding='utf-8'))
+    news.read_string(text)
     head = news['News'] if 'News' in news else {}
     out = [f'{path}: [News] has no {key}' for key in ('Id', 'Workshop', 'Releases') if not head.get(key)]
     if out:
