@@ -115,8 +115,6 @@ python3 scripts/bui_campaign_select_build.py "$DATA_DIR/ART/GUI/RA/RA_MISSIONSEL
     "$DATA_DIR/ART/GUI/RA/TF_CAMPAIGNS.BUI"
 python3 scripts/bui_settings_build.py "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" scripts/bui_work/UI_BONUSCONTENT.base.BUI \
     "$EDIT_BUI" "$DATA_DIR/ART/GUI/RA/TF_SETTINGS.BUI"
-python3 scripts/bui_whatsnew_build.py "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" "$EDIT_BUI" \
-    "$DATA_DIR/ART/GUI/RA/TF_WHATSNEW.BUI"
 
 echo "==> Rebuilding edited RA_DIALOGBOX_SOVIET.BUI from base (the menu's confirmation box)"
 python3 scripts/bui_dialogbox_build.py "$BASE_DLG" "$EDIT_DLG"
@@ -136,6 +134,9 @@ python3 scripts/bui_online_build.py scripts/bui_work/UI_LAN_MULTIPLAYERMENU.edit
     "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" "$EDIT_BUI" scripts/bui_work/UI_MENU_MINIMAP.base.BUI \
     scripts/bui_work/UI_LAN_GAMELOBBY.edited.BUI scripts/bui_work/UI_GAMELOBBY.base.BUI \
     scripts/bui_work/UI_PRIVATEGAME_DIALOG.base.BUI "$DATA_DIR/ART/GUI" scripts/bui_work/UI_LISTBOX_MAPSELECT_ENTRY.edited.BUI
+echo "==> Writing the loose WHAT'S NEW and CHANGELOG screens, their text in the lobby's briefing list"
+python3 scripts/bui_whatsnew_build.py "$DATA_DIR/ART/GUI/RA/RA_MISSIONSELECT.BUI" "$EDIT_BUI" \
+    "$DATA_DIR/ART/GUI/UI_LAN_GAMELOBBY.BUI" "$DATA_DIR/ART/GUI/RA/TF_BRIEF_ROW.BUI" "$DATA_DIR/ART/GUI/RA"
 
 echo "==> Rebuilding FONTLIBRARY.BFD from base (the mod's green text styles)"
 python3 scripts/fontlib_build.py "$BASE_FONT" "$EDIT_FONT"

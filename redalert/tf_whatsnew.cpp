@@ -16,7 +16,7 @@ namespace
     const char NEWS_FILE[] = "whatsnew.ini";
     const char NEWS_SECTION[] = "News";
     const char WORKSHOP_PATH[] = "\\workshop\\content\\1213210\\";
-    const int LINE_WIDTH = 54; // characters that fit the screen's right-hand plate
+    const int LINE_WIDTH = 54; // characters that fit beside the text's scroll bar: WIDTH in scripts/changelog_build.py
     const int MAX_NOTES = 12;  // Line1 to Line12 of a release
 
     TfNewsItem Items[TF_NEWS_ITEMS];
@@ -41,32 +41,19 @@ namespace
     }
 
     /*
-**	Adds one line of the screen, & written as && for the launcher's font; false when the plate is full.
+**	Adds one line of the screen; false when the item is full.
 */
     bool Add_Line(TfNewsItem* item, const char* text, int length, bool heading)
     {
         if (item->LineCount >= TF_NEWS_LINES) {
             return false;
         }
-        TfNewsLine* line = &item->Lines[item->LineCount++];
-        line->Heading = heading;
-        char escaped[80];
-        int used = 0;
-        for (int i = 0; i < length && used < (int)sizeof(escaped) - 2; i++) {
-            escaped[used++] = text[i];
-            if (text[i] == '&') {
-                escaped[used++] = '&';
-            }
-        }
-        escaped[used] = 0;
-        if (MultiByteToWideChar(CP_UTF8, 0, escaped, -1, line->Text, ARRAY_SIZE(line->Text)) == 0) {
-            line->Text[0] = 0;
-        }
+        TF_News_Set_Line(&item->Lines[item->LineCount++], text, length, heading);
         return true;
     }
 
     /*
-**	Adds a note as a dashed line, wrapped at spaces to the plate's width; false when the plate is full.
+**	Adds a note as a dashed line, wrapped at spaces to the text's width; false when the item is full.
 */
     bool Add_Note(TfNewsItem* item, const char* note)
     {
@@ -98,7 +85,7 @@ namespace
     }
 
     /*
-**	Adds a release's heading and notes; false when the plate is full.
+**	Adds a release's heading and notes; false when the item is full.
 */
     bool Add_Release(TfNewsItem* item, const char* path, const char* release)
     {
@@ -144,7 +131,7 @@ namespace
     }
 
     /*
-**	Ends a full plate with where the rest is.
+**	Ends a full item with where the rest is.
 */
     void Cut_Off(TfNewsItem* item)
     {
@@ -228,6 +215,23 @@ namespace
     }
 
 } // namespace
+
+void TF_News_Set_Line(TfNewsLine* line, const char* text, int length, bool heading)
+{
+    line->Heading = heading;
+    char escaped[80];
+    int used = 0;
+    for (int i = 0; i < length && used < (int)sizeof(escaped) - 2; i++) {
+        escaped[used++] = text[i];
+        if (text[i] == '&') {
+            escaped[used++] = '&';
+        }
+    }
+    escaped[used] = 0;
+    if (MultiByteToWideChar(CP_UTF8, 0, escaped, -1, line->Text, ARRAY_SIZE(line->Text)) == 0) {
+        line->Text[0] = 0;
+    }
+}
 
 void TF_News_Begin(const char* own_folder, const char* own_name)
 {

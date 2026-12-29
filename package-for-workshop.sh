@@ -73,9 +73,13 @@ if ! python3 scripts/code_check.py >&2; then
     exit 1
 fi
 
-# A release ships news the WHAT'S NEW screen can read (docs/whats-new.md).
-if ! python3 scripts/whatsnew_check.py >&2; then
-    echo "ERROR: a news file is wrong. Fix it before packaging." >&2
+# A release ships news the WHAT'S NEW screen can read, and a changelog that ends with it (docs/whats-new.md).
+NEWS_CHECK=(python3 scripts/whatsnew_check.py)
+if [[ $BETA == 0 ]]; then
+    NEWS_CHECK+=(--release)
+fi
+if ! "${NEWS_CHECK[@]}" >&2; then
+    echo "ERROR: a news file or CHANGELOG.md is wrong. Fix it before packaging." >&2
     exit 1
 fi
 

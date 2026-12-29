@@ -214,6 +214,7 @@ if(BUILD_REMASTERRA)
         tf_settings.cpp
         tf_updates.cpp
         tf_whatsnew.cpp
+        tf_changelog.cpp
         tf_sidebar_theme.cpp
         tf_radar_cabal.cpp
         tf_range_rings.cpp
