@@ -30,11 +30,13 @@ GDI and Nod aren't reskins. They're complete factions with their own bases, armi
 
 **A new front end:** the Tiberian Factions title, main menu, intro, loading screen, and lobbies.
 
+**Always up to date.** WHAT'S NEW opens once after an update with what changed, add-ons included. The game tells you when a newer version is out on the Workshop, and can download it and restart. MODS CHANGELOG, on the main menu, lists every version's changes.
+
 **Range rings and the Power button.** See how far your defences reach, and switch buildings off and on as in Tiberian Sun. Your cloaked units and buildings show see-through for you and vanish for everyone else.
 
-**Your own soundtracks.** ADD-ONS > MUSIC brings in the Tiberian Sun and Red Alert 2 music from your own copies; the mod ships none.
+**Your own soundtracks.** TF ADD-ONS > MUSIC brings in the Tiberian Sun and Red Alert 2 music from your own copies; the mod ships none.
 
-**Online play over Steam.** The base game turns its online play off whenever a mod is enabled. **TIBERIAN FACTIONS ONLINE**, on the main menu, hosts and joins games with players on the same version and add-ons.
+**Online play over Steam.** The base game turns its online play off whenever a mod is enabled. **ONLINE**, on the main menu, hosts and joins games with players on the same version and add-ons.
 
 **Co-op missions for two players.** 99 missions to win or lose together, over LAN or online: 41 Red Alert missions from TaxOwlbear's Blue Alert, and 58 Tiberian Dawn missions by )0_0(, covering GDI, Nod, Covert Operations, Special Operations and Funpark. Pick one from the lobby's Co-op tab and read its briefing there. Every seat needs a person. A co-op map of your own plays from the lobby's Custom tab.
 
@@ -64,7 +66,7 @@ Subscribe on the Steam Workshop to **Tiberian Factions for Red Alert** and to **
 
 ## Settings
 
-**TIBERIAN FACTIONS SETTINGS**, on the main menu, switches each of the mod's changes to how Red Alert plays back to vanilla. Every switch starts on, and a change applies from the next match.
+**TF SETTINGS**, on the main menu, switches each of the mod's changes to how Red Alert plays back to vanilla. Every switch starts on, and a change applies from the next match.
 
 The page saves to two files in `Documents/CnCRemastered/`, which you can also edit by hand while no match is running. On Linux and the Steam Deck that folder is in the game's Proton prefix: `steamapps/compatdata/1213210/pfx/drive_c/users/steamuser/Documents/CnCRemastered/`.
 

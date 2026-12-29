@@ -89,11 +89,13 @@ every faction gets its own radar crest, sidebar tabs and EVA voice, in LAN games
 picker shows each faction's emblem.</li>
 <li><b>A new front end.</b> The Tiberian Factions title, intro, main menu, loading screen and
 lobbies.</li>
+<li><b>What's New and the changelog.</b> See what changed after every update, and read every version's changes from
+the main menu.</li>
 <li><b>Co-op missions.</b> 99 of them for two players, over LAN or online. Take on TaxOwlbear's Blue Alert in Red
 Alert, or )0_0('s Tiberian Dawn missions.</li>
 <li><b>Campaigns.</b> Red Alert's and Tiberian Dawn's original campaigns return, plus TaxOwlbear's Red Dust and Tiberian
 Dust campaigns. Experience the original campaigns from the opposite perspective!</li>
-<li><b>Online play over Steam.</b> TIBERIAN FACTIONS ONLINE on the main menu hosts and joins games
+<li><b>Online play over Steam.</b> ONLINE on the main menu hosts and joins games
 with players on the same version and add-ons. It needs the Steam version of C&amp;C Remastered.</li>
 <li><b>Walls and gates.</b> Every faction has a gate that opens for its own units, and
 placing a wall in line with another of its kind, up to five cells away, fills the gap.</li>
@@ -133,7 +135,7 @@ RedAlert.dll (for example CFE Patch Redux). Disable other DLL mods first.</li>
 <li>Single-player skirmish is the main tested mode. LAN and online play work, and every player
 gets their own faction's crest, EVA and hotkeys.</li>
 <li>Co-op missions can't be played with an AI ally.</li>
-<li>Saved games from earlier versions will not load; Load Game greys them out.</li>
+<li>Saved games from before 6.5.0 will not load; Load Game greys them out.</li>
 <li>The Tiberian Sun AIs don't yet use every special building, such as Firestorm Defense, and
 build no navy or transports, so they can't cross water on maps split by sea. No faction's AI
 builds walls or gates.</li>

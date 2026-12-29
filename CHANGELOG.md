@@ -2,7 +2,7 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
-## [6.5.1] — Unreleased
+## [6.5.1] — 2026-12-29
 
 ### Added
 - WHAT'S NEW opens once after an update, with what changed in the mod and in each of its add-ons.
