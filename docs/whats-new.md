@@ -1,6 +1,6 @@
 # What's New and Changelog screens
 
-**Status:** Design; built, in the beta, not yet in a release. The mod's own update is proven under Proton.
+**Status:** Design; ships in 6.5.1. The mod's own update is proven under Proton.
 **Open:** an add-on's news and update in ClientG, and the update to Steam's own copy on Windows.
 
 After an update, the main menu opens a WHAT'S NEW screen once: what changed in the mod and in each of its add-ons since
@@ -72,9 +72,6 @@ A change on the ADD-ONS screen keeps the new version switched on; one on the lau
 mod then has to be ticked again there.
 
 Without Steam, from another store's copy of the game for one, neither the news nor the check runs.
-
-In a development build, `Documents/CnCRemastered/tf_update_test.ini` stands in for the metadata: `[Latest]` with
-`<item>=high.low`, and `[Test]` with `Hold=<ms>` to keep Steam's answer back.
 
 ## The changelog
 

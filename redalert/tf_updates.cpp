@@ -2,7 +2,6 @@
 **	Asks Steam for the version our uploader wrote in each Workshop item's metadata, as docs/whats-new.md describes.
 */
 #include "function.h"
-#include "tf_settings.h"
 #include "tf_updates.h"
 
 #include <windows.h>
@@ -109,21 +108,6 @@ namespace
         Call = 0;
     }
 
-#if TF_DEV_BUILD
-    /*
-**	Documents/CnCRemastered/tf_update_test.ini, a stand-in while no Workshop item carries a version: [Latest]
-**	<item>=high.low, and [Test] Hold=milliseconds to keep Steam's answer back.
-*/
-    void Test_Text(const char* section, const char* key, char* out, size_t size)
-    {
-        char path[MAX_PATH];
-        out[0] = 0;
-        if (TF_Documents_Path("tf_update_test.ini", path, sizeof(path))) {
-            GetPrivateProfileStringA(section, key, "", out, (DWORD)size, path);
-        }
-    }
-#endif
-
     /*
 **	Reads every returned item's version. An item uploaded without one stays unknown.
 */
@@ -141,14 +125,6 @@ namespace
                 || !ReadMetadata(GetUgc(), Query, i, metadata, sizeof(metadata))) {
                 continue;
             }
-#if TF_DEV_BUILD
-            char id[24], test[16];
-            snprintf(id, sizeof(id), "%llu", details.Id);
-            Test_Text("Latest", id, test, sizeof(test));
-            if (test[0] != 0) {
-                snprintf(metadata, sizeof(metadata), "%s%s", VERSION_KEY, test);
-            }
-#endif
             UpdateItem* item = Find_Item(details.Id);
             const char* version = strstr(metadata, VERSION_KEY);
             int high, low;
@@ -209,13 +185,6 @@ bool TF_Updates_Ready(void)
     if (Call == 0) {
         return true;
     }
-#if TF_DEV_BUILD
-    char hold[16];
-    Test_Text("Test", "Hold", hold, sizeof(hold));
-    if (GetTickCount() - AskedAt < (DWORD)atoi(hold)) {
-        return false;
-    }
-#endif
     bool failed = false;
     if (!CallDone(GetUtils(), Call, &failed)) {
         if (GetTickCount() - AskedAt < ANSWER_MS) {
