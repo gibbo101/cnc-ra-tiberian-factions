@@ -2,6 +2,11 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
+## [6.5.2] — 2026-12-29
+
+### Changed
+- The main menu's soldiers show more of their faces, and its buttons sit in the middle under the title.
+
 ## [6.5.1] — 2026-12-29
 
 ### Added
