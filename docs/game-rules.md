@@ -105,8 +105,8 @@ per match (balanced, tank rush, air, naval, turtle).
 ## The screens
 
 - **Match rules:** the GAME RULES tab of the TIBERIAN FACTIONS SETTINGS page (`player-settings.md`), which
-  reads COMING SOON until the editor is built. The page's main-menu button sits under REPLAY / OBSERVER, in OPTIONS'
-  old row; OPTIONS takes HELP's row, and HELP shrinks to nothing (`scripts/bui_mainmenu_pack_notice.py`).
+  reads COMING SOON until the editor is built. The page's button is TF SETTINGS in the main menu's
+  right-hand column (`scripts/bui_mainmenu_pack_notice.py`).
 - **Unit values:** home undecided. Proposed: the Faction Encyclopedia, which already has the
   faction tabs, the grouped list and live stats read from the mod's rules inside ClientG. The
   custom layer applies there too, so the shown values are the ones the next match uses.

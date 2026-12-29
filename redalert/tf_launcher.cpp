@@ -5937,7 +5937,7 @@ DWORD UpdateMoved = 0;
 void Show_News_Intro(void* screen)
 {
     wchar_t first[96];
-    const wchar_t* second = L"Tiberian Factions' full list is under CHANGELOG on the main menu.";
+    const wchar_t* second = L"Tiberian Factions' full list is under MODS CHANGELOG on the main menu.";
     if (UpdateState == UPDATE_FETCHING) {
         swprintf(first, 96, L"Downloading: %d%%. The game restarts by itself when it's ready.", UpdatePercent);
         second = L"CLOSE keeps playing instead. Steam still finishes the download.";
@@ -6353,8 +6353,8 @@ void CALLBACK News_Tick(HWND, UINT, UINT_PTR timer, DWORD)
 }
 
 /*
-**	The CHANGELOG screen (scripts/bui_whatsnew_build.py, docs/whats-new.md): CHANGELOG on the main menu opens it, every
-**	release in the list and the selected one's changes beside it.
+**	The CHANGELOG screen (scripts/bui_whatsnew_build.py, docs/whats-new.md): MODS CHANGELOG on the main menu opens it,
+**	every release in the list and the selected one's changes beside it.
 */
 const int CHANGELOG_ROWS = 100;
 
@@ -6453,7 +6453,7 @@ void Changelog_Fill_List(void* screen)
 }
 
 /*
-**	CHANGELOG on the main menu: opens the screen on the newest release, or says the file couldn't be read.
+**	MODS CHANGELOG on the main menu: opens the screen on the newest release, or says the file couldn't be read.
 */
 void __stdcall Changelog_Menu_Click(void*)
 {

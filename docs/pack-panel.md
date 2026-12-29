@@ -12,7 +12,7 @@ launcher build none of it installs.
 
 ## The ADD-ONS screen
 
-TIBERIAN FACTIONS ADD-ONS, between LAN MODE and FACTION ENCYCLOPEDIA on the main menu, opens a screen of the mod's
+TF ADD-ONS, in the main menu's right-hand column, opens a screen of the mod's
 own: `TF_ADDONS.BUI` (`scripts/bui_addons_build.py`), the CAMPAIGNS page's frame with its class set to ClientG's
 `SplashScreen`, so the launcher layer binds every widget. It opens as the scene `RA/TF_AddOns`, as the field manual's
 [New screens and buttons](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/new-screens-and-buttons.md#a-new-screen) describes, with one click handler, bound with each row's or tab's number,

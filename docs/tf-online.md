@@ -1,6 +1,6 @@
 # Tiberian Factions Online
 
-**Status:** Reference. Ships in 5.8.0: the online page, the main menu's TIBERIAN FACTIONS ONLINE button, SKIRMISH
+**Status:** Reference. Ships in 5.8.0: the online page, the main menu's ONLINE button, SKIRMISH
 without its online tabs, and the Steam relay.
 **Open:** Invite.
 
@@ -11,9 +11,8 @@ its buttons and its handlers are never used.
 
 ## What the player sees
 
-- **The main menu.** SKIRMISH & ONLINE reads SKIRMISH, and **TIBERIAN FACTIONS ONLINE** sits under LAN MODE.
-  The menu was full, so its box and button column grow by one row downwards and every button keeps its size
-  (`scripts/bui_mainmenu_pack_notice.py`).
+- **The main menu.** SKIRMISH & ONLINE reads SKIRMISH, and **ONLINE** heads the mod's own column on the
+  right. Two half-width columns keep the menu inside its stock box (`scripts/bui_mainmenu_pack_notice.py`).
 - **The skirmish lobby** has no tab bar: with a mod loaded Quickmatch, Join and Host were greyed out. A loose
   copy of the lobby hides `TopTabButtons_Group` (`scripts/bui_skirmish_tabs.py`), so the game without TF is
   untouched.

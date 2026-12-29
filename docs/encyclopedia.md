@@ -3,7 +3,7 @@
 **Status:** Reference; shipped in 5.6.0 with the ADD-ONS screen.
 **Open:** the manual lines flagged in `scripts/encyclopedia_work/descriptions.json`.
 
-FACTION ENCYCLOPEDIA, under TIBERIAN FACTIONS ADD-ONS on the main menu, opens a tab per faction, the faction's units and structures
+FACTION ENCYCLOPEDIA, under TF ADD-ONS in the main menu's right-hand column, opens a tab per faction, the faction's units and structures
 in a scrolling list, and the selected entry's in-game picture, description from the original manuals and stats read
 live from the mod's rules. Addresses are ClientG.exe 1.153.745903.
 
@@ -126,6 +126,6 @@ page's tab button, bound with its index as data.
 
 ## Menu
 
-`scripts/bui_mainmenu_pack_notice.py` puts FACTION ENCYCLOPEDIA (`TF_Encyclopedia`) under TIBERIAN FACTIONS ADD-ONS,
-REPLAY / OBSERVER in BONUS GALLERY's row, and shrinks the gallery's button and each piece of its new-content badge
+`scripts/bui_mainmenu_pack_notice.py` puts FACTION ENCYCLOPEDIA (`TF_Encyclopedia`) under TF ADD-ONS in the
+right-hand column, and shrinks the gallery's button and each piece of its new-content badge
 to nothing in place (see the field manual's [A faction encyclopedia screen](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/front-end/faction-encyclopedia.md#traps), Hiding stock menu buttons).
