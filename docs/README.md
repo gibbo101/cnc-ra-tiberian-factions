@@ -82,7 +82,7 @@ sections, and `package-for-workshop.sh` runs it.
 - `cnc3-railgun-beam.md` — C&C3's railgun shot on the railguns (the Mammoth Mk. II, the Ghost Stalker).
 - `asset-packs.md` — the TS, RA2 and C&C3 asset packs.
 - `pack-panel.md` — the ADD-ONS screen, the main menu's add-ons notice, the lobby's TS GDI row and the Load Game check.
-- `whats-new.md` — the WHAT'S NEW screen after an update: the news files, when it shows, the Workshop links.
+- `whats-new.md` — the WHAT'S NEW screen after an update and the CHANGELOG screen: their text, when they show, the links.
 - `encyclopedia.md` — the FACTION ENCYCLOPEDIA: faction tabs, live stats, manual descriptions, in-game pictures.
 
 ### Art and rendering

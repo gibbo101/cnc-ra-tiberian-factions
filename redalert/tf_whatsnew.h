@@ -5,14 +5,19 @@
 **	What's new in the mod and its add-ons, for the launcher's WHAT'S NEW screen: each mod folder's whatsnew.ini
 **	(docs/whats-new.md) against the version the player last saw.
 */
-const int TF_NEWS_ITEMS = 5;  // ROWS in scripts/bui_whatsnew_build.py
-const int TF_NEWS_LINES = 14; // LINES in scripts/bui_whatsnew_build.py
+const int TF_NEWS_ITEMS = 5;   // ROWS in scripts/bui_whatsnew_build.py
+const int TF_NEWS_LINES = 200; // the text scrolls; past this it ends with where the rest is
 
 struct TfNewsLine
 {
     bool Heading;
     wchar_t Text[80];
 };
+
+/*
+**	Fills a line of a screen's text from UTF-8, & written as && for the launcher's font.
+*/
+void TF_News_Set_Line(TfNewsLine* line, const char* text, int length, bool heading);
 
 struct TfNewsItem
 {

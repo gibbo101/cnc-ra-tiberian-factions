@@ -12,6 +12,7 @@
 #include "tf_music_import.h"
 #include "tf_settings.h"
 #include "tf_updates.h"
+#include "tf_changelog.h"
 #include "tf_whatsnew.h"
 #include "tf_see_through.h"
 #include "tf_range_rings.h"
@@ -27,6 +28,7 @@ extern "C" {
 #include "puff.h"
 }
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cctype>
@@ -3323,6 +3325,7 @@ const char* const LIVE_PICTURE = "TF_ENC_LIVE"; // the blank canvas each selecte
 const int LIVE_WIDTH = 256;
 const int LIVE_HEIGHT = 192;
 const char* const LIST_COLUMN = "MissionColumn"; // the CAMPAIGNS list's only column
+const char* const BRIEF_COLUMN = "MapNameColumn"; // the lobby map list's column, which the text lists copy
 const int ROW_EVENT_CLICKED = 4;
 const int ROW_CELL_SCENE = 0x1F4;
 const int ROW_FLAG = 0x71;      // cleared on every row the stock lists add
@@ -3599,6 +3602,18 @@ bool Enc_Tab_Needs_Pack(void)
 }
 
 /*
+**	Lights the selected row of a list built from TF_ENC_ROW rows; a NULL button is a row that can't be selected.
+*/
+void Toggle_List_Row(void* const* buttons, int count, int selected)
+{
+    for (int i = 0; i < count; i++) {
+        if (buttons[i] != NULL) {
+            ((SetToggledFn)SET_TOGGLED)(buttons[i], i == selected, 0, 1);
+        }
+    }
+}
+
+/*
 **	The details side: the faction's overview for the About row, an entry's picture, description and stats
 **	otherwise; empty for a heading.
 */
@@ -3608,11 +3623,7 @@ void Enc_Show_Row(int row)
     if (screen == NULL) {
         return;
     }
-    for (int i = 0; i < EncRowCount; i++) {
-        if (EncButtons[i] != NULL) {
-            ((SetToggledFn)SET_TOGGLED)(EncButtons[i], i == row, 0, 1);
-        }
-    }
+    Toggle_List_Row(EncButtons, EncRowCount, row);
     EncSelected = row;
     const EncRow* r = row >= 0 && row < EncRowCount ? &EncRows[row] : NULL;
     bool entry = r != NULL && r->Kind == ENC_ROW_ENTRY;
@@ -5843,8 +5854,39 @@ void __stdcall Online_Menu_Click(void*)
 */
 const UINT NEWS_DELAY_MS = 1000;
 
+const int TEXT_INDENTS = 3; // INDENTS in scripts/bui_whatsnew_build.py
+
+/*
+**	Fills a screen's scrolling text (text_list in scripts/bui_whatsnew_build.py) from its top. The list drops a line's
+**	leading spaces when it scrolls, so an indented line goes in a text of its own.
+*/
+void Fill_News_Text(void* screen, const TfNewsLine* lines, int count)
+{
+    void* list = Find_Widget(screen, "TF_WN_Text", AS_LISTBOX);
+    void* example = Find_Widget(screen, "TF_WN_TextRow", AS_EXAMPLE);
+    if (list == NULL || example == NULL) {
+        return;
+    }
+    ((ListClearFn)LIST_CLEAR)(list);
+    MsvcString column = Lent_String(BRIEF_COLUMN);
+    for (int i = 0; i < count; i++) {
+        void* cell = Add_List_Cell(list, &column, example);
+        if (cell == NULL) {
+            break;
+        }
+        void* row_scene = *(void**)((char*)cell + ROW_CELL_SCENE);
+        int spaces = (int)wcsspn(lines[i].Text, L" ");
+        char name[32];
+        Indexed_Name(name, sizeof(name), "TF_News_Line", std::min(spaces / 2, TEXT_INDENTS - 1));
+        void* line = Row_Widget(row_scene, lines[i].Heading ? "TF_News_Head" : name, AS_TEXT);
+        Set_Text(line, lines[i].Text + spaces);
+        Set_Hidden(line, false);
+    }
+}
+
 void* NewsScene = NULL;
 int NewsSelected = 0;
+int NewsTextItem = -1; // the item whose lines the text holds, so a refresh keeps the player's scroll
 
 /*
 **	The ADD-ONS pack whose marker a news item's folder holds, when that pack is off; -1 otherwise.
@@ -5895,7 +5937,7 @@ DWORD UpdateMoved = 0;
 void Show_News_Intro(void* screen)
 {
     wchar_t first[96];
-    const wchar_t* second = L"Each one's Workshop page has the full list.";
+    const wchar_t* second = L"Tiberian Factions' full list is under CHANGELOG on the main menu.";
     if (UpdateState == UPDATE_FETCHING) {
         swprintf(first, 96, L"Downloading: %d%%. The game restarts by itself when it's ready.", UpdatePercent);
         second = L"CLOSE keeps playing instead. Steam still finishes the download.";
@@ -5947,12 +5989,9 @@ void Refresh_News(void)
     }
     const TfNewsItem* item = TF_News_Item(NewsSelected);
     Show_Text(screen, "TF_WN_DName", item != NULL ? item->Name : NULL);
-    for (int line = 0; line < TF_NEWS_LINES; line++) {
-        const TfNewsLine* news = item != NULL && line < item->LineCount ? &item->Lines[line] : NULL;
-        char plain[32], heading[32];
-        Indexed_Name(plain, sizeof(plain), "TF_WN_Line", line);
-        Indexed_Name(heading, sizeof(heading), "TF_WN_Head", line);
-        Set_Twin_Text(screen, plain, heading, news != NULL ? news->Text : NULL, news != NULL && news->Heading);
+    if (NewsTextItem != NewsSelected) {
+        NewsTextItem = NewsSelected;
+        Fill_News_Text(screen, item != NULL ? item->Lines : NULL, item != NULL ? item->LineCount : 0);
     }
     bool page = item != NULL && item->Workshop[0] != 0;
     Set_Hidden(Find_Button(screen, "Start_Button"), !page);
@@ -6309,12 +6348,120 @@ void CALLBACK News_Tick(HWND, UINT, UINT_PTR timer, DWORD)
         Bind_Click(screen, Indexed_Button(screen, "TF_WN_Row", row), (void*)&News_Row_Click, row);
     }
     NewsSelected = 0;
+    NewsTextItem = -1;
     Refresh_News();
 }
 
 /*
-**	The main menu built: binds ADD-ONS, ENCYCLOPEDIA, SETTINGS, ONLINE and the panel's button, shows the mod's version,
-**	forgets the last co-op mission, fills the panel and starts its poll.
+**	The CHANGELOG screen (scripts/bui_whatsnew_build.py, docs/whats-new.md): CHANGELOG on the main menu opens it, every
+**	release in the list and the selected one's changes beside it.
+*/
+const int CHANGELOG_ROWS = 100;
+
+void* ChangelogScene = NULL;
+void* ChangelogButtons[CHANGELOG_ROWS]; // each row's background button, toggled on for the selected row
+int ChangelogCount = 0;
+
+void Changelog_Show(void* screen, int row)
+{
+    const TfChangelogRelease* release = TF_Changelog_Release(row);
+    if (release == NULL) {
+        return;
+    }
+    Toggle_List_Row(ChangelogButtons, ChangelogCount, row);
+    wchar_t name[32];
+    swprintf(name, 32, L"VERSION %hs", release->Version);
+    Show_Text(screen, "TF_WN_DName", name);
+    Fill_News_Text(screen, TF_Changelog_Lines(row), release->Count);
+}
+
+/*
+**	A row; the event's data is the row, so ClientG calls with the screen object plus the row.
+*/
+void __fastcall Changelog_Row_Click(char* screen_plus_row, void*, void*)
+{
+    void* screen = Scene_Impl(ChangelogScene);
+    if (screen != NULL) {
+        Changelog_Show(screen, (int)(screen_plus_row - (char*)screen));
+    }
+}
+
+void __stdcall Changelog_Close_Click(void*)
+{
+    Scene_Close(&ChangelogScene);
+}
+
+void __stdcall Changelog_Page_Click(void*)
+{
+    char own[MAX_PATH], workshop[24];
+    Own_Mod_Folder(own, sizeof(own));
+    if (TF_News_Workshop(own, workshop, sizeof(workshop))) {
+        Open_Workshop_Page(workshop);
+    }
+}
+
+void Changelog_Fill_List(void* screen)
+{
+    void* list = Find_Widget(screen, "MissionList_Box", AS_LISTBOX);
+    void* example = Find_Widget(screen, "MissionList_SampleEntry", AS_EXAMPLE);
+    memset(ChangelogButtons, 0, sizeof(ChangelogButtons));
+    if (list == NULL || example == NULL) {
+        return;
+    }
+    Set_Hidden(example, true);
+    ((ListClearFn)LIST_CLEAR)(list);
+    MsvcString column = Lent_String(LIST_COLUMN);
+    for (int i = 0; i < ChangelogCount; i++) {
+        void* cell = Add_List_Cell(list, &column, example);
+        if (cell == NULL) {
+            break;
+        }
+        void* row_scene = *(void**)((char*)cell + ROW_CELL_SCENE);
+        ChangelogButtons[i] = Row_Widget(row_scene, "MissionElementButton_GDI", AS_ICON_BUTTON);
+        if (ChangelogButtons[i] != NULL) {
+            ((SetFlagFn)SET_NO_INPUT)(ChangelogButtons[i], false);
+        }
+        ((BindEventFn)BIND_EVENT)(screen, ROW_EVENT_CLICKED, cell, (void*)&Changelog_Row_Click, i);
+        const TfChangelogRelease* release = TF_Changelog_Release(i);
+        wchar_t name[48];
+        swprintf(
+            name, 48, release->Date[0] != 0 ? L"VERSION %hs   %hs" : L"VERSION %hs", release->Version, release->Date);
+        void* title = Row_Widget(row_scene, "TF_Enc_Heading", AS_TEXT);
+        Set_Text(title, name);
+        Set_Hidden(title, false);
+        Set_Hidden(Row_Widget(row_scene, "MissionTitle_Text", AS_TEXT), true);
+        Set_Hidden(Row_Widget(row_scene, "TF_Enc_Cameo", AS_QUAD), true);
+    }
+    ((ListSelectIndexFn)LIST_SELECT_INDEX)(list, 0, false);
+}
+
+void __stdcall Changelog_Menu_Click(void*)
+{
+    if (ChangelogScene != NULL) {
+        return;
+    }
+    char own[MAX_PATH];
+    Own_Mod_Folder(own, sizeof(own));
+    ChangelogCount = std::min(TF_Changelog_Load(own), CHANGELOG_ROWS);
+    if (ChangelogCount == 0) {
+        Show_Message(L"The changelog couldn't be read.");
+        return;
+    }
+    void* screen = Scene_Open(&ChangelogScene, "RA/TF_Changelog");
+    if (screen == NULL) {
+        return;
+    }
+    Bind_Click(screen, Find_Button(screen, "Back_Button"), (void*)&Changelog_Close_Click, 0);
+    Bind_Click(screen, Find_Button(screen, "Start_Button"), (void*)&Changelog_Page_Click, 0);
+    Show_Text(screen, "TF_WN_Intro1", L"What changed in every version. Pick one to read it.");
+    Show_Text(screen, "TF_WN_Intro2", NULL);
+    Changelog_Fill_List(screen);
+    Changelog_Show(screen, 0);
+}
+
+/*
+**	The main menu built: binds the mod's own buttons, shows its version, forgets the last co-op mission, fills the
+**	panel and starts its poll.
 */
 void __stdcall Menu_Bound(const DWORD* regs)
 {
@@ -6324,6 +6471,7 @@ void __stdcall Menu_Bound(const DWORD* regs)
     void* encyclopedia = Find_Widget(menu, "TF_Encyclopedia", AS_TEXT_BUTTON);
     void* settings = Find_Widget(menu, "TF_Settings", AS_TEXT_BUTTON);
     void* online = Find_Widget(menu, "TF_Online", AS_TEXT_BUTTON);
+    Bind_Click(menu, Find_Widget(menu, "TF_Changelog", AS_TEXT_BUTTON), (void*)&Changelog_Menu_Click, 0);
     if (online != NULL) {
         ((BindEventFn)BIND_EVENT)(menu, CLICK_EVENT, online, (void*)&Online_Menu_Click, 0);
     }
@@ -7906,7 +8054,6 @@ void TF_Lan_Lobby_Hide_Rules(bool hidden, bool credits_open, bool tech_open)
     }
 }
 
-const char* const BRIEF_COLUMN = "MapNameColumn"; // the lobby map list's column, which the briefing list copies
 const int BRIEF_LINES = 48;
 const int BRIEF_CHARS = 44; // a line's characters across BRIEF_RECT in scripts/bui_online_build.py
 

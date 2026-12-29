@@ -18,8 +18,9 @@ the menu box's Button_BG; the menu box's moving scanline sheen over the frame (T
 (TF_Pack_Status, TF_Pack_Status2); and ENABLE ADD-ONS (TF_Pack_Open). The launcher layer
 (redalert/tf_launcher.cpp) shows them while an add-on is not enabled. TF_Version,
 centred between BUILD and VERSION in the menu box, shows the mod's version, which the launcher layer reads from
-ccmod.json. Sizes and textures come
-from scripts/pack_panel_art.py. The credits hot spot that covered the top right moves onto the Westwood plate.
+ccmod.json. CHANGELOG (TF_Changelog), under the Westwood plate, opens the CHANGELOG screen
+(scripts/bui_whatsnew_build.py). Sizes and textures come from scripts/pack_panel_art.py. The credits hot spot that
+covered the top right moves onto the Westwood plate.
 A loose file overrides the CONFIG.MEG member at any size (docs/bui-front-end-modding.md).
 License: GPL v3.
 """
@@ -44,6 +45,7 @@ STATUS = (b'YOU HAVE TIBERIAN FACTIONS ADD-ONS', b'AVAILABLE THAT ARE NOT ENABLE
 SHEEN_SOURCE = b'Button_Scanlines'   # the menu box's moving scanline sheen
 VERSION_RECT = (0.426, 0.822, 0.18, 0.017)   # centred on the menu box, on BUILD and VERSION's row
 BUTTONS = ((b'TF_Pack_Open', b'ENABLE ADD-ONS'),)
+CHANGELOG_RECT = (65, 148, 429, 50)   # under the Westwood plate, core pixels, the size of ENABLE ADD-ONS
 ADDONS_ROW_Y = 0.3978              # LAN MODE's row + one row, in the button column's units
 ROW_STEP = 0.0995
 # Shrunk to nothing in place, the badge's pieces too, or the launcher stretches the badge back into view.
@@ -260,6 +262,11 @@ def main(src, out):
     assert centre_text(version) == 1
     fresh = renumber(version, fresh)
     screen_group[1].append(version)
+    changelog = copy.deepcopy(element_in(roots, BUTTON_SOURCE))
+    set_header(changelog, BUTTON_SOURCE, b'TF_Changelog', fitted(*CHANGELOG_RECT), hidden=False)
+    set_label(changelog, b'CHANGELOG')
+    fresh = renumber(changelog, fresh)
+    screen_group[1].append(changelog)
     credits = element_in(roots, CREDITS)
     set_header(credits, CREDITS, CREDITS, fitted(*PLATE), hidden=False)
     write_loose(base, roots, out)

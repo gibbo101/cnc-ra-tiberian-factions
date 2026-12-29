@@ -1,4 +1,4 @@
-# What's New screen
+# What's New and Changelog screens
 
 **Status:** Design; built, not yet in a release.
 **Open:** an add-on's news and update in ClientG, a real version on a Workshop page, and an update to Steam's own copy
@@ -6,7 +6,7 @@ while the game runs, above all on Windows.
 
 After an update, the main menu opens a WHAT'S NEW screen once: what changed in the mod and in each of its add-ons since
 the player last looked, with a button to each one's Workshop page. The same screen opens when Steam has a newer version of
-the mod or of a loaded add-on than the player's.
+the mod or of a loaded add-on than the player's. CHANGELOG, on the main menu, has every version's changes at any time.
 
 ## The news file
 
@@ -27,8 +27,8 @@ Line1=99 co-op missions for two players, over LAN or online
 - **Workshop** is the item to open. A folder Steam downloaded opens its own item instead, so the beta opens the beta's page.
 - **Releases** lists the releases that have news, newest first, as `X.Y.Z` or `X.Y`. A release with nothing to tell is
   left out, and its update shows nothing.
-- **Line1 to Line12** are the release's notes, wrapped at 54 characters. The screen holds 14 lines with the headings; what
-  doesn't fit ends in "And more, on the Workshop page."
+- **Line1 to Line12** are the release's notes, wrapped at 54 characters. The text scrolls; past 200 lines it ends in "And
+  more, on the Workshop page."
 
 The mod's file is `resources/remaster_mods/Vanilla_RA/whatsnew.ini`. An asset pack's is
 `scripts/pack_news/<pack>.ini`, which `scripts/workshop_packs.py` copies into the pack it builds; a pack without one has
@@ -76,8 +76,21 @@ Without Steam, from another store's copy of the game for one, neither the news n
 In a development build, `Documents/CnCRemastered/tf_update_test.ini` stands in for the metadata: `[Latest]` with
 `<item>=high.low`, and `[Test]` with `Hold=<ms>` to keep Steam's answer back.
 
-## The screen
+## The changelog
 
-`scripts/bui_whatsnew_build.py` writes `TF_WHATSNEW.BUI` from the CAMPAIGNS page's frame, as the ADD-ONS screen is
-(`pack-panel.md`): a row per updated mod or add-on on the left, five at most, and the selected one's news on the right.
-WORKSHOP PAGE opens the Steam overlay, or the player's browser when the overlay is off.
+CHANGELOG sits under the Westwood plate on the main menu (`TF_Changelog`, `scripts/bui_mainmenu_pack_notice.py`). It opens
+a list of every release with its date, newest first, and the selected one's changes beside it. It reads the mod folder
+alone, so it works offline and without Steam.
+
+The text is `CHANGELOG.md`: staging a build (`scripts/stage_asset_packs.py`) writes it as `changelog.txt` beside
+`ccmod.json` with `scripts/changelog_build.py`. A public package is refused while the newest release there isn't the
+version being shipped, with its date (`scripts/whatsnew_check.py --release`). It drops the Markdown marks, wraps the lines at 54 characters, leaves out
+`### Internal` sections and stops the build on a character it has no plain ASCII for. `redalert/tf_changelog.cpp` reads it.
+
+## The screens
+
+`scripts/bui_whatsnew_build.py` writes `TF_WHATSNEW.BUI` and `TF_CHANGELOG.BUI` from the CAMPAIGNS page's frame, as the
+ADD-ONS screen is (`pack-panel.md`). WHAT'S NEW has a row per updated mod or add-on on the left, five at most; CHANGELOG has
+the page's own mission list there, in the encyclopedia's rows. The text on the right is one list row per line, in a copy of
+the lobby's briefing list (`tf-online.md`) with rows of its own (`TF_NEWS_ROW.BUI`). WORKSHOP PAGE opens the Steam overlay,
+or the player's browser when the overlay is off.

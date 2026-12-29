@@ -66,7 +66,7 @@ main checkout is guaranteed to hold the current ones.
   `scripts/intro_work/REDINTRO.md5`), and the green stock screens' textures (`scripts/ui_green_textures.py` builds
   them; the packager refuses a set that doesn't match `scripts/ui_green_work/textures.md5`).
 - **Asset packs clean:** `python3 scripts/asset_packs.py check` prints nothing.
-- **Front-end screens open:** TIBERIAN FACTIONS ADD-ONS, TIBERIAN FACTIONS SETTINGS (every faction tab) and every
+- **Front-end screens open:** CHANGELOG, TIBERIAN FACTIONS ADD-ONS, TIBERIAN FACTIONS SETTINGS (every faction tab) and every
   Faction Encyclopedia tab, each entry's picture checked (TD art from the base game included), on the build being
   packaged.
 - **Saves:** any enum growth since the last release (a new type, `MZONE_HOVER`, a widened

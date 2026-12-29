@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Check the news files the WHAT'S NEW screen shows (docs/whats-new.md): the mod's and each asset pack's.
 
-usage: whatsnew_check.py
-Prints each problem and exits 1 when there is one. License: GPL v3.
+usage: whatsnew_check.py [--release]
+--release also wants CHANGELOG.md's newest release to be the version being shipped, with its date. Prints each
+problem and exits 1 when there is one. License: GPL v3.
 """
 import configparser
 import json
@@ -52,9 +53,14 @@ def problems(path, newest_allowed):
 def main():
     sys.path.insert(0, str(REPO / 'scripts'))
     import asset_packs
+    import changelog_build
     manifest = json.loads((MOD / 'ccmod.json').read_text())
     high, low = manifest['version_high'], manifest['version_low']
-    found = problems(MOD / 'whatsnew.ini', f'{high}.{low // 10}.{low % 10}')
+    shipped = f'{high}.{low // 10}.{low % 10}'
+    found = problems(MOD / 'whatsnew.ini', shipped)
+    newest = changelog_build.build((REPO / 'CHANGELOG.md').read_text(encoding='utf-8'))[0]
+    if '--release' in sys.argv and not re.fullmatch(rf'@{re.escape(shipped)} \d{{4}}-\d\d-\d\d', newest):
+        found.append(f'CHANGELOG.md: the newest release must be {shipped} with its date, not {newest[1:]}')
     for path in sorted(PACK_NEWS.glob('*.ini')):
         pack = asset_packs.WORKSHOP.get(path.stem)
         found += problems(path, '%d.%d' % pack['version']) if pack else [f'{path}: no Workshop pack of that name']
