@@ -1,8 +1,7 @@
 # What's New and Changelog screens
 
-**Status:** Design; built, not yet in a release.
-**Open:** an add-on's news and update in ClientG, a real version on a Workshop page, and an update to Steam's own copy
-while the game runs, above all on Windows.
+**Status:** Design; built, in the beta, not yet in a release. The mod's own update is proven under Proton.
+**Open:** an add-on's news and update in ClientG, and the update to Steam's own copy on Windows.
 
 After an update, the main menu opens a WHAT'S NEW screen once: what changed in the mod and in each of its add-ons since
 the player last looked, with a button to each one's Workshop page. The same screen opens when Steam has a newer version of
