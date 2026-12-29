@@ -1,0 +1,81 @@
+# What's New screen
+
+**Status:** Design; built, not yet in a release.
+**Open:** an add-on's news and update in ClientG, a real version on a Workshop page, and an update to Steam's own copy
+while the game runs, above all on Windows.
+
+After an update, the main menu opens a WHAT'S NEW screen once: what changed in the mod and in each of its add-ons since
+the player last looked, with a button to each one's Workshop page. The same screen opens when Steam has a newer version of
+the mod or of a loaded add-on than the player's.
+
+## The news file
+
+`whatsnew.ini` sits in a mod's folder beside `ccmod.json`, as plain UTF-8:
+
+```ini
+[News]
+Id=TiberianFactions
+Workshop=3729834253
+Releases=6.5.0,6.1.1
+
+[6.5.0]
+Line1=99 co-op missions for two players, over LAN or online
+```
+
+- **Id** is what the player's record is kept under, so it never changes. The launcher's own mod ID can't do that job: it
+  changes with every version.
+- **Workshop** is the item to open. A folder Steam downloaded opens its own item instead, so the beta opens the beta's page.
+- **Releases** lists the releases that have news, newest first, as `X.Y.Z` or `X.Y`. A release with nothing to tell is
+  left out, and its update shows nothing.
+- **Line1 to Line12** are the release's notes, wrapped at 54 characters. The screen holds 14 lines with the headings; what
+  doesn't fit ends in "And more, on the Workshop page."
+
+The mod's file is `resources/remaster_mods/Vanilla_RA/whatsnew.ini`. An asset pack's is
+`scripts/pack_news/<pack>.ini`, which `scripts/workshop_packs.py` copies into the pack it builds; a pack without one has
+no news. `scripts/whatsnew_check.py` checks them, and `package-for-workshop.sh` runs it.
+
+## When it shows
+
+`redalert/tf_whatsnew.cpp` picks the news; `News_Tick` in `redalert/tf_launcher.cpp` opens the screen a second after the
+main menu is built, once per start.
+
+- The last release seen is `[News] <Id>` in `tf_settings.ini` (`player-settings.md`), saved when the player closes the
+  screen. A player who skipped releases sees every one since.
+- Nobody's record exists the first time, so everyone sees the newest release once, new players included.
+- An add-on met for the first time after that is recorded and not shown: installing one isn't an update.
+- An add-on that is switched off shows only once it has been recorded, with SWITCHED OFF on its row and SWITCH IT ON, which
+  opens the ADD-ONS screen at it. The launcher switches a mod off when its version changes (`pack-panel.md`).
+- The mod itself is switched off by its own update too, so its news shows on the first start with it back on.
+
+## A newer version
+
+`redalert/tf_updates.cpp` asks Steam for the metadata of each loaded item's Workshop page, in one request that never makes
+the menu wait. `tools/workshop-uploader` writes `version=high.low` there from the content's `ccmod.json` at every upload.
+
+- The request goes out when the main menu is built. The screen opens once Steam has answered.
+- Offline or signed out of Steam, nothing is asked, and the news still shows. An error, five seconds without an answer or a page with no version in
+  its metadata all mean no message.
+- An out-of-date item shows on every start until it is updated: its version and the newer one on its row, and how to get it
+  above any news.
+- An item whose version is above the page's, such as a development copy, shows nothing.
+- The Workshop item is the one its folder was downloaded as, or `Workshop` in its `whatsnew.ini`. A hand-installed add-on
+  without that file isn't checked.
+
+DOWNLOAD AND RESTART subscribes to every out-of-date item and asks Steam for it at once, as the ADD-ONS screen does
+(`pack-panel.md`). When all have arrived, the old versions are switched off in the launcher's mod list, the new ones on,
+and the game restarts. A copy that didn't come from Steam is left where it is, switched off, and the Workshop's takes over.
+
+An update to Steam's own copy replaces files the running game holds. The new version is switched on ahead of its arrival,
+since the launcher's ID for it follows from its name and version, so it also loads when Steam can only finish after the
+game closes. The screen says so when the download hasn't moved for 30 seconds.
+
+Without Steam, from another store's copy of the game for one, neither the news nor the check runs.
+
+In a development build, `Documents/CnCRemastered/tf_update_test.ini` stands in for the metadata: `[Latest]` with
+`<item>=high.low`, and `[Test]` with `Hold=<ms>` to keep Steam's answer back.
+
+## The screen
+
+`scripts/bui_whatsnew_build.py` writes `TF_WHATSNEW.BUI` from the CAMPAIGNS page's frame, as the ADD-ONS screen is
+(`pack-panel.md`): a row per updated mod or add-on on the left, five at most, and the selected one's news on the right.
+WORKSHOP PAGE opens the Steam overlay, or the player's browser when the overlay is off.

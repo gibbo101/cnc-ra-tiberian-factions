@@ -92,4 +92,10 @@ bool TF_Setting_On(const char* section, const char* key);
 */
 void TF_Setting_Set(const char* section, const char* key, bool on);
 
+/*
+**	A key's text as the file holds it now, empty when it is missing, and saving one.
+*/
+void TF_Setting_Text(const char* section, const char* key, char* out, size_t size);
+void TF_Setting_Set_Text(const char* section, const char* key, const char* text);
+
 #endif
