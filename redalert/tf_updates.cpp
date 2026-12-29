@@ -37,8 +37,7 @@ namespace
     struct UpdateItem
     {
         unsigned long long Id;
-        int High, Low;
-        int NewHigh, NewLow; // -1 until Steam names a version
+        int High, Low; // -1 until Steam names a version
     };
 
     UpdateItem Items[MAX_ITEMS];
@@ -155,8 +154,8 @@ namespace
             int high, low;
             if (item != NULL && version != NULL
                 && sscanf(version + sizeof(VERSION_KEY) - 1, "%d.%d", &high, &low) == 2) {
-                item->NewHigh = high;
-                item->NewLow = low;
+                item->High = high;
+                item->Low = low;
             }
         }
     }
@@ -170,7 +169,7 @@ void TF_Updates_Begin(void)
     Asked = false;
 }
 
-void TF_Updates_Add(const char* workshop, int high, int low)
+void TF_Updates_Add(const char* workshop)
 {
     unsigned long long id = strtoull(workshop, NULL, 10);
     if (id == 0 || ItemCount >= MAX_ITEMS || Find_Item(id) != NULL) {
@@ -178,9 +177,7 @@ void TF_Updates_Add(const char* workshop, int high, int low)
     }
     UpdateItem* item = &Items[ItemCount++];
     item->Id = id;
-    item->High = high;
-    item->Low = low;
-    item->NewHigh = item->NewLow = -1;
+    item->High = item->Low = -1;
 }
 
 void TF_Updates_Ask(void)
@@ -237,13 +234,13 @@ bool TF_Updates_Ready(void)
     return true;
 }
 
-bool TF_Updates_Newer(const char* workshop, int* high, int* low)
+bool TF_Updates_Newer(const char* workshop, int high, int low, int* new_high, int* new_low)
 {
     const UpdateItem* item = Find_Item(strtoull(workshop, NULL, 10));
-    if (item == NULL || item->NewHigh < item->High || (item->NewHigh == item->High && item->NewLow <= item->Low)) {
+    if (item == NULL || item->High < high || (item->High == high && item->Low <= low)) {
         return false;
     }
-    *high = item->NewHigh;
-    *low = item->NewLow;
+    *new_high = item->High;
+    *new_low = item->Low;
     return true;
 }

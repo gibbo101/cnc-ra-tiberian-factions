@@ -913,10 +913,6 @@ bool Downloaded_Pack_Folder(int pack, char* out, size_t size)
     return Workshop_Mod_Folder(PACKS[pack].WorkshopId, PACKS[pack].Marker, out, size);
 }
 
-/*
-**	Steam's progress on a subscribed item still downloading, in percent (0 before the size is known); -1 when
-**	Steam isn't downloading it.
-*/
 typedef void*(__cdecl* SteamUgcFn)(void);
 typedef unsigned(__cdecl* ItemStateFn)(void* ugc, unsigned long long item);
 typedef bool(__cdecl* ItemDownloadInfoFn)(void* ugc,
@@ -947,22 +943,33 @@ void* Steam_Ugc(void)
     return get != NULL ? get() : NULL;
 }
 
-int Item_Download_Percent(const char* workshop)
+/*
+**	Steam's ITEM_ flags for a Workshop item; 0 without Steam.
+*/
+unsigned Item_State(const char* workshop)
 {
     ItemStateFn state = (ItemStateFn)Steam_Export("SteamAPI_ISteamUGC_GetItemState");
-    ItemDownloadInfoFn info = (ItemDownloadInfoFn)Steam_Export("SteamAPI_ISteamUGC_GetItemDownloadInfo");
     void* ugc = Steam_Ugc();
-    if (ugc == NULL || state == NULL || info == NULL) {
-        return -1;
-    }
-    unsigned long long item = strtoull(workshop, NULL, 10);
-    unsigned flags = state(ugc, item);
-    if (!(flags & ITEM_SUBSCRIBED) || !(flags & (ITEM_DOWNLOADING | ITEM_DOWNLOAD_PENDING))) {
+    return ugc != NULL && state != NULL ? state(ugc, strtoull(workshop, NULL, 10)) : 0;
+}
+
+/*
+**	Steam's progress on a subscribed item still downloading, in percent (0 before the size is known); -1 when
+**	Steam isn't downloading it. `bytes`, if given, gets what has arrived.
+*/
+int Item_Download_Percent(const char* workshop, unsigned long long* bytes = NULL)
+{
+    ItemDownloadInfoFn info = (ItemDownloadInfoFn)Steam_Export("SteamAPI_ISteamUGC_GetItemDownloadInfo");
+    unsigned flags = Item_State(workshop);
+    if (info == NULL || !(flags & ITEM_SUBSCRIBED) || !(flags & (ITEM_DOWNLOADING | ITEM_DOWNLOAD_PENDING))) {
         return -1;
     }
     unsigned long long done = 0, total = 0;
-    if (!info(ugc, item, &done, &total) || total == 0) {
+    if (!info(Steam_Ugc(), strtoull(workshop, NULL, 10), &done, &total) || total == 0) {
         return 0;
+    }
+    if (bytes != NULL) {
+        *bytes = done;
     }
     return (int)(done * 100 / total);
 }
@@ -1016,6 +1023,18 @@ bool Subscribe_Pack(int pack)
 
 // Packs downloaded this session and added to the profile's enabled list, which the mod list shows on the next start.
 bool PackQueued[PACK_COUNT];
+
+/*
+**	Updates whose new version the next start loads instead of the old one, though the mod list hasn't seen it yet.
+*/
+struct QueuedUpdate
+{
+    DWORD OldId, NewId;
+};
+
+const int MAX_QUEUED_UPDATES = 8;
+QueuedUpdate QueuedUpdates[MAX_QUEUED_UPDATES];
+int QueuedUpdateCount = 0;
 
 /*
 **	A pack as the launcher's mod list has it: switched on for the next start if any copy is, switched off if
@@ -1675,6 +1694,36 @@ void Profile_Remove(DWORD id)
     }
 }
 
+/*
+**	Has every save of the profile switch an update's new version on, until Drop_Queued_Update.
+*/
+void Queue_Update(DWORD old_id, DWORD new_id)
+{
+    for (int i = 0; i < QueuedUpdateCount; i++) {
+        if (QueuedUpdates[i].OldId == old_id) {
+            QueuedUpdates[i].NewId = new_id;
+            return;
+        }
+    }
+    if (QueuedUpdateCount < MAX_QUEUED_UPDATES) {
+        QueuedUpdates[QueuedUpdateCount].OldId = old_id;
+        QueuedUpdates[QueuedUpdateCount++].NewId = new_id;
+    }
+}
+
+/*
+**	Switching a mod off switches its queued update off too.
+*/
+void Drop_Queued_Update(DWORD old_id)
+{
+    for (int i = QueuedUpdateCount - 1; i >= 0; i--) {
+        if (QueuedUpdates[i].OldId == old_id) {
+            Profile_Remove(QueuedUpdates[i].NewId);
+            QueuedUpdates[i] = QueuedUpdates[--QueuedUpdateCount];
+        }
+    }
+}
+
 typedef void(__thiscall* ProfileSaveFn)(void* profile, int a, int notify, int immediate);
 typedef void*(__cdecl* RestartMessageFn)(void);
 typedef void(__thiscall* PostToLauncherFn)(void* link, void* message);
@@ -1705,7 +1754,10 @@ void Enable_Packs(unsigned packs)
             }
         }
     }
-    // Set_Mod_Enabled rebuilds the profile list from the mod list, so downloaded packs' IDs go in after it.
+    // Set_Mod_Enabled rebuilds the profile list from the mod list, so IDs it doesn't know go in after it.
+    for (int i = 0; i < QueuedUpdateCount; i++) {
+        Profile_Enable(QueuedUpdates[i].NewId);
+    }
     for (int pack = 0; pack < PACK_COUNT; pack++) {
         char folder[MAX_PATH];
         bool wanted = (packs & (1u << pack)) && states[pack] == PACK_DOWNLOADED;
@@ -1743,6 +1795,7 @@ void Disable_Packs(unsigned packs)
         for (char* r = *(char**)(mm + 0x18); r != NULL && r < last; r += MOD_RECORD_SIZE) {
             if (Has_Pack_Marker(TF_String_Chars((const MsvcString*)(r + MOD_FOLDER)), PACKS[pack].Marker)) {
                 ((SetModEnabledFn)SET_MOD_ENABLED)(mm, *(const DWORD*)(r + MOD_ID), 0);
+                Drop_Queued_Update(*(const DWORD*)(r + MOD_ID));
             }
         }
     }
@@ -1943,6 +1996,32 @@ void Scene_Close(void** scene)
     if (open != NULL) {
         ((SceneFn)(*(SIZE_T**)open)[SCENE_CLOSE / 4])(open);
         ((SceneFn)SCENE_RELEASE)(open);
+    }
+}
+
+/*
+**	The launcher's list of open scenes: by name, each with its instances, in GuiManager.
+*/
+const int GUI_SCENES = 0x24;
+const int SCENE_NODE_LIST = 0x20;
+const int SCENE_LINK = 0x1F0; // where an instance's list entry points, from the scene's start
+const int SCENE_SERIAL = 0x3B4; // counts up with every scene created
+
+typedef void (*SceneVisitFn)(char* scene, void* context);
+
+void Each_Scene(SceneVisitFn visit, void* context)
+{
+    char* manager = (char*)((GuiManagerFn)GUI_MANAGER)();
+    char* names = manager != NULL ? *(char**)(manager + GUI_SCENES) : NULL;
+    for (char* name = names != NULL ? *(char**)names : NULL; name != names; name = *(char**)name) {
+        char* list = *(char**)(name + SCENE_NODE_LIST);
+        char* end = list != NULL ? list + 4 : NULL;
+        for (char* node = list != NULL ? *(char**)(end + 4) : NULL; node != end; node = *(char**)(node + 4)) {
+            char* link = *(char**)(node + 8);
+            if (link != NULL) {
+                visit(link - SCENE_LINK, context);
+            }
+        }
     }
 }
 
@@ -5795,7 +5874,8 @@ enum UpdateStep
 {
     UPDATE_OFFERED,
     UPDATE_FETCHING,
-    UPDATE_AFTER_EXIT
+    UPDATE_AFTER_EXIT,
+    UPDATE_READY
 };
 
 const UINT UPDATE_POLL_MS = 1000;
@@ -5806,6 +5886,7 @@ int UpdateCount = 0;
 UpdateStep UpdateState = UPDATE_OFFERED;
 UINT_PTR UpdateTimer = 0;
 int UpdatePercent = 0;
+unsigned long long UpdateBytes = 0;
 DWORD UpdateMoved = 0;
 
 /*
@@ -5821,6 +5902,9 @@ void Show_News_Intro(void* screen)
     } else if (UpdateState == UPDATE_AFTER_EXIT) {
         swprintf(first, 96, L"Steam will finish this update once the game is closed.");
         second = L"Exit the game, wait for Steam's download, then start it again.";
+    } else if (UpdateState == UPDATE_READY) {
+        swprintf(first, 96, L"The new version is here.");
+        second = L"Restart the game to use it.";
     } else if (UpdateCount > 0) {
         swprintf(first, 96, L"A newer version is out. DOWNLOAD AND RESTART gets it.");
         second = L"Players on different versions can't play together.";
@@ -5876,7 +5960,7 @@ void Refresh_News(void)
     bool offer = UpdateCount > 0 && UpdateState == UPDATE_OFFERED;
     Set_Hidden(Find_Button(screen, "TF_WN_Update"), !offer);
     Set_Hidden(Find_Widget(screen, "TF_WN_UpdateText", AS_TEXT), !offer);
-    bool off = !offer && News_Off_Pack(item) >= 0;
+    bool off = UpdateCount == 0 && News_Off_Pack(item) >= 0;
     Set_Hidden(Find_Button(screen, "TF_WN_AddOns"), !off);
     Set_Hidden(Find_Widget(screen, "TF_WN_AddOnsText", AS_TEXT), !off);
 }
@@ -5907,15 +5991,10 @@ void __stdcall News_Page_Click(void*)
 */
 bool Update_Arrived(const ModUpdate* update, char* folder, size_t size)
 {
-    ItemStateFn state = (ItemStateFn)Steam_Export("SteamAPI_ISteamUGC_GetItemState");
-    void* ugc = Steam_Ugc();
-    if (ugc == NULL || state == NULL) {
-        return false;
-    }
     const unsigned busy = ITEM_NEEDS_UPDATE | ITEM_DOWNLOADING | ITEM_DOWNLOAD_PENDING;
     char name[200];
     int high = 0, low = 0;
-    return (state(ugc, strtoull(update->Workshop, NULL, 10)) & (ITEM_INSTALLED | busy)) == ITEM_INSTALLED
+    return (Item_State(update->Workshop) & (ITEM_INSTALLED | busy)) == ITEM_INSTALLED
            && Workshop_Mod_Folder(update->Workshop, NULL, folder, size)
            && Mod_Name_Version(folder, name, sizeof(name), &high, &low)
            && (high > update->High || (high == update->High && low >= update->Low));
@@ -5938,25 +6017,26 @@ void Switch_To_Updates(void)
     if (mm == NULL) {
         return;
     }
-    // Set_Mod_Enabled rebuilds the profile list from the mod list, so the new IDs go in after every old one is out.
     for (int i = 0; i < UpdateCount; i++) {
         ((SetModEnabledFn)SET_MOD_ENABLED)(mm, Updates[i].OldId, 0);
+        Queue_Update(Updates[i].OldId, fresh[i]);
     }
     for (int i = 0; i < UpdateCount; i++) {
         Profile_Remove(Updates[i].OldId);
-        Profile_Enable(fresh[i]);
     }
     Enable_Packs(0);
     Restart_Game();
 }
 
 /*
-**	Once a second while the updates download: restarts when all have arrived. A download that stops moving waits
-**	for the game to close when it replaces files in use, and goes to its Workshop page otherwise.
+**	Once a second while the updates download: restarts when all have arrived. When Steam has stopped, a copy whose
+**	files are in use waits for the game to close, and any other goes to its Workshop page.
 */
 void CALLBACK Update_Poll(HWND, UINT, UINT_PTR, DWORD)
 {
     int total = 0;
+    unsigned long long bytes = 0;
+    bool busy = false;
     const ModUpdate* late = NULL;
     for (int i = 0; i < UpdateCount; i++) {
         char folder[MAX_PATH];
@@ -5964,27 +6044,32 @@ void CALLBACK Update_Poll(HWND, UINT, UINT_PTR, DWORD)
             total += 100;
             continue;
         }
-        int percent = Item_Download_Percent(Updates[i].Workshop);
+        unsigned long long done = 0;
+        int percent = Item_Download_Percent(Updates[i].Workshop, &done);
         total += percent > 0 ? percent : 0;
+        bytes += done;
+        busy = busy || (Item_State(Updates[i].Workshop) & ITEM_DOWNLOADING) != 0;
         late = late == NULL || Updates[i].InPlace ? &Updates[i] : late;
     }
+    UpdatePercent = total / UpdateCount;
     if (late == NULL) {
         KillTimer(NULL, UpdateTimer);
         UpdateTimer = 0;
+        UpdateState = UPDATE_READY;
+        Refresh_News();
         TF_News_Seen();
         Switch_To_Updates();
-        UpdateState = UPDATE_AFTER_EXIT;
-        Refresh_News();
         return;
     }
-    if (total / UpdateCount != UpdatePercent) {
-        UpdatePercent = total / UpdateCount;
+    if (busy || bytes != UpdateBytes) {
+        UpdateBytes = bytes;
         UpdateMoved = GetTickCount();
-    } else if (GetTickCount() - UpdateMoved > UPDATE_STUCK_MS) {
-        KillTimer(NULL, UpdateTimer);
-        UpdateTimer = 0;
+        UpdateState = UPDATE_FETCHING;
+    } else if (UpdateState == UPDATE_FETCHING && GetTickCount() - UpdateMoved > UPDATE_STUCK_MS) {
         UpdateState = late->InPlace ? UPDATE_AFTER_EXIT : UPDATE_OFFERED;
         if (!late->InPlace) {
+            KillTimer(NULL, UpdateTimer);
+            UpdateTimer = 0;
             Open_Workshop_Page(late->Workshop);
         }
     }
@@ -5997,7 +6082,7 @@ void CALLBACK Update_Poll(HWND, UINT, UINT_PTR, DWORD)
 */
 void __stdcall News_Update_Click(void*)
 {
-    if (UpdateState == UPDATE_FETCHING || UpdateCount == 0) {
+    if (UpdateState != UPDATE_OFFERED || UpdateCount == 0) {
         return;
     }
     for (int i = 0; i < UpdateCount; i++) {
@@ -6006,12 +6091,13 @@ void __stdcall News_Update_Click(void*)
             return;
         }
         if (Updates[i].InPlace) {
-            Profile_Enable(Updates[i].NewId);
+            Queue_Update(Updates[i].OldId, Updates[i].NewId);
         }
     }
     Enable_Packs(0);
     UpdateState = UPDATE_FETCHING;
     UpdatePercent = 0;
+    UpdateBytes = 0;
     UpdateMoved = GetTickCount();
     UpdateTimer = SetTimer(NULL, 0, UPDATE_POLL_MS, Update_Poll);
     Refresh_News();
@@ -6043,28 +6129,52 @@ void __fastcall News_Row_Click(char* screen_plus_row, void*, void*)
 }
 
 /*
-**	Collects the news of the mod, its loaded add-ons and its add-ons the player has switched off.
+**	Calls `each` with the mod, then with every loaded add-on; false when the mod's own ccmod.json is unreadable.
 */
-void Collect_News(void)
+typedef void (*LoadedModFn)(const char* folder, const char* name, int high, int low, bool own);
+
+bool Each_Loaded_Mod(LoadedModFn each)
 {
     char own[MAX_PATH], name[200];
     int high = 0, low = 0;
     Own_Mod_Folder(own, sizeof(own));
     if (!Mod_Name_Version(own, name, sizeof(name), &high, &low)) {
-        return;
+        return false;
     }
-    TF_News_Begin(own, name);
+    each(own, name, high, low, true);
     const MsvcString* roots = NULL;
     int count = TF_Mod_Roots(&roots);
     for (int i = 0; i < count; i++) {
         const char* folder = TF_String_Chars(&roots[i]);
         if (Mod_Name_Version(folder, name, sizeof(name), &high, &low) && Is_TF_Addon(folder, name)) {
-            TF_News_Add(folder, name, true);
+            each(folder, name, high, low, false);
         }
     }
+    return true;
+}
+
+void Add_Loaded_News(const char* folder, const char* name, int, int, bool own)
+{
+    if (own) {
+        TF_News_Begin(folder, name);
+    } else {
+        TF_News_Add(folder, name, true);
+    }
+}
+
+/*
+**	Collects the news of the mod, its loaded add-ons and its add-ons the player has switched off.
+*/
+void Collect_News(void)
+{
     char* mm = Mod_Manager();
-    char* last = mm != NULL ? *(char**)(mm + 0x1C) : NULL;
-    for (char* r = mm != NULL ? *(char**)(mm + 0x18) : NULL; r != NULL && r < last; r += MOD_RECORD_SIZE) {
+    if (!Each_Loaded_Mod(&Add_Loaded_News) || mm == NULL) {
+        return;
+    }
+    char* last = *(char**)(mm + 0x1C);
+    for (char* r = *(char**)(mm + 0x18); r != NULL && r < last; r += MOD_RECORD_SIZE) {
+        char name[200];
+        int high = 0, low = 0;
         const char* folder = TF_String_Chars((const MsvcString*)(r + MOD_FOLDER));
         if (Mod_Name_Version(folder, name, sizeof(name), &high, &low) && Is_TF_Addon(folder, name)) {
             TF_News_Add(folder, name, false);
@@ -6073,32 +6183,28 @@ void Collect_News(void)
 }
 
 /*
-**	Calls `each` with the mod and every loaded add-on that has a Workshop item.
+**	The Workshop item a mod folder is updated from: its own, or the one ADD-ONS gets that pack from; false for none.
 */
-typedef void (*UpdateFn)(const char* folder, const char* name, const char* workshop, int high, int low, bool own);
-
-void Each_Update(UpdateFn each)
+bool Mod_Workshop(const char* folder, char* out, size_t size)
 {
-    char own[MAX_PATH], name[200], workshop[24];
-    int high = 0, low = 0;
-    Own_Mod_Folder(own, sizeof(own));
-    if (Mod_Name_Version(own, name, sizeof(name), &high, &low) && TF_News_Workshop(own, workshop, sizeof(workshop))) {
-        each(own, name, workshop, high, low, true);
+    if (TF_News_Workshop(folder, out, size)) {
+        return true;
     }
-    const MsvcString* roots = NULL;
-    int count = TF_Mod_Roots(&roots);
-    for (int i = 0; i < count; i++) {
-        const char* folder = TF_String_Chars(&roots[i]);
-        if (Mod_Name_Version(folder, name, sizeof(name), &high, &low) && Is_TF_Addon(folder, name)
-            && TF_News_Workshop(folder, workshop, sizeof(workshop))) {
-            each(folder, name, workshop, high, low, false);
+    for (int pack = 0; pack < PACK_COUNT; pack++) {
+        if (PACKS[pack].Marker != NULL && Has_Pack_Marker(folder, PACKS[pack].Marker)) {
+            snprintf(out, size, "%s", PACKS[pack].WorkshopId);
+            return out[0] != 0;
         }
     }
+    return false;
 }
 
-void Ask_Update(const char*, const char*, const char* workshop, int high, int low, bool)
+void Ask_Update(const char* folder, const char*, int, int, bool)
 {
-    TF_Updates_Add(workshop, high, low);
+    char workshop[24];
+    if (Mod_Workshop(folder, workshop, sizeof(workshop))) {
+        TF_Updates_Add(workshop);
+    }
 }
 
 /*
@@ -6116,10 +6222,12 @@ void Version_Text(char* out, size_t size, int high, int low, bool own)
 /*
 **	Puts a mod Steam has a newer version of on the screen.
 */
-void Show_Update(const char* folder, const char* name, const char* workshop, int high, int low, bool own)
+void Show_Update(const char* folder, const char* name, int high, int low, bool own)
 {
+    char workshop[24];
     int new_high = 0, new_low = 0;
-    if (UpdateCount >= TF_NEWS_ITEMS || !TF_Updates_Newer(workshop, &new_high, &new_low)) {
+    if (UpdateCount >= TF_NEWS_ITEMS || !Mod_Workshop(folder, workshop, sizeof(workshop))
+        || !TF_Updates_Newer(workshop, high, low, &new_high, &new_low)) {
         return;
     }
     char installed[16], newer[16];
@@ -6138,21 +6246,54 @@ void Show_Update(const char* folder, const char* name, const char* workshop, int
 }
 
 /*
-**	Once per start, after the main menu is up and Steam has answered: opens the screen when something is out of date
-**	or there is news the player hasn't seen.
+**	The main menu's place among the open scenes, and whether a later one covers it.
+*/
+struct MenuPlace
+{
+    int Serial;
+    bool Found, Covered;
+};
+
+void Find_Menu(char* scene, void* context)
+{
+    MenuPlace* place = (MenuPlace*)context;
+    if (PanelMenu != NULL && Scene_Impl(scene) == PanelMenu) {
+        place->Serial = *(const int*)(scene + SCENE_SERIAL);
+        place->Found = true;
+    }
+}
+
+void Find_Cover(char* scene, void* context)
+{
+    MenuPlace* place = (MenuPlace*)context;
+    place->Covered = place->Covered || *(const int*)(scene + SCENE_SERIAL) > place->Serial;
+}
+
+/*
+**	True while no screen, dialog or movie is open over the main menu.
+*/
+bool Main_Menu_In_Front(void)
+{
+    MenuPlace place = {};
+    Each_Scene(&Find_Menu, &place);
+    if (place.Found) {
+        Each_Scene(&Find_Cover, &place);
+    }
+    return place.Found && !place.Covered;
+}
+
+/*
+**	Once per start, when Steam has answered and the main menu is in front: opens the screen when something is out of
+**	date or there is news the player hasn't seen.
 */
 void CALLBACK News_Tick(HWND, UINT, UINT_PTR timer, DWORD)
 {
-    if (AddOnsScene != NULL || EncScene != NULL || Lan_Lobby() != NULL) {
-        KillTimer(NULL, timer);
-        return;
-    }
-    if (!TF_Updates_Ready()) {
+    if (!TF_Updates_Ready() || !Main_Menu_In_Front()) {
         return;
     }
     KillTimer(NULL, timer);
     Collect_News();
-    Each_Update(&Show_Update);
+    Each_Loaded_Mod(&Show_Update);
     if (TF_News_Count() == 0) {
         return;
     }
@@ -6212,7 +6353,7 @@ void __stdcall Menu_Bound(const DWORD* regs)
     if (!news_asked && Steam_Ugc() != NULL) {
         news_asked = true;
         TF_Updates_Begin();
-        Each_Update(&Ask_Update);
+        Each_Loaded_Mod(&Ask_Update);
         TF_Updates_Ask();
         SetTimer(NULL, 0, NEWS_DELAY_MS, News_Tick);
     }

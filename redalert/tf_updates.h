@@ -6,7 +6,7 @@
 **	without an answer in time, no item has a newer version.
 */
 void TF_Updates_Begin(void);
-void TF_Updates_Add(const char* workshop, int high, int low);
+void TF_Updates_Add(const char* workshop);
 void TF_Updates_Ask(void);
 
 /*
@@ -15,8 +15,8 @@ void TF_Updates_Ask(void);
 bool TF_Updates_Ready(void);
 
 /*
-**	True when the item's newest version is above the one added; `high` and `low` are its ccmod.json version.
+**	True when the item's newest version is above `high` and `low`, a copy's ccmod.json version.
 */
-bool TF_Updates_Newer(const char* workshop, int* high, int* low);
+bool TF_Updates_Newer(const char* workshop, int high, int low, int* new_high, int* new_low);
 
 #endif

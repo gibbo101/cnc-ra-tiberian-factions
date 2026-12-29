@@ -10,7 +10,7 @@ the mod or of a loaded add-on than the player's.
 
 ## The news file
 
-`whatsnew.ini` sits in a mod's folder beside `ccmod.json`, as plain UTF-8:
+`whatsnew.ini` sits in a mod's folder beside `ccmod.json`, as plain ASCII:
 
 ```ini
 [News]
@@ -36,8 +36,8 @@ no news. `scripts/whatsnew_check.py` checks them, and `package-for-workshop.sh` 
 
 ## When it shows
 
-`redalert/tf_whatsnew.cpp` picks the news; `News_Tick` in `redalert/tf_launcher.cpp` opens the screen a second after the
-main menu is built, once per start.
+`redalert/tf_whatsnew.cpp` picks the news; `News_Tick` in `redalert/tf_launcher.cpp` opens the screen once per start, when the
+main menu is in front: a movie, a dialog or a page the player has already opened comes first.
 
 - The last release seen is `[News] <Id>` in `tf_settings.ini` (`player-settings.md`), saved when the player closes the
   screen. A player who skipped releases sees every one since.
@@ -53,13 +53,13 @@ main menu is built, once per start.
 the menu wait. `tools/workshop-uploader` writes `version=high.low` there from the content's `ccmod.json` at every upload.
 
 - The request goes out when the main menu is built. The screen opens once Steam has answered.
-- Offline or signed out of Steam, nothing is asked, and the news still shows. An error, five seconds without an answer or a page with no version in
-  its metadata all mean no message.
+- Offline or signed out of Steam, nothing is asked, and the news still shows. An error, five seconds without an answer or
+  a page with no version in its metadata all mean no message.
 - An out-of-date item shows on every start until it is updated: its version and the newer one on its row, and how to get it
   above any news.
 - An item whose version is above the page's, such as a development copy, shows nothing.
-- The Workshop item is the one its folder was downloaded as, or `Workshop` in its `whatsnew.ini`. A hand-installed add-on
-  without that file isn't checked.
+- The Workshop item is the one its folder was downloaded as, `Workshop` in its `whatsnew.ini`, or the one the ADD-ONS
+  screen gets that pack from.
 
 DOWNLOAD AND RESTART subscribes to every out-of-date item and asks Steam for it at once, as the ADD-ONS screen does
 (`pack-panel.md`). When all have arrived, the old versions are switched off in the launcher's mod list, the new ones on,
@@ -67,7 +67,9 @@ and the game restarts. A copy that didn't come from Steam is left where it is, s
 
 An update to Steam's own copy replaces files the running game holds. The new version is switched on ahead of its arrival,
 since the launcher's ID for it follows from its name and version, so it also loads when Steam can only finish after the
-game closes. The screen says so when the download hasn't moved for 30 seconds.
+game closes. The screen says so when Steam has stopped downloading for 30 seconds, and carries on if it starts again.
+A change on the ADD-ONS screen keeps the new version switched on; one on the launcher's own Mods page doesn't, and the
+mod then has to be ticked again there.
 
 Without Steam, from another store's copy of the game for one, neither the news nor the check runs.
 

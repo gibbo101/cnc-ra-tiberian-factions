@@ -32,6 +32,11 @@ namespace
         if (sscanf(version, "%d.%d.%d", &part[0], &part[1], &part[2]) < 1) {
             return 0;
         }
+        for (int number : part) {
+            if (number < 0 || number > 999) {
+                return 0;
+            }
+        }
         return part[0] * 1000000 + part[1] * 1000 + part[2];
     }
 
@@ -98,8 +103,8 @@ namespace
     bool Add_Release(TfNewsItem* item, const char* path, const char* release)
     {
         char heading[32];
-        int length = snprintf(heading, sizeof(heading), "VERSION %s", release);
-        if (!Add_Line(item, heading, length, true)) {
+        snprintf(heading, sizeof(heading), "VERSION %s", release);
+        if (!Add_Line(item, heading, (int)strlen(heading), true)) {
             return false;
         }
         for (int i = 1; i <= MAX_NOTES; i++) {
