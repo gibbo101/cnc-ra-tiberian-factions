@@ -29,7 +29,7 @@ def plain(text):
 def wrap(text, lead='', indent=''):
     """The text's lines at the screen's width, broken at spaces only, and never before a dash: a line starting with
     one reads as a note of its own."""
-    held = plain(text).replace(' - ', '\u00a0- ')
+    held = re.sub(r' (?=- )', '\u00a0', plain(text))
     lines = textwrap.wrap(held, WIDTH, initial_indent=lead, subsequent_indent=indent, break_on_hyphens=False)
     return [line.replace('\u00a0', ' ') for line in lines]
 
