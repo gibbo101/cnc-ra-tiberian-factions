@@ -6362,6 +6362,9 @@ void* ChangelogScene = NULL;
 void* ChangelogButtons[CHANGELOG_ROWS]; // each row's background button, toggled on for the selected row
 int ChangelogCount = 0;
 
+/*
+**	Lights a release's row and shows its changes.
+*/
 void Changelog_Show(void* screen, int row)
 {
     const TfChangelogRelease* release = TF_Changelog_Release(row);
@@ -6386,11 +6389,17 @@ void __fastcall Changelog_Row_Click(char* screen_plus_row, void*, void*)
     }
 }
 
+/*
+**	CLOSE: back to the main menu.
+*/
 void __stdcall Changelog_Close_Click(void*)
 {
     Scene_Close(&ChangelogScene);
 }
 
+/*
+**	WORKSHOP PAGE: the mod's own item.
+*/
 void __stdcall Changelog_Page_Click(void*)
 {
     char own[MAX_PATH], workshop[24];
@@ -6400,6 +6409,9 @@ void __stdcall Changelog_Page_Click(void*)
     }
 }
 
+/*
+**	Fills the left list with a row per release, newest first.
+*/
 void Changelog_Fill_List(void* screen)
 {
     void* list = Find_Widget(screen, "MissionList_Box", AS_LISTBOX);
@@ -6435,6 +6447,9 @@ void Changelog_Fill_List(void* screen)
     ((ListSelectIndexFn)LIST_SELECT_INDEX)(list, 0, false);
 }
 
+/*
+**	CHANGELOG on the main menu: opens the screen on the newest release, or says the file couldn't be read.
+*/
 void __stdcall Changelog_Menu_Click(void*)
 {
     if (ChangelogScene != NULL) {

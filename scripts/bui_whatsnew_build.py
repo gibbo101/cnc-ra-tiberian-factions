@@ -41,6 +41,7 @@ def text_list(roots, menu, lobby):
 
 
 def intro(roots, list_head):
+    """The two lines under the title, and the left list's heading."""
     return [text(roots, SMALL_TEXT, b'TF_WN_Intro1', (222, 196, 840, 22), b'INTRO', GREEN, LEFT, hidden=False),
             text(roots, SMALL_TEXT, b'TF_WN_Intro2', (222, 220, 840, 22), b'INTRO', GREEN, LEFT, hidden=False),
             text(roots, BIG_TEXT, b'TF_WN_ListHead', (207, 306, 411, 28), list_head, BRIGHT, CENTRE, hidden=False)]
@@ -75,6 +76,7 @@ def extra_buttons(roots):
 
 
 def append(roots, parent, added):
+    """Adds the widgets to `parent`, each with ids of its own."""
     fresh = last_id(roots)
     for widget in added:
         fresh = renumber(widget, fresh)
@@ -82,6 +84,7 @@ def append(roots, parent, added):
 
 
 def screen(src, menu, lobby, title, changelog, out):
+    """Writes one screen: CHANGELOG when `changelog` is set, WHAT'S NEW otherwise."""
     base, roots = load(src)
     impl = next(c for c in roots[-1][1] if c[0] == 3)
     assert impl[1] == string_body(b'CNC_MissionSelect'), 'the CAMPAIGNS page no longer names CNC_MissionSelect'
@@ -131,6 +134,7 @@ def text_row(src, page, out):
 
 
 def main(src, menu_src, lobby_src, row_src, out):
+    """Writes both screens and their text's row into `out`."""
     _, menu = load(menu_src)
     _, lobby = load(lobby_src)
     screen(src, menu, lobby, b"WHAT'S NEW", False, os.path.join(out, 'TF_WHATSNEW.BUI'))

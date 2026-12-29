@@ -18,6 +18,9 @@ namespace
     std::vector<TfChangelogRelease> Releases;
     std::vector<TfNewsLine> Lines;
 
+    /*
+**	Starts a release from its version and date; a line without a version is skipped.
+*/
     void Add_Release(const char* text)
     {
         TfChangelogRelease release;
