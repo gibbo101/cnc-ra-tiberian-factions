@@ -1,6 +1,7 @@
 # What's New and Changelog screens
 
-**Status:** Design; ships in 6.5.1. The mod's own update is proven under Proton.
+**Status:** Design; ships in 6.5.1, the newer version's changes and the download bar in 6.5.3. The mod's own update is proven
+under Proton.
 **Open:** an add-on's news and update in ClientG, and the update to Steam's own copy on Windows.
 
 After an update, the main menu opens a WHAT'S NEW screen once: what changed in the mod and in each of its add-ons since
@@ -31,8 +32,8 @@ Line1=99 co-op missions for two players, over LAN or online
   more, on the Workshop page."
 
 The mod's file is `resources/remaster_mods/Vanilla_RA/whatsnew.ini`. An asset pack's is
-`scripts/pack_news/<pack>.ini`, which `scripts/workshop_packs.py` copies into the pack it builds; a pack without one has
-no news. `scripts/whatsnew_check.py` checks them, and `package-for-workshop.sh` runs it.
+`scripts/pack_news/<pack>.ini`, which `scripts/workshop_packs.py` copies into the pack it builds, and writes there as
+`changelog.txt` too, for the pack's page; a pack without one has no news. `scripts/whatsnew_check.py` checks them, and `package-for-workshop.sh` runs it.
 
 ## When it shows
 
@@ -50,20 +51,24 @@ main menu is in front: a movie, a dialog or a page the player has already opened
 ## A newer version
 
 `redalert/tf_updates.cpp` asks Steam for the metadata of each loaded item's Workshop page, in one request that never makes
-the menu wait. `tools/workshop-uploader` writes `version=high.low` there from the content's `ccmod.json` at every upload.
+the menu wait. `tools/workshop-uploader` writes it at every upload: `version=high.low` from the content's `ccmod.json`, then
+the newest releases of its `changelog.txt`, as many whole ones as fit in Steam's 5000 bytes, or the start of the newest
+when it alone is longer. The version stays on the first
+line: 6.5.1 and 6.5.2 read the first 255 bytes alone, and Steam cuts the rest off for them.
 
 - The request goes out when the main menu is built. The screen opens once Steam has answered.
 - Offline or signed out of Steam, nothing is asked, and the news still shows. An error, five seconds without an answer or
   a page with no version in its metadata all mean no message.
-- An out-of-date item shows on every start until it is updated: its version and the newer one on its row, and how to get it
-  above any news.
+- An out-of-date item shows on every start until it is updated: the newer version on its row, and beside it the player's
+  own version and the changes in every release above that the page has room for, then any news the player hasn't seen.
 - An item whose version is above the page's, such as a development copy, shows nothing.
 - The Workshop item is the one its folder was downloaded as, `Workshop` in its `whatsnew.ini`, or the one the ADD-ONS
   screen gets that pack from.
 
 DOWNLOAD AND RESTART subscribes to every out-of-date item and asks Steam for it at once, as the ADD-ONS screen does
-(`pack-panel.md`). When all have arrived, the old versions are switched off in the launcher's mod list, the new ones on,
-and the game restarts. A copy that didn't come from Steam is left where it is, switched off, and the Workshop's takes over.
+(`pack-panel.md`). Meanwhile a bar in the button's place shows the whole download, and each row its own part. When all have
+arrived, the old versions are switched off in the launcher's mod list, the new ones on, and the game restarts. A copy that
+didn't come from Steam is left where it is, switched off, and the Workshop's takes over.
 
 An update to Steam's own copy replaces files the running game holds. The new version is switched on ahead of its arrival,
 since the launcher's ID for it follows from its name and version, so it also loads when Steam can only finish after the

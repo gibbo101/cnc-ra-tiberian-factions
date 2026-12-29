@@ -168,6 +168,33 @@ namespace
         return item->LineCount > 0;
     }
 
+    /*
+**	Adds the lines of every release above `installed` from a text in changelog.txt's format; false when the item is
+**	full. The newer version's own heading is left out: the caller has named it.
+*/
+    bool Add_Changes(TfNewsItem* item, const char* notes, const char* installed)
+    {
+        bool wanted = false;
+        for (const char* at = notes; *at != 0;) {
+            int length = (int)strcspn(at, "\r\n");
+            if (*at == '@') {
+                char release[16] = "", heading[32];
+                sscanf(at + 1, "%15s", release);
+                wanted = Version_Rank(release) > Version_Rank(installed);
+                bool named = Version_Rank(release) == Version_Rank(item->Newer);
+                snprintf(heading, sizeof(heading), "VERSION %s", release);
+                if (wanted && !named && !Add_Line(item, heading, (int)strlen(heading), true)) {
+                    return false;
+                }
+            } else if (wanted && length > 1 && !Add_Line(item, at + 1, length - 1, *at == '#')) {
+                return false;
+            }
+            at += length;
+            at += strspn(at, "\r\n");
+        }
+        return true;
+    }
+
     void Set_Name(TfNewsItem* item, const char* name)
     {
         if (MultiByteToWideChar(CP_UTF8, 0, name, -1, item->Name, ARRAY_SIZE(item->Name)) == 0) {
@@ -265,7 +292,8 @@ bool TF_News_Outdated(const char* folder,
                       const char* name,
                       const char* workshop,
                       const char* installed,
-                      const char* newer)
+                      const char* newer,
+                      const char* notes)
 {
     int at = 0;
     while (at < ItemCount && _stricmp(Items[at].Folder, folder) != 0) {
@@ -290,21 +318,23 @@ bool TF_News_Outdated(const char* folder,
     snprintf(item->Newer, sizeof(item->Newer), "%s", newer);
     item->LineCount = 0;
     char text[96];
-    int length = snprintf(text, sizeof(text), "VERSION %s IS OUT", newer);
+    int length = snprintf(text, sizeof(text), "VERSION %s IS AVAILABLE", newer);
     Add_Line(item, text, length, true);
     snprintf(text, sizeof(text), "You have version %s.", installed);
     Add_Note(item, text);
-    if (TF_News_Steam_Copy(folder)) {
-        Add_Note(item, "DOWNLOAD AND RESTART gets the new one.");
-    } else {
+    if (!TF_News_Steam_Copy(folder)) {
         Add_Note(item,
                  "This copy didn't come from Steam. DOWNLOAD AND RESTART gets the Workshop's copy and uses that.");
     }
-    for (int i = 0; i < news.LineCount && item->LineCount < TF_NEWS_LINES; i++) {
-        item->Lines[item->LineCount++] = news.Lines[i];
-        if (item->LineCount == TF_NEWS_LINES && i + 1 < news.LineCount) {
+    if (!Add_Changes(item, notes, installed)) {
+        Cut_Off(item);
+    }
+    for (int i = 0; i < news.LineCount; i++) {
+        if (item->LineCount == TF_NEWS_LINES) {
             Cut_Off(item);
+            break;
         }
+        item->Lines[item->LineCount++] = news.Lines[i];
     }
     return true;
 }

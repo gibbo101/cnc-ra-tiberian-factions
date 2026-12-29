@@ -9,8 +9,8 @@ import copy
 import os
 import sys
 
-from bui_addons_build import (AMBER, BIG_TEXT, BRIGHT, CENTRE, FORMAT_GROUP, GET_RECT, GREEN, HIDE, LEFT, SMALL_TEXT,
-                              UNDO_RECT, fit, quad, text)
+from bui_addons_build import (AMBER, BAR_SEGMENTS, BIG_TEXT, BRIGHT, CENTRE, FORMAT_GROUP, GET_RECT, GREEN, HIDE, LEFT,
+                              SMALL_TEXT, UNDO_RECT, fit, quad, text)
 from bui_encyclopedia_build import set_hidden, use_entry_rows
 from bui_mainmenu_pack_notice import element_in, set_header, set_label
 from bui_online_build import BRIEF_ROW_BUI, set_row_height
@@ -23,6 +23,7 @@ PLATE_RECT, TEXT_RECT, LINE_HEIGHT = (657, 355, 417, 311), (668, 366, 396, 289),
 INDENTS, INDENT_WIDTH = 3, 0.022     # TEXT_INDENTS in redalert/tf_launcher.cpp; of the row's width
 NEWS_ROW_BUI = b'Art\\GUI\\RA\\TF_News_Row.bui'
 UPDATE_RECT = (0.28, 0.0, 0.344, 1.0)            # in BottomNavButtons_Group, between CLOSE and WORKSHOP PAGE
+BAR_LEFT, BAR_STEP, BAR_TOP = 452, 14, 706       # the download's bar, in the same place
 
 
 def text_list(roots, menu, lobby):
@@ -75,6 +76,16 @@ def extra_buttons(roots):
     return out
 
 
+def download_bar(roots, menu):
+    """The download's percentage and its bar, a dim track under the lit segments, in DOWNLOAD AND RESTART's place."""
+    out = [text(roots, SMALL_TEXT, b'TF_WN_BarText', (446, 683, 292, 20), b'DOWNLOADING', BRIGHT, CENTRE)]
+    for i in range(BAR_SEGMENTS):
+        rect = (BAR_LEFT + i * BAR_STEP, BAR_TOP, BAR_STEP - 1, 9)
+        out.append(quad(menu, b'Button_BG', b'TF_WN_Track%d' % i, rect, b'tf_ui_enc_stats'))
+        out.append(quad(menu, b'Button_BG', b'TF_WN_Bar%d' % i, rect, b'tf_ui_addons_bar'))
+    return out
+
+
 def append(roots, parent, added):
     """Adds the widgets to `parent`, each with ids of its own."""
     fresh = last_id(roots)
@@ -106,7 +117,7 @@ def screen(src, menu, lobby, title, changelog, out):
         nav = next(n for n in chain_to(next(r for r in roots if chain_to(r, b'Back_Button')), b'Back_Button')
                    if isinstance(n[1], list) and back in n[1])
         append(roots, nav, extra_buttons(roots))
-        left = intro(roots, b'UPDATES') + item_rows(roots, menu)
+        left = intro(roots, b'UPDATES') + item_rows(roots, menu) + download_bar(roots, menu)
     group = chain_to(next(r for r in roots if chain_to(r, FORMAT_GROUP)), FORMAT_GROUP)[-2]
     append(roots, group, left + text_list(roots, menu, lobby))
     write_loose(base, roots, out)

@@ -1,5 +1,5 @@
 /*
-**	Asks Steam for the version our uploader wrote in each Workshop item's metadata, as docs/whats-new.md describes.
+**	Asks Steam for the version and changes our uploader wrote in each Workshop item's metadata (docs/whats-new.md).
 */
 #include "function.h"
 #include "tf_updates.h"
@@ -17,6 +17,7 @@ namespace
     const DWORD ANSWER_MS = 5000;
     const int QUERY_COMPLETED = 3401; // SteamUGCQueryCompleted_t
     const char VERSION_KEY[] = "version=";
+    const int METADATA_SIZE = 5001; // Steam's longest metadata, and its end
 
 /*
 **	SteamUGCQueryCompleted_t as steam_api.dll lays it out on Windows.
@@ -37,6 +38,7 @@ namespace
     {
         unsigned long long Id;
         int High, Low; // -1 until Steam names a version
+        char Notes[METADATA_SIZE];
     };
 
     UpdateItem Items[MAX_ITEMS];
@@ -109,7 +111,7 @@ namespace
     }
 
     /*
-**	Reads every returned item's version. An item uploaded without one stays unknown.
+**	Reads every returned item's version and changes. An item uploaded without a version stays unknown.
 */
     void Read_Answer(unsigned count)
     {
@@ -120,7 +122,8 @@ namespace
             char Bytes[16384];
         } details;
         for (unsigned i = 0; i < count; i++) {
-            char metadata[256] = "";
+            static char metadata[METADATA_SIZE];
+            metadata[0] = 0;
             if (!ReadResult(GetUgc(), Query, i, &details)
                 || !ReadMetadata(GetUgc(), Query, i, metadata, sizeof(metadata))) {
                 continue;
@@ -132,6 +135,8 @@ namespace
                 && sscanf(version + sizeof(VERSION_KEY) - 1, "%d.%d", &high, &low) == 2) {
                 item->High = high;
                 item->Low = low;
+                const char* end = strchr(version, '\n');
+                snprintf(item->Notes, sizeof(item->Notes), "%s", end != NULL ? end + 1 : "");
             }
         }
     }
@@ -154,6 +159,7 @@ void TF_Updates_Add(const char* workshop)
     UpdateItem* item = &Items[ItemCount++];
     item->Id = id;
     item->High = item->Low = -1;
+    item->Notes[0] = 0;
 }
 
 void TF_Updates_Ask(void)
@@ -212,4 +218,10 @@ bool TF_Updates_Newer(const char* workshop, int high, int low, int* new_high, in
     *new_high = item->High;
     *new_low = item->Low;
     return true;
+}
+
+const char* TF_Updates_Notes(const char* workshop)
+{
+    const UpdateItem* item = Find_Item(strtoull(workshop, NULL, 10));
+    return item != NULL ? item->Notes : "";
 }

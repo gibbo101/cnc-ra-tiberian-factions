@@ -4,6 +4,7 @@
 usage: changelog_build.py <CHANGELOG.md> <out changelog.txt>
 Each line starts with what it is: @ a release and its date, # a section, a space a line of text. License: GPL v3.
 """
+import configparser
 import re
 import sys
 import textwrap
@@ -81,6 +82,18 @@ def build(text):
     if not out:
         raise SystemExit('changelog_build: no release in the changelog')
     return out
+
+
+def from_news(text):
+    """A pack's whatsnew.ini as this file's text, which the uploader puts on the pack's page."""
+    news = configparser.ConfigParser(interpolation=None)
+    news.read_string(text)
+    out = []
+    for version in re.split(r'[, ]+', news['News']['Releases'].strip()):
+        out.append(f'@{version}')
+        for note in news[version].values():
+            out += [' ' + line for line in wrap(note, '- ', '  ')]
+    return '\n'.join(out) + '\n'
 
 
 def write(src, out):

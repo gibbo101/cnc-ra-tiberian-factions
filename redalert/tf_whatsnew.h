@@ -45,14 +45,15 @@ void TF_News_Begin(const char* own_folder, const char* own_name);
 void TF_News_Add(const char* folder, const char* name, bool loaded);
 
 /*
-**	Marks a mod's item as out of date, adding it when it has no unseen news; how to update goes above the news.
-**	False when the screen is full.
+**	Marks a mod's item as out of date, adding it when it has no unseen news. What `notes` (changelog.txt's format) says
+**	of the releases above `installed` goes above the news. False when the screen is full.
 */
 bool TF_News_Outdated(const char* folder,
                       const char* name,
                       const char* workshop,
                       const char* installed,
-                      const char* newer);
+                      const char* newer,
+                      const char* notes);
 
 /*
 **	The Workshop item a mod folder was downloaded as, or the one its whatsnew.ini names; false when neither says.

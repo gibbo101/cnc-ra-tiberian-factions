@@ -25,6 +25,7 @@ import zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import asset_packs as A  # noqa: E402
 import asset_pack_docs as D  # noqa: E402
+import changelog_build  # noqa: E402
 import mix_tools  # noqa: E402
 import sprite_dds  # noqa: E402
 
@@ -213,12 +214,16 @@ def write_xml(mod, folder, host):
 
 
 def write_news(mod, folder, host):
-    """The pack's news for the WHAT'S NEW screen (docs/whats-new.md), when it has any, and nothing an earlier build left."""
+    """The pack's news for the WHAT'S NEW screen and its page (docs/whats-new.md), when it has any, and nothing an
+    earlier build left."""
     news = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pack_news", mod + ".ini")
-    if host == "RA" and os.path.isfile(news):
-        write_if_changed(os.path.join(folder, "whatsnew.ini"), open(news, encoding="utf-8").read())
-    elif os.path.exists(os.path.join(folder, "whatsnew.ini")):
-        os.remove(os.path.join(folder, "whatsnew.ini"))
+    text = open(news, encoding="utf-8").read() if host == "RA" and os.path.isfile(news) else None
+    for name, content in (("whatsnew.ini", text), ("changelog.txt", text and changelog_build.from_news(text))):
+        path = os.path.join(folder, name)
+        if content:
+            write_if_changed(path, content)
+        elif os.path.exists(path):
+            os.remove(path)
 
 
 def write_manifest(mod, folder, host):

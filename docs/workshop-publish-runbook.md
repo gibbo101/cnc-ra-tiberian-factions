@@ -119,7 +119,7 @@ Schema (matches EA's original `.workshop.json` format so existing tutorials rema
 | `title` | Display title — keep consistent across versions. |
 | `description` | Steam BBCode supported: `[b]…[/b]`, `[h2]…[/h2]`, `[list][*]…[/list]`, `[url=…]…[/url]`. |
 | `tags` | Array. TF's are `RA`, `RedAlertMod`; the tags mods and maps use: the field manual's [Publishing to the Workshop from Linux](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/getting-started/publishing-to-the-workshop-from-linux.md#the-manifest), The manifest. |
-| `metadata` | Leave `""`: the uploader writes the version from `ccmod.json` itself (`whats-new.md`). |
+| `metadata` | Leave `""`: the uploader writes the version and the newest changes itself (`whats-new.md`). |
 
 Change note is NOT persisted in JSON — passed on the command line per submission.
 

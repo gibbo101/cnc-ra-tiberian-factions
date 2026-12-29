@@ -5910,6 +5910,7 @@ struct ModUpdate
     int High, Low;
     DWORD OldId, NewId;
     bool InPlace; // Steam's own copy, whose files the running game holds
+    int Percent;  // of its download
 };
 
 enum UpdateStep
@@ -5939,7 +5940,7 @@ void Show_News_Intro(void* screen)
     wchar_t first[96];
     const wchar_t* second = L"Tiberian Factions' full list is under MODS CHANGELOG on the main menu.";
     if (UpdateState == UPDATE_FETCHING) {
-        swprintf(first, 96, L"Downloading: %d%%. The game restarts by itself when it's ready.", UpdatePercent);
+        swprintf(first, 96, L"Downloading. The game restarts by itself when it's ready.");
         second = L"CLOSE keeps playing instead. Steam still finishes the download.";
     } else if (UpdateState == UPDATE_AFTER_EXIT) {
         swprintf(first, 96, L"Steam will finish this update once the game is closed.");
@@ -5948,13 +5949,59 @@ void Show_News_Intro(void* screen)
         swprintf(first, 96, L"The new version is here.");
         second = L"Restart the game to use it.";
     } else if (UpdateCount > 0) {
-        swprintf(first, 96, L"A newer version is out. DOWNLOAD AND RESTART gets it.");
+        swprintf(first, 96, L"A newer version is available. DOWNLOAD AND RESTART gets it.");
         second = L"Players on different versions can't play together.";
     } else {
         swprintf(first, 96, L"What's new in Tiberian Factions and its add-ons. Pick a row to read its news.");
     }
     Show_Text(screen, "TF_WN_Intro1", first);
     Show_Text(screen, "TF_WN_Intro2", second);
+}
+
+/*
+**	A row's second line: its version, the newer one that is out, or how that one's download is getting on. `warn` gets
+**	whether it asks something of the player.
+*/
+void News_State_Text(const TfNewsItem* item, wchar_t* out, size_t size, bool* warn)
+{
+    *warn = !item->Loaded || item->Newer[0] != 0;
+    for (int i = 0; i < UpdateCount; i++) {
+        const ModUpdate* update = &Updates[i];
+        bool arrived = update->Percent >= 100;
+        if (strcmp(update->Workshop, item->Workshop) != 0 || (UpdateState == UPDATE_OFFERED && !arrived)) {
+            continue;
+        }
+        *warn = !arrived && UpdateState == UPDATE_AFTER_EXIT && update->InPlace;
+        if (arrived) {
+            swprintf(out, size, L"VERSION %hs DOWNLOADED", item->Newer);
+        } else if (*warn) {
+            swprintf(out, size, L"WAITING FOR THE GAME TO CLOSE");
+        } else {
+            swprintf(out, size, update->Percent > 0 ? L"DOWNLOADING %d%%" : L"DOWNLOADING...", update->Percent);
+        }
+        return;
+    }
+    if (item->Newer[0] != 0) {
+        swprintf(out, size, L"VERSION %hs IS AVAILABLE", item->Newer);
+    } else {
+        swprintf(out, size, item->Loaded ? L"VERSION %hs" : L"VERSION %hs, SWITCHED OFF", item->Version);
+    }
+}
+
+/*
+**	The bar in DOWNLOAD AND RESTART's place while the updates arrive.
+*/
+void Show_Update_Bar(void* screen)
+{
+    bool fetching = UpdateState == UPDATE_FETCHING;
+    wchar_t text[32];
+    swprintf(text, 32, UpdatePercent > 0 ? L"DOWNLOADING %d%%" : L"DOWNLOADING...", UpdatePercent);
+    Show_Text(screen, "TF_WN_BarText", fetching ? text : NULL);
+    for (int i = 0; i < BAR_SEGMENTS; i++) {
+        bool lit = fetching && i < UpdatePercent * BAR_SEGMENTS / 100;
+        Set_Hidden(Indexed_Widget(screen, "TF_WN_Bar", i, AS_QUAD), !lit);
+        Set_Hidden(Indexed_Widget(screen, "TF_WN_Track", i, AS_QUAD), !fetching || lit);
+    }
 }
 
 /*
@@ -5974,14 +6021,10 @@ void Refresh_News(void)
         Indexed_Name(green, sizeof(green), "TF_WN_State", row);
         Indexed_Name(amber, sizeof(amber), "TF_WN_Warn", row);
         wchar_t state[64] = L"";
+        bool warn = false;
         if (item != NULL) {
-            if (item->Newer[0] != 0) {
-                swprintf(state, 64, L"VERSION %hs, %hs IS OUT", item->Installed, item->Newer);
-            } else {
-                swprintf(state, 64, item->Loaded ? L"VERSION %hs" : L"VERSION %hs, SWITCHED OFF", item->Version);
-            }
+            News_State_Text(item, state, 64, &warn);
         }
-        bool warn = item != NULL && (!item->Loaded || item->Newer[0] != 0);
         Show_Text(screen, name, item != NULL ? item->Name : NULL);
         Set_Twin_Text(screen, green, amber, item != NULL ? state : NULL, warn);
         Set_Hidden(Indexed_Widget(screen, "TF_WN_Glow", row, AS_QUAD), item == NULL || row != NewsSelected);
@@ -5999,6 +6042,7 @@ void Refresh_News(void)
     bool offer = UpdateCount > 0 && UpdateState == UPDATE_OFFERED;
     Set_Hidden(Find_Button(screen, "TF_WN_Update"), !offer);
     Set_Hidden(Find_Widget(screen, "TF_WN_UpdateText", AS_TEXT), !offer);
+    Show_Update_Bar(screen);
     bool off = UpdateCount == 0 && News_Off_Pack(item) >= 0;
     Set_Hidden(Find_Button(screen, "TF_WN_AddOns"), !off);
     Set_Hidden(Find_Widget(screen, "TF_WN_AddOnsText", AS_TEXT), !off);
@@ -6080,12 +6124,14 @@ void CALLBACK Update_Poll(HWND, UINT, UINT_PTR, DWORD)
     for (int i = 0; i < UpdateCount; i++) {
         char folder[MAX_PATH];
         if (Update_Arrived(&Updates[i], folder, sizeof(folder))) {
+            Updates[i].Percent = 100;
             total += 100;
             continue;
         }
         unsigned long long done = 0;
         int percent = Item_Download_Percent(Updates[i].Workshop, &done);
-        total += percent > 0 ? percent : 0;
+        Updates[i].Percent = std::max(Updates[i].Percent, std::min(percent, 99));
+        total += Updates[i].Percent;
         bytes += done;
         busy = busy || (Item_State(Updates[i].Workshop) & ITEM_DOWNLOADING) != 0;
         late = late == NULL || Updates[i].InPlace ? &Updates[i] : late;
@@ -6129,6 +6175,7 @@ void __stdcall News_Update_Click(void*)
             Open_Workshop_Page(Updates[i].Workshop);
             return;
         }
+        Updates[i].Percent = 0;
         if (Updates[i].InPlace) {
             Queue_Update(Updates[i].OldId, Updates[i].NewId);
         }
@@ -6272,7 +6319,7 @@ void Show_Update(const char* folder, const char* name, int high, int low, bool o
     char installed[16], newer[16];
     Version_Text(installed, sizeof(installed), high, low, own);
     Version_Text(newer, sizeof(newer), new_high, new_low, own);
-    if (!TF_News_Outdated(folder, name, workshop, installed, newer)) {
+    if (!TF_News_Outdated(folder, name, workshop, installed, newer, TF_Updates_Notes(workshop))) {
         return;
     }
     ModUpdate* update = &Updates[UpdateCount++];

@@ -2,6 +2,11 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
+## [6.5.3] — Unreleased
+
+### Changed
+- When a newer version is available, the message lists what's in it and shows the download's progress.
+
 ## [6.5.2] — 2026-12-29
 
 ### Changed

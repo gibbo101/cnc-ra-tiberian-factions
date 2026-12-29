@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -10,6 +11,7 @@ namespace WorkshopUploader;
 internal static class Program
 {
     private const uint CnCRemasteredAppId = 1213210;
+    private const int MetadataLimit = 5000;   // Steam's own, in bytes
 
     static Program()
     {
@@ -214,6 +216,29 @@ internal static class Program
         return $"{(int)mod["version_high"]!}.{(int)mod["version_low"]!}";
     }
 
+    // What the page carries for the game: the version, then the newest releases of the content's changelog.txt that fit,
+    // or as much of the newest as does.
+    private static string PageMetadata(string version, string contentFolder)
+    {
+        const string more = " And more, on the Workshop page.\n";
+        var metadata = $"version={version}\n";
+        var path = Directory.EnumerateFiles(contentFolder, "changelog.txt", SearchOption.AllDirectories).Order().FirstOrDefault();
+        if (path == null) return metadata;
+        foreach (var release in ("\n" + File.ReadAllText(path)).Split("\n@", StringSplitOptions.RemoveEmptyEntries))
+        {
+            var text = "@" + release.TrimEnd() + "\n";
+            var room = MetadataLimit - Encoding.UTF8.GetByteCount(metadata + more);
+            if (Encoding.UTF8.GetByteCount(text) > room)
+            {
+                if (metadata.Contains("\n@")) return metadata + more;
+                while (Encoding.UTF8.GetByteCount(text) > room) text = text[..(text.LastIndexOf('\n', text.Length - 2) + 1)];
+                return metadata + text + more;
+            }
+            metadata += text;
+        }
+        return metadata;
+    }
+
     private static int RunUpload(WorkshopManifest manifest, string contentFolder, string? previewFile, string changeNote)
     {
         var publishedFileId = new PublishedFileId_t(ulong.Parse(manifest.PublishedFileId!));
@@ -229,8 +254,11 @@ internal static class Program
         if (!SteamUGC.SetItemVisibility(handle, (ERemoteStoragePublishedFileVisibility)manifest.Visibility)) return Fail("SetItemVisibility");
         if (manifest.Tags is { Count: > 0 } && !SteamUGC.SetItemTags(handle, manifest.Tags)) return Fail("SetItemTags");
         var version = ModVersion(contentFolder);
-        if (version != null && !SteamUGC.SetItemMetadata(handle, $"version={version}")) return Fail("SetItemMetadata");
-        Console.WriteLine(version != null ? $"version: {version}" : "no ccmod.json: the page carries no version");
+        var metadata = version != null ? PageMetadata(version, contentFolder) : null;
+        if (metadata != null && !SteamUGC.SetItemMetadata(handle, metadata)) return Fail("SetItemMetadata");
+        Console.WriteLine(metadata != null
+            ? $"version: {version}, with {metadata.Split("\n@").Length - 1} releases' changes ({Encoding.UTF8.GetByteCount(metadata)} B)"
+            : "no ccmod.json: the page carries no version");
 
         Console.WriteLine("submitting update...");
         var apiCall = SteamUGC.SubmitItemUpdate(handle, changeNote);
