@@ -6,6 +6,8 @@ usage: whatsnew_check.py [--release]
 problem and exits 1 when there is one. License: GPL v3.
 """
 import configparser
+import datetime
+import itertools
 import json
 import re
 import sys
@@ -50,6 +52,21 @@ def problems(path, newest_allowed):
     return out
 
 
+def changelog_problems(lines, shipped):
+    """What stops the changelog's newest release from being the one shipped: its version, its date or no notes."""
+    version, _, date = lines[0][1:].partition(' ')
+    try:
+        datetime.date.fromisoformat(date)
+    except ValueError:
+        date = ''
+    out = []
+    if version != shipped or not date:
+        out.append(f'CHANGELOG.md: the newest release must be {shipped} with its date, not {lines[0][1:]}')
+    if not any(line.startswith(' ') for line in itertools.takewhile(lambda line: line[0] != '@', lines[1:])):
+        out.append(f'CHANGELOG.md: {version} has no notes')
+    return out
+
+
 def main():
     sys.path.insert(0, str(REPO / 'scripts'))
     import asset_packs
@@ -58,9 +75,9 @@ def main():
     high, low = manifest['version_high'], manifest['version_low']
     shipped = f'{high}.{low // 10}.{low % 10}'
     found = problems(MOD / 'whatsnew.ini', shipped)
-    newest = changelog_build.build((REPO / 'CHANGELOG.md').read_text(encoding='utf-8'))[0]
-    if '--release' in sys.argv and not re.fullmatch(rf'@{re.escape(shipped)} \d{{4}}-\d\d-\d\d', newest):
-        found.append(f'CHANGELOG.md: the newest release must be {shipped} with its date, not {newest[1:]}')
+    changelog = changelog_build.build((REPO / 'CHANGELOG.md').read_text(encoding='utf-8'))
+    if '--release' in sys.argv:
+        found += changelog_problems(changelog, shipped)
     for path in sorted(PACK_NEWS.glob('*.ini')):
         pack = asset_packs.WORKSHOP.get(path.stem)
         found += problems(path, '%d.%d' % pack['version']) if pack else [f'{path}: no Workshop pack of that name']

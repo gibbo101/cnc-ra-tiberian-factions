@@ -420,11 +420,11 @@ Developers, as the reference. GPL v3.
   once you build from more than one faction.
 - **Unit crates from every faction.** A unit crate now draws evenly from one
   pool of every faction's vehicles, harvesters included, plus any faction's MCV
-  when bases are on. Some finds come only from crates: the Red Alert 2
+  when bases are on. <!-- repo only -->Some finds come only from crates: the Red Alert 2
   Apocalypse and Prism Tank, the Command & Conquer 3 Mammoth Mk. III and
   Predator, and Tiberian Sun Nod's Devil's Tongue flame tank and Subterranean
   APC, which tunnel underground on longer trips and surface where they are
-  sent. Unit crates are now as likely as money crates (about two crates in
+  sent.<!-- /repo only --> Unit crates are now as likely as money crates (about two crates in
   five), and the armour, firepower and speed boosts drop to about one crate in
   35 each.
 - **Superweapons split by faction.** Nod's Paratroopers and recon flight are

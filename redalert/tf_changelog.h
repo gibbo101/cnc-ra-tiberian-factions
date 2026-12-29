@@ -19,6 +19,9 @@ struct TfChangelogRelease
 */
 int TF_Changelog_Load(const char* folder);
 
+/*
+**	A release, newest first; NULL past either end.
+*/
 const TfChangelogRelease* TF_Changelog_Release(int index);
 
 /*

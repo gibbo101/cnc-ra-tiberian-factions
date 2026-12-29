@@ -44,7 +44,8 @@ promotion. The packagers run `scripts/ea_guidelines_check.py` and refuse a relea
 
 Ask explicitly whether anything should stay **unannounced**. That is not derivable from the
 CHANGELOG: easter eggs are meant to stay quiet, and some fixed surfaces are better left unmentioned.
-The changelog is the engineering record; the listing is the shopfront. Publishing first and
+The changelog is the engineering record, and players read it in the game: put what should stay quiet between
+`<!-- repo only -->` marks (`whats-new.md`). The listing is the shopfront. Publishing first and
 correcting after means editing a live public page, one re-upload per fix.
 
 ### 1. Prepare the release on main, in the main checkout

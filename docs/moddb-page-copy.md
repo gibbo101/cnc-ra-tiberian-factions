@@ -14,8 +14,8 @@ holds every field's content so page day is copy-paste only. Updated per release.
 the A* pathfinding internals (engine jargon that means nothing to a player). The Tiberian Sun
 walkers were a crate easter egg until 5.0.0; they are now TS GDI's own army and are announced as
 such. The crate-only finds are an easter egg: the store pages (Workshop and ModDB) never mention them,
-not even as rare tanks. The repo (changelog, README) may name them. Keep it that way on future
-releases.
+not even as rare tanks. The repo (changelog, README) may name them, but the changelog also shows in the game, so there
+the words go between `<!-- repo only -->` marks (`whats-new.md`). Keep it that way on future releases.
 
 ---
 

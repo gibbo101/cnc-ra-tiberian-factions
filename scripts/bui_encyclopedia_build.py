@@ -19,7 +19,7 @@ import sys
 
 from bui_addons_build import (BIG_TEXT, BRIGHT, CENTRE, GREEN, LEFT, SMALL_TEXT, fit, quad, text)
 from bui_mainmenu_pack_notice import element_in, set_header, set_label
-from bui_tree import (chain_to, last_id, leaves, load, micro, renumber, replace_texture_set, string_body, string_value,
+from bui_tree import (chain_to, last_id, load, micro, renumber, replace_texture_set, set_row_scene, string_body,
                       write_loose)
 
 FORMAT_GROUP = b'MissionSelectFormatGroup'
@@ -44,10 +44,7 @@ def set_hidden(roots, name, hidden=True):
 
 def use_entry_rows(roots):
     """Makes the page's mission list show TF_ENC_ROW.BUI rows."""
-    paths = [leaf for leaf in leaves(element_in(roots, b'MissionList_SampleEntry'))
-             if string_value(leaf[1]) == STOCK_ROW_BUI]
-    assert len(paths) == 1, 'the sample entry no longer names the mission row'
-    paths[0][1][:] = string_body(ROW_BUI)
+    set_row_scene(element_in(roots, b'MissionList_SampleEntry'), STOCK_ROW_BUI, ROW_BUI)
 
 
 def screen_widgets(roots, menu):
