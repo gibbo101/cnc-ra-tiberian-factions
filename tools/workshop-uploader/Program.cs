@@ -205,6 +205,15 @@ internal static class Program
         File.WriteAllText(jsonPath, doc.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
     }
 
+    // The "high.low" version of the content's ccmod.json, which the game compares with a player's copy.
+    private static string? ModVersion(string contentFolder)
+    {
+        var path = Directory.EnumerateFiles(contentFolder, "ccmod.json", SearchOption.AllDirectories).Order().FirstOrDefault();
+        if (path == null) return null;
+        var mod = JsonNode.Parse(File.ReadAllText(path))!;
+        return $"{(int)mod["version_high"]!}.{(int)mod["version_low"]!}";
+    }
+
     private static int RunUpload(WorkshopManifest manifest, string contentFolder, string? previewFile, string changeNote)
     {
         var publishedFileId = new PublishedFileId_t(ulong.Parse(manifest.PublishedFileId!));
@@ -219,6 +228,9 @@ internal static class Program
         if (!SteamUGC.SetItemDescription(handle, manifest.Description ?? "")) return Fail("SetItemDescription");
         if (!SteamUGC.SetItemVisibility(handle, (ERemoteStoragePublishedFileVisibility)manifest.Visibility)) return Fail("SetItemVisibility");
         if (manifest.Tags is { Count: > 0 } && !SteamUGC.SetItemTags(handle, manifest.Tags)) return Fail("SetItemTags");
+        var version = ModVersion(contentFolder);
+        if (version != null && !SteamUGC.SetItemMetadata(handle, $"version={version}")) return Fail("SetItemMetadata");
+        Console.WriteLine(version != null ? $"version: {version}" : "no ccmod.json: the page carries no version");
 
         Console.WriteLine("submitting update...");
         var apiCall = SteamUGC.SubmitItemUpdate(handle, changeNote);
