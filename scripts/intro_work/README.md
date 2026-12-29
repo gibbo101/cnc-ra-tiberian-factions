@@ -15,8 +15,8 @@ room for two more shots (`REPEAT` in `intro_cut.py`; the join is crossfaded just
 3. **Finale (from 44.28 s).** On the next phrase a flash cuts to Nod's flame tanks; their flames
    engulf the street on the bar after (46.28 s), where Hell March starts to fade. Over the shot's
    last beat it dissolves into the title and emblems, which hold, then fade out into the main
-   menu's own background, so the menu appears over the same picture. The menu fades in its own
-   music, the Hell March Retaliation remix (`scripts/musicevents_build.py`).
+   menu's own background, so the menu appears over the same picture, but for the parts of the
+   soldiers its box covers. The menu fades in its own music, the Hell March Retaliation remix (`scripts/musicevents_build.py`).
 
 ## The Steam Deck freeze
 

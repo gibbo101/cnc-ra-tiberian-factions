@@ -12,7 +12,7 @@ cuts land on the beat. The band's entry gets a flash on the cut it falls on. The
 finale, comes in with a flash on the phrase two bars after the quick cuts begin: Nod's flame
 tanks, whose flames engulf the street on the next bar, where Hell March starts to fade. Over its
 last beat the shot dissolves into the title and emblems, which hold and then fade out into the
-menu's own background (ending 'menu': the launcher's menu then appears over the same picture) or
+menu's own background (ending 'menu': the launcher's menu then appears over it, its box where the soldiers run on) or
 to black (ending 'black').
 The launcher fits the movie inside the screen and, about 10 s in, reveals the menu wherever the
 movie doesn't cover it. The movie is 16:9, so it fills 16:9 screens; elsewhere the menu
@@ -122,8 +122,8 @@ def as_texture(picture):
 
 
 def menu_picture():
-    """The main menu's background where the movie covers it, as the launcher shows it next."""
-    return as_texture(core_of(menu_art.background(menu_art.stock_bytes(title_logo_build.ATLAS))))
+    """The main menu's background where the movie covers it, whole where the menu box comes up next."""
+    return as_texture(core_of(menu_art.background(menu_art.stock_bytes(title_logo_build.ATLAS), boxed=False)))
 
 
 def framed(bg):
@@ -214,8 +214,8 @@ def eased(f, frames):
 
 
 def closing(card, ending):
-    """The title and emblems hold, then fade out: into the main menu's background, so the menu the
-    launcher shows next appears over the same picture ('menu'), or to black ('black')."""
+    """The title and emblems hold, then fade out: into the main menu's background, which the launcher's
+    menu then appears over ('menu'), or to black ('black')."""
     target = menu_picture() if ending == 'menu' else Image.new('RGB', (W, H))
     for _ in range(TITLE_HOLD):
         yield card

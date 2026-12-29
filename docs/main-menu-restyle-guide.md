@@ -173,7 +173,8 @@ at 479,60) to a 16:9 screen. The margins round the core only show on wider or ta
 run your backdrop to every edge but keep anything important inside the core.
 
 In core coordinates:
-- The menu box covers (602,322) to (1314,944). Keep that area quiet so the buttons read.
+- The stock menu box covers (602,322) to (1314,944). Keep that area quiet so the buttons read. TF's is shorter and lower:
+  (604,408) to (1311,920), and its soldiers stop at the box's frame.
 - The publisher logos are engraved at about (78,1006) Petroglyph, (208,1004) Lemon Sky and
   (354,1008) EA. Their buttons draw colour hover art at those fixed spots, so keep a logo, or a
   faint silhouette of one, where each was. Otherwise the hover art appears over nothing.

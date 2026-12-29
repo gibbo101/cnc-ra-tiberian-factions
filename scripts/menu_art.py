@@ -6,7 +6,8 @@ Writes into the mod's Data/ART/TEXTURES/SRGB/ directory:
     1920x1080 (the CORE, at 479,60) to the screen and lets the margins show on wider or
     taller screens, so the composition is laid out in core coordinates and the smoke
     backdrop runs to every edge. Left: the Remastered goggles soldier; right: the Tiberian
-    Sun soldier; both dissolve into the smoke before the menu box and before the core's edge.
+    Sun soldier, each face beside the menu box. They stop at the box's frame, so only the
+    smoke shows through the box, and both dissolve before the core's edge.
     The Westwood plate and publisher logos sit at their stock positions, because the logo
     buttons draw their colour hover art at those fixed spots; at rest the logos show as faint
     steel silhouettes. Outside the core there is only the smoke, at the core's own shade: the
@@ -43,7 +44,7 @@ KEY_ART = SCRIPT_DIR / 'title_work/key-art'
 TEXTURES_MEG = steam_library.path('common/CnCRemastered/Data/TEXTURES_SRGB.MEG')
 BG_SIZE = (2878, 1200)
 CORE = (479, 60)
-BOX = (602, 322, 1314, 944)            # the menu box on the core, from the live layout
+BOX = (604, 408, 1311, 920)            # the middle of the menu box's frame on the core, from the live layout
 CORE_W, CORE_H = 1920, 1080
 PLATE = (52, 24, 506, 142)             # Westwood plate, core coordinates
 # Publisher logos: the hover art's atlas region and where the stock background engraves it (core).
@@ -107,28 +108,36 @@ def below_core_fade(rows, top):
     return 1 - ramp(rows, CORE_H - 30 - top, CORE_H - top)
 
 
+def outside_box(layer, core_xy, feather=2):
+    """The layer without what the menu box covers."""
+    (cols, rows), (x, y), (x0, y0, x1, y1) = layer.size, core_xy, BOX
+    across = ramp(cols, x0 - x, x0 + feather - x) * (1 - ramp(cols, x1 - feather - x, x1 - x))
+    down = ramp(rows, y0 - y, y0 + feather - y) * (1 - ramp(rows, y1 - feather - y, y1 - y))
+    return with_mask(layer, np.asarray(layer)[..., 3] / 255 * (1 - down[:, None] * across[None, :]))
+
+
 def remastered_soldier(hero):
-    face = hero.crop((0, 0, 1560, 1240))
-    s = 0.76
+    face = hero.crop((0, 0, 1760, 1240))
+    s = 0.68
     face = face.resize((round(face.width * s), round(face.height * s)), Image.LANCZOS)
-    x, y = -70, 1140 - face.height
+    x, y = -85, 1140 - face.height
     fw, fh = face.size
-    fade_right = 1 - ramp(fw, BOX[0] - 90 - x, BOX[0] - 10 - x)
-    mask = ramp(fh, 0, 330)[:, None] * ramp(fw, -x, 70 - x)[None, :] * fade_right[None, :]
+    fade_right = 1 - ramp(fw, BOX[0] + 20 - x, BOX[0] + 300 - x)
+    mask = ramp(fh, 0, 295)[:, None] * ramp(fw, -x, 70 - x)[None, :] * fade_right[None, :]
     mask *= below_core_fade(fh, y)[:, None]
     return with_mask(face, mask), (x, y)
 
 
 def ts_soldier():
-    ts = Image.open(KEY_ART / 'tiberiansun-full-head.jpg').convert('RGB').crop((160, 0, 1053, 908))
-    s = 1.04
+    ts = Image.open(KEY_ART / 'tiberiansun-full-head.jpg').convert('RGB').crop((127, 0, 1053, 908))
+    s = 0.88
     ts = ts.resize((round(ts.width * s), round(ts.height * s)), Image.LANCZOS)
     tw, th = ts.size
-    x, y = 1980 - tw, 1140 - th
+    x, y = 1975 - tw, 1140 - th
     yy, xx = np.mgrid[0:th, 0:tw]
-    r = np.hypot((xx - tw * 0.50) / (tw * 0.58), (yy - th * 0.56) / (th * 0.66))
+    r = np.hypot((xx - tw * 0.51) / (tw * 0.60), (yy - th * 0.56) / (th * 0.66))
     mask = np.clip((1.12 - r) / 0.40, 0, 1)
-    mask *= ramp(tw, BOX[2] + 10 - x, BOX[2] + 110 - x)[None, :] * ramp(th, 0, 200)[:, None]
+    mask *= ramp(tw, 0, BOX[2] - x)[None, :] * ramp(th, 0, 170)[:, None]
     mask *= (1 - ramp(tw, CORE_W - 150 - x, CORE_W - x))[None, :]
     mask *= below_core_fade(th, y)[:, None]
     return with_mask(ts, mask), (x, y)
@@ -151,12 +160,14 @@ def logo_silhouettes(stock_atlas):
         yield shape, (x, y)
 
 
-def background(stock_atlas):
+def background(stock_atlas, boxed=True):
+    """The menu background; not `boxed`, the soldiers run on where the menu box goes, for when it isn't up."""
     hero = Image.open(KEY_ART / 'remastered-library_hero_2x.jpg').convert('RGB')
     stock = stock_texture('RA_MAINMENUBG_02.DDS')
     canvas = smoke(hero)
-    for layer, xy in (remastered_soldier(hero), ts_soldier(), stock_piece(stock, PLATE, 6),
-                      *logo_silhouettes(stock_atlas)):
+    for soldier, xy in (remastered_soldier(hero), ts_soldier()):
+        place(canvas, outside_box(soldier, xy) if boxed else soldier, xy)
+    for layer, xy in (stock_piece(stock, PLATE, 6), *logo_silhouettes(stock_atlas)):
         place(canvas, layer, xy)
     return canvas
 

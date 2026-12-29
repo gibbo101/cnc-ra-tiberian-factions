@@ -3,10 +3,11 @@
 
 usage: bui_mainmenu_pack_notice.py <edited RA_MAIN_MENU.BUI> <out loose RA_MAIN_MENU.BUI>
 
-Puts the menu's buttons in two columns in the stock box, two rows shorter: the game's own on the left, the mod's on the
-right. The mod's are clones of EXIT GAME: ONLINE (TF_Online, scripts/bui_online_build.py), TF ADD-ONS (TF_AddOns,
-scripts/bui_addons_build.py), FACTION ENCYCLOPEDIA (TF_Encyclopedia, scripts/bui_encyclopedia_build.py), TF SETTINGS
-(TF_Settings, scripts/bui_settings_build.py) and MODS CHANGELOG (TF_Changelog, scripts/bui_whatsnew_build.py).
+Puts the menu's buttons in two columns in the stock box, two rows shorter and centred between the title and the bottom
+of the screen: the game's own on the left, the mod's on the right. The mod's are clones of EXIT GAME: ONLINE (TF_Online,
+scripts/bui_online_build.py), TF ADD-ONS (TF_AddOns, scripts/bui_addons_build.py), FACTION ENCYCLOPEDIA
+(TF_Encyclopedia, scripts/bui_encyclopedia_build.py), TF SETTINGS (TF_Settings, scripts/bui_settings_build.py) and
+MODS CHANGELOG (TF_Changelog, scripts/bui_whatsnew_build.py).
 SKIRMISH & ONLINE reads SKIRMISH: with a mod loaded only its skirmish tab works. HELP, BONUS GALLERY and the gallery's
 new-content badge, every piece of it, shrink to nothing, as the launcher shows them again.
 Adds the add-ons notice top right (the Westwood plate's mirror), every piece hidden and placed straight in
@@ -58,6 +59,7 @@ RIGHT = ((b'TF_Online', b'ONLINE'), (b'TF_AddOns', b'TF ADD-ONS'), (b'TF_Encyclo
 STOCK_ROWS = 9
 BOX = (b'Button_BG', b'Button_Scanlines')     # the menu box's art, as tall as the longer column
 UNDER_BOX = (b'Build', b'Version')            # BUILD and VERSION, moved with the box's bottom
+LOWER = 0.0764                                # how far the shorter box moves down, to centre it under the title
 
 
 def element_of(node, name):
@@ -146,14 +148,14 @@ def rect_of(element, name):
 
 def columns(roots):
     """Lay the menu's buttons out in two columns and shrink what isn't wanted to nothing. Returns the button column's
-    node, the new buttons for it and how far the box's bottom moved up."""
+    node, the new buttons for it and how far the box's bottom moved down."""
     live = element_in(roots, b'Button_Exit')
     exit_button = copy.deepcopy(live)
     path = chain_to(next(r for r in roots if chain_to(r, b'Button_Exit')), b'Button_Exit')
     parent = next(n for n in path if isinstance(n[1], list) and live in n[1])
     column = element_in(roots, COLUMN)
     _, y, _, h = rect_of(column, COLUMN)
-    set_header(column, COLUMN, COLUMN, (COLUMN_X, y, COLUMN_WIDTH, h), hidden=False)
+    set_header(column, COLUMN, COLUMN, (COLUMN_X, y + LOWER, COLUMN_WIDTH, h), hidden=False)
     height = rect_of(exit_button, b'Button_Exit')[3]
     added = []
     for x, buttons in ((0.0, LEFT), (1.0 - BUTTON_WIDTH, RIGHT)):
@@ -168,21 +170,22 @@ def columns(roots):
                 set_header(button, name, name, rect, hidden=False)
             if label:
                 set_label(button, label)
-    up = (STOCK_ROWS - max(len(LEFT), len(RIGHT))) * ROW_STEP * h
+    shorter = (STOCK_ROWS - max(len(LEFT), len(RIGHT))) * ROW_STEP * h
+    down = LOWER - shorter
     for name in BOX:
         element = element_in(roots, name)
         bx, by, bw, bh = rect_of(element, name)
-        set_header(element, name, name, (bx, by, bw, bh - up), hidden=False)
+        set_header(element, name, name, (bx, by + LOWER, bw, bh - shorter), hidden=False)
     for name in UNDER_BOX:
         element = element_in(roots, name)
         ux, uy, uw, uh = rect_of(element, name)
-        set_header(element, name, name, (ux, uy - up, uw, uh), hidden=False)
+        set_header(element, name, name, (ux, uy + down, uw, uh), hidden=False)
     # Trap: a widget moved off screen widens the screen fit, stretching the menu and its clicks on ultrawide.
     for name in HIDDEN:
         element = element_in(roots, name)
         x, y, _, _ = rect_of(element, name)
         set_header(element, name, name, (x, y, 0.0, 0.0), hidden=True)
-    return parent, added, up
+    return parent, added, down
 
 
 def panel(roots):
@@ -213,7 +216,7 @@ def panel(roots):
 
 def main(src, out):
     base, roots = load(src)
-    column, buttons, up = columns(roots)
+    column, buttons, down = columns(roots)
     screen_group = chain_to(next(r for r in roots if chain_to(r, SCREEN_GROUP)), SCREEN_GROUP)[-2]
     fresh = last_id(roots)
     for button in buttons:
@@ -224,7 +227,7 @@ def main(src, out):
         screen_group[1].append(widget)
     version = copy.deepcopy(element_in(roots, TEXT_SOURCE))
     vx, vy, vw, vh = VERSION_RECT
-    set_header(version, TEXT_SOURCE, b'TF_Version', (vx, vy - up, vw, vh), hidden=False)
+    set_header(version, TEXT_SOURCE, b'TF_Version', (vx, vy + down, vw, vh), hidden=False)
     set_label(version, b'TIBERIAN FACTIONS')
     assert centre_text(version) == 1
     fresh = renumber(version, fresh)
