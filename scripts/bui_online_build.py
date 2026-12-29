@@ -21,8 +21,8 @@ import sys
 from bui_addons_build import AMBER, BRIGHT, CENTRE, GREEN, LEFT, SMALL_TEXT, align, quad_at, tint
 from bui_encyclopedia_build import set_hidden
 from bui_mainmenu_pack_notice import element_in, set_header, set_label
-from bui_tree import (chain_to, last_id, leaves, load, micro, rename_widget, renumber, replace_texture_set, string_body,
-                      string_value, write_loose)
+from bui_tree import (chain_to, last_id, leaves, load, micro, rename_widget, renumber, replace_texture_set, set_row_scene,
+                      string_body, string_value, write_loose)
 
 SETUP_GROUP = b'UI_Multiplayer_SetupGroup'
 MINIMAP_BUI, PAGE_MINIMAP_BUI = b'Art\\GUI\\UI_Menu_MiniMap.bui', b'Art\\GUI\\RA\\TF_On_MiniMap.bui'
@@ -210,13 +210,6 @@ def set_row_height(list_element, height):
     at, size = micro(leaf, LIST_ROW_HEIGHT)
     assert size == 4, 'the list no longer holds its row height as a float'
     struct.pack_into('<f', leaf, at, height)
-
-
-def set_row_scene(example, old, new):
-    """Makes a list's example row show the scene `new` instead of `old`."""
-    scenes = [leaf for leaf in leaves(example) if string_value(leaf[1]) == old]
-    assert len(scenes) == 1, "the list's example row no longer names its scene once"
-    scenes[0][1][:] = string_body(new)
 
 
 def briefing(roots, group):

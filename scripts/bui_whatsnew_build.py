@@ -13,8 +13,8 @@ from bui_addons_build import (AMBER, BIG_TEXT, BRIGHT, CENTRE, FORMAT_GROUP, GET
                               UNDO_RECT, fit, quad, text)
 from bui_encyclopedia_build import set_hidden, use_entry_rows
 from bui_mainmenu_pack_notice import element_in, set_header, set_label
-from bui_online_build import BRIEF_ROW_BUI, set_row_height, set_row_scene
-from bui_tree import chain_to, last_id, load, renumber, string_body, write_loose
+from bui_online_build import BRIEF_ROW_BUI, set_row_height
+from bui_tree import chain_to, last_id, load, renumber, set_row_scene, string_body, write_loose
 
 ROWS = 5                                         # TF_NEWS_ITEMS in redalert/tf_whatsnew.h
 ROW_TOP, ROW_STEP, ROW_HEIGHT = 356, 60, 54

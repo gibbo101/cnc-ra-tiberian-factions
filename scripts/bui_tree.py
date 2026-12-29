@@ -61,6 +61,13 @@ def string_body(value):
     return bytearray(struct.pack('<H', len(value)) + value)
 
 
+def set_row_scene(example, old, new):
+    """Makes a list's example row show the scene `new` instead of `old`."""
+    scenes = [leaf for leaf in leaves(example) if string_value(leaf[1]) == old]
+    assert len(scenes) == 1, "the list's example row no longer names its scene once"
+    scenes[0][1][:] = string_body(new)
+
+
 def find_headers(node, name):
     """The widget header containers (id 0 or 0x0b) whose name leaf is `name`, in file order."""
     nid, body = node
