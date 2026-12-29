@@ -3,9 +3,9 @@
 **Status:** Reference; shipped in 5.6.0 with the ADD-ONS screen.
 **Open:** the manual lines flagged in `scripts/encyclopedia_work/descriptions.json`.
 
-FACTION ENCYCLOPEDIA, under TF ADD-ONS in the main menu's right-hand column, opens a tab per faction, the faction's units and structures
-in a scrolling list, and the selected entry's in-game picture, description from the original manuals and stats read
-live from the mod's rules. Addresses are ClientG.exe 1.153.745903.
+FACTION ENCYCLOPEDIA, under TF ADD-ONS in the main menu's right-hand column, opens a tab per faction, the
+faction's units and structures in a scrolling list, and the selected entry's in-game picture, description from the
+original manuals and stats read live from the mod's rules. Addresses are ClientG.exe 1.153.745903.
 
 ## What the player sees
 

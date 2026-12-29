@@ -5,7 +5,8 @@
 
 After an update, the main menu opens a WHAT'S NEW screen once: what changed in the mod and in each of its add-ons since
 the player last looked, with a button to each one's Workshop page. The same screen opens when Steam has a newer version of
-the mod or of a loaded add-on than the player's. MODS CHANGELOG, on the main menu, has every version's changes at any time.
+the mod or of a loaded add-on than the player's. MODS CHANGELOG, on the main menu, has every version's changes at any
+time.
 
 ## The news file
 
@@ -78,8 +79,8 @@ In a development build, `Documents/CnCRemastered/tf_update_test.ini` stands in f
 ## The changelog
 
 MODS CHANGELOG is in the main menu's right-hand column, under TF SETTINGS (`TF_Changelog`,
-`scripts/bui_mainmenu_pack_notice.py`). It opens a list of every release with its date, newest first, and the selected one's changes beside it. It reads the mod folder
-alone, so it works offline and without Steam.
+`scripts/bui_mainmenu_pack_notice.py`). It opens a list of every release with its date, newest first,
+and the selected one's changes beside it. It reads the mod folder alone, so it works offline and without Steam.
 
 The text is `CHANGELOG.md`: staging a build (`scripts/stage_asset_packs.py`) writes it as `changelog.txt` beside
 `ccmod.json` with `scripts/changelog_build.py`, and `redalert/tf_changelog.cpp` reads it. The script drops the Markdown

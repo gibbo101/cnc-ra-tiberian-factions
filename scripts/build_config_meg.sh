@@ -5,7 +5,7 @@
 #  - our custom main-menu layout (RA_MAIN_MENU.BUI: START NEW GAME removed,
 #    MISSION SELECT promoted), rebuilt from the pristine base BUI by
 #    scripts/bui_mainmenu_build.py (docs/bui-front-end-modding.md)
-#  - loose beside it: the main menu with the ADD-ONS row and the add-ons notice (bui_mainmenu_pack_notice.py), the
+#  - loose beside it: the main menu in two columns with the add-ons notice (bui_mainmenu_pack_notice.py), the
 #    notice's and the ADD-ONS screen's art (pack_panel_art.py), the ADD-ONS screen (bui_addons_build.py), the
 #    campaign selector and its logos (bui_campaign_select_build.py, campaign_select_art.py) and the Settings page
 #    (bui_settings_build.py)

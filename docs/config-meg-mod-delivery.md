@@ -23,7 +23,7 @@ edit in it idempotently from the pristine base, each by its own script (the `pyt
   custom-map entry, the font styles (`FONTLIBRARY.BFD`), the music events (`MUSICEVENTS.XML`), the master text
   (`MASTERTEXTFILE_EN-US.LOC`, `loc_relabel.py`), `FACTIONS.XML`, and `GUITEXTURESETS.XML`
   (`gui_texturesets_build.py`).
-- **Loose beside it:** the main menu with its added rows, the ADD-ONS screen and its art, the Settings page, the TF
+- **Loose beside it:** the main menu with the mod's column, the ADD-ONS screen and its art, the Settings page, the TF
   playlists (`MUSICEVENTS.XML`), the jukebox list (`AUDIO_SYSTEM_CONSTANTS.XML`) and its titles in `ModText.csv`.
 
 The script's header comment leaves out the HUD label, the music, the master text and `GUITEXTURESETS.XML`, and

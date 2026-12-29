@@ -9,6 +9,9 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 - The game tells you when a newer version of the mod or an add-on is out. DOWNLOAD AND RESTART gets it.
 - MODS CHANGELOG on the main menu lists every version's changes.
 
+### Changed
+- The main menu has two columns: the game's own buttons on the left, Tiberian Factions' on the right.
+
 ## [6.5.0] — 2026-12-28
 
 ### Added
