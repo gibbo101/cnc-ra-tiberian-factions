@@ -83,9 +83,13 @@ a list of every release with its date, newest first, and the selected one's chan
 alone, so it works offline and without Steam.
 
 The text is `CHANGELOG.md`: staging a build (`scripts/stage_asset_packs.py`) writes it as `changelog.txt` beside
-`ccmod.json` with `scripts/changelog_build.py`. A public package is refused while the newest release there isn't the
-version being shipped, with its date (`scripts/whatsnew_check.py --release`). It drops the Markdown marks, wraps the lines at 54 characters, leaves out
-`### Internal` sections and stops the build on a character it has no plain ASCII for. `redalert/tf_changelog.cpp` reads it.
+`ccmod.json` with `scripts/changelog_build.py`, and `redalert/tf_changelog.cpp` reads it. The script drops the Markdown
+marks, wraps the lines at 54 characters, and stops the build on layout it can't show or a character it has no plain ASCII
+for. A public package is refused while the newest release there isn't the version being shipped, with its date and notes
+(`scripts/whatsnew_check.py --release`).
+
+Players read this list, so what should stay quiet is kept out of it: `### Internal` sections, and anything between
+`<!-- repo only -->` and `<!-- /repo only -->`. GitHub shows those words and hides the marks.
 
 ## The screens
 
