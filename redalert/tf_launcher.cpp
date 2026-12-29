@@ -4230,7 +4230,7 @@ void Refresh_Settings(void)
         if (offered) {
             warn = tabs->Missing != NULL && tabs->Missing(row);
             name = tabs->Rows[row].Name;
-            about = warn ? L"Not imported: see ADD-ONS" : tabs->Rows[row].About;
+            about = warn ? L"Not imported: see TF ADD-ONS" : tabs->Rows[row].About;
             ticked = row == chosen;
         } else if (option != NULL) {
             name = option->Name;

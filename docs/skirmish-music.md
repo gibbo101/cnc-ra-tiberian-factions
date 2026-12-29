@@ -41,7 +41,7 @@ place. The tracks themselves are made on the player's machine (`music-import.md`
 The TIBERIAN FACTIONS SETTINGS page (`TF_SETTINGS.BUI`, `player-settings.md`; TF SETTINGS on the main menu) sets the
 music, in its GENERAL page's AUDIO category: a tab per faction, the faction's crest, and five rows (MIX, RED ALERT,
 TIBERIAN DAWN, TIBERIAN SUN and RED ALERT 2), the saved one ticked. A click saves it at once; it plays from the
-next track. While a family's tracks are missing, its row reads "Not imported: see ADD-ONS" and can't be picked, and a
+next track. While a family's tracks are missing, its row reads "Not imported: see TF ADD-ONS" and can't be picked, and a
 faction saved on it plays MIX. DEFAULTS puts every faction
 back on MIX. The rows' names and values are `MUSIC_CHOICES` in `redalert/tf_launcher.cpp`.
 

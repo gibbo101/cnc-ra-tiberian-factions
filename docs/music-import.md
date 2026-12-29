@@ -101,7 +101,7 @@ The launcher indexes the mod's loose files as it starts, before it loads the DLL
 So the tracks go in place when an import finishes and when a family is switched, before the restart that follows,
 and again as the DLL loads. A family only plays in a session that started with all its tracks already there: when
 the DLL has to put any back (a Workshop update that emptied the mod's folder, say), the family's row reads READY:
-RESTART TO LOAD IT, its Settings row reads "Not imported: see ADD-ONS", and the next start plays it. The game's own
+RESTART TO LOAD IT, its Settings row reads "Not imported: see TF ADD-ONS", and the next start plays it. The game's own
 install is not read again after the import, so uninstalling or moving it changes nothing.
 
 ## The ADD-ONS rows
