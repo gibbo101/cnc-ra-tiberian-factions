@@ -151,8 +151,16 @@ to a full entry above or delete. One line each: where, what, severity.
   for infantry and units past bit 31 (undefined; on x86 it wraps, so TSGHOST sets the TANYA bit). The
   wrap is load-bearing: the multiplayer defeat check, two `tevent.cpp` "any left" events, the AI's
   `AScan != 0` tests and `Suggested_New_Team`'s own shifts all read it. Change those first, then the shift.
-- **Ferry (minor):** `TFF_SAIL` treats a transport idling offshore as arrived and unloads onto water,
-  then waits out `TF_FERRY_TIMEOUT`.
+- **Ferry (major for island maps):** `TFF_SAIL` takes a transport on MISSION_GUARD as arrived, so it starts unloading
+  offshore, then waits out `TF_FERRY_TIMEOUT`. Seen in the AI logs: `ai-upgrade-plan.md`, "Why invasions don't land".
+- **Power and storage after a building dies while going up (EA's, minor):** `Limbo` takes off a drain and storage that
+  only `Grand_Opening` adds, so both stay too low for the rest of the match (`building.cpp:4242`, `:4400`). Fix: adjust
+  them in `Limbo` only when `HasOpened` is set.
+- **Scatter with no free cell (EA's, minor, rare):** `Nearby_Location` returns 0 and `UnitClass::Scatter` doesn't check
+  (`unit.cpp:7370`), so the vehicle heads for the map's top left corner. Fix: give no order on 0.
+- **The Chronosphere's time quake never happens (EA's, harmless):** `TimeQuake` is set after the tick's logic and
+  overwritten before the next (`house.cpp:5093`, `dllinterface.cpp:2505`). A fix would damage the whole map by 33% on
+  one use in five, so it stays as it is.
 - **Carryall (minor):** `TFCarryPickup` outlives a changed order, so a later landing can skip its LZ check
   or lift that vehicle unasked.
 - **Give-way (minor):** `HOLD_TIMEOUT` (60) expires claim waits early against a 75-frame claim, and the

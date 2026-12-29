@@ -152,6 +152,15 @@ Order: the Theatres rebuild, AI pass, campaigns.
 
 ## Features and ideas
 
+- **Try a co-op map alone (nice to have, after the co-op release):** a Settings switch, off by default, that lets one
+  person start a co-op mission with seats empty, so a map's author can test it. The lobby's Start rule is TF's
+  (`tf_launcher.cpp`). Check first what an empty seat's units do, and that its absence never ends the mission.
+- **Repair a wall by placing over it:** placing the same wall on a damaged piece replaces it and pays back the old piece's sell
+  value. Falcon's Nuclear Warfare has it (`CELL.CPP:485`, `BUILDING.CPP:1870`, credited to Nyerguds). Needs a switch.
+- **See an ally's factory and money:** selecting an ally's building shows what it is making and the owner's credits, as if
+  spied on; vanilla already shows an ally's power. Set it only in what `dllinterface.cpp` sends (`SpiedByFlags`,
+  `SpiedMoneyFlags`), never in `SpiedBy`: that field also gives the spy's radar view and sonar pulse. ClientG shows credits on
+  `PROC` and `SILO` and power on `POWR` and `APWR` only, so other factions' buildings need checking. Needs a switch.
 - **TD Gunboat, HD:** a community TD Gunboat for RA (16-facing hull `PT.shp`, turret `mgun.shp`, built in
   Blender) is the base for an HD rebuild by an art chat; the zip is in the Desktop's `td-gunboat` folder. Credit
   its author, named in the zip's `Read_Me.txt`, in the release's credits.
@@ -199,6 +208,9 @@ Order: the Theatres rebuild, AI pass, campaigns.
   harvester's load can't be told apart. A per-harvester Tiberium counter (one member, Save/Load,
   two reset sites) would allow cargo-coloured dock smoke: green for Tiberium, grey for Ore, maybe
   blue for gems. New HD anim names ship as loose VFX ZIPs registered in `RA_VFX.XML`.
+- **Small behaviours in Falcon's Nuclear Warfare** (Workshop 3146807258), each needing a switch: sell a helicopter on its
+  pad (`BUILDING.CPP:4971`); buildings obey Stop (`EVENT.CPP:850`); extra aircraft take a free pad or the nearest edge
+  (`OBJECT.CPP:2441`); a human's idle harvester restarts (`UNIT.CPP:3861`); force-fire with defences (`BUILDING.CPP:4187`).
 - **Observer mode:** a skirmish seat that only watches the AIs fight, map revealed; AI stress runs (`megamaps.md`).
 - **Chimney smoke** on power plants and refineries: `ANIM_SMOKE_M` spawned from `BuildingClass::AI` at a per-type
   stack offset, off while building, selling or unpowered, deterministic.
@@ -208,11 +220,12 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Early pressure and wave size:** stock RA's AI pushes sooner than ours, and once its economy runs ours streams
   units in rather than attacking in big waves. Time the first attack and measure wave sizes against stock RA on
   the same map and difficulty, then retune W3 pacing and W4 staging.
-- **Naval invasions don't land.** The ferry pipeline logs its full chain, but no match has shown a force landing,
-  holding a beach and building on it. Structural item, the harbour seal: a naval yard and parked fleet can seal
-  their own channel, and zones ignore buildings, so no zone check sees it. Design: naval yards must not seal
-  their channel; pickup shores must be reachable by the transport (or re-pick after N stalls); filter landing
-  cells next to micro-islands. The FERRY-WAVE release and FERRY-MCV forward base were never seen.
+- **Naval invasions don't land.** In the kept AI logs no crossing put its troops ashore. `ai-upgrade-plan.md` ("Why
+  invasions don't land") has the five causes and the order to fix them, first: boats unload where they stand
+  instead of at the beach. FERRY-DEPLOY and the FERRY-MCV forward base were never seen.
+- **Ships that meet head-on** have nothing to free them. Falcon's Nuclear Warfare does it with new saved fields
+  (`VESSEL.CPP:117`, `:342`, `:1093`, `FOOT.CPP:373`), so a copy would change saves.
+- **AI transport helicopters** carrying troops to attack, once ferries land (the same mod, `HOUSE.CPP:10938`).
 - **Ferry waits for sea control:** launch only when the house's armed hulls match the strongest
   enemy fleet seen on that water (or none seen and a patrol has crossed).
 - **Tech ordering:** no house had a tech centre, advanced comm or temple after 12 sim-minutes of

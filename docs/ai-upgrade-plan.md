@@ -524,6 +524,29 @@ The two routes for staging-then-blob:
      and an enemy ship never moves aside, so a parked transport re-paths after 60 frames, with the
      `TF_FERRY_SAIL_REPATH` distance watchdog for slower cases. UNLOAD: when `Desired_Load_Dir`
      finds no free beach cell, one retry re-plans toward the enemy base.
+   - **Why invasions don't land.** The kept `MOD_DEBUG_AI` logs hold 35 ferry runs: 20 ended waiting for the boat or its
+     load, and 12 sailed. Seven of those finished, all of them back on the beach they had loaded at. Of the five sent
+     across water none finished: two gave up unloading, one was sunk unloading and one on the way, and one was still
+     unloading when its log ends. In the order to fix:
+     1. **The boat unloads where it stands.** `TFF_SAIL` counts MISSION_GUARD as arrival, and UNLOAD comes about 80 frames
+        after SAIL even for a 54-cell trip. With no land beside the hull, `Mission_Unload` never opens the door, so the
+        op sits out `TF_FERRY_TIMEOUT`, sails to a second beach, does the same and ends `FERRY-ABORT unload-stuck`. Fix:
+        unload on distance alone, send an idle boat on again, and trace what leaves it on GUARD.
+     2. **Pickup and landing can be the same beach.** A water cell can touch both landmasses, and `TF_Ferry_Shore_Cell`
+        picks each end separately. Fix: no ferry when the two ends are within a few cells of each other.
+     3. **The escort takes the beach.** `TF_Ferry_Escort` sends a warship to the landing cell itself when its own station
+        isn't on that water, and the boat then waits five cells out. Fix: skip that ship.
+     4. **Boats never reach the pickup.** Four boats sent to one cell all stood 27 to 30 cells away until they timed out.
+        A naval yard and its parked fleet can seal their own channel, and zones ignore buildings. Fix: yards must not seal
+        their channel, each boat gets its own cell, and a pickup is picked again after a few stalls.
+     5. **The landing cell isn't tested for a place to stand.** `TF_Ferry_Shore_Cell` checks the neighbour's land zone,
+        not what `Desired_Load_Dir` asks of it (foot can walk there, nothing on it). Micro-islands belong here too.
+   - **Unloading in Falcon's Nuclear Warfare** (Workshop 3146807258, `TRANSPORT_ATTACK_WATER`, `VESSEL.CPP`, by reading;
+     its landings are unproven too) differs from TF's, which is EA's (`Mission_Unload`). Unloading starts only within two
+     cells of the target with beach beside the hull (part 6, `:1037`): cause 1's fix. A boat with no room goes to another
+     beach at once, where TF waits five minutes (part 13, `:4025`). Passengers walk two or three cells inland and the boat
+     doesn't wait for each to clear (parts 10 to 12, `:3892`, `:3931`, `:3993`): worth taking once boats reach the beach,
+     for AI boats outside the campaign only.
    - **Fleet size** (`TF_Naval_Fleet_Cap`) matches the strongest single enemy navy, not the sum,
      with no margin, so two AIs settle level; the floor keeps enough ships to bombard a navy-less
      enemy's shore, the ceiling stops a naval war eating the economy.
