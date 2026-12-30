@@ -2128,7 +2128,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
     */
     if (otype == RTTI_BUILDING && What_Am_I() == RTTI_VESSEL
         && (*(VesselClass*)this == VESSEL_SS || *(VesselClass*)this == VESSEL_TDNSUB
-            || *(VesselClass*)this == VESSEL_TDOBLISUB || *(VesselClass*)this == VESSEL_TDMSUB)) {
+            || *(VesselClass*)this == VESSEL_TDOBLISUB)) {
         StructType ostruc = *(BuildingClass*)object;
         if (ostruc != STRUCT_SUB_PEN && ostruc != STRUCT_SHIP_YARD && ostruc != STRUCT_TDGYARD
             && ostruc != STRUCT_TDNPEN) {
