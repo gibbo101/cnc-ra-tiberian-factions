@@ -1102,9 +1102,7 @@ ResultType VesselClass::Take_Damage(int& damage, int distance, WarheadType warhe
         **	it isn't already smoking (and it's not a submarine).
         */
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
-        if (Health_Ratio() <= Rule.ConditionYellow && !IsAnimAttached
-            && (*this != VESSEL_SS && *this != VESSEL_MISSILESUB && *this != VESSEL_TDNSUB
-                && *this != VESSEL_TDOBLISUB && *this != VESSEL_TDMSUB)) {
+        if (Health_Ratio() <= Rule.ConditionYellow && !IsAnimAttached && !Class->Is_Submarine()) {
 #else
         if (Health_Ratio() <= Rule.ConditionYellow && !IsAnimAttached && (*this != VESSEL_SS)) {
 #endif
@@ -1227,10 +1225,7 @@ FireErrorType VesselClass::Can_Fire(TARGET target, int which) const
                 return (FIRE_CANT);
             } else {
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
-                if (Is_Target_Vessel(target)
-                    && (*As_Vessel(target) != VESSEL_SS && *As_Vessel(target) != VESSEL_MISSILESUB
-                        && *As_Vessel(target) != VESSEL_TDNSUB && *As_Vessel(target) != VESSEL_TDOBLISUB
-                        && *As_Vessel(target) != VESSEL_TDMSUB)) {
+                if (Is_Target_Vessel(target) && !As_Vessel(target)->Class->Is_Submarine()) {
 #else
                 if (Is_Target_Vessel(target) && *As_Vessel(target) != VESSEL_SS) {
 #endif
@@ -1241,10 +1236,7 @@ FireErrorType VesselClass::Can_Fire(TARGET target, int which) const
             }
         } else {
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
-            if (Is_Target_Vessel(target)
-                && (*As_Vessel(target) == VESSEL_SS || *As_Vessel(target) == VESSEL_MISSILESUB
-                    || *As_Vessel(target) == VESSEL_TDNSUB || *As_Vessel(target) == VESSEL_TDOBLISUB
-                    || *As_Vessel(target) == VESSEL_TDMSUB)) {
+            if (Is_Target_Vessel(target) && As_Vessel(target)->Class->Is_Submarine()) {
 #else
             if (Is_Target_Vessel(target) && *As_Vessel(target) == VESSEL_SS) {
 #endif

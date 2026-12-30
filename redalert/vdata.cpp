@@ -637,6 +637,13 @@ bool VesselTypeClass::Create_And_Place(CELL cell, HousesType house) const
     return (false);
 }
 
+// True for the five submarine hulls: RA's two and Nod's three.
+bool VesselTypeClass::Is_Submarine(void) const
+{
+    return (Type == VESSEL_SS || Type == VESSEL_MISSILESUB || Type == VESSEL_TDNSUB || Type == VESSEL_TDOBLISUB
+            || Type == VESSEL_TDMSUB);
+}
+
 /***********************************************************************************************
  * VesselTypeClass::Dimensions -- Fetches the pixel width and height of this vessel type.      *
  *                                                                                             *

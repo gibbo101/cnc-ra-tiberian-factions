@@ -3532,11 +3532,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         */
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
         if (object != NULL && object->Height == 0
-            && (object->What_Am_I() != RTTI_VESSEL
-                || (*((VesselClass*)object) != VESSEL_SS && *((VesselClass*)object) != VESSEL_MISSILESUB
-                    && *((VesselClass*)object) != VESSEL_TDNSUB && *((VesselClass*)object) != VESSEL_TDOBLISUB
-                    && *((VesselClass*)object) != VESSEL_TDMSUB))
-            &&
+            && (object->What_Am_I() != RTTI_VESSEL || !((VesselClass*)object)->Class->Is_Submarine()) &&
 #else
     if (object != NULL && object->Height == 0
         && (object->What_Am_I() != RTTI_VESSEL || *((VesselClass*)object) != VESSEL_SS) &&

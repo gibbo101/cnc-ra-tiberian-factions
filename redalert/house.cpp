@@ -2083,14 +2083,6 @@ void HouseClass::Init(void)
     TF_AI_Clocks_Reset();
 }
 
-// True for the five submarine hulls: RA's two and Nod's three.
-static bool TF_Is_Sub(VesselClass const* vessel)
-{
-    VesselType const t = *vessel;
-    return (t == VESSEL_SS || t == VESSEL_MISSILESUB || t == VESSEL_TDNSUB || t == VESSEL_TDOBLISUB
-            || t == VESSEL_TDMSUB);
-}
-
 // Whether the house still has a building, of type `first` or later, an enemy could attack and find; mines don't
 // count. Most added types set no scan bit (TF_Building_Scan_Bit), so defeat and destroyed checks count them here.
 bool TF_Has_Standing_Building(HouseClass const* house, StructType first)
@@ -2113,7 +2105,7 @@ static bool TF_Only_Subs_Left(HouseClass const* house)
     for (int i = 0; i < Vessels.Count(); i++) {
         VesselClass const* v = Vessels.Ptr(i);
         if (v->House == house && v->IsActive) {
-            if (!TF_Is_Sub(v)) {
+            if (!v->Class->Is_Submarine()) {
                 return (false);
             }
             subs++;
@@ -2450,7 +2442,7 @@ void HouseClass::AI(void)
         if (TF_Only_Subs_Left(this)) {
             for (int index = 0; index < Vessels.Count(); index++) {
                 VesselClass* sub = Vessels.Ptr(index);
-                if (sub->House == this && TF_Is_Sub(sub)) {
+                if (sub->House == this && sub->Class->Is_Submarine()) {
                     sub->PulseCountDown = 15 * TICKS_PER_SECOND;
                     sub->Do_Uncloak();
                 }

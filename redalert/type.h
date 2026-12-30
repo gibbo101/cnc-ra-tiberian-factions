@@ -1271,6 +1271,9 @@ public:
 
     void Turret_Adjust(DirType dir, int& x, int& y) const;
 
+    // True for the five submarine hulls: RA's two and Nod's three.
+    bool Is_Submarine(void) const;
+
 #ifdef SCENARIO_EDITOR
     virtual void Display(int x, int y, WindowNumberType window, HousesType house) const;
 #endif
