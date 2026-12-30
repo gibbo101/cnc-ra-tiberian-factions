@@ -16,9 +16,13 @@ MOD = REPO / "resources/remaster_mods/Vanilla_RA"
 # References EA's own rules.ini leaves dangling: (section, key).
 EA_DANGLING = {("carr", "primary"), ("camera", "projectile")}
 
+# TF's types whose names don't start with TD or TS.
+OTHER_TYPES = re.compile(r"(aweap|sweap|ahpad|shpad|amcv|smcv|r2\w+|c3\w+|(al|sv)gate\w)$")
+
 # Types the map editor has no entry for: gates, wall and fence pieces, purchase tokens and the Hunter Seeker.
+# TSLA is EA's Tesla Coil, which the editor knows by itself.
 NOT_IN_EDITOR = {
-    "tdggateh", "tdggatev", "tdngateh", "tdngatev", "tsgateh", "tsgatev", "tsngateh", "tsngatev",
+    "algateh", "algatev", "svgateh", "svgatev", "tdggateh", "tdggatev", "tdngateh", "tdngatev", "tsgateh", "tsgatev", "tsngateh", "tsngatev",
     "tswall", "tsnwall", "tsnfnce", "tsla", "ts4pair", "tsmdiv", "tshunt",
 }
 
@@ -36,6 +40,8 @@ def read_rules(path):
             current = sections.setdefault(name, {})
         elif "=" in line and current is not None:
             key, value = (part.strip() for part in line.split("=", 1))
+            if not key or not value:
+                continue
             if key.lower() in current:
                 faults.append(f"rules.ini:{number}: {key}= is there twice in its section; the game keeps the first")
             current.setdefault(key.lower(), value)
@@ -71,7 +77,8 @@ def check_types(mod, rules):
     """The map editor's list, rules.ini and the sidebar's entries name the same types."""
     editor = json.loads((mod / "mapeditor.json").read_text())
     listed = {t["name"].lower() for kind in ("buildings", "units", "infantry") for t in editor[kind]}
-    types = {n for n, k in rules.items() if re.match(r"t[ds]", n) and "cost" in k and "strength" in k}
+    types = {n for n, k in rules.items()
+             if (re.match(r"t[ds]", n) or OTHER_TYPES.match(n)) and "cost" in k and "strength" in k}
     buildables = (mod / "Data/XML/OBJECTS/UNITS/RABUILDABLES.XML").read_text("utf-8")
     # An entry is RA_<type>, or RA_<type>_<badges> for a type whose cameo shows its factions.
     entries = {n.lower().split("_")[0] for n in re.findall(r'<ObjectTypeClass Name="RA_([^"]+)"', buildables)}
@@ -94,7 +101,7 @@ def check_mix(mod):
     if size != len(blob) or any(offset + length > size for _, offset, length in entries):
         faults.append("TFASSETS.MIX: its index doesn't match its data")
     script = (REPO / "scripts/build_tfassets.sh").read_text()
-    for name in re.findall(r'^\s*"[\w.]+:([\w.]+)"', script, re.M):
+    for name in re.findall(r'^\s*(?:PACK_ARGS\+=\()?"[^":]+:([\w.]+)"', script, re.M):
         if ww_crc(name) & 0xFFFFFFFF not in held:
             faults.append(f"TFASSETS.MIX: {name} is missing; run scripts/build_tfassets.sh")
     return faults

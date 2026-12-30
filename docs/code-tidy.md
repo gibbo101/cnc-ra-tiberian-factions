@@ -41,7 +41,7 @@ shutter sort, the selection-box contract, the include of `tf_eva_mailbox.h`), wh
 
 ## Phase 2
 
-No wholesale move of our code out of EA files: the mod does not merge Vanilla Conquer, and code
+No wholesale move of our code out of EA files: Vanilla Conquer merges without conflicts as things stand, and code
 moves out only when reworked (`CLAUDE.md`). Planned instead:
 - **Shared type checks:** a list of types that means "every X" is a method on the type class, never written out at the
   call site: `Is_Construction_Yard`, `Is_Helipad`, `Is_Refinery`, `Is_Repair_Bay`, `Is_Airstrip`, `Is_Plane_Base`

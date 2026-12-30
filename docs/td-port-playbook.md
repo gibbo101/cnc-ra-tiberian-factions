@@ -637,13 +637,14 @@ never enters the heap): (1) `MAX_X_TYPES (X_COUNT + 50)` in defines.h; (2) `XTyp
 in init.cpp's Set_Heap block; (3) the [NewX] parser in rules.cpp RulesClass::Objects(). Symptom: type-
 count never exceeds vanilla; scenario/spawn intercepts fall back to vanilla.
 
-### 3.40 — The delegating BuildingClass ctor leaves IsActive=0 under mingw -O2 at scenario load
+### 3.40 — Without -fno-lifetime-dse, a StructType BuildingClass ctor leaves IsActive=0 at scenario load
 `BuildingClass::operator new` writes IsActive=true BEFORE the ctor runs; the delegating
 `BuildingClass(StructType,HousesType)` ctor's pre-construction Set_Active() doesn't survive -O2 codegen
 at ScenarioInit -> buildings arrive IsActive=0 -> Unlimbo->Mark(MARK_DOWN) bails -> the building is
 deleted. Fix: construct via the POINTER ctor `new BuildingClass(BuildingTypes.Ptr((int)type), house)`
 (matches the known-good Create_One_Of path). Use the pointer ctor for any code that places buildings at
-scenario load or on-demand (the blossom/visceroid placement hit this too).
+scenario load or on-demand (the blossom/visceroid placement hit this too). `cmake/Compilers.cmake` builds with
+`-fno-lifetime-dse`, which keeps that write; the pointer ctor is safe either way.
 
 ### 3.41 — Resizing a unit or vessel in HD: the classic shape, not the ZIP's frames
 The classic shape's frame size sizes the HD art; the ZIP's frame size changes nothing. A `scale` passed to
