@@ -3192,9 +3192,8 @@ void HouseClass::Super_Weapon_Handler(void)
         }
     }
 
-    // TF: paratroops are per era: the Soviet airfield grants the RA drop, the Nod airstrip and Hand of Nod the TD
-    // drop. Both test the real buildings, since the TD airfields shadow STRUCTF_AIRSTRIP in the scan. An RA2 map's
-    // captured Tech Airport grants the RA drop too.
+    // TF: the RA airfield, or an RA2 map's captured Tech Airport, grants the RA drop; Nod's airstrip and Hand of Nod
+    // the TD one. The buildings are tested themselves, as TD's airfields count as STRUCTF_AIRSTRIP in the scan.
     bool airfield = Has_Building_Held(STRUCT_AIRSTRIP) || TF_Ra2_Owns_Tech_Airport(this);
     if (SuperWeapon[SPC_PARA_INFANTRY].Is_Present()) {
         if (!airfield) {
@@ -9143,11 +9142,7 @@ static CELL _tf_beach_rally[HOUSE_COUNT];
 static int _tf_beach_delivered[HOUSE_COUNT];
 
 #if TF_DEV_BUILD // TF_AI_DIAG
-/*
-**	TFF_IDLE holds an op back for one of four reasons, and every one of them used
-**	to break SILENTLY -- an LST parked against the pen for a whole match was
-**	unattributable from the log. One rate-limited line per house names the gate.
-*/
+// The frame each house may next log why its ferry op is waiting, one line at a time.
 static int _tf_ferry_wait_due[HOUSE_COUNT];
 static void TF_Ferry_Wait_Diag(HouseClass const* h, char const* reason, int a, int b)
 {
@@ -10183,12 +10178,8 @@ int HouseClass::AI_Building(void)
         bool hasincome = (tf_refqty > 0 && !IsTiberiumShort && tf_harv_count > 0);
 
 #if TF_DEV_BUILD // TF_AI_DIAG -- AI economy decision logging (compiled out of release)
-        /*
-        **	Sample on a per-house schedule rather than `Frame % 90`. AI_Building runs on its
-        **	own returned delay, so a frame-modulo test only fires when the two happen to
-        **	coincide -- which yielded 3 samples in a whole match. Track the next due frame
-        **	per house so every house reports at a steady interval whatever its call cadence.
-        */
+        // Each house logs when its next frame is due: AI_Building runs on its own delay, so a frame-modulo test rarely
+        // fires.
         static int _tf_diag_due[HOUSE_COUNT] = {0};
         int _tf_h = (int)Class->House;
         bool _tf_diag_now = tf_td && _tf_h >= 0 && _tf_h < HOUSE_COUNT && (int)Frame >= _tf_diag_due[_tf_h];
@@ -10208,12 +10199,8 @@ int HouseClass::AI_Building(void)
                         (int)Available_Money(), (int)Power, (int)Drain, (int)(Power_Fraction() < 1),
                         (int)CurBuildings, (int)Radius, (int)hasincome, (int)tf_refqty, (int)tf_harv_count,
                         (int)IsTiberiumShort, (unsigned)ActiveBScan,
-                        /*
-                        **	Aggregate role count vs the home-faction-only count it replaced.
-                        **	A gap between the two means this house holds a role building from
-                        **	another lineage (captured, or an Unholy Alliance start) -- exactly
-                        **	the case that used to go unseen and provoke a redundant build.
-                        */
+                        // The role's count over every faction beside the house's own: a gap is a captured or Unholy
+                        // Alliance building.
                         (int)TF_Role_Quantity(BQuantity, STRUCT_CONST),
                         (int)(BQuantity[STRUCT_CONST]
                               + (TF_Skirmish_Type(STRUCT_CONST, ActLike) >= 0
@@ -10780,9 +10767,8 @@ int HouseClass::AI_Building(void)
                             (int)BuildChoice.Ptr(_i)->Urgency);
                 }
                 if (best != URGENCY_NONE) {
-                    // strikes = how many cycles the winner had been passed over at the
-                    // winning urgency; non-zero means the anti-starvation age let it jump
-                    // the scan order rather than winning on priority.
+                    // strikes: how many cycles the winner was passed over at this urgency before its age let it jump
+                    // the order.
                     fprintf(_tfdbg,
                             " -> WIN %s(u%d aged=%d)\n",
                             BuildingTypeClass::As_Reference(BuildChoice.Ptr(bestindex)->Structure).IniName,

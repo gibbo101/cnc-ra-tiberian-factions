@@ -1,18 +1,9 @@
-/*
-**	The TS War Factory on its 3x3 plot (STRUCT_TSWEAP), door south: seats on the door's centre line,
-**	leptons from the building's Coord (the plot's north-west corner). The door's threshold is 490
-**	leptons below the plot's north edge. A vehicle waits half a cell inside it; a walker's art stands
-**	0.84 rows below its position, so it waits deeper with its feet on the threshold. Both leave
-**	straight south to XYCELL(1, 2)'s centre, (384, 640).
-*/
+// Seats on the TS war factory's door line, in leptons from its plot's north-west corner; the door's threshold is at
+// 490. A walker's art stands below its position, so it waits deeper. Both leave straight south to (384, 640).
 #define TSWEAP3_SEAT XY_Coord(384, 362)
 #define TSWEAP3_SEAT_MECH XY_Coord(384, 274)
-/*
-**	A unit riding out of the door draws under the near face and the door until its body has cleared the
-**	threshold: a vehicle for the whole rail, onto XYCELL(1, 2)'s centre; a walker, whose art stands 0.73 rows
-**	below its position, once its position is this far below the plot's north edge (its body half a cell past
-**	the threshold).
-*/
+// How far below the plot's north edge a walker must be before it stops drawing under the door; a vehicle does for its
+// whole rail.
 #define TSWEAP3_WALKER_CLEAR 368
 
 /*

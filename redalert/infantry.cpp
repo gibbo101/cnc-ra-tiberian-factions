@@ -1611,21 +1611,14 @@ MoveType InfantryClass::Can_Enter_Cell(CELL cell, FacingType) const
         return (MOVE_NO);
     }
 
-    /*
-    **	TF Layer B: a refinery's dock pad (and the TS refinery's whole dock lane) is harvester-only --
-    **	keep infantry off it (an idle guard parked on the dock blocks the harvester from unloading).
-    **	Infantry are never harvesters, so it is always off-limits to them. Skipped at scenario load
-    **	so pre-placed men are left be.
-    */
+    // TF: a refinery's dock pad and the TS refinery's whole lane are closed to infantry, who would block the unloading.
+    // Not at scenario load, so men the map places there stay.
     if (!ScenarioInit && (Is_Refinery_Dock_Cell(cell) || TS_Refinery_Lane_Owner(cell) != NULL)) {
         return (MOVE_NO);
     }
 
-    /*
-    **	Infantry never leave the TS war factory, so they are simply kept off
-    **	its doorstep -- an idle guard standing there is exactly what makes a
-    **	new vehicle path back through the building.
-    */
+    // TF: infantry never leave by the TS war factory, so they keep off its doorstep: a guard standing there would send
+    // a new vehicle back through the building.
     if (!ScenarioInit && Is_TS_Weap_Exit_Cell(cell)) {
         return (MOVE_NO);
     }

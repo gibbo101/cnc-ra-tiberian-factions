@@ -1018,12 +1018,8 @@ void UnitClass::Firing_AI(void)
     }
 }
 
-/*
-**	The TS refinery's dock: the plate cell south-east of the pad is every truck's line-up, the
-**	truck faces up the lane on its own frame 22 from line-up to drive-off, and its seat is in the
-**	pad cell. The TS and TD trucks back into the bay until a quarter of them is under the deck; the RA
-**	truck's tall bed stops it at the bay's mouth.
-*/
+// TF: the TS refinery's dock. Every truck lines up on the plate south-east of the pad, faces up the lane and backs into
+// its seat in the pad cell; the RA truck's tall bed stops it at the bay's mouth.
 static const DirType TS_DOCK_DIR = (DirType)80;
 static const int TS_DOCK_SEAT_EAST = -61;   // leptons east of the pad cell's centre
 static const int TS_DOCK_SEAT_SOUTH = 106;  // leptons south; inside the pad cell, so the dock handshake holds
@@ -1125,11 +1121,8 @@ RadioMessageType UnitClass::Receive_Message(RadioClass* from, RadioMessageType m
     */
     case RADIO_BACKUP_NOW:
         DriveClass::Receive_Message(from, message, param);
-        /*
-        **	TS refinery: turn to the dock facing on the plate cell, then reverse up the lane on
-        **	a rail into the seat. RADIO_IM_IN comes from Per_Cell_Process at the rail's end;
-        **	the plate-cell gate keeps a re-polled BACKUP_NOW from starting a second rail.
-        */
+        // TF: at a TS refinery, face the dock on the plate, then reverse up the lane on a rail. The plate-cell gate
+        // keeps a repeated BACKUP_NOW from starting a second rail; Per_Cell_Process sends RADIO_IM_IN at its end.
         if (Docked_At_TS_Refinery(Contact_With_Whom())) {
             CELL pad = Coord_Cell(Contact_With_Whom()->Center_Coord());
             if (PrimaryFacing != TS_DOCK_DIR) {
@@ -1141,40 +1134,16 @@ RadioMessageType UnitClass::Receive_Message(RadioClass* from, RadioMessageType m
             }
             return (RADIO_ROGER);
         }
-        /*
-        **	UNIT_TDHARV path — verbatim port of TD's RADIO_BACKUP_NOW handler
-        **	(tiberiandawn/unit.cpp:557-567). Harvester turns DIR_SW (TD-
-        **	authentic facing — RA uses DIR_W which looks wrong for our 64-
-        **	frame harvester sprite), then Force_Tracks BACKUP_INTO_REFINERY
-        **	to drive INTO the building's south-row cell. Per_Cell_Process
-        **	fires RADIO_IM_IN once the harvester reaches a cell whose N
-        **	neighbour is owned by the building, completing the TD-style
-        **	Limbo + Attach handshake. The harvester does NOT transmit IM_IN
-        **	from here — that would short-cut the back-up animation.
-        */
+        // TF: TD's docking. Turn south-west, then back into the building's south row. Never send RADIO_IM_IN from here:
+        // Per_Cell_Process does once the truck is in, and an early one cuts the back-up short.
         if (*this == UNIT_TDHARV || *this == UNIT_TSHARV) {
-            /*
-            **	Reverse cross-dock (TD or TS harv -> RA refinery; the TS truck
-            **	follows the TD logic verbatim here -- Luke, 2026-08-05 00:45).
-            **	The harvester parks VISIBLE on
-            **	the RA refinery's DIR_S apron cell -- the only free south cell (the SW bay is
-            **	inside the 3x3 footprint, so a visible harvester can't enter it; that would
-            **	need Limbo = disappear). It faces DIR_SW so its rear angles toward the
-            **	intake ("backed up to the dock", aligned to the building's isometric face).
-            **	The handshake is the reliable DIRECT RADIO_IM_IN (NOT the footprint-drive /
-            **	Per_Cell_Process path, which never completed at the RA refinery and left the
-            **	harvester stuck); STRUCT_REFINERY's RADIO_IM_IN then puts it in MISSION_UNLOAD
-            **	(timer offload + green Tiberium fumes). The TD refinery (special case) instead
-            **	uses the attach maneuver + Limbo (falls through below). DIR_SW = one-line dial.
-            */
+            // TF: a TD or TS truck at an RA refinery parks in sight on the cell south of it, rear to the intake, and
+            // sends RADIO_IM_IN itself: driving into the footprint never completes there and leaves the truck stuck.
             TechnoClass* rdock = Contact_With_Whom();
             bool ra_ref = (rdock != NULL && rdock->What_Am_I() == RTTI_BUILDING
                            && *((BuildingClass*)rdock) == STRUCT_REFINERY);
             if (ra_ref || *this == UNIT_TSHARV) {
-                // RA refinery keeps the plain DIR_SW visible park on the
-                // apron cell with the direct IM_IN handshake. The TS harvester
-                // parks the same way at the TD refinery (its dock cell is the
-                // SW apron); the TD attach path below is the TD truck's only.
+                // The TS truck parks the same way at a TD refinery. The TD attach path below is the TD truck's only.
                 if (!IsRotating && PrimaryFacing != DIR_SW) {
                     Do_Turn(DIR_SW);
                 } else {
@@ -1852,6 +1821,7 @@ static bool TF_RA2_Voice(UnitClass const* unit, TFVoiceKind kind)
 
 // Vehicle voice replies: the Limpet, RA2 and C&C3 tanks speak for themselves, a GDI or Nod player hears TD's
 // vehicle takes, and anyone else DriveClass's RA voices, which these overrides would otherwise silence.
+
 // A vehicle's answer when it has no voice of its own: TD's vehicle voices for a TD player, RA's otherwise. tag is the
 // speaker's sound tag, -(ID + 1).
 void TF_Vehicle_Voice(TFVoiceKind kind, int tag)
@@ -2259,14 +2229,8 @@ bool UnitClass::Try_To_Deploy(void)
     }
 
     if (!Target_Legal(NavCom) && !IsRotating) {
-        /*
-        **	TS Limpet Drone: settles into a mine on the cell it stands on. TS Mobile Sensor
-        **	Array, Artillery and Mobile Stealth Generator: turn east, broadside to the camera as the build-up
-        **	starts, and settle in.
-        **	TS Mobile War Factory: turns south-west and unfolds into the war factory round
-        **	it, the vehicle's cell the plot's centre (TS DeploysInto, Deploy_Facing). TS Tick
-        **	Tank: turns south, nose to the camera, and digs in.
-        */
+        // TF: deploys into a building on the spot, turned first to that building's facing: east for the sensor,
+        // Artillery and stealth vehicles, south-west for the Mobile War Factory, south for the Tick Tank.
         if (TF_Deploys_Into() != STRUCT_NONE) {
             StructType into = TF_Deploys_Into();
             DirType deploy_facing = TF_Is_Mobile_War_Factory(Class->Type)                                    ? DIR_SW
@@ -2478,28 +2442,10 @@ void UnitClass::Per_Cell_Process(PCPType why)
         TechnoClass* whom = Contact_With_Whom();
         if (IsTethered && whom != NULL) {
             if (whom->What_Am_I() == RTTI_BUILDING && Mission == MISSION_ENTER) {
-                /*
-                **	RA's original check inspects the cell NORTH of the harvester
-                **	(CELL(cell - MAP_CELL_W)) because RA's STRUCT_REFINERY flow
-                **	parks the harvester one cell south of the building's south
-                **	OCCUPY row — N-of-harvester then lands in the OCCUPY chain.
-                **	For UNIT_TDHARV docking at STRUCT_TDPROC, the Force_Track
-                **	BACKUP_INTO_REFINERY animation drives the harvester INTO the
-                **	building's SW OCCUPY cell, so the harvester's own cell is
-                **	the OCCUPY hit — N-of-harvester is the OVERLAP-only corner
-                **	cell (Cell_Building walks the occupier chain only;
-                **	Overlap_Down stores the building in a separate Overlapper[]
-                **	array). Match TD's verbatim check (tiberiandawn/unit.cpp:1766)
-                **	for the TDHARV+TDPROC case.
-                */
-                /*
-                **	Either-cell match: the truck's own cell covers the TD
-                **	attach dock (truck INSIDE the building's occupy row), the
-                **	north neighbour covers the RA apron park, and the west
-                **	neighbour the TSPROC pad, whose own cell is an occupy HOLE
-                **	that Cell_Building can never resolve (the occupier chain
-                **	doesn't include overlap-only cells).
-                */
+                // TF: a TD truck docks inside the TD refinery's own row, so its own cell is tested; RA's test of the
+                // cell to the north would find only an overlap there, which Cell_Building never returns.
+                // Any of three cells can match: the truck's own for the TD dock, the one north for the RA apron, and
+                // the one west for the TS pad, a hole in the footprint that Cell_Building can't resolve.
                 bool cell_match = (whom == Map[cell].Cell_Building())
                                   || (whom == Map[CELL(cell - MAP_CELL_W)].Cell_Building())
                                   || (Docked_At_TS_Refinery(whom) && whom == Map[CELL(cell - 1)].Cell_Building());
@@ -2840,12 +2786,8 @@ int UnitClass::Shape_Number(void) const
     } else {
 #endif
 
-        /*
-        **	TF subterranean ladders (docs/subterranean-design.md shape contract):
-        **	dive = 32 + facing8*5 + (step-1), emerge = 72 + facing8*5 + (step-1).
-        **	The dive ladder runs shallow->steep and the emerge ladder steep->shallow
-        **	as packed, so both index straight off the step counter.
-        */
+        // TF: the tunneller's frames: diving at 32 + facing8 * 5 + (step - 1), surfacing at 72 + facing8 * 5 + (step -
+        // 1).
         if (Is_Subterranean() && TunnelState == TUNNEL_TUNNELING) {
             return (112); // owner-side disturbed-earth marker, the art's last frame
         }
@@ -3965,24 +3907,8 @@ int UnitClass::Mission_Unload(void)
             break;
         }
 
-        /*
-        **	Tiberian Factions B2 -- VISIBLE dust-loop unload (replaces RA's one-shot
-        **	bulk dump). The harvester stays visible the whole time (never Limbo'd):
-        **	  Phase A  stage 0-13 -> SHP 96-109  : bucket tips up (once).
-        **	  Phase B  (load remaining)         : UnitClass::AI() loops the dust frames
-        **	           (SHP 104-109) and banks one bail per cycle EVERY FRAME -- it must
-        **	           live there, not here, because Mission_Unload is only called every
-        **	           Normal_Delay ticks (doing the wrap here overshoots into the
-        **	           down-ramp = bucket bobbing). So while unloading we just wait.
-        **	  Phase C  (load empty)             : let the stage free-run through the
-        **	           down-ramp (SHP 110 -> 96), then finish + drive off.
-        **	The render path (Draw_It, ~unit.cpp:2323) already maps Fetch_Stage() ->
-        **	Harvester_Dump_List[]+96, so no art change. Refinery-agnostic (no
-        **	STRUCT_REFINERY check) so B4 (RA harv -> any refinery) reuses it verbatim.
-        **	DOCK-TIME DIAL (economy balance): cadence = Rule.OreDumpRate (decided
-        **	2026-06-17 = MATCH the current TD full-load time; tune in playtest -- see
-        **	docs/harvester-docking-rework-plan.md).
-        */
+        // TF: the harvester stays in sight and tips its bucket to unload. UnitClass::AI loops the dust frames and banks
+        // the bails: this mission runs too rarely, and looping it here would overshoot into the bucket's way down.
         if (Tiberium > 0) {
             break; // Phase A/B: AI() runs the dust-loop + per-bail offload
         }
@@ -3993,12 +3919,8 @@ int UnitClass::Mission_Unload(void)
         IsDumping = false;
         Tiberium = Gold = Gems = 0; // defensive; AI() already drained the load
         ts_plate = TS_Dock_Plate(Contact_With_Whom());
-        /*
-        **	Tiberian Factions B2 -- unload finished: tell the refinery now (frees the
-        **	dock + triggers ReconsiderRefinery for queued harvesters), then break radio
-        **	contact and drive off. RADIO_UNLOADED was deferred from backup time to here
-        **	so the dock stayed occupied + the harvester stayed capturable during unload.
-        */
+        // TF: only now tell the refinery it's unloaded, so its dock stays taken and the truck can be captured until the
+        // end.
         Transmit_Message(RADIO_UNLOADED);
         Transmit_Message(RADIO_OVER_OUT);
         Assign_Mission(MISSION_HARVEST);
@@ -4014,23 +3936,8 @@ int UnitClass::Mission_Unload(void)
     case UNIT_TSHARV: // TS harvester: no dump frames on the voxel sprite either -- same
                       // park + timer offload + fume plume as the TD harvester below.
     case UNIT_TDHARV: {
-        /*
-        **	Tiberian Factions -- reverse cross-dock: a TD harvester unloading at an RA
-        **	refinery (STRUCT_REFINERY). It only reaches MISSION_UNLOAD via the RA
-        **	refinery's RADIO_IM_IN; a TD harvester at a TD refinery uses the building's
-        **	attach/siphon path and is never put in MISSION_UNLOAD, so this case is
-        **	unambiguously the RA-refinery pairing.
-        **
-        **	The TD sprite has NO dump frames and the RA refinery has NO docking
-        **	animation, so neither actor can carry the visual (unlike TD-harv->TD-ref,
-        **	where the BUILDING animates, or RA-harv->any-ref, where the harvester
-        **	SHP dust-loops). So it just parks visibly (never Limbo'd, stays
-        **	radio-tethered for B3 capture), offloads one bail per TD_DOCK_OFFLOAD_DELAY
-        **	ticks, and puffs a small dust AnimType at the intake each bail ("a pipe
-        **	siphoning it off"). Timer-driven via this mission's return delay (no
-        **	StageClass), so it is immune to the dust-loop overshoot that forced the RA
-        **	per-bail logic into UnitClass::AI. Lockstep-safe: deterministic, no RNG.
-        */
+        // TF: a TD truck at an RA refinery: neither has unloading art, so the truck parks in sight, banks a batch per
+        // delay and puffs dust at the intake.
         const int TD_DOCK_OFFLOAD_DELAY = 21; // ticks between bail batches; sets the dock time
 
         // The bay-exit track can hold off MISSION_HARVEST a tick or two, so this mission may re-run after the dock with
@@ -4122,12 +4029,8 @@ int UnitClass::Mission_Unload(void)
                                 && *((BuildingClass*)exref) == STRUCT_TDPROC);
             Transmit_Message(RADIO_OVER_OUT);
             Assign_Mission(MISSION_HARVEST);
-            /*
-            **	The TS harvester rolls off its nudged seat back to the cell centre
-            **	before pathing takes over, the same rail idea as the war factory
-            **	exit: a seat handed straight to the drive logic recentres in one
-            **	step and reads as a slide.
-            */
+            // TF: the TS truck rolls off its seat back to the cell centre on a rail; handed straight to the drive logic
+            // it would slide there in one step.
             if (ts_bay_exit) {
                 /*
                 **	The seat is off its cell's centre: drive forward down the lane to the plate cell
@@ -4664,16 +4567,8 @@ int UnitClass::Mission_Harvest(void)
                 if (Target_Legal(ArchiveTarget) && Is_In_Same_Zone(As_Cell(ArchiveTarget))) {
                     Assign_Destination(ArchiveTarget);
                 } else if (Has_Active_Harvest_Blacklist()) {
-                    /*
-                    **	TF: reachable ore exists somewhere, but the field(s) nearby are
-                    **	temporarily blocked (walled by a building). Rather than idle against the
-                    **	wall -- which looks stuck -- pull BACK toward a refinery (known-reachable
-                    **	ground) and re-scan from there. Blacklist entries expire
-                    **	(HARV_BLACKLIST_TTL), so we resume automatically once the blocker is
-                    **	sold/destroyed. Stay in MISSION_HARVEST (not GUARD) so it self-recovers
-                    **	for both human and AI. If already near the refinery (or there is none),
-                    **	just wait + re-scan in place.
-                    */
+                    // TF: ore exists but every field near is walled off for now: pull back towards a refinery and scan
+                    // again there. Staying in MISSION_HARVEST lets it resume once the blacklist entries expire.
                     ArchiveTarget = TARGET_NONE;
                     IsUseless = false;
                     BuildingClass* refinery = Find_Best_Refinery();
@@ -4757,14 +4652,8 @@ int UnitClass::Mission_Harvest(void)
                         Speak(VOX_NEED_MO_CAPACITY);
                     }
                 } else {
-                    /*
-                    **	Refinery busy: queue up near it. (CFE notes RA's
-                    **	Nearby_Location(from) picks a cell near `from`, not
-                    **	near self — which is exactly what we want here.)
-                    **	TF dock staging: each queued harvester picks a DIFFERENT one of the
-                    **	refinery's nearby clear cells (Refinery_Waiting_Cell) instead of all
-                    **	piling onto the same cell and wedging the dock approach.
-                    */
+                    // TF: refinery busy: wait near it. Each queued truck takes a different clear cell, so they don't
+                    // jam the dock.
                     Assign_Destination(::As_Target(Refinery_Waiting_Cell(this, nearest)));
                 }
             }
@@ -4967,12 +4856,6 @@ MoveType UnitClass::Can_Enter_Cell(CELL cell, FacingType) const
 
     // TF: a refinery dock pad is for harvesters only, so no other vehicle parks there and blocks unloading;
     // while a harvester is docked, the pad is closed to every unit.
-    /*
-    **	The dock pad is reserved for harvesters -- and while a truck is
-    **	ATTACHED (TS/TD attach-dock in progress) it is closed to everyone,
-    **	or a queued harvester drives across the baked docked truck (Luke,
-    **	2026-08-04 23:36).
-    */
     if (!ScenarioInit && Is_Refinery_Dock_Cell(cell)
         && (!Class->IsToHarvest || Is_Refinery_Dock_Busy(cell))) {
         return (MOVE_NO);
@@ -4989,12 +4872,8 @@ MoveType UnitClass::Can_Enter_Cell(CELL cell, FacingType) const
         }
     }
 
-    /*
-    **	The TS war factory's doorstep stays clear so the vehicle it is
-    **	releasing can drive straight out south-east instead of pathing around
-    **	whatever parked there. The vehicle actually leaving is still tethered
-    **	to the factory, so it is exempt.
-    */
+    // TF: the TS war factory's doorstep stays clear so a new vehicle drives straight out. The vehicle leaving is still
+    // tethered to the factory, so it is exempt.
     if (!ScenarioInit && Is_TS_Weap_Exit_Cell(cell)
         && !(In_Radio_Contact() && IsTethered
              && Contact_With_Whom() != NULL
@@ -5141,14 +5020,8 @@ MoveType UnitClass::Can_Enter_Cell(CELL cell, FacingType) const
                     if (face == techface && Distance((AbstractClass const*)obj) <= 0x1FF
                         && (obj->What_Am_I() == RTTI_UNIT || !TF_Units_Give_Way())) {
 #if TF_DEV_BUILD
-                        /*
-                        ** TF DEV: head-on deadlock confirmation (v2.2.3). Two MOVING allied vehicles
-                        ** nose-to-nose (~1 cell apart, facings exactly opposed) -> MOVE_NO, the one
-                        ** threshold A* can never escalate past. On a 1-wide bridge this is THE
-                        ** bidirectional deadlock. Fires only on real nose-to-nose geometry, so it's
-                        ** low-spam. Logs both unit ids (the loser-selection key for the give-way fix).
-                        ** Same tf_astar.log stream. Compiled out of release builds.
-                        */
+                        // Two of a player's moving vehicles nose to nose block each other for good on a one-wide
+                        // bridge; log both ids.
                         if (House && House->IsHuman) {
                             static FILE* tf_headon_log = NULL;
                             static bool tf_headon_tried = false;

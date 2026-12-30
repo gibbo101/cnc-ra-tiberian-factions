@@ -127,18 +127,13 @@ static short const List010111100[] = {1, (MCW * 1), (MCW * 1) + 1, (MCW * 1) + 2
 static short const List0111[] = {1, (MCW * 1), (MCW * 1) + 1, REFRESH_EOL};
 static short const List1000[] = {0, REFRESH_EOL};
 static short const List101000011[] = {0, 2, (MCW * 2) + 1, (MCW * 2) + 2, REFRESH_EOL};
-/* TSPROC (4x3): the umbrella stands on the west half of the south two rows, so those four cells block.
-** The north row is headroom units walk behind (the stacks and the back of the deck rise into it); the dock
-** pad (2,1), the east column and the lane mouth (2,2) stay open for the harvesters. The placement list
-** (Occupy_List with placement) still claims the whole 4x3. */
+// TSPROC (4x3): only the four cells under the umbrella block. The north row is headroom, and the dock pad (2,1), the
+// east column and the lane mouth (2,2) stay open for the harvesters. Placement still claims the whole 4x3.
 static short const TsProcList[] = {(MCW * 1), (MCW * 1) + 1, (MCW * 2), (MCW * 2) + 1, REFRESH_EOL};
 static short const TsProcOList[] = {
     0, 1, 2, 3, MCW + 2, MCW + 3, (MCW * 2) + 2, (MCW * 2) + 3, REFRESH_EOL};
-/*
-**	The TS war factories, 3x3: RA's war factory slot. The hall fills rows 0-1 and row 2 is walkable concrete
-**	with the door's lane down its middle. The art reaches a little past the slot (the shadow east, debris
-**	west when damaged, the roof and the build-up's raised poles into the row behind), and over row 2.
-*/
+// The TS war factories, 3x3: the hall fills rows 0 and 1, and row 2 is walkable concrete with the door's lane down its
+// middle. The art reaches a little past the plot on every side but the front.
 static short const TsWeap3List[] = {0, 1, 2, MCW, MCW + 1, MCW + 2, REFRESH_EOL};
 static short const TsWeap3OList[] = {-MCW - 1, -MCW, -MCW + 1, -MCW + 2, -MCW + 3,
                                      -1, 3, MCW - 1, MCW + 3,
@@ -169,9 +164,7 @@ static short const List32[] = {0, 1, 2, MCW, MCW + 1, MCW + 2, REFRESH_EOL};
 static short const List32_000111[] = {MCW, MCW + 1, MCW + 2, REFRESH_EOL};
 // static short const List42[] = {0, 1, 2, 3, MCW, MCW+1, MCW+2, MCW+3, REFRESH_EOL};
 static short const ListFix[] = {1, MCW, MCW + 1, MCW + 2, MCW + MCW + 1, REFRESH_EOL};
-// Full 3x3 slab, no passable corners: the dropship bay's deck art fills its
-// whole foundation, so the placement grid must too (TS placement rule: art
-// matches grid, no holes).
+// The full 3x3 with no passable corners: the dropship bay's deck fills its whole plot.
 static short const TsList33[] = {0,       1,           2,
                                  MCW,     MCW + 1,     MCW + 2,
                                  MCW * 2, MCW * 2 + 1, MCW * 2 + 2, REFRESH_EOL};
@@ -1312,10 +1305,8 @@ static BuildingTypeClass const ClassTsProc(STRUCT_TSPROC,
                                            true, true, false, false, false, true,
                                            RTTI_NONE,          // Engine grants free harvester at build time.
                                            DIR_N,
-                                           BSIZE_43,           // 4 wide x 3 high: 2 building rows + the south apron row
-                                                               // as real footprint (no cliff drape). The tall art
-                                                               // overhangs the row NORTH of the plot (radar treatment),
-                                                               // so units can walk behind it. Centre CELL = the dock pad.
+                                           BSIZE_43,           // 4x3, its centre cell the dock pad. The tall art overhangs
+                                                               // the row to the north, so units walk behind it.
                                            NULL,
                                            (short const*)TsProcList,   // Blocking: the umbrella's 2x2 in the south-west.
                                            (short const*)TsProcOList); // Overlap: the north row, the pad, the east column and the lane mouth.
@@ -1478,10 +1469,8 @@ static BuildingTypeClass const ClassTsTech(STRUCT_TSTECH,
                                            true, true, false, false, false, true,
                                            RTTI_NONE,
                                            DIR_N,
-                                           BSIZE_32,           // TS's wedge its own way round on the south row, the bib
-                                                                // row in front. Only the south row is footprint; the
-                                                                // fins and dome stand in the north row, headroom units
-                                                                // walk behind (the radar height trick, as the power plant).
+                                           BSIZE_32,           // Only the south row is footprint: the fins and dome stand
+                                                               // in the north row, which units walk behind.
                                            NULL,
                                            (short const*)List32_000111, // OCCUPYLIST: south row only.
                                            (short const*)List31);       // OVERLAPLIST: north art row.
@@ -1525,14 +1514,8 @@ static BuildingTypeClass const ClassTsDrop(STRUCT_TSDROP,
                                            (short const*)ListWeap, // BLOCKING footprint = the deck's 3x2 = the plot.
                                            NULL);
 
-/*
-**  TSTURB (TS Power Turbine, GAPOWRUP) — a building ADDON, not a structure.
-**    Built from the sidebar like any building, but placement installs it into
-**    an already-placed TSPOWR (PowersUpBuilding wired in Init_Heap) instead of
-**    unlimboing: the plug object is consumed and the host's Power_Output rises
-**    by the plug's Power. The 1x1 footprint only shapes the placement ghost;
-**    it never occupies map cells. Stats in rules.ini [TSTURB] (TS [GAPOWRUP]).
-*/
+// TS Power Turbine (TSTURB, TS [GAPOWRUP]): an add-on for a TSPOWR already on the map. Placing it uses it up and adds
+// its Power to the host's; it never takes a cell, and its footprint only shapes the placement ghost.
 static BuildingTypeClass const ClassTsTurb(STRUCT_TSTURB,
                                            TXT_NONE,
                                            "TSTURB",
@@ -2223,10 +2206,8 @@ static BuildingTypeClass const ClassTsDlimp(STRUCT_TSDLIMP,
                                             (short const*)List1,
                                             (short const*)NULL);
 
-// TS Sensor Array (STRUCT_TSDPSA), TS [GADPSA]: the Mobile Sensor Array deployed. Never built
-// from the sidebar (the vehicle deploys into it, and the deploy order packs it back into
-// UNIT_TSLPST). Its owner sees cloaked and buried enemies in range (TF_Is_Sensed).
-// Art = its HD rebuild: the body under the head's flash (5 healthy, then 5 damaged and unlit), 36 build-up frames.
+// TS Sensor Array (STRUCT_TSDPSA, TS [GADPSA]): the Mobile Sensor Array deployed, never built from the sidebar. Its
+// owner sees cloaked and buried enemies in range. Art: 5 healthy frames, 5 damaged, then 36 of build-up.
 static BuildingTypeClass const ClassTsDpsa(STRUCT_TSDPSA,
                                            TXT_NONE,
                                            "TSDPSA",
@@ -3580,7 +3561,6 @@ static BuildingTypeClass const ClassAirStrip(STRUCT_AIRSTRIP,
 
 // GDI naval yard, Nod sub pen and GDI airfield: clones of RA's SYRD, SPEN and AFLD as types of their own,
 // so each offers only its faction's roster. Art: TD-prefixed copies of RA's (scripts/bundle_ra_building.py).
-// GDI Naval Yard (clone of ClassShipYard).
 static BuildingTypeClass const ClassTdGYard(
     STRUCT_TDGYARD,
     TXT_SHIP_YARD, // placeholder name (rules.ini Name= overrides).
@@ -3653,19 +3633,15 @@ static BuildingTypeClass const ClassTsPowr(STRUCT_TSPOWR,
                                            true,            // Can the building be color remapped to indicate owner?
                                            RTTI_NONE,       // The object type produced at this factory.
                                            DIR_N,           // Starting idle frame to match construction.
-                                           BSIZE_22,        // TS-authentic 2x2 box; only the south row is footprint:
-                                                            // the north row is art headroom that units walk behind
-                                                            // and buildings place on, and the bib below completes
-                                                            // a 2x2 total plot (the radar height trick).
+                                           BSIZE_22,        // Only the south row is footprint: the north row is
+                                                            // headroom that units walk behind and buildings place on.
                                            NULL,            // Preferred exit cell list.
                                            (short const*)List22_0011, // OCCUPYLIST: south row only.
                                            (short const*)List22_1100  // OVERLAPLIST: north art row.
 );
 
-// TS EMP Pulse Cannon (STRUCT_TSPULS, TS rules [NAPULS]) -- docs/emp-cannon-design.md.
-// 2x2 like the power plant, but squat (a rock mound with the cannon head on its
-// dome), so it occupies the whole plot. No engine turret: the head's rotation is
-// baked into the building tileset (shapes 0-60), Shape_Number picks the facing.
+// TS EMP Pulse Cannon (STRUCT_TSPULS, TS [NAPULS]), 2x2 and squat, so it blocks its whole plot. It has no engine
+// turret: shapes 0-60 are the head's facings, and Shape_Number picks one.
 static BuildingTypeClass const ClassTsPuls(STRUCT_TSPULS,
                                            TXT_POWER,       // NAME: placeholder (rules.ini Name= overrides).
                                            "TSPULS",        // NAME: IniName (launcher tileset key).
@@ -6181,10 +6157,8 @@ void BuildingTypeClass::One_Time(void)
         // Nod Stealth Generator: 16-frame TS NASTLH_A ring animation (composited into
         // the TDSTEAL tileset; frames 16-31 are the damaged-state run).
         {STRUCT_TDSTEALTH, BSTATE_IDLE, 0, 16, 3},
-        // TS tree (Stealth Recipe): composited TS active anims; damaged run =
-        // second half of the tileset (generic +largest offset in Shape_Number).
-        // TSFACT (HD yard): idle 0-29 = fans(10) x roof lamps(15); active 30-49 = the hangar
-        // producing while a placed building goes up (Mission_Repair); damaged block at +50.
+        // TS animations: the damaged run is the tileset's second half. TSFACT idles on 0-29 (fans and roof lamps),
+        // works on 30-49 while a placed building goes up, and its damaged block starts at 50.
         {STRUCT_TSFACT, BSTATE_IDLE, 0, 30, 4},
         {STRUCT_TSFACT, BSTATE_ACTIVE, 30, 20, 3},
         {STRUCT_TSSILO, BSTATE_IDLE, 0, 16, 4},  // HD silo: the blades' lamps; one 32-frame block per fill level

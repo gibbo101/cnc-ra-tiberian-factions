@@ -171,12 +171,8 @@ static SmudgeTypeClass const Bibx3(SMUDGE_BIB3,
                                    false // Is this a crater smudge?
 );
 
-/*
-**	TS War Factory concrete apron: one tile per cell of its 3x3 plot,
-**	in reading order from the north-west corner, cut from the HD art's bib layer by
-**	scripts/ts_pack_hd_buildings.py. The map export draws it under the building
-**	(the _aprons table in dllinterface.cpp); it is never stamped into cells.
-*/
+// TS war factory apron: one tile per cell of its 3x3 plot, in reading order (scripts/ts_pack_hd_buildings.py). The map
+// export draws it under the building; it is never stamped into cells.
 static SmudgeTypeClass const TsWeapBib(SMUDGE_TSWEAPBB,
                                        "TSWEAPBB",
                                        TXT_BIB,

@@ -524,14 +524,8 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
                 break;
 
             case STRUCT_REFINERY:
-                /*
-                **	RA refinery dock pad = DIR_S (the only FREE cell adjacent to the south
-                **	face -- the refinery's 3x3 footprint occupies its own DIR_SW/center
-                **	cells). A visible (non-Limbo'd) harvester can only stand here, so both
-                **	the RA harvester and the TD harvester (pull-up OR backed orientation)
-                **	dock on this cell. A true reverse-INTO-the-bay would require Limbo
-                **	(harvester disappears), which we don't do for the RA refinery.
-                */
+                // TF: the RA refinery's dock is the cell to its south, the only free one on that face, as a truck in
+                // sight can't stand inside the footprint. RA and TD trucks both use it.
                 param = ::As_Target(Coord_Cell(Adjacent_Cell(Center_Coord(), DIR_S)));
                 break;
 
@@ -798,26 +792,10 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             Techno_Draw_Object_Virtual(Class->WarFactoryOverlayTd, shapenum, x, y, window, DIR_N, 0x0100, "TDWEAP2");
         }
 
-        /*
-        **  STRUCT_TSWEAP — TS drives its bay with a 9-stage roll-up shutter
-        **  over a static interior (TIBSUN ART.INI: DoorAnim=GAWEAP_D,
-        **  DoorStages=9, UnderDoorAnim=GAWEAP_1). The two are composited into
-        **  one TSWEAP2 tileset so a single overlay draw covers a stage, the
-        **  same scheme RA uses for WEAP2. Damaged buildings take the second
-        **  run, which repeats the stages over the wrecked interior — TS ships
-        **  no damaged shutter art.
-        **
-        **  The shape pointer only feeds classic mode, which the TS tree does
-        **  not support; the launcher resolves the real art from the "TSWEAP2"
-        **  name. TD's overlay stands in so the pointer is never NULL, which
-        **  would skip the draw outright.
-        */
-        /*
-        **	TS refinery layers, on the building's own canvas: its front (the building in front of
-        **	the dock lane, at the idle phase), which sorts south of a docked truck so the truck
-        **	backs in under the deck; the flare stack's fire while a burst plays (its 20 lit frames
-        **	serve both states).
-        */
+        // TF: TSWEAP's roll-up door: 9 stages over the bay, then 9 over the wrecked one, in the TSWEAP2 tileset. This
+        // shape only feeds classic mode; TD's overlay stands in, as a NULL one would skip the draw.
+        // TF: the TS refinery's front sorts south of a docked truck, so the truck backs in under the deck, and the
+        // flare stack's fire is drawn while a burst plays.
         if (*this == STRUCT_TSPROC && Strength > 1 && BState != BSTATE_CONSTRUCTION) {
             Techno_Draw_Object_Virtual(Class->TsRefineryFront, Shape_Number(), x, y, window, DIR_N, 0x0100, "TSPROCNF");
             if (TsFlameStage >= 0) {
@@ -825,12 +803,8 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             }
         }
 
-        /*
-        **	TS war factory (08-28 rebuild): the body is one sprite. The roll-up
-        **	shutter (GAWEAP_D, 9 stages + 9 damaged) is a layer sorted south of
-        **	the vehicle in the mouth, so it hides it while shut and reveals it
-        **	as it rises; the under-door floor (GAWEAP_1) shows while unloading.
-        */
+        // TF: the TS war factory's door sorts south of the vehicle in its mouth, hiding it while shut and showing it as
+        // it rises. The floor under the door shows while unloading.
         // TF: the Upgrade Centre draws the plug in each socket over its body (TSPLUGP), the first plug's on the right.
         if (*this == STRUCT_TSPLUG && Strength > 0 && BState != BSTATE_CONSTRUCTION) {
             bool damaged = (Health_Ratio() <= Rule.ConditionYellow);
@@ -863,9 +837,8 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             Techno_Draw_Object_Virtual(Get_Image_Data(), stage, x, y, window, DIR_N, 0x0100, charge);
         }
 
-        // TF: a component tower draws its wall ends, links, connectors and couplings over the body, then its
-        // turret and, while the house has power, its door lamp. Layer frames: scripts/ts_pack_ctwr_hd.py.
-        // The tower stands on its plot's south cell, the north one the head's headroom.
+        // TF: a component tower draws its wall ends, connectors and couplings over the body, then its turret and, while
+        // the house has power, its door lamp (frames: scripts/ts_pack_ctwr_hd.py).
         if (TF_Is_Wall_Tower(Class->Type) && Strength > 0) {
             static const FacingType sides[4] = {FACING_N, FACING_E, FACING_S, FACING_W};
             int dmg = (Health_Ratio() <= Rule.ConditionYellow) ? 1 : 0;
@@ -1373,11 +1346,8 @@ int BuildingClass::Shape_Number(void) const
 
                 } else if (*this == STRUCT_TSSILO) {
 
-                    /*
-                    **	The TS silo shows its Tiberium through the glass at four levels (empty, a
-                    **	third, two thirds, full). Each level is a block of the lamps' idle loop,
-                    **	healthy then damaged.
-                    */
+                    // TF: the TS silo shows its Tiberium at four levels, each a block of the lamps' idle loop, healthy
+                    // then damaged.
                     int const loop = Class->Anims[BSTATE_IDLE].Start + Class->Anims[BSTATE_IDLE].Count;
                     int level = 0;
                     if (House->Capacity) {
@@ -3655,12 +3625,8 @@ int BuildingClass::Exit_Object(TechnoClass* base)
             }
             ScenarioInit++;
             {
-                /*
-                **	TS (OpenTS Exit_Object): the vehicle exists from the moment
-                **	production completes, seated in the bay behind the shut door,
-                **	facing out, hidden by the door and revealed as it rolls up, then rides the
-                **	exit rail straight south onto the doorstep.
-                */
+                // TF: as in TS, the finished vehicle sits in the bay behind the shut door, shows as the door rises,
+                // then rides the rail straight south on to the doorstep.
                 bool is_mech = false;
                 bool is_titan = false;
                 if (base->What_Am_I() == RTTI_UNIT) {
@@ -4403,17 +4369,12 @@ void BuildingClass::Grand_Opening(bool captured)
         */
         if (Class->Is_Refinery() && !ScenarioInit && !captured && !Debug_Map
             && (!House->IsHuman || PurchasePrice == 0 || PurchasePrice > Class->Raw_Cost())) {
-            /*
-            **	TSPROC's free harvester appears on the plate (south-east of the
-            **	dock pad, the centre cell) facing out, where a truck stands once it
-            **	has unloaded, so it drives away from the dock lane.
-            */
+            // TF: the TS refinery's free harvester appears on the plate south-east of the pad, facing out, so it drives
+            // away from the dock lane.
             CELL cell = (*this == STRUCT_TSPROC) ? (CELL)(Coord_Cell(Center_Coord()) + MAP_CELL_W + 1)
                                                  : Coord_Cell(Adjacent_Cell(Center_Coord(), DIR_S));
 
-            // Tiberian Factions: STRUCT_TDPROC spawns UNIT_TDHARV (TD-art
-            // harvester) instead of RA's UNIT_HARVESTER; STRUCT_TSPROC spawns
-            // UNIT_TSHARV. Same mechanics.
+            // TF: a TD or TS refinery comes with its own faction's harvester.
             UnitType harv_type = (*this == STRUCT_TDPROC)   ? UNIT_TDHARV
                                  : (*this == STRUCT_TSPROC) ? UNIT_TSHARV
                                                             : UNIT_HARVESTER;
@@ -5518,12 +5479,8 @@ bool Is_Refinery_Dock_Cell(CELL cell)
         }
     }
 
-    /*
-    **	TS refinery: dock pad = the 4x3 foundation's centre cell itself. The
-    **	pad is an occupy HOLE (no building in its occupier chain), so the
-    **	building pointer is read from the occupied cell to its west; the centre
-    **	check then points back at the candidate cell.
-    */
+    // TF: the TS refinery's pad is its centre cell, a hole in its footprint, so the building is read from the cell to
+    // the west and its centre checked against this one.
     CELL tsncell = Adjacent_Cell(cell, FACING_W);
     if ((unsigned)tsncell < MAP_CELL_TOTAL) {
         BuildingClass const* b = Map[tsncell].Cell_Building();
@@ -5544,14 +5501,8 @@ bool Is_Refinery_Dock_Cell(CELL cell)
     return (false);
 }
 
-/***********************************************************************************************
- * TS_Refinery_Lane_Owner -- The TS refinery whose dock lane holds this cell.                  *
- *                                                                                             *
- *    The lane is the pad and its east, south and south-east neighbours: the plate the truck   *
- *    lines up on, the cells it reverses across into the seat and drives back out over. The   *
- *    rails in and out don't check who is standing there, so the lane belongs to the truck    *
- *    in radio contact with the refinery and every other unit reads it as impassable.          *
- *=============================================================================================*/
+// The TS refinery whose dock lane holds this cell: the pad and its east, south and south-east neighbours. The rails
+// don't check who is standing there, so the lane is closed to all but the truck in contact with the refinery.
 BuildingClass* TS_Refinery_Lane_Owner(CELL cell)
 {
     if ((unsigned)cell >= MAP_CELL_TOTAL) {
@@ -5572,24 +5523,14 @@ BuildingClass* TS_Refinery_Lane_Owner(CELL cell)
     return (NULL);
 }
 
-/***********************************************************************************************
- * Is_Refinery_Dock_Busy -- Is this dock pad's refinery mid-attach-unload?                     *
- *                                                                                             *
- *    True while the refinery that owns this dock pad has a harvester ATTACHED (limbo'd,       *
- *    unloading). Used to close the pad to ALL units -- including queued harvesters -- so      *
- *    nothing drives across the baked docked-truck visuals.                                    *
- *=============================================================================================*/
+// True while the refinery owning this dock pad has a harvester attached, which closes the pad to every unit.
 bool Is_Refinery_Dock_Busy(CELL cell)
 {
     if ((unsigned)cell >= MAP_CELL_TOTAL) {
         return (false);
     }
-    /*
-    **	centre_is_pad: TSPROC's centre cell IS its dock pad (an occupy hole),
-    **	so the building pointer comes from the occupied cell in `facing`
-    **	direction (west of the pad) while the centre check points back at the
-    **	pad cell itself.
-    */
+    // centre_is_pad: the TS refinery's centre cell is its pad, a hole in its footprint, so the building is read from
+    // the cell in `facing` and its centre checked against the pad.
     struct
     {
         FacingType facing;
@@ -5713,14 +5654,8 @@ bool Is_TS_Apron_Cell(CELL cell)
             continue;
         }
 
-        /*
-        **	Resolve the building that would own this apron cell. The war
-        **	factory's centre is one of its own solid cells and answers
-        **	directly. The refinery's centre is the dock pad, an occupy HOLE
-        **	that can never answer -- Cell_Building walks the occupier chain
-        **	only, and overlap cells live in a separate array -- so fall back
-        **	to the occupied cell directly west of it.
-        */
+        // TF: the building that owns this apron cell. The war factory's centre answers for itself; the refinery's is
+        // its dock pad, a hole in its footprint, so ask the cell west of it.
         BuildingClass const* b = Map[centre].Cell_Building();
         if (b == NULL) {
             CELL bcell = (CELL)(centre - 1);
@@ -6835,12 +6770,7 @@ COORDINATE BuildingClass::TF_Depot_Seat(TechnoClass const* customer) const
     return (seat);
 }
 
-/***********************************************************************************************
- * BuildingClass::TF_Depot_Is_Gantry -- Is this one of the TS Service Depot's gantry cells?    *
- *                                                                                             *
- *    The gantry stands down the plot's west column, in its back two rows; no vehicle drives   *
- *    through it.                                                                              *
- *=============================================================================================*/
+// True for the cells under the TS Service Depot's gantry, the west column's back two rows, which no vehicle can cross.
 bool BuildingClass::TF_Depot_Is_Gantry(CELL cell) const
 {
     CELL origin = Coord_Cell(Coord);
@@ -7832,12 +7762,8 @@ int BuildingClass::Mission_Unload(void)
 
     // TF: the TS war factory's unload cycle, over TS_Door_Stages(); the vehicle leaves its bay seat on Rail_To.
     if (Is_TS_War_Factory()) {
-        /*
-        **	TS's factory cycle (OpenTS Do_MISSION_UNLOAD): open the shutter, keep
-        **	the exit cell clear, when the shutter is fully up put the vehicle on a
-        **	rail from its mouth seat straight out onto the exit cell, wait until
-        **	it has untethered, shut the door, idle.
-        */
+        // TF: TS's factory cycle: open the door, clear the exit cell, send the vehicle out on a rail once the door is
+        // fully up, wait until it lets go, then shut the door.
         CELL cell = Coord_Cell(Coord) + TS_Weap_Exit_Offset(); // the rail ends on this cell's centre
         COORDINATE coord = Cell_Coord(cell);
         CellClass* cellptr = &Map[cell];
@@ -8867,14 +8793,8 @@ COORDINATE BuildingClass::Target_Coord(void) const
 {
     COORDINATE coord = Center_Coord();
 
-    /*
-    **	TS buildings whose plot centre is not real footprint make the default
-    **	aim point land on an unoccupied cell -- TSPROC's centre is the dock pad,
-    **	and the tall buildings' north row is art spill. A shot resolving
-    **	into such a cell damages nothing (the Mk. II railgun sweep collects
-    **	victims per crossed cell; splash weapons pay adjacent-cell falloff).
-    **	Aim at a cell the building always occupies.
-    */
+    // TF: the centre of some TS buildings is an open cell, where a shot does no damage: aim at a cell the building
+    // always fills.
     if (*this == STRUCT_TSPROC) {
         // The occupied cell west of the dock pad (column 1, row 1).
         return XY_Coord(Coord_X(coord) - CELL_LEPTON_W, Coord_Y(coord));

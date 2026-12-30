@@ -1666,17 +1666,8 @@ bool DriveClass::Start_Of_Move(void)
             bool tf_no_progress = TF_Path_No_Progress(TICKS_PER_MINUTE);
 
 #if TF_DEV_BUILD
-            /*
-            ** TF DEV: patient-queue chokepoint diagnostic (v2.2.3 investigation). Logs every time a
-            ** HUMAN move unit hits the no-path branch: which sub-branch will fire, Distance(NavCom)
-            ** vs Rule.CloseEnoughDistance, and the Can_Enter_Cell type of the cell toward the
-            ** destination AND straight ahead. Key discriminator for the choke jam:
-            **   MOVE_TEMP (4)         = a STOPPED friendly is in the way (won't clear on its own)
-            **   MOVE_MOVING_BLOCK (2) = a MOVING friendly (will clear; A* already routes through it)
-            **   MOVE_NO (5)           = terrain / permanent block
-            ** Appends to the same tf_astar.log stream as the A* fallback tally. Compiled out of
-            ** release builds (TF_DEV_BUILD=0). Read NavCom BEFORE any Assign_Destination below.
-            */
+            // Logs each time a player's unit finds no path: the branch it will take, its distance to go, and what
+            // blocks the cell ahead and the one towards its goal. Read NavCom before any Assign_Destination below.
             if (House && House->IsHuman) {
                 static FILE* tf_choke_log = NULL;
                 static bool tf_choke_tried = false;
@@ -1961,13 +1952,8 @@ bool DriveClass::Start_Of_Move(void)
     dest = Adjacent_Cell(Coord, facing);
     dir = Facing_Dir(facing);
 
-    /*
-    **	TS Service Depot: the pad is drawn beside the gantry, off its cell's centre (BuildingClass::
-    **	TF_Depot_Seat). A vehicle docking there takes the cell before the pad as a straight
-    **	step, never a two-cell curve, then drives its last step straight onto the pad, steering
-    **	on to it as it goes. A vehicle standing on the pad turns to its next cell and drives
-    **	straight off, steering back onto the path's heading by the time it gets there.
-    */
+    // TF: the TS Service Depot's pad is drawn beside the gantry, off its cell's centre (TF_Depot_Seat). A vehicle takes
+    // the cell before it as a straight step, steers on to the pad over its last one, and steers back as it leaves.
     COORDINATE rail_end = 0;
     DirType rail_face = dir;
     bool straight_in = false;

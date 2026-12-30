@@ -1424,12 +1424,8 @@ static UnitTypeClass const UnitTsTitn(UNIT_TSTITN,
                                       MISSION_HUNT  // ORDERS: Default order.
 );
 
-// TS Juggernaut (UNIT_TSJUGG), Firestorm rules [JUGG]: a walker that sets down to fire
-// (DeployToFire) three arcing 90mm shells at long range. Art = the HD rebuild: the walk
-// (8 facings x 15) + the deployed piece in 32 facings, at rest and aiming, its barrels
-// drawn in + the deploy ladder (scripts/ts_pack_hd_buildings.py).
-// The turret is baked into the deployed frames, so IsTurretEquipped only drives the
-// turret facing; UnitClass::Draw_It skips the turret draw for DeployToFire units.
+// TS Juggernaut (UNIT_TSJUGG, Firestorm [JUGG]): a walker that sets down to fire three arcing shells. Its turret is in
+// the deployed frames, so IsTurretEquipped only drives the facing and Draw_It skips the turret.
 static UnitTypeClass const UnitTsJugg(UNIT_TSJUGG,
                                       TXT_LTANK,    // NAME: placeholder (HD display via rules.ini Name=).
                                       "TSJUGG",     // NAME: IniName.
@@ -1459,10 +1455,8 @@ static UnitTypeClass const UnitTsJugg(UNIT_TSJUGG,
                                       MISSION_HUNT  // ORDERS: Default order.
 );
 
-// TS Limpet Drone (UNIT_TSLIMP), Firestorm rules [LIMPET]. Unarmed hover crawler
-// that deploys (unit.cpp Try_To_Deploy) into the cloaked STRUCT_TSDLIMP mine on
-// its own cell. Art = the HD rebuild of LIMPED.SHP, a ten-frame blink drawn by Shape_Number
-// with no facings (scripts/ts_pack_hd_buildings.py). Classic = transparent 24x24 stub.
+// TS Limpet Drone (UNIT_TSLIMP, Firestorm [LIMPET]): an unarmed hover crawler that deploys into the cloaked
+// STRUCT_TSDLIMP mine on its own cell. Its art is a ten-frame blink with no facings.
 static UnitTypeClass const UnitTsLimp(UNIT_TSLIMP,
                                       TXT_LTANK,    // NAME: placeholder (HD display via rules.ini Name=).
                                       "TSLIMP",     // NAME: IniName.
@@ -1833,10 +1827,8 @@ static UnitTypeClass const UnitTsMemp(UNIT_TSMEMP,
                                       MISSION_GUARD // ORDERS: Default order.
 );
 
-// TS Mobile Sensor Array (UNIT_TSLPST), TS rules [LPST]. No weapon: it turns east and
-// deploys into STRUCT_TSDPSA, the sensor. TS: Strength=600, Armor=wood, TechLevel=6, Sight=10,
-// Speed=6, Cost=950, Points=30, ROT=5, Crusher=yes, RadarInvisible=yes. Art = LPST.VXL voxel
-// render, 32 facings.
+// TS Mobile Sensor Array (UNIT_TSLPST): unarmed; it turns east and deploys into STRUCT_TSDPSA. TS [LPST]: Strength=600,
+// Armor=wood, TechLevel=6, Sight=10, Speed=6, Cost=950, Points=30, ROT=5, Crusher=yes, RadarInvisible=yes.
 static UnitTypeClass const UnitTsLpst(UNIT_TSLPST,
                                       TXT_APC,      // NAME: placeholder (HD display via rules.ini Name=).
                                       "TSLPST",     // NAME: IniName.
