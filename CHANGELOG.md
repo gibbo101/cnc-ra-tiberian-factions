@@ -2,6 +2,18 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
+## [6.5.4]
+
+### Fixed
+- Fixed an issue where Nod's submarine could aim at tanks and soldiers on shore, which it can't hit, and ignore ships.
+- Fixed an issue where Nod's Missile Sub only attacked naval yards by itself, and not other buildings.
+- Fixed an issue where the Sonar Pulse didn't reveal Nod's submarines.
+- Fixed an issue where a repaired vehicle didn't make way for the next one on Tiberian Dawn and Tiberian Sun repair
+  bays.
+- Fixed an issue where badly damaged computer teams didn't fall back to Tiberian Dawn and Tiberian Sun repair bays.
+- Fixed an issue where the start message called a TS Nod computer player Allied.
+- Fixed an issue where "Structure sold" wasn't said if the announcer was already speaking.
+
 ## [6.5.3] — 2026-12-29
 
 ### Changed
