@@ -12878,6 +12878,7 @@
       <MinVolume> 100 </MinVolume>
       <MaxVolume> 100 </MaxVolume>
       <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
    </LocalizedSFXEvent>
    <LocalizedSFXEvent Name="RAR_SFX_TDSTRUSLD1" Preset="_PRESET_HUD">
       <SampleNamesList>
@@ -12889,6 +12890,7 @@
       <MinVolume> 100 </MinVolume>
       <MaxVolume> 100 </MaxVolume>
       <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
    </LocalizedSFXEvent>
    <!-- Tiberian Factions: RA 'structure sold' under a new name (RAO* samples
         are loose copies of the base RA EVA in Data/AUDIO/EN-US/). The
@@ -12904,6 +12906,7 @@
       <MinVolume> 100 </MinVolume>
       <MaxVolume> 100 </MaxVolume>
       <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
    </LocalizedSFXEvent>
    <LocalizedSFXEvent Name="RAR_SFX_RAOSTRUSLD1" Preset="_PRESET_HUD">
       <SampleNamesList>
@@ -12915,6 +12918,7 @@
       <MinVolume> 100 </MinVolume>
       <MaxVolume> 100 </MaxVolume>
       <Priority> 2 </Priority>
+      <QueueIfCantPlay> True </QueueIfCantPlay>
    </LocalizedSFXEvent>
 
    <!-- Dr. Moebius (INFANTRY_TDMOEBIUS): TD's own lines from the base game's TDC/TDR_SFX_UNT_M*_EN-US samples. -->

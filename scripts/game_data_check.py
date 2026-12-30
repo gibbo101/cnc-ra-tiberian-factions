@@ -60,6 +60,17 @@ def check_xml(mod):
     return faults
 
 
+def check_announcer(mod):
+    """Every announcer line waits its turn: the launcher drops one that can't play at once unless it may queue."""
+    text = (mod / "Data/XML/AUDIO/SFXEVENTSLOCALIZED.XML").read_text("utf-8")
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    events = re.findall(r'<LocalizedSFXEvent Name="([^"]+)" Preset="_PRESET_HUD">(.*?)</LocalizedSFXEvent>', text, re.S)
+    if not events:
+        return ["SFXEVENTSLOCALIZED.XML: no announcer events found"]
+    return [f"SFXEVENTSLOCALIZED.XML: {name} has no QueueIfCantPlay, so it is lost while another line plays"
+            for name, body in events if not re.search(r"<QueueIfCantPlay>\s*True\b", body)]
+
+
 def check_references(rules):
     """Every weapon, projectile, warhead and prerequisite a section names has a section of its own."""
     faults = []
@@ -111,7 +122,8 @@ def check_mix(mod):
 def main():
     mod = Path(sys.argv[1]) if len(sys.argv) > 1 else MOD
     rules, faults = read_rules(mod / "CCDATA/rules.ini")
-    faults += check_xml(mod) + check_references(rules) + check_types(mod, rules) + check_mix(mod)
+    faults += check_xml(mod) + check_announcer(mod) + check_references(rules)
+    faults += check_types(mod, rules) + check_mix(mod)
     for fault in faults:
         print(fault)
     print(f"game_data_check: {len(faults)} fault(s)" if faults else "game_data_check: clean")
