@@ -7425,8 +7425,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
 
                 bool tdafld_match = looking_for_airstrip && building->Class->Is_Airstrip();
                 bool tdhpad_match = looking_for_helipad && building->Class->Is_Helipad();
-                bool tdfix_match = looking_for_repair
-                                   && (*building == STRUCT_TDFIX || *building == STRUCT_TSDEPT);
+                bool tdfix_match = looking_for_repair && building->Class->Is_Repair_Bay();
                 bool type_match = (*building == b) || tdafld_match || tdhpad_match || tdfix_match;
                 if (!type_match)
                     continue;

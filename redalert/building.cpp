@@ -644,9 +644,8 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
             }
         }
 
-        if (*this == STRUCT_WEAP || *this == STRUCT_AWEAP || *this == STRUCT_SWEAP || *this == STRUCT_AIRSTRIP
-            || Class->Is_Repair_Bay() || *this == STRUCT_TDWEAP || *this == STRUCT_TDAFLD || *this == STRUCT_TDGAFLD
-            || Is_TS_War_Factory())
+        if (*this == STRUCT_WEAP || *this == STRUCT_AWEAP || *this == STRUCT_SWEAP || Class->Is_Airstrip()
+            || Class->Is_Repair_Bay() || *this == STRUCT_TDWEAP || Is_TS_War_Factory())
             return (RADIO_RUN_AWAY);
         return (RADIO_ROGER);
 
