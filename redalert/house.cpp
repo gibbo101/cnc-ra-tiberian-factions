@@ -1887,95 +1887,20 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
         // TF: other eras' and factions' buildings satisfy vanilla tokens: production tokens within one faction,
         // power and refinery across eras. Radar only for the Stealth Jammer; tech centres only for TD types on 'atek'.
         {
-            static int tdpyle_type = -2;  // -2 = unresolved, -1 = absent
-            static int tdhand_type = -2;
-            static int tdweap_type = -2;
-            static int tdafld_type = -2;
-            static int tdhpad_type = -2;
-            static int tdhq_type   = -2;
-            static int tdproc_type = -2;
-            static int tdeye_type  = -2;
-            static int tdtmpl_type = -2;
-            static int tdfix_type  = -2;
-            static int tdnuke_type = -2;
-            static int tdnuk2_type = -2;
-            static int tdgyard_type = -2;
-            static int tdnpen_type = -2;
-            static int tdgafld_type = -2;
-            if (tdgyard_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDGYARD");
-                tdgyard_type = p ? p->Type : -1;
-            }
-            if (tdnpen_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDNPEN");
-                tdnpen_type = p ? p->Type : -1;
-            }
-            if (tdgafld_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDGAFLD");
-                tdgafld_type = p ? p->Type : -1;
-            }
-            if (tdpyle_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDPYLE");
-                tdpyle_type = p ? p->Type : -1;
-            }
-            if (tdhand_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDHAND");
-                tdhand_type = p ? p->Type : -1;
-            }
-            if (tdweap_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDWEAP");
-                tdweap_type = p ? p->Type : -1;
-            }
-            if (tdafld_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDAFLD");
-                tdafld_type = p ? p->Type : -1;
-            }
-            if (tdhpad_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDHPAD");
-                tdhpad_type = p ? p->Type : -1;
-            }
-            if (tdhq_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDHQ");
-                tdhq_type = p ? p->Type : -1;
-            }
-            if (tdproc_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDPROC");
-                tdproc_type = p ? p->Type : -1;
-            }
-            if (tdeye_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDEYE");
-                tdeye_type = p ? p->Type : -1;
-            }
-            if (tdtmpl_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDTMPL");
-                tdtmpl_type = p ? p->Type : -1;
-            }
-            if (tdfix_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDFIX");
-                tdfix_type = p ? p->Type : -1;
-            }
-            if (tdnuke_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDNUKE");
-                tdnuke_type = p ? p->Type : -1;
-            }
-            if (tdnuk2_type == -2) {
-                BuildingTypeClass const* p = BuildingTypeClass::As_Pointer("TDNUK2");
-                tdnuk2_type = p ? p->Type : -1;
-            }
-            if (t == STRUCT_TENT && (own & HOUSEF_GDI) && tdpyle_type >= 0 && Has_Building_Active(tdpyle_type))
+            if (t == STRUCT_TENT && (own & HOUSEF_GDI) && Has_Building_Active(STRUCT_TDPYLE))
                 continue;
-            if (t == STRUCT_BARRACKS && (own & HOUSEF_NOD) && tdhand_type >= 0 && Has_Building_Active(tdhand_type))
+            if (t == STRUCT_BARRACKS && (own & HOUSEF_NOD) && Has_Building_Active(STRUCT_TDHAND))
                 continue;
-            if (tdpyle_type >= 0 && tdhand_type >= 0 && (own & HOUSEF_GDI) && (own & HOUSEF_NOD)) {
-                if (t == tdpyle_type && Has_Building_Active(tdhand_type))
+            if ((own & HOUSEF_GDI) && (own & HOUSEF_NOD)) {
+                if (t == STRUCT_TDPYLE && Has_Building_Active(STRUCT_TDHAND))
                     continue;
-                if (t == tdhand_type && Has_Building_Active(tdpyle_type))
+                if (t == STRUCT_TDHAND && Has_Building_Active(STRUCT_TDPYLE))
                     continue;
             }
             if (t == STRUCT_WEAP) {
-                if ((own & HOUSEF_GDI) && tdweap_type >= 0 && Has_Building_Active(tdweap_type))
+                if ((own & HOUSEF_GDI) && Has_Building_Active(STRUCT_TDWEAP))
                     continue;
-                if ((own & HOUSEF_NOD) && tdafld_type >= 0 && Has_Building_Active(tdafld_type))
+                if ((own & HOUSEF_NOD) && Has_Building_Active(STRUCT_TDAFLD))
                     continue;
                 if ((own & HOUSEF_ALLIES) && Has_Building_Active(STRUCT_AWEAP))
                     continue;
@@ -1983,7 +1908,7 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
                     continue;
             }
             if (t == STRUCT_HELIPAD) {
-                if ((own & (HOUSEF_GDI | HOUSEF_NOD)) && tdhpad_type >= 0 && Has_Building_Active(tdhpad_type))
+                if ((own & (HOUSEF_GDI | HOUSEF_NOD)) && Has_Building_Active(STRUCT_TDHPAD))
                     continue;
                 if ((own & HOUSEF_ALLIES) && Has_Building_Active(STRUCT_AHPAD))
                     continue;
@@ -1995,55 +1920,52 @@ bool HouseClass::Can_Build(ObjectTypeClass const* type, HousesType house) const
                     continue;
             }
             if (t == STRUCT_REFINERY) {
-                if (tdproc_type >= 0 && Has_Building_Active(tdproc_type))
+                if (Has_Building_Active(STRUCT_TDPROC))
                     continue;
                 if (Has_Building_Active(STRUCT_TSPROC))
                     continue;
             }
             if (t == STRUCT_ADVANCED_TECH && type->IniName[0] == 'T' && type->IniName[1] == 'D') {
-                if (tdeye_type >= 0 && Has_Building_Active(tdeye_type))
+                if (Has_Building_Active(STRUCT_TDEYE))
                     continue;
-                if (tdtmpl_type >= 0 && Has_Building_Active(tdtmpl_type))
+                if (Has_Building_Active(STRUCT_TDTMPL))
                     continue;
             }
             if (t == STRUCT_REPAIR) {
-                if (tdfix_type >= 0 && Has_Building_Active(tdfix_type))
+                if (Has_Building_Active(STRUCT_TDFIX))
                     continue;
                 if (Has_Building_Active(STRUCT_TSDEPT))
                     continue;
             }
             if (t == STRUCT_POWER) {
-                if (tdnuke_type >= 0 && Has_Building_Active(tdnuke_type))
+                if (Has_Building_Active(STRUCT_TDNUKE))
                     continue;
-                if (tdnuk2_type >= 0 && Has_Building_Active(tdnuk2_type))
+                if (Has_Building_Active(STRUCT_TDNUK2))
                     continue;
                 if (Has_Building_Active(STRUCT_TSPOWR))
                     continue;
             }
             // TF: TD GDI's Stealth Jammer takes its Communications Center for the Radar Dome it names.
-            if (t == STRUCT_RADAR && (own & HOUSEF_GDI) && tdhq_type >= 0 && Has_Building_Active(tdhq_type)
+            if (t == STRUCT_RADAR && (own & HOUSEF_GDI) && Has_Building_Active(STRUCT_TDHQ)
                 && type->What_Am_I() == RTTI_UNITTYPE && ((UnitTypeClass const*)type)->Type == UNIT_MRJ)
                 continue;
-            if (t == STRUCT_SHIP_YARD && (own & HOUSEF_GDI) && tdgyard_type >= 0 && Has_Building_Active(tdgyard_type))
+            if (t == STRUCT_SHIP_YARD && (own & HOUSEF_GDI) && Has_Building_Active(STRUCT_TDGYARD))
                 continue;
-            if (t == STRUCT_SUB_PEN && (own & HOUSEF_NOD) && tdnpen_type >= 0 && Has_Building_Active(tdnpen_type))
+            if (t == STRUCT_SUB_PEN && (own & HOUSEF_NOD) && Has_Building_Active(STRUCT_TDNPEN))
                 continue;
-            if (t == STRUCT_AIRSTRIP && (own & HOUSEF_GDI) && tdgafld_type >= 0 && Has_Building_Active(tdgafld_type))
+            if (t == STRUCT_AIRSTRIP && (own & HOUSEF_GDI) && Has_Building_Active(STRUCT_TDGAFLD))
                 continue;
-            if (t == tdnuke_type
+            if (t == STRUCT_TDNUKE
                 && (Has_Building_Active(STRUCT_POWER) || Has_Building_Active(STRUCT_ADVANCED_POWER)
-                    || (tdnuk2_type >= 0 && Has_Building_Active(tdnuk2_type))
-                    || Has_Building_Active(STRUCT_TSPOWR)))
+                    || Has_Building_Active(STRUCT_TDNUK2) || Has_Building_Active(STRUCT_TSPOWR)))
                 continue;
-            if (t == tdproc_type && (Has_Building_Active(STRUCT_REFINERY) || Has_Building_Active(STRUCT_TSPROC)))
+            if (t == STRUCT_TDPROC && (Has_Building_Active(STRUCT_REFINERY) || Has_Building_Active(STRUCT_TSPROC)))
                 continue;
             if (t == STRUCT_TSPOWR
                 && (Has_Building_Active(STRUCT_POWER) || Has_Building_Active(STRUCT_ADVANCED_POWER)
-                    || (tdnuke_type >= 0 && Has_Building_Active(tdnuke_type))
-                    || (tdnuk2_type >= 0 && Has_Building_Active(tdnuk2_type))))
+                    || Has_Building_Active(STRUCT_TDNUKE) || Has_Building_Active(STRUCT_TDNUK2)))
                 continue;
-            if (t == STRUCT_TSPROC
-                && (Has_Building_Active(STRUCT_REFINERY) || (tdproc_type >= 0 && Has_Building_Active(tdproc_type))))
+            if (t == STRUCT_TSPROC && (Has_Building_Active(STRUCT_REFINERY) || Has_Building_Active(STRUCT_TDPROC)))
                 continue;
         }
         return (false);
@@ -8831,90 +8753,49 @@ static BuildingTypeClass const* TF_Skirmish_Equivalent(StructType ra, HousesType
         return (NULL);
     }
 
-    static bool resolved = false;
-    static BuildingTypeClass const* c_nuke = NULL; // power plant
-    static BuildingTypeClass const* c_nuk2 = NULL; // advanced power plant
-    static BuildingTypeClass const* c_proc = NULL; // refinery (both factions)
-    static BuildingTypeClass const* c_pyle = NULL; // GDI barracks
-    static BuildingTypeClass const* c_hand = NULL; // Nod barracks (Hand of Nod)
-    static BuildingTypeClass const* c_weap = NULL; // GDI war factory
-    static BuildingTypeClass const* c_afld = NULL; // Nod war factory (Airstrip)
-    static BuildingTypeClass const* c_gtwr = NULL; // GDI light defence (Guard Tower)
-    static BuildingTypeClass const* c_gun = NULL;  // Nod light defence (Gun Turret)
-    static BuildingTypeClass const* c_atwr = NULL; // GDI advanced defence (Adv. Guard Tower)
-    static BuildingTypeClass const* c_obli = NULL; // Nod advanced defence (Obelisk)
-    static BuildingTypeClass const* c_sam = NULL;  // dedicated AA (SAM site)
-    static BuildingTypeClass const* c_hq = NULL;   // radar / comms centre
-    static BuildingTypeClass const* c_eye = NULL;  // GDI tech (Adv. Comm)
-    static BuildingTypeClass const* c_tmpl = NULL; // Nod tech (Temple of Nod)
-    static BuildingTypeClass const* c_hpad = NULL; // helipad (both factions)
-    static BuildingTypeClass const* c_gafld = NULL; // GDI fixed-wing airfield (A-10 host)
-    static BuildingTypeClass const* c_fix = NULL;  // service depot (both factions)
-    static BuildingTypeClass const* c_gyard = NULL; // GDI naval yard
-    static BuildingTypeClass const* c_npen = NULL;  // Nod sub pen
-    if (!resolved) {
-        resolved = true;
-        c_nuke = BuildingTypeClass::As_Pointer("TDNUKE");
-        c_nuk2 = BuildingTypeClass::As_Pointer("TDNUK2");
-        c_proc = BuildingTypeClass::As_Pointer("TDPROC");
-        c_pyle = BuildingTypeClass::As_Pointer("TDPYLE");
-        c_hand = BuildingTypeClass::As_Pointer("TDHAND");
-        c_weap = BuildingTypeClass::As_Pointer("TDWEAP");
-        c_afld = BuildingTypeClass::As_Pointer("TDAFLD");
-        c_gtwr = BuildingTypeClass::As_Pointer("TDGTWR");
-        c_gun = BuildingTypeClass::As_Pointer("TDGUN");
-        c_atwr = BuildingTypeClass::As_Pointer("TDATWR");
-        c_obli = BuildingTypeClass::As_Pointer("TDOBLI");
-        c_sam = BuildingTypeClass::As_Pointer("TDSAM");
-        c_hq = BuildingTypeClass::As_Pointer("TDHQ");
-        c_eye = BuildingTypeClass::As_Pointer("TDEYE");
-        c_tmpl = BuildingTypeClass::As_Pointer("TDTMPL");
-        c_hpad = BuildingTypeClass::As_Pointer("TDHPAD");
-        c_gafld = BuildingTypeClass::As_Pointer("TDGAFLD");
-        c_fix = BuildingTypeClass::As_Pointer("TDFIX");
-        c_gyard = BuildingTypeClass::As_Pointer("TDGYARD");
-        c_npen = BuildingTypeClass::As_Pointer("TDNPEN");
-    }
-
     bool gdi = (actlike == HOUSE_GOOD);
 
     switch (ra) {
     case STRUCT_POWER:
-        return (c_nuke);
+        return (&BuildingTypeClass::As_Reference(STRUCT_TDNUKE));
     case STRUCT_ADVANCED_POWER:
-        return (c_nuk2);
+        return (&BuildingTypeClass::As_Reference(STRUCT_TDNUK2));
     case STRUCT_REFINERY:
-        return (c_proc);
+        return (&BuildingTypeClass::As_Reference(STRUCT_TDPROC));
     case STRUCT_BARRACKS: // Soviet barracks
     case STRUCT_TENT:     // Allied barracks
-        return (gdi ? c_pyle : c_hand);
+        return (gdi ? &BuildingTypeClass::As_Reference(STRUCT_TDPYLE)
+                    : &BuildingTypeClass::As_Reference(STRUCT_TDHAND));
     case STRUCT_WEAP:
-        return (gdi ? c_weap : c_afld);
+        return (gdi ? &BuildingTypeClass::As_Reference(STRUCT_TDWEAP)
+                    : &BuildingTypeClass::As_Reference(STRUCT_TDAFLD));
     case STRUCT_PILLBOX: // light base defence
     case STRUCT_CAMOPILLBOX:
     case STRUCT_TURRET:
     case STRUCT_FLAME_TURRET:
-        return (gdi ? c_gtwr : c_gun);
+        return (gdi ? &BuildingTypeClass::As_Reference(STRUCT_TDGTWR) : &BuildingTypeClass::As_Reference(STRUCT_TDGUN));
     case STRUCT_TESLA: // advanced base defence
-        return (gdi ? c_atwr : c_obli);
+        return (gdi ? &BuildingTypeClass::As_Reference(STRUCT_TDATWR)
+                    : &BuildingTypeClass::As_Reference(STRUCT_TDOBLI));
     case STRUCT_SAM: // dedicated AA -- GDI has no SAM (relies on its towers), so NULL -> skip
     case STRUCT_AAGUN:
-        return (gdi ? NULL : c_sam);
+        return (gdi ? NULL : &BuildingTypeClass::As_Reference(STRUCT_TDSAM));
     case STRUCT_RADAR:
-        return (c_hq);
+        return (&BuildingTypeClass::As_Reference(STRUCT_TDHQ));
     case STRUCT_ADVANCED_TECH: // Allied tech
     case STRUCT_SOVIET_TECH:   // Soviet tech
-        return (gdi ? c_eye : c_tmpl);
+        return (gdi ? &BuildingTypeClass::As_Reference(STRUCT_TDEYE) : &BuildingTypeClass::As_Reference(STRUCT_TDTMPL));
     case STRUCT_HELIPAD:
         return (gdi ? &BuildingTypeClass::As_Reference(STRUCT_TDGHPAD)
                     : &BuildingTypeClass::As_Reference(STRUCT_TDNHPAD));
     case STRUCT_AIRSTRIP: // GDI fixed-wing airfield (the A-10 host); Nod flies helis only
-        return (gdi ? c_gafld : NULL);
+        return (gdi ? &BuildingTypeClass::As_Reference(STRUCT_TDGAFLD) : NULL);
     case STRUCT_REPAIR:
-        return (c_fix);
+        return (&BuildingTypeClass::As_Reference(STRUCT_TDFIX));
     case STRUCT_SHIP_YARD: // naval yard role
     case STRUCT_SUB_PEN:
-        return (gdi ? c_gyard : c_npen);
+        return (gdi ? &BuildingTypeClass::As_Reference(STRUCT_TDGYARD)
+                    : &BuildingTypeClass::As_Reference(STRUCT_TDNPEN));
     case STRUCT_CONST:
         return (gdi ? &BuildingTypeClass::As_Reference(STRUCT_TDGFACT)
                     : &BuildingTypeClass::As_Reference(STRUCT_TDNFACT));
