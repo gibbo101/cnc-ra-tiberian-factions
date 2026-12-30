@@ -127,6 +127,43 @@ namespace
         CHECK_EQ(bay->Transmit_Message(RADIO_ON_DEPOT, parked.Object), RADIO_ROGER);
         parked->Transmit_Message(RADIO_OVER_OUT);
     }
+
+    /*
+    **	Leaves one jeep of a team on its way and looks which building it falls back to: the bay, though the power plant
+    **	on its other side is a little nearer.
+    */
+    void Check_Fall_Back(StructType bay_type, int player)
+    {
+        const int TO_BAY = 10;
+        const int TO_PLANT = 8;
+        CELL cell = 0;
+        for (CELL at = 0; at < MAP_CELL_TOTAL && cell == 0; at++) {
+            if (Is_Open(at, 1, LAND_CLEAR) && Is_Open(at + TO_BAY, 3, LAND_CLEAR)
+                && Is_Open(at - TO_PLANT, 3, LAND_CLEAR)) {
+                cell = at;
+            }
+        }
+        CHECK(cell != 0);
+        Building bay(bay_type, player, cell + TO_BAY);
+        Building plant(STRUCT_POWER, player, cell - TO_PLANT);
+        Vehicle jeep(UNIT_JEEP, player, cell);
+        jeep->Mission = MISSION_GUARD;
+
+        TeamTypeClass* type = new TeamTypeClass;
+        type->IsReinforcable = true;
+        type->ClassCount = 1;
+        type->Members[0].Class = &UnitTypeClass::As_Reference(UNIT_JEEP);
+        type->Members[0].Quantity = 9;
+        TeamClass* team = new TeamClass(type, TF_Host_House(player));
+        CHECK(team->Add(jeep.Object));
+        team->IsMoving = true;
+        team->AI();
+        COORDINATE to = As_Coord(team->Target);
+        CHECK(Distance(to, bay->Center_Coord()) < Distance(to, plant->Center_Coord()));
+        team->Remove(jeep.Object);
+        delete team;
+        delete type;
+    }
 } // namespace
 
 TF_TEST(Scene_nods_submarine_leaves_tanks_ashore_alone)
@@ -181,4 +218,12 @@ TF_TEST(Scene_a_repaired_vehicle_makes_way_on_every_repair_bay)
     Check_Repair_Bay(STRUCT_REPAIR, GDI);
     Check_Repair_Bay(STRUCT_TDFIX, GDI);
     Check_Repair_Bay(STRUCT_TSDEPT, TS_GDI);
+}
+
+TF_TEST(Scene_a_battered_team_falls_back_to_every_repair_bay)
+{
+    Start();
+    Check_Fall_Back(STRUCT_REPAIR, GDI);
+    Check_Fall_Back(STRUCT_TDFIX, GDI);
+    Check_Fall_Back(STRUCT_TSDEPT, TS_GDI);
 }

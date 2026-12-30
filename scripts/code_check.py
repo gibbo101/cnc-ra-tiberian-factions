@@ -16,7 +16,8 @@ RULES = [
     (re.compile(r"\b20\d\d-\d\d-\d\d\b"), "a date"),
 ]
 DOC_CITE = re.compile(r"(?<![\w/.-])docs/([A-Za-z0-9_.-]+\.md)\b")
-CODE_GLOBS = ["redalert/*.cpp", "redalert/*.h", "redalert/*.inc", "common/*.cpp", "common/*.h"]
+CODE_GLOBS = ["redalert/*.cpp", "redalert/*.h", "redalert/*.inc", "common/*.cpp", "common/*.h",
+              "tests/tf/*.cpp", "tests/tf/*.h"]
 HASH_GLOBS = ["scripts/*.py", "scripts/*.sh", "*.sh"]
 INI_FILES = ["resources/remaster_mods/Vanilla_RA/CCDATA/rules.ini"]
 BASELINE = "scripts/code_check_baseline.txt"
