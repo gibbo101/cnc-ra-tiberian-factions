@@ -2,9 +2,9 @@
 
 **Status:** Design. The comment pass shipped on main (every comment of ours to the `CLAUDE.md`
 rules, `scripts/code_check.py` in the packager); the dead-code pass has removed the stubbed and
-shipped-work logs; the rest of it and phase 2 are planned.
+shipped-work logs; of phase 2, the shared type checks and the superweapon helpers are in. The rest is planned.
 **Open:** the rest of the clear deletes; the logs held for open items; comments inside the ts-buildings-hd
-branch's ranges; phase 2.
+branch's ranges; the rest of phase 2.
 
 The rules are in the repo's `CLAUDE.md`. `scripts/code_check.py` fails a package on a personal name,
 an ISO date or a missing `docs/*.md` in a comment; `scripts/code_check_baseline.txt` lists the known
@@ -53,9 +53,12 @@ moves out only when reworked (`CLAUDE.md`). Planned instead:
   call site: `Is_Construction_Yard`, `Is_Helipad`, `Is_Refinery`, `Is_Repair_Bay`, `Is_Airstrip`, `Is_Plane_Base`
   (strips that build planes), `Is_MCV`, `IsToHarvest`, `Is_Submarine`, and `TF_Is_Radar`. A list left short on purpose
   stays at its site. Left: the pairs of `HOUSE_GOOD` and `HOUSE_BAD` that mean "a TD faction".
-- **Superweapons:** `TF_Tied_Special` runs every special tied to a building; EA's own blocks in `Super_Weapon_Handler`
-  stay as they are.
-- **Drifted duplicates:** the ClientG region walk (five copies in `dllinterface.cpp`); the attack-move dispatch
+  `event.cpp`'s dock order leaves `TSPROC` out: a TS refinery takes the plain destination path, which docks too.
+- **Superweapons:** `TF_Tied_Special` runs the specials that only need their building: both Ion Cannons, the EMP, the
+  Drop Pods and the Hunter Seeker. Those with conditions of their own share `TF_Grant_Special` and
+  `TF_Withdraw_Special`. EA's own blocks in `Super_Weapon_Handler` stay as they are.
+- **Drifted duplicates:** the cached TD-type `As_Pointer` lookups in `house.cpp` (now enum values); the ClientG region
+  walk (five copies in `dllinterface.cpp`); the attack-move dispatch
   sequence; the diagnostic log boilerplate (one helper, if any logs survive the dead-code pass).
 - **After the launcher patches go:** `dllinterface.cpp` and `tf_launcher.cpp` are left alone until then, as most of what
   a tidy would touch is ClientG patches.
