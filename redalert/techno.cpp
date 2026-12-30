@@ -3009,7 +3009,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             }
 
             bool AttackMoveBoatMoveLock = false;
-            if (What_Am_I() == RTTI_VESSEL && (*(VesselClass*)this != VESSEL_SS)) {
+            if (What_Am_I() == RTTI_VESSEL && *(VesselClass*)this != VESSEL_SS
+                && *(VesselClass*)this != VESSEL_TDNSUB) {
                 if (AttackMoveBoatClock > 0) {
                     AttackMoveBoatClock--;
                     if (AttackMoveBoatClock > 0 && AttackMoveBoatClock < 91) {
