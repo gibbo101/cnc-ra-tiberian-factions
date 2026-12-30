@@ -1,6 +1,7 @@
 #include "function.h"
 #include "tf_megamap.h"
 #include "tf_grid.h"
+#include "tf_log.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -24,24 +25,12 @@ bool ActionsPatched = false;
 #if TF_DEV_BUILD
 void Log(const char* fmt, ...)
 {
-    static int lines = 0;
-    const char* home = getenv("USERPROFILE");
-    if (home == NULL || lines >= 2000) {
-        return;
-    }
-    char path[512];
-    snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_megamap.log", home);
-    FILE* f = fopen(path, "a");
-    if (f == NULL) {
-        return;
-    }
-    lines++;
+    char line[512];
     va_list args;
     va_start(args, fmt);
-    vfprintf(f, fmt, args);
+    vsnprintf(line, sizeof(line), fmt, args);
     va_end(args);
-    fputc('\n', f);
-    fclose(f);
+    TF_Log("tf_megamap.log", "%s", line);
 }
 #else
 void Log(const char*, ...)

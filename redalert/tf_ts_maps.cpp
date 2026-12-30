@@ -1,5 +1,6 @@
 #include "function.h"
 #include "tf_grid.h"
+#include "tf_log.h"
 #include "tf_ts_maps.h"
 #include "tf_garrison.h"
 
@@ -155,32 +156,6 @@ static char Ra2CivilianArt[16];
 static char TsSpanArt[16];
 static char TsCliffArt[16];
 static char TsIceArt[16];
-
-#if TF_DEV_BUILD
-#include <stdarg.h>
-// Dev log of TS map mechanics, tf_ts_tubes.log, at most 600 lines a session.
-static void Ts_Log(const char* fmt, ...)
-{
-    static int lines = 0;
-    const char* home = getenv("USERPROFILE");
-    if (home == NULL || lines >= 600) {
-        return;
-    }
-    char path[512];
-    snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_ts_tubes.log", home);
-    FILE* f = fopen(path, "a");
-    if (f == NULL) {
-        return;
-    }
-    lines++;
-    va_list args;
-    va_start(args, fmt);
-    vfprintf(f, fmt, args);
-    va_end(args);
-    fputc('\n', f);
-    fclose(f);
-}
-#endif
 
 int TF_Ts_Tiberium_Frame(CELL cell, int stage)
 {
@@ -418,8 +393,12 @@ void TF_Ts_Maps_Read(CCINIClass& ini)
     Build_Lookups();
 #if TF_DEV_BUILD
     if (!TsTubes.empty() || !TsSpans.empty() || !TsCliffs.empty() || !TsIce.empty()) {
-        Ts_Log("read %d tunnels, %d bridge cells, %d cliff cells, %s", (int)TsTubes.size(), (int)TsSpans.size(),
-               (int)TsCliffs.size(), TsIce.empty() ? "no ice" : "ice");
+        TF_Log("tf_ts_tubes.log",
+               "read %d tunnels, %d bridge cells, %d cliff cells, %s",
+               (int)TsTubes.size(),
+               (int)TsSpans.size(),
+               (int)TsCliffs.size(),
+               TsIce.empty() ? "no ice" : "ice");
     }
 #endif
 }
@@ -1223,7 +1202,11 @@ static void Queue_Traveller(FootClass* foot, int tube)
                                  foot->Get_Mission(), 0};
     TsTravellers.push_back(traveller);
 #if TF_DEV_BUILD
-    Ts_Log("t%ld %s at %d goes into tunnel %d", (long)Frame, foot->Class_Of().IniName, (int)Coord_Cell(foot->Coord),
+    TF_Log("tf_ts_tubes.log",
+           "t%ld %s at %d goes into tunnel %d",
+           (long)Frame,
+           foot->Class_Of().IniName,
+           (int)Coord_Cell(foot->Coord),
            tube);
 #endif
 }
@@ -1336,7 +1319,7 @@ static void Repair_Bridges(void)
                 }
             }
 #if TF_DEV_BUILD
-            Ts_Log("hut at %d: engineer repaired bridge %d", (int)hut, bridge);
+            TF_Log("tf_ts_tubes.log", "hut at %d: engineer repaired bridge %d", (int)hut, bridge);
 #endif
             delete engineer;
             break;

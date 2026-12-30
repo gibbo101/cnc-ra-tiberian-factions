@@ -57,6 +57,7 @@
 
 #include "function.h"
 #include "tf_settings.h"
+#include "tf_log.h"
 
 #ifdef NEVER
 void test(void)
@@ -1166,28 +1167,15 @@ int DriveClass::Give_Way_Decision(TechnoClass** winner_out) const
         }
 #if TF_DEV_BUILD
         if (House && House->IsHuman) {
-            static FILE* tf_hold_log = NULL;
-            static bool tf_hold_tried = false;
-            if (!tf_hold_tried) {
-                tf_hold_tried = true;
-                const char* h = getenv("USERPROFILE");
-                if (h == NULL)
-                    h = getenv("HOME");
-                if (h != NULL) {
-                    char hp[512];
-                    snprintf(hp, sizeof(hp), "%s/Documents/CnCRemastered/tf_astar.log", h);
-                    tf_hold_log = fopen(hp, "a");
-                }
-            }
-            if (tf_hold_log != NULL) {
-                CELL mypos = Coord_Cell(Center_Coord());
-                const char* me =
-                    (Techno_Type_Class() && Techno_Type_Class()->IniName) ? Techno_Type_Class()->IniName : "<?>";
-                fprintf(tf_hold_log, "%s: %s pos=(%d,%d) intentface=%d here_narrow=%d myid=%d\n",
-                        opposing_claim ? "HOLD-claim" : "HOLD-unit", me, (int)Cell_X(mypos), (int)Cell_Y(mypos),
-                        (int)myintentface, (int)here_narrow, (int)As_Target());
-                fflush(tf_hold_log);
-            }
+            TF_Log("tf_astar.log",
+                   "%s: %s pos=(%d,%d) intentface=%d here_narrow=%d myid=%d",
+                   opposing_claim ? "HOLD-claim" : "HOLD-unit",
+                   TF_Log_Name(this),
+                   (int)Cell_X(here),
+                   (int)Cell_Y(here),
+                   (int)myintentface,
+                   (int)here_narrow,
+                   (int)As_Target());
         }
 #endif
         return ((here_narrow || head_on_ahead) ? 2 : 1);
@@ -1199,28 +1187,14 @@ int DriveClass::Give_Way_Decision(TechnoClass** winner_out) const
         }
 #if TF_DEV_BUILD
         if (House && House->IsHuman) {
-            static FILE* tf_so_log = NULL;
-            static bool tf_so_tried = false;
-            if (!tf_so_tried) {
-                tf_so_tried = true;
-                const char* h = getenv("USERPROFILE");
-                if (h == NULL)
-                    h = getenv("HOME");
-                if (h != NULL) {
-                    char sp[512];
-                    snprintf(sp, sizeof(sp), "%s/Documents/CnCRemastered/tf_astar.log", h);
-                    tf_so_log = fopen(sp, "a");
-                }
-            }
-            if (tf_so_log != NULL) {
-                CELL mypos = Coord_Cell(Center_Coord());
-                const char* me =
-                    (Techno_Type_Class() && Techno_Type_Class()->IniName) ? Techno_Type_Class()->IniName : "<?>";
-                fprintf(tf_so_log, "SIDESTEP-headon: %s pos=(%d,%d) intentface=%d myid=%d vsid=%d\n", me,
-                        (int)Cell_X(mypos), (int)Cell_Y(mypos), (int)myintentface, (int)As_Target(),
-                        (int)front_unit->As_Target());
-                fflush(tf_so_log);
-            }
+            TF_Log("tf_astar.log",
+                   "SIDESTEP-headon: %s pos=(%d,%d) intentface=%d myid=%d vsid=%d",
+                   TF_Log_Name(this),
+                   (int)Cell_X(here),
+                   (int)Cell_Y(here),
+                   (int)myintentface,
+                   (int)As_Target(),
+                   (int)front_unit->As_Target());
         }
 #endif
         return (2); // step aside so the higher-id unit can pass, then resume our route
@@ -1248,28 +1222,16 @@ int DriveClass::Give_Way_Decision(TechnoClass** winner_out) const
         }
 #if TF_DEV_BUILD
         if (House && House->IsHuman) {
-            static FILE* tf_claim_log = NULL;
-            static bool tf_claim_tried = false;
-            if (!tf_claim_tried) {
-                tf_claim_tried = true;
-                const char* h = getenv("USERPROFILE");
-                if (h == NULL)
-                    h = getenv("HOME");
-                if (h != NULL) {
-                    char cp[512];
-                    snprintf(cp, sizeof(cp), "%s/Documents/CnCRemastered/tf_astar.log", h);
-                    tf_claim_log = fopen(cp, "a");
-                }
-            }
-            if (tf_claim_log != NULL) {
-                const char* me =
-                    (Techno_Type_Class() && Techno_Type_Class()->IniName) ? Techno_Type_Class()->IniName : "<?>";
-                fprintf(tf_claim_log, "CLAIM: %s cells=%d dir0=%d dirN=%d frame=%d start=%d own=%d myid=%d\n", me,
-                        corridor_count, (int)(corridor_count > 0 ? corridor_faces[0] : 0),
-                        (int)(corridor_count > 0 ? corridor_faces[corridor_count - 1] : 0), (int)Frame,
-                        corridor_start, (int)own_claim, (int)As_Target());
-                fflush(tf_claim_log);
-            }
+            TF_Log("tf_astar.log",
+                   "CLAIM: %s cells=%d dir0=%d dirN=%d frame=%d start=%d own=%d myid=%d",
+                   TF_Log_Name(this),
+                   corridor_count,
+                   (int)corridor_faces[0],
+                   (int)corridor_faces[corridor_count - 1],
+                   (int)Frame,
+                   corridor_start,
+                   (int)own_claim,
+                   (int)As_Target());
         }
 #endif
     }
@@ -1334,27 +1296,14 @@ int DriveClass::Infantry_Give_Way(void)
 
 #if TF_DEV_BUILD
     if (shoved && House && House->IsHuman) {
-        static FILE* tf_inf_log = NULL;
-        static bool tf_inf_tried = false;
-        if (!tf_inf_tried) {
-            tf_inf_tried = true;
-            const char* h = getenv("USERPROFILE");
-            if (h == NULL)
-                h = getenv("HOME");
-            if (h != NULL) {
-                char ip[512];
-                snprintf(ip, sizeof(ip), "%s/Documents/CnCRemastered/tf_astar.log", h);
-                tf_inf_log = fopen(ip, "a");
-            }
-        }
-        if (tf_inf_log != NULL) {
-            const char* me =
-                (Techno_Type_Class() && Techno_Type_Class()->IniName) ? Techno_Type_Class()->IniName : "<?>";
-            fprintf(tf_inf_log, "INFGIVEWAY: %s pos=(%d,%d) shoved-man-at=(%d,%d) myid=%d\n", me,
-                    (int)Cell_X(here), (int)Cell_Y(here), (int)Cell_X(ahead), (int)Cell_Y(ahead),
-                    (int)As_Target());
-            fflush(tf_inf_log);
-        }
+        TF_Log("tf_astar.log",
+               "INFGIVEWAY: %s pos=(%d,%d) shoved-man-at=(%d,%d) myid=%d",
+               TF_Log_Name(this),
+               (int)Cell_X(here),
+               (int)Cell_Y(here),
+               (int)Cell_X(ahead),
+               (int)Cell_Y(ahead),
+               (int)As_Target());
     }
 #endif
 
@@ -1425,6 +1374,43 @@ bool DriveClass::Drain_Infantry_Along(CELL start, FacingType navface, int maxcel
     return (shoved);
 }
 
+#if TF_DEV_BUILD
+// Logs a unit that finds no path: the branch it will take, its distance to go, and what blocks the cell ahead and the
+// one towards its goal. Read before any Assign_Destination.
+void DriveClass::TF_Log_No_Path(void)
+{
+    static const char* const move_names[MOVE_COUNT] = {"OK", "CLOAK", "MOVING_BLOCK", "DESTROYABLE", "TEMP", "NO"};
+    CELL here = Coord_Cell(Center_Coord());
+    CELL navcell = As_Cell(NavCom);
+    int distance = (int)Distance(NavCom);
+    FacingType navface = Dir_Facing(Direction(NavCom));
+    CELL towardnav = Adjacent_Cell(here, navface);
+    MoveType navmove = Map.In_Radar(towardnav) ? Can_Enter_Cell(towardnav, navface) : MOVE_NO;
+    FacingType aheadface = Dir_Facing(PrimaryFacing);
+    CELL ahead = Adjacent_Cell(here, aheadface);
+    MoveType aheadmove = Map.In_Radar(ahead) ? Can_Enter_Cell(ahead, aheadface) : MOVE_NO;
+    bool close = !Is_On_Priority_Mission() && distance < Rule.CloseEnoughDistance
+                 && (Mission == MISSION_MOVE || Mission == MISSION_GUARD_AREA);
+    TF_Log("tf_astar.log",
+           "CHOKE: unit=%s pos=(%d,%d) nav=(%d,%d) dist=%d(cell %d) closeenough=%d "
+           "towardNav=%s aheadFacing=%s try=%d mission=%d status=%d -> %s",
+           TF_Log_Name(this),
+           (int)Cell_X(here),
+           (int)Cell_Y(here),
+           (int)Cell_X(navcell),
+           (int)Cell_Y(navcell),
+           distance,
+           Lepton_To_Cell((LEPTON)distance),
+           (int)Rule.CloseEnoughDistance,
+           move_names[navmove],
+           move_names[aheadmove],
+           TryTryAgain,
+           (int)Mission,
+           (int)Status,
+           close ? "ABANDON-close" : (TryTryAgain > 0 ? "RETRY" : "ABANDON-giveup"));
+}
+#endif
+
 // Counts one blocked cycle. After STUCK_SCATTER_TRIES in a row it scatters friendly infantry from the cell toward
 // NavCom, or else steps this vehicle to a free neighbour picked by its id; true when it acted. No Random_Pick.
 bool DriveClass::Try_Deadlock_Scatter(void)
@@ -1475,30 +1461,15 @@ bool DriveClass::Try_Deadlock_Scatter(void)
         TARGET original = NavCom;
 #if TF_DEV_BUILD
         if (House && House->IsHuman) {
-            static FILE* tf_scatter_log = NULL;
-            static bool tf_scatter_tried = false;
-            if (!tf_scatter_tried) {
-                tf_scatter_tried = true;
-                const char* h = getenv("USERPROFILE");
-                if (h == NULL)
-                    h = getenv("HOME");
-                if (h != NULL) {
-                    char sp[512];
-                    snprintf(sp, sizeof(sp), "%s/Documents/CnCRemastered/tf_astar.log", h);
-                    tf_scatter_log = fopen(sp, "a");
-                }
-            }
-            if (tf_scatter_log != NULL) {
-                const char* me = (Techno_Type_Class() && Techno_Type_Class()->IniName)
-                                     ? Techno_Type_Class()->IniName
-                                     : "<?>";
-                fprintf(tf_scatter_log,
-                        "SCATTER-deadlock: %s pos=(%d,%d) -> escape=(%d,%d) "
-                        "stuck=%d myid=%d\n",
-                        me, (int)Cell_X(hc), (int)Cell_Y(hc), (int)Cell_X(escape), (int)Cell_Y(escape),
-                        (int)StuckFrames, (int)As_Target());
-                fflush(tf_scatter_log);
-            }
+            TF_Log("tf_astar.log",
+                   "SCATTER-deadlock: %s pos=(%d,%d) -> escape=(%d,%d) stuck=%d myid=%d",
+                   TF_Log_Name(this),
+                   (int)Cell_X(hc),
+                   (int)Cell_Y(hc),
+                   (int)Cell_X(escape),
+                   (int)Cell_Y(escape),
+                   (int)StuckFrames,
+                   (int)As_Target());
         }
 #endif
         Assign_Destination(::As_Target(escape));
@@ -1592,29 +1563,16 @@ bool DriveClass::Start_Of_Move(void)
                 TARGET original = NavCom;
 #if TF_DEV_BUILD
                 if (House && House->IsHuman) {
-                    static FILE* tf_give_log = NULL;
-                    static bool tf_give_tried = false;
-                    if (!tf_give_tried) {
-                        tf_give_tried = true;
-                        const char* h = getenv("USERPROFILE");
-                        if (h == NULL)
-                            h = getenv("HOME");
-                        if (h != NULL) {
-                            char gp[512];
-                            snprintf(gp, sizeof(gp), "%s/Documents/CnCRemastered/tf_astar.log", h);
-                            tf_give_log = fopen(gp, "a");
-                        }
-                    }
-                    if (tf_give_log != NULL) {
-                        CELL mypos = Coord_Cell(Center_Coord());
-                        const char* me = (Techno_Type_Class() && Techno_Type_Class()->IniName)
-                                             ? Techno_Type_Class()->IniName
-                                             : "<?>";
-                        fprintf(tf_give_log, "GIVEWAY-retreat: loser=%s pos=(%d,%d) -> back=(%d,%d) myid=%d theirid=%d\n",
-                                me, (int)Cell_X(mypos), (int)Cell_Y(mypos), (int)Cell_X(back), (int)Cell_Y(back),
-                                (int)As_Target(), (int)gw_winner->As_Target());
-                        fflush(tf_give_log);
-                    }
+                    CELL mypos = Coord_Cell(Center_Coord());
+                    TF_Log("tf_astar.log",
+                           "GIVEWAY-retreat: loser=%s pos=(%d,%d) -> back=(%d,%d) myid=%d theirid=%d",
+                           TF_Log_Name(this),
+                           (int)Cell_X(mypos),
+                           (int)Cell_Y(mypos),
+                           (int)Cell_X(back),
+                           (int)Cell_Y(back),
+                           (int)As_Target(),
+                           (int)gw_winner->As_Target());
                 }
 #endif
                 giveway_retreat_depth++;
@@ -1666,50 +1624,8 @@ bool DriveClass::Start_Of_Move(void)
             bool tf_no_progress = TF_Path_No_Progress(TICKS_PER_MINUTE);
 
 #if TF_DEV_BUILD
-            // Logs each time a player's unit finds no path: the branch it will take, its distance to go, and what
-            // blocks the cell ahead and the one towards its goal. Read NavCom before any Assign_Destination below.
             if (House && House->IsHuman) {
-                static FILE* tf_choke_log = NULL;
-                static bool tf_choke_tried = false;
-                if (!tf_choke_tried) {
-                    tf_choke_tried = true;
-                    const char* h = getenv("USERPROFILE");
-                    if (h == NULL)
-                        h = getenv("HOME");
-                    if (h != NULL) {
-                        char p[512];
-                        snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/tf_astar.log", h);
-                        tf_choke_log = fopen(p, "a");
-                    }
-                }
-                if (tf_choke_log != NULL) {
-                    static const char* const move_names[MOVE_COUNT] = {
-                        "OK", "CLOAK", "MOVING_BLOCK", "DESTROYABLE", "TEMP", "NO"};
-                    CELL here = Coord_Cell(Center_Coord());
-                    CELL navcell = As_Cell(NavCom);
-                    int distlep = (int)Distance(NavCom);
-                    int distcell = Lepton_To_Cell((LEPTON)Distance(NavCom));
-                    FacingType navface = Dir_Facing(Direction(NavCom));
-                    CELL towardnav = Adjacent_Cell(here, navface);
-                    MoveType navmove = Map.In_Radar(towardnav) ? Can_Enter_Cell(towardnav, navface) : MOVE_NO;
-                    FacingType aheadface = Dir_Facing(PrimaryFacing);
-                    CELL ahead = Adjacent_Cell(here, aheadface);
-                    MoveType aheadmove = Map.In_Radar(ahead) ? Can_Enter_Cell(ahead, aheadface) : MOVE_NO;
-                    bool closeMove = (!Is_On_Priority_Mission() && Distance(NavCom) < Rule.CloseEnoughDistance
-                                      && (Mission == MISSION_MOVE || Mission == MISSION_GUARD_AREA));
-                    const char* branch =
-                        closeMove ? "ABANDON-close" : (TryTryAgain > 0 ? "RETRY" : "ABANDON-giveup");
-                    const char* who = (Techno_Type_Class() && Techno_Type_Class()->IniName)
-                                          ? Techno_Type_Class()->IniName
-                                          : "<?>";
-                    fprintf(tf_choke_log,
-                            "CHOKE: unit=%s pos=(%d,%d) nav=(%d,%d) dist=%d(cell %d) closeenough=%d "
-                            "towardNav=%s aheadFacing=%s try=%d mission=%d status=%d -> %s\n",
-                            who, (int)Cell_X(here), (int)Cell_Y(here), (int)Cell_X(navcell), (int)Cell_Y(navcell),
-                            distlep, distcell, (int)Rule.CloseEnoughDistance, move_names[navmove],
-                            move_names[aheadmove], TryTryAgain, (int)Mission, (int)Status, branch);
-                    fflush(tf_choke_log);
-                }
+                TF_Log_No_Path();
             }
 #endif
 
@@ -1736,33 +1652,20 @@ bool DriveClass::Start_Of_Move(void)
                             TARGET original = NavCom;
 #if TF_DEV_BUILD
                             if (House && House->IsHuman) {
-                                static FILE* tf_give_log = NULL;
-                                static bool tf_give_tried = false;
-                                if (!tf_give_tried) {
-                                    tf_give_tried = true;
-                                    const char* h = getenv("USERPROFILE");
-                                    if (h == NULL)
-                                        h = getenv("HOME");
-                                    if (h != NULL) {
-                                        char gp[512];
-                                        snprintf(gp, sizeof(gp), "%s/Documents/CnCRemastered/tf_astar.log", h);
-                                        tf_give_log = fopen(gp, "a");
-                                    }
-                                }
-                                if (tf_give_log != NULL) {
-                                    CELL mypos = Coord_Cell(Center_Coord());
-                                    CELL bpos = Coord_Cell(blocker->Center_Coord());
-                                    const char* me = (Techno_Type_Class() && Techno_Type_Class()->IniName)
-                                                         ? Techno_Type_Class()->IniName
-                                                         : "<?>";
-                                    fprintf(tf_give_log,
-                                            "GIVEWAY: loser=%s pos=(%d,%d) -> yield=(%d,%d) winnerpos=(%d,%d) "
-                                            "myid=%d theirid=%d\n",
-                                            me, (int)Cell_X(mypos), (int)Cell_Y(mypos), (int)Cell_X(giveway),
-                                            (int)Cell_Y(giveway), (int)Cell_X(bpos), (int)Cell_Y(bpos),
-                                            (int)As_Target(), (int)blocker->As_Target());
-                                    fflush(tf_give_log);
-                                }
+                                CELL mypos = Coord_Cell(Center_Coord());
+                                CELL bpos = Coord_Cell(blocker->Center_Coord());
+                                TF_Log("tf_astar.log",
+                                       "GIVEWAY: loser=%s pos=(%d,%d) -> yield=(%d,%d) winnerpos=(%d,%d) myid=%d "
+                                       "theirid=%d",
+                                       TF_Log_Name(this),
+                                       (int)Cell_X(mypos),
+                                       (int)Cell_Y(mypos),
+                                       (int)Cell_X(giveway),
+                                       (int)Cell_Y(giveway),
+                                       (int)Cell_X(bpos),
+                                       (int)Cell_Y(bpos),
+                                       (int)As_Target(),
+                                       (int)blocker->As_Target());
                             }
 #endif
                             Assign_Destination(::As_Target(giveway));
@@ -1850,26 +1753,16 @@ bool DriveClass::Start_Of_Move(void)
                     }
 #if TF_DEV_BUILD
                     if (tf_no_progress && traffic_blocked) {
-                        static FILE* tf_noprog_log = NULL;
-                        if (tf_noprog_log == NULL) {
-                            const char* h = getenv("USERPROFILE");
-                            if (h == NULL)
-                                h = getenv("HOME");
-                            if (h != NULL) {
-                                char p[512];
-                                snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/tf_astar.log", h);
-                                tf_noprog_log = fopen(p, "a");
-                            }
-                        }
-                        if (tf_noprog_log != NULL) {
-                            CELL mc = Coord_Cell(Center_Coord());
-                            CELL dc = Target_Legal(NavCom) ? As_Cell(NavCom) : -1;
-                            fprintf(tf_noprog_log,
-                                    "NOPROG abort (veh): unit=%s src=(%d,%d) dst=(%d,%d) stuck=%ldf\n",
-                                    Techno_Type_Class()->IniName, (int)Cell_X(mc), (int)Cell_Y(mc),
-                                    (int)Cell_X(dc), (int)Cell_Y(dc), (long)(Frame - TF_NoProgStart));
-                            fflush(tf_noprog_log);
-                        }
+                        CELL mc = Coord_Cell(Center_Coord());
+                        CELL dc = Target_Legal(NavCom) ? As_Cell(NavCom) : -1;
+                        TF_Log("tf_astar.log",
+                               "NOPROG abort (veh): unit=%s src=(%d,%d) dst=(%d,%d) stuck=%ldf",
+                               TF_Log_Name(this),
+                               (int)Cell_X(mc),
+                               (int)Cell_Y(mc),
+                               (int)Cell_X(dc),
+                               (int)Cell_Y(dc),
+                               (long)(Frame - TF_NoProgStart));
                     }
 #endif
                     if (traffic_blocked && !tf_no_progress) {

@@ -32,6 +32,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_log.h"
 #include "sidebarglyphx.h"
 
 /*
@@ -494,43 +495,20 @@ bool SidebarGlyphxClass::StripClass::Recalc(void)
             }
         }
 
-        // Tiberian Factions: sidebar-eviction logging. Live for the prereq-liveness
-        // work -- `rule=prereq` marks a cameo the old lenient check would have kept,
-        // which is exactly the set of player-visible behaviour changes; `rule=factory`
-        // is the vanilla "last factory died" eviction. Per
-        // [[feedback-logs-first-on-new-units]] / [[feedback-keep-diagnostics-until-v1]].
 #if TF_DEV_BUILD
+        // TF: logs each cameo leaving the strip; rule=prereq is one vanilla's check would have kept.
         if (!ok && tech) {
-            static FILE* s_evict_log = NULL;
-            static int s_n = 0;
-            if (s_n < 200) {
-                if (s_evict_log == NULL) {
-                    char path[512];
-                    const char* prof = getenv("USERPROFILE");
-                    if (prof && prof[0]) {
-                        snprintf(path, sizeof(path),
-                                 "%s/Documents/CnCRemastered/MOD_DEBUG_EVICT.txt", prof);
-                    } else {
-                        strcpy(path, "MOD_DEBUG_EVICT.txt");
-                    }
-                    s_evict_log = fopen(path, "w");
-                }
-                if (s_evict_log) {
-                    bool lenient_ok =
-                        tech->Who_Can_Build_Me(true, false, ParentSidebar->SidebarPlayerPtr->Class->House) != NULL;
-                    fprintf(s_evict_log,
-                            "F%ld EVICT name=%s rtti=%d id=%d sidebar_house=%d via_capture=%d rule=%s\n",
-                            (long)Frame,
-                            tech->IniName,
-                            (int)Buildables[index].BuildableType,
-                            Buildables[index].BuildableID,
-                            (int)ParentSidebar->SidebarPlayerPtr->Class->House,
-                            Buildables[index].BuildableViaCapture ? 1 : 0,
-                            lenient_ok ? "prereq" : "factory");
-                    fflush(s_evict_log);
-                    s_n++;
-                }
-            }
+            bool lenient_ok =
+                tech->Who_Can_Build_Me(true, false, ParentSidebar->SidebarPlayerPtr->Class->House) != NULL;
+            TF_Log("tf_evict.log",
+                   "F%ld EVICT name=%s rtti=%d id=%d sidebar_house=%d via_capture=%d rule=%s",
+                   (long)Frame,
+                   tech->IniName,
+                   (int)Buildables[index].BuildableType,
+                   Buildables[index].BuildableID,
+                   (int)ParentSidebar->SidebarPlayerPtr->Class->House,
+                   Buildables[index].BuildableViaCapture ? 1 : 0,
+                   lenient_ok ? "prereq" : "factory");
         }
 #endif
 

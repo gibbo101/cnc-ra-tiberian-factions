@@ -221,6 +221,9 @@ private:
     CELL Find_Give_Way_Cell(TechnoClass const* blocker) const;      // chokepoint give-way
     int Give_Way_Decision(TechnoClass** winner_out) const;          // 0 proceed, 1 hold, 2 retreat
     int Infantry_Give_Way(void);                                    // 0 none, 1 shoved man(men), 2 wait at mouth
+#if TF_DEV_BUILD
+    void TF_Log_No_Path(void);
+#endif
     void Lay_Track(void);
     COORDINATE Smooth_Turn(COORDINATE adj, DirType& dir);
 

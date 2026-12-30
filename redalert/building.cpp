@@ -106,6 +106,7 @@
 
 #include "function.h"
 #include "tf_settings.h"
+#include "tf_log.h"
 #include "tf_laserfence.h"
 #include "tf_grid.h"
 #include "tf_coop.h"
@@ -5294,53 +5295,40 @@ bool Is_TS_Apron_Smudge(SmudgeType smudge)
 }
 
 #if TF_DEV_BUILD
-// Logs a TS war factory's hand-offs and unload steps to Documents/CnCRemastered/tf_mwf.log, for the Mobile War
-// Factory losing units (docs/todo.md). Capped at 5000 lines a session.
+// Logs a TS war factory's hand-offs and unload steps to tf_mwf.log, for the Mobile War Factory losing units
+// (docs/todo.md).
 void TF_WF_Log(BuildingClass const* wf, char const* fmt, ...)
 {
-    static FILE* log = NULL;
-    static bool tried = false;
-    static int lines = 0;
-    if (!tried) {
-        tried = true;
-        char const* h = getenv("USERPROFILE");
-        if (h == NULL) {
-            h = getenv("HOME");
-        }
-        if (h != NULL) {
-            char p[512];
-            snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/tf_mwf.log", h);
-            log = fopen(p, "a");
-            if (log != NULL) {
-                fprintf(log, "--- session\n");
-            }
-        }
-    }
-    if (log == NULL || wf == NULL || lines >= 5000) {
+    if (wf == NULL) {
         return;
     }
-    lines++;
-    TechnoClass const* who = wf->Contact_With_Whom();
-    fprintf(log,
-            "f=%d %s#%d mission=%s status=%d door=%d tethered=%d contact=",
-            (int)Frame,
-            wf->Class->IniName,
-            wf->ID,
-            MissionClass::Mission_Name(wf->Mission),
-            wf->Status,
-            wf->Door_Stage(),
-            wf->IsTethered ? 1 : 0);
-    if (who != NULL) {
-        fprintf(log, "%s#%d@(%d,%d) ", who->Class_Of().IniName, who->ID, Coord_X(who->Coord), Coord_Y(who->Coord));
-    } else {
-        fprintf(log, "none ");
-    }
+    char event[256];
     va_list ap;
     va_start(ap, fmt);
-    vfprintf(log, fmt, ap);
+    vsnprintf(event, sizeof(event), fmt, ap);
     va_end(ap);
-    fprintf(log, "\n");
-    fflush(log);
+    char contact[64] = "none";
+    TechnoClass const* who = wf->Contact_With_Whom();
+    if (who != NULL) {
+        snprintf(contact,
+                 sizeof(contact),
+                 "%s#%d@(%d,%d)",
+                 who->Class_Of().IniName,
+                 who->ID,
+                 Coord_X(who->Coord),
+                 Coord_Y(who->Coord));
+    }
+    TF_Log("tf_mwf.log",
+           "f=%d %s#%d mission=%s status=%d door=%d tethered=%d contact=%s %s",
+           (int)Frame,
+           wf->Class->IniName,
+           wf->ID,
+           MissionClass::Mission_Name(wf->Mission),
+           wf->Status,
+           wf->Door_Stage(),
+           wf->IsTethered ? 1 : 0,
+           contact,
+           event);
 }
 #endif
 

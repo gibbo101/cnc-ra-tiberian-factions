@@ -82,6 +82,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_log.h"
 #include "tf_grid.h"
 #include "tf_garrison.h"
 #include "tf_hijack.h"
@@ -4264,41 +4265,27 @@ bool InfantryClass::Edge_Of_World_AI(void)
 */
 static void TF_Jumpjet_Log(InfantryClass const* inf, char const* what)
 {
-    static FILE* log = NULL;
-    if (log == NULL) {
-        char path[512];
-        const char* prof = getenv("USERPROFILE");
-        if (prof != NULL && prof[0] != '\0') {
-            snprintf(path, sizeof(path), "%s/Documents/CnCRemastered/tf_jumpjet.log", prof);
-        } else {
-            strcpy(path, "tf_jumpjet.log");
-        }
-        log = fopen(path, "w");
-        if (log == NULL) {
-            return;
-        }
-    }
     int dist = Target_Legal(inf->NavCom) ? ::Distance(inf->Coord, As_Coord(inf->NavCom)) : -1;
-    fprintf(log,
-            "F%ld inf#%d state=%d h=%d spd=%d mission=%d q=%d doing=%d tar=%08X nav=%08X dist=%d cell=%d,%d face=%d want=%d firing=%d %s\n",
-            (long)Frame,
-            Infantry.ID(inf),
-            (int)inf->JumpjetState,
-            (int)inf->Height,
-            (int)inf->JumpjetSpeed,
-            (int)inf->Mission,
-            (int)inf->MissionQueue,
-            (int)inf->Doing,
-            (unsigned)inf->TarCom,
-            (unsigned)inf->NavCom,
-            dist,
-            (int)Cell_X(Coord_Cell(inf->Coord)),
-            (int)Cell_Y(Coord_Cell(inf->Coord)),
-            (int)inf->PrimaryFacing.Current(),
-            (int)inf->PrimaryFacing.Desired(),
-            (int)inf->IsFiring,
-            what);
-    fflush(log);
+    TF_Log("tf_jumpjet.log",
+           "F%ld inf#%d state=%d h=%d spd=%d mission=%d q=%d doing=%d tar=%08X nav=%08X dist=%d cell=%d,%d face=%d "
+           "want=%d firing=%d %s",
+           (long)Frame,
+           Infantry.ID(inf),
+           (int)inf->JumpjetState,
+           (int)inf->Height,
+           (int)inf->JumpjetSpeed,
+           (int)inf->Mission,
+           (int)inf->MissionQueue,
+           (int)inf->Doing,
+           (unsigned)inf->TarCom,
+           (unsigned)inf->NavCom,
+           dist,
+           (int)Cell_X(Coord_Cell(inf->Coord)),
+           (int)Cell_Y(Coord_Cell(inf->Coord)),
+           (int)inf->PrimaryFacing.Current(),
+           (int)inf->PrimaryFacing.Desired(),
+           (int)inf->IsFiring,
+           what);
 }
 #endif
 

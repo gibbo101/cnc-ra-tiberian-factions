@@ -52,6 +52,7 @@
 #include <cmath>
 #include <vector>
 #include "function.h"
+#include "tf_log.h"
 #include "tf_settings.h"
 #include "tf_hpath.h"
 #include "tf_path_load.h"
@@ -798,43 +799,24 @@ PathType* FootClass::Find_Path(CELL dest, FacingType* final_moves, int maxlen, M
             }
         } while (!result && asThreat != -1);
 
-#if TF_DEV_BUILD // TF DEV: A* pathfinding diagnostic. Running success/fallback tally + every fallback logged. Compiled out of release builds.
+#if TF_DEV_BUILD
         {
-            static FILE* tf_astar_log = NULL;
-            static long tf_astar_success = 0;
-            static long tf_astar_fallback = 0;
-            if (tf_astar_log == NULL) {
-                const char* h = getenv("USERPROFILE");
-                if (h == NULL) h = getenv("HOME");
-                if (h != NULL) {
-                    char p[512];
-                    snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/tf_astar.log", h);
-                    // Append, not "w": each match re-inits the DLL and would otherwise wipe the
-                    // prior match's data before it can be read. Marker separates matches.
-                    tf_astar_log = fopen(p, "a");
-                    if (tf_astar_log != NULL) {
-                        fprintf(tf_astar_log, "==== A* log session start (new match / DLL init) ====\n");
-                    }
-                }
-            }
-            const char* who = (Techno_Type_Class() && Techno_Type_Class()->IniName) ? Techno_Type_Class()->IniName : "<?>";
-            if (result) {
-                tf_astar_success++;
-            } else {
-                tf_astar_fallback++;
-            }
-            if (tf_astar_log != NULL) {
-                // Per-fallback detail line (these are the interesting "A* gave up" cases),
-                // plus a running tally so a glance at the tail proves A* is live.
-                if (!result) {
-                    fprintf(tf_astar_log, "A* FALLBACK -> legacy: unit=%s src=(%d,%d) dst=(%d,%d) maxlen=%d [success=%ld fallback=%ld]\n",
-                            who, (int)Cell_X(source), (int)Cell_Y(source), (int)Cell_X(dest), (int)Cell_Y(dest),
-                            maxlen, tf_astar_success, tf_astar_fallback);
-                } else if ((tf_astar_success & 0xFF) == 0) {
-                    fprintf(tf_astar_log, "A* tally: success=%ld fallback=%ld\n",
-                            tf_astar_success, tf_astar_fallback);
-                }
-                fflush(tf_astar_log);
+            static long found = 0;
+            static long fallbacks = 0;
+            if (!result) {
+                fallbacks++;
+                TF_Log("tf_astar.log",
+                       "A* FALLBACK -> legacy: unit=%s src=(%d,%d) dst=(%d,%d) maxlen=%d [success=%ld fallback=%ld]",
+                       TF_Log_Name(this),
+                       (int)Cell_X(source),
+                       (int)Cell_Y(source),
+                       (int)Cell_X(dest),
+                       (int)Cell_Y(dest),
+                       maxlen,
+                       found,
+                       fallbacks);
+            } else if ((++found & 0xFF) == 0) {
+                TF_Log("tf_astar.log", "A* tally: success=%ld fallback=%ld", found, fallbacks);
             }
         }
 #endif

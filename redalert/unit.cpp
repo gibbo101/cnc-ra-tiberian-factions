@@ -98,6 +98,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_log.h"
 #include "tf_settings.h"
 #include "tf_hijack.h"
 #include "tf_grid.h"
@@ -450,7 +451,6 @@ COORDINATE UnitClass::Sort_Y(void) const
  *   05/31/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
 #if TF_DEV_BUILD
-static FILE* TF_Harv_Logfile(void); // fwd decl -- defined later in this TU; shared tf_astar.log
 #endif
 void UnitClass::AI(void)
 {
@@ -622,15 +622,12 @@ void UnitClass::AI(void)
                 Status = 0; // LOOKING -- top of UnitClass::Mission_Harvest's state machine
                 Assign_Mission(MISSION_HARVEST);
 #if TF_DEV_BUILD
-                {
-                    FILE* lf = TF_Harv_Logfile();
-                    if (lf != NULL) {
-                        fprintf(lf, "HARV-UNSTICK: harvester at (%d,%d) mission=%d wedged %lds -- restarted\n",
-                                (int)Cell_X(mycell), (int)Cell_Y(mycell), (int)Mission,
-                                (long)(stuck / TICKS_PER_SECOND));
-                        fflush(lf);
-                    }
-                }
+                TF_Log("tf_astar.log",
+                       "HARV-UNSTICK: harvester at (%d,%d) mission=%d wedged %lds -- restarted",
+                       (int)Cell_X(mycell),
+                       (int)Cell_Y(mycell),
+                       (int)Mission,
+                       (long)(stuck / TICKS_PER_SECOND));
 #endif
                 HarvStuckCell = mycell;
                 HarvStuckFrame = Frame;
@@ -3321,24 +3318,6 @@ int UnitClass::Field_Threat_Level(CELL seed) const
     return (count);
 }
 
-#if TF_DEV_BUILD // TF DEV: harvester unreachable-target diagnostic (shares tf_astar.log). Compiled out of release.
-static FILE* TF_Harv_Logfile(void)
-{
-    static FILE* f = NULL;
-    static bool tried = false;
-    if (!tried) {
-        tried = true;
-        const char* h = getenv("USERPROFILE");
-        if (h != NULL) {
-            char p[512];
-            snprintf(p, sizeof(p), "%s/Documents/CnCRemastered/tf_astar.log", h);
-            f = fopen(p, "a");
-        }
-    }
-    return (f);
-}
-#endif
-
 // Whether cell lies in a field blacklisted as unreachable whose blacklisting has not yet expired.
 bool UnitClass::Is_Harvest_Blacklisted(CELL cell) const
 {
@@ -3436,17 +3415,19 @@ void UnitClass::Blacklist_Harvest_Cell(CELL cell)
     HarvBadMax[slot] = XY_Cell(maxx, maxy);
     HarvBadExpiry[slot] = Frame + HARV_BLACKLIST_TTL;
 #if TF_DEV_BUILD
-    {
-        FILE* lf = TF_Harv_Logfile();
-        if (lf != NULL) {
-            fprintf(lf,
-                    "HARV-BLACKLIST: harvester at (%d,%d) gave up on unreachable ore field "
-                    "seed (%d,%d) bbox (%d,%d)-(%d,%d) %d cells, for %lds\n",
-                    Cell_X(Coord_Cell(Center_Coord())), Cell_Y(Coord_Cell(Center_Coord())), Cell_X(cell),
-                    Cell_Y(cell), minx, miny, maxx, maxy, n, (long)(HARV_BLACKLIST_TTL / TICKS_PER_SECOND));
-            fflush(lf);
-        }
-    }
+    TF_Log("tf_astar.log",
+           "HARV-BLACKLIST: harvester at (%d,%d) gave up on unreachable ore field "
+           "seed (%d,%d) bbox (%d,%d)-(%d,%d) %d cells, for %lds",
+           Cell_X(Coord_Cell(Center_Coord())),
+           Cell_Y(Coord_Cell(Center_Coord())),
+           Cell_X(cell),
+           Cell_Y(cell),
+           minx,
+           miny,
+           maxx,
+           maxy,
+           n,
+           (long)(HARV_BLACKLIST_TTL / TICKS_PER_SECOND));
 #endif
 }
 
@@ -3569,32 +3550,40 @@ bool UnitClass::Goto_Tiberium(int rad, bool pathcost)
                         best = candidates[0];
                     Assign_Destination(::As_Target(best));
 #if TF_DEV_BUILD
-                    {
-                        FILE* lf = TF_Harv_Logfile();
-                        if (lf != NULL) {
-                            fprintf(lf,
-                                    "HARV-FIELD: harvester at (%d,%d) zone=%d picked field (%d,%d) path=%d "
-                                    "from %d cand | nearest-ore (%d,%d) d=%d%s blskips=%d%s\n",
-                                    Cell_X(src), Cell_Y(src), Map[src].Zones[Class->MZone],
-                                    Cell_X(best), Cell_Y(best),
-                                    (bestpath == 0x7FFFFFFF ? -1 : bestpath), ncand,
-                                    Cell_X(dbg_nearestore), Cell_Y(dbg_nearestore),
-                                    (dbg_nearestd2 == 0x7FFFFFFF ? -1 : dbg_nearestd2),
-                                    (dbg_nearestbl ? " BLACKLISTED" : ""), dbg_blskips,
-                                    (best != candidates[0]) ? " [override]" : "");
-                            fprintf(lf, "    richthresh=%d tier=%s\n", richthresh,
-                                    bestfull ? "rich(nearest)" : (bestrich ? "fallback(richest)" : "crowflies"));
-                            for (int i = 0; i < ncand; i++) {
-                                fprintf(lf, "    cand[%d] (%d,%d) zone=%d val=%d field=%d apath=%d threat=%d eff=%d%s%s\n", i,
-                                        Cell_X(candidates[i]), Cell_Y(candidates[i]),
-                                        Map[candidates[i]].Zones[Class->MZone], candvalue[i], candfield[i],
-                                        candpath[i], candthreat[i],
-                                        (candpath[i] > 0 ? candpath[i] + candthreat[i] * HARV_THREAT_PENALTY : candpath[i]),
-                                        (candfield[i] >= richthresh) ? " RICH" : "",
-                                        (candthreat[i] > 0) ? " THREATENED" : "");
-                            }
-                            fflush(lf);
-                        }
+                    TF_Log("tf_astar.log",
+                           "HARV-FIELD: harvester at (%d,%d) zone=%d picked field (%d,%d) path=%d "
+                           "from %d cand | nearest-ore (%d,%d) d=%d%s blskips=%d%s",
+                           Cell_X(src),
+                           Cell_Y(src),
+                           Map[src].Zones[Class->MZone],
+                           Cell_X(best),
+                           Cell_Y(best),
+                           (bestpath == 0x7FFFFFFF ? -1 : bestpath),
+                           ncand,
+                           Cell_X(dbg_nearestore),
+                           Cell_Y(dbg_nearestore),
+                           (dbg_nearestd2 == 0x7FFFFFFF ? -1 : dbg_nearestd2),
+                           (dbg_nearestbl ? " BLACKLISTED" : ""),
+                           dbg_blskips,
+                           (best != candidates[0]) ? " [override]" : "");
+                    TF_Log("tf_astar.log",
+                           "    richthresh=%d tier=%s",
+                           richthresh,
+                           bestfull ? "rich(nearest)" : (bestrich ? "fallback(richest)" : "crowflies"));
+                    for (int i = 0; i < ncand; i++) {
+                        TF_Log("tf_astar.log",
+                               "    cand[%d] (%d,%d) zone=%d val=%d field=%d apath=%d threat=%d eff=%d%s%s",
+                               i,
+                               Cell_X(candidates[i]),
+                               Cell_Y(candidates[i]),
+                               Map[candidates[i]].Zones[Class->MZone],
+                               candvalue[i],
+                               candfield[i],
+                               candpath[i],
+                               candthreat[i],
+                               (candpath[i] > 0 ? candpath[i] + candthreat[i] * HARV_THREAT_PENALTY : candpath[i]),
+                               (candfield[i] >= richthresh) ? " RICH" : "",
+                               (candthreat[i] > 0) ? " THREATENED" : "");
                     }
 #endif
                     return (false);
@@ -5018,32 +5007,21 @@ MoveType UnitClass::Can_Enter_Cell(CELL cell, FacingType) const
                         // Two of a player's moving vehicles nose to nose block each other for good on a one-wide
                         // bridge; log both ids.
                         if (House && House->IsHuman) {
-                            static FILE* tf_headon_log = NULL;
-                            static bool tf_headon_tried = false;
-                            if (!tf_headon_tried) {
-                                tf_headon_tried = true;
-                                const char* h = getenv("USERPROFILE");
-                                if (h == NULL)
-                                    h = getenv("HOME");
-                                if (h != NULL) {
-                                    char hp[512];
-                                    snprintf(hp, sizeof(hp), "%s/Documents/CnCRemastered/tf_astar.log", h);
-                                    tf_headon_log = fopen(hp, "a");
-                                }
-                            }
-                            if (tf_headon_log != NULL) {
-                                CELL mypos = Coord_Cell(Center_Coord());
-                                CELL oppos = Coord_Cell(obj->Center_Coord());
-                                const char* me =
-                                    (Techno_Type_Class() && Techno_Type_Class()->IniName) ? Techno_Type_Class()->IniName : "<?>";
-                                TechnoTypeClass const* ott = ((TechnoClass const*)obj)->Techno_Type_Class();
-                                const char* them = (ott && ott->IniName) ? ott->IniName : "<?>";
-                                fprintf(tf_headon_log,
-                                        "HEADON: me=%s mypos=(%d,%d) testcell=(%d,%d) vs=%s theirpos=(%d,%d) myid=%d theirid=%d\n",
-                                        me, (int)Cell_X(mypos), (int)Cell_Y(mypos), (int)Cell_X(cell), (int)Cell_Y(cell),
-                                        them, (int)Cell_X(oppos), (int)Cell_Y(oppos), (int)As_Target(), (int)obj->As_Target());
-                                fflush(tf_headon_log);
-                            }
+                            CELL mypos = Coord_Cell(Center_Coord());
+                            CELL oppos = Coord_Cell(obj->Center_Coord());
+                            TF_Log("tf_astar.log",
+                                   "HEADON: me=%s mypos=(%d,%d) testcell=(%d,%d) vs=%s theirpos=(%d,%d) myid=%d "
+                                   "theirid=%d",
+                                   TF_Log_Name(this),
+                                   (int)Cell_X(mypos),
+                                   (int)Cell_Y(mypos),
+                                   (int)Cell_X(cell),
+                                   (int)Cell_Y(cell),
+                                   TF_Log_Name((TechnoClass const*)obj),
+                                   (int)Cell_X(oppos),
+                                   (int)Cell_Y(oppos),
+                                   (int)As_Target(),
+                                   (int)obj->As_Target());
                         }
 #endif
                         return (MOVE_NO);

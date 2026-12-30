@@ -172,7 +172,7 @@ The engineering survey's findings:
 **Phasing.** (a) The eviction fix (finding 2), live-verified: prereq-gated AND capture-offered (`TDGAFLD`) cameos
 withdraw on loss and return on rebuild, with zero spurious evictions in ~10k frames. Its capture-side effect stays
 latent while narrow `Owner=` lists (`[TDMTNK] Owner=GoodGuy`) do the discriminating, which is why it landed first.
-Its diagnostic stays live under `TF_DEV_BUILD`: `MOD_DEBUG_EVICT.txt`, where `rule=prereq` is changed behaviour and
+Its diagnostic stays live under `TF_DEV_BUILD`: `tf_evict.log`, where `rule=prereq` is changed behaviour and
 `rule=factory` vanilla. (b) ConYard + MCV split, (c) War Factory, (d) Helipad last (dual nature); the role-flag
 refactor landed with (b).
 
