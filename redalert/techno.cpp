@@ -1292,9 +1292,7 @@ RadioMessageType TechnoClass::Receive_Message(RadioClass* from, RadioMessageType
             // TF: a minelayer that only needed re-arming leaves the pad at once (rally point, else a smart exit, else
             // a scatter) and hangs up, as the bay never sends it RUN_AWAY (CFE port).
             if ((Health_Ratio() >= Rule.ConditionGreen) && !Target_Legal(((UnitClass*)this)->NavCom) && from != NULL
-                && (from->What_Am_I() == RTTI_BUILDING)
-                && (*((BuildingClass*)from) == STRUCT_REPAIR || *((BuildingClass*)from) == STRUCT_TDFIX
-                    || *((BuildingClass*)from) == STRUCT_TSDEPT)) {
+                && (from->What_Am_I() == RTTI_BUILDING) && ((BuildingClass*)from)->Class->Is_Repair_Bay()) {
                 TARGET rallyto = ((BuildingClass*)from)->RallyPoint;
                 if (Target_Legal(rallyto) && (As_Target() != rallyto)
                     && (::As_Target(Coord_Cell(Coord)) != rallyto)) {
@@ -7154,9 +7152,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             ** Check if it's a harvester, to show the right type of pips for the
             ** various minerals it could have harvested.
             */
-            if (What_Am_I() == RTTI_UNIT
-                && (*(UnitClass*)this == UNIT_HARVESTER || *(UnitClass*)this == UNIT_TDHARV
-                    || *(UnitClass*)this == UNIT_TSHARV)) {
+            if (What_Am_I() == RTTI_UNIT && ((UnitClass*)this)->Class->IsToHarvest) {
                 UnitClass* harv = (UnitClass*)this;
 
                 int iron = harv->Gems;
@@ -7431,9 +7427,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
                 if (building == NULL)
                     continue;
 
-                bool tdafld_match = looking_for_airstrip
-                                    && (*building == STRUCT_AIRSTRIP || *building == STRUCT_TDAFLD
-                                        || *building == STRUCT_TDGAFLD);
+                bool tdafld_match = looking_for_airstrip && building->Class->Is_Airstrip();
                 bool tdhpad_match = looking_for_helipad && building->Class->Is_Helipad();
                 bool tdfix_match = looking_for_repair
                                    && (*building == STRUCT_TDFIX || *building == STRUCT_TSDEPT);

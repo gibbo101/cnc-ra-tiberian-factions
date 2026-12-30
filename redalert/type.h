@@ -858,6 +858,15 @@ public:
     // True for every helicopter pad: the shared, faction and TS pads.
     bool Is_Helipad(void) const;
 
+    // True for every ore or Tiberium refinery and every vehicle repair bay.
+    bool Is_Refinery(void) const;
+    bool Is_Repair_Bay(void) const;
+
+    // True for every fixed-wing strip. A plane base is a strip that builds and rearms planes, which Nod's
+    // delivery airstrip doesn't.
+    bool Is_Airstrip(void) const;
+    bool Is_Plane_Base(void) const;
+
     // Is this a TD or TS building rather than a Red Alert one, and is it TS? They pick the construction and
     // place-down sounds.
     bool Is_Tiberian_Era(void) const;

@@ -1247,8 +1247,7 @@ BuildingClass* AircraftClass::TF_Cargo_Airstrip(void)
 {
     for (int i = 0; i < Buildings.Count(); i++) {
         BuildingClass* b = Buildings.Ptr(i);
-        if (b != NULL && b->IsLeader && !b->IsInLimbo && b->House == House
-            && (*b == STRUCT_TDAFLD || *b == STRUCT_AIRSTRIP || *b == STRUCT_TDGAFLD)
+        if (b != NULL && b->IsLeader && !b->IsInLimbo && b->House == House && b->Class->Is_Airstrip()
             && Transmit_Message(RADIO_CAN_LOAD, b) == RADIO_ROGER) {
             return b;
         }
@@ -2882,10 +2881,7 @@ ActionType AircraftClass::What_Action(ObjectClass const* target) const
     // dock overrides' != ACTION_ATTACK test would let an unarmed aircraft dock at an enemy repair bay.
     if (House->IsPlayerControl && action == ACTION_SELECT && target->What_Am_I() == RTTI_BUILDING) {
         BuildingClass* building = (BuildingClass*)target;
-        if ((building->Class->Type == STRUCT_REPAIR || building->Class->Type == STRUCT_TDFIX
-             || building->Class->Type == STRUCT_TSDEPT)
-            && !building->In_Radio_Contact()
-            && !building->Is_Something_Attached()) {
+        if (building->Class->Is_Repair_Bay() && !building->In_Radio_Contact() && !building->Is_Something_Attached()) {
             action = ACTION_ENTER;
         }
     }
@@ -4636,9 +4632,7 @@ int AircraftClass::Mission_Guard(void)
         if (!In_Radio_Contact()
             || (Height == 0
                 && (Contact_With_Whom()->What_Am_I() != RTTI_BUILDING
-                    || (*((BuildingClass*)Contact_With_Whom()) != STRUCT_REPAIR
-                        && *((BuildingClass*)Contact_With_Whom()) != STRUCT_TDFIX
-                        && *((BuildingClass*)Contact_With_Whom()) != STRUCT_TSDEPT)))) {
+                    || !((BuildingClass*)Contact_With_Whom())->Class->Is_Repair_Bay()))) {
 
             BuildingClass* building = Find_Docking_Bay(STRUCT_REPAIR, true);
             if (building != NULL) {

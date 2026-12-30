@@ -7867,8 +7867,7 @@ int HouseClass::TF_Harvesters_Owned(void) const
     int owned = 0;
     for (int index = 0; index < Units.Count(); index++) {
         UnitClass const* u = Units.Ptr(index);
-        if (u != NULL && (HouseClass const*)u->House == this
-            && (*u == UNIT_TDHARV || *u == UNIT_HARVESTER || *u == UNIT_TSHARV)) {
+        if (u != NULL && (HouseClass const*)u->House == this && u->Class->IsToHarvest) {
             owned++;
         }
     }
@@ -9266,8 +9265,7 @@ bool HouseClass::TF_Has_Income(void) const
     }
     for (int index = 0; index < Units.Count(); index++) {
         UnitClass const* u = Units.Ptr(index);
-        if (u != NULL && (HouseClass*)u->House == this
-            && (*u == UNIT_TDHARV || *u == UNIT_HARVESTER || *u == UNIT_TSHARV)) {
+        if (u != NULL && (HouseClass*)u->House == this && u->Class->IsToHarvest) {
             return (true);
         }
     }
@@ -9637,13 +9635,6 @@ static CELL TF_Ferry_Shore_Cell(int wzone, int landzone, COORDINATE nearto, CELL
     return (best);
 }
 
-// True for every MCV hull of every lineage.
-static bool TF_Is_MCV(UnitClass const* u)
-{
-    return (*u == UNIT_MCV || *u == UNIT_TDMCV || *u == UNIT_AMCV || *u == UNIT_SMCV || *u == UNIT_TDGMCV
-            || *u == UNIT_TDNMCV || *u == UNIT_TSMCV || *u == UNIT_TSNMCV);
-}
-
 /*
 **	Is this vessel or foot already committed to another of the house's convoy slots?
 */
@@ -9862,7 +9853,7 @@ bool HouseClass::TF_Ferry_Wants_MCV(void) const
     }
     for (int index = 0; index < Units.Count(); index++) {
         UnitClass const* u = Units.Ptr(index);
-        if (u != NULL && (HouseClass const*)u->House == this && u->Strength > 0 && TF_Is_MCV(u)) {
+        if (u != NULL && (HouseClass const*)u->House == this && u->Strength > 0 && u->Class->Is_MCV()) {
             return (false);
         }
     }
@@ -9957,7 +9948,7 @@ void HouseClass::TF_Ferry_AI(void)
                 } else if (Map[Coord_Cell(f->Center_Coord())].Zones[MZONE_NORMAL] != enemyland) {
                     continue;
                 }
-                if (heap == 0 && TF_Is_MCV((UnitClass*)f)) {
+                if (heap == 0 && ((UnitClass*)f)->Class->Is_MCV()) {
                     if (f->Mission == MISSION_GUARD) {
                         if (rally != 0 && ::Distance(f->Center_Coord(), Cell_Coord(rally)) > 2 * CELL_LEPTON_W) {
                             f->Assign_Mission(MISSION_MOVE);
@@ -10093,7 +10084,7 @@ void HouseClass::TF_Ferry_AI(void)
                 for (int index = 0; index < Units.Count(); index++) {
                     UnitClass* u = Units.Ptr(index);
                     if (u != NULL && (HouseClass*)u->House == this && !u->IsInLimbo && u->Strength > 0
-                        && TF_Is_MCV(u) && !u->Team.Is_Valid() && u->Mission == MISSION_GUARD
+                        && u->Class->Is_MCV() && !u->Team.Is_Valid() && u->Mission == MISSION_GUARD
                         && Map[Coord_Cell(u->Center_Coord())].Zones[MZONE_NORMAL] == ourland
                         && !TF_Ferry_Claimed(hidx, oi, u->As_Target())) {
                         op.Roster[op.RosterCount++] = u->As_Target();
@@ -10500,8 +10491,7 @@ int HouseClass::AI_Building(void)
         int tf_harv_count = 0;
         for (int hindex = 0; hindex < Units.Count(); hindex++) {
             UnitClass const* hu = Units.Ptr(hindex);
-            if (hu != NULL && (HouseClass*)hu->House == this
-                && (*hu == UNIT_TDHARV || *hu == UNIT_HARVESTER || *hu == UNIT_TSHARV)) {
+            if (hu != NULL && (HouseClass*)hu->House == this && hu->Class->IsToHarvest) {
                 tf_harv_count++;
             }
         }
@@ -12589,7 +12579,7 @@ TARGET HouseClass::Find_Juicy_Target(COORDINATE coord) const
             if (unit->Anti_Air())
                 val *= 2;
 
-            if (*unit == UNIT_HARVESTER || *unit == UNIT_TDHARV || *unit == UNIT_TSHARV)
+            if (unit->Class->IsToHarvest)
                 val /= 2;
 
             if (value == 0 || val < value) {

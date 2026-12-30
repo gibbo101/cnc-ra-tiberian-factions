@@ -515,7 +515,7 @@ void UnitClass::AI(void)
 
     // TF: the RA harvester's dust loop wraps here, every frame: Mission_Unload runs too seldom, so the bucket would
     // bob. See docs/harvester-docking-rework-plan.md.
-    if (IsDumping && (*this == UNIT_HARVESTER || *this == UNIT_TDHARV || *this == UNIT_TSHARV)) {
+    if (IsDumping && Class->IsToHarvest) {
         if (Mission != MISSION_UNLOAD) {
             // IsDumping blocks driving, and nothing else clears it for a harvester ordered away mid-unload.
             IsDumping = false;
@@ -676,9 +676,7 @@ void UnitClass::AI(void)
     // booking does not inflate other harvesters' wait estimates (CFE port).
     if (Class->IsToHarvest && Mission != MISSION_HARVEST) {
         if (Mission != MISSION_ENTER || !In_Radio_Contact() || Contact_With_Whom()->What_Am_I() != RTTI_BUILDING
-            || (*((BuildingClass*)Contact_With_Whom()) != STRUCT_REFINERY
-                && *((BuildingClass*)Contact_With_Whom()) != STRUCT_TDPROC
-                && *((BuildingClass*)Contact_With_Whom()) != STRUCT_TSPROC)) {
+            || !((BuildingClass*)Contact_With_Whom())->Class->Is_Refinery()) {
             TiberiumUnloadRefinery = TARGET_NONE;
         }
     }
@@ -1354,9 +1352,7 @@ RadioMessageType UnitClass::Receive_Message(RadioClass* from, RadioMessageType m
     case RADIO_RUN_AWAY:
         if (Class->IsToHarvest && In_Radio_Contact() && Mission == MISSION_ENTER) {
             TechnoClass* contact = Contact_With_Whom();
-            if (contact->What_Am_I() == RTTI_BUILDING
-                && (*((BuildingClass*)contact) == STRUCT_REFINERY || *((BuildingClass*)contact) == STRUCT_TDPROC
-                    || *((BuildingClass*)contact) == STRUCT_TSPROC)) {
+            if (contact->What_Am_I() == RTTI_BUILDING && ((BuildingClass*)contact)->Class->Is_Refinery()) {
                 // Slight hack; set a target so the harvest mission knows to skip to finding home state
                 Assign_Mission(MISSION_HARVEST);
                 TarCom = As_Target();
@@ -1368,9 +1364,7 @@ RadioMessageType UnitClass::Receive_Message(RadioClass* from, RadioMessageType m
             **	sensible exit cell instead of the dumb scatter.
             */
             TechnoClass* contact = Contact_With_Whom();
-            if (contact->What_Am_I() == RTTI_BUILDING
-                && (*((BuildingClass*)contact) == STRUCT_REPAIR || *((BuildingClass*)contact) == STRUCT_TDFIX
-                    || *((BuildingClass*)contact) == STRUCT_TSDEPT)) {
+            if (contact->What_Am_I() == RTTI_BUILDING && ((BuildingClass*)contact)->Class->Is_Repair_Bay()) {
                 if (DoSmarterRunAway()) {
                     return (RADIO_ROGER);
                 }
@@ -1731,8 +1725,7 @@ ResultType UnitClass::Take_Damage(int& damage, int distance, WarheadType warhead
                 /*
                 **	Try to return to base if possible.
                 */
-                if ((*this == UNIT_HARVESTER || *this == UNIT_TDHARV || *this == UNIT_TSHARV) && Pip_Count()
-                    && Health_Ratio() <= Rule.ConditionYellow) {
+                if (Class->IsToHarvest && Pip_Count() && Health_Ratio() <= Rule.ConditionYellow) {
 
                     /*
                     **	Find nearby refinery and head to it?
@@ -1754,7 +1747,7 @@ ResultType UnitClass::Take_Damage(int& damage, int distance, WarheadType warhead
         /*
         **	Computer controlled harvester will radio for help if they are attacked.
         */
-        if ((*this == UNIT_HARVESTER || *this == UNIT_TDHARV || *this == UNIT_TSHARV) && !House->IsHuman && source) {
+        if (Class->IsToHarvest && !House->IsHuman && source) {
             Base_Is_Attacked(source);
         }
     }
@@ -2035,9 +2028,7 @@ void UnitClass::Player_Assign_Mission(MissionType mission, TARGET target, TARGET
         HarvTargetCell = -1;
     } else if (mission == MISSION_ENTER) {
         BuildingClass* building = As_Building(destination);
-        if (building != NULL
-            && (*building == STRUCT_REFINERY || *building == STRUCT_TDPROC || *building == STRUCT_TSPROC)
-            && building->In_Radio_Contact()) {
+        if (building != NULL && building->Class->Is_Refinery() && building->In_Radio_Contact()) {
             building->Transmit_Message(RADIO_OVER_OUT);
         }
     }
@@ -2569,11 +2560,8 @@ void UnitClass::Per_Cell_Process(PCPType why)
             } else {
                 TechnoClass* contact = Contact_With_Whom();
                 if (Transmit_Message(RADIO_UNLOADED) == RADIO_RUN_AWAY) {
-                    if ((*this == UNIT_HARVESTER || *this == UNIT_TDHARV || *this == UNIT_TSHARV) && contact
-                        && contact->What_Am_I() == RTTI_BUILDING
-                        && *((BuildingClass*)contact) != STRUCT_REPAIR
-                        && *((BuildingClass*)contact) != STRUCT_TDFIX
-                        && *((BuildingClass*)contact) != STRUCT_TSDEPT) {
+                    if (Class->IsToHarvest && contact && contact->What_Am_I() == RTTI_BUILDING
+                        && !((BuildingClass*)contact)->Class->Is_Repair_Bay()) {
                         Assign_Mission(MISSION_HARVEST);
                     } else if (!Target_Legal(NavCom)) {
                         Scatter(0, true);
@@ -2590,7 +2578,7 @@ void UnitClass::Per_Cell_Process(PCPType why)
                         }
                     }
                 } else {
-                    if ((*this == UNIT_HARVESTER || *this == UNIT_TDHARV || *this == UNIT_TSHARV)) {
+                    if (Class->IsToHarvest) {
                         if (Target_Legal(ArchiveTarget)) {
                             Assign_Mission(MISSION_HARVEST);
                             Assign_Destination(ArchiveTarget);
@@ -5117,10 +5105,7 @@ MoveType UnitClass::Can_Enter_Cell(CELL cell, FacingType) const
             */
             if (obj == Contact_With_Whom()
                 && (IsTethered
-                    || (obj->What_Am_I() == RTTI_BUILDING
-                        && (*((BuildingClass*)obj) == STRUCT_REPAIR
-                            || *((BuildingClass*)obj) == STRUCT_TDFIX
-                            || *((BuildingClass*)obj) == STRUCT_TSDEPT)))) {
+                    || (obj->What_Am_I() == RTTI_BUILDING && ((BuildingClass*)obj)->Class->Is_Repair_Bay()))) {
                 return (MOVE_OK);
             }
 
@@ -5545,8 +5530,7 @@ ActionType UnitClass::What_Action(ObjectClass const* object) const
     */
     if (is_player_controlled && action == ACTION_SELECT && object->What_Am_I() == RTTI_BUILDING) {
         BuildingClass* building = (BuildingClass*)object;
-        if ((building->Class->Type == STRUCT_REPAIR || building->Class->Type == STRUCT_TDFIX
-             || building->Class->Type == STRUCT_TSDEPT)
+        if (building->Class->Is_Repair_Bay()
             && ((UnitClass*)this)->Transmit_Message(RADIO_CAN_LOAD, building) == RADIO_ROGER
             && !building->In_Radio_Contact() && !building->Is_Something_Attached()) {
             action = ACTION_MOVE;
@@ -5557,8 +5541,7 @@ ActionType UnitClass::What_Action(ObjectClass const* object) const
     // docks when it frees (CFE port).
     if (is_player_controlled && action == ACTION_SELECT && object->What_Am_I() == RTTI_BUILDING) {
         BuildingClass* building = (BuildingClass*)object;
-        if (building->Class->Type == STRUCT_REPAIR || building->Class->Type == STRUCT_TDFIX
-            || building->Class->Type == STRUCT_TSDEPT) {
+        if (building->Class->Is_Repair_Bay()) {
             action = ACTION_ENTER;
         }
     }
@@ -5780,8 +5763,7 @@ int UnitClass::Mission_Enter(void)
             contact = As_Techno(ArchiveTarget);
         }
         if (contact != NULL && contact->What_Am_I() == RTTI_BUILDING
-            && (*((BuildingClass*)contact) == STRUCT_REFINERY || *((BuildingClass*)contact) == STRUCT_TDPROC
-                || *((BuildingClass*)contact) == STRUCT_TSPROC)) {
+            && ((BuildingClass*)contact)->Class->Is_Refinery()) {
             TiberiumUnloadRefinery = contact->As_Target();
         }
     }
@@ -5982,7 +5964,7 @@ int UnitClass::Pip_Count(void) const
         return (retval);
     }
 
-    if ((*this == UNIT_HARVESTER || *this == UNIT_TDHARV || *this == UNIT_TSHARV)) {
+    if (Class->IsToHarvest) {
         return ((Gold + Gems) / 4);
     }
 
@@ -6400,7 +6382,7 @@ fixed UnitClass::Tiberium_Load(void) const
 {
     assert(IsActive);
 
-    if ((*this == UNIT_HARVESTER || *this == UNIT_TDHARV || *this == UNIT_TSHARV)) {
+    if (Class->IsToHarvest) {
         return (fixed(Tiberium, Rule.BailCount));
     }
     return (0);
@@ -6461,7 +6443,7 @@ bool UnitClass::DoSmarterRunAway(void)
     }
 
     BuildingClass* beneathme = Map[Coord].Cell_Building();
-    if (!beneathme || (*beneathme != STRUCT_REPAIR && *beneathme != STRUCT_TDFIX && *beneathme != STRUCT_TSDEPT)) {
+    if (!beneathme || !beneathme->Class->Is_Repair_Bay()) {
         return false;
     }
 
@@ -6573,8 +6555,7 @@ bool UnitClass::MinelayerGoHome(void)
     for (int i = 0; i < Buildings.Count(); ++i) {
         BuildingClass* pad = Buildings.Ptr(i);
         if ((pad != NULL) && pad->IsActive && !pad->IsInLimbo && (pad->House == House)
-            && (pad->Mission != MISSION_DECONSTRUCTION)
-            && ((*pad == STRUCT_REPAIR) || (*pad == STRUCT_TDFIX) || (*pad == STRUCT_TSDEPT))
+            && (pad->Mission != MISSION_DECONSTRUCTION) && pad->Class->Is_Repair_Bay()
             && (Map[pad->Center_Coord()].Zones[Techno_Type_Class()->MZone]
                 == Map[Center_Coord()].Zones[Techno_Type_Class()->MZone])) {
             int score = Lepton_To_Cell(Distance(pad));
@@ -6670,8 +6651,7 @@ bool UnitClass::MinelayerFindSpot(void)
 static bool TF_Refinery_In_Reach(UnitClass const* harv, BuildingClass const* refinery)
 {
     return (refinery != NULL && refinery->House == harv->House && !refinery->IsInLimbo
-            && refinery->Mission != MISSION_DECONSTRUCTION
-            && (*refinery == STRUCT_REFINERY || *refinery == STRUCT_TDPROC || *refinery == STRUCT_TSPROC)
+            && refinery->Mission != MISSION_DECONSTRUCTION && refinery->Class->Is_Refinery()
             && Map[refinery->Center_Coord()].Zones[harv->Techno_Type_Class()->MZone]
                    == Map[harv->Center_Coord()].Zones[harv->Techno_Type_Class()->MZone]);
 }
@@ -7027,17 +7007,17 @@ void UnitClass::Assign_Destination(TARGET target)
                     **	HACK ALERT: The repair bay is counting on the assignment of the NavCom by this routine.
                     **	The refinery must NOT have the navcom assigned by this routine.
                     */
-                    if (*b != STRUCT_REPAIR && *b != STRUCT_TDFIX && *b != STRUCT_TSDEPT) {
+                    if (!b->Class->Is_Repair_Bay()) {
                         target = TARGET_NONE;
                     }
                 } else {
                     if (Transmit_Message(RADIO_DOCKING, b) != RADIO_ROGER) {
                         Transmit_Message(RADIO_OVER_OUT);
-                        if (*b == STRUCT_REPAIR || *b == STRUCT_TDFIX || *b == STRUCT_TSDEPT) {
+                        if (b->Class->Is_Repair_Bay()) {
                             ArchiveTarget = target;
                         }
                     }
-                    if (*b != STRUCT_REPAIR && *b != STRUCT_TDFIX && *b != STRUCT_TSDEPT) {
+                    if (!b->Class->Is_Repair_Bay()) {
                         ArchiveTarget = target;
                         target = TARGET_NONE;
                     }
@@ -7077,7 +7057,7 @@ void UnitClass::Assign_Destination(TARGET target)
     **	If the player clicked on a friendly repair facility and the repair
     **	facility is currently not involved with some other unit (radio or unloading).
     */
-    if (b != NULL && (*b == STRUCT_REPAIR || *b == STRUCT_TDFIX || *b == STRUCT_TSDEPT)) {
+    if (b != NULL && b->Class->Is_Repair_Bay()) {
         if (b->In_Radio_Contact() && (b->Contact_With_Whom() != this)) {
             //			if (target != NULL) {
             ArchiveTarget = target;

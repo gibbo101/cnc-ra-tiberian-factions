@@ -277,13 +277,10 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
     case RADIO_HELLO:
         // A refinery's attached harvester is in limbo, which breaks radio contact, so the dock looks free. Refuse
         // hellos while one is attached, or a second harvester docks into it and attaches twice.
-        if ((Class->Type == STRUCT_REFINERY || Class->Type == STRUCT_TDPROC || Class->Type == STRUCT_TSPROC)
-            && Is_Something_Attached()) {
+        if (Class->Is_Refinery() && Is_Something_Attached()) {
             return (RADIO_NEGATIVE);
         }
-        if (TF_Units_Harvesters()
-            && (Class->Type == STRUCT_REFINERY || Class->Type == STRUCT_TDPROC || Class->Type == STRUCT_TSPROC)
-            && In_Radio_Contact()) {
+        if (TF_Units_Harvesters() && Class->Is_Refinery() && In_Radio_Contact()) {
             if (from != NULL && from->What_Am_I() == RTTI_UNIT && ((UnitClass*)from)->Class->IsToHarvest
                 && Contact_With_Whom()->What_Am_I() == RTTI_UNIT) {
 
@@ -310,8 +307,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
         if (!House->Is_Ally(from))
             return (RADIO_STATIC);
         if (Mission == MISSION_CONSTRUCTION || Mission == MISSION_DECONSTRUCTION || BState == BSTATE_CONSTRUCTION
-            || (!ScenarioInit && Class->Type != STRUCT_REFINERY && Class->Type != STRUCT_TDPROC
-                && Class->Type != STRUCT_TSPROC && In_Radio_Contact()))
+            || (!ScenarioInit && !Class->Is_Refinery() && In_Radio_Contact()))
             return (RADIO_NEGATIVE);
         switch (Class->Type) {
         case STRUCT_AIRSTRIP:
@@ -352,8 +348,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
             // RADIO_IM_IN and in Mission_Unload.
             bool right_harvester = false;
             if (from->What_Am_I() == RTTI_UNIT) {
-                right_harvester = (*((UnitClass*)from) == UNIT_HARVESTER || *((UnitClass*)from) == UNIT_TDHARV
-                                   || *((UnitClass*)from) == UNIT_TSHARV);
+                right_harvester = ((UnitClass*)from)->Class->IsToHarvest;
             }
             if (right_harvester && (ScenarioInit || !Is_Something_Attached())) {
                 return ((Contact_With_Whom() != from) ? RADIO_ROGER : RADIO_NEGATIVE);
@@ -441,8 +436,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
 
         // TF: a refinery refuses docking from anyone but its customer. A queued unit's polls would otherwise run
         // the coordination below at the customer, restarting its docking and overwriting its destination.
-        if ((*this == STRUCT_REFINERY || *this == STRUCT_TDPROC || *this == STRUCT_TSPROC)
-            && (Is_Something_Attached() || (In_Radio_Contact() && Contact_With_Whom() != from))) {
+        if (Class->Is_Refinery() && (Is_Something_Attached() || (In_Radio_Contact() && Contact_With_Whom() != from))) {
             return (RADIO_NEGATIVE);
         }
 
@@ -450,8 +444,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
         **	When in radio contact for loading, the refinery starts
         **	flashing the lights.
         */
-        if ((*this == STRUCT_REFINERY || *this == STRUCT_TDPROC || *this == STRUCT_TSPROC)
-            && BState != BSTATE_FULL) {
+        if (Class->Is_Refinery() && BState != BSTATE_FULL) {
             Begin_Mode(BSTATE_FULL);
         }
 
@@ -470,7 +463,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
         **	be able to satisfy the request to load by bumping off any
         **	preoccupying task.
         */
-        if (*this == STRUCT_REPAIR || *this == STRUCT_TDFIX || *this == STRUCT_TSDEPT) {
+        if (Class->Is_Repair_Bay()) {
             if (Contact_With_Whom() != from) {
                 if (Transmit_Message(RADIO_ON_DEPOT) == RADIO_ROGER) {
                     if (Transmit_Message(RADIO_NEED_REPAIR) == RADIO_NEGATIVE) {
@@ -559,8 +552,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
                 **	procedure now. If it can't, then tell it to get outta here.
                 */
                 Transmit_Message(RADIO_TETHER);
-                if ((*this == STRUCT_REFINERY || *this == STRUCT_TDPROC || *this == STRUCT_TSPROC)
-                    && Transmit_Message(RADIO_BACKUP_NOW, from) != RADIO_ROGER) {
+                if (Class->Is_Refinery() && Transmit_Message(RADIO_BACKUP_NOW, from) != RADIO_ROGER) {
                     from->Scatter(0, true, true);
                 }
             }
@@ -574,7 +566,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
     */
     case RADIO_ARE_REFINERY:
         if (Is_Something_Attached() || In_Radio_Contact() || IsInLimbo || House->Class->House != from->Owner()
-            || ((*this != STRUCT_REFINERY && *this != STRUCT_TDPROC && *this != STRUCT_TSPROC)
+            || (!Class->Is_Refinery()
                 /* && *this != STRUCT_REPAIR*/)) {
             return (RADIO_NEGATIVE);
         }
@@ -610,7 +602,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
     */
     case RADIO_OVER_OUT:
         Begin_Mode(BSTATE_IDLE);
-        if (*this == STRUCT_REPAIR || *this == STRUCT_TDFIX || *this == STRUCT_TSDEPT) {
+        if (Class->Is_Repair_Bay()) {
             Assign_Mission(MISSION_GUARD);
         }
         TechnoClass::Receive_Message(from, message, param);
@@ -622,14 +614,14 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
     **	this event occurs.
     */
     case RADIO_UNLOADED:
-        if (*this == STRUCT_REPAIR || *this == STRUCT_TDFIX || *this == STRUCT_TSDEPT) {
+        if (Class->Is_Repair_Bay()) {
             if (Distance(from) < 0x0180) {
                 return (RADIO_ROGER);
             }
         }
         // TF: when the harvester leaves, the refinery's lights go off, as in TD, and with the harvester switch on the
         // house's queued harvesters re-run refinery selection so the freed dock is considered (CFE Patch Redux port).
-        if (*this == STRUCT_REFINERY || *this == STRUCT_TDPROC || *this == STRUCT_TSPROC) {
+        if (Class->Is_Refinery()) {
             Begin_Mode(BSTATE_IDLE);
 
             if (TF_Units_Harvesters() && IsActive && !IsInLimbo && HasOpened) {
@@ -653,8 +645,8 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass* from, RadioMessageTy
         }
 
         if (*this == STRUCT_WEAP || *this == STRUCT_AWEAP || *this == STRUCT_SWEAP || *this == STRUCT_AIRSTRIP
-            || *this == STRUCT_REPAIR || *this == STRUCT_TDFIX || *this == STRUCT_TSDEPT || *this == STRUCT_TDWEAP
-            || *this == STRUCT_TDAFLD || *this == STRUCT_TDGAFLD || Is_TS_War_Factory())
+            || Class->Is_Repair_Bay() || *this == STRUCT_TDWEAP || *this == STRUCT_TDAFLD || *this == STRUCT_TDGAFLD
+            || Is_TS_War_Factory())
             return (RADIO_RUN_AWAY);
         return (RADIO_ROGER);
 
@@ -3246,7 +3238,7 @@ void BuildingClass::Response_Select(void)
 // for its rally point.
 bool BuildingClass::Can_Have_Rally_Point(void) const
 {
-    if (Class->Type == STRUCT_REPAIR || Class->Type == STRUCT_TDFIX || Class->Type == STRUCT_TSDEPT) {
+    if (Class->Is_Repair_Bay()) {
         return true;
     }
 
@@ -3296,8 +3288,7 @@ bool BuildingClass::Rally_Unit(TechnoClass& unit)
 
         // Claim success for a fixed-wing plane that found no airstrip: the caller would otherwise kick it out
         // and force a crash.
-        if ((*this == STRUCT_REPAIR || *this == STRUCT_TDFIX || *this == STRUCT_TSDEPT)
-            && unit.What_Am_I() == RTTI_AIRCRAFT) {
+        if (Class->Is_Repair_Bay() && unit.What_Am_I() == RTTI_AIRCRAFT) {
             if (((AircraftClass*)&unit)->DoSmarterRunAway()) {
                 return true;
             } else if (((AircraftClass*)&unit)->Class->IsFixedWing) {
@@ -4411,8 +4402,7 @@ void BuildingClass::Grand_Opening(bool captured)
         **	Tiberium Refineries get a free harvester. Add a harvester to the
         **	reinforcement list at this time.
         */
-        if ((*this == STRUCT_REFINERY || *this == STRUCT_TDPROC || *this == STRUCT_TSPROC) && !ScenarioInit
-            && !captured && !Debug_Map
+        if (Class->Is_Refinery() && !ScenarioInit && !captured && !Debug_Map
             && (!House->IsHuman || PurchasePrice == 0 || PurchasePrice > Class->Raw_Cost())) {
             /*
             **	TSPROC's free harvester appears on the plate (south-east of the
@@ -4718,7 +4708,7 @@ ActionType BuildingClass::What_Action(ObjectClass const* object) const
             case RTTI_AIRCRAFTTYPE:
             case RTTI_AIRCRAFT:
                 action = ACTION_NONE;
-                if (*this == STRUCT_AIRSTRIP || *this == STRUCT_TDAFLD || *this == STRUCT_TDGAFLD) {
+                if (Class->Is_Airstrip()) {
                     for (index = 0; index < Buildings.Count(); index++) {
                         BuildingClass* bldg = Buildings.Ptr(index);
                         if (bldg != this && bldg->Owner() == Owner() && *bldg == Class->Type) {
@@ -4730,7 +4720,7 @@ ActionType BuildingClass::What_Action(ObjectClass const* object) const
                     for (index = 0; index < Buildings.Count(); index++) {
                         BuildingClass* bldg = Buildings.Ptr(index);
                         if (bldg != this && bldg->Owner() == Owner() && bldg->Class->ToBuild == RTTI_AIRCRAFTTYPE
-                            && *bldg != STRUCT_AIRSTRIP && *bldg != STRUCT_TDAFLD && *bldg != STRUCT_TDGAFLD) {
+                            && !bldg->Class->Is_Airstrip()) {
                             action = ACTION_TOGGLE_PRIMARY;
                             break;
                         }
@@ -4949,7 +4939,7 @@ COORDINATE BuildingClass::Docking_Coord(void) const
     if (Class->Is_Helipad()) {
         return (Coord_Add(Coord, XYP_COORD(24, 18)));
     }
-    if (*this == STRUCT_AIRSTRIP || *this == STRUCT_TDGAFLD) {
+    if (Class->Is_Plane_Base()) {
         // TDGAFLD is an art clone of AFLD -- same fixed-wing dock spot.
         return (Coord_Add(Coord, XYP_COORD(ICON_PIXEL_W + ICON_PIXEL_W / 2, 28)));
     }
@@ -5070,10 +5060,8 @@ bool BuildingClass::Toggle_Primary(void)
                 } else if (Class->ToBuild == RTTI_AIRCRAFTTYPE) {
                     // Fixed-wing strips (AIRSTRIP + the TD ports) form one primary-factory
                     // group; helipads the other.
-                    bool this_strip = (*this == STRUCT_AIRSTRIP || *this == STRUCT_TDAFLD
-                                       || *this == STRUCT_TDGAFLD);
-                    bool that_strip = (*building == STRUCT_AIRSTRIP || *building == STRUCT_TDAFLD
-                                       || *building == STRUCT_TDGAFLD);
+                    bool this_strip = Class->Is_Airstrip();
+                    bool that_strip = building->Class->Is_Airstrip();
                     if (that_strip && this_strip) {
                         building->IsLeader = false;
                     } else {
@@ -5338,13 +5326,13 @@ COORDINATE BuildingClass::Sort_Y(void) const
     assert(Buildings.ID(this) == ID);
     assert(IsActive);
 
-    if (*this == STRUCT_REPAIR || *this == STRUCT_TDFIX || *this == STRUCT_TSDEPT) {
+    if (Class->Is_Repair_Bay()) {
         return (Coord);
     }
     if (Class->Is_Helipad()) {
         return (Center_Coord());
     }
-    if (*this == STRUCT_AIRSTRIP || *this == STRUCT_TDGAFLD) {
+    if (Class->Is_Plane_Base()) {
         return (Center_Coord());
     }
     if (*this == STRUCT_BARRACKS /*|| *this == STRUCT_POWER*/) {
@@ -5352,8 +5340,7 @@ COORDINATE BuildingClass::Sort_Y(void) const
     }
     // TF: the TD and TS refineries and TS war factories sort at their centre too, so a vehicle on the apron or
     // in the bay draws over them; DLL_Draw_Intercept sorts the war factory's shutter layers south of this point.
-    if ((*this == STRUCT_REFINERY || *this == STRUCT_TDPROC || *this == STRUCT_TSPROC
-         || Is_TS_War_Factory())) {
+    if (Class->Is_Refinery() || Is_TS_War_Factory()) {
         return (Center_Coord());
     }
     // TF: a mod sprite (ShapeSize=) wider than tall, or 3 cells or more either way, overhangs south and sorts
@@ -5847,7 +5834,7 @@ bool BuildingClass::Can_Demolish(void) const
 
     if (Class->Get_Buildup_Data() && BState != BSTATE_CONSTRUCTION && Mission != MISSION_DECONSTRUCTION
         && Mission != MISSION_CONSTRUCTION) {
-        if ((*this == STRUCT_REFINERY || *this == STRUCT_TDPROC || *this == STRUCT_TSPROC) && Is_Something_Attached())
+        if (Class->Is_Refinery() && Is_Something_Attached())
             return (false);
         return (true);
     }
@@ -5856,9 +5843,8 @@ bool BuildingClass::Can_Demolish(void) const
 
 bool BuildingClass::Can_Demolish_Unit(void) const
 {
-    return ((*this == STRUCT_REPAIR || *this == STRUCT_TDFIX || *this == STRUCT_TSDEPT
-             || *this == STRUCT_AIRSTRIP || *this == STRUCT_TDGAFLD)
-            && In_Radio_Contact() && Distance(Contact_With_Whom()) < 0x0080);
+    return ((Class->Is_Repair_Bay() || Class->Is_Plane_Base()) && In_Radio_Contact()
+            && Distance(Contact_With_Whom()) < 0x0080);
 }
 
 bool BuildingClass::Can_Capture(void) const
@@ -5955,8 +5941,7 @@ int BuildingClass::Mission_Guard(void)
             **	Special case to break out of guard mode if this is a repair
             **	facility and there is a customer waiting at the grease pit.
             */
-            if ((*this == STRUCT_REPAIR || *this == STRUCT_TDFIX || *this == STRUCT_TSDEPT)
-                && In_Radio_Contact() && Contact_With_Whom()->Is_Techno()
+            if (Class->Is_Repair_Bay() && In_Radio_Contact() && Contact_With_Whom()->Is_Techno()
                 && ((TechnoClass*)Contact_With_Whom())->Mission == MISSION_ENTER
                 && TF_Depot_Reach(Contact_With_Whom()) < 0x0040
                 && Transmit_Message(RADIO_NEED_TO_MOVE) == RADIO_ROGER) {
@@ -5970,7 +5955,7 @@ int BuildingClass::Mission_Guard(void)
             break;
         }
 
-        if (*this == STRUCT_REPAIR || *this == STRUCT_TDFIX || *this == STRUCT_TSDEPT) {
+        if (Class->Is_Repair_Bay()) {
             return (MissionControl[Mission].Normal_Delay() + Random_Pick(0, 2));
         } else {
             return (MissionControl[Mission].Normal_Delay() * 3 + Random_Pick(0, 2));
@@ -6894,7 +6879,7 @@ int BuildingClass::Mission_Repair(void)
         return (1);
     }
 
-    if (*this == STRUCT_REPAIR || *this == STRUCT_TDFIX || *this == STRUCT_TSDEPT) {
+    if (Class->Is_Repair_Bay()) {
         enum
         {
             INITIAL,
@@ -7084,7 +7069,7 @@ int BuildingClass::Mission_Repair(void)
         return (MissionControl[Mission].Normal_Delay());
     }
 
-    if (Class->Is_Helipad() || *this == STRUCT_AIRSTRIP || *this == STRUCT_TDGAFLD) {
+    if (Class->Is_Helipad() || Class->Is_Plane_Base()) {
         enum
         {
             INITIAL,
@@ -9074,8 +9059,7 @@ void BuildingClass::Factory_AI(void)
                     // as the suggestion doesn't know which factory asks and an aircraft built at the wrong one is lost.
                     if (techno != NULL && Class->ToBuild == RTTI_AIRCRAFTTYPE) {
                         bool fixed_wing = ((AircraftTypeClass const*)techno)->IsFixedWing;
-                        bool strip_host = (*this == STRUCT_AIRSTRIP || *this == STRUCT_TDAFLD
-                                           || *this == STRUCT_TDGAFLD);
+                        bool strip_host = Class->Is_Airstrip();
                         if (fixed_wing != strip_host) {
                             techno = NULL;
                         }

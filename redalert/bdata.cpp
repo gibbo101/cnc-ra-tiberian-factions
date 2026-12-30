@@ -5722,6 +5722,30 @@ bool BuildingTypeClass::Is_Helipad(void) const
             || Type == STRUCT_TDGHPAD || Type == STRUCT_TDNHPAD || Type == STRUCT_TSHPAD || Type == STRUCT_TSNHPAD);
 }
 
+// True for every refinery a harvester unloads at. Both TS factions share the one TS refinery.
+bool BuildingTypeClass::Is_Refinery(void) const
+{
+    return (Type == STRUCT_REFINERY || Type == STRUCT_TDPROC || Type == STRUCT_TSPROC);
+}
+
+// True for every strip a fixed-wing plane lands on, Nod's delivery airstrip included.
+bool BuildingTypeClass::Is_Airstrip(void) const
+{
+    return (Type == STRUCT_AIRSTRIP || Type == STRUCT_TDAFLD || Type == STRUCT_TDGAFLD);
+}
+
+// True for a strip that builds and rearms planes, which Nod's delivery airstrip doesn't.
+bool BuildingTypeClass::Is_Plane_Base(void) const
+{
+    return (Type == STRUCT_AIRSTRIP || Type == STRUCT_TDGAFLD);
+}
+
+// True for every bay that repairs vehicles.
+bool BuildingTypeClass::Is_Repair_Bay(void) const
+{
+    return (Type == STRUCT_REPAIR || Type == STRUCT_TDFIX || Type == STRUCT_TSDEPT);
+}
+
 // True for TD and TS buildings, and for TD and TS gates. Tested on enum runs bounded by markers, never by
 // IniName (see STRUCT_TIBERIAN_LAST in defines.h).
 bool BuildingTypeClass::Is_Tiberian_Era(void) const
