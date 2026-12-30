@@ -137,6 +137,13 @@ public:
     void Bullet_Explodes(bool forced);
     bool TS_Disc_Launch(COORDINATE coord);
     void TS_Disc_AI(void);
+    bool TS_Fire_AI(void);
+    bool TS_Fire_Burn(ObjectClass* object);
+    void TS_Dropship_AI(void);
+    void TS_Dropship_Unload(void);
+    void TS_Drop_Pod_AI(void);
+    void TS_Drop_Pod_Land(void);
+    void TF_Change_Layer(LayerType layer);
     int Shape_Number(void) const;
     virtual LayerType In_Which_Layer(void) const;
     virtual COORDINATE Sort_Y(void) const;

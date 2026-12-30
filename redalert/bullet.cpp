@@ -752,6 +752,192 @@ static bool TF_Is_TS_Plasma(BulletType type)
     return (type == BULLET_TSPROTONBLAST || type == BULLET_TSPROTONTORPEDO);
 }
 
+// Files the bullet under the layer its height puts it in, when that is no longer `layer`: Limbo removes it from the
+// one In_Which_Layer names.
+void BulletClass::TF_Change_Layer(LayerType layer)
+{
+    if (In_Which_Layer() != layer) {
+        Map.Remove(this, layer);
+        Map.Submit(this, In_Which_Layer());
+    }
+}
+
+// Burns one object the TS fire stream passes over, by TS's damage and distance rules. True when it dies of it.
+bool BulletClass::TS_Fire_Burn(ObjectClass* object)
+{
+    WarheadTypeClass const* warhead = WarheadTypeClass::As_Pointer(Warhead);
+    int damage = max(Strength * warhead->Modifier[object->Class_Of().Armor], 1);
+    int steps = Bound(::Distance(Coord, object->Center_Coord()) / 10 / max((int)warhead->SpreadFactor, 1), 0, 16);
+    if (steps != 0) {
+        damage /= steps;
+    }
+    if (steps < 4) {
+        damage = max(damage, Rule.MinDamage);
+    }
+    damage = min(damage, Rule.MaxDamage);
+    return damage > 0 && object->Take_Damage(damage, 0, WARHEAD_TSFLAMEHIT, Payback) == RESULT_DESTROYED;
+}
+
+// The TS fire-stream particle (OpenTS ParticleClass::Fire_Behavior_AI): it ages a state every TFDwell frames, burns
+// its cell every 3 frames up to state 14 and dies at 19. False once it has died.
+bool BulletClass::TS_Fire_AI(void)
+{
+    if (TFDwell <= 0) {
+        int flight = Target_Legal(TarCom) ? ::Distance(Coord, ::As_Coord(TarCom)) / max(1, MaxSpeed) : 0;
+        TFDwell = flight / 15 + 1; // TS: min_time / (FinalDamageState + 1) + 1
+    }
+    TFStage++;
+    int state = TFStage / TFDwell;
+    if (state >= 19) {
+        delete this;
+        return false;
+    }
+    if (TFStage % 3 == 0 && state <= 14) {
+        // A burn can kill, and a death can take neighbours with it, so the cell chain is re-read after every kill,
+        // never walked through a saved Next pointer. burnt[] keeps the re-read from burning anything twice.
+        ObjectClass* burnt[16];
+        int count = 0;
+        ObjectClass* object = Map[Coord_Cell(Coord)].Cell_Occupier();
+        while (object != NULL) {
+            bool skip = !object->IsActive || object->Strength <= 0 || object == (ObjectClass*)Payback;
+            for (int i = 0; i < count && !skip; i++) {
+                skip = burnt[i] == object;
+            }
+            bool killed = false;
+            if (!skip) {
+                if (count < ARRAY_SIZE(burnt)) {
+                    burnt[count++] = object;
+                }
+                killed = TS_Fire_Burn(object);
+            }
+            object = killed ? Map[Coord_Cell(Coord)].Cell_Occupier() : (ObjectClass*)object->Next;
+        }
+    }
+    Mark(MARK_CHANGE);
+    return true;
+}
+
+// The dropship-bay pod flies a VTOL profile over a fixed Coord: down onto the deck, a dwell while the cargo rolls out,
+// then straight up and gone. The fuse and Physics never run for it.
+void BulletClass::TS_Dropship_AI(void)
+{
+    ObjectClass::AI();
+    if (!IsActive) {
+        return;
+    }
+    Mark(MARK_CHANGE);
+    LayerType layer = In_Which_Layer();
+    switch (TFStage) {
+    case 0:
+        if (Height > 3) {
+            Height -= max(3, Height / 20);
+        } else {
+            Height = 0;
+            TFStage = 1;
+            TFDwell = TICKS_PER_SECOND * 4;
+            Sound_Effect(VOC_TS_DROPDWN1, Coord);
+            HouseClass* owner = (TFPodHouse != HOUSE_NONE) ? HouseClass::As_Pointer(TFPodHouse) : NULL;
+            if (owner != NULL && owner->IsHuman) {
+                Speak(VOX_REINFORCEMENTS, owner);
+            }
+        }
+        break;
+
+    case 1:
+        TFDwell--;
+        TS_Dropship_Unload();
+        if (TFDwell <= 0) {
+            TFStage = 2;
+            Sound_Effect(VOC_TS_DROPUP1, Coord);
+        }
+        break;
+
+    default:
+        Height += max(8, Height / 12);
+        if (Height >= TF_POD_DEPART_CEILING) {
+            delete this;
+            return;
+        }
+        break;
+    }
+    TF_Change_Layer(layer);
+}
+
+// The landed dropship's cargo: a single vehicle rolls out after two seconds, a group one every 9 frames.
+void BulletClass::TS_Dropship_Unload(void)
+{
+    int members;
+    UnitType const* manifest = TF_Group_Manifest(Payback, members);
+    if (manifest == NULL) {
+        if (TFDwell == TICKS_PER_SECOND * 2) {
+            Deliver_Cargo();
+        }
+        return;
+    }
+    if (TFDwell <= TICKS_PER_SECOND * 3 && TFUnloaded < members && (TICKS_PER_SECOND * 3 - TFDwell) % 9 == 0) {
+        TF_Disembark(Payback->House, manifest[TFUnloaded]);
+        TFUnloaded++;
+        if (TFUnloaded >= members) {
+            UnitClass* token = (UnitClass*)Payback;
+            Payback = NULL;
+            delete token;
+        }
+    }
+}
+
+// The infantry drop pod (OpenTS droppod.cpp) streaks in at TS's 45-degree DropPodAngle, strafing a held LZ, and lands
+// its trooper. The fuse and Physics never run for it.
+void BulletClass::TS_Drop_Pod_AI(void)
+{
+    ObjectClass::AI();
+    if (!IsActive) {
+        return;
+    }
+    Mark(MARK_CHANGE);
+    TFDwell++;
+    COORDINATE lz = ::As_Coord(TarCom);
+    if (Height <= 0) {
+        Height = 0;
+        Coord = lz;
+        TS_Drop_Pod_Land();
+        delete this;
+        return;
+    }
+
+    LayerType layer = In_Which_Layer();
+    Height -= TF_POD_FALL_SPEED;
+    Coord = Coord_Move(Coord, TFPodApproach, TF_POD_FALL_SPEED);
+    if (TFDwell % 6 == 0) {
+        new AnimClass(ANIM_TS_SMOKEY, Coord_Move(Coord, DIR_N, Height));
+    }
+    if (TFDwell % 3 == 0) {
+        TechnoClass* holder = Map[Coord_Cell(lz)].Cell_Techno();
+        HouseClass* owner = (TFPodHouse != HOUSE_NONE) ? HouseClass::As_Pointer(TFPodHouse) : NULL;
+        if (holder != NULL && owner != NULL && !owner->Is_Ally(holder)) {
+            COORDINATE hit = Coord_Scatter(lz, CELL_LEPTON_W / 3, false);
+            Sound_Effect(VOC_TS_GUN4, Coord);
+            Explosion_Damage(hit, 2 * TF_POD_STRAFE_DAMAGE, NULL, WARHEAD_SA);
+            new AnimClass(ANIM_PIFFPIFF, hit);
+        }
+    }
+    TF_Change_Layer(layer);
+}
+
+// Steps the drop pod's trooper out where it came down, or blasts the cell when he can't stand there.
+void BulletClass::TS_Drop_Pod_Land(void)
+{
+    InfantryClass* trooper = new InfantryClass(TFPodType, TFPodHouse);
+    if (trooper != NULL && trooper->Unlimbo(Coord, DIR_S)) {
+        new AnimClass((Frame & 1) ? ANIM_TS_DROPPOD2 : ANIM_TS_DROPPOD1, Coord);
+        new AnimClass(ANIM_TS_DROPEXP, Coord);
+        trooper->Scatter(0, true);
+        return;
+    }
+    delete trooper;
+    Explosion_Damage(Coord, 100, NULL, WARHEAD_HE);
+    new AnimClass(ANIM_FBALL1, Coord);
+}
+
 /***********************************************************************************************
  * BulletClass::AI -- Logic processing for bullet.                                             *
  *                                                                                             *
@@ -800,195 +986,15 @@ void BulletClass::AI(void)
         return;
     }
 
-    // TF: TS fire-stream particle (OpenTS ParticleClass::Fire_Behavior_AI): it ages a state every TFDwell frames,
-    // burns its cell every 3 frames up to state 14 and dies at 19. At its target it burns out instead of exploding.
-    if (*this == BULLET_TSFIRE) {
-        if (TFDwell <= 0) {
-            if (!Target_Legal(TarCom)) {
-                TFDwell = 1;
-            } else {
-                int frames = ::Distance(Coord, ::As_Coord(TarCom)) / max(1, MaxSpeed);
-                TFDwell = frames / 15 + 1; // TS: min_time / (FinalDamageState + 1) + 1
-            }
-        }
-        TFStage++;
-        int state = TFStage / TFDwell;
-        if (state >= 19) {
-            delete this;
-            return;
-        }
-        if ((TFStage % 3) == 0 && state <= 14) {
-            // A burn can kill, and a death can take neighbours with it, so the cell chain is re-read after every kill,
-            // never walked through a saved Next pointer. burnt[] keeps the re-read from burning anything twice.
-            ObjectClass* burnt[16];
-            int nburnt = 0;
-            bool again = true;
-            while (again) {
-                again = false;
-                ObjectClass* optr = Map[Coord_Cell(Coord)].Cell_Occupier();
-                while (optr != NULL) {
-                    bool seen = false;
-                    for (int b = 0; b < nburnt; b++) {
-                        if (burnt[b] == optr) {
-                            seen = true;
-                        }
-                    }
-                    if (seen || !optr->IsActive || optr->Strength <= 0 || optr == (ObjectClass*)Payback) {
-                        optr = optr->Next;
-                        continue;
-                    }
-                    if (nburnt < 16) {
-                        burnt[nburnt++] = optr;
-                    }
-                    WarheadTypeClass const* wh = WarheadTypeClass::As_Pointer(Warhead);
-                    int dist = ::Distance(Coord, optr->Center_Coord()) / 10;
-                    int modified = Strength * wh->Modifier[optr->Class_Of().Armor];
-                    int damage = modified ? modified : 1;
-                    int scaled = dist / (wh->SpreadFactor ? wh->SpreadFactor * 1 : 1);
-                    scaled = Bound(scaled, 0, 16);
-                    if (scaled) {
-                        damage = damage / scaled;
-                    }
-                    if (scaled < 4) {
-                        damage = max(damage, Rule.MinDamage);
-                    }
-                    damage = min(damage, Rule.MaxDamage);
-                    ResultType res = RESULT_NONE;
-                    if (damage > 0) {
-                        res = optr->Take_Damage(damage, 0, WARHEAD_TSFLAMEHIT, Payback);
-                    }
-                    if (res == RESULT_DESTROYED) {
-                        again = true;
-                        break;
-                    }
-                    optr = optr->Next;
-                }
-            }
-        }
-        Mark(MARK_CHANGE);
-    }
-
-    // TF: the dropship-bay pod flies a VTOL profile over a fixed Coord: down onto the deck, a dwell while the cargo
-    // rolls out, then straight up and gone. The fuse and Physics never run for it.
-    if (*this == BULLET_TSDROPPOD) {
-        ObjectClass::AI();
-        if (!IsActive) {
-            return;
-        }
-        Mark(MARK_CHANGE);
-        LayerType layer = In_Which_Layer();
-        switch (TFStage) {
-        case 0:
-            if (Height > 3) {
-                Height -= max(3, Height / 20);
-            } else {
-                Height = 0;
-                TFStage = 1;
-                TFDwell = TICKS_PER_SECOND * 4;
-                Sound_Effect(VOC_TS_DROPDWN1, Coord); // TS's own "dropship lands"
-                // TF: EVA tells a human owner "reinforcements have arrived" as the dropship touches down.
-                HouseClass* owner = (TFPodHouse != HOUSE_NONE) ? HouseClass::As_Pointer(TFPodHouse) : NULL;
-                if (owner != NULL && owner->IsHuman) {
-                    Speak(VOX_REINFORCEMENTS, owner);
-                }
-            }
-            break;
-
-        case 1: {
-            TFDwell--;
-            int members;
-            UnitType const* manifest = TF_Group_Manifest(Payback, members);
-            if (manifest != NULL) {
-                if (TFDwell <= TICKS_PER_SECOND * 3 && TFUnloaded < members
-                    && (TICKS_PER_SECOND * 3 - TFDwell) % 9 == 0) {
-                    TF_Disembark(Payback->House, manifest[TFUnloaded]);
-                    TFUnloaded++;
-                    if (TFUnloaded >= members) {
-                        UnitClass* token = (UnitClass*)Payback;
-                        Payback = NULL;
-                        delete token;
-                    }
-                }
-            } else if (TFDwell == TICKS_PER_SECOND * 2) {
-                Deliver_Cargo();
-            }
-            if (TFDwell <= 0) {
-                TFStage = 2;
-                Sound_Effect(VOC_TS_DROPUP1, Coord); // TS's own "dropship takes off"
-            }
-            break;
-        }
-
-        default:
-            Height += max(8, Height / 12);
-            if (Height >= TF_POD_DEPART_CEILING) {
-                delete this;
-                return;
-            }
-            break;
-        }
-        if (In_Which_Layer() != layer) {
-            Map.Remove(this, layer);
-            Map.Submit(this, In_Which_Layer());
-        }
+    if (*this == BULLET_TSFIRE && !TS_Fire_AI()) {
         return;
     }
-
-    // TF: the infantry drop pod (OpenTS droppod.cpp) streaks in at TS's 45-degree DropPodAngle, strafing a held LZ,
-    // and lands its trooper, or blasts the cell when the trooper can't land. The fuse and Physics never run for it.
+    if (*this == BULLET_TSDROPPOD) {
+        TS_Dropship_AI();
+        return;
+    }
     if (*this == BULLET_TSPODDROP) {
-        ObjectClass::AI();
-        if (!IsActive) {
-            return;
-        }
-        Mark(MARK_CHANGE);
-        LayerType layer = In_Which_Layer();
-        TFDwell++;
-
-        COORDINATE lz = ::As_Coord(TarCom);
-
-        if (Height > 0) {
-            Height -= TF_POD_FALL_SPEED;
-            Coord = Coord_Move(Coord, TFPodApproach, TF_POD_FALL_SPEED);
-
-            if (TFDwell % 6 == 0) {
-                new AnimClass(ANIM_TS_SMOKEY, Coord_Move(Coord, DIR_N, Height));
-            }
-            if (TFDwell % 3 == 0) {
-                TechnoClass* holder = Map[Coord_Cell(lz)].Cell_Techno();
-                HouseClass* hptr = (TFPodHouse != HOUSE_NONE) ? HouseClass::As_Pointer(TFPodHouse) : NULL;
-                if (holder != NULL && hptr != NULL && !hptr->Is_Ally(holder)) {
-                    COORDINATE hit = Coord_Scatter(lz, CELL_LEPTON_W / 3, false);
-                    Sound_Effect(VOC_TS_GUN4, Coord);
-                    Explosion_Damage(hit, 2 * TF_POD_STRAFE_DAMAGE, NULL, WARHEAD_SA);
-                    new AnimClass(ANIM_PIFFPIFF, hit);
-                }
-            }
-        } else {
-            Height = 0;
-            Coord = lz;
-
-            InfantryClass* trooper = new InfantryClass(TFPodType, TFPodHouse);
-            bool landed = (trooper != NULL) && trooper->Unlimbo(Coord, DIR_S);
-            if (landed) {
-                new AnimClass((Frame & 1) ? ANIM_TS_DROPPOD2 : ANIM_TS_DROPPOD1, Coord);
-                new AnimClass(ANIM_TS_DROPEXP, Coord);
-                trooper->Scatter(0, true);
-            } else {
-                if (trooper != NULL) {
-                    delete trooper;
-                }
-                Explosion_Damage(Coord, 100, NULL, WARHEAD_HE);
-                new AnimClass(ANIM_FBALL1, Coord);
-            }
-            delete this;
-            return;
-        }
-
-        if (In_Which_Layer() != layer) {
-            Map.Remove(this, layer);
-            Map.Submit(this, In_Which_Layer());
-        }
+        TS_Drop_Pod_AI();
         return;
     }
 
@@ -1004,10 +1010,7 @@ void BulletClass::AI(void)
     if (*this == BULLET_TSAAHEATSEEKER && Height < FLIGHT_LEVEL) {
         LayerType layer = In_Which_Layer();
         Height = min(Height + max((int)MaxSpeed / 2, 16), (int)FLIGHT_LEVEL);
-        if (In_Which_Layer() != layer) {
-            Map.Remove(this, layer);
-            Map.Submit(this, In_Which_Layer());
-        }
+        TF_Change_Layer(layer);
     }
 
     /*
