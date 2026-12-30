@@ -16,6 +16,9 @@ render canvas = model origin) at the tileset canvas center. `write_zip` in
 `scripts/ts_pack_walkers.py` additionally makes every crop center-symmetric,
 which is kept as insurance — it makes both anchoring interpretations coincide.
 
+`scripts/preview_to_desktop.py` draws the eight facings of the packed Titan, Mk. II and Hover MLRS on one sheet, turret
+on hull, to look over new art without starting the game.
+
 ## 2. Sub-object draws drop shape indexes ≥ 128
 
 Turrets, radar dishes and harvester overlays are second draws, and draw nothing from shape 128 up: see the

@@ -72,7 +72,7 @@ superweapon payload, or dormant.
 | Ours | TS | TL | Cost | Str | Prereq | Notes |
 |---|---|---|---|---|---|---|
 | TSMCV | MCV | 10 | 2500 | 1000 | TSWEAP, TSTECH | deploys TSFACT |
-| TSHARV | HARV | 1 | 1400 | 1000 | TSWEAP, TSPROC | `Tracked=yes` |
+| TSHARV | HARV | 1 | 1400 | 1000 | TSWEAP, TSPROC | `Tracked=yes`. Sidebar side, with TSSMEC's, TSSONIC's and TSAPC's, `scripts/ts_pack_units_wave.py` |
 | TSSMEC | SMECH | 2 | 500 | 175 | TSWEAP | Wolverine |
 | TSTITN | MMCH | 3 | 800 | 400 | TSWEAP | Titan |
 | TSLIMP | | 3 | 550 | 100 | TSWEAP, TSRADR | Limpet Drone (deploys TSDLIMP). Sidebar side and sounds `scripts/ts_pack_limpet.py` |

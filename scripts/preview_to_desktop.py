@@ -1,17 +1,13 @@
 #!/usr/bin/env python3
-"""Render all-facings compass sheets of the packed TS unit tilesets into
-~/Desktop/tf-previews/ so art iterations can be reviewed without launching
-the game. Run after any ts_pack_walkers.py run (composites body+turret the
-way the engine draws them; walk stage 0).
-
-Usage: preview_to_desktop.py [TSTITN] [TSHMEC] [TSHVR]   (default: all)
+"""Draws a sheet of a packed TS unit's eight facings, turret on hull as the engine draws them, walk stage 0.
+Usage: preview_to_desktop.py [TSTITN] [TSHMEC] [TSHVR]   (default: all, into ~/Desktop/Tiberian Factions/unit-facings)
 """
 import io, json, os, sys, zipfile
 from PIL import Image, ImageDraw
 
 import asset_packs
 
-OUT = os.path.expanduser("~/Desktop/tf-previews")
+OUT = os.path.expanduser("~/Desktop/Tiberian Factions/unit-facings")
 LABELS = ["N", "NW", "W", "SW", "S", "SE", "E", "NE"]
 
 # name -> (zip, prefix, body shape for 8-facing i, turret shape or None)
