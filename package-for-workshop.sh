@@ -89,6 +89,12 @@ if ! python3 scripts/dedupe_tileset_frames.py --check >&2; then
     exit 1
 fi
 
+# A release ships data that agrees with itself, and no broken XML, which kills the launcher at startup.
+if ! python3 scripts/game_data_check.py >&2; then
+    echo "ERROR: the mod's data is wrong. Fix it before packaging." >&2
+    exit 1
+fi
+
 echo "==> Release build ($BUILD_FLAGS — dev cheats compiled out)"
 CMAKE_TOOLCHAIN_FILE=cmake/i686-mingw-w64-toolchain.cmake \
   VC_CXX_FLAGS="$BUILD_FLAGS" \
@@ -103,6 +109,11 @@ if [[ ! -f "$BUILT_DLL" ]]; then
 fi
 scripts/clear_dir.sh "$BUILD_DIR"
 python3 scripts/stage_asset_packs.py --full "$BUILD_DIR"
+# Staging adds the asset packs' entries to the XML, so the staged folder is checked as well.
+if ! python3 scripts/game_data_check.py "$BUILD_DIR" >&2; then
+    echo "ERROR: the staged mod's data is wrong (scripts/stage_asset_packs.py)." >&2
+    exit 1
+fi
 cp "$BUILT_DLL" "$BUILD_DIR/Data/RedAlert.dll"
 
 # The compressed sprite pack covers the mod's art and its required asset packs' (docs/sprite-memory.md).
