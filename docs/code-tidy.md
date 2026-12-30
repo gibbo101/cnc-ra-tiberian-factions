@@ -54,6 +54,9 @@ moves out only when reworked (`CLAUDE.md`). Planned instead:
   `TF_Withdraw_Special`. EA's own blocks in `Super_Weapon_Handler` stay as they are.
 - **Drifted duplicates:** the ClientG region walk (five copies in `dllinterface.cpp`); the attack-move dispatch
   sequence; the diagnostic log boilerplate (one helper, if any logs survive the dead-code pass).
+- **Big functions:** `DriveClass::Give_Way_Decision` and the blocks we added to EA's building drawing, bullet AI and
+  `AI_Attack` become helpers of their own, in a branch apart from any behaviour change. `TF_Ferry_AI` isn't split: it
+  is rewritten with the landing fixes (`ai-upgrade-plan.md`).
 - **After the launcher patches go:** `dllinterface.cpp` and `tf_launcher.cpp` are left alone until then, as most of what
   a tidy would touch is ClientG patches.
 - **Testing:** `scripts/game_data_check.py` holds the packager to data that agrees with itself: XML that parses,
