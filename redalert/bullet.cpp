@@ -986,6 +986,7 @@ void BulletClass::AI(void)
         return;
     }
 
+    // TF: Tiberian Sun's fire stream, dropship and drop pod steer themselves.
     if (*this == BULLET_TSFIRE && !TS_Fire_AI()) {
         return;
     }

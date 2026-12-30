@@ -22,7 +22,8 @@ OTHER_TYPES = re.compile(r"(aweap|sweap|ahpad|shpad|amcv|smcv|r2\w+|c3\w+|(al|sv
 # Types the map editor has no entry for: gates, wall and fence pieces, purchase tokens and the Hunter Seeker.
 # TSLA is EA's Tesla Coil, which the editor knows by itself.
 NOT_IN_EDITOR = {
-    "algateh", "algatev", "svgateh", "svgatev", "tdggateh", "tdggatev", "tdngateh", "tdngatev", "tsgateh", "tsgatev", "tsngateh", "tsngatev",
+    "algateh", "algatev", "svgateh", "svgatev", "tdggateh", "tdggatev", "tdngateh", "tdngatev", "tsgateh", "tsgatev",
+    "tsngateh", "tsngatev",
     "tswall", "tsnwall", "tsnfnce", "tsla", "ts4pair", "tsmdiv", "tshunt",
 }
 

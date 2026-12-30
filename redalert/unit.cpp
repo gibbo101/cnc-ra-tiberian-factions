@@ -450,8 +450,6 @@ COORDINATE UnitClass::Sort_Y(void) const
  * HISTORY:                                                                                    *
  *   05/31/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
-#if TF_DEV_BUILD
-#endif
 void UnitClass::AI(void)
 {
     assert(Units.ID(this) == ID);

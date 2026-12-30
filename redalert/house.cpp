@@ -8133,14 +8133,14 @@ bool HouseClass::AI_Attack(UrgencyType)
     for (index = 0; index < Units.Count(); index++) {
         UnitClass* u = Units.Ptr(index);
         if (u != NULL && !u->IsInLimbo && u->House == this && u->Strength > 0) {
-            // A scatter can pull a harvester off its dock approach mid-sequence.
+            // TF: a scatter can pull a harvester off its dock approach mid-sequence.
             TF_Wave_Order(u, !u->Class->IsToHarvest, u->Is_Weapon_Equipped(), order);
         }
     }
     for (index = 0; index < Infantry.Count(); index++) {
         InfantryClass* i = Infantry.Ptr(index);
         if (i != NULL && !i->IsInLimbo && i->House == this && i->Strength > 0) {
-            // Engineers join the wave, so Mission_Hunt can send them to capture.
+            // TF: engineers join the wave, so Mission_Hunt can send them to capture.
             bool engineer = *i == INFANTRY_RENOVATOR || *i == INFANTRY_TDE6 || *i == INFANTRY_TSENGINEER;
             TF_Wave_Order(i, true, engineer || i->Is_Weapon_Equipped(), order);
         }
@@ -9424,8 +9424,6 @@ void HouseClass::TF_Ferry_AI(void)
     if (hidx < 0 || hidx >= HOUSE_COUNT) {
         return;
     }
-#if TF_DEV_BUILD // TF_AI_DIAG
-#endif
 
     CELL myc = Coord_Cell(Center);
     int ourland = TF_House_Landmass(Center);

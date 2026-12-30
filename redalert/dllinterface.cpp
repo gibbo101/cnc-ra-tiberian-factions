@@ -556,10 +556,7 @@ int MPlayerTeamIDs[MAX_PLAYERS];
 int MPlayerStartLocations[MAX_PLAYERS];
 
 #if TF_DEV_BUILD
-// Shared AI diagnostic log handle (defined with C++ linkage in house.cpp). Declared at
-// file scope so references from the extern "C" export functions below resolve to the
-// C++ symbol rather than picking up C linkage from the enclosing linkage-specification.
-extern FILE* TF_AI_Diag_File(void);
+#include "tf_log.h"
 #endif
 
 // Human players in this match, set by CNC_Set_Multiplayer_Data. The ambiguity resolver sizes the lobby array

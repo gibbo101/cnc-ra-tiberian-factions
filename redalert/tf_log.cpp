@@ -9,7 +9,7 @@
 
 namespace
 {
-    int const TF_LOG_LINES = 20000;
+    int const TF_LOG_LINES = 200000;
     int const TF_LOG_FILES = 16;
 
     struct OpenLog
@@ -48,7 +48,9 @@ void TF_Log(char const* file, char const* format, ...)
     if (log == NULL || log->File == NULL || log->Lines >= TF_LOG_LINES) {
         return;
     }
-    log->Lines++;
+    if (++log->Lines == TF_LOG_LINES) {
+        format = "==== full: nothing more is logged until the game restarts";
+    }
     va_list arguments;
     va_start(arguments, format);
     vfprintf(log->File, format, arguments);

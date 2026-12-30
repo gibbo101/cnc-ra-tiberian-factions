@@ -119,7 +119,6 @@
 #include "tspuls_muzzle.h"
 #include <vector>
 #include <cstdio>
-#include <cmath>
 #include "rules.h"
 
 /*
@@ -163,22 +162,6 @@ static UnitType TF_Packs_Into(BuildingClass const* building)
     }
     return (UNIT_NONE);
 }
-
-/*
-** TF: rally points (CFE Patch Redux port) — draw rally markers directly in
-** remastered graphics mode. Defined in conquer.cpp.
-*/
-extern void DLL_Draw_Intercept(int shape_number,
-                               int x,
-                               int y,
-                               int width,
-                               int height,
-                               int flags,
-                               const ObjectClass* object,
-                               DirType rotation,
-                               long scale,
-                               const char* shape_file_name,
-                               char override_owner);
 
 enum SAMState
 {
@@ -715,8 +698,6 @@ void BuildingClass::Debug_Dump(MonoClass* mono) const
  *   06/27/1994 JLB : Takes a clipping window parameter.                                       *
  *   07/06/1995 JLB : Handles damaged silos correctly.                                         *
  *=============================================================================================*/
-int TF_Plug_Layer_Frame(StructType type, int socket, bool damaged);
-
 void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
 {
     assert(Buildings.ID(this) == ID);
