@@ -2325,13 +2325,20 @@ bool FootClass::Can_Demolish(void) const
 {
     assert(IsActive);
 
-    // TF: a vehicle sells on any faction's repair bay, a plane on any strip that builds planes, as the building's
-    // own Can_Demolish_Unit allows.
-    if (In_Radio_Contact() && Contact_With_Whom()->What_Am_I() == RTTI_BUILDING) {
-        BuildingClass const* host = (BuildingClass const*)Contact_With_Whom();
-        bool const sells_here = (What_Am_I() == RTTI_UNIT && host->Class->Is_Repair_Bay())
-                                || (What_Am_I() == RTTI_AIRCRAFT && host->Class->Is_Plane_Base());
-        if (sells_here && Distance(host) < 0x0080) {
+    StructType sell_struct = STRUCT_NONE;
+    switch (What_Am_I()) {
+    case RTTI_UNIT:
+        sell_struct = STRUCT_REPAIR;
+        break;
+    case RTTI_AIRCRAFT:
+        sell_struct = STRUCT_AIRSTRIP;
+        break;
+    default:
+        break;
+    }
+    if (sell_struct != STRUCT_NONE) {
+        if (In_Radio_Contact() && Contact_With_Whom()->What_Am_I() == RTTI_BUILDING
+            && *((BuildingClass*)Contact_With_Whom()) == sell_struct && Distance(Contact_With_Whom()) < 0x0080) {
             return (true);
         }
     }
