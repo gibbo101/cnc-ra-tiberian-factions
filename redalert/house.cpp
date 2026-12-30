@@ -2667,6 +2667,56 @@ void HouseClass::AI(void)
     }
 }
 
+// Puts a special on a house's sidebar. Unpowered starts its charge suspended.
+static void TF_Grant_Special(HouseClass* house, SpecialWeaponType special, bool unpowered, bool one_time = false)
+{
+    house->SuperWeapon[special].Enable(one_time, house == PlayerPtr, unpowered);
+    if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
+        if (house->IsHuman) {
+#ifdef REMASTER_BUILD
+            Sidebar_Glyphx_Add(RTTI_SPECIAL, special, house);
+#endif
+        }
+    } else if (house == PlayerPtr) {
+        Map.Add(RTTI_SPECIAL, special);
+        Map.Column[1].Flag_To_Redraw();
+    }
+}
+
+// Takes a special off a house's sidebar and ends the player's targeting with it.
+static void TF_Withdraw_Special(HouseClass* house, SpecialWeaponType special, bool forced = false)
+{
+    if (house->SuperWeapon[special].Remove(forced)) {
+        if (house == PlayerPtr) {
+            if (Map.IsTargettingMode == special) {
+                Map.IsTargettingMode = SPC_NONE;
+            }
+            Map.Column[1].Flag_To_Redraw();
+        }
+        house->IsRecalcNeeded = true;
+    }
+}
+
+// Keeps a special that comes and goes with the building hosting it: granted, withdrawn, and fired by a computer
+// house once ready.
+static void TF_Tied_Special(HouseClass* house, SpecialWeaponType special, bool hosted, bool unpowered)
+{
+    SuperClass const& super = house->SuperWeapon[special];
+    if (!super.Is_Present()) {
+        if (hosted && (house->IsHuman || house->IQ >= Rule.IQSuperWeapons)) {
+            TF_Grant_Special(house, special, unpowered);
+        }
+    } else if ((!hosted && !super.Is_One_Time()) || house->IsDefeated) {
+        TF_Withdraw_Special(house, special);
+    } else if (super.Is_Ready() && !house->IsHuman) {
+        if (special == SPC_TS_HUNTSEEK) {
+            house->Place_Special_Blast(special, 0);
+        } else {
+            house->Special_Weapon_AI(special);
+        }
+    }
+}
+
 /***********************************************************************************************
  * HouseClass::Super_Weapon_Handler -- Handles the super weapon charge and discharge logic.    *
  *                                                                                             *
@@ -3064,113 +3114,14 @@ void HouseClass::Super_Weapon_Handler(void)
 
     // TF: GDI Ion Cannon, granted while the house holds an Advanced Comm Centre (TDEYE), on the nuke's pattern.
     // TDEYE lies past the 32-bit BScan mask, so it is tested by type.
-    bool ion_host = Has_Building_Held(STRUCT_TDEYE);
-    if (SuperWeapon[SPC_TD_ION_CANNON].Is_Present()) {
-        if ((!ion_host && !SuperWeapon[SPC_TD_ION_CANNON].Is_One_Time()) || IsDefeated) {
-            if (SuperWeapon[SPC_TD_ION_CANNON].Remove()) {
-                if (this == PlayerPtr) {
-                    if (Map.IsTargettingMode == SPC_TD_ION_CANNON) {
-                        Map.IsTargettingMode = SPC_NONE;
-                    }
-                    Map.Column[1].Flag_To_Redraw();
-                }
-                IsRecalcNeeded = true;
-            }
-        } else {
-            if (SuperWeapon[SPC_TD_ION_CANNON].Is_Ready() && !IsHuman) {
-                Special_Weapon_AI(SPC_TD_ION_CANNON);
-            }
-        }
-    } else {
-        if (ion_host && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            SuperWeapon[SPC_TD_ION_CANNON].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
-            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-                if (IsHuman) {
-#ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TD_ION_CANNON, this);
-#endif
-                }
-            } else {
-                if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, SPC_TD_ION_CANNON);
-                    Map.Column[1].Flag_To_Redraw();
-                }
-            }
-        }
-    }
+    TF_Tied_Special(this, SPC_TD_ION_CANNON, Has_Building_Held(STRUCT_TDEYE), Power_Fraction() < 1);
 
     // TF: TS Ion Cannon, granted by the uplink plug (TSPION in a TSPLUG), on its own timer beside the TD one.
-    bool ts_ion_host = TF_House_Has_Plug(this, STRUCT_TSPION);
-    if (SuperWeapon[SPC_TS_ION_CANNON].Is_Present()) {
-        if ((!ts_ion_host && !SuperWeapon[SPC_TS_ION_CANNON].Is_One_Time()) || IsDefeated) {
-            if (SuperWeapon[SPC_TS_ION_CANNON].Remove()) {
-                if (this == PlayerPtr) {
-                    if (Map.IsTargettingMode == SPC_TS_ION_CANNON) {
-                        Map.IsTargettingMode = SPC_NONE;
-                    }
-                    Map.Column[1].Flag_To_Redraw();
-                }
-                IsRecalcNeeded = true;
-            }
-        } else {
-            if (SuperWeapon[SPC_TS_ION_CANNON].Is_Ready() && !IsHuman) {
-                Special_Weapon_AI(SPC_TS_ION_CANNON);
-            }
-        }
-    } else {
-        if (ts_ion_host && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            SuperWeapon[SPC_TS_ION_CANNON].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
-            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-                if (IsHuman) {
-#ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TS_ION_CANNON, this);
-#endif
-                }
-            } else {
-                if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, SPC_TS_ION_CANNON);
-                    Map.Column[1].Flag_To_Redraw();
-                }
-            }
-        }
-    }
+    TF_Tied_Special(this, SPC_TS_ION_CANNON, TF_House_Has_Plug(this, STRUCT_TSPION), Power_Fraction() < 1);
 
     // TF: TS E.M. Pulse, granted while an EMP Cannon of the house stands (one in production doesn't count); range and
     // power are checked when it fires.
-    bool ts_emp_host = Has_Building_Held(STRUCT_TSPULS);
-    if (SuperWeapon[SPC_TS_EMP].Is_Present()) {
-        if ((!ts_emp_host && !SuperWeapon[SPC_TS_EMP].Is_One_Time()) || IsDefeated) {
-            if (SuperWeapon[SPC_TS_EMP].Remove()) {
-                if (this == PlayerPtr) {
-                    if (Map.IsTargettingMode == SPC_TS_EMP) {
-                        Map.IsTargettingMode = SPC_NONE;
-                    }
-                    Map.Column[1].Flag_To_Redraw();
-                }
-                IsRecalcNeeded = true;
-            }
-        } else {
-            if (SuperWeapon[SPC_TS_EMP].Is_Ready() && !IsHuman) {
-                Special_Weapon_AI(SPC_TS_EMP);
-            }
-        }
-    } else {
-        if (ts_emp_host && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            SuperWeapon[SPC_TS_EMP].Enable(false, this == PlayerPtr, Power_Fraction() < 1);
-            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-                if (IsHuman) {
-#ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TS_EMP, this);
-#endif
-                }
-            } else {
-                if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, SPC_TS_EMP);
-                    Map.Column[1].Flag_To_Redraw();
-                }
-            }
-        }
-    }
+    TF_Tied_Special(this, SPC_TS_EMP, Has_Building_Held(STRUCT_TSPULS), Power_Fraction() < 1);
 
     // TF: TS Firestorm Defense, granted while a Firestorm Generator of the house stands. The field drops when its
     // drain runs out or no generator is powered; an unpowered spell restarts the charge from zero (TS).
@@ -3197,106 +3148,18 @@ void HouseClass::Super_Weapon_Handler(void)
     }
     if (firestorm.Is_Present()) {
         if ((!ts_fs_host && !firestorm.Is_One_Time()) || IsDefeated) {
-            if (firestorm.Remove()) {
-                if (this == PlayerPtr) {
-                    if (Map.IsTargettingMode == SPC_TS_FIRESTORM) {
-                        Map.IsTargettingMode = SPC_NONE;
-                    }
-                    Map.Column[1].Flag_To_Redraw();
-                }
-                IsRecalcNeeded = true;
-            }
+            TF_Withdraw_Special(this, SPC_TS_FIRESTORM);
         }
-    } else {
-        if (ts_fs_host && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            firestorm.Enable(false, this == PlayerPtr, Power_Fraction() < 1);
-            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-                if (IsHuman) {
-#ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TS_FIRESTORM, this);
-#endif
-                }
-            } else {
-                if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, SPC_TS_FIRESTORM);
-                    Map.Column[1].Flag_To_Redraw();
-                }
-            }
-        }
+    } else if (ts_fs_host && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
+        TF_Grant_Special(this, SPC_TS_FIRESTORM, Power_Fraction() < 1);
     }
 
     // TF: TS Drop Pods, granted by the Drop Pod Node plug (TSPODS in a TSPLUG).
-    bool ts_pods_host = TF_House_Has_Plug(this, STRUCT_TSPODS);
-    if (SuperWeapon[SPC_TS_DROPPODS].Is_Present()) {
-        if ((!ts_pods_host && !SuperWeapon[SPC_TS_DROPPODS].Is_One_Time()) || IsDefeated) {
-            if (SuperWeapon[SPC_TS_DROPPODS].Remove()) {
-                if (this == PlayerPtr) {
-                    if (Map.IsTargettingMode == SPC_TS_DROPPODS) {
-                        Map.IsTargettingMode = SPC_NONE;
-                    }
-                    Map.Column[1].Flag_To_Redraw();
-                }
-                IsRecalcNeeded = true;
-            }
-        } else {
-            if (SuperWeapon[SPC_TS_DROPPODS].Is_Ready() && !IsHuman) {
-                Special_Weapon_AI(SPC_TS_DROPPODS);
-            }
-        }
-    } else {
-        if (ts_pods_host && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            SuperWeapon[SPC_TS_DROPPODS].Enable(false, this == PlayerPtr, false);
-            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-                if (IsHuman) {
-#ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TS_DROPPODS, this);
-#endif
-                }
-            } else {
-                if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, SPC_TS_DROPPODS);
-                    Map.Column[1].Flag_To_Redraw();
-                }
-            }
-        }
-    }
+    TF_Tied_Special(this, SPC_TS_DROPPODS, TF_House_Has_Plug(this, STRUCT_TSPODS), false);
 
     // TF: TS Hunter Seeker, granted by the Seeker Control plug or the TS Temple of Nod. The droid picks its own
     // victim: a computer house launches it once charged, a human with one click on the cameo.
-    bool ts_seek_host = (TF_Hunter_Seeker_Host(this) != NULL);
-    if (SuperWeapon[SPC_TS_HUNTSEEK].Is_Present()) {
-        if ((!ts_seek_host && !SuperWeapon[SPC_TS_HUNTSEEK].Is_One_Time()) || IsDefeated) {
-            if (SuperWeapon[SPC_TS_HUNTSEEK].Remove()) {
-                if (this == PlayerPtr) {
-                    if (Map.IsTargettingMode == SPC_TS_HUNTSEEK) {
-                        Map.IsTargettingMode = SPC_NONE;
-                    }
-                    Map.Column[1].Flag_To_Redraw();
-                }
-                IsRecalcNeeded = true;
-            }
-        } else {
-            if (!IsHuman && SuperWeapon[SPC_TS_HUNTSEEK].Is_Ready()) {
-                Place_Special_Blast(SPC_TS_HUNTSEEK, 0);
-            }
-        }
-    } else {
-        if (ts_seek_host && (IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            SuperWeapon[SPC_TS_HUNTSEEK].Enable(false, this == PlayerPtr, false);
-            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-                if (IsHuman) {
-#ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TS_HUNTSEEK, this);
-#endif
-                }
-            } else {
-                if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, SPC_TS_HUNTSEEK);
-                    Map.Column[1].Flag_To_Redraw();
-                }
-            }
-        }
-    }
+    TF_Tied_Special(this, SPC_TS_HUNTSEEK, TF_Hunter_Seeker_Host(this) != NULL, false);
 
     // TF: specials granted while the house holds one building, tested by type since some lie past the 32-bit
     // BScan mask (TF_Single_Building_Specials). In a mission a Temple of Nod arms one missile, and only a player's.
@@ -3307,47 +3170,19 @@ void HouseClass::Super_Weapon_Handler(void)
         bool const tied = !SuperWeapon[special].Is_One_Time() || (mission_nuke && (IsHuman || !TF_Coop_Mission()));
         if (SuperWeapon[special].Is_Present()) {
             if ((!held && tied) || IsDefeated) {
-                if (SuperWeapon[special].Remove(mission_nuke)) {
-                    if (this == PlayerPtr) {
-                        if (Map.IsTargettingMode == special) {
-                            Map.IsTargettingMode = SPC_NONE;
-                        }
-                        Map.Column[1].Flag_To_Redraw();
-                    }
-                    IsRecalcNeeded = true;
-                }
+                TF_Withdraw_Special(this, special, mission_nuke);
             } else if (SuperWeapon[special].Is_Ready() && !IsHuman) {
                 Special_Weapon_AI(special);
             }
         } else if (held && (mission_nuke ? IsHuman && !IsMissionNukeSpent : IsHuman || IQ >= Rule.IQSuperWeapons)) {
-            SuperWeapon[special].Enable(mission_nuke, this == PlayerPtr, !mission_nuke && Power_Fraction() < 1);
-            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-                if (IsHuman) {
-#ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, special, this);
-#endif
-                }
-            } else {
-                if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, special);
-                    Map.Column[1].Flag_To_Redraw();
-                }
-            }
+            TF_Grant_Special(this, special, !mission_nuke && Power_Fraction() < 1, mission_nuke);
         }
     }
 
     // TF: a trigger-granted TD Airstrike: the computer calls it in when ready, and a defeated house loses it.
     if (SuperWeapon[SPC_TD_AIR_STRIKE].Is_Present()) {
         if (IsDefeated) {
-            if (SuperWeapon[SPC_TD_AIR_STRIKE].Remove()) {
-                if (this == PlayerPtr) {
-                    if (Map.IsTargettingMode == SPC_TD_AIR_STRIKE) {
-                        Map.IsTargettingMode = SPC_NONE;
-                    }
-                    Map.Column[1].Flag_To_Redraw();
-                }
-                IsRecalcNeeded = true;
-            }
+            TF_Withdraw_Special(this, SPC_TD_AIR_STRIKE);
         } else if (SuperWeapon[SPC_TD_AIR_STRIKE].Is_Ready() && !IsHuman) {
             Special_Weapon_AI(SPC_TD_AIR_STRIKE);
         }
@@ -3406,19 +3241,7 @@ void HouseClass::Super_Weapon_Handler(void)
         }
     } else {
         if (Has_Building_Held(STRUCT_TDAFLD) && !Scen.IsNoSpyPlane && Control.TechLevel >= Rule.SpyPlaneTechLevel) {
-            SuperWeapon[SPC_TD_SPY_MISSION].Enable(false, this == PlayerPtr, false);
-            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-                if (IsHuman) {
-#ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TD_SPY_MISSION, this);
-#endif
-                }
-            } else {
-                if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, SPC_TD_SPY_MISSION);
-                    Map.Column[1].Flag_To_Redraw();
-                }
-            }
+            TF_Grant_Special(this, SPC_TD_SPY_MISSION, false);
         }
     }
 
@@ -3505,19 +3328,7 @@ void HouseClass::Super_Weapon_Handler(void)
     } else {
         if (Has_Building_Held(STRUCT_TDAFLD) && Has_Building_Held(STRUCT_TDHAND)
             && Control.TechLevel >= Rule.ParaInfantryTechLevel) {
-            SuperWeapon[SPC_TD_PARA_INFANTRY].Enable(false, this == PlayerPtr, false);
-            if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
-                if (IsHuman) {
-#ifdef REMASTER_BUILD
-                    Sidebar_Glyphx_Add(RTTI_SPECIAL, SPC_TD_PARA_INFANTRY, this);
-#endif
-                }
-            } else {
-                if (this == PlayerPtr) {
-                    Map.Add(RTTI_SPECIAL, SPC_TD_PARA_INFANTRY);
-                    Map.Column[1].Flag_To_Redraw();
-                }
-            }
+            TF_Grant_Special(this, SPC_TD_PARA_INFANTRY, false);
         }
     }
 }
