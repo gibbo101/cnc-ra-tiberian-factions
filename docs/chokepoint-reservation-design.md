@@ -38,11 +38,11 @@ good. `HEADON:` lines in `tf_astar.log` record it.
 
 ---
 
-## The give-way layer (`redalert/drive.cpp`)
+## The give-way layer (`redalert/tf_give_way.cpp`)
 
 All in `DriveClass`. Vehicles only. Deterministic (`As_Target()` ids, no `Random_Pick`).
 
-- **`Give_Way_Decision(TechnoClass** winner_out)`** → `0` proceed / `1` hold / `2` retreat. The core
+- **`Give_Way_Decision(winner)`** → `TF_WAY_GO` / `TF_WAY_HOLD` / `TF_WAY_ASIDE` (retreat). The core
   predictive scan:
   - Walks the unit's **actual `Path[]`** through the terrain (NOT a straight line to NavCom — a route
     to an off-axis/inland goal bends down the pinch first, and a straight-line scan walks diagonally

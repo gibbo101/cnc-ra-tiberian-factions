@@ -189,7 +189,7 @@ Do not re-try it.
 `tf_astar.log`, isolating the current match by its session marker:
 
 ```bash
-S=$(grep -an 'A\* log session start' tf_astar.log | tail -1 | cut -d: -f1)
+S=$(grep -an '^==== session' tf_astar.log | tail -1 | cut -d: -f1)
 # self-cell vs genuine failures
 tail -n +$S tf_astar.log | grep -a 'A\* FALLBACK' | awk '{for(j=1;j<=NF;j++){if($j~/^src=/)s=$j;if($j~/^dst=/)d=$j}
   gsub("src=","",s); gsub("dst=","",d); if(s==d)a++; else b++} END{print "self-cell="a+0"  real="b+0}'

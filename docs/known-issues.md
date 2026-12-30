@@ -34,7 +34,7 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
 
 ### Infantry pushed aside in a narrow pass lose their orders (suspected)
 - **Severity:** minor.
-- When a vehicle drives through a one-cell pass, `DriveClass::Drain_Infantry_Along` (`drive.cpp`)
+- When a vehicle drives through a one-cell pass, `DriveClass::Drain_Infantry_Along` (`tf_give_way.cpp`)
   gives each untethered friendly infantryman ahead a one-cell `MISSION_MOVE` out of the way, and
   nothing restores his order. A soldier walking through the pass, or an engineer on
   `MISSION_ENTER` heading to capture, would stop one cell aside and stay there. Not yet seen in play.
@@ -113,7 +113,7 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
 
 ### Head-on in a one-tile gap with no escape cell
 - **Severity:** minor (self-resolves when one unit dies or clears).
-- In `drive.cpp`, when give-way decides RETREAT (`gw == 2`) and `Find_Give_Way_Cell` finds no
+- In `tf_give_way.cpp`, when give-way decides RETREAT (`TF_WAY_ASIDE`) and `Find_Give_Way_Cell` finds no
   cell, the unit stops and returns, so neither `Try_Deadlock_Scatter` nor the vehicle no-progress
   detector runs. Fix shape: let that path reach the breaker. `chokepoint-reservation-design.md`.
 
