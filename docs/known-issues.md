@@ -51,6 +51,12 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
   every player's localized voices. Fix: trim it to the events the mod changes. The EVA mailbox
   relies on the `RA*_SFX_EVA_*` names, so check those before cutting any RA event.
 
+### "Unit sold" can go to the wrong player in LAN and online games (found in the code, not seen in play)
+- **Severity:** minor.
+- `BuildingClass::Mission_Deconstruction` says the line for a vehicle or plane sold on its bay or airfield without naming
+  the owner, so whichever player's turn is being run may hear it instead of the seller. `FootClass::Sell_Back` says it
+  only when that player is the seller. Fix: name the owner, as "Structure sold" does, in one of the two places.
+
 ### Build hotkeys miss the mod's own buildings and units
 - The launcher's build commands (`COMMAND_RA_ALLIED_BUILD_STRUCTURE_CONSTRUCTION_YARD` and the rest) each name a
   stock object, as its camera-to-yard command names `FACT`. The faction yards and every TD and TS type have none, so
