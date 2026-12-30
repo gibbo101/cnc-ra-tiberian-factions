@@ -49,14 +49,16 @@ comment at dllinterface.cpp's include of tf_eva_mailbox.h, from the menu-buttons
 
 No wholesale move of our code out of EA files: the mod does not merge Vanilla Conquer, and code
 moves out only when reworked (`CLAUDE.md`). Planned instead:
-- **Shared type helpers that fix bugs:** `Is_Refinery()`, `Is_Repair_Bay()`, `Is_Construction_Yard()`,
-  `Is_Airstrip()`, `Is_Radar()`, `Is_Harvester()`, `Is_Submarine()`, `Is_TS_Tree()`, `Is_TD_Faction()`
-  in place of hand lists that already miss TS types (Recalc_Center, the ferry MCV test and the
-  enemy air cap leave out the TS yard or helipad).
-- **Drifted duplicates:** the nine superweapon grant blocks in Super_Weapon_Handler; the cached
-  TD-type `As_Pointer` lookups (now enum values); the ClientG region walk (four copies); the
-  attack-move dispatch sequence; the dev-flag file probes; the diagnostic log boilerplate (one
-  helper, if any logs survive the dead-code pass).
+- **Shared type checks:** a list of types that means "every X" is a method on the type class, never written out at the
+  call site: `Is_Construction_Yard`, `Is_Helipad`, `Is_Refinery`, `Is_Repair_Bay`, `Is_Airstrip`, `Is_Plane_Base`
+  (strips that build planes), `Is_MCV`, `IsToHarvest`, `Is_Submarine`, and `TF_Is_Radar`. A list left short on purpose
+  stays at its site. Left: the pairs of `HOUSE_GOOD` and `HOUSE_BAD` that mean "a TD faction".
+- **Superweapons:** `TF_Tied_Special` runs every special tied to a building; EA's own blocks in `Super_Weapon_Handler`
+  stay as they are.
+- **Drifted duplicates:** the ClientG region walk (five copies in `dllinterface.cpp`); the attack-move dispatch
+  sequence; the diagnostic log boilerplate (one helper, if any logs survive the dead-code pass).
+- **After the launcher patches go:** `dllinterface.cpp` and `tf_launcher.cpp` are left alone until then, as most of what
+  a tidy would touch is ClientG patches.
 - **Testing:** Python checks on built data (same-size MEG, LOC and BUI members, MIX entry counts,
   rules.ini against `mapeditor.json` and the cameo XML, format-tool round trips) run by the
   packager; then a time-boxed spike of a soak test that loads the DLL under plain Wine and runs an
