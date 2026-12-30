@@ -837,8 +837,7 @@ PathType* FootClass::Find_Path(CELL dest, FacingType* final_moves, int maxlen, M
                     break;
                 }
                 CellClass const& pcell = Map[nx];
-                int cage = Frame - (int)pcell.ChokeClaimFrame;
-                if (pcell.ChokeClaimFrame != 0 && cage >= 0 && cage <= 75) {
+                if (pcell.Is_Lane_Claimed(75)) {
                     path.Start = source;
                     path.Cost = 0;
                     path.Length = 0;

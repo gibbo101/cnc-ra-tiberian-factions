@@ -281,6 +281,8 @@ public:
     // and an opposing vehicle that reads a live claim holds outside (docs/chokepoint-reservation-design.md).
     unsigned int ChokeClaimFrame; // Frame of the last claim assertion (0 = never claimed).
     unsigned char ChokeClaimDir;  // FacingType (0-7) of the claiming column's travel direction.
+    bool Is_Lane_Claimed(int frames) const;
+    void Claim_Lane(FacingType face);
 
     //----------------------------------------------------------------
     CellClass(void);

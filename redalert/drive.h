@@ -37,6 +37,15 @@
 
 #include "foot.h"
 
+// TF: what a vehicle does about a one-wide lane ahead.
+enum TFGiveWayType
+{
+    TF_WAY_GO,
+    TF_WAY_HOLD,
+    TF_WAY_ASIDE
+};
+struct TFLaneStruct;
+
 /****************************************************************************
 **	Movable objects are handled by this class definition. Moveable objects
 **	cover everything except buildings.
@@ -218,11 +227,22 @@ private:
     virtual void Fixup_Path(PathType* path);
     bool While_Moving(void);
     bool Start_Of_Move(void);
-    CELL Find_Give_Way_Cell(TechnoClass const* blocker) const;      // chokepoint give-way
-    int Give_Way_Decision(TechnoClass** winner_out) const;          // 0 proceed, 1 hold, 2 retreat
-    int Infantry_Give_Way(void);                                    // 0 none, 1 shoved man(men), 2 wait at mouth
+    // TF: making way in one-wide lanes (tf_give_way.cpp).
+    bool Give_Way_At_Lane(void);
+    bool Step_Aside_Head_On(void);
+    bool Is_Traffic_Blocked(void) const;
+    CELL Find_Give_Way_Cell(TechnoClass const* blocker) const;
+    TFGiveWayType Give_Way_Decision(TechnoClass*& winner) const;
+    void Scan_Lane(struct TFLaneStruct& lane, FacingType heading, TechnoClass* head_on) const;
+    void Claim_Lane(struct TFLaneStruct const& lane) const;
+    bool Is_Narrow_At(CELL cell, FacingType face) const;
+    bool Is_Oncoming(TechnoClass const* techno, FacingType heading) const;
+    bool Is_Lane_Walked(CELL cell, FacingType face, int cells) const;
+    bool Infantry_Give_Way(void);
+    bool Shove_Infantryman(FootClass* man) const;
 #if TF_DEV_BUILD
     void TF_Log_No_Path(void);
+    void TF_Log_Step_Aside(char const* what, CELL aside, TechnoClass const* winner) const;
 #endif
     void Lay_Track(void);
     COORDINATE Smooth_Turn(COORDINATE adj, DirType& dir);

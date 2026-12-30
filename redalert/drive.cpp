@@ -1012,59 +1012,9 @@ bool DriveClass::Start_Of_Move(void)
         return (false); // Why is it calling this routine!?!
     }
 
-    // TF: give-way in 1-wide corridors, while its switch is on (docs/chokepoint-reservation-design.md). A retreat
-    // re-enters through Assign_Destination; the nested pass skips give-way, or a jammed pinch overflows the stack.
-    static int giveway_retreat_depth = 0;
-    // TF: TD's hovercraft never gives way, so nothing turns it off its lane.
-    bool give_way = TF_Units_Give_Way() && !(What_Am_I() == RTTI_VESSEL && *((VesselClass*)this) == VESSEL_TDLST);
-
-    if (give_way && giveway_retreat_depth == 0 && Infantry_Give_Way() == 2) {
-        Stop_Driver();
-        return (false); // hold at the mouth; the moving column owns the corridor
-    }
-
-    if (give_way && Target_Legal(NavCom) && giveway_retreat_depth == 0) {
-        TechnoClass* gw_winner = NULL;
-        int gw = Give_Way_Decision(&gw_winner);
-        if (gw == 1) {
-            // A hold gives up after HOLD_TIMEOUT calls in a row and paths around: a stalled blocker never clears.
-            const int HOLD_TIMEOUT = 60;
-            if (HoldFrames < 0xFFFF) {
-                HoldFrames++;
-            }
-            if (HoldFrames < HOLD_TIMEOUT) {
-                Stop_Driver();
-                return (false);
-            }
-        } else {
-            HoldFrames = 0;
-        }
-        if (gw == 2) {
-            CELL back = Find_Give_Way_Cell(gw_winner);
-            if (back != 0) {
-                TARGET original = NavCom;
-#if TF_DEV_BUILD
-                if (House && House->IsHuman) {
-                    CELL mypos = Coord_Cell(Center_Coord());
-                    TF_Log("tf_astar.log",
-                           "GIVEWAY-retreat: loser=%s pos=(%d,%d) -> back=(%d,%d) myid=%d theirid=%d",
-                           TF_Log_Name(this),
-                           (int)Cell_X(mypos),
-                           (int)Cell_Y(mypos),
-                           (int)Cell_X(back),
-                           (int)Cell_Y(back),
-                           (int)As_Target(),
-                           (int)gw_winner->As_Target());
-                }
-#endif
-                giveway_retreat_depth++;
-                Assign_Destination(::As_Target(back));
-                giveway_retreat_depth--;
-                Queue_Navigation_List(original);
-            }
-            Stop_Driver();
-            return (false);
-        }
+    // TF: vehicles make way for each other in one-wide lanes, while the switch is on.
+    if (Give_Way_At_Lane()) {
+        return (false);
     }
 
     /*
@@ -1101,8 +1051,7 @@ bool DriveClass::Start_Of_Move(void)
 
         if (!Basic_Path()) {
 
-            // TF: one no-progress update per path failure, read by the patient queue below. Then the lower-id vehicle
-            // of a head-on pair steps aside to a free cell so the other passes, and resumes its order.
+            // TF: one no-progress update per path failure, read by the patient queue below.
             bool tf_no_progress = TF_Path_No_Progress(TICKS_PER_MINUTE);
 
 #if TF_DEV_BUILD
@@ -1111,53 +1060,8 @@ bool DriveClass::Start_Of_Move(void)
             }
 #endif
 
-            // TF: a lower-id vehicle head-on with an opposing ally steps aside, while give-way is on.
-            if (TF_Units_Give_Way() && Target_Legal(NavCom)) {
-                FacingType navface = Dir_Facing(Direction(NavCom));
-                CELL aheadcell = Adjacent_Cell(Coord_Cell(Center_Coord()), navface);
-                if (Map.In_Radar(aheadcell) && Can_Enter_Cell(aheadcell, navface) == MOVE_NO) {
-                    TechnoClass* blocker = Map[aheadcell].Cell_Techno();
-                    if (blocker != NULL && blocker->What_Am_I() == RTTI_UNIT && House->Is_Ally(blocker)
-                        && As_Target() < blocker->As_Target()) {
-                        // Opposing traffic only, by queued order: yielding to a follower wedges the lane.
-                        FootClass const* bf = (FootClass const*)blocker;
-                        TARGET my_intent = Target_Legal(NavQueue[0]) ? NavQueue[0] : NavCom;
-                        TARGET b_intent = Target_Legal(bf->NavQueue[0]) ? bf->NavQueue[0] : bf->NavCom;
-                        int diff = (Target_Legal(my_intent) && Target_Legal(b_intent))
-                                       ? ((Dir_Facing(Direction(my_intent))
-                                           - Dir_Facing(::Direction(bf->Center_Coord(), As_Coord(b_intent))))
-                                          & 0x07)
-                                       : 0;
-                        bool opposing = (diff >= 3 && diff <= 5);
-                        CELL giveway = opposing ? Find_Give_Way_Cell(blocker) : 0;
-                        if (giveway != 0) {
-                            TARGET original = NavCom;
-#if TF_DEV_BUILD
-                            if (House && House->IsHuman) {
-                                CELL mypos = Coord_Cell(Center_Coord());
-                                CELL bpos = Coord_Cell(blocker->Center_Coord());
-                                TF_Log("tf_astar.log",
-                                       "GIVEWAY: loser=%s pos=(%d,%d) -> yield=(%d,%d) winnerpos=(%d,%d) myid=%d "
-                                       "theirid=%d",
-                                       TF_Log_Name(this),
-                                       (int)Cell_X(mypos),
-                                       (int)Cell_Y(mypos),
-                                       (int)Cell_X(giveway),
-                                       (int)Cell_Y(giveway),
-                                       (int)Cell_X(bpos),
-                                       (int)Cell_Y(bpos),
-                                       (int)As_Target(),
-                                       (int)blocker->As_Target());
-                            }
-#endif
-                            Assign_Destination(::As_Target(giveway));
-                            Queue_Navigation_List(original);
-                            Stop_Driver();
-                            TrackNumber = -1;
-                            return (false);
-                        }
-                    }
-                }
+            if (Step_Aside_Head_On()) { // TF
+                return (false);
             }
 
             /*
@@ -1207,32 +1111,7 @@ bool DriveClass::Start_Of_Move(void)
                 } else {
                     // TF: with give-way on, a path blocked only by allied traffic or a live corridor claim retries
                     // rather than abandon, until a minute without progress (docs/path-failure-livelock-design.md).
-                    bool traffic_blocked = false;
-                    if (TF_Units_Give_Way()) {
-                        CELL hc = Coord_Cell(Center_Coord());
-                        for (FacingType nf = FACING_N; nf < FACING_COUNT && !traffic_blocked; nf++) {
-                            CELL ncell = Adjacent_Cell(hc, nf);
-                            if (!Map.In_Radar(ncell)) {
-                                continue;
-                            }
-                            CellClass const& nce = Map[ncell];
-                            int cage = Frame - (int)nce.ChokeClaimFrame;
-                            if (nce.ChokeClaimFrame != 0 && cage >= 0 && cage <= 40) {
-                                traffic_blocked = true; // queued behind an active pinch claim
-                                break;
-                            }
-                            MoveType nm = Can_Enter_Cell(ncell, nf);
-                            if (nm == MOVE_TEMP) {
-                                traffic_blocked = true;
-                            } else if (nm == MOVE_NO) {
-                                TechnoClass* occ = nce.Cell_Techno();
-                                if (occ != NULL && occ != this && occ->What_Am_I() == RTTI_UNIT
-                                    && House->Is_Ally(occ)) {
-                                    traffic_blocked = true;
-                                }
-                            }
-                        }
-                    }
+                    bool traffic_blocked = Is_Traffic_Blocked();
 #if TF_DEV_BUILD
                     if (tf_no_progress && traffic_blocked) {
                         CELL mc = Coord_Cell(Center_Coord());
