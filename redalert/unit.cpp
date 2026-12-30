@@ -1856,7 +1856,7 @@ static bool TF_RA2_Voice(UnitClass const* unit, TFVoiceKind kind)
 // speaker's sound tag, -(ID + 1).
 void TF_Vehicle_Voice(TFVoiceKind kind, int tag)
 {
-    if (PlayerPtr->ActLike == HOUSE_GOOD || PlayerPtr->ActLike == HOUSE_BAD) {
+    if (Is_TD_Era(PlayerPtr->ActLike)) {
         if (!AllowVoice) {
             return;
         }

@@ -740,8 +740,7 @@ static bool TF_Ts_Set_Voice(InfantryClass const* infantry, int kind)
 // and any engineer at an RA2 tech building. Allied and Soviet engineers keep RA's capture below the threshold.
 static bool TF_Captures_Outright(InfantryClass const* inf, ObjectClass const* target)
 {
-    return (inf->House->ActLike == HOUSE_GOOD || inf->House->ActLike == HOUSE_BAD || *inf == INFANTRY_TSENGINEER
-            || TF_Is_Ra2_Tech(target));
+    return (Is_TD_Era(inf->House->ActLike) || *inf == INFANTRY_TSENGINEER || TF_Is_Ra2_Tech(target));
 }
 
 // True for an RA2 tech building Neutral still owns: every house is Neutral's ally, yet any engineer captures it.
@@ -2959,7 +2958,7 @@ void InfantryClass::Response_Select(void)
             return;
         }
         // TF: a GDI or Nod player's infantry answer with TD's passive select voices, but for RA's voiced specials.
-        if ((PlayerPtr->ActLike == HOUSE_GOOD || PlayerPtr->ActLike == HOUSE_BAD) && !TF_Has_Own_Voice(Class->Type)) {
+        if (Is_TD_Era(PlayerPtr->ActLike) && !TF_Has_Own_Voice(Class->Type)) {
             static VocType _td_select[] = {VOC_YESSIR, VOC_REPORT, VOC_AWAIT, VOC_READY};
             Sound_Effect(_td_select[Sim_Random_Pick(0, ARRAY_SIZE(_td_select) - 1)],
                          fixed(1), ID + 1, 0, PlayerPtr->ActLike);
@@ -3125,7 +3124,7 @@ void InfantryClass::Response_Move(void)
             return;
         }
         // TF: GDI/Nod move-order voices (active confirmations, including "movin' out"), but for RA's voiced specials.
-        if ((PlayerPtr->ActLike == HOUSE_GOOD || PlayerPtr->ActLike == HOUSE_BAD) && !TF_Has_Own_Voice(Class->Type)) {
+        if (Is_TD_Era(PlayerPtr->ActLike) && !TF_Has_Own_Voice(Class->Type)) {
             static VocType _td_move[] = {VOC_ACKNOWL, VOC_AFFIRM, VOC_RIGHT_AWAY,
                                          VOC_ROGER, VOC_UGOTIT, VOC_NO_PROB, VOC_TD_MOVEOUT};
             Sound_Effect(_td_move[Sim_Random_Pick(0, ARRAY_SIZE(_td_move) - 1)],
@@ -3291,7 +3290,7 @@ void InfantryClass::Response_Attack(void)
             return;
         }
         // TF: GDI/Nod attack-order voices (active confirmations, no "movin' out"), but for RA's voiced specials.
-        if ((PlayerPtr->ActLike == HOUSE_GOOD || PlayerPtr->ActLike == HOUSE_BAD) && !TF_Has_Own_Voice(Class->Type)) {
+        if (Is_TD_Era(PlayerPtr->ActLike) && !TF_Has_Own_Voice(Class->Type)) {
             static VocType _td_attack[] = {VOC_ACKNOWL, VOC_AFFIRM, VOC_RIGHT_AWAY,
                                            VOC_ROGER, VOC_UGOTIT, VOC_NO_PROB};
             Sound_Effect(_td_attack[Sim_Random_Pick(0, ARRAY_SIZE(_td_attack) - 1)],

@@ -8736,7 +8736,7 @@ static BuildingTypeClass const* TF_Skirmish_Equivalent(StructType ra, HousesType
         return (TF_TS_Nod_AI_Equivalent(ra));
     }
 
-    if (actlike != HOUSE_GOOD && actlike != HOUSE_BAD) {
+    if (!Is_TD_Era(actlike)) {
         bool sov = (actlike == HOUSE_USSR || actlike == HOUSE_UKRAINE);
         if (ra == STRUCT_WEAP) {
             return (&BuildingTypeClass::As_Reference(sov ? STRUCT_SWEAP : STRUCT_AWEAP));
@@ -10164,7 +10164,7 @@ int HouseClass::AI_Building(void)
         StructType stype = STRUCT_NONE;
         int money = Available_Money();
         int level = Control.TechLevel;
-        bool tf_td = (ActLike == HOUSE_GOOD || ActLike == HOUSE_BAD);
+        bool tf_td = Is_TD_Era(ActLike);
         unsigned tf_refqty = TF_Role_Quantity(BQuantity, STRUCT_REFINERY);
         // TF: the economy gate that radar, the repair bay, GDI/Nod tech, air and naval builds wait for: two standing
         // refineries and a war factory. A tiberium-short map counts as ready, as no more refineries are built there.
@@ -10404,7 +10404,7 @@ int HouseClass::AI_Building(void)
 
         // TF: radar comes once the economy gate passes (it gates GDI/Nod tech and RA air). With the early-radar
         // switch off, Allies and Soviets leave it to the air-defence branch below, once an enemy flies, as vanilla.
-        if (TF_AI_Early_Radar() || ActLike == HOUSE_GOOD || ActLike == HOUSE_BAD || Is_TS_Era(ActLike)) {
+        if (TF_AI_Early_Radar() || Is_TD_Era(ActLike) || Is_TS_Era(ActLike)) {
             int tf_hq = TF_Skirmish_Type(STRUCT_RADAR, ActLike);
             current = BQuantity[STRUCT_RADAR] + (tf_hq >= 0 ? BQuantity[tf_hq] : 0);
             if (current < 1 && tf_economy_ready && Power_Fraction() >= 1) {

@@ -278,7 +278,7 @@ void CreditClass::AI(bool forced, HouseClass* player_ptr, bool logic_only)
             if (player_ptr == PlayerPtr) {
                 if (Is_TS_Era(player_ptr->ActLike)) {
                     Sound_Effect(IsUp ? VOC_TS_MONEY_UP : VOC_TS_MONEY_DOWN, fixed(1, 2));
-                } else if (player_ptr->ActLike == HOUSE_GOOD || player_ptr->ActLike == HOUSE_BAD) {
+                } else if (Is_TD_Era(player_ptr->ActLike)) {
                     Sound_Effect(IsUp ? VOC_TD_MONEY_UP : VOC_TD_MONEY_DOWN, fixed(1, 2));
                 } else {
                     Sound_Effect(IsUp ? VOC_DLL_MONEY_UP : VOC_DLL_MONEY_DOWN, fixed(1, 2));
