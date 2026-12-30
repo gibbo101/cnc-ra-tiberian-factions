@@ -1253,6 +1253,12 @@ inline bool Is_TS_Nod(HousesType house)
 #endif
 }
 
+// True for either Tiberian Dawn side, GDI or Nod.
+inline bool Is_TD_Era(HousesType house)
+{
+    return (house == HOUSE_GOOD || house == HOUSE_BAD);
+}
+
 // True for either Tiberian Sun side: the branches both share (TS EVA, voices, sounds, the TS pack).
 inline bool Is_TS_Era(HousesType house)
 {
