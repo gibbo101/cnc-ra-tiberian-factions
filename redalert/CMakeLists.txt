@@ -223,6 +223,7 @@ if(BUILD_REMASTERRA)
         tf_online.cpp
         tf_bc7.cpp
         tf_ai_classic.cpp
+        tf_building_draw.cpp
         tf_megamap.cpp
         tf_grid.cpp
         tf_garrison.cpp

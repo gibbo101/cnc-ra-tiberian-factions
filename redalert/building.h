@@ -492,6 +492,16 @@ public:
     static COORDINATE Center_Of_Plot(COORDINATE coord, BSizeType size);
 
 private:
+    // TF: tf_building_draw.cpp.
+    void TF_Draw_Layer(void const* shape, int frame, int x, int y, WindowNumberType window, char const* name) const;
+    bool TF_Shows_Damage(void) const;
+    void TF_Draw_Pulse_Cannon(int x, int y, WindowNumberType window) const;
+    void TF_Draw_Layers(int x, int y, WindowNumberType window) const;
+    void TF_Draw_Tower(int x, int y, WindowNumberType window) const;
+    void TF_Draw_Gate(int x, int y, WindowNumberType window) const;
+    void TF_Draw_TS_War_Factory(int x, int y, WindowNumberType window) const;
+    void TF_Draw_Rally_Line(WindowNumberType window) const;
+
     void Drop_Debris(TARGET source = TARGET_NONE);
     void Player_Set_Rally_Point(TARGET target);
 
