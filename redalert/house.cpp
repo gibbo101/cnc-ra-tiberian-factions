@@ -131,6 +131,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_log.h"
 #include "tf_grid.h"
 #include "tf_hijack.h"
 #include "vortex.h"
@@ -6964,13 +6965,7 @@ int HouseClass::Expert_AI(void)
             bool frelease = pcoastal && massed >= fwave;
 #if TF_DEV_BUILD // TF_AI_DIAG
             if (frelease) {
-                extern FILE* TF_AI_Diag_File(void);
-                FILE* _tfdbg = TF_AI_Diag_File();
-                if (_tfdbg != NULL) {
-                    fprintf(_tfdbg, "F%ld H%d AL%d NAVAL-WAVE release massed=%d wave=%d cap=%d\n", (long)Frame,
-                            (int)Class->House, (int)ActLike, massed, fwave, fcap);
-                    fflush(_tfdbg);
-                }
+                TF_AI_Log(this, "NAVAL-WAVE release massed=%d wave=%d cap=%d", massed, fwave, fcap);
             }
 #endif
             for (int vindex = 0; vindex < Vessels.Count(); vindex++) {
@@ -6996,20 +6991,19 @@ int HouseClass::Expert_AI(void)
                         int dhidx = (int)Class->House;
                         if (dhidx >= 0 && dhidx < HOUSE_COUNT && (int)Frame >= _tf_naval_idle_due[dhidx]) {
                             _tf_naval_idle_due[dhidx] = (int)Frame + 900;
-                            extern FILE* TF_AI_Diag_File(void);
-                            FILE* _tfdbg = TF_AI_Diag_File();
-                            if (_tfdbg != NULL) {
-                                fprintf(_tfdbg,
-                                        "F%ld H%d AL%d NAVAL-IDLE %s#%d mission=%d cell=(%d,%d) zone=%d/%d "
-                                        "radio=%d tarcom=%d navcom=%d\n",
-                                        (long)Frame, (int)Class->House, (int)ActLike, v->Class->IniName, (int)v->ID,
-                                        (int)v->Mission, (int)Cell_X(Coord_Cell(v->Center_Coord())),
-                                        (int)Cell_Y(Coord_Cell(v->Center_Coord())),
-                                        (int)Map[Coord_Cell(v->Center_Coord())].Zones[MZONE_WATER], pzone,
-                                        v->In_Radio_Contact() ? 1 : 0, Target_Legal(v->TarCom) ? 1 : 0,
-                                        Target_Legal(v->NavCom) ? 1 : 0);
-                                fflush(_tfdbg);
-                            }
+                            TF_AI_Log(this,
+                                      "NAVAL-IDLE %s#%d mission=%d cell=(%d,%d) zone=%d/%d "
+                                      "radio=%d tarcom=%d navcom=%d",
+                                      v->Class->IniName,
+                                      (int)v->ID,
+                                      (int)v->Mission,
+                                      (int)Cell_X(Coord_Cell(v->Center_Coord())),
+                                      (int)Cell_Y(Coord_Cell(v->Center_Coord())),
+                                      (int)Map[Coord_Cell(v->Center_Coord())].Zones[MZONE_WATER],
+                                      pzone,
+                                      v->In_Radio_Contact() ? 1 : 0,
+                                      Target_Legal(v->TarCom) ? 1 : 0,
+                                      Target_Legal(v->NavCom) ? 1 : 0);
                         }
                     }
 #endif
@@ -7026,16 +7020,12 @@ int HouseClass::Expert_AI(void)
                             v->Assign_Mission(MISSION_MOVE);
                             v->Assign_Destination(::As_Target(pcell));
 #if TF_DEV_BUILD // TF_AI_DIAG
-                            {
-                                extern FILE* TF_AI_Diag_File(void);
-                                FILE* _tfdbg = TF_AI_Diag_File();
-                                if (_tfdbg != NULL) {
-                                    fprintf(_tfdbg, "F%ld H%d AL%d NAVAL-PATROL %s#%d dest=(%d,%d)\n", (long)Frame,
-                                            (int)Class->House, (int)ActLike, v->Class->IniName, (int)v->ID,
-                                            (int)Cell_X(pcell), (int)Cell_Y(pcell));
-                                    fflush(_tfdbg);
-                                }
-                            }
+                            TF_AI_Log(this,
+                                      "NAVAL-PATROL %s#%d dest=(%d,%d)",
+                                      v->Class->IniName,
+                                      (int)v->ID,
+                                      (int)Cell_X(pcell),
+                                      (int)Cell_Y(pcell));
 #endif
                         }
                         continue;
@@ -7047,31 +7037,18 @@ int HouseClass::Expert_AI(void)
                         v->Assign_Mission(MISSION_HUNT);
 #if TF_DEV_BUILD // TF_AI_DIAG -- one line per hull per wave; hunts that then stall show
                  // up as NAVAL-IDLE lines (not driving, mission!=guard) right after these.
-                        {
-                            extern FILE* TF_AI_Diag_File(void);
-                            FILE* _tfdbg = TF_AI_Diag_File();
-                            if (_tfdbg != NULL) {
-                                fprintf(_tfdbg, "F%ld H%d AL%d NAVAL-HUNT %s#%d\n", (long)Frame, (int)Class->House,
-                                        (int)ActLike, v->Class->IniName, (int)v->ID);
-                                fflush(_tfdbg);
-                            }
-                        }
+                        TF_AI_Log(this, "NAVAL-HUNT %s#%d", v->Class->IniName, (int)v->ID);
 #endif
                         continue;
                     }
                     if (_tf_fleet_rally[fhidx] == 0) {
                         _tf_fleet_rally[fhidx] = Coord_Cell(v->Center_Coord());
 #if TF_DEV_BUILD // TF_AI_DIAG
-                        {
-                            extern FILE* TF_AI_Diag_File(void);
-                            FILE* _tfdbg = TF_AI_Diag_File();
-                            if (_tfdbg != NULL) {
-                                fprintf(_tfdbg, "F%ld H%d AL%d NAVAL-MASS rally=(%d,%d) wave=%d\n", (long)Frame,
-                                        (int)Class->House, (int)ActLike, (int)Cell_X(_tf_fleet_rally[fhidx]),
-                                        (int)Cell_Y(_tf_fleet_rally[fhidx]), fwave);
-                                fflush(_tfdbg);
-                            }
-                        }
+                        TF_AI_Log(this,
+                                  "NAVAL-MASS rally=(%d,%d) wave=%d",
+                                  (int)Cell_X(_tf_fleet_rally[fhidx]),
+                                  (int)Cell_Y(_tf_fleet_rally[fhidx]),
+                                  fwave);
 #endif
                     } else if (::Distance(v->Center_Coord(), Cell_Coord(_tf_fleet_rally[fhidx]))
                                > TF_NAVAL_RALLY_RADIUS * CELL_LEPTON_W) {
@@ -7850,13 +7827,7 @@ void HouseClass::TF_Wave_AI(void)
         }
 #if TF_DEV_BUILD // TF_AI_DIAG
         if (converted > 0) {
-            extern FILE* TF_AI_Diag_File(void);
-            FILE* _tfdbg = TF_AI_Diag_File();
-            if (_tfdbg != NULL) {
-                fprintf(_tfdbg, "F%ld H%d AL%d WAVE-STRIKE hunt=%d living=%d\n", (long)Frame, (int)Class->House,
-                        (int)ActLike, converted, living);
-                fflush(_tfdbg);
-            }
+            TF_AI_Log(this, "WAVE-STRIKE hunt=%d living=%d", converted, living);
         }
 #endif
         if (living == 0 || (long)Frame >= wave.StrikeUntil) {
@@ -7915,25 +7886,15 @@ void HouseClass::TF_Wave_AI(void)
         }
     }
 #if TF_DEV_BUILD // TF_AI_DIAG
-    {
-        extern FILE* TF_AI_Diag_File(void);
-        FILE* _tfdbg = TF_AI_Diag_File();
-        if (_tfdbg != NULL) {
-            fprintf(_tfdbg,
-                    "F%ld H%d AL%d WAVE-RELEASE why=%s mode=%s alive=%d arrived=%d roster=%d stage=%d objective=%d\n",
-                    (long)Frame,
-                    (int)Class->House,
-                    (int)ActLike,
-                    why,
-                    objtarget != TARGET_NONE ? "attack-move" : "hunt",
-                    alive,
-                    arrived,
-                    wave.Count,
-                    (int)wave.Stage,
-                    (int)Coord_Cell(objective));
-            fflush(_tfdbg);
-        }
-    }
+    TF_AI_Log(this,
+              "WAVE-RELEASE why=%s mode=%s alive=%d arrived=%d roster=%d stage=%d objective=%d",
+              why,
+              objtarget != TARGET_NONE ? "attack-move" : "hunt",
+              alive,
+              arrived,
+              wave.Count,
+              (int)wave.Stage,
+              (int)Coord_Cell(objective));
 #endif
     wave.Stage = 0;
     wave.Gathering = false;
@@ -8088,31 +8049,21 @@ bool HouseClass::AI_Attack(UrgencyType)
     }
 
 #if TF_DEV_BUILD // TF_AI_DIAG -- attack-wave launch: home-defence count drives the send percentage.
-    {
-        extern FILE* TF_AI_Diag_File(void);
-        FILE* _tfdbg = TF_AI_Diag_File();
-        if (_tfdbg != NULL) {
-            fprintf(_tfdbg,
-                    "F%ld H%d AL%d WAVE-%s why=%s army=%d floor=%d ceiling=%d value=%d floorvalue=%d ceilingvalue=%d "
-                    "iq=%d defences=%d sendpercent=%d forced=%d\n",
-                    (long)Frame,
-                    (int)Class->House,
-                    (int)ActLike,
-                    shuffle ? "SHUFFLE (nothing sent)" : "LAUNCH",
-                    reason,
-                    army,
-                    floor,
-                    dials.Ceiling,
-                    worth,
-                    floorvalue,
-                    dials.CeilingValue,
-                    IQ,
-                    defences,
-                    sendpercent,
-                    (int)forced);
-            fflush(_tfdbg);
-        }
-    }
+    TF_AI_Log(this,
+              "WAVE-%s why=%s army=%d floor=%d ceiling=%d value=%d floorvalue=%d ceilingvalue=%d "
+              "iq=%d defences=%d sendpercent=%d forced=%d",
+              shuffle ? "SHUFFLE (nothing sent)" : "LAUNCH",
+              reason,
+              army,
+              floor,
+              dials.Ceiling,
+              worth,
+              floorvalue,
+              dials.CeilingValue,
+              IQ,
+              defences,
+              sendpercent,
+              (int)forced);
 #endif
 
     // TF: a launch gathers its ground units at a staging cell for TF_Wave_AI to release together. Without
@@ -8260,19 +8211,11 @@ bool HouseClass::AI_Attack(UrgencyType)
     }
 #if TF_DEV_BUILD // TF_AI_DIAG
     if (launch) {
-        extern FILE* TF_AI_Diag_File(void);
-        FILE* _tfdbg = TF_AI_Diag_File();
-        if (_tfdbg != NULL) {
-            fprintf(_tfdbg,
-                    "F%ld H%d AL%d WAVE-STAGE stage=%d roster=%d mode=%s\n",
-                    (long)Frame,
-                    (int)Class->House,
-                    (int)ActLike,
-                    (int)stage,
-                    wave != NULL ? wave->Count : 0,
-                    stage != 0 ? "gather" : (direct != TARGET_NONE ? "direct-attack-move" : "hunt"));
-            fflush(_tfdbg);
-        }
+        TF_AI_Log(this,
+                  "WAVE-STAGE stage=%d roster=%d mode=%s",
+                  (int)stage,
+                  wave != NULL ? wave->Count : 0,
+                  stage != 0 ? "gather" : (direct != TARGET_NONE ? "direct-attack-move" : "hunt"));
     }
 #endif
     if (wave != NULL && wave->Count == 0) {
@@ -8432,15 +8375,7 @@ bool HouseClass::AI_Raise_Power(UrgencyType urgency) const
             if (b != NULL) {
 #if TF_DEV_BUILD // TF_AI_DIAG -- every Expert_AI emergency sell, so a vanishing building
                  // is attributable from the log alone.
-                {
-                    extern FILE* TF_AI_Diag_File(void);
-                    FILE* _tfdbg = TF_AI_Diag_File();
-                    if (_tfdbg != NULL) {
-                        fprintf(_tfdbg, "F%ld H%d AL%d EXPERT-SELL %s reason=power urgency=%d\n", (long)Frame,
-                                (int)Class->House, (int)ActLike, b->Class->IniName, (int)urgency);
-                        fflush(_tfdbg);
-                    }
-                }
+                TF_AI_Log(this, "EXPERT-SELL %s reason=power urgency=%d", b->Class->IniName, (int)urgency);
 #endif
                 b->Sell_Back(1);
                 return (true);
@@ -8509,15 +8444,7 @@ bool HouseClass::AI_Raise_Money(UrgencyType urgency) const
             if (b != NULL) {
 #if TF_DEV_BUILD // TF_AI_DIAG -- every Expert_AI emergency sell, so a vanishing building
                  // is attributable from the log alone.
-                {
-                    extern FILE* TF_AI_Diag_File(void);
-                    FILE* _tfdbg = TF_AI_Diag_File();
-                    if (_tfdbg != NULL) {
-                        fprintf(_tfdbg, "F%ld H%d AL%d EXPERT-SELL %s reason=money urgency=%d\n", (long)Frame,
-                                (int)Class->House, (int)ActLike, b->Class->IniName, (int)urgency);
-                        fflush(_tfdbg);
-                    }
-                }
+                TF_AI_Log(this, "EXPERT-SELL %s reason=money urgency=%d", b->Class->IniName, (int)urgency);
 #endif
                 b->Sell_Back(1);
                 return (true);
@@ -9146,18 +9073,12 @@ static int _tf_beach_delivered[HOUSE_COUNT];
 static int _tf_ferry_wait_due[HOUSE_COUNT];
 static void TF_Ferry_Wait_Diag(HouseClass const* h, char const* reason, int a, int b)
 {
-    extern FILE* TF_AI_Diag_File(void);
     int hidx = (int)h->Class->House;
     if (hidx < 0 || hidx >= HOUSE_COUNT || (int)Frame < _tf_ferry_wait_due[hidx]) {
         return;
     }
     _tf_ferry_wait_due[hidx] = (int)Frame + 900;
-    FILE* _tfdbg = TF_AI_Diag_File();
-    if (_tfdbg != NULL) {
-        fprintf(_tfdbg, "F%ld H%d AL%d FERRY-WAIT %s a=%d b=%d\n", (long)Frame, (int)h->Class->House,
-                (int)h->ActLike, reason, a, b);
-        fflush(_tfdbg);
-    }
+    TF_AI_Log(h, "FERRY-WAIT %s a=%d b=%d", reason, a, b);
 }
 #endif
 
@@ -9365,15 +9286,12 @@ void HouseClass::TF_Ferry_Escort(CELL landing)
         v->Assign_Destination(::As_Target(station));
         sent++;
 #if TF_DEV_BUILD // TF_AI_DIAG
-        {
-            extern FILE* TF_AI_Diag_File(void);
-            FILE* _tfdbg = TF_AI_Diag_File();
-            if (_tfdbg != NULL) {
-                fprintf(_tfdbg, "F%ld H%d AL%d FERRY-ESCORT %s#%d to=(%d,%d)\n", (long)Frame, (int)Class->House,
-                        (int)ActLike, v->Class->IniName, (int)v->ID, (int)Cell_X(station), (int)Cell_Y(station));
-                fflush(_tfdbg);
-            }
-        }
+        TF_AI_Log(this,
+                  "FERRY-ESCORT %s#%d to=(%d,%d)",
+                  v->Class->IniName,
+                  (int)v->ID,
+                  (int)Cell_X(station),
+                  (int)Cell_Y(station));
 #endif
     }
 }
@@ -9569,7 +9487,6 @@ void HouseClass::TF_Ferry_AI(void)
         return;
     }
 #if TF_DEV_BUILD // TF_AI_DIAG
-    extern FILE* TF_AI_Diag_File(void);
 #endif
 
     CELL myc = Coord_Cell(Center);
@@ -9604,12 +9521,7 @@ void HouseClass::TF_Ferry_AI(void)
                            && (int)Frame - _tf_beach_delivered[hidx] > TF_FERRY_WAVE_STALL);
 #if TF_DEV_BUILD // TF_AI_DIAG
         if (release && beach > 0) {
-            FILE* _tfdbg = TF_AI_Diag_File();
-            if (_tfdbg != NULL) {
-                fprintf(_tfdbg, "F%ld H%d AL%d FERRY-WAVE release beach=%d\n", (long)Frame, (int)Class->House,
-                        (int)ActLike, beach);
-                fflush(_tfdbg);
-            }
+            TF_AI_Log(this, "FERRY-WAVE release beach=%d", beach);
         }
 #endif
         for (int heap = 0; heap < 2; heap++) {
@@ -9636,16 +9548,12 @@ void HouseClass::TF_Ferry_AI(void)
                         } else {
                             f->Assign_Mission(MISSION_UNLOAD);
 #if TF_DEV_BUILD // TF_AI_DIAG
-                            {
-                                FILE* _tfdbg = TF_AI_Diag_File();
-                                if (_tfdbg != NULL) {
-                                    fprintf(_tfdbg, "F%ld H%d AL%d FERRY-DEPLOY %s#%d at=(%d,%d)\n", (long)Frame,
-                                            (int)Class->House, (int)ActLike, f->Class_Of().IniName, (int)f->ID,
-                                            (int)Cell_X(Coord_Cell(f->Center_Coord())),
-                                            (int)Cell_Y(Coord_Cell(f->Center_Coord())));
-                                    fflush(_tfdbg);
-                                }
-                            }
+                            TF_AI_Log(this,
+                                      "FERRY-DEPLOY %s#%d at=(%d,%d)",
+                                      f->Class_Of().IniName,
+                                      (int)f->ID,
+                                      (int)Cell_X(Coord_Cell(f->Center_Coord())),
+                                      (int)Cell_Y(Coord_Cell(f->Center_Coord())));
 #endif
                         }
                     }
@@ -9683,14 +9591,7 @@ void HouseClass::TF_Ferry_AI(void)
                 }
             }
 #if TF_DEV_BUILD // TF_AI_DIAG
-            {
-                FILE* _tfdbg = TF_AI_Diag_File();
-                if (_tfdbg != NULL) {
-                    fprintf(_tfdbg, "F%ld H%d AL%d FERRY-ABORT transport-lost state=%d\n", (long)Frame,
-                            (int)Class->House, (int)ActLike, op.State);
-                    fflush(_tfdbg);
-                }
-            }
+            TF_AI_Log(this, "FERRY-ABORT transport-lost state=%d", op.State);
 #endif
             op = TFFerryOpStruct();
             trans = NULL;
@@ -9825,15 +9726,13 @@ void HouseClass::TF_Ferry_AI(void)
             lst->Assign_Mission(MISSION_MOVE);
             lst->Assign_Destination(::As_Target(pick));
 #if TF_DEV_BUILD // TF_AI_DIAG
-            {
-                FILE* _tfdbg = TF_AI_Diag_File();
-                if (_tfdbg != NULL) {
-                    fprintf(_tfdbg, "F%ld H%d AL%d FERRY-START roster=%d pickup=(%d,%d) landing=(%d,%d)\n",
-                            (long)Frame, (int)Class->House, (int)ActLike, op.RosterCount, (int)Cell_X(pick),
-                            (int)Cell_Y(pick), (int)Cell_X(land), (int)Cell_Y(land));
-                    fflush(_tfdbg);
-                }
-            }
+            TF_AI_Log(this,
+                      "FERRY-START roster=%d pickup=(%d,%d) landing=(%d,%d)",
+                      op.RosterCount,
+                      (int)Cell_X(pick),
+                      (int)Cell_Y(pick),
+                      (int)Cell_X(land),
+                      (int)Cell_Y(land));
 #endif
             break;
         }
@@ -9851,15 +9750,8 @@ void HouseClass::TF_Ferry_AI(void)
                     trans->Assign_Destination(::As_Target(op.Pickup));
                     op.StallFrame = 0;
 #if TF_DEV_BUILD // TF_AI_DIAG
-                    {
-                        FILE* _tfdbg = TF_AI_Diag_File();
-                        if (_tfdbg != NULL) {
-                            fprintf(_tfdbg, "F%ld H%d AL%d FERRY-REPATH pickup dist=%d\n", (long)Frame,
-                                    (int)Class->House, (int)ActLike,
-                                    trans->Distance(Cell_Coord(op.Pickup)) / CELL_LEPTON_W);
-                            fflush(_tfdbg);
-                        }
-                    }
+                    TF_AI_Log(
+                        this, "FERRY-REPATH pickup dist=%d", trans->Distance(Cell_Coord(op.Pickup)) / CELL_LEPTON_W);
 #endif
                 }
             } else {
@@ -9868,14 +9760,7 @@ void HouseClass::TF_Ferry_AI(void)
             if ((int)Frame - op.Since > TF_FERRY_TIMEOUT) {
                 op = TFFerryOpStruct();
 #if TF_DEV_BUILD // TF_AI_DIAG
-                {
-                    FILE* _tfdbg = TF_AI_Diag_File();
-                    if (_tfdbg != NULL) {
-                        fprintf(_tfdbg, "F%ld H%d AL%d FERRY-ABORT pickup-stall\n", (long)Frame, (int)Class->House,
-                                (int)ActLike);
-                        fflush(_tfdbg);
-                    }
-                }
+                TF_AI_Log(this, "FERRY-ABORT pickup-stall");
 #endif
             }
             break;
@@ -9920,28 +9805,14 @@ void HouseClass::TF_Ferry_AI(void)
                 op.Since = (int)Frame;
                 TF_Ferry_Escort(op.Landing);
 #if TF_DEV_BUILD // TF_AI_DIAG
-                {
-                    FILE* _tfdbg = TF_AI_Diag_File();
-                    if (_tfdbg != NULL) {
-                        fprintf(_tfdbg, "F%ld H%d AL%d FERRY-SAIL op=%d aboard=%d stragglers=%d\n", (long)Frame,
-                                (int)Class->House, (int)ActLike, oi, aboard, outside);
-                        fflush(_tfdbg);
-                    }
-                }
+                TF_AI_Log(this, "FERRY-SAIL op=%d aboard=%d stragglers=%d", oi, aboard, outside);
 #endif
             } else if (stalled) {
                 int stalldist = trans->Distance(Cell_Coord(op.Pickup)) / CELL_LEPTON_W;
                 op = TFFerryOpStruct();
 #if TF_DEV_BUILD // TF_AI_DIAG -- aboard/outside/dist tell WHICH half failed: hull never
                  // reached the shore (dist high) or troops never reached the hull.
-                {
-                    FILE* _tfdbg = TF_AI_Diag_File();
-                    if (_tfdbg != NULL) {
-                        fprintf(_tfdbg, "F%ld H%d AL%d FERRY-ABORT load-stall aboard=%d outside=%d dist=%d\n",
-                                (long)Frame, (int)Class->House, (int)ActLike, aboard, outside, stalldist);
-                        fflush(_tfdbg);
-                    }
-                }
+                TF_AI_Log(this, "FERRY-ABORT load-stall aboard=%d outside=%d dist=%d", aboard, outside, stalldist);
 #endif
             }
             break;
@@ -9956,14 +9827,7 @@ void HouseClass::TF_Ferry_AI(void)
                 op.Since = (int)Frame;
                 op.BestDist = 0;
 #if TF_DEV_BUILD // TF_AI_DIAG
-                {
-                    FILE* _tfdbg = TF_AI_Diag_File();
-                    if (_tfdbg != NULL) {
-                        fprintf(_tfdbg, "F%ld H%d AL%d FERRY-UNLOAD at=(%d,%d)\n", (long)Frame, (int)Class->House,
-                                (int)ActLike, (int)Cell_X(op.Landing), (int)Cell_Y(op.Landing));
-                        fflush(_tfdbg);
-                    }
-                }
+                TF_AI_Log(this, "FERRY-UNLOAD at=(%d,%d)", (int)Cell_X(op.Landing), (int)Cell_Y(op.Landing));
 #endif
             } else {
                 if (!trans->IsDriving && trans->Mission == MISSION_MOVE) {
@@ -9974,15 +9838,9 @@ void HouseClass::TF_Ferry_AI(void)
                         trans->Assign_Destination(::As_Target(op.Landing));
                         op.StallFrame = 0;
 #if TF_DEV_BUILD // TF_AI_DIAG
-                        {
-                            FILE* _tfdbg = TF_AI_Diag_File();
-                            if (_tfdbg != NULL) {
-                                fprintf(_tfdbg, "F%ld H%d AL%d FERRY-REPATH parked dist=%d\n", (long)Frame,
-                                        (int)Class->House, (int)ActLike,
-                                        trans->Distance(Cell_Coord(op.Landing)) / CELL_LEPTON_W);
-                                fflush(_tfdbg);
-                            }
-                        }
+                        TF_AI_Log(this,
+                                  "FERRY-REPATH parked dist=%d",
+                                  trans->Distance(Cell_Coord(op.Landing)) / CELL_LEPTON_W);
 #endif
                         break;
                     }
@@ -9998,14 +9856,7 @@ void HouseClass::TF_Ferry_AI(void)
                     trans->Assign_Destination(::As_Target(op.Landing));
                     op.BestFrame = (int)Frame;
 #if TF_DEV_BUILD // TF_AI_DIAG
-                    {
-                        FILE* _tfdbg = TF_AI_Diag_File();
-                        if (_tfdbg != NULL) {
-                            fprintf(_tfdbg, "F%ld H%d AL%d FERRY-REPATH dist=%d\n", (long)Frame, (int)Class->House,
-                                    (int)ActLike, d / CELL_LEPTON_W);
-                            fflush(_tfdbg);
-                        }
-                    }
+                    TF_AI_Log(this, "FERRY-REPATH dist=%d", d / CELL_LEPTON_W);
 #endif
                 }
                 if ((int)Frame - op.Since > TF_FERRY_SAIL_TIMEOUT) {
@@ -10028,13 +9879,7 @@ void HouseClass::TF_Ferry_AI(void)
                 }
                 op = TFFerryOpStruct();
 #if TF_DEV_BUILD // TF_AI_DIAG
-                {
-                    FILE* _tfdbg = TF_AI_Diag_File();
-                    if (_tfdbg != NULL) {
-                        fprintf(_tfdbg, "F%ld H%d AL%d FERRY-DONE\n", (long)Frame, (int)Class->House, (int)ActLike);
-                        fflush(_tfdbg);
-                    }
-                }
+                TF_AI_Log(this, "FERRY-DONE");
 #endif
             } else if ((int)Frame - op.Since > TF_FERRY_TIMEOUT) {
                 if (!op.Retried) {
@@ -10051,14 +9896,7 @@ void HouseClass::TF_Ferry_AI(void)
                         op.Since = (int)Frame;
                         TF_Ferry_Escort(land);
 #if TF_DEV_BUILD // TF_AI_DIAG
-                        {
-                            FILE* _tfdbg = TF_AI_Diag_File();
-                            if (_tfdbg != NULL) {
-                                fprintf(_tfdbg, "F%ld H%d AL%d FERRY-RELAND to=(%d,%d)\n", (long)Frame,
-                                        (int)Class->House, (int)ActLike, (int)Cell_X(land), (int)Cell_Y(land));
-                                fflush(_tfdbg);
-                            }
-                        }
+                        TF_AI_Log(this, "FERRY-RELAND to=(%d,%d)", (int)Cell_X(land), (int)Cell_Y(land));
 #endif
                         break;
                     }
@@ -10066,14 +9904,7 @@ void HouseClass::TF_Ferry_AI(void)
                 trans->Assign_Mission(MISSION_GUARD);
                 op = TFFerryOpStruct();
 #if TF_DEV_BUILD // TF_AI_DIAG
-                {
-                    FILE* _tfdbg = TF_AI_Diag_File();
-                    if (_tfdbg != NULL) {
-                        fprintf(_tfdbg, "F%ld H%d AL%d FERRY-ABORT unload-stuck\n", (long)Frame, (int)Class->House,
-                                (int)ActLike);
-                        fflush(_tfdbg);
-                    }
-                }
+                TF_AI_Log(this, "FERRY-ABORT unload-stuck");
 #endif
             }
             break;
@@ -10096,25 +9927,8 @@ void HouseClass::TF_Ferry_AI(void)
  *   09/29/1995 JLB : Created.                                                                 *
  *   11/03/1996 JLB : Tries to match aircraft of enemy                                         *
  *=============================================================================================*/
-#if TF_DEV_BUILD // TF_AI_DIAG -- shared log file for the AI diagnostics (also used from foot.cpp).
+#if TF_DEV_BUILD
 TFPlaceScanStruct TF_PlaceScan = {0, 0, 0, 0, 0, 0, 0};
-
-FILE* TF_AI_Diag_File(void)
-{
-    static FILE* f = NULL;
-    static bool tried = false;
-    if (!tried) {
-        tried = true;
-        const char* up = getenv("USERPROFILE");
-        char p[600];
-        snprintf(p, sizeof(p), "%s/MOD_DEBUG_AI.txt", up ? up : ".");
-        f = fopen(p, "a");
-        if (f != NULL) {
-            fprintf(f, "=== TF_AI_DIAG v3 (build-choice pool) ===\n");
-        }
-    }
-    return (f);
-}
 #endif
 
 int HouseClass::AI_Building(void)
@@ -10826,7 +10640,6 @@ static int TF_Eco_Garrison_Vehicles(void)
 static void TF_Eco_Hold_Diag(HouseClass const* house, char const* what)
 {
 #if TF_DEV_BUILD // TF_AI_DIAG
-    extern FILE* TF_AI_Diag_File(void);
     static long _last[HOUSE_COUNT] = {0};
     int hidx = (int)house->Class->House;
     if (hidx < 0 || hidx >= HOUSE_COUNT || (long)Frame - _last[hidx] < TICKS_PER_MINUTE) {
@@ -10837,21 +10650,14 @@ static void TF_Eco_Hold_Diag(HouseClass const* house, char const* what)
     int harvwant = 0;
     int refhave = 0;
     house->TF_Eco_Below_Target(&refwant, &harvwant, &refhave);
-    FILE* _tfdbg = TF_AI_Diag_File();
-    if (_tfdbg != NULL) {
-        fprintf(_tfdbg,
-                "F%ld H%d AL%d ECO-HOLD %s ref=%d/%d harv=%d/%d $%d\n",
-                (long)Frame,
-                (int)house->Class->House,
-                (int)house->ActLike,
-                what,
-                refhave,
-                refwant,
-                house->TF_Harvesters_Owned(),
-                harvwant,
-                house->Available_Money());
-        fflush(_tfdbg);
-    }
+    TF_AI_Log(house,
+              "ECO-HOLD %s ref=%d/%d harv=%d/%d $%d",
+              what,
+              refhave,
+              refwant,
+              house->TF_Harvesters_Owned(),
+              harvwant,
+              house->Available_Money());
 #else
     (void)house;
     (void)what;
@@ -10994,14 +10800,7 @@ int HouseClass::AI_Unit(void)
             if (mcv != UNIT_NONE) {
                 BuildUnit = mcv;
 #if TF_DEV_BUILD // TF_AI_DIAG
-                {
-                    FILE* _tfdbg = TF_AI_Diag_File();
-                    if (_tfdbg != NULL) {
-                        fprintf(_tfdbg, "F%ld H%d AL%d FERRY-MCV queued %s\n", (long)Frame, (int)Class->House,
-                                (int)ActLike, UnitTypeClass::As_Reference(mcv).IniName);
-                        fflush(_tfdbg);
-                    }
-                }
+                TF_AI_Log(this, "FERRY-MCV queued %s", UnitTypeClass::As_Reference(mcv).IniName);
 #endif
                 return (TICKS_PER_SECOND);
             }
@@ -11164,14 +10963,7 @@ int HouseClass::AI_Vessel(void)
             if (tok && TF_Ferry_Wants_Transport()) {
                 BuildVessel = VESSEL_TRANSPORT;
 #if TF_DEV_BUILD // TF_AI_DIAG
-                {
-                    FILE* _tfdbg = TF_AI_Diag_File();
-                    if (_tfdbg != NULL) {
-                        fprintf(_tfdbg, "F%ld H%d AL%d NAVAL-PICK LST ferry curV=%d\n", (long)Frame,
-                                (int)Class->House, (int)ActLike, (int)CurVessels);
-                        fflush(_tfdbg);
-                    }
-                }
+                TF_AI_Log(this, "NAVAL-PICK LST ferry curV=%d", (int)CurVessels);
 #endif
             } else if (tok) {
                 int armedv = 0;
@@ -11210,14 +11002,12 @@ int HouseClass::AI_Vessel(void)
 #if TF_DEV_BUILD // TF_AI_DIAG -- one line per vessel pick (the non-NONE early-out above means
                  // this fires once per production start, not per frame).
                 if (BuildVessel != VESSEL_NONE) {
-                    FILE* _tfdbg = TF_AI_Diag_File();
-                    if (_tfdbg != NULL) {
-                        fprintf(_tfdbg, "F%ld H%d AL%d NAVAL-PICK %s curV=%d cap=%d enavy=%d\n", (long)Frame,
-                                (int)Class->House, (int)ActLike,
-                                VesselTypeClass::As_Reference(BuildVessel).IniName, (int)CurVessels,
-                                TF_Naval_Fleet_Cap(tcoastal), tenavy);
-                        fflush(_tfdbg);
-                    }
+                    TF_AI_Log(this,
+                              "NAVAL-PICK %s curV=%d cap=%d enavy=%d",
+                              VesselTypeClass::As_Reference(BuildVessel).IniName,
+                              (int)CurVessels,
+                              TF_Naval_Fleet_Cap(tcoastal),
+                              tenavy);
                 }
 #endif
             }
@@ -13146,15 +12936,15 @@ CELL HouseClass::TF_Find_Naval_Cell(BuildingClass const* building) const
 
 #if TF_DEV_BUILD // TF_AI_DIAG -- one line per naval placement attempt; failures also surface
                  // through the caller's PLACE-FAIL line with the counters set above.
-    {
-        FILE* _tfdbg = TF_AI_Diag_File();
-        if (_tfdbg != NULL) {
-            fprintf(_tfdbg, "F%ld H%d NAVAL-PLACE %s cell=(%d,%d) ontarget=%d dist=%d tzone=%d ok=%d\n", (long)Frame,
-                    (int)Class->House, building->Class->IniName, (int)Cell_X(bestcell), (int)Cell_Y(bestcell),
-                    (int)bestontarget, bestval, tzone, TF_PlaceScan.Ok);
-            fflush(_tfdbg);
-        }
-    }
+    TF_AI_Log(this,
+              "NAVAL-PLACE %s cell=(%d,%d) ontarget=%d dist=%d tzone=%d ok=%d",
+              building->Class->IniName,
+              (int)Cell_X(bestcell),
+              (int)Cell_Y(bestcell),
+              (int)bestontarget,
+              bestval,
+              tzone,
+              TF_PlaceScan.Ok);
 #endif
 
     return (bestcell);

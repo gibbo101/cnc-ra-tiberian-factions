@@ -3609,31 +3609,22 @@ int BuildingClass::Exit_Object(TechnoClass* base)
                 }
             }
 
-#if TF_DEV_BUILD // TF_AI_DIAG -- reaching here means the finished building could not be put
-                 // down, and the caller abandons it. Distinguishes "no legal cell was found"
-                 // from "a cell was found but Unlimbo refused it".
+#if TF_DEV_BUILD
+            // The finished building couldn't be put down and the caller abandons it: no legal cell, or one refused it.
             if (!House->IsHuman) {
-                extern FILE* TF_AI_Diag_File(void);
-                FILE* _tfdbg = TF_AI_Diag_File();
-                if (_tfdbg != NULL) {
-                    fprintf(_tfdbg,
-                            "F%ld H%d AL%d PLACE-FAIL %s reason=%s cell=%d | rejects radar=%d zone=%d "
-                            "legal=%d prox=%d ok=%d | center=%d radius=%d\n",
-                            (long)Frame,
-                            (int)House->Class->House,
-                            (int)House->ActLike,
-                            base->Class_Of().IniName,
-                            coord ? "unlimbo-refused" : "no-location",
-                            coord ? (int)Coord_Cell(coord) : -1,
-                            TF_PlaceScan.Radar,
-                            TF_PlaceScan.Zone,
-                            TF_PlaceScan.Legal,
-                            TF_PlaceScan.Proximity,
-                            TF_PlaceScan.Ok,
-                            (int)Coord_Cell(TF_PlaceScan.Center),
-                            TF_PlaceScan.Radius);
-                    fflush(_tfdbg);
-                }
+                TF_AI_Log(House,
+                          "PLACE-FAIL %s reason=%s cell=%d | rejects radar=%d zone=%d "
+                          "legal=%d prox=%d ok=%d | center=%d radius=%d",
+                          base->Class_Of().IniName,
+                          coord ? "unlimbo-refused" : "no-location",
+                          coord ? (int)Coord_Cell(coord) : -1,
+                          TF_PlaceScan.Radar,
+                          TF_PlaceScan.Zone,
+                          TF_PlaceScan.Legal,
+                          TF_PlaceScan.Proximity,
+                          TF_PlaceScan.Ok,
+                          (int)Coord_Cell(TF_PlaceScan.Center),
+                          TF_PlaceScan.Radius);
             }
 #endif
         }
@@ -8735,23 +8726,15 @@ void BuildingClass::Factory_AI(void)
                             } else {
                                 House->Production_Begun(Factory->Get_Object());
                                 Factory->Start();
-#if TF_DEV_BUILD // TF_AI_DIAG -- primary-factory: every AI production start, to verify
-                                // one-order-per-category cadence from the log timeline alone.
+#if TF_DEV_BUILD
+                                // Every AI production start, to check one order runs per category.
                                 if (!House->IsHuman) {
-                                    extern FILE* TF_AI_Diag_File(void);
-                                    FILE* _tfdbg = TF_AI_Diag_File();
-                                    if (_tfdbg != NULL) {
-                                        fprintf(_tfdbg,
-                                                "F%ld H%d AL%d PROD start %s (cat=%d) at factory %s#%d\n",
-                                                (long)Frame,
-                                                (int)House->Class->House,
-                                                (int)House->ActLike,
-                                                techno->IniName,
-                                                (int)Class->ToBuild,
-                                                Class->IniName,
-                                                (int)ID);
-                                        fflush(_tfdbg);
-                                    }
+                                    TF_AI_Log(House,
+                                              "PROD start %s (cat=%d) at factory %s#%d",
+                                              techno->IniName,
+                                              (int)Class->ToBuild,
+                                              Class->IniName,
+                                              (int)ID);
                                 }
 #endif
                             }

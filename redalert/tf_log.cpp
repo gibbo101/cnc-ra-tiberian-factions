@@ -57,6 +57,38 @@ void TF_Log(char const* file, char const* format, ...)
     fflush(log->File);
 }
 
+FILE* TF_AI_Diag_File(void)
+{
+    static FILE* file = NULL;
+    static bool tried = false;
+    if (!tried) {
+        tried = true;
+        char const* home = getenv("USERPROFILE");
+        char path[MAX_PATH];
+        snprintf(path, sizeof(path), "%s/MOD_DEBUG_AI.txt", home != NULL ? home : ".");
+        file = fopen(path, "a");
+        if (file != NULL) {
+            fprintf(file, "=== TF_AI_DIAG v3 (build-choice pool) ===\n");
+        }
+    }
+    return file;
+}
+
+void TF_AI_Log(HouseClass const* house, char const* format, ...)
+{
+    FILE* file = TF_AI_Diag_File();
+    if (file == NULL) {
+        return;
+    }
+    fprintf(file, "F%ld H%d AL%d ", (long)Frame, (int)house->Class->House, (int)house->ActLike);
+    va_list arguments;
+    va_start(arguments, format);
+    vfprintf(file, format, arguments);
+    va_end(arguments);
+    fputc('\n', file);
+    fflush(file);
+}
+
 char const* TF_Log_Name(TechnoClass const* techno)
 {
     TechnoTypeClass const* type = techno != NULL ? techno->Techno_Type_Class() : NULL;
