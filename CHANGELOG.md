@@ -2,7 +2,7 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
-## [6.5.4]
+## [6.5.4] — 2026-12-30
 
 ### Fixed
 - Fixed an issue where Nod's submarine could aim at tanks and soldiers on shore, which it can't hit, and ignore ships.
