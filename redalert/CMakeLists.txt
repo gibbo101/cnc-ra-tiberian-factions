@@ -225,6 +225,7 @@ if(BUILD_REMASTERRA)
         tf_ai_classic.cpp
         tf_building_draw.cpp
         tf_log.cpp
+        tf_give_way.cpp
         tf_megamap.cpp
         tf_grid.cpp
         tf_garrison.cpp
