@@ -1411,7 +1411,8 @@ void VesselClass::Init(void)
  *=============================================================================================*/
 TARGET VesselClass::Greatest_Threat(ThreatType threat) const
 {
-    if (*this == VESSEL_SS) {
+    // TF: Nod's submarine is the SS's twin, and its torpedoes can't reach land targets either.
+    if (*this == VESSEL_SS || *this == VESSEL_TDNSUB) {
         threat = threat & ThreatType(THREAT_RANGE | THREAT_AREA);
         threat = threat | THREAT_BOATS;
 

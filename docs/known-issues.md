@@ -163,8 +163,6 @@ to a full entry above or delete. One line each: where, what, severity.
   one use in five, so it stays as it is.
 - **Carryall (minor):** `TFCarryPickup` outlives a changed order, so a later landing can skip its LZ check
   or lift that vehicle unasked.
-- **Nod's torpedo sub picks targets as a surface ship (minor):** `VesselClass::Greatest_Threat` tests for `VESSEL_SS`
-  alone, so `TDNSUB`, its clone, doesn't look for enemy naval yards on its own as the RA sub does.
 - **Give-way (minor):** `HOLD_TIMEOUT` (60) expires claim waits early against a 75-frame claim, and the
   patient queue drops claims at 40 frames; `Find_Give_Way_Cell` checks only each ray's end cell.
 - **Sidebar (cosmetic):** the Mech Division isn't marked busy through the bay cooldown.
