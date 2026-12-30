@@ -1996,7 +1996,7 @@ typedef enum UnitType : char
     UNIT_TSSMEC,            // TS Wolverine (SMECH): light scout mech, no turret, fires AssaultCannon.
     UNIT_TSSONIC,           // TS Disruptor (SONIC): turret, fires SonicZap, a piercing sonic line.
     UNIT_TSAPC,             // TS Amphibious APC (APC) — unarmed SPEED_AMPHIBIOUS transport (TS's own terrain table; water hull frames 32-63 on water), Passengers=5, unload logic alongside UNIT_APC/UNIT_TDAPC, no door art.
-    UNIT_TSMDIV,            // Mech Division (dropship-bay group order) — a purchasable TOKEN that never touches the map: Deliver_Cargo expands it into 3 Titans + 2 Wolverines at the unload beat. Cost 2800 (3400 sticker, starport discount — Luke, 2026-08-12).
+    UNIT_TSMDIV,            // Mech Division: bought at the dropship bay, never on the map; Deliver_Cargo lands 3 Titans and 2 Wolverines.
     UNIT_TSSUBTANK,         // TS Devil's Tongue (SUBTANK) — subterranean flame tank; fires TDFlameTongue (TS FireballLauncher mapped onto the TD flame chain). Art = SUBTANK.VXL: 32 driving + 80 dive/emerge pitch-ladder shapes (docs/subterranean-design.md).
     UNIT_TSSAPC,            // TS Subterranean APC (SAPC) — unarmed underground transport, Passengers=5, door logic alongside UNIT_APC/UNIT_TDAPC/UNIT_TSAPC. Art = SAPC.VXL, same 112-shape layout as TSSUBTANK.
     UNIT_TS4TNK,            // The old TS Mammoth Tank (TS [4TNK], TechLevel -1 in TS): twin 120mmx cannon + MammothTusk AA missiles, self-healing. Art = 4TNK.VXL hull 0-31 + 4TNKTUR/4TNKBARL turret 32-63 (scripts/ts_pack_4tnk.py).

@@ -1,20 +1,7 @@
 common/keyframe.cpp	a date	mrparrot 2021-11-22: A better alternative to disabling bigshapebuffer
-redalert/defines.h	a date	Mech Division (dropship-bay group order) — a purchasable TOKEN that never touches the map: Deliver_Cargo expands it into 3 Titans + 2 Wolverines at the unload beat. Cost 2800 (3400 sticker, starport discount — Luke, 2026-08-12).
-redalert/defines.h	a personal name	Mech Division (dropship-bay group order) — a purchasable TOKEN that never touches the map: Deliver_Cargo expands it into 3 Titans + 2 Wolverines at the unload beat. Cost 2800 (3400 sticker, starport discount — Luke, 2026-08-12).
 redalert/dllinterface.cpp	a date	** Tiberian Factions diag 2026-08-07: the war factory sandwich.
 redalert/dllinterface.cpp	a date	2026-08-13, docs/launcher-render-contracts.md): the launcher
 redalert/dllinterface.cpp	a date	2x2 box, approved 2026-08-13
 redalert/dllinterface.cpp	a date	Diagnostic 2026-05-19 for TDNUK2 sidebar invisibility.
 redalert/dllinterface.cpp	a date	TSFACT needs no case since the 3x2 plot (2026-08-13): the
 redalert/dllinterface.cpp	a date	Tiberian Factions debug dump (2026-05-16 v0.2.0-alpha investigation).
-redalert/unit.cpp	a date	** 2026-06-17 = MATCH the current TD full-load time; tune in playtest -- see
-redalert/unit.cpp	a date	** 2026-08-04 23:36).
-redalert/unit.cpp	a date	** follows the TD logic verbatim here -- Luke, 2026-08-05 00:45).
-redalert/unit.cpp	a personal name	** follows the TD logic verbatim here -- Luke, 2026-08-05 00:45).
-redalert/unit.cpp	a personal name	** or a queued harvester drives across the baked docked truck (Luke,
-resources/remaster_mods/Vanilla_RA/CCDATA/rules.ini	a date	apron art restored as the ground visual (2026-08-04); placement-blocking moved to Is_TS_Apron_Cell
-scripts/build_tfassets.sh	a date	little-missile dims and the dropship renders TINY (live report, 2026-08-12).
-scripts/ts_pack_tree.py	a date	2026-08-04). Margin 21 = art bottom 3 classic below the plot's south
-scripts/ts_pack_tree.py	a personal name	ON the top (plot) row, slab owns the entire bottom row (Luke, 23:40).
-scripts/ts_pack_tree.py	a personal name	the 3x2 size-up made the 2x2 power plant "look like a toy" (Luke,
-scripts/ts_reshadow.py	a personal name	Luke passed at the longer TD-derived throw, and that is not an accident: it is

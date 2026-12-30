@@ -1487,13 +1487,7 @@ SIZEPASS = [
     ("TSDWEAP", "shp_mwar", [],
      "shp_mwarmk", 19, (896, 672), 51, 1.0, "shp_mwaricon",
      "Mobile War Factory", "A deployed Mobile War Factory. Produces vehicles."),
-    # 2x1 plot + bib: the 48-tall stub centres on the 24-tall box, so the
-    # canvas bottom is 12 classic below the plot edge. Margin 12 = building
-    # ON the top (plot) row, slab owns the entire bottom row (Luke, 23:40).
-    # Back to the TS-authentic 2x2 plot (stub 48x96, Obelisk treatment);
-    # the 3x2 size-up made the 2x2 power plant "look like a toy" (Luke,
-    # 2026-08-04). Margin 21 = art bottom 3 classic below the plot's south
-    # edge, same tuck as the 3x2 tuning had.
+    # TS's own 2x2 plot on a 48x96 stub. Margin 21 puts the art's bottom 3 classic pixels below the plot's south edge.
     ("TSRADR", "shp_gtradr", ["shp_gtradr_a"],
      "shp_gtradrmk", 20, (256, 512), 21, 1.0, "shp_radricon",
      "Radar", "Provides radar coverage."),

@@ -42,10 +42,7 @@ EA_ALPHA = 191
 # Gaussian radius in canvas px: EA's soft edge.
 EA_BLUR = 3
 
-# Per-unit overrides, in packed-canvas pixels. The Hover MLRS was the one unit
-# Luke passed at the longer TD-derived throw, and that is not an accident: it is
-# the roster's only true hover unit, so a shadow thrown further than a ground
-# hull's reads as float rather than as error. Keep its approved values.
+# Per-unit overrides, in packed-canvas pixels. The Hover MLRS throws its shadow further, which reads as floating.
 OFFSET_OVERRIDE = {"TSHVR": (5, 17)}
 
 # The HD units are shadowed by their packer (scripts/ts_pack_hd_buildings.py, which uses drop_shadow

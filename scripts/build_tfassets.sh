@@ -231,12 +231,7 @@ python3 scripts/gen_stub_shp.py "$TMPDIR/tshmec_stub.shp" 72 72 256
 PACK_ARGS+=("$TMPDIR/tshmec_stub.shp:TSHMEC.SHP")
 
 # Dropship-bay delivery pod -- the TS Dropship sprite (TSDSHP.ZIP, TS-HD-Graphics-Pack TSHD_VFX.XML).
-# Bullet art, single west-facing frame. The launcher sizes HD art off the
-# classic dims, so without this stub the pod inherits its donor's
-# little-missile dims and the dropship renders TINY (live report, 2026-08-12).
-# 123 = HD canvas 656 x 3/16. 656 is the TS-authentic relative scale (6.4
-# canvas px per voxel, the shared unit factor) -- anything smaller reads
-# tinier than the Mk. II it carries. Re-derive if render scale changes.
+# The launcher sizes HD art by the classic size, so the pod needs its own stub: 123 is its 656 canvas x 3/16.
 # 4 frames: shape 0 = the ship, 1..3 = pre-scaled shadow silhouettes for the
 # growing-shadow descent buckets (Draw_It picks by Height).
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsdshp_stub.shp" 123 123 4
