@@ -36,12 +36,12 @@ whether a repaired vehicle makes way. A bug in how something behaves gets its te
 ## AI matches
 
 `tf_match <map> <frames> <seed> <side>...` starts a skirmish as the launcher's server does and plays it between computer
-players. An idle person sits in the first slot, as the game takes its first player for the lobby's host. Forty-five
-minutes of play take a few seconds.
+players. A person who only builds a yard sits in the first slot, as the game takes its first player for the lobby's
+host. Forty-five minutes of play take a few seconds.
 
-It prints a checksum every 500 frames, over every object, house and random roll, everything the launcher was told to
-play, and every 15 frames what the launcher would draw: objects, sidebar, map, shroud and player. The clock is the
-program's own, so the same seed always plays the same match.
+It prints a checksum every 500 frames, over every object, house and random roll, the sounds, speech and messages the
+launcher was sent, and every 15 frames all the launcher reads to draw the host's view: objects, sidebar, map, shroud,
+occupied cells and player. The clock is the program's own, so the same seed always plays the same match.
 
 The runner plays each match in its list twice, and fails one that crashes, hangs or comes out differently.
 

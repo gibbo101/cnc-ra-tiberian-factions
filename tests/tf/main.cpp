@@ -38,7 +38,7 @@ namespace
     void Start_Folder(const char* root, int number)
     {
         char profile[MAX_PATH];
-        snprintf(profile, sizeof(profile), "USERPROFILE=%s\\%lu-%d", root, GetCurrentProcessId(), number);
+        snprintf(profile, sizeof(profile), "USERPROFILE=%s\\%d", root, number);
         putenv(strdup(profile));
         snprintf(Folder, sizeof(Folder), "%s\\Documents\\CnCRemastered", strchr(profile, '=') + 1);
         char inside[MAX_PATH];
@@ -110,8 +110,15 @@ void TF_Test_Write(const char* name, const char* text)
 extern "C" int wmain(int argc, wchar_t** argv)
 {
     char root[MAX_PATH], wanted[64] = "";
-    GetTempPathA(sizeof(root) - 16, root);
-    strcat(root, "tf_tests");
+    GetTempPathA(sizeof(root) - 32, root);
+    // The first number free: Windows gives a process id out again, and a folder used before isn't empty.
+    char* end = root + strlen(root);
+    for (int run = 1; run == 1 || GetLastError() == ERROR_ALREADY_EXISTS; run++) {
+        snprintf(end, 32, "tf_tests-%d", run);
+        if (CreateDirectoryA(root, NULL)) {
+            break;
+        }
+    }
     if (argc > 1) {
         WideCharToMultiByte(CP_UTF8, 0, argv[1], -1, wanted, sizeof(wanted), NULL, NULL);
     }

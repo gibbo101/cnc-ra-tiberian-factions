@@ -60,7 +60,7 @@ extern "C" int wmain(int argc, wchar_t** argv)
     game.Map = Text(argv[1]);
     int frames = _wtoi(argv[2]);
     game.Seed = (unsigned)_wtoi(argv[3]);
-    // The game takes its first player for the lobby's host, a person, so an idle one sits there and the sides follow.
+    // The game takes its first player for the lobby's host, a person, so one sits there and the sides follow.
     TfHostPlayer host = {HOUSE_ENGLAND, false, 0};
     game.Players.push_back(host);
     std::vector<std::string> names;
@@ -81,6 +81,13 @@ extern "C" int wmain(int argc, wchar_t** argv)
     }
     if (!TF_Host_Start(game)) {
         TF_Host_Exit(2);
+    }
+    // The host builds a yard, so there is a sidebar to read and a base to raid.
+    for (int i = 0; i < Units.Count(); i++) {
+        UnitClass* unit = Units.Ptr(i);
+        if (unit->House == TF_Host_House(0) && unit->Class->Is_MCV()) {
+            unit->Assign_Mission(MISSION_UNLOAD);
+        }
     }
     for (int i = 1; i <= frames; i++) {
         TF_Host_Step();

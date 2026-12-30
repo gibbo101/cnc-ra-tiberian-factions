@@ -2,6 +2,7 @@
 # Builds and runs TF's tests (docs/testing.md): unit tests, scenes, then AI matches, each played twice and compared.
 # Usage: run_tests.sh [--unit | --matches] [--no-build] [--save FILE | --compare FILE]
 set -uo pipefail
+caller=$PWD
 cd "$(dirname "$0")/.." || exit 1
 BUILD="$PWD/build/tf-tests"
 BIN="$BUILD/RelWithDebInfo"
@@ -14,12 +15,14 @@ while [ $# -gt 0 ]; do
     --unit) matches=0 ;;
     --matches) unit=0 ;;
     --no-build) build=0 ;;
-    --save) save=$2; shift ;;
-    --compare) compare=$2; shift ;;
+    --save) save=$(cd "$caller" && realpath -m "$2"); shift ;;
+    --compare) compare=$(cd "$caller" && realpath -e "$2") || exit 2; shift ;;
     *) sed -n '2,3p' "$0"; exit 2 ;;
     esac
     shift
 done
+[ $matches = 0 ] && [ -n "$save$compare" ] && { echo "--save and --compare need the matches"; exit 2; }
+mkdir -p "$BUILD"
 
 # Map, frames, seed and sides of each match.
 MATCHES="
@@ -50,18 +53,28 @@ mkdir -p "$HOME"
 [ -d "$WINEPREFIX/drive_c" ] || wineboot -i >/dev/null 2>&1
 
 failed=0
+
+# Runs a program of checks. One that stops before its closing count has failed, whatever its exit code.
+run_checks() {
+    local said
+    said=$(timeout 600 wine "$BIN/$1.exe" 2>/dev/null | tr -d '\r')
+    echo "$said"
+    grep -qE '^[0-9]+ tests, 0 failed$' <<<"$said" || { echo "FAIL  $1"; failed=1; }
+}
+
 if [ $unit = 1 ]; then
-    wine "$BIN/tf_tests.exe" | tr -d '\r' || failed=1
+    run_checks tf_tests
 fi
 
 if [ ! -d "$data" ]; then
     echo "scenes and matches skipped: the Remastered Collection isn't installed"
+    [ $unit = 1 ] && [ -z "$save$compare" ] || failed=1
     exit $failed
 fi
 export TF_TEST_INSTALL="Z:${data//\//\\}"
 
 if [ $unit = 1 ]; then
-    timeout 600 wine "$BIN/tf_scenes.exe" | tr -d '\r' || failed=1
+    run_checks tf_scenes
 fi
 
 # Plays one match and writes what it printed, then where a crash was in the source.
@@ -87,7 +100,7 @@ if [ $matches = 1 ]; then
         name=$(echo "$line" | tr ' ' '-')
         if ! grep -q '^side' "$out/$name.1"; then
             echo "FAIL  $line: didn't finish"
-            grep -A12 -E 'CRASH|HANG|wouldn' "$out/$name.1"
+            grep -v '^frame' "$out/$name.1" | head -30
         elif ! cmp -s "$out/$name.1" "$out/$name.2"; then
             echo "FAIL  $line: two runs differ from $(diff "$out/$name.1" "$out/$name.2" | sed -n 2p)"
         else
@@ -96,17 +109,21 @@ if [ $matches = 1 ]; then
         sed -n 's/^side/      side/p' "$out/$name.1"
     done)
     echo "$results"
-    echo "$results" | grep -q '^FAIL' && failed=1
+    grep -q '^FAIL' <<<"$results" && failed=1
+    sums="$out/sums"
+    echo "$MATCHES" | grep -v '^$' | while read -r line; do
+        sed -n "s/^frame/$line: frame/p" "$out/$(echo "$line" | tr ' ' '-').1"
+    done >"$sums"
     if [ -n "$save" ]; then
-        (cd "$out" && grep -H '^frame' ./*.1) >"$save"
-        echo "saved to $save"
+        if [ $failed = 0 ]; then cp "$sums" "$save" && echo "saved to $save"; else echo "not saved: a test failed"; fi
     fi
     if [ -n "$compare" ]; then
-        if (cd "$out" && grep -H '^frame' ./*.1) | diff "$compare" - | grep -m4 '^[<>]'; then
-            echo "FAIL  the matches play differently from $compare"
-            failed=1
-        else
+        if [ -s "$sums" ] && cmp -s "$compare" "$sums"; then
             echo "ok    the matches play as in $compare"
+        else
+            echo "FAIL  the matches play differently from $compare, first here:"
+            diff "$compare" "$sums" | grep -m4 '^[<>]'
+            failed=1
         fi
     fi
 fi
