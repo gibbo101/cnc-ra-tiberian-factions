@@ -746,6 +746,10 @@ public:
     COORDINATE TF_Wave_Known_Enemy_Coord(void) const;
     CELL TF_Wave_Stage_Cell(void) const;
     void TF_Wave_AI(void);
+    bool TF_Wave_Should_Launch(struct TFWaveDialsStruct const& dials) const;
+    int TF_Wave_Send_Percent(bool& everyone) const;
+    struct TFWaveStruct* TF_Wave_Open(TARGET& direct) const;
+    void TF_Wave_Order(FootClass* foot, bool scatters, bool joins, struct TFWaveOrderStruct const& order);
     int TF_Committable_Army(int* value = NULL) const;
     int TF_Harvesters_Owned(void) const;
     int TF_Eco_Refinery_Target(void) const;

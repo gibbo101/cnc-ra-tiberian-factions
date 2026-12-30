@@ -8454,6 +8454,16 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         AttackMoveBoatClock = 0;
     }
 
+    // TF: sends a computer player's unit to attack-move to `destination`, dropping its current target.
+    void TechnoClass::TF_Start_Attack_Move(TARGET destination)
+    {
+        Assign_Target(TARGET_NONE);
+        Assign_Mission(MISSION_MOVE);
+        AttackMove = 1;
+        RememberedNavCom = destination;
+        Assign_Destination(destination);
+    }
+
     // TF: resumes travelling to the remembered destination, or leaves attack-move without one (CFE port).
     void TechnoClass::AttackMoveEnterMoveMode()
     {

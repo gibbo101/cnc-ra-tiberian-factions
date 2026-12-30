@@ -7876,11 +7876,7 @@ void HouseClass::TF_Wave_AI(void)
             continue;
         }
         if (objtarget != TARGET_NONE && t->Is_Foot()) {
-            t->Assign_Target(TARGET_NONE);
-            t->Assign_Mission(MISSION_MOVE);
-            t->AttackMove = 1;
-            t->RememberedNavCom = objtarget;
-            ((FootClass*)t)->Assign_Destination(objtarget);
+            t->TF_Start_Attack_Move(objtarget);
         } else {
             t->Assign_Mission(MISSION_HUNT);
         }
@@ -7952,6 +7948,161 @@ static TFWaveDialsStruct TF_Wave_Dials(int iq)
     return (dials);
 }
 
+// What one attack decision does with each unit: who is sent, and to where.
+struct TFWaveOrderStruct
+{
+    bool IsLaunch;
+    bool IsReposition; // idle base guards may change place this time
+    bool IsEveryone;   // no roll per unit: all armed units go
+    int SendPercent;
+    TFWaveStruct* Wave; // the wave being gathered or released, NULL when the units just hunt
+    TARGET Direct;      // where a wave with no staging cell attack-moves from home
+};
+
+// Whether to launch now, on the army's size and worth rather than a flat roll: hold below the floor, commit at the
+// ceiling, roll between (docs/ai-upgrade-plan.md).
+bool HouseClass::TF_Wave_Should_Launch(TFWaveDialsStruct const& dials) const
+{
+    enum
+    {
+        FLOOR_MIN = 4,
+        FLOOR_DECAY_START = TICKS_PER_MINUTE * 20,
+        FLOOR_DECAY_PERIOD = TICKS_PER_MINUTE * 2
+    };
+    int worth = 0;
+    int army = TF_Committable_Army(&worth);
+
+    // A house starved of income settles for a smaller army the longer the match runs.
+    int floor = dials.Floor;
+    int floorvalue = dials.FloorValue;
+    bool strangled = IsTiberiumShort || TF_Role_Quantity(BQuantity, STRUCT_REFINERY) < 2 || TF_Harvesters_Owned() < 2;
+    if (strangled && Frame > FLOOR_DECAY_START) {
+        floor = max(floor - (int)((Frame - FLOOR_DECAY_START) / FLOOR_DECAY_PERIOD), (int)FLOOR_MIN);
+        floorvalue = (dials.FloorValue * floor) / dials.Floor;
+    }
+
+    bool launch = false;
+    char const* why = ""; // for the log
+    if (Frame > TICKS_PER_MINUTE && !CurBuildings) {
+        launch = true;
+        why = "desperation";
+    } else if (_tf_wave[Class->House].Gathering) {
+        why = "staging";
+    } else if (TF_Role_Quantity(ActiveBQuantity, STRUCT_WEAP) <= 0 && CurBuildings) {
+        why = "no-factory";
+    } else if (worth >= dials.CeilingValue || (army >= dials.Ceiling && worth >= floorvalue)) {
+        launch = true;
+        why = "ceiling";
+    } else if (army < floor) {
+        why = "massing";
+    } else if (worth < floorvalue) {
+        why = "massing-value";
+    } else {
+        launch = Percent_Chance(dials.MidChance);
+        why = launch ? "roll" : "roll-declined";
+    }
+#if TF_DEV_BUILD
+    TF_AI_Log(this,
+              "WAVE-%s why=%s army=%d floor=%d ceiling=%d value=%d floorvalue=%d ceilingvalue=%d iq=%d",
+              launch ? "LAUNCH" : "SHUFFLE (nothing sent)",
+              why,
+              army,
+              floor,
+              dials.Ceiling,
+              worth,
+              floorvalue,
+              dials.CeilingValue,
+              IQ);
+#endif
+    return launch;
+}
+
+// The share of the army a launch sends, which grows with the base's armed buildings (AI Boost 3.2). Sets
+// `everyone` when it needs none at home, or has no home left.
+int HouseClass::TF_Wave_Send_Percent(bool& everyone) const
+{
+    int defences = 0;
+    for (int s = STRUCT_FIRST; s < STRUCT_COUNT; s++) {
+        if (BuildingTypeClass::As_Reference((StructType)s).PrimaryWeapon != NULL) {
+            defences += ActiveBQuantity[s];
+        }
+    }
+    everyone = CurBuildings == 0 || defences > 8;
+    if (defences > 8) {
+        return 100;
+    }
+    return defences > 4 ? 95 : 80;
+}
+
+// Opens a launch's wave: gathering at a staging cell, or for a Hard house without one, attack-moving to `direct`, a
+// known enemy building on its own landmass. NULL when neither is possible and the units hunt.
+TFWaveStruct* HouseClass::TF_Wave_Open(TARGET& direct) const
+{
+    TFWaveStruct* wave = &_tf_wave[Class->House];
+    wave->Count = 0;
+    wave->Striking = false;
+    wave->Stage = TF_Wave_Stage_Cell();
+    wave->Gathering = wave->Stage != 0;
+    if (wave->Gathering) {
+        wave->Deadline = (long)Frame + TF_WAVE_GATHER_TIMEOUT;
+        return wave;
+    }
+    if (IQ >= 5) {
+        COORDINATE objective = TF_Wave_Known_Enemy_Coord();
+        CELL cell = (objective != 0) ? Coord_Cell(objective) : 0;
+        int ourland = TF_House_Landmass(Center);
+        if (cell > 0 && Map.In_Radar(cell) && ourland > 0 && Map[cell].Zones[MZONE_NORMAL] == ourland) {
+            direct = ::As_Target(cell);
+            wave->Striking = true;
+            wave->StrikeUntil = (long)Frame + TF_WAVE_STRIKE_TIMEOUT;
+            return wave;
+        }
+    }
+    return NULL;
+}
+
+// Gives a vehicle or soldier its part in the attack decision. `scatters` frees it from the base on a launch, and
+// `joins` marks who may be sent.
+void HouseClass::TF_Wave_Order(FootClass* foot, bool scatters, bool joins, TFWaveOrderStruct const& order)
+{
+    if (order.IsLaunch) {
+        // One already attack-moving or hunting stays on its wave rather than return to a staging cell.
+        if (foot->AttackMove || foot->Mission == MISSION_HUNT || foot->Mission == MISSION_ATTACK) {
+            return;
+        }
+        if (scatters) {
+            foot->Scatter(0, true, true);
+        }
+        if (joins && (order.IsEveryone || Percent_Chance(order.SendPercent))) {
+            TFWaveStruct* wave = order.Wave;
+            if (wave == NULL || wave->Count >= TF_WAVE_MAX) {
+                foot->Assign_Mission(MISSION_HUNT);
+                return;
+            }
+            if (wave->Gathering) {
+                foot->Assign_Mission(MISSION_MOVE);
+                foot->Assign_Destination(::As_Target(wave->Stage));
+            } else {
+                foot->TF_Start_Attack_Move(order.Direct);
+            }
+            wave->Roster[wave->Count++] = foot->As_Target();
+            return;
+        }
+        if (foot->Is_Weapon_Equipped()) {
+            if (foot->Mission != MISSION_GUARD_AREA) {
+                foot->Assign_Mission(MISSION_GUARD_AREA);
+            }
+            return;
+        }
+    }
+
+    // As vanilla does, a base guard sometimes moves to another place in the base.
+    if (order.IsReposition && Percent_Chance(20) && foot->Mission == MISSION_GUARD_AREA
+        && Which_Zone(foot) != ZONE_NONE) {
+        foot->ArchiveTarget = ::As_Target(Where_To_Go(foot));
+    }
+}
+
 bool HouseClass::AI_Attack(UrgencyType)
 {
     assert(Houses.ID(this) == ID);
@@ -7961,271 +8112,58 @@ bool HouseClass::AI_Attack(UrgencyType)
         return (TF_Classic_AI_Attack());
     }
 
-    // TF: launch on army size and worth rather than a flat roll: hold below the floor, commit at the ceiling,
-    // roll between, and recheck a decline sooner than a launch (docs/ai-upgrade-plan.md).
+    // TF: attacks go out in waves that gather and strike together (docs/ai-upgrade-plan.md).
     TFWaveDialsStruct dials = TF_Wave_Dials(IQ);
-    int worth = 0;
-    int army = TF_Committable_Army(&worth);
-
-    bool has_factory = (TF_Role_Quantity(ActiveBQuantity, STRUCT_WEAP) > 0);
-
-    enum
-    {
-        TF_WAVE_FLOOR_MIN = 4,
-        TF_WAVE_FLOOR_DECAY_START = TICKS_PER_MINUTE * 20,
-        TF_WAVE_FLOOR_DECAY_PERIOD = TICKS_PER_MINUTE * 2
-    };
-    int floor = dials.Floor;
-    int floorvalue = dials.FloorValue;
-    bool strangled = (IsTiberiumShort || TF_Role_Quantity(BQuantity, STRUCT_REFINERY) < 2
-                      || TF_Harvesters_Owned() < 2);
-    if (strangled && Frame > TF_WAVE_FLOOR_DECAY_START) {
-        int steps = (int)((Frame - TF_WAVE_FLOOR_DECAY_START) / TF_WAVE_FLOOR_DECAY_PERIOD);
-        floor -= steps;
-        if (floor < TF_WAVE_FLOOR_MIN) {
-            floor = TF_WAVE_FLOOR_MIN;
-        }
-        floorvalue = (dials.FloorValue * floor) / dials.Floor;
-    }
-
-    bool wave_gathering = false;
-    {
-        int whidx = (int)Class->House;
-        if (whidx >= 0 && whidx < HOUSE_COUNT) {
-            wave_gathering = _tf_wave[whidx].Gathering;
-        }
-    }
-
-    char const* reason;
-    bool launch;
-    if (Frame > TICKS_PER_MINUTE && !CurBuildings) {
-        launch = true;
-        reason = "desperation";
-    } else if (wave_gathering) {
-        launch = false;
-        reason = "staging";
-    } else if (!has_factory && CurBuildings) {
-        launch = false;
-        reason = "no-factory";
-    } else if (worth >= dials.CeilingValue || (army >= dials.Ceiling && worth >= floorvalue)) {
-        launch = true;
-        reason = "ceiling";
-    } else if (army < floor) {
-        launch = false;
-        reason = "massing";
-    } else if (worth < floorvalue) {
-        launch = false;
-        reason = "massing-value";
-    } else {
-        launch = Percent_Chance(dials.MidChance);
-        reason = launch ? "roll" : "roll-declined";
-    }
-    bool shuffle = !launch;
-    bool forced = (CurBuildings == 0);
-
-    // TF: idle guards reposition about every two minutes, however short the recheck.
-    bool reposition = launch || Percent_Chance((dials.Recheck * 100) / (TICKS_PER_SECOND * 120));
-
-    // TF: the share of the army sent grows with the base's armed buildings (AI Boost 3.2's send percentage).
-    enum
-    {
-        TF_SEND_PERCENT_LOW = 80,
-        TF_SEND_PERCENT_HIGH = 95,
-        TF_SEND_SWITCH_LOW_TO_HIGH = 4,
-        TF_SEND_SWITCH_HIGH_TO_ALL = 8
-    };
-    int defences = 0;
-    for (int s = STRUCT_FIRST; s < STRUCT_COUNT; s++) {
-        if (BuildingTypeClass::As_Reference((StructType)s).PrimaryWeapon != NULL) {
-            defences += ActiveBQuantity[s];
-        }
-    }
-    int sendpercent = TF_SEND_PERCENT_LOW;
-    if (defences > TF_SEND_SWITCH_HIGH_TO_ALL) {
-        sendpercent = 100;
-        forced = true;
-    } else if (defences > TF_SEND_SWITCH_LOW_TO_HIGH) {
-        sendpercent = TF_SEND_PERCENT_HIGH;
-    }
-
-#if TF_DEV_BUILD // TF_AI_DIAG -- attack-wave launch: home-defence count drives the send percentage.
-    TF_AI_Log(this,
-              "WAVE-%s why=%s army=%d floor=%d ceiling=%d value=%d floorvalue=%d ceilingvalue=%d "
-              "iq=%d defences=%d sendpercent=%d forced=%d",
-              shuffle ? "SHUFFLE (nothing sent)" : "LAUNCH",
-              reason,
-              army,
-              floor,
-              dials.Ceiling,
-              worth,
-              floorvalue,
-              dials.CeilingValue,
-              IQ,
-              defences,
-              sendpercent,
-              (int)forced);
-#endif
-
-    // TF: a launch gathers its ground units at a staging cell for TF_Wave_AI to release together. Without
-    // one, a Hard house attack-moves on a known enemy building on its own landmass; the rest hunt.
-    CELL stage = 0;
-    TFWaveStruct* wave = NULL;
-    TARGET direct = TARGET_NONE; // Hard, no staging cell: attack-move from home
-    if (launch) {
-        int hidx = (int)Class->House;
-        if (hidx >= 0 && hidx < HOUSE_COUNT) {
-            stage = TF_Wave_Stage_Cell();
-            wave = &_tf_wave[hidx];
-            wave->Count = 0;
-            wave->Striking = false;
-            wave->Gathering = false;
-            wave->Stage = 0;
-            if (stage != 0) {
-                wave->Stage = stage;
-                wave->Deadline = (long)Frame + TF_WAVE_GATHER_TIMEOUT;
-                wave->Gathering = true;
-            } else if (IQ >= 5) {
-                COORDINATE objective = TF_Wave_Known_Enemy_Coord();
-                CELL ocell = (objective != 0) ? Coord_Cell(objective) : 0;
-                int ourland = TF_House_Landmass(Center);
-                if (ocell > 0 && Map.In_Radar(ocell) && ourland > 0 && Map[ocell].Zones[MZONE_NORMAL] == ourland) {
-                    direct = ::As_Target(ocell);
-                    wave->Striking = true;
-                    wave->StrikeUntil = (long)Frame + TF_WAVE_STRIKE_TIMEOUT;
-                }
-            }
-            if (!wave->Gathering && !wave->Striking) {
-                wave = NULL;
-            }
-        }
-    }
+    TFWaveOrderStruct order;
+    order.IsLaunch = TF_Wave_Should_Launch(dials);
+    // Idle guards change place about every two minutes, however short the recheck.
+    order.IsReposition = order.IsLaunch || Percent_Chance((dials.Recheck * 100) / (TICKS_PER_SECOND * 120));
+    order.SendPercent = TF_Wave_Send_Percent(order.IsEveryone);
+    order.Direct = TARGET_NONE;
+    order.Wave = order.IsLaunch ? TF_Wave_Open(order.Direct) : NULL;
 
     int index;
     for (index = 0; index < Aircraft.Count(); index++) {
         AircraftClass* a = Aircraft.Ptr(index);
-
-        if (a != NULL && !a->IsInLimbo && a->House == this && a->Strength > 0) {
-            if (!shuffle && a->Is_Weapon_Equipped() && (forced || Percent_Chance(sendpercent))) {
-                a->Assign_Mission(MISSION_HUNT);
-            }
+        if (a != NULL && !a->IsInLimbo && a->House == this && a->Strength > 0 && order.IsLaunch
+            && a->Is_Weapon_Equipped() && (order.IsEveryone || Percent_Chance(order.SendPercent))) {
+            a->Assign_Mission(MISSION_HUNT);
         }
     }
     for (index = 0; index < Units.Count(); index++) {
         UnitClass* u = Units.Ptr(index);
-
         if (u != NULL && !u->IsInLimbo && u->House == this && u->Strength > 0) {
-
-            // TF: a unit already attack-moving or hunting stays on its wave rather than return to a staging cell.
-            if (!shuffle && (u->AttackMove || u->Mission == MISSION_HUNT || u->Mission == MISSION_ATTACK)) {
-                continue;
-            }
-
-            // TF: scatter on launch frees units wedged in the base (AI Boost 3.2). Never harvesters: a scatter
-            // can pull one off its dock approach mid-sequence.
-            if (!shuffle && !u->Class->IsToHarvest) {
-                u->Scatter(0, true, true);
-            }
-            if (!shuffle && u->Is_Weapon_Equipped() && (forced || Percent_Chance(sendpercent))) {
-                if (wave != NULL && wave->Count < TF_WAVE_MAX && stage != 0) {
-                    u->Assign_Mission(MISSION_MOVE);
-                    u->Assign_Destination(::As_Target(stage));
-                    wave->Roster[wave->Count++] = u->As_Target();
-                } else if (wave != NULL && wave->Count < TF_WAVE_MAX && direct != TARGET_NONE) {
-                    u->Assign_Target(TARGET_NONE);
-                    u->Assign_Mission(MISSION_MOVE);
-                    u->AttackMove = 1;
-                    u->RememberedNavCom = direct;
-                    u->Assign_Destination(direct);
-                    wave->Roster[wave->Count++] = u->As_Target();
-                } else {
-                    u->Assign_Mission(MISSION_HUNT);
-                }
-            } else if (!shuffle && u->Is_Weapon_Equipped()) {
-
-                // TF: armed units left out of the wave stand home guard.
-                if (u->Mission != MISSION_GUARD_AREA) {
-                    u->Assign_Mission(MISSION_GUARD_AREA);
-                }
-            } else {
-
-                /*
-                **	If this unit is guarding the base, then cause it to shuffle
-                **	location instead.
-                */
-                if (reposition && Percent_Chance(20) && u->Mission == MISSION_GUARD_AREA
-                    && Which_Zone(u) != ZONE_NONE) {
-                    u->ArchiveTarget = ::As_Target(Where_To_Go(u));
-                }
-            }
+            // A scatter can pull a harvester off its dock approach mid-sequence.
+            TF_Wave_Order(u, !u->Class->IsToHarvest, u->Is_Weapon_Equipped(), order);
         }
     }
     for (index = 0; index < Infantry.Count(); index++) {
         InfantryClass* i = Infantry.Ptr(index);
-
         if (i != NULL && !i->IsInLimbo && i->House == this && i->Strength > 0) {
-            // TF: as for vehicles: wave members stay on their wave, and a launch scatters the rest.
-            if (!shuffle && (i->AttackMove || i->Mission == MISSION_HUNT || i->Mission == MISSION_ATTACK)) {
-                continue;
-            }
-            if (!shuffle) {
-                i->Scatter(0, true, true);
-            }
-
-            // TF: the TD and TS engineers join the wave like RENOVATOR, so Mission_Hunt can send them to capture.
-            if (!shuffle
-                && (i->Is_Weapon_Equipped() || *i == INFANTRY_RENOVATOR || *i == INFANTRY_TDE6
-                    || *i == INFANTRY_TSENGINEER)
-                && (forced || Percent_Chance(sendpercent))) {
-                if (wave != NULL && wave->Count < TF_WAVE_MAX && stage != 0) {
-                    i->Assign_Mission(MISSION_MOVE);
-                    i->Assign_Destination(::As_Target(stage));
-                    wave->Roster[wave->Count++] = i->As_Target();
-                } else if (wave != NULL && wave->Count < TF_WAVE_MAX && direct != TARGET_NONE) {
-                    i->Assign_Target(TARGET_NONE);
-                    i->Assign_Mission(MISSION_MOVE);
-                    i->AttackMove = 1;
-                    i->RememberedNavCom = direct;
-                    i->Assign_Destination(direct);
-                    wave->Roster[wave->Count++] = i->As_Target();
-                } else {
-                    i->Assign_Mission(MISSION_HUNT);
-                }
-            } else if (!shuffle && i->Is_Weapon_Equipped()) {
-
-                // TF: armed infantry left out of the wave stand home guard.
-                if (i->Mission != MISSION_GUARD_AREA) {
-                    i->Assign_Mission(MISSION_GUARD_AREA);
-                }
-            } else {
-
-                /*
-                **	If this soldier is guarding the base, then cause it to shuffle
-                **	location instead.
-                */
-                if (reposition && Percent_Chance(20) && i->Mission == MISSION_GUARD_AREA
-                    && Which_Zone(i) != ZONE_NONE) {
-                    i->ArchiveTarget = ::As_Target(Where_To_Go(i));
-                }
-            }
+            // Engineers join the wave, so Mission_Hunt can send them to capture.
+            bool engineer = *i == INFANTRY_RENOVATOR || *i == INFANTRY_TDE6 || *i == INFANTRY_TSENGINEER;
+            TF_Wave_Order(i, true, engineer || i->Is_Weapon_Equipped(), order);
         }
     }
-#if TF_DEV_BUILD // TF_AI_DIAG
-    if (launch) {
+#if TF_DEV_BUILD
+    if (order.IsLaunch) {
         TF_AI_Log(this,
-                  "WAVE-STAGE stage=%d roster=%d mode=%s",
-                  (int)stage,
-                  wave != NULL ? wave->Count : 0,
-                  stage != 0 ? "gather" : (direct != TARGET_NONE ? "direct-attack-move" : "hunt"));
+                  "WAVE-STAGE stage=%d roster=%d mode=%s sendpercent=%d everyone=%d",
+                  order.Wave != NULL ? (int)order.Wave->Stage : 0,
+                  order.Wave != NULL ? order.Wave->Count : 0,
+                  order.Wave == NULL ? "hunt" : (order.Wave->Gathering ? "gather" : "direct-attack-move"),
+                  order.SendPercent,
+                  (int)order.IsEveryone);
     }
 #endif
-    if (wave != NULL && wave->Count == 0) {
-        wave->Gathering = false;
-        wave->Striking = false;
-        wave->Stage = 0;
+    if (order.Wave != NULL && order.Wave->Count == 0) {
+        order.Wave->Gathering = false;
+        order.Wave->Striking = false;
+        order.Wave->Stage = 0;
     }
 
     // TF: a launch waits the rules.ini AttackInterval scaled by difficulty; a decline is rechecked sooner.
-    if (launch) {
+    if (order.IsLaunch) {
         int interval = Rule.AttackInterval * Random_Pick(TICKS_PER_MINUTE / 2, TICKS_PER_MINUTE * 2);
         Attack = (interval * dials.IntervalScale) / 100;
     } else {

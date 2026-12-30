@@ -544,6 +544,7 @@ public:
     // TF: attack-move (CFE port) mode changes. ResetAttackMove's minelayercommand: 0 exits, 1 lays mines if the
     // minelayer reached its destination and else sends it home, 2 sends it home.
     void ResetAttackMove(int minelayercommand = 0);
+    void TF_Start_Attack_Move(TARGET destination);
     void AttackMoveEnterMoveMode();
     void AttackMoveEnterAttackMode();
 
