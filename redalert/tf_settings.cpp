@@ -66,6 +66,25 @@ const char* TF_House_Faction_Key(int house)
     }
 }
 
+const char* TF_House_Side_Name(int house)
+{
+    switch (house) {
+    case HOUSE_GOOD:
+        return "GDI";
+    case HOUSE_BAD:
+        return "Nod";
+    case HOUSE_GERMANY:
+        return "TS GDI";
+    case HOUSE_FRANCE:
+        return "TS Nod";
+    case HOUSE_USSR:
+    case HOUSE_UKRAINE:
+        return "Soviet";
+    default:
+        return "Allied";
+    }
+}
+
 bool TF_Documents_Path(const char* file, char* path, size_t size)
 {
     const char* up = getenv("USERPROFILE");

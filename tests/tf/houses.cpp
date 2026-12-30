@@ -47,6 +47,17 @@ TF_TEST(Houses_have_their_settings_keys)
     CHECK(TF_House_Faction_Key(HOUSE_NONE) == NULL);
 }
 
+TF_TEST(Houses_have_the_name_the_player_reads)
+{
+    CHECK_TEXT(TF_House_Side_Name(HOUSE_GOOD), "GDI");
+    CHECK_TEXT(TF_House_Side_Name(HOUSE_BAD), "Nod");
+    CHECK_TEXT(TF_House_Side_Name(HOUSE_ENGLAND), "Allied");
+    CHECK_TEXT(TF_House_Side_Name(HOUSE_USSR), "Soviet");
+    CHECK_TEXT(TF_House_Side_Name(HOUSE_UKRAINE), "Soviet");
+    CHECK_TEXT(TF_House_Side_Name(HOUSE_GERMANY), "TS GDI");
+    CHECK_TEXT(TF_House_Side_Name(HOUSE_FRANCE), "TS Nod");
+}
+
 TF_TEST(Houses_lobby_rows_have_their_settings_keys)
 {
     CHECK_TEXT(TF_Faction_Key(HOUSE_SPAIN + 2), "GDI");

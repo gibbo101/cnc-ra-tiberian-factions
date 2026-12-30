@@ -2436,24 +2436,6 @@ static bool TF_Select_All_Excludes(ObjectClass* object)
 static char TFHelloPending[MAX_PLAYERS][128];
 static int TFHelloPendingCount = 0;
 
-// Player-facing side name for the on-screen difficulty readout.
-static const char* TF_Side_Name(HousesType act_like)
-{
-    switch (act_like) {
-    case HOUSE_GERMANY:
-        return "TS GDI";
-    case HOUSE_GOOD:
-        return "GDI";
-    case HOUSE_BAD:
-        return "Nod";
-    case HOUSE_USSR:
-    case HOUSE_UKRAINE:
-        return "Soviet";
-    default:
-        return "Allied";
-    }
-}
-
 // Lobby color name for the on-screen difficulty readout.
 static const char* TF_Color_Name(PlayerColorType color)
 {
@@ -3788,7 +3770,7 @@ static void TF_Apply_AI_Difficulties(DiffType global_diff, const int* slot_diff,
                 snprintf(TFHelloPending[TFHelloPendingCount],
                          sizeof(TFHelloPending[0]),
                          "Enemy AI: %s (%s) - %s",
-                         TF_Side_Name(housep->ActLike),
+                         TF_House_Side_Name(housep->ActLike),
                          TF_Color_Name(housep->RemapColor),
                          mode_nice);
                 TFHelloPendingCount++;

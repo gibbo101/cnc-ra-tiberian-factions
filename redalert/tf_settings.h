@@ -23,6 +23,11 @@ const char* TF_Faction_Key(int lobby_faction);
 const char* TF_House_Faction_Key(int house);
 
 /*
+**	The side's name as the player reads it, by the house it acts as.
+*/
+const char* TF_House_Side_Name(int house);
+
+/*
 **	The full path of a file in Documents/CnCRemastered; false without a user profile.
 */
 bool TF_Documents_Path(const char* file, char* path, size_t size);
