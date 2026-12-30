@@ -4393,7 +4393,8 @@ bool HouseClass::Place_Special_Blast(SpecialWeaponType id, CELL cell)
             for (int index = 0; index < Vessels.Count(); index++) {
                 VesselClass* sub = Vessels.Ptr(index);
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
-                if (*sub == VESSEL_SS || *sub == VESSEL_MISSILESUB) {
+                // TF: the pulse brings up Nod's submarines too.
+                if (sub->Class->Is_Submarine()) {
 #else
                 if (*sub == VESSEL_SS) {
 #endif
