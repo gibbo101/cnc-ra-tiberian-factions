@@ -1819,9 +1819,6 @@ static bool TF_RA2_Voice(UnitClass const* unit, TFVoiceKind kind)
     return (true);
 }
 
-// Vehicle voice replies: the Limpet, RA2 and C&C3 tanks speak for themselves, a GDI or Nod player hears TD's
-// vehicle takes, and anyone else DriveClass's RA voices, which these overrides would otherwise silence.
-
 // A vehicle's answer when it has no voice of its own: TD's vehicle voices for a TD player, RA's otherwise. tag is the
 // speaker's sound tag, -(ID + 1).
 void TF_Vehicle_Voice(TFVoiceKind kind, int tag)
@@ -2442,10 +2439,8 @@ void UnitClass::Per_Cell_Process(PCPType why)
         TechnoClass* whom = Contact_With_Whom();
         if (IsTethered && whom != NULL) {
             if (whom->What_Am_I() == RTTI_BUILDING && Mission == MISSION_ENTER) {
-                // TF: a TD truck docks inside the TD refinery's own row, so its own cell is tested; RA's test of the
-                // cell to the north would find only an overlap there, which Cell_Building never returns.
-                // Any of three cells can match: the truck's own for the TD dock, the one north for the RA apron, and
-                // the one west for the TS pad, a hole in the footprint that Cell_Building can't resolve.
+                // TF: the refinery is on the truck's own cell at a TD dock, one north at an RA apron, and one west at
+                // a TS pad, which is a hole in the footprint that Cell_Building can't resolve.
                 bool cell_match = (whom == Map[cell].Cell_Building())
                                   || (whom == Map[CELL(cell - MAP_CELL_W)].Cell_Building())
                                   || (Docked_At_TS_Refinery(whom) && whom == Map[CELL(cell - 1)].Cell_Building());
@@ -3910,10 +3905,10 @@ int UnitClass::Mission_Unload(void)
         // TF: the harvester stays in sight and tips its bucket to unload. UnitClass::AI loops the dust frames and banks
         // the bails: this mission runs too rarely, and looping it here would overshoot into the bucket's way down.
         if (Tiberium > 0) {
-            break; // Phase A/B: AI() runs the dust-loop + per-bail offload
+            break;
         }
         if (Fetch_Stage() < ARRAY_SIZE(Class->Harvester_Dump_List) - 1) {
-            break; // Phase C: load empty -> let the bucket finish lowering
+            break; // the bucket is still on its way down
         }
 
         IsDumping = false;
@@ -3936,8 +3931,8 @@ int UnitClass::Mission_Unload(void)
     case UNIT_TSHARV: // TS harvester: no dump frames on the voxel sprite either -- same
                       // park + timer offload + fume plume as the TD harvester below.
     case UNIT_TDHARV: {
-        // TF: a TD truck at an RA refinery: neither has unloading art, so the truck parks in sight, banks a batch per
-        // delay and puffs dust at the intake.
+        // TF: these trucks have no unloading art, so at any refinery they park in sight, bank a batch per delay and
+        // puff dust at the intake.
         const int TD_DOCK_OFFLOAD_DELAY = 21; // ticks between bail batches; sets the dock time
 
         // The bay-exit track can hold off MISSION_HARVEST a tick or two, so this mission may re-run after the dock with
@@ -4029,8 +4024,8 @@ int UnitClass::Mission_Unload(void)
                                 && *((BuildingClass*)exref) == STRUCT_TDPROC);
             Transmit_Message(RADIO_OVER_OUT);
             Assign_Mission(MISSION_HARVEST);
-            // TF: the TS truck rolls off its seat back to the cell centre on a rail; handed straight to the drive logic
-            // it would slide there in one step.
+            // TF: the truck leaves its seat on a rail; handed straight to the drive logic it would slide there in one
+            // step.
             if (ts_bay_exit) {
                 /*
                 **	The seat is off its cell's centre: drive forward down the lane to the plate cell

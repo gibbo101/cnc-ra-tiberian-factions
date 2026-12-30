@@ -792,8 +792,6 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             Techno_Draw_Object_Virtual(Class->WarFactoryOverlayTd, shapenum, x, y, window, DIR_N, 0x0100, "TDWEAP2");
         }
 
-        // TF: TSWEAP's roll-up door: 9 stages over the bay, then 9 over the wrecked one, in the TSWEAP2 tileset. This
-        // shape only feeds classic mode; TD's overlay stands in, as a NULL one would skip the draw.
         // TF: the TS refinery's front sorts south of a docked truck, so the truck backs in under the deck, and the
         // flare stack's fire is drawn while a burst plays.
         if (*this == STRUCT_TSPROC && Strength > 1 && BState != BSTATE_CONSTRUCTION) {
@@ -803,8 +801,6 @@ void BuildingClass::Draw_It(int x, int y, WindowNumberType window) const
             }
         }
 
-        // TF: the TS war factory's door sorts south of the vehicle in its mouth, hiding it while shut and showing it as
-        // it rises. The floor under the door shows while unloading.
         // TF: the Upgrade Centre draws the plug in each socket over its body (TSPLUGP), the first plug's on the right.
         if (*this == STRUCT_TSPLUG && Strength > 0 && BState != BSTATE_CONSTRUCTION) {
             bool damaged = (Health_Ratio() <= Rule.ConditionYellow);
@@ -8688,8 +8684,8 @@ void BuildingClass::Read_INI(CCINIClass& ini)
             }
 
             if (HouseClass::As_Pointer(bhouse) != NULL) {
-                // TF: build from the type pointer, as Create_One_Of does. The StructType constructor leaves a scenario
-                // building inactive, so Unlimbo fails and it is deleted (docs/td-port-playbook.md).
+                // TF: build from the type pointer, as Create_One_Of does. Without -fno-lifetime-dse the
+                // StructType constructor left it inactive, and Unlimbo deleted it (docs/td-port-playbook.md).
                 b = new BuildingClass(BuildingTypes.Ptr((int)classid), bhouse);
                 if (b) {
 
