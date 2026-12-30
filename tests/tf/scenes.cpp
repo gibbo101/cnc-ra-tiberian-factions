@@ -5,13 +5,12 @@
 #include "host.h"
 #include "tf_test.h"
 
-#include <algorithm>
-
 namespace
 {
     const int NOD = 0;
     const int GDI = 1;
     const int TS_GDI = 2;
+    const int LONGEST_SALE = 300;
 
     /*
     **	Starts the shared game, on a map with sea and shore.
@@ -168,24 +167,47 @@ namespace
     }
 
     /*
-    **	Sells a power plant and looks for the announcer's line about it.
+    **	Puts a building down with no crew to leave behind, ready to sell; NULL, with the check failed, without room.
     */
-    void Check_Sale(StructType type, int player, const char* line)
+    BuildingClass* For_Sale(StructType type, int player)
     {
-        const int LONGEST_SALE = 300;
-        BuildingClass* plant = new BuildingClass(type, TF_Host_House(player)->Class->House);
-        CHECK(plant->Unlimbo(Cell_Coord(Find_Open(3, LAND_CLEAR)), DIR_N));
-        for (int i = 0; i < LONGEST_SALE && !plant->Can_Demolish(); i++) {
+        BuildingClass* building = new BuildingClass(type, TF_Host_House(player)->Class->House);
+        CELL cell = Find_Open(3, LAND_CLEAR);
+        bool stands = cell != 0 && building->Unlimbo(Cell_Coord(cell), DIR_N);
+        CHECK(stands);
+        if (!stands) {
+            delete building;
+            return NULL;
+        }
+        building->IsSurvivorless = true;
+        for (int i = 0; i < LONGEST_SALE && !building->Can_Demolish(); i++) {
             TF_Host_Step();
         }
-        TF_Host_Speech();
-        plant->Sell_Back(1);
-        for (int i = 0; i < LONGEST_SALE && plant->IsActive; i++) {
+        return building;
+    }
+
+    /*
+    **	Sells the building, and checks that its owner alone hears the line, once.
+    */
+    void Check_Sale(BuildingClass* building, int player, const char* line)
+    {
+        TF_Host_Forget_Speech();
+        building->Sell_Back(1);
+        for (int i = 0; i < LONGEST_SALE && building->IsActive; i++) {
             TF_Host_Step();
         }
-        CHECK(!plant->IsActive);
-        std::vector<std::string> lines = TF_Host_Speech();
-        CHECK_EQ(std::count(lines.begin(), lines.end(), line), 1);
+        CHECK(!building->IsActive);
+        for (int i = 0; i < Session.Players.Count(); i++) {
+            CHECK_EQ(TF_Host_Heard(i, line), i == player ? 1 : 0);
+        }
+    }
+
+    void Check_Plant_Sale(StructType type, int player, const char* line)
+    {
+        BuildingClass* plant = For_Sale(type, player);
+        if (plant != NULL) {
+            Check_Sale(plant, player, line);
+        }
     }
 } // namespace
 
@@ -254,6 +276,29 @@ TF_TEST(Scene_a_battered_team_falls_back_to_every_repair_bay)
 TF_TEST(Scene_the_announcer_says_a_building_is_sold)
 {
     Start();
-    Check_Sale(STRUCT_TDNUKE, NOD, "TDSTRUSLD1");
-    Check_Sale(STRUCT_TSPOWR, TS_GDI, "TSSTRUSLD1");
+    Check_Plant_Sale(STRUCT_TDNUKE, NOD, "TDSTRUSLD1");
+    Check_Plant_Sale(STRUCT_TSPOWR, TS_GDI, "TSSTRUSLD1");
+}
+
+TF_TEST(Scene_a_yard_with_no_room_for_its_mcv_is_paid_for)
+{
+    Start();
+    BuildingClass* yard = For_Sale(STRUCT_TDNFACT, NOD);
+    if (yard == NULL) {
+        return;
+    }
+    CELL place = Coord_Cell(Adjacent_Cell(yard->Coord, DIR_SE));
+    Map[place].Overlay = OVERLAY_BRICK_WALL;
+    Map[place].Recalc_Attributes();
+    yard->ArchiveTarget = ::As_Target(place);
+    int credits = TF_Host_House(NOD)->Available_Money();
+    int refund = yard->Refund_Amount();
+    Check_Sale(yard, NOD, "TDSTRUSLD1");
+    CHECK(refund > 0);
+    CHECK_EQ(TF_Host_House(NOD)->Available_Money(), credits + refund);
+    // The wall kept this cell's piece of the yard's concrete from being cleared.
+    Map[place].Overlay = OVERLAY_NONE;
+    Map[place].Smudge = SMUDGE_NONE;
+    Map[place].Owner = HOUSE_NONE;
+    Map[place].Recalc_Attributes();
 }

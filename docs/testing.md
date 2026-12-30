@@ -29,6 +29,7 @@ whether a repaired vehicle makes way. A bug in how something behaves gets its te
 
 - `Ship`, `Vehicle` and `Building` place an object and take it away when the scene ends. `Find_Open` and `Find_Shore`
   find room for them.
+- `TF_Host_Heard` tells how often a player was sent an announcer line.
 - The scenes share one game of idle human players, so nothing acts but what a scene places.
 - A person's units don't pick targets as a computer player's do: cloaked ones on plain guard pick none, and nobody
   picks an unarmed building. See that a new scene fails with its fix taken out.

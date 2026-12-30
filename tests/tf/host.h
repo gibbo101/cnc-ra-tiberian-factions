@@ -54,9 +54,14 @@ unsigned long long TF_Host_Checksum(void);
 HouseClass* TF_Host_House(int player);
 
 /*
-**	The announcer's lines sent to the launcher since the last call, by event name.
+**	How often the launcher was told to say the announcer's line, by event name, to this player.
 */
-std::vector<std::string> TF_Host_Speech(void);
+int TF_Host_Heard(int player, const char* line);
+
+/*
+**	Forgets the announcer's lines so far, so a scene counts only its own.
+*/
+void TF_Host_Forget_Speech(void);
 
 /*
 **	Prints a text at once, so a crash later doesn't lose it.

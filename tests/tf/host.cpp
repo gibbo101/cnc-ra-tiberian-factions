@@ -50,7 +50,12 @@ namespace
     unsigned ClockSeed = 0;
     unsigned long long Sum = 14695981039346656037ull;
     std::vector<unsigned char> Exported(EXPORT_SIZE);
-    std::vector<std::string> Spoken;
+    struct Line
+    {
+        uint64_t Player;
+        std::string Name;
+    };
+    std::vector<Line> Spoken; // the announcer's lines, with the player each went to
     volatile LONG Steps = 0;
     HANDLE GameThread = NULL;
 
@@ -92,7 +97,7 @@ namespace
             break;
         case CALLBACK_EVENT_SPEECH:
             Fold_Text(event.Speech.SpeechName);
-            Spoken.push_back(event.Speech.SpeechName);
+            Spoken.push_back({(uint64_t)event.GlyphXPlayerID, event.Speech.SpeechName});
             break;
         case CALLBACK_EVENT_MESSAGE:
             Fold_Text(event.Message.Message);
@@ -381,11 +386,20 @@ unsigned long long TF_Host_Checksum(void)
     return Sum;
 }
 
-std::vector<std::string> TF_Host_Speech(void)
+int TF_Host_Heard(int player, const char* line)
 {
-    std::vector<std::string> lines;
-    lines.swap(Spoken);
-    return lines;
+    int heard = 0;
+    for (Line const& spoken : Spoken) {
+        if (spoken.Player == FIRST_PLAYER_ID + player && spoken.Name == line) {
+            heard++;
+        }
+    }
+    return heard;
+}
+
+void TF_Host_Forget_Speech(void)
+{
+    Spoken.clear();
 }
 
 HouseClass* TF_Host_House(int player)
