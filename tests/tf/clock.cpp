@@ -1,6 +1,6 @@
 /*
-**	The match's clock: Windows' tick count as the mod sees it, moved only by the match, so a seed and every timed wait
-**	come out the same in each run.
+**	The match's clock: Windows' tick count as the mod sees it, moved only by the match, so a seed and what
+**	waits on it come out the same in each run.
 */
 #include "clock.h"
 

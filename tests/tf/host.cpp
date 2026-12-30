@@ -43,6 +43,7 @@ namespace
     const int EXPORT_GAP = 15;            // frames between reads of the launcher's state
     const unsigned EXPORT_SIZE = 4 << 20; // the launcher's own buffer
     const unsigned HANG_MS = 60000;       // a frame this long is a hang
+    const int LOAD_WAITS = 5;             // and loading may take this many of them
     const uint64_t FIRST_PLAYER_ID = 1000;
     const int TOP_BUILD_LEVEL = 10;
 
@@ -71,8 +72,8 @@ namespace
     }
 
     /*
-**	Folds in what the launcher would play or show; the debug prints alone are left out.
-*/
+    **	Folds in what the launcher would play or show; the debug prints alone are left out.
+    */
     void __cdecl On_Event(const EventCallbackStruct& event)
     {
         if (event.EventType == CALLBACK_EVENT_DEBUG_PRINT) {
@@ -80,14 +81,36 @@ namespace
         }
         Fold(event.EventType);
         Fold(event.GlyphXPlayerID);
-        if (event.EventType == CALLBACK_EVENT_SOUND_EFFECT) {
+        switch (event.EventType) {
+        case CALLBACK_EVENT_SOUND_EFFECT:
             Fold_Text(event.SoundEffect.SoundEffectName);
+            Fold(event.SoundEffect.Variation);
             Fold(event.SoundEffect.PixelX);
             Fold(event.SoundEffect.PixelY);
-        } else if (event.EventType == CALLBACK_EVENT_SPEECH) {
+            Fold(event.SoundEffect.SoundEffectPriority);
+            break;
+        case CALLBACK_EVENT_SPEECH:
             Fold_Text(event.Speech.SpeechName);
-        } else if (event.EventType == CALLBACK_EVENT_MESSAGE) {
+            break;
+        case CALLBACK_EVENT_MESSAGE:
             Fold_Text(event.Message.Message);
+            break;
+        case CALLBACK_EVENT_UPDATE_MAP_CELL:
+            Fold(event.UpdateMapCell.CellX);
+            Fold(event.UpdateMapCell.CellY);
+            Fold_Text(event.UpdateMapCell.TemplateTypeName);
+            break;
+        case CALLBACK_EVENT_SPECIAL_WEAPON_TARGETTING:
+            Fold(event.SpecialWeaponTargetting.Type);
+            Fold(event.SpecialWeaponTargetting.ID);
+            break;
+        case CALLBACK_EVENT_PING:
+        case CALLBACK_EVENT_CENTER_CAMERA:
+            Fold(event.Ping.CoordX);
+            Fold(event.Ping.CoordY);
+            break;
+        default:
+            break;
         }
     }
 
@@ -95,8 +118,8 @@ namespace
     {
         Fold(heap.Count());
         for (int i = 0; i < heap.Count(); i++) {
-            ObjectClass* object = (ObjectClass*)heap.Raw_Ptr(i);
-            if (object == NULL || !object->IsActive) {
+            ObjectClass* object = (ObjectClass*)heap.Ptr(i);
+            if (object == NULL) {
                 continue;
             }
             Fold(object->Coord);
@@ -131,13 +154,48 @@ namespace
         }
     }
 
-    /*
-**	Reads one of the launcher's states and folds it in, but for the addresses it holds.
-*/
-    void Fold_State(GameStateRequestEnum state, size_t size)
+    template <class T> size_t List_Size(int count)
     {
-        memset(&Exported[0], 0, size);
-        if (!CNC_Get_Game_State(state, FIRST_PLAYER_ID, &Exported[0], EXPORT_SIZE)) {
+        return sizeof(T) + (count > 0 ? count - 1 : 0) * sizeof(((T*)0)->Entries[0]);
+    }
+
+    /*
+    **	How much of the buffer a state fills. Its lists run past the end of the struct that starts them.
+    */
+    size_t State_Size(GameStateRequestEnum state)
+    {
+        unsigned char* data = &Exported[0];
+        switch (state) {
+        case GAME_STATE_LAYERS:
+            return sizeof(int) + ((CNCObjectListStruct*)data)->Count * sizeof(CNCObjectStruct);
+        case GAME_STATE_SIDEBAR:
+            return List_Size<CNCSidebarStruct>(((CNCSidebarStruct*)data)->EntryCount[0]
+                                               + ((CNCSidebarStruct*)data)->EntryCount[1]);
+        case GAME_STATE_DYNAMIC_MAP:
+            return List_Size<CNCDynamicMapStruct>(((CNCDynamicMapStruct*)data)->Count);
+        case GAME_STATE_SHROUD:
+            return List_Size<CNCShroudStruct>(((CNCShroudStruct*)data)->Count);
+        case GAME_STATE_OCCUPIER: {
+            unsigned char* at = data + sizeof(CNCOccupierHeaderStruct);
+            for (int i = ((CNCOccupierHeaderStruct*)data)->Count; i > 0; i--) {
+                at += sizeof(CNCOccupierEntryHeaderStruct)
+                      + ((CNCOccupierEntryHeaderStruct*)at)->Count * sizeof(CNCOccupierObjectStruct);
+            }
+            return at - data;
+        }
+        default:
+            return sizeof(CNCPlayerInfoStruct);
+        }
+    }
+
+    /*
+    **	Reads one of the launcher's states and folds all of it in, but for the addresses it holds.
+    */
+    void Fold_State(GameStateRequestEnum state)
+    {
+        bool given = CNC_Get_Game_State(state, FIRST_PLAYER_ID, &Exported[0], EXPORT_SIZE);
+        Fold(given);
+        if (!given) {
             return;
         }
         if (state == GAME_STATE_LAYERS) {
@@ -147,9 +205,11 @@ namespace
                 list->Objects[i].CNCInternalObjectPointer = NULL;
                 list->Objects[i].OverrideDisplayName = NULL;
             }
-            size = sizeof(int) + list->Count * sizeof(CNCObjectStruct);
         }
+        // Cleared behind it, so a field the next state leaves alone reads the same in every run.
+        size_t size = State_Size(state);
         Fold(&Exported[0], size);
+        memset(&Exported[0], 0, size);
     }
 
     /*
@@ -183,7 +243,9 @@ namespace
 
     DWORD WINAPI Watch_For_Hang(void*)
     {
-        for (LONG seen = -1; seen != Steps;) {
+        // Loading counts as step 0 and may take longer than a frame.
+        LONG seen = -1;
+        for (int waits = 0; seen != Steps || (Steps == 0 && waits < LOAD_WAITS); waits++) {
             seen = Steps;
             Sleep(HANG_MS);
         }
@@ -303,12 +365,12 @@ void TF_Host_Step(void)
     InterlockedIncrement(&Steps);
     Fold_World();
     if (Steps % EXPORT_GAP == 0) {
-        Fold_State(GAME_STATE_LAYERS, EXPORT_SIZE);
-        Fold_State(GAME_STATE_SIDEBAR, sizeof(CNCSidebarStruct));
-        Fold_State(GAME_STATE_DYNAMIC_MAP, sizeof(CNCDynamicMapStruct));
-        Fold_State(GAME_STATE_SHROUD, sizeof(CNCShroudStruct));
-        Fold_State(GAME_STATE_OCCUPIER, sizeof(CNCOccupierHeaderStruct));
-        Fold_State(GAME_STATE_PLAYER_INFO, sizeof(CNCPlayerInfoStruct));
+        Fold_State(GAME_STATE_LAYERS);
+        Fold_State(GAME_STATE_SIDEBAR);
+        Fold_State(GAME_STATE_DYNAMIC_MAP);
+        Fold_State(GAME_STATE_SHROUD);
+        Fold_State(GAME_STATE_OCCUPIER);
+        Fold_State(GAME_STATE_PLAYER_INFO);
     }
 }
 
