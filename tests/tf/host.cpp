@@ -50,6 +50,7 @@ namespace
     unsigned ClockSeed = 0;
     unsigned long long Sum = 14695981039346656037ull;
     std::vector<unsigned char> Exported(EXPORT_SIZE);
+    std::vector<std::string> Spoken;
     volatile LONG Steps = 0;
     HANDLE GameThread = NULL;
 
@@ -91,6 +92,7 @@ namespace
             break;
         case CALLBACK_EVENT_SPEECH:
             Fold_Text(event.Speech.SpeechName);
+            Spoken.push_back(event.Speech.SpeechName);
             break;
         case CALLBACK_EVENT_MESSAGE:
             Fold_Text(event.Message.Message);
@@ -377,6 +379,13 @@ void TF_Host_Step(void)
 unsigned long long TF_Host_Checksum(void)
 {
     return Sum;
+}
+
+std::vector<std::string> TF_Host_Speech(void)
+{
+    std::vector<std::string> lines;
+    lines.swap(Spoken);
+    return lines;
 }
 
 HouseClass* TF_Host_House(int player)

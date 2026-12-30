@@ -54,6 +54,11 @@ unsigned long long TF_Host_Checksum(void);
 HouseClass* TF_Host_House(int player);
 
 /*
+**	The announcer's lines sent to the launcher since the last call, by event name.
+*/
+std::vector<std::string> TF_Host_Speech(void);
+
+/*
 **	Prints a text at once, so a crash later doesn't lose it.
 */
 void TF_Host_Say(const char* format, ...);

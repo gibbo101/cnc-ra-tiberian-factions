@@ -5826,6 +5826,9 @@ int BuildingClass::Mission_Deconstruction(void)
         if (IsReadyToCommence) {
             House->IsRecalcNeeded = true;
 
+            // TF: deleting the building clears its owner, so what follows the deletion uses this.
+            HouseClass* owner = House;
+
 // MBL 05.06.2020 - "Structure Sold" is being heard when selecting/moving a redepolyable Con Yard to turn back into an
 // MCV (RA only), so moving below
 #if 0
@@ -5908,7 +5911,7 @@ int BuildingClass::Mission_Deconstruction(void)
                         **	If, for some strange reason, the MCV could not be placed on the
                         **	map, then give the player some money to compensate.
                         */
-                        House->Refund_Money(money);
+                        owner->Refund_Money(money);
                     }
                 } else {
                     House->Refund_Money(Refund_Amount());
@@ -5953,10 +5956,9 @@ int BuildingClass::Mission_Deconstruction(void)
 // MCV (RA only) above, so moved here
 #if 1
             if (!mcv_redeployed) {
-                if (IsOwnedByPlayer) {
-                    if ((HouseClass*)House == PlayerPtr) {
-                        Speak(VOX_STRUCTURE_SOLD);
-                    }
+                // TF: told to the owner, as PlayerPtr can be another player here in multiplayer.
+                if (owner->IsHuman) {
+                    Speak(VOX_STRUCTURE_SOLD, owner);
                 }
             }
 #endif

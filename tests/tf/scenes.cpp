@@ -5,6 +5,8 @@
 #include "host.h"
 #include "tf_test.h"
 
+#include <algorithm>
+
 namespace
 {
     const int NOD = 0;
@@ -164,6 +166,27 @@ namespace
         delete team;
         delete type;
     }
+
+    /*
+    **	Sells a power plant and looks for the announcer's line about it.
+    */
+    void Check_Sale(StructType type, int player, const char* line)
+    {
+        const int LONGEST_SALE = 300;
+        BuildingClass* plant = new BuildingClass(type, TF_Host_House(player)->Class->House);
+        CHECK(plant->Unlimbo(Cell_Coord(Find_Open(3, LAND_CLEAR)), DIR_N));
+        for (int i = 0; i < LONGEST_SALE && !plant->Can_Demolish(); i++) {
+            TF_Host_Step();
+        }
+        TF_Host_Speech();
+        plant->Sell_Back(1);
+        for (int i = 0; i < LONGEST_SALE && plant->IsActive; i++) {
+            TF_Host_Step();
+        }
+        CHECK(!plant->IsActive);
+        std::vector<std::string> lines = TF_Host_Speech();
+        CHECK_EQ(std::count(lines.begin(), lines.end(), line), 1);
+    }
 } // namespace
 
 TF_TEST(Scene_nods_submarine_leaves_tanks_ashore_alone)
@@ -226,4 +249,11 @@ TF_TEST(Scene_a_battered_team_falls_back_to_every_repair_bay)
     Check_Fall_Back(STRUCT_REPAIR, GDI);
     Check_Fall_Back(STRUCT_TDFIX, GDI);
     Check_Fall_Back(STRUCT_TSDEPT, TS_GDI);
+}
+
+TF_TEST(Scene_the_announcer_says_a_building_is_sold)
+{
+    Start();
+    Check_Sale(STRUCT_TDNUKE, NOD, "TDSTRUSLD1");
+    Check_Sale(STRUCT_TSPOWR, TS_GDI, "TSSTRUSLD1");
 }
