@@ -4452,7 +4452,7 @@ void BuildingClass::Grand_Opening(bool captured)
                 **	If the harvester could not be created in the first place, then give
                 **	the full refund price to the owning player.
                 */
-                House->Refund_Money(UnitTypeClass::As_Reference(UNIT_HARVESTER).Cost_Of());
+                House->Refund_Money(UnitTypeClass::As_Reference(harv_type).Cost_Of());
             }
         }
 

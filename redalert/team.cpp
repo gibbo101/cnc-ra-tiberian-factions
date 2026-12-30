@@ -625,7 +625,8 @@ void TeamClass::AI(void)
                     int dist = ::Distance(b->Center_Coord(), As_Coord(Zone))
                                * (Map.Cell_Threat(cell, House->Class->House) + 1);
 
-                    if (*b == STRUCT_REPAIR) {
+                    // TF: any faction's repair bay draws a battered team.
+                    if (b->Class->Is_Repair_Bay()) {
                         dist /= 2;
                     }
                     if (dist < max) {
