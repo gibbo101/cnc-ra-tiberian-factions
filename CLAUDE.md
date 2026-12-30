@@ -93,8 +93,12 @@ than how it got there, no names or dated decisions. `scripts/docs_check.py` chec
 Game-level findings go into the Field Manual first (`docs/README.md`, rule 7); TF's docs link to it.
 
 ## Review and testing
-- `tests/` holds Vanilla Conquer's renderer tests. Game logic is verified by a build and a
-  play test, so a review doesn't ask for unit tests.
+- Tests are written with the work, in the same branch. A new feature gets tests for every part that can be tested
+  without a player, and a bug fix gets one that fails without the fix, wherever a test can catch it.
+- `tests/tf/` holds TF's tests: unit tests for self-contained code, scenes for how units and buildings behave, and
+  matches between computer players (`docs/testing.md`). The rest of `tests/` is Vanilla Conquer's.
+- `scripts/run_tests.sh` passes before a branch merges. Looks, sound, controls and EA's launcher still need a play test.
+- A review asks for a missing test where one could have been written.
 - Every branch gets `/dev-code-review` before it merges to main, and each finding is fixed
   or answered.
 

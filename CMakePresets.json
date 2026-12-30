@@ -36,6 +36,15 @@
             }
         },
         {
+            "name": "tf-tests",
+            "inherits": "remaster",
+            "displayName": "Tiberian Factions' tests",
+            "cacheVariables": {
+                "BUILD_REMASTERTD": "OFF",
+                "TF_TESTS": "ON"
+            }
+        },
+        {
             "name": "internal",
             "inherits": "release",
             "displayName": "Vanilla Internal build",
