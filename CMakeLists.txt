@@ -33,6 +33,7 @@ option(SDL1 "Enable SDL1 video backend." OFF)
 option(SDL2 "Enable SDL2 video backend." ON)
 option(OPENAL "Enable OpenAL audio backend." ON)
 option(BUILD_TESTS "Build unit tests." OFF)
+option(TF_TESTS "Build Tiberian Factions' tests." OFF) # TF: docs/testing.md
 option(BUILD_TOOLS "Build modding utilities." OFF)
 option(BUILD_WITH_UBSAN "Build with undefined behavior sanitizer" OFF)
 option(BUILD_WITH_ASAN "Build with address sanitizer" OFF)
@@ -168,6 +169,9 @@ add_subdirectory(common)
 add_subdirectory(tiberiandawn)
 add_subdirectory(redalert)
 add_subdirectory(tools)
+if(TF_TESTS) # TF: they link the mod's own objects, so they come after it
+    add_subdirectory(tests/tf)
+endif()
 
 feature_summary(WHAT ENABLED_FEATURES DESCRIPTION "Enabled features:")
 feature_summary(WHAT DISABLED_FEATURES DESCRIPTION "Disabled features:")

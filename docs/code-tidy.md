@@ -52,14 +52,14 @@ moves out only when reworked (`CLAUDE.md`). Planned instead:
 - **Superweapons:** `TF_Tied_Special` runs the specials that only need their building: both Ion Cannons, the EMP, the
   Drop Pods and the Hunter Seeker. Those with conditions of their own share `TF_Grant_Special` and
   `TF_Withdraw_Special`. EA's own blocks in `Super_Weapon_Handler` stay as they are.
-- **Drifted duplicates:** the ClientG region walk (five copies in `dllinterface.cpp`); the attack-move dispatch
-  sequence; the diagnostic log boilerplate (one helper, if any logs survive the dead-code pass).
-- **Big functions:** `DriveClass::Give_Way_Decision` and the blocks we added to EA's building drawing, bullet AI and
-  `AI_Attack` become helpers of their own, in a branch apart from any behaviour change. `TF_Ferry_AI` isn't split: it
-  is rewritten with the landing fixes (`ai-upgrade-plan.md`).
+- **Drifted duplicates:** left is the ClientG region walk (five copies in `dllinterface.cpp`). Dev logs go through
+  `tf_log.h`, and a computer player's attack-move through `TF_Start_Attack_Move`.
+- **Big functions:** `TF_Ferry_AI` isn't split: it is rewritten with the landing fixes (`ai-upgrade-plan.md`). Still
+  over 200 lines are `TF_Classic_AI_Building`, which keeps vanilla's shape so the two can be compared, and
+  `dllinterface.cpp`'s, which wait for the launcher patches to go.
 - **After the launcher patches go:** `dllinterface.cpp` and `tf_launcher.cpp` are left alone until then, as most of what
   a tidy would touch is ClientG patches.
-- **Testing:** `scripts/game_data_check.py` holds the packager to data that agrees with itself: XML that parses,
-  `rules.ini` against `mapeditor.json` and the sidebar's entries, and `TFASSETS.MIX` against its list. Left: same-size
-  MEG, LOC and BUI members and the format tools' round trips; then a time-boxed spike of a soak test that loads the
-  DLL under plain Wine and runs an AI skirmish to catch simulation crashes.
+- **Testing:** `tests/tf/` holds the unit tests, scenes and AI matches (`testing.md`). `scripts/game_data_check.py`
+  holds the packager to data that agrees with itself: XML that parses, `rules.ini` against `mapeditor.json` and the
+  sidebar's entries, and `TFASSETS.MIX` against its list. Left: same-size MEG, LOC and BUI members and the format
+  tools' round trips.
