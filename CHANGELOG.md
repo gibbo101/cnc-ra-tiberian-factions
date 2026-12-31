@@ -15,11 +15,9 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
 ### Changed
 - You can build on the empty corner of the Tiberian Sun refinery.
-- Old saves won't load.
 
 ### Fixed
-- Fixed an issue where the Orca Bomber's way back passed beside its target and dropped three of its five bombs in one
-  spot.
+- Fixed a bug where the Orca Bomber could miss its targets.
 - Fixed an issue where "Unit sold" wasn't said to the player who sold the unit in a game with several players.
 - Fixed an issue where a beaten player could be announced twice.
 - Fixed an issue where losing a building while it was going up left power and storage wrong for the rest of the match.
