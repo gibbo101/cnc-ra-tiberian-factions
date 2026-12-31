@@ -389,6 +389,25 @@ unsigned long long TF_Host_Checksum(void)
     return Sum;
 }
 
+bool TF_Host_Drawn(int player, const char* art, int& width, int& height)
+{
+    if (!CNC_Get_Game_State(GAME_STATE_LAYERS, FIRST_PLAYER_ID + player, &Exported[0], EXPORT_SIZE)) {
+        return false;
+    }
+    bool found = false;
+    CNCObjectListStruct* list = (CNCObjectListStruct*)&Exported[0];
+    for (int i = 0; i < list->Count && !found; i++) {
+        CNCObjectStruct const& object = list->Objects[i];
+        if (strncmp(object.AssetName, art, sizeof(object.AssetName)) == 0) {
+            width = object.Width;
+            height = object.Height;
+            found = true;
+        }
+    }
+    memset(&Exported[0], 0, State_Size(GAME_STATE_LAYERS));
+    return found;
+}
+
 int TF_Host_Heard(int player, const char* line)
 {
     int heard = 0;

@@ -54,6 +54,11 @@ unsigned long long TF_Host_Checksum(void);
 HouseClass* TF_Host_House(int player);
 
 /*
+**	The size the launcher is told to draw a piece of art at in a player's view: false when it isn't drawn.
+*/
+bool TF_Host_Drawn(int player, const char* art, int& width, int& height);
+
+/*
 **	How often the launcher was told to say the announcer's line, by event name, to this player.
 */
 int TF_Host_Heard(int player, const char* line);

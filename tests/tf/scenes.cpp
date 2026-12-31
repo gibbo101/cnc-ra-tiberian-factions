@@ -4,8 +4,9 @@
 */
 #include "host.h"
 #include "tf_environment.h"
-#include "tf_settings.h"
 #include "tf_test.h"
+#include "tf_smoke.h"
+#include "tf_ts_maps.h"
 
 #include <algorithm>
 
@@ -248,26 +249,21 @@ namespace
     const int SPILL_LOOK = 5; // cells round a fallen building a scene looks for its spill in
     const int DENSE = 11;     // OverlayData of a full cell
 
-    bool Is_Ore(OverlayType overlay)
-    {
-        return overlay >= OVERLAY_GOLD1 && overlay <= OVERLAY_GOLD4;
-    }
-
     /*
-    **	The bails of Ore, or of Tiberium, lying round the cell.
+    **	The levels of a resource lying round the cell.
     */
-    int Bails_Round(CELL cell, bool ore)
+    int Levels_Round(CELL cell, TFResourceType type)
     {
-        int bails = 0;
+        int levels = 0;
         for (int y = -SPILL_LOOK; y <= SPILL_LOOK; y++) {
             for (int x = -SPILL_LOOK; x <= SPILL_LOOK; x++) {
                 CellClass const& at = Map[XY_Cell(Cell_X(cell) + x, Cell_Y(cell) + y)];
-                if (ore ? Is_Ore(at.Overlay) : TF_Is_Tiberium(at.Overlay)) {
-                    bails += at.OverlayData + 1;
+                if (TF_Resource_Of(at.Overlay) == type) {
+                    levels += at.OverlayData + 1;
                 }
             }
         }
-        return bails;
+        return levels;
     }
 
     void Lay(CELL cell, OverlayType overlay, int density)
@@ -288,63 +284,167 @@ namespace
         }
     }
 
-    /*
-    **	Destroys the player's only store, half full, and checks how many bails lie there, once the blast is over too.
-    */
-    void Check_Spill(StructType type, int player, bool ore, bool spills)
+    TFStoreStruct Mix(int ore, int gems, int tiberium, int blue = 0)
     {
-        const int BLAST = 40;
+        TFStoreStruct mix = {};
+        mix.Part[TF_RESOURCE_ORE] = ore;
+        mix.Part[TF_RESOURCE_GEMS] = gems;
+        mix.Part[TF_RESOURCE_TD_TIBERIUM] = tiberium;
+        mix.Part[TF_RESOURCE_TD_BLUE] = blue;
+        return mix;
+    }
+
+    /*
+    **	Puts the player's building up and lets it open, without the refinery's free harvester. NULL if it won't stand.
+    */
+    BuildingClass* Open_Store(StructType type, int player, CELL cell)
+    {
         int units = Units.Count();
-        CELL cell = Find_Open(SPILL_LOOK + 1, LAND_CLEAR);
         BuildingClass* store = new BuildingClass(type, TF_Host_House(player)->Class->House);
         bool stands = cell != 0 && store->Unlimbo(Cell_Coord(cell), DIR_N);
         CHECK(stands);
         if (!stands) {
             delete store;
-            return;
+            return NULL;
         }
         store->IsSurvivorless = true;
-        for (int i = 0; i < LONGEST_SALE && !store->HasOpened; i++) {
+        for (int i = 0; i < LONGEST_SALE && (!store->HasOpened || store->BState == BSTATE_CONSTRUCTION); i++) {
             TF_Host_Step();
         }
-        while (Units.Count() > units) { // the refinery's free harvester
+        while (Units.Count() > units) {
             delete Units.Ptr(Units.Count() - 1);
         }
+        return store;
+    }
+
+    std::vector<BulletClass*> Chunks(void)
+    {
+        std::vector<BulletClass*> chunks;
+        for (int i = 0; i < Bullets.Count(); i++) {
+            if (*Bullets.Ptr(i) == BULLET_TFCHUNK) {
+                chunks.push_back(Bullets.Ptr(i));
+            }
+        }
+        return chunks;
+    }
+
+    /*
+    **	Destroys the player's only store, half full, its credits made up as `stored`. Its chunks fly before anything lies
+    **	on the ground, each lands where it was thrown, and `spilt` levels are left once the blast is over.
+    */
+    void Check_Spill(StructType type, int player, TFStoreStruct const& stored, TFStoreStruct const& spilt)
+    {
+        const int BLAST = 40;
+        CELL cell = Find_Open(SPILL_LOOK + 1, LAND_CLEAR);
+        BuildingClass* store = Open_Store(type, player, cell);
+        if (store == NULL) {
+            return;
+        }
+        bool growth = Rule.IsTGrowth, spread = Rule.IsTSpread;
+        Rule.IsTGrowth = Rule.IsTSpread = false;
         HouseClass* house = TF_Host_House(player);
-        int held = store->Class->Capacity / 2;
         house->Tiberium = house->Capacity / 2;
+        house->TFStored = stored;
         int damage = store->Strength;
         store->Take_Damage(damage, 0, WARHEAD_AP, NULL, true);
         for (int i = 0; i < LONGEST_SALE && store->IsActive; i++) {
             TF_Host_Step();
         }
         CHECK(!store->IsActive);
-        int wanted = spills ? held / Rule.GoldValue : 0;
-        CHECK_EQ(Bails_Round(cell, ore), wanted);
-        CHECK_EQ(Bails_Round(cell, !ore), 0);
         CHECK_EQ(house->Tiberium, 0);
+
+        std::vector<std::pair<CELL, TFResourceType>> aims;
+        for (BulletClass const* chunk : Chunks()) {
+            int x = (int)(chunk->TFPosX + chunk->TFVelX * chunk->TFDwell);
+            int y = (int)(chunk->TFPosY + chunk->TFVelY * chunk->TFDwell);
+            aims.push_back({Coord_Cell(XY_Coord(x, y)), (TFResourceType)chunk->TFStage});
+        }
+        CHECK(aims.size() > 1);
+        for (int i = 0; i < TF_RESOURCE_COUNT; i++) {
+            CHECK_EQ(Levels_Round(cell, (TFResourceType)i), 0);
+        }
         for (int i = 0; i < BLAST; i++) {
             TF_Host_Step();
         }
-        CHECK(Bails_Round(cell, ore) >= wanted);
+        CHECK(Chunks().empty());
+        for (std::pair<CELL, TFResourceType> const& aim : aims) {
+            CHECK_EQ(TF_Resource_Of(Map[aim.first].Overlay), aim.second);
+        }
+        for (int i = 0; i < TF_RESOURCE_COUNT; i++) {
+            CHECK_EQ(Levels_Round(cell, (TFResourceType)i), spilt.Part[i]);
+        }
+        house->TFStored = TFStoreStruct();
+        Rule.IsTGrowth = growth;
+        Rule.IsTSpread = spread;
         Clear_Round(cell);
     }
 
     /*
-    **	Lets a cell of Tiberium reach out many times over beside another resource, and tells what the other became.
+    **	Fills the harvester where it stands, off a field of one resource laid under it.
     */
-    OverlayType Beside_Tiberium(OverlayType other, int density)
+    void Harvest(UnitClass* harvester, OverlayType overlay, int bails)
     {
-        CELL cell = Find_Open(SPILL_LOOK, LAND_CLEAR);
-        Lay(cell, OVERLAY_TIB01, density);
-        Lay(cell + 1, other, 5);
-        for (int i = 0; i < 200; i++) {
-            if (Map[cell].Can_Tiberium_Spread()) {
-                TF_Tiberium_Takes_Ore(Map[cell]);
+        CELL cell = Coord_Cell(harvester->Coord);
+        for (int before = harvester->Tiberium; harvester->Tiberium < before + bails;) {
+            Lay(cell, overlay, 2);
+            harvester->Harvesting();
+        }
+        Lay(cell, OVERLAY_NONE, 0);
+    }
+
+    /*
+    **	The crystals rising in the cell, or NULL.
+    */
+    AnimClass* Rising_Crystals(CELL cell)
+    {
+        for (int i = 0; i < Anims.Count(); i++) {
+            if (Anims.Ptr(i)->TFTakeover.Found > 0 && Coord_Cell(Anims.Ptr(i)->Coord) == cell) {
+                return Anims.Ptr(i);
             }
         }
+        return NULL;
+    }
+
+    /*
+    **	Plays the crystals rising in the cell, for at most so many frames, with the rest of the game standing still.
+    */
+    void Let_Rise(CELL cell, int frames = 1000)
+    {
+        int now = Frame;
+        for (AnimClass* rising = Rising_Crystals(cell); rising != NULL && frames > 0; frames--) {
+            Frame++;
+            rising->AI();
+            rising = Rising_Crystals(cell);
+        }
+        Frame = now;
+    }
+
+    /*
+    **	Lets a cell of one resource reach out many times over beside another.
+    */
+    void Reach_Out(CELL cell)
+    {
+        for (int i = 0; i < 400; i++) {
+            if (Map[cell].Can_Tiberium_Spread()) {
+                TF_Takes_Over(Map[cell]);
+            }
+        }
+    }
+
+    /*
+    **	What two levels of one resource become beside another, which leaves them as thick as they were.
+    */
+    OverlayType Beside(OverlayType taker, OverlayType other, int density)
+    {
+        CELL cell = Find_Open(SPILL_LOOK, LAND_CLEAR);
+        Lay(cell, taker, density);
+        Lay(cell + 1, other, 1);
+        Reach_Out(cell);
+        Let_Rise(cell + 1);
         OverlayType became = Map[cell + 1].Overlay;
-        CHECK_EQ(Map[cell + 1].OverlayData, 5);
+        int full = TF_Resource_Info(TF_Resource_Of(became)).FullCell;
+        int was_full = TF_Resource_Info(TF_Resource_Of(other)).FullCell;
+        CHECK_EQ(Map[cell + 1].OverlayData, 2 * full / was_full - 1);
         Clear_Round(cell);
         return became;
     }
@@ -467,25 +567,155 @@ TF_TEST(Scene_the_announcer_says_a_unit_is_sold_to_its_owner_once)
     }
 }
 
-TF_TEST(Scene_a_store_spills_what_it_held)
+TF_TEST(Scene_a_destroyed_store_spills_half_its_owners_resource)
 {
     Start();
-    Check_Spill(STRUCT_STORAGE, ALLIES, true, true);
-    Check_Spill(STRUCT_REFINERY, ALLIES, true, true);
-    Check_Spill(STRUCT_TDSILO, GDI, false, true);
-    Check_Spill(STRUCT_TDPROC, GDI, false, true);
-    Check_Spill(STRUCT_TSSILO, TS_GDI, false, true);
-    Check_Spill(STRUCT_TSPROC, TS_GDI, false, true);
+    TFStoreStruct const nothing_banked = {};
+    Check_Spill(STRUCT_STORAGE, ALLIES, nothing_banked, Mix(15, 0, 0));
+    Check_Spill(STRUCT_REFINERY, ALLIES, nothing_banked, Mix(20, 0, 0));
+    Check_Spill(STRUCT_TDSILO, GDI, nothing_banked, Mix(0, 0, 15));
+    Check_Spill(STRUCT_TDPROC, GDI, nothing_banked, Mix(0, 0, 20));
+    Check_Spill(STRUCT_TSSILO, TS_GDI, nothing_banked, Mix(0, 0, 15));
+    Check_Spill(STRUCT_TSPROC, TS_GDI, nothing_banked, Mix(0, 0, 20));
 }
 
-TF_TEST(Scene_a_store_spills_nothing_with_the_switch_off)
+// 500 credits fall out of a half full refinery: a level of gems is worth 200 of them, of blue
+// Tiberium 50, one of the others 25.
+TF_TEST(Scene_a_destroyed_store_spills_what_was_harvested)
 {
     Start();
-    TF_Test_Write("tf_settings.ini", "[Environment]\r\nSpills=0\r\n");
-    TF_Settings_Load(true);
-    Check_Spill(STRUCT_TDSILO, GDI, false, false);
-    TF_Test_Write("tf_settings.ini", "");
-    TF_Settings_Load(true);
+    Check_Spill(STRUCT_TDPROC, GDI, Mix(100, 0, 0), Mix(20, 0, 0));
+    Check_Spill(STRUCT_REFINERY, ALLIES, Mix(0, 0, 100), Mix(0, 0, 20));
+    Check_Spill(STRUCT_REFINERY, ALLIES, Mix(30, 40, 30), Mix(6, 1, 6));
+    Check_Spill(STRUCT_TDPROC, GDI, Mix(0, 0, 50, 50), Mix(0, 0, 10, 5));
+}
+
+TF_TEST(Scene_a_load_is_banked_as_what_was_harvested)
+{
+    Start();
+    HouseClass* house = TF_Host_House(GDI);
+    BuildingClass* refinery = Open_Store(STRUCT_TDPROC, GDI, Find_Open(4, LAND_CLEAR));
+    if (refinery == NULL) {
+        return;
+    }
+    Vehicle harvester(UNIT_HARVESTER, GDI, Find_Open(4, LAND_CLEAR));
+    harvester->Mission = MISSION_GUARD;
+    int empty = house->Tiberium;
+    int const* part = house->TFStored.Part;
+    enum
+    {
+        NO_TIBERIUM,
+        TIBERIUM_LAST,
+        TIBERIUM_FIRST,
+        CARGO_COUNT
+    };
+    for (int cargo = 0; cargo < CARGO_COUNT; cargo++) {
+        int const tiberium = cargo == NO_TIBERIUM ? 0 : 8;
+        house->Tiberium = 0;
+        house->TFStored = TFStoreStruct();
+        if (cargo == TIBERIUM_FIRST) {
+            Harvest(harvester.Object, OVERLAY_TIB01, tiberium);
+        }
+        Harvest(harvester.Object, OVERLAY_GOLD2, 16 - tiberium);
+        Harvest(harvester.Object, OVERLAY_GEMS3, 4);
+        if (cargo == TIBERIUM_LAST) {
+            Harvest(harvester.Object, OVERLAY_TIB01, tiberium);
+        }
+        CHECK_EQ(harvester->Tiberium, 20);
+        while (harvester->Tiberium > 0) {
+            TF_Bank_Bail(*house, *harvester.Object);
+        }
+        CHECK_EQ(house->Tiberium, 16 * Rule.GoldValue + 4 * Rule.GemValue);
+
+        // Tiberium aboard has eaten the Ore and gems by the time the load is banked.
+        int plain = part[tiberium > 0 ? TF_RESOURCE_TD_TIBERIUM : TF_RESOURCE_ORE];
+        int rich = part[tiberium > 0 ? TF_RESOURCE_TD_BLUE : TF_RESOURCE_GEMS];
+        CHECK(plain > 0 && rich > 0);
+        CHECK_EQ((plain * 60LL + (plain + rich) / 2) / max(plain + rich, 1), 40);
+        int all = 0;
+        for (int i = 0; i < TF_RESOURCE_COUNT; i++) {
+            all += part[i];
+        }
+        CHECK_EQ(all, plain + rich);
+    }
+    CHECK_EQ(TF_Harvested_As(OVERLAY_TIB01), OVERLAY_GOLD1);
+    delete refinery;
+    house->Tiberium = empty;
+    house->TFStored = TFStoreStruct();
+}
+
+TF_TEST(Scene_a_store_with_tiberium_in_it_turns_to_tiberium)
+{
+    Start();
+    HouseClass* house = TF_Host_House(GDI);
+    const int WHOLE = 1 << 20;
+    int stored = house->Tiberium;
+    int now = Frame;
+    Frame = Rule.GrowthRate * TICKS_PER_MINUTE;
+    house->TFStored = Mix(WHOLE / 2, WHOLE / 2, 0);
+    TF_Store_AI(*house);
+    CHECK_EQ(house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM], 0);
+    house->TFStored = Mix(WHOLE / 4, WHOLE / 4, WHOLE / 2);
+    TF_Store_AI(*house);
+    CHECK(house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM] > WHOLE / 2);
+    CHECK(house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM] < WHOLE * 3 / 4);
+    for (int i = 0; i < 10; i++) {
+        TF_Store_AI(*house);
+    }
+    Frame = now;
+    CHECK_EQ(house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM], WHOLE * 3 / 4);
+    CHECK_EQ(house->TFStored.Part[TF_RESOURCE_TD_BLUE], WHOLE / 4);
+    CHECK_EQ(house->Tiberium, stored);
+    house->TFStored = TFStoreStruct();
+}
+
+TF_TEST(Scene_a_captured_store_takes_its_resource_along)
+{
+    Start();
+    HouseClass* old_owner = TF_Host_House(GDI);
+    HouseClass* new_owner = TF_Host_House(ALLIES);
+    Building silo(STRUCT_TDSILO, GDI, Find_Open(3, LAND_CLEAR));
+    old_owner->Tiberium = old_owner->Capacity;
+    old_owner->TFStored = Mix(0, 0, 100);
+    new_owner->Tiberium = 0;
+    new_owner->TFStored = TFStoreStruct();
+    CHECK(silo->Captured(new_owner));
+    CHECK(new_owner->Tiberium > 0);
+    CHECK_EQ(TF_Main_Resource(new_owner->TFStored), TF_RESOURCE_TD_TIBERIUM);
+    new_owner->Tiberium = old_owner->Tiberium = 0;
+    new_owner->TFStored = old_owner->TFStored = TFStoreStruct();
+}
+
+TF_TEST(Scene_an_ore_mine_engulfed_by_tiberium_becomes_a_blossom_tree)
+{
+    Start();
+    CELL cell = Find_Open(SPILL_LOOK, LAND_CLEAR);
+    TerrainClass* mine = new TerrainClass(TERRAIN_MINE, cell);
+    CHECK(Map[cell].Cell_Terrain() == mine);
+    for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
+        Lay(Map[cell].Adjacent_Cell(face)->Cell_Number(), face == FACING_E ? OVERLAY_GOLD1 : OVERLAY_TIB01, DENSE);
+    }
+    int now = Frame;
+    Frame = Rule.GrowthRate * TICKS_PER_MINUTE;
+    mine->AI();
+    CHECK(Map[cell].Cell_Terrain() == mine);
+    Lay(cell + 1, OVERLAY_TIB01, DENSE);
+    mine->AI();
+    Frame = now;
+    BuildingClass* blossom = Map[cell].Cell_Building();
+    CHECK(Map[cell].Cell_Terrain() == NULL);
+    CHECK(blossom != NULL && *blossom == STRUCT_TDBLOSSOM);
+    delete blossom;
+    Clear_Round(cell);
+}
+
+// A resource overlay with no row in the table would be harvested for nothing.
+TF_TEST(Scene_every_resource_on_the_ground_has_its_row)
+{
+    Start();
+    for (OverlayType overlay = OVERLAY_FIRST; overlay < OVERLAY_COUNT; overlay++) {
+        CHECK_EQ(TF_Resource_Of(overlay) != TF_RESOURCE_NONE, OverlayTypeClass::As_Reference(overlay).IsTiberium);
+    }
 }
 
 TF_TEST(Scene_a_sold_store_spills_nothing)
@@ -498,20 +728,261 @@ TF_TEST(Scene_a_sold_store_spills_nothing)
     CELL cell = Coord_Cell(silo->Coord);
     TF_Host_House(NOD)->Tiberium = silo->Class->Capacity;
     Check_Sale(silo, NOD, "TDSTRUSLD1");
-    CHECK_EQ(Bails_Round(cell, false), 0);
+    CHECK(Chunks().empty());
+    CHECK_EQ(Levels_Round(cell, TF_RESOURCE_TD_TIBERIUM), 0);
 }
 
-TF_TEST(Scene_dense_tiberium_takes_over_ore)
+TF_TEST(Scene_a_store_lost_while_sold_or_going_up_spills_nothing)
 {
     Start();
-    CHECK_EQ(Beside_Tiberium(OVERLAY_GOLD2, DENSE), OVERLAY_TIB01);
-    CHECK_EQ(Beside_Tiberium(OVERLAY_GOLD2, 3), OVERLAY_GOLD2);
-    CHECK_EQ(Beside_Tiberium(OVERLAY_GEMS1, DENSE), OVERLAY_GEMS1);
-    TF_Test_Write("tf_settings.ini", "[Environment]\r\nTakeover=0\r\n");
-    TF_Settings_Load(true);
-    CHECK_EQ(Beside_Tiberium(OVERLAY_GOLD2, DENSE), OVERLAY_GOLD2);
-    TF_Test_Write("tf_settings.ini", "");
-    TF_Settings_Load(true);
+    HouseClass* house = TF_Host_House(NOD);
+    for (int is_sale = 0; is_sale < 2; is_sale++) {
+        BuildingClass* silo = NULL;
+        if (is_sale) {
+            silo = For_Sale(STRUCT_TDSILO, NOD);
+        } else {
+            silo = new BuildingClass(STRUCT_TDSILO, house->Class->House);
+            silo->Mission = MISSION_CONSTRUCTION;
+            CHECK(silo->Unlimbo(Cell_Coord(Find_Open(3, LAND_CLEAR)), DIR_N));
+        }
+        if (silo == NULL) {
+            return;
+        }
+        silo->IsSurvivorless = true;
+        CELL cell = Coord_Cell(silo->Coord);
+        house->Tiberium = silo->Class->Capacity;
+        if (is_sale) {
+            silo->Sell_Back(1);
+            TF_Host_Step();
+        }
+        CHECK_EQ(silo->HasOpened, is_sale == 1);
+        int damage = silo->Strength;
+        silo->Take_Damage(damage, 0, WARHEAD_AP, NULL, true);
+        for (int i = 0; i < LONGEST_SALE && silo->IsActive; i++) {
+            TF_Host_Step();
+        }
+        CHECK(!silo->IsActive);
+        CHECK(Chunks().empty());
+        CHECK_EQ(Levels_Round(cell, TF_RESOURCE_TD_TIBERIUM), 0);
+    }
+    house->Tiberium = 0;
+}
+
+TF_TEST(Scene_the_higher_ranked_resource_takes_over_the_lower)
+{
+    Start();
+    CHECK_EQ(Beside(OVERLAY_TIB01, OVERLAY_GOLD2, DENSE), OVERLAY_TIB01);
+    CHECK_EQ(Beside(OVERLAY_TIB01, OVERLAY_GEMS1, DENSE), OVERLAY_TIB02);
+    CHECK_EQ(Beside(OVERLAY_TIB02, OVERLAY_GEMS1, DENSE), OVERLAY_TIB02);
+    CHECK_EQ(Beside(OVERLAY_TIB02, OVERLAY_GOLD2, DENSE), OVERLAY_TIB01);
+    CHECK_EQ(Beside(OVERLAY_TIB01, OVERLAY_TIB02, DENSE), OVERLAY_TIB02);
+    CHECK_EQ(Beside(OVERLAY_TIB02, OVERLAY_TIB01, DENSE), OVERLAY_TIB01);
+    CHECK_EQ(Beside(OVERLAY_TSTIB, OVERLAY_GOLD2, DENSE), OVERLAY_TSTIB);
+    CHECK_EQ(Beside(OVERLAY_TSTIB, OVERLAY_TIB01, DENSE), OVERLAY_TSTIB);
+    CHECK_EQ(Beside(OVERLAY_TSTIB, OVERLAY_TIB02, DENSE), OVERLAY_TSTIBB);
+    CHECK_EQ(Beside(OVERLAY_TIB01, OVERLAY_TSTIB, DENSE), OVERLAY_TSTIB);
+    CHECK_EQ(Beside(OVERLAY_TSTIB, OVERLAY_TSTIBB, DENSE), OVERLAY_TSTIBB);
+    CHECK_EQ(Beside(OVERLAY_GOLD2, OVERLAY_GEMS1, DENSE), OVERLAY_GEMS1);
+    CHECK_EQ(Beside(OVERLAY_TIB01, OVERLAY_GOLD2, 3), OVERLAY_GOLD2);
+}
+
+// The crystals are the eater's. The gems thin out under them, and what a harvester lifts meanwhile is gone.
+TF_TEST(Scene_crystals_rise_under_what_tiberium_eats)
+{
+    Start();
+    CELL cell = Find_Open(SPILL_LOOK, LAND_CLEAR);
+    Lay(cell, OVERLAY_TIB01, DENSE);
+    Lay(cell + 1, OVERLAY_GEMS2, 2);
+    Reach_Out(cell);
+    AnimClass* rising = Rising_Crystals(cell + 1);
+    CHECK(rising != NULL && rising->TFTakeover.Taker == TF_RESOURCE_TD_TIBERIUM);
+    CHECK_EQ(Map[cell + 1].Overlay, OVERLAY_GEMS2);
+    Let_Rise(cell + 1, 45);
+    CHECK_EQ(Map[cell + 1].Overlay, OVERLAY_GEMS2);
+    CHECK_EQ(Map[cell + 1].OverlayData, 0);
+    Let_Rise(cell + 1);
+    CHECK_EQ(Map[cell + 1].Overlay, OVERLAY_TIB02);
+    CHECK_EQ(Map[cell + 1].OverlayData, 11);
+
+    Lay(cell + 1, OVERLAY_GOLD1, 11);
+    Reach_Out(cell);
+    Let_Rise(cell + 1, 20);
+    Map[cell + 1].Reduce_Tiberium(4);
+    Let_Rise(cell + 1);
+    CHECK_EQ(Map[cell + 1].Overlay, OVERLAY_TIB01);
+    CHECK_EQ(Map[cell + 1].OverlayData + 1, 8);
+    Clear_Round(cell);
+}
+
+TF_TEST(Scene_blue_tiberium_is_worth_the_gems_it_ate)
+{
+    Start();
+    TFResourceInfo const& gems = TF_Resource_Info(TF_RESOURCE_GEMS);
+    TFResourceInfo const& blue = TF_Resource_Info(TF_RESOURCE_TD_BLUE);
+    CHECK_EQ(blue.FullCell * TF_Resource_Level_Value(TF_RESOURCE_TD_BLUE),
+             gems.FullCell * TF_Resource_Level_Value(TF_RESOURCE_GEMS));
+
+    HouseClass* house = TF_Host_House(GDI);
+    int stored = house->Tiberium;
+    Vehicle harvester(UNIT_TDHARV, GDI, Find_Open(4, LAND_CLEAR));
+    harvester->Mission = MISSION_GUARD;
+    Harvest(harvester.Object, OVERLAY_TIB02, 1);
+    CHECK_EQ(harvester->Tiberium, 1);
+    TF_Bank_Bail(*house, *harvester.Object);
+    CHECK_EQ(TF_Main_Resource(house->TFStored), TF_RESOURCE_TD_BLUE);
+    house->Tiberium = stored;
+    house->TFStored = TFStoreStruct();
+}
+
+// It grows and spreads half as often as green, and no blossom tree plants it.
+TF_TEST(Scene_blue_tiberium_keeps_half_the_pace_of_green)
+{
+    Start();
+    const int TRIES = 2000;
+    CELL cell = Find_Open(SPILL_LOOK, LAND_CLEAR);
+    int grown[2] = {}, spread[2] = {};
+    OverlayType const kinds[2] = {OVERLAY_TIB01, OVERLAY_TIB02};
+    for (int kind = 0; kind < 2; kind++) {
+        for (int i = 0; i < TRIES; i++) {
+            Lay(cell, kinds[kind], 5);
+            grown[kind] += Map[cell].Grow_Tiberium();
+            Lay(cell, kinds[kind], DENSE);
+            if (Map[cell].Spread_Tiberium()) {
+                spread[kind]++;
+                CHECK_EQ(Levels_Round(cell, TF_Resource_Of(kinds[kind])), DENSE + 2);
+            }
+            Clear_Round(cell);
+        }
+    }
+    CHECK_EQ(grown[0], TRIES);
+    CHECK_EQ(spread[0], TRIES);
+    CHECK(grown[1] > TRIES * 45 / 100 && grown[1] < TRIES * 55 / 100);
+    CHECK(spread[1] > TRIES * 45 / 100 && spread[1] < TRIES * 55 / 100);
+
+    Lay(cell, OVERLAY_TIB02, DENSE);
+    CHECK(!Map[cell].Spread_Tiberium(true));
+    CHECK_EQ(TF_Tiberium_To_Plant(cell), OVERLAY_TIB01);
+    CHECK_EQ(TF_Tiberium_To_Plant(cell + 1), OVERLAY_TIB01);
+    Clear_Round(cell);
+}
+
+// Every silo has a set of frames for Ore and gems and one for Tiberium, its own game's first.
+TF_TEST(Scene_a_silo_shows_what_its_owner_has_stored)
+{
+    Start();
+    Building ra_silo(STRUCT_STORAGE, GDI, Find_Open(3, LAND_CLEAR));
+    Building td_silo(STRUCT_TDSILO, GDI, Find_Open(3, LAND_CLEAR));
+    Building ts_silo(STRUCT_TSSILO, GDI, Find_Open(3, LAND_CLEAR));
+    HouseClass* house = TF_Host_House(GDI);
+    struct
+    {
+        TFStoreStruct Stored;
+        bool IsTiberium;
+    } const stores[] = {{Mix(100, 0, 0), false},
+                        {Mix(0, 100, 0), false},
+                        {Mix(0, 0, 100), true},
+                        {Mix(0, 0, 0, 100), true},
+                        {Mix(20, 20, 30, 30), true},
+                        {Mix(30, 30, 40), false}};
+    for (auto const& store : stores) {
+        house->TFStored = store.Stored;
+        CHECK_EQ(TF_Fill_Set(*ra_silo.Object), store.IsTiberium ? 1 : 0);
+        CHECK_EQ(TF_Fill_Set(*td_silo.Object), store.IsTiberium ? 0 : 1);
+        CHECK_EQ(TF_Fill_Set(*ts_silo.Object), store.IsTiberium ? 0 : 1);
+    }
+    house->TFStored = TFStoreStruct();
+}
+
+TF_TEST(Scene_the_chimneys_smoke)
+{
+    Start();
+    HouseClass* house = TF_Host_House(GDI);
+    TFSmokeStruct smoke[TF_MOST_CHIMNEYS];
+    {
+        Building plant(STRUCT_POWER, GDI, Find_Open(3, LAND_CLEAR));
+        CHECK_EQ(plant->BState, BSTATE_CONSTRUCTION);
+        CHECK_EQ(TF_Smoke(*plant.Object, smoke), 0);
+    }
+    BuildingClass* plant = Open_Store(STRUCT_ADVANCED_POWER, GDI, Find_Open(4, LAND_CLEAR));
+    if (plant == NULL) {
+        return;
+    }
+    CHECK_EQ(TF_Smoke(*plant, smoke), 4);
+    int whole = plant->Strength;
+    plant->Strength = whole / 4;
+    CHECK_EQ(TF_Smoke(*plant, smoke), 1);
+    plant->Strength = whole;
+    plant->IsPoweredDown = true;
+    CHECK_EQ(TF_Smoke(*plant, smoke), 0);
+    plant->IsPoweredDown = false;
+    MissionType mission = plant->Mission;
+    plant->Mission = MISSION_DECONSTRUCTION;
+    CHECK_EQ(TF_Smoke(*plant, smoke), 0);
+    plant->Mission = mission;
+    delete plant;
+
+    // The TD refinery has a size of its own for the launcher, which its smoke doesn't take.
+    struct
+    {
+        StructType Type;
+        int Chimneys;
+        char const* White;
+        char const* Green;
+        int Width;
+        int Height;
+    } const refineries[] = {{STRUCT_REFINERY, 2, "TFSMOKEB", "TFSMOKEBG", 42, 48},
+                            {STRUCT_TDPROC, 1, "TFSMOKES", "TFSMOKESG", 30, 36}};
+    int const power = house->Power;
+    int const drain = house->Drain;
+    for (auto const& row : refineries) {
+        BuildingClass* refinery = Open_Store(row.Type, GDI, Find_Open(4, LAND_CLEAR));
+        if (refinery == NULL) {
+            return;
+        }
+        house->Power = house->Drain + 100;
+        TFStoreStruct const stores[] = {TFStoreStruct(), Mix(100, 0, 0), Mix(0, 0, 100)};
+        for (TFStoreStruct const& store : stores) {
+            house->TFStored = store;
+            char const* art = store.Part[TF_RESOURCE_TD_TIBERIUM] > 0 ? row.Green : row.White;
+            CHECK_EQ(TF_Smoke(*refinery, smoke), row.Chimneys);
+            CHECK_TEXT(smoke[0].Art, art);
+            int width = 0;
+            int height = 0;
+            CHECK(TF_Host_Drawn(GDI, art, width, height));
+            CHECK_EQ(width, row.Width);
+            CHECK_EQ(height, row.Height);
+        }
+        house->TFStored = TFStoreStruct();
+        house->Power = 0;
+        CHECK_EQ(TF_Smoke(*refinery, smoke), 0);
+        house->Power = power;
+        delete refinery;
+    }
+    CHECK_EQ(house->Drain, drain);
+}
+
+TF_TEST(Scene_the_ts_refinerys_empty_corner_is_open_ground)
+{
+    Start();
+    const int CORNER = 3;
+    CELL cell = Find_Open(6, LAND_CLEAR);
+    BuildingTypeClass const& type = BuildingTypeClass::As_Reference(STRUCT_TSPROC);
+    for (short const* at = type.Occupy_List(true); *at != REFRESH_EOL; at++) {
+        CHECK(*at != CORNER);
+    }
+    Lay(cell + CORNER, OVERLAY_TIB01, 3);
+    CHECK(type.Legal_Placement(cell));
+    BuildingClass* refinery = Open_Store(STRUCT_TSPROC, TS_GDI, cell);
+    if (refinery == NULL) {
+        return;
+    }
+    CHECK_EQ(Map[cell + CORNER].Overlay, OVERLAY_TIB01);
+    Lay(cell + CORNER, OVERLAY_NONE, 0);
+    CHECK(Map[cell + CORNER].Can_Tiberium_Germinate());
+    CHECK(Map[cell + CORNER].Is_Clear_To_Build(SPEED_NONE));
+    CHECK(!Map[cell + CORNER - 1].Can_Tiberium_Germinate());
+    CHECK(!Map[cell + CORNER + MAP_CELL_W].Is_Clear_To_Build(SPEED_NONE));
+    delete refinery;
 }
 
 // Each shell flies its last cells to the ground. TD's take nothing from the Tiberium there.
@@ -659,6 +1130,7 @@ TF_TEST(Scene_dense_tiberium_takes_over_ore_as_the_map_grows)
     }
     for (int i = 0; i < LONGEST_WAIT && Map[cell].Overlay != OVERLAY_TIB01; i++) {
         Map.MapClass::Logic();
+        Let_Rise(cell);
     }
     CHECK_EQ(Map[cell].Overlay, OVERLAY_TIB01);
     Clear_Round(cell);
