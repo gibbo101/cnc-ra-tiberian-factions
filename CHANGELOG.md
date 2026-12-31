@@ -7,6 +7,7 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 ### Added
 - A destroyed silo or refinery spills what it held: Ore from Red Alert's, Tiberium from the rest. Its owner loses it.
 - Tiberium slowly takes over Ore where the two meet. Gems are safe.
+- Tiberian Dawn tank guns leave craters, as Red Alert's do. So do the Titan's and the Mammoth Tank's.
 - Settings has an ENVIRONMENT group under GAMEPLAY, with a switch for each. In a LAN game the host's settings apply.
 
 ### Fixed

@@ -1,7 +1,8 @@
 # Tiberium ecosystem
 
 **Status:** Reference; shipped in 2.0.0. Tiberium on RA maps: the overlay, blossom trees, the
-damage it does to infantry, and Visceroids. Spills and Tiberium's hold over Ore are built for 6.6.0.
+damage it does to infantry, and Visceroids. Spills, Tiberium's hold over Ore and the
+TD shells' craters are built for 6.6.0.
 
 ## The overlay
 
@@ -17,11 +18,13 @@ lobby's Tiberium option.
 
 ## Tiberium takes over Ore
 
-Each growth pass, about a minute, a Tiberium cell dense enough to spread has a 5% chance (`TAKEOVER_CHANCE`) of turning
-one neighbour's Ore into its own type (`TF_Tiberium_Takes_Ore`, `tf_environment.cpp`, asked from `MapClass::Logic`).
-Beside a dense field, an Ore field six cells wide is a quarter gone in 20 minutes, half in 40 and three quarters in an
-hour; at 10% it is all gone in 40. The Ore's density carries over. Gems are never taken, Ore never takes Tiberium, and
-RA2's ore and gems take nothing. The lobby's Tiberium option stops it with the rest of the growth. Switch: ENVIRONMENT, TIBERIUM TAKES ORE (`player-settings.md`).
+Each growth pass, about a minute, a Tiberium cell dense enough to spread has a 5% chance (`TAKEOVER_CHANCE`) of
+turning one neighbour's Ore into its own type (`TF_Tiberium_Takes_Ore`, `tf_environment.cpp`, asked from
+`MapClass::Logic`). Beside a dense field, an Ore field six cells wide is a quarter gone in 20 minutes, half in 40 and
+three quarters in an hour; at 10% it is all gone in 40. Those times are at a lobby Tiberium option of 1; a higher one
+speeds up every pass. The Ore's density carries over. Gems are never taken, Ore never takes Tiberium, and RA2's ore
+and gems take nothing. The lobby's Tiberium option stops it with the rest of the growth. Switch: ENVIRONMENT, TIBERIUM
+TAKES ORE (`player-settings.md`).
 
 ## Spills from silos and refineries
 
@@ -34,8 +37,15 @@ A destroyed silo or refinery of any faction spills the resource it held: Ore fro
   It adds to its own resource, and never lands on the other one, on buildings or on ground that can't grow it.
 - **When:** as the ruin goes, which for a store is 16 frames after its destruction instead of vanilla's 8, so that its own
   fireballs don't burn the spill off.
-- A building sold, or lost before it opened, spills nothing. Harvesters don't spill.
+- A building sold, destroyed while being sold, or lost before it opened spills nothing. Harvesters don't spill.
+- **The crew:** survivors step out onto the spill, and Tiberium hurts them as it does any infantry.
 - Switch: ENVIRONMENT, SPILLS (`player-settings.md`). Off, the owner loses only what no longer fits, as in vanilla.
+
+## Craters from tank guns
+
+Every tank gun marks the ground where its shell lands. RA's guns and TS's 90mm burst with an explosion that forms a
+crater, and burn resource off the cell as they do in vanilla. TD's tank shell (`TDAPDS`, the Titan's and the Mammoths' too)
+bursts as `VEH-HIT3`, which forms none, so `BulletClass::AI_TD` lays the crater itself and takes no resource.
 
 ## Blossom trees
 
