@@ -1293,3 +1293,21 @@ TF_TEST(Scene_a_house_counts_every_type_apart)
     house->Enemy = enemy;
     house->Recalc_Attributes();
 }
+
+// Showing a coil with its last bolt still in the air leaves the charge it's building up alone.
+TF_TEST(Scene_drawing_the_tesla_bolt_leaves_the_charge_alone)
+{
+    Start();
+    BuildingClass* coil = For_Sale(STRUCT_TESLA, ALLIES);
+    if (coil == NULL) {
+        return;
+    }
+    coil->ElectricZapDelay = 3;
+    coil->ElectricZapTarget = Coord_Move(coil->Center_Coord(), DIR_E, 3 * CELL_LEPTON_W);
+    coil->ElectricZapWhich = 0;
+    coil->IsCharging = true;
+    int width, height;
+    CHECK(TF_Host_Drawn(ALLIES, "TSLA", width, height));
+    CHECK(coil->IsCharging);
+    delete coil;
+}

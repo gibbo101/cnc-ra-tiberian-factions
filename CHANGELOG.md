@@ -31,6 +31,7 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 - Fixed an issue where some Tiberian Dawn and Tiberian Sun units, among them Nod's Missile Sub and GDI's ships, could
   change which enemy a computer player was after or when it attacked.
 - Fixed an issue where a Time Quake crate almost never gave its quake in a skirmish.
+- Fixed an issue where a Tesla Coil's charge could start over while its last bolt was still on the screen.
 
 ## [6.5.4] — 2026-12-30
 

@@ -3752,9 +3752,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
         } else {
             source = Fire_Coord(which);
         }
-        if (What_Am_I() == RTTI_BUILDING) {
-            ((BuildingClass*)this)->IsCharging = false;
-        }
+        // TF: drawing the bolt leaves the coil's charge alone; Charging_AI runs it.
         bool gonnadraw = false;
 
         if (SpecialDialog == SDLG_NONE) {
