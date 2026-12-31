@@ -51,6 +51,12 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
 - Open, untried: the launcher's deploy, select-all and H commands are rerouted by a code patch
   (`TF_Patch_Launcher_Keys_In`), and the build commands have not been tried that way.
 
+### The lobby's faction list has empty space without the TS-HD pack
+- **Severity:** cosmetic.
+- The drop-down is sized for all seven rows (`LIST_ROWS`, `bui_lobby_build.py`), and TS GDI and TS Nod are left out
+  while the pack isn't loaded, so two rows' height stays empty below Random. The height is fixed in the layout file, and
+  the pack can't bring its own as TF loads first. Resizing it needs a new ClientG patch, so it is left to OCC.
+
 ---
 
 ## Multiplayer
