@@ -5,26 +5,18 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 ## [6.6.0] — 2026-12-31
 
 ### Added
-- Tiberium now eats Ore and gems. Its crystals come up underneath and slowly take over the field.
-- Gems turn into blue Tiberium when they're eaten. It's worth twice as much as green and spreads half as fast, and no
-  blossom tree grows it.
-- Blow up a silo or refinery and half of what's inside goes flying, and its owner loses all of it. The pieces lie where
-  they land, and Tiberium eats any Ore or gems it lands on.
-- Cyborgs, the Ghost Stalker, the Mutant Hijacker and the Reaper throw out Tiberium when they die.
-- An ore mine surrounded by Tiberium becomes a blossom tree.
-- Harvest any Tiberium and the rest of the harvester's load turns into it. In your silos and refineries that happens
-  bit by bit. You don't lose any credits.
-- You can see what's in your silos. They fill up green with Tiberium and gold with Ore or gems.
-- The squares under a selected harvester are gold for Ore, red for gems, green for Tiberium and blue for blue Tiberium.
-  A refinery or silo only uses gold and green.
-- Power plants and refineries smoke, and Tiberian Dawn's cooling towers steam. It turns green once most of what you have
-  stored is Tiberium, and so does the water in the towers.
-- The cloud over an unloading harvester is green for Tiberium and grey for Ore and gems.
-- Tiberian Dawn tank guns leave craters like Red Alert's do. So do the Titan and the Mammoth Tank.
+- Tiberium now eats Ore and gems.
+- Blue Tiberium.
+- Blow up a silo or refinery and watch what's inside rain down.
+- Cyborgs, the Ghost Stalker, the Mutant Hijacker and the Reaper don't go quietly.
+- Leave an ore mine to the Tiberium and you'll get a blossom tree.
+- Silos show what's in them, and so do the pips on harvesters.
+- Chimneys smoke, and green smoke means Tiberium.
+- Tiberian Dawn's tanks, the Titan and the Mammoth Tank leave craters.
 
 ### Changed
-- The empty corner of the Tiberian Sun refinery is open ground: Tiberium and Ore grow there, and you can build on it.
-- Saved games from earlier versions will not load; Load Game greys them out.
+- You can build on the empty corner of the Tiberian Sun refinery.
+- Old saves won't load.
 
 ### Fixed
 - Fixed an issue where the Orca Bomber's way back passed beside its target and dropped three of its five bombs in one
