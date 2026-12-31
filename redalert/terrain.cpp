@@ -500,8 +500,8 @@ void TerrainClass::AI(void)
     // TF: a tree mostly ringed by Tiberium, or an ore mine wholly engulfed by it, turns into a TD blossom tree, a
     // building so it can take HD art. The blossom's trunk, the lower left of its 2x2 box, takes the freed cell.
     bool is_mine = *this == TERRAIN_MINE;
-    if ((is_mine || (Class->Type >= TERRAIN_TREE1 && Class->Type <= TERRAIN_CLUMP5))
-        && (Frame % (Rule.GrowthRate * TICKS_PER_MINUTE)) == 0) {
+    int const wait = is_mine ? 5 * TICKS_PER_SECOND : Rule.GrowthRate * TICKS_PER_MINUTE;
+    if ((is_mine || (Class->Type >= TERRAIN_TREE1 && Class->Type <= TERRAIN_CLUMP5)) && (Frame % wait) == 0) {
         CELL center = ::As_Cell(As_Target());
         int tibcount = 0;
         for (FacingType i = FACING_N; i < FACING_COUNT; i++) {

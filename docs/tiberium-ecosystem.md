@@ -107,7 +107,7 @@ line does. Its growth-tick spread, round the trunk, is in `building.cpp`, and th
 ordinary tree with Tiberium in six or more of its eight neighbours into one is in `terrain.cpp`: see the field
 manual's [The Tiberium ecosystem](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/behaviours/tiberium-ecosystem.md#blossom-trees).
 An ore mine with Tiberium on every cell beside it that can hold a resource, at least four of them, becomes a blossom
-tree as well (`TF_Is_Engulfed`).
+tree as well (`TF_Is_Engulfed`), within five seconds.
 The blossom tree's frame comes from `Frame` plus an ID-based stagger, so it needs
 no saved state and never conflicts with the building's static (rate-0) animation.
 

@@ -696,7 +696,7 @@ TF_TEST(Scene_an_ore_mine_engulfed_by_tiberium_becomes_a_blossom_tree)
         Lay(Map[cell].Adjacent_Cell(face)->Cell_Number(), face == FACING_E ? OVERLAY_GOLD1 : OVERLAY_TIB01, DENSE);
     }
     int now = Frame;
-    Frame = Rule.GrowthRate * TICKS_PER_MINUTE;
+    Frame = 5 * TICKS_PER_SECOND; // well before the map's growth
     mine->AI();
     CHECK(Map[cell].Cell_Terrain() == mine);
     Lay(cell + 1, OVERLAY_TIB01, DENSE);
