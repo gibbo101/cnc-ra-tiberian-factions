@@ -77,6 +77,8 @@ namespace
         Fold(text != NULL ? text : "", text != NULL ? strlen(text) + 1 : 1);
     }
 
+    int Defeats = 0;
+
     /*
     **	Folds in what the launcher would play or show; the debug prints alone are left out.
     */
@@ -101,6 +103,7 @@ namespace
             break;
         case CALLBACK_EVENT_MESSAGE:
             Fold_Text(event.Message.Message);
+            Defeats += event.Message.MessageType == MESSAGE_TYPE_PLAYER_DEFEATED;
             break;
         case CALLBACK_EVENT_UPDATE_MAP_CELL:
             Fold(event.UpdateMapCell.CellX);
@@ -400,6 +403,11 @@ int TF_Host_Heard(int player, const char* line)
 void TF_Host_Forget_Speech(void)
 {
     Spoken.clear();
+}
+
+int TF_Host_Defeats(void)
+{
+    return Defeats;
 }
 
 HouseClass* TF_Host_House(int player)

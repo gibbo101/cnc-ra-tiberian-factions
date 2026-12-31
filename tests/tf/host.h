@@ -64,6 +64,11 @@ int TF_Host_Heard(int player, const char* line);
 void TF_Host_Forget_Speech(void);
 
 /*
+**	How many times the launcher was told that a player is beaten.
+*/
+int TF_Host_Defeats(void);
+
+/*
 **	Prints a text at once, so a crash later doesn't lose it.
 */
 void TF_Host_Say(const char* format, ...);
