@@ -259,8 +259,8 @@ the plot is the deck's 3x2 and the canvas is padded to centre on it.
 - **Group orders** are tokens the pod expands, single file every 9 frames (`TF_Group_Manifest`):
   the Mech Division (`UNIT_TSMDIV`) into 3 Titans + 2 Wolverines, the Mk. I Reserve
   (`UNIT_TS4PAIR`) into two Mammoth Mk. Is, the only way a Mk. I is fielded. **The Mk. II field
-  cap** (`TF_MK2_CAP` in `house.cpp`) is heap-counted: the CSII quantity fold aliases mod-unit
-  `UQuantity` slots.
+  cap** (`TF_MK2_CAP` in `house.cpp`) is heap-counted, so a Mk. II in a delivery pod counts
+  too.
 - **The cooldown arms at pod launch, per house,** through one list (`TF_Is_Dropship_Delivered`:
   the factory binding, both order gates, the sidebar keep-alive and the locked cameo). Through the
   cooldown every unit it delivers shows its `_LK` cameo (dimmed, red X; `scripts/ts_mk2_cooldown_cameos.py`,

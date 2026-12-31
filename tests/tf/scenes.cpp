@@ -16,7 +16,7 @@ namespace
     const int GDI = 1;
     const int TS_GDI = 2;
     const int ALLIES = 3;
-    const int BEATEN = 4; // loses in its scene, so no other scene uses it
+    const int BEATEN = 4; // loses in its scene, so no other scene gives it anything to own
     const int LONGEST_SALE = 300;
 
     /*
@@ -1217,4 +1217,79 @@ TF_TEST(Scene_the_orca_bomber_lays_five_bombs_across_the_target_each_pass)
         }
         delete orca;
     }
+}
+
+// Every type of vehicle, soldier, aircraft and ship moves its own counter, and not the enemy the house has picked.
+TF_TEST(Scene_a_house_counts_every_type_apart)
+{
+    Start();
+    HouseClass* house = TF_Host_House(NOD);
+    HousesType const enemy = house->Enemy;
+    house->Enemy = TF_Host_House(ALLIES)->Class->House;
+    auto counts = [](HouseClass* of) {
+        std::vector<int> all;
+        for (int i = 0; i < UNIT_COUNT; i++) {
+            all.push_back(of->QuantityU(i));
+        }
+        for (int i = 0; i < INFANTRY_COUNT; i++) {
+            all.push_back(of->QuantityI(i));
+        }
+        for (int i = 0; i < AIRCRAFT_COUNT; i++) {
+            all.push_back(of->QuantityA(i));
+        }
+        for (int i = 0; i < VESSEL_COUNT; i++) {
+            all.push_back(of->QuantityV(i));
+        }
+        all.push_back(of->Enemy);
+        return all;
+    };
+    // The place in the list that moved by `step`, -1 if any other did or none.
+    auto moved = [&counts](HouseClass* of, std::vector<int> const& before, int step) {
+        std::vector<int> const now = counts(of);
+        int place = -1;
+        for (size_t i = 0; i < now.size(); i++) {
+            if (now[i] != before[i]) {
+                if (place >= 0 || now[i] != before[i] + step) {
+                    return -1;
+                }
+                place = i;
+            }
+        }
+        return place;
+    };
+    std::vector<int> const before = counts(house);
+    HousesType const owner = house->Class->House;
+    int counter = 0;
+    auto check = [&](TechnoClass* object) {
+        CHECK_EQ(moved(house, before, 1), counter);
+        delete object;
+        CHECK(counts(house) == before);
+        counter++;
+    };
+    for (int i = 0; i < UNIT_COUNT; i++) {
+        check(new UnitClass((UnitType)i, owner));
+    }
+    for (int i = 0; i < INFANTRY_COUNT; i++) {
+        check(new InfantryClass((InfantryType)i, owner));
+    }
+    for (int i = 0; i < AIRCRAFT_COUNT; i++) {
+        check(new AircraftClass((AircraftType)i, owner));
+    }
+    for (int i = 0; i < VESSEL_COUNT; i++) {
+        check(new VesselClass((VesselType)i, owner));
+    }
+
+    // A captured vehicle leaves one house's count for the other's.
+    HouseClass* taker = TF_Host_House(GDI);
+    std::vector<int> const takers = counts(taker);
+    {
+        Vehicle tank(UNIT_TSHARV, NOD, Find_Open(1, LAND_CLEAR));
+        CHECK_EQ(moved(house, before, 1), UNIT_TSHARV);
+        CHECK(tank->Captured(taker));
+        CHECK(counts(house) == before);
+        CHECK_EQ(moved(taker, takers, 1), UNIT_TSHARV);
+    }
+    CHECK(counts(taker) == takers);
+    house->Enemy = enemy;
+    house->Recalc_Attributes();
 }

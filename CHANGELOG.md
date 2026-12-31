@@ -28,6 +28,9 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 - Fixed an issue where losing a building while it was going up left power and storage wrong for the rest of the match.
 - Fixed an issue where a vehicle with nowhere to make way to drove off to the map's corner.
 - Fixed an issue where grey parts of the menu art had coloured specks.
+- Fixed an issue where some Tiberian Dawn and Tiberian Sun units, among them Nod's Missile Sub and GDI's ships, could
+  change which enemy a computer player was after or when it attacked.
+- Fixed an issue where a Time Quake crate almost never gave its quake in a skirmish.
 
 ## [6.5.4] — 2026-12-30
 

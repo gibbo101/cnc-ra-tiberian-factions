@@ -619,27 +619,11 @@ private:
     unsigned int DownBScan;
     int DownBQuantity[MAX_BUILDING_TYPES];
     int DownBTotal;
-#ifdef FIXIT_ANTS
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98
-    int UQuantity[UNIT_RA_COUNT - 3];
-#else
-    int UQuantity[UNIT_COUNT - 3];
-#endif
-#else
+    // TF: a counter for every type. A type without one of its own would be counted in the members that follow.
     int UQuantity[UNIT_COUNT];
-#endif
-
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98
-    int IQuantity[INFANTRY_RA_COUNT];
-#else
     int IQuantity[INFANTRY_COUNT];
-#endif
     int AQuantity[AIRCRAFT_COUNT];
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98
-    int VQuantity[VESSEL_RA_COUNT];
-#else
     int VQuantity[VESSEL_COUNT];
-#endif
 
     /*
     **	This timer keeps track of when an all out attack should be performed.
@@ -1085,30 +1069,7 @@ public:
             ActiveBQuantity[type_index]++;
         }
     }
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98
-    int QuantityU(int index)
-    {
-        if (index >= UNIT_RA_COUNT)
-            index -= UNIT_RA_COUNT;
-        return (UQuantity[index]);
-    }
-    int QuantityI(int index)
-    {
-        if (index >= INFANTRY_RA_COUNT)
-            index -= INFANTRY_RA_COUNT;
-        return (IQuantity[index]);
-    }
-    int QuantityA(int index)
-    {
-        return (AQuantity[index]);
-    }
-    int QuantityV(int index)
-    {
-        if (index >= VESSEL_RA_COUNT)
-            index -= VESSEL_RA_COUNT;
-        return (VQuantity[index]);
-    }
-#else
+    // TF: every type has its own counter, so an index is used as it comes.
     int QuantityU(int index)
     {
         return (UQuantity[index]);
@@ -1125,7 +1086,6 @@ public:
     {
         return (VQuantity[index]);
     }
-#endif
 
     /*
     ** Some additional padding in case we need to add data to the class and maintain backwards compatibility for

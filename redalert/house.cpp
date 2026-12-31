@@ -1277,7 +1277,7 @@ bool TF_Bay_Order(RTTIType type, int id)
 }
 
 // How many Mammoth Mk. IIs a house may field at once, counted off the Units heap (a Mk. II in a delivery pod
-// counts): the CSII quantity fold aliases mod units onto vanilla UQuantity slots.
+// counts).
 int const TF_MK2_CAP = 1;
 
 bool TF_Mk2_At_Cap(HouseClass const* house)
@@ -2363,8 +2363,7 @@ void HouseClass::AI(void)
 #ifdef FIXIT_VERSION_3 //	For endgame auto-sonar pulse.
     if ((Session.Type != GAME_NORMAL || !IsHuman) && Scen.AutoSonarTimer == 0) {
         //	If house has nothing but subs left, do an automatic sonar pulse to reveal them.
-        // TF: the census and the ping cover every faction's subs and forces (TF_Only_Subs_Left); the
-        // quantity arrays it read fold TD and TS types onto RA indices.
+        // TF: the census and the ping cover every faction's subs and forces (TF_Only_Subs_Left).
         if (TF_Only_Subs_Left(this)) {
             for (int index = 0; index < Vessels.Count(); index++) {
                 VesselClass* sub = Vessels.Ptr(index);
@@ -7563,8 +7562,7 @@ int HouseClass::TF_Committable_Army(int* value) const
 static unsigned TF_Role_Quantity(unsigned const* bquantity, StructType ra);
 static int TF_House_Landmass(COORDINATE center);
 
-// Counts this house's harvesters of every lineage on the Units heap; the per-type UQuantity counters fold
-// mod units onto vanilla slots and can't be trusted for them.
+// Counts this house's harvesters of every lineage on the Units heap.
 int HouseClass::TF_Harvesters_Owned(void) const
 {
     assert(Houses.ID(this) == ID);
@@ -8806,8 +8804,7 @@ static unsigned TF_Role_Quantity(unsigned const* bquantity, StructType ra)
     return (total);
 }
 
-// True while the house can expect credits: a refinery, Tiberium on the map and a live harvester. Harvesters
-// are counted off the Units heap because UQuantity folds mod unit types onto vanilla slots.
+// True while the house can expect credits: a refinery, Tiberium on the map and a live harvester of any lineage.
 bool HouseClass::TF_Has_Income(void) const
 {
     assert(Houses.ID(this) == ID);
@@ -9919,8 +9916,7 @@ int HouseClass::AI_Building(void)
         unsigned tf_weapqty = TF_Role_Quantity(ActiveBQuantity, STRUCT_WEAP);
         bool tf_economy_ready = ((TF_Role_Quantity(ActiveBQuantity, STRUCT_REFINERY) >= 2 || IsTiberiumShort)
                                  && tf_weapqty >= 1);
-        // TF: harvesters are counted through the Units heap. UQuantity can't count TD or TS harvesters: types
-        // past UNIT_RA_COUNT fold onto vanilla slots, and UQuantity has only UNIT_RA_COUNT - 3 entries.
+        // TF: harvesters of every lineage, counted through the Units heap.
         int tf_harv_count = 0;
         for (int hindex = 0; hindex < Units.Count(); hindex++) {
             UnitClass const* hu = Units.Ptr(hindex);
@@ -10623,8 +10619,7 @@ int HouseClass::AI_Unit(void)
     **	A computer controlled house will try to build a replacement
     **	harvester if possible.
     */
-    // TF: builds the faction's own harvester up to the tier's fleet target, counted through the Units heap
-    // (TF_Harvesters_Owned): UQuantity folds types past UNIT_RA_COUNT onto vanilla slots, so can't count them.
+    // TF: builds the faction's own harvester up to the tier's fleet target, whatever their lineage.
     int tf_proc_t = TF_Skirmish_Type(STRUCT_REFINERY, ActLike);
     unsigned tf_refq = BQuantity[STRUCT_REFINERY] + (tf_proc_t >= 0 ? BQuantity[tf_proc_t] : 0);
     UnitType tf_harv = Is_TS_Era(ActLike) ? UNIT_TSHARV : ((tf_proc_t >= 0) ? UNIT_TDHARV : UNIT_HARVESTER);
@@ -11119,17 +11114,9 @@ int HouseClass::AI_Infantry(void)
             if (Can_Build(&InfantryTypeClass::As_Reference(index), ActLike)
                 && InfantryTypeClass::As_Reference(index).Level <= (unsigned)Control.TechLevel) {
                 typetrack[count].Value = 0;
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98 This looks like a potential bug. It is prob. for save game format           \
-                  //compatibility.
-                int clipindex = index;
-                if (clipindex >= INFANTRY_RA_COUNT)
-                    clipindex -= INFANTRY_RA_COUNT;
-                if ((enemy != NULL && enemy->IQuantity[clipindex] > IQuantity[clipindex])
-                    || Available_Money() > Rule.InfantryReserve || CurInfantry < CurBuildings * Rule.InfantryBaseMult) {
-#else
+                // TF: each type against its own count.
                 if ((enemy != NULL && enemy->IQuantity[index] > IQuantity[index])
                     || Available_Money() > Rule.InfantryReserve || CurInfantry < CurBuildings * Rule.InfantryBaseMult) {
-#endif
 
                     switch (index) {
                     case INFANTRY_E1:
@@ -11158,8 +11145,7 @@ int HouseClass::AI_Infantry(void)
                         typetrack[count].Value = 1 - max(IQuantity[index], 0);
                         break;
 
-                    // TF: TD and TS infantry take the weight of their nearest RA analog. Count them with QuantityI():
-                    // IQuantity[] is sized for RA infantry, so indexing it with these types reads past its end.
+                    // TF: TD and TS infantry take the weight of their nearest RA analog.
                     case INFANTRY_TDE1:
                     case INFANTRY_TSE1:
                         typetrack[count].Value = 3;
@@ -11424,11 +11410,7 @@ void HouseClass::Tracking_Remove(TechnoClass const* techno)
     case RTTI_INFANTRY:
         CurInfantry--;
         if (!((InfantryClass*)techno)->IsTechnician) {
-            type = ((InfantryTypeClass const&)techno->Class_Of()).Type;
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98
-            if (type >= INFANTRY_RA_COUNT)
-                type -= INFANTRY_RA_COUNT;
-#endif
+            type = ((InfantryTypeClass const&)techno->Class_Of()).Type; // TF: each type has its own count, here and below
             IQuantity[type]--;
         }
         break;
@@ -11436,20 +11418,12 @@ void HouseClass::Tracking_Remove(TechnoClass const* techno)
     case RTTI_UNIT:
         CurUnits--;
         type = ((UnitTypeClass const&)techno->Class_Of()).Type;
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98
-        if (type >= UNIT_RA_COUNT)
-            type -= UNIT_RA_COUNT;
-#endif
         UQuantity[type]--;
         break;
 
     case RTTI_VESSEL:
         CurVessels--;
         type = ((VesselTypeClass const&)techno->Class_Of()).Type;
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98
-        if (type >= VESSEL_RA_COUNT)
-            type -= VESSEL_RA_COUNT;
-#endif
         VQuantity[type]--;
         break;
 
@@ -11483,7 +11457,6 @@ void HouseClass::Tracking_Add(TechnoClass const* techno)
     InfantryType infantry;
     UnitType unit;
     VesselType vessel;
-    int quant;
 
     switch (techno->What_Am_I()) {
     case RTTI_BUILDING:
@@ -11512,14 +11485,7 @@ void HouseClass::Tracking_Add(TechnoClass const* techno)
         CurInfantry++;
         infantry = ((InfantryTypeClass const&)techno->Class_Of()).Type;
         if (!((InfantryClass*)techno)->IsTechnician) {
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98
-            quant = infantry;
-            if (quant >= INFANTRY_RA_COUNT)
-                quant -= INFANTRY_RA_COUNT;
-            IQuantity[quant]++;
-#else
-            IQuantity[infantry]++;
-#endif
+            IQuantity[infantry]++; // TF: each type has its own count, here and below
             if (!((InfantryTypeClass const&)techno->Class_Of()).IsCivilian && Session.Type == GAME_INTERNET) {
                 InfantryTotals.Increment_Unit_Total(techno->Class_Of().ID);
             }
@@ -11530,14 +11496,7 @@ void HouseClass::Tracking_Add(TechnoClass const* techno)
     case RTTI_UNIT:
         CurUnits++;
         unit = ((UnitTypeClass const&)techno->Class_Of()).Type;
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98
-        quant = unit;
-        if (quant >= UNIT_RA_COUNT)
-            quant -= UNIT_RA_COUNT;
-        UQuantity[quant]++;
-#else
         UQuantity[unit]++;
-#endif
         UScan |= (1L << unit);
 #ifdef REMASTER_BUILD
         if (Session.Type == GAME_INTERNET) {
@@ -11549,14 +11508,7 @@ void HouseClass::Tracking_Add(TechnoClass const* techno)
     case RTTI_VESSEL:
         CurVessels++;
         vessel = ((VesselTypeClass const&)techno->Class_Of()).Type;
-#ifdef FIXIT_CSII //	checked - ajw 9/28/98
-        quant = vessel;
-        if (quant >= VESSEL_RA_COUNT)
-            quant -= VESSEL_RA_COUNT;
-        VQuantity[quant]++;
-#else
         VQuantity[vessel]++;
-#endif
         VScan |= (1L << vessel);
         if (Session.Type == GAME_INTERNET) {
             VesselTotals.Increment_Unit_Total(techno->Class_Of().ID);
