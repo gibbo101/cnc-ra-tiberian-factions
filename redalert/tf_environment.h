@@ -26,7 +26,7 @@ TFSpillStruct TF_Take_Spill(BuildingClass& building);
 // The building must be off the map.
 void TF_Throw_Spill(BuildingClass const& building, TFSpillStruct spill);
 
-// Lays what a chunk carried in its cell, or beside it once the cell is full.
+// Lays what a chunk carried in its cell, or beside it once the cell is full. A lower ranked resource there is eaten.
 void TF_Land_Chunk(CELL cell, TFResourceType type, int levels);
 
 // The colour of what the building's owner has stored more of: Tiberium's, or that of Ore and gems.
@@ -41,6 +41,9 @@ PipEnum TF_Pip_Shown(TechnoClass const& techno, int index, int pips);
 // Which of a silo's two sets of frames shows what its owner has stored more of, Tiberium or Ore and gems. The first is
 // the one its game drew, and the only one of a TS silo whose HD pack is too old for the second.
 int TF_Fill_Set(BuildingClass const& building);
+
+// Throws the map's Tiberium out of a dying Tiberium healer (TS TechnoClass::Take_Damage), onto the cells round it.
+void TF_Tiberium_Spill(COORDINATE coord);
 
 // Whether the overlay grows, spreads or takes over this time: TD's blue Tiberium does all three half as often.
 bool TF_Keeps_Pace(OverlayType overlay);

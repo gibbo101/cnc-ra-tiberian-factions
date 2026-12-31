@@ -17,7 +17,10 @@ namespace
     const int MOST_CHUNKS = 16;   // chunks thrown out of one building; a bigger spill makes them heavier
     const int SHORT_FLIGHT = 14;  // frames a chunk flies: none lands before the blast's fireballs have burnt out
     const int LONG_FLIGHT = 24;
-    const int SPILL_REACH = 3;     // cells beyond the building it can reach
+    const int DEATH_CHUNKS = 5;   // chunks out of a dying Tiberium healer, each to a cell of its own round it
+    const int DEATH_LEVELS = 3;   // the most in one of them
+    const int SPILL_REACH = 3;    // cells beyond the building it can reach
+
     const int TAKEOVER_CHANCE = 5; // percent, for each dense cell each growth pass
 
     bool Is_Store(BuildingClass const& building)
@@ -31,6 +34,25 @@ namespace
         TFResourceType type = TF_Resource_Of(TF_Tiberium_To_Plant(Coord_Cell(building.Coord)));
         bool red_alerts = building == STRUCT_REFINERY || building == STRUCT_STORAGE;
         return type == TF_RESOURCE_TD_TIBERIUM && red_alerts ? TF_RESOURCE_ORE : type;
+    }
+
+    bool Is_Changing(CELL cell)
+    {
+        for (int i = 0; i < Anims.Count(); i++) {
+            AnimClass const* anim = Anims.Ptr(i);
+            if (anim->TFTakeover.Found > 0 && Coord_Cell(anim->Coord) == cell) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Whether a lower ranked resource lies in the cell that nothing is eating yet.
+    bool Can_Eat(CellClass const& cell, TFResourceType type)
+    {
+        TFResourceType const other = TF_Resource_Of(cell.Overlay);
+        return other != TF_RESOURCE_NONE && TF_Resource_Info(other).Rank < TF_Resource_Info(type).Rank
+               && !Is_Changing(cell.Cell_Number());
     }
 
     // Whether the cell has room for one more level of the resource.
@@ -67,16 +89,17 @@ namespace
         int Levels;
     };
 
-    // Whether the cell has room for one more level, with every chunk on its way there landed.
+    // Whether a chunk can lie in the cell, with every chunk on its way there landed. One eats what is there.
     bool Has_Room(CellClass const& cell, TFResourceType type, std::vector<Landing> const& landings)
     {
         for (Landing const& landing : landings) {
             if (landing.Cell == cell.Cell_Number()) {
                 int lying = cell.Overlay != OVERLAY_NONE ? cell.OverlayData + 1 : 0;
-                return landing.Type == type && lying + landing.Levels < TF_Resource_Info(type).FullCell;
+                return landing.Type == type && lying + landing.Levels < TF_Resource_Info(type).FullCell
+                       && !Can_Eat(cell, type);
             }
         }
-        return Takes_Level(cell, type);
+        return Takes_Level(cell, type) || Can_Eat(cell, type);
     }
 
     void Add_Landing(std::vector<Landing>& landings, CELL cell, TFResourceType type, int levels)
@@ -90,14 +113,17 @@ namespace
         landings.push_back({cell, type, levels});
     }
 
-    // The cells with room for a level under the building and up to `reach` cells round it.
-    std::vector<CELL>
-    Spill_Cells(BuildingClass const& building, int reach, TFResourceType type, std::vector<Landing> const& landings)
+    // The cells with room for a level, out of so many from the origin and up to `reach` cells round them.
+    std::vector<CELL> Spill_Cells(CELL origin,
+                                  int width,
+                                  int height,
+                                  int reach,
+                                  TFResourceType type,
+                                  std::vector<Landing> const& landings)
     {
         std::vector<CELL> cells;
-        CELL origin = Coord_Cell(building.Coord);
-        for (int y = Cell_Y(origin) - reach; y < Cell_Y(origin) + building.Class->Height() + reach; y++) {
-            for (int x = Cell_X(origin) - reach; x < Cell_X(origin) + building.Class->Width() + reach; x++) {
+        for (int y = Cell_Y(origin) - reach; y < Cell_Y(origin) + height + reach; y++) {
+            for (int x = Cell_X(origin) - reach; x < Cell_X(origin) + width + reach; x++) {
                 if (x >= 0 && y >= 0 && x < MAP_CELL_W && y < MAP_CELL_H
                     && Has_Room(Map[XY_Cell(x, y)], type, landings)) {
                     cells.push_back(XY_Cell(x, y));
@@ -130,15 +156,37 @@ namespace
         cell.Redraw_Objects();
     }
 
-    bool Is_Changing(CELL cell)
+    // The taker's crystals come up under what lies in the cell; one without such art takes it at once.
+    void Start_Takeover(CellClass& cell, TFResourceType taker)
     {
-        for (int i = 0; i < Anims.Count(); i++) {
-            AnimClass const* anim = Anims.Ptr(i);
-            if (anim->TFTakeover.Found > 0 && Coord_Cell(anim->Coord) == cell) {
-                return true;
-            }
+        TFResourceType const other = TF_Resource_Of(cell.Overlay);
+        TFTakeoverStruct const takeover = {taker, other, cell.OverlayData + 1, 0};
+        COORDINATE const at = Cell_Coord(cell.Cell_Number());
+        AnimClass* anim = TF_Resource_Info(taker).Rise >= 0 ? new AnimClass(ANIM_TIB_RISE, at) : NULL;
+        if (anim != NULL) {
+            anim->TFTakeover = takeover;
+        } else {
+            TFResourceType const result = takeover.Result();
+            Change_Resource(cell, result, Levels_As(takeover.Found, other, result));
         }
-        return false;
+    }
+
+    // Levels of a resource fall on a lower ranked one, which it starts to eat, their worth added to what lies there.
+    // False when there is nothing to eat.
+    bool Eat(CellClass& cell, TFResourceType type, int levels)
+    {
+        if (!Can_Eat(cell, type)) {
+            return false;
+        }
+        TFResourceType const other = TF_Resource_Of(cell.Overlay);
+        int const level = max(TF_Resource_Level_Value(other), 1);
+        int const worth = levels * TF_Resource_Level_Value(type);
+        int const part = Random_Pick(1, level) <= worth % level ? 1 : 0; // part of a level is a chance of one
+        int const added = worth / level + part;
+        cell.OverlayData = min(cell.OverlayData + added, TF_Resource_Info(other).FullCell - 1);
+        cell.Redraw_Objects();
+        Start_Takeover(cell, type);
+        return true;
     }
 
     int Total(TFSpillStruct const& spill)
@@ -244,7 +292,8 @@ void TF_Throw_Spill(BuildingClass const& building, TFSpillStruct spill)
     std::vector<Landing> landings;
     while (total > 0) {
         TFResourceType type = Any_Level(spill, total);
-        std::vector<CELL> cells = Spill_Cells(building, reach, type, landings);
+        std::vector<CELL> cells = Spill_Cells(
+            Coord_Cell(building.Coord), building.Class->Width(), building.Class->Height(), reach, type, landings);
         if (reach < SPILL_REACH && (int)cells.size() * SPILL_DEPTH < spill.Levels[type]) {
             reach++;
             continue;
@@ -260,6 +309,17 @@ void TF_Throw_Spill(BuildingClass const& building, TFSpillStruct spill)
     }
 }
 
+void TF_Tiberium_Spill(COORDINATE coord)
+{
+    TFResourceType const type = TF_Resource_Of(TF_Tiberium_To_Plant(Coord_Cell(coord)));
+    std::vector<CELL> cells = Spill_Cells(Coord_Cell(coord), 1, 1, 1, type, std::vector<Landing>());
+    for (int i = 0; i < DEATH_CHUNKS && !cells.empty(); i++) {
+        int const pick = Random_Pick(0, (int)cells.size() - 1);
+        Throw_Chunk(coord, cells[pick], type, Random_Pick(1, DEATH_LEVELS));
+        cells.erase(cells.begin() + pick);
+    }
+}
+
 void TF_Land_Chunk(CELL cell, TFResourceType type, int levels)
 {
     int beside = Random_Pick(0, (int)FACING_COUNT - 1);
@@ -271,6 +331,8 @@ void TF_Land_Chunk(CELL cell, TFResourceType type, int levels)
         if (at != NULL && Takes_Level(*at, type)) {
             Add_Level(*at, type);
             levels--;
+        } else if (at != NULL && Eat(*at, type, levels)) {
+            levels = 0;
         } else {
             tries++;
         }
@@ -292,21 +354,10 @@ bool TF_Takes_Over(CellClass& cell)
     int first = Random_Pick(0, (int)FACING_COUNT - 1);
     for (int i = 0; i < FACING_COUNT; i++) {
         CellClass* beside = cell.Adjacent_Cell((FacingType)((first + i) % FACING_COUNT));
-        TFResourceType other = beside != NULL ? TF_Resource_Of(beside->Overlay) : TF_RESOURCE_NONE;
-        if (other == TF_RESOURCE_NONE || TF_Resource_Info(other).Rank >= TF_Resource_Info(type).Rank
-            || Is_Changing(beside->Cell_Number())) {
-            continue;
+        if (beside != NULL && Can_Eat(*beside, type)) {
+            Start_Takeover(*beside, type);
+            return true;
         }
-        TFTakeoverStruct takeover = {type, other, beside->OverlayData + 1, 0};
-        COORDINATE at = Cell_Coord(beside->Cell_Number());
-        AnimClass* anim = TF_Resource_Info(type).Rise >= 0 ? new AnimClass(ANIM_TIB_RISE, at) : NULL;
-        if (anim != NULL) {
-            anim->TFTakeover = takeover;
-        } else {
-            TFResourceType result = takeover.Result();
-            Change_Resource(*beside, result, Levels_As(takeover.Found, other, result));
-        }
-        return true;
     }
     return false;
 }

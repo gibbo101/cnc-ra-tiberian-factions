@@ -1461,7 +1461,7 @@ typedef enum BulletType : char
     BULLET_TSBALLISTIC,     // TS [Ballistic]: the Artillery's accurate arcing 155mm shell.
     BULLET_TSDUALCLUSTER,   // Firestorm [DualCluster]: the Reaper's missile, splitting into two homing rockets (bullet.cpp).
     BULLET_TSWEBCAPSULE,    // Firestorm [WebCapsule]: the Reaper's net, ground only, drawn with TSWEB.
-    BULLET_TFCHUNK,         // A chunk of resource thrown out of a destroyed store. It lies where it lands.
+    BULLET_TFCHUNK,         // A chunk of resource out of a destroyed store or a dying Tiberium healer.
 
     BULLET_COUNT,
     BULLET_FIRST = 0

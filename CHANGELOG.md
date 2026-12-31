@@ -7,7 +7,10 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 ### Added
 - A destroyed silo or refinery throws out half of what it held, and its owner loses all of it. The pieces fly out, and
   Ore, gems or Tiberium lies where they land.
-- Tiberium slowly takes over Ore and gems where they meet: its crystals come up underneath and eat them.
+- Cyborgs, the Ghost Stalker, the Mutant Hijacker and the Reaper throw out pieces of Tiberium when they die, as a
+  destroyed silo does.
+- Tiberium slowly takes over Ore and gems where they meet: its crystals come up underneath and eat them. Tiberium
+  thrown out of a building or a dying cyborg eats what it lands on.
 - Blue Tiberium, which is what gems turn into. It's worth twice as much as green, spreads half as fast, and no blossom
   tree grows it.
 - An ore mine surrounded by Tiberium turns into a blossom tree.

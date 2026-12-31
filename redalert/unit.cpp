@@ -99,6 +99,7 @@
 
 #include "function.h"
 #include "tf_log.h"
+#include "tf_environment.h"
 #include "tf_settings.h"
 #include "tf_hijack.h"
 #include "tf_grid.h"

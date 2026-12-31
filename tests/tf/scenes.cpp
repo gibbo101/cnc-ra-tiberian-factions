@@ -1206,6 +1206,140 @@ TF_TEST(Scene_the_unloading_cloud_shows_what_is_unloaded)
     Settle_Smoke(*house, TFStoreStruct());
 }
 
+// Tiberium thrown onto Ore or gems eats them, its worth added: half a gem level's is a level every other time. A
+// second chunk lies beside, and Ore eats nothing.
+TF_TEST(Scene_thrown_tiberium_eats_what_it_lands_on)
+{
+    Start();
+    const int THROWN = 8; // worth a level of gems
+    const int TRIES = 200;
+    CELL cell = Find_Open(SPILL_LOOK, LAND_CLEAR);
+    for (OverlayType other : {OVERLAY_GOLD1, OVERLAY_GEMS1}) {
+        TFResourceType const type = TF_Resource_Of(other);
+        TFResourceType const result = TF_Taken_As(TF_RESOURCE_TD_TIBERIUM, type);
+        int const added = THROWN * TF_Resource_Level_Value(TF_RESOURCE_TD_TIBERIUM) / TF_Resource_Level_Value(type);
+        CHECK(added > 0);
+        Lay(cell, other, 0);
+        TF_Land_Chunk(cell, TF_RESOURCE_TD_TIBERIUM, THROWN);
+        CHECK(Rising_Crystals(cell) != NULL);
+        TF_Land_Chunk(cell, TF_RESOURCE_TD_TIBERIUM, 1);
+        CHECK_EQ(Levels_Round(cell, TF_RESOURCE_TD_TIBERIUM), 1);
+        Let_Rise(cell);
+        CHECK_EQ(TF_Resource_Of(Map[cell].Overlay), result);
+        CHECK_EQ(Map[cell].OverlayData + 1,
+                 (1 + added) * TF_Resource_Info(result).FullCell / TF_Resource_Info(type).FullCell);
+        Clear_Round(cell);
+
+        Lay(cell, OVERLAY_TIB01, 0);
+        TF_Land_Chunk(cell, type, 1);
+        CHECK(Rising_Crystals(cell) == NULL);
+        CHECK_EQ(Map[cell].Overlay, OVERLAY_TIB01);
+        Clear_Round(cell);
+    }
+    int grown = 0;
+    for (int i = 0; i < TRIES; i++) {
+        Lay(cell, OVERLAY_GEMS1, 0);
+        TF_Land_Chunk(cell, TF_RESOURCE_TD_TIBERIUM, THROWN / 2);
+        grown += Map[cell].OverlayData;
+        Let_Rise(cell);
+        Clear_Round(cell);
+    }
+    CHECK(grown > TRIES * 35 / 100 && grown < TRIES * 65 / 100);
+}
+
+// Every kind that heals in Tiberium throws five pieces of it out when it dies, each onto a cell of its own. On open
+// ground they lie there, and in an Ore field they eat it.
+TF_TEST(Scene_a_dying_tiberium_healer_throws_out_tiberium)
+{
+    Start();
+    const int CHUNKS = 5;
+    const int DONE = 100; // frames for the flight and the crystals' rise
+    CELL cell = Find_Open(SPILL_LOOK, LAND_CLEAR);
+    bool const growth = Rule.IsTGrowth, spread = Rule.IsTSpread;
+    Rule.IsTGrowth = Rule.IsTSpread = false;
+    for (InfantryType type : {INFANTRY_TSCYBORG, INFANTRY_TSCYC2, INFANTRY_TSGHOST, INFANTRY_TSMHIJACK}) {
+        for (bool in_ore : {false, true}) {
+            for (int i = 0; in_ore && i < 9; i++) {
+                Lay(cell + (i / 3 - 1) * MAP_CELL_W + i % 3 - 1, OVERLAY_GOLD1, 1);
+            }
+            InfantryClass* healer = new InfantryClass(type, TF_Host_House(NOD)->Class->House);
+            CHECK(healer->Unlimbo(Cell_Coord(cell), DIR_N));
+            CHECK(healer->Class->IsTiberiumHeal);
+            int damage = healer->Strength;
+            healer->Take_Damage(damage, 0, WARHEAD_AP, NULL, true);
+            CHECK_EQ(Chunks().size(), CHUNKS);
+            CHECK_EQ(Levels_Round(cell, TF_RESOURCE_TD_TIBERIUM), 0);
+            for (int i = 0; i < DONE; i++) {
+                TF_Host_Step();
+            }
+            int turned = 0;
+            for (int i = 0; i < 9; i++) {
+                CellClass const& at = Map[(CELL)(cell + (i / 3 - 1) * MAP_CELL_W + i % 3 - 1)];
+                turned += at.Overlay == OVERLAY_TIB01;
+                CHECK(!in_ore || at.Overlay != OVERLAY_NONE);
+            }
+            int const levels = Levels_Round(cell, TF_RESOURCE_TD_TIBERIUM);
+            CHECK_EQ(turned, CHUNKS);
+            CHECK(levels >= CHUNKS * (in_ore ? 3 : 1) && levels <= CHUNKS * (in_ore ? 5 : 3));
+            Clear_Round(cell);
+        }
+    }
+    UnitClass* reaper = new UnitClass(UNIT_TSREAPER, TF_Host_House(NOD)->Class->House);
+    CHECK(reaper->Unlimbo(Cell_Coord(cell), DIR_N));
+    int damage = reaper->Strength;
+    reaper->Take_Damage(damage, 0, WARHEAD_AP, NULL, true);
+    CHECK_EQ(Chunks().size(), CHUNKS);
+    for (int i = 0; i < DONE; i++) {
+        TF_Host_Step();
+    }
+    Clear_Round(cell);
+    Rule.IsTGrowth = growth;
+    Rule.IsTSpread = spread;
+}
+
+// A silo of Tiberium destroyed in an Ore field turns the Ore its pieces fall on.
+TF_TEST(Scene_a_destroyed_silos_tiberium_eats_the_ore_round_it)
+{
+    Start();
+    const int DONE = 150; // frames for the blast, the flight and the crystals' rise
+    CELL cell = Find_Open(SPILL_LOOK + 1, LAND_CLEAR);
+    BuildingClass* silo = Open_Store(STRUCT_TDSILO, GDI, cell);
+    if (silo == NULL) {
+        return;
+    }
+    bool const growth = Rule.IsTGrowth, spread = Rule.IsTSpread;
+    Rule.IsTGrowth = Rule.IsTSpread = false;
+    std::vector<CELL> field;
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 2; x++) {
+            CELL const at = cell + y * MAP_CELL_W + x;
+            if (Map[at].Cell_Building() == NULL) {
+                Lay(at, OVERLAY_GOLD1, 5);
+                field.push_back(at);
+            }
+        }
+    }
+    HouseClass* house = TF_Host_House(GDI);
+    house->Tiberium = house->Capacity;
+    house->TFStored = Mix(0, 0, 100);
+    int damage = silo->Strength;
+    silo->Take_Damage(damage, 0, WARHEAD_AP, NULL, true);
+    for (int i = 0; i < DONE; i++) {
+        TF_Host_Step();
+    }
+    CHECK(Chunks().empty());
+    int eaten = 0;
+    for (CELL at : field) {
+        eaten += Map[at].Overlay == OVERLAY_TIB01;
+    }
+    CHECK(eaten > 0);
+    house->Tiberium = 0;
+    house->TFStored = TFStoreStruct();
+    Rule.IsTGrowth = growth;
+    Rule.IsTSpread = spread;
+    Clear_Round(cell);
+}
+
 // Each shell flies its last cells to the ground. TD's take nothing from the Tiberium there.
 TF_TEST(Scene_every_tank_shell_leaves_a_crater)
 {

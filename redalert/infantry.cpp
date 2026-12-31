@@ -84,6 +84,7 @@
 #include "function.h"
 #include "tf_log.h"
 #include "tf_grid.h"
+#include "tf_environment.h"
 #include "tf_garrison.h"
 #include "tf_hijack.h"
 #include "tf_ts_maps.h"
@@ -405,7 +406,7 @@ ResultType InfantryClass::Take_Damage(int& damage, int distance, WarheadType war
             source->Strength = min(source->Strength + 30, (int)source->Class_Of().MaxStrength);
         }
 
-        // TF: a dying Tiberium healer spews Tiberium into its cell and the four beside it (TS TechnoClass::Take_Damage).
+        // TF: a dying Tiberium healer throws out Tiberium (TS TechnoClass::Take_Damage).
         if (Class->IsTiberiumHeal) {
             TF_Tiberium_Spill(Center_Coord());
         }

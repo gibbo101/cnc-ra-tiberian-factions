@@ -58,6 +58,8 @@ higher one speeds up every pass, and none stops it with the rest of the growth.
 - **The transition:** the eater's crystals come up under the resource (`ANIM_TIB_RISE`, 10 stages of 6 frames) while
   it thins out, and the cell changes on the last stage. What a harvester lifts meanwhile is not in the result. TS's
   Tiberium has no such frames, so its takeovers happen at once.
+- **Thrown onto it** (`TF_Land_Chunk`): Tiberium out of a destroyed silo or refinery, or a dying Tiberium healer, starts the
+  same transition where it falls on a lower rank, its worth added to what lies there up to a full cell.
 - **In a harvester** (`TF_Take_Over_Load`): as soon as Tiberium comes aboard, the rest of the load turns, in the same
   colours.
 - **In a store** (`TF_Store_AI`): every `GrowthRate` minutes, while Tiberium grows, the highest rank in it takes a
@@ -94,10 +96,16 @@ A destroyed silo or refinery throws out what it held (`TF_Take_Spill` and `TF_Th
   the map's Tiberium, or Ore if it's one of Red Alert's.
 - **Where:** in chunks (`BULLET_TFCHUNK`, about 16 at most) that fly out and tumble for 14 to 24 frames. Each one's
   resource lies where it lands: under the building or up to three cells round it, never two resources in a cell, nor
-  on buildings or on ground that can't grow it.
+  on buildings or on ground that can't grow it. Tiberium may fall on Ore or gems, one piece to a cell, and eats them.
 - A building sold, destroyed while being sold, or lost before it opened spills nothing. Harvesters don't spill.
 - **The crew:** survivors step out onto the spill, and Tiberium hurts them as it does any infantry.
 - Campaign missions spill too. In vanilla the owner loses only what no longer fits in their storage.
+
+## Spills from the dying
+
+What heals in Tiberium (`TiberiumHeal=yes`: the Cyborgs, the Ghost Stalker, the Mutant Hijacker and the Reaper) throws
+up to five of the same chunks out when it dies, 1 to 3 levels each, onto its own cell and the eight round it
+(`TF_Tiberium_Spill`). It is the Tiberium a blossom tree would grow there.
 
 ## Craters from tank guns
 
@@ -125,7 +133,7 @@ Infantry standing in Tiberium take 2 damage (`WARHEAD_SA`) every 50 frames, so a
 survives about 28 tiles, as in TD; a 16-frame cadence killed in about 9. Every infantry type is hurt,
 with no chem-warrior exemption, and A* steers infantry around Tiberium (`cfe-port-plan.md`, item 7).
 The Ghost Stalker is immune: it heals a point every 9 ticks in Tiberium below green health, snapping
-to full past green, and spills Tiberium into its cell and the four beside it when it dies.
+to full past green.
 
 ## Visceroids
 
