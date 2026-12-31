@@ -39,6 +39,7 @@
 #include "region.h"
 #include "credits.h"
 #include "super.h"
+#include "tf_resource.h"
 
 #include "common/utracker.h"
 
@@ -454,6 +455,7 @@ public:
     int Tiberium;
     int Credits;
     int Capacity;
+    TFStoreStruct TFStored; // TF: which resources Tiberium is made of
 
     /*
     ** Stuff to keep track of the total number of units built by this house.

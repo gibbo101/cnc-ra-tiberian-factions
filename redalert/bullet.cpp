@@ -52,6 +52,7 @@
 #include "function.h"
 #include "tf_web.h"
 #include "tf_grid.h"
+#include "tf_environment.h"
 #include <math.h>
 
 /***********************************************************************************************
@@ -762,6 +763,54 @@ void BulletClass::TF_Change_Layer(LayerType layer)
     }
 }
 
+static double const TF_CHUNK_GRAVITY = 6.0;
+
+// Throws the chunk from here to land on its target in this many frames. False when it can't be placed.
+bool BulletClass::TF_Chunk_Launch(COORDINATE from, TFResourceType type, int levels, int frames)
+{
+    Height = 0;
+    if (!ObjectClass::Unlimbo(from)) {
+        return (false);
+    }
+    COORDINATE to = As_Coord(TarCom);
+    TFStage = type;
+    TFBounces = levels;
+    TFDwell = frames;
+    TFPosX = Coord_X(from);
+    TFPosY = Coord_Y(from);
+    TFPosZ = 0;
+    TFVelX = ((double)Coord_X(to) - (double)Coord_X(from)) / frames;
+    TFVelY = ((double)Coord_Y(to) - (double)Coord_Y(from)) / frames;
+    TFVelZ = TF_CHUNK_GRAVITY * (frames - 1) / 2;
+    return (true);
+}
+
+// Flies the chunk one frame along its arc. Where it comes down, its resource lies on the ground.
+void BulletClass::TF_Chunk_AI(void)
+{
+    ObjectClass::AI();
+    if (!IsActive) {
+        return;
+    }
+    Mark();
+    LayerType layer = In_Which_Layer();
+    TFPosX += TFVelX;
+    TFPosY += TFVelY;
+    TFPosZ += TFVelZ;
+    TFVelZ -= TF_CHUNK_GRAVITY;
+    Coord = XY_Coord((int)TFPosX, (int)TFPosY);
+    Height = max((int)TFPosZ, 0);
+    TF_Change_Layer(layer);
+
+    if (--TFDwell <= 0) {
+        CELL cell = Coord_Cell(As_Coord(TarCom));
+        TFResourceType type = (TFResourceType)TFStage;
+        int levels = TFBounces;
+        delete this;
+        TF_Land_Chunk(cell, type, levels);
+    }
+}
+
 // Burns one object the TS fire stream passes over, by TS's damage and distance rules. True when it dies of it.
 bool BulletClass::TS_Fire_Burn(ObjectClass* object)
 {
@@ -958,6 +1007,11 @@ void BulletClass::AI(void)
 {
     assert(Bullets.ID(this) == ID);
     assert(IsActive);
+
+    if (*this == BULLET_TFCHUNK) { // TF: a chunk of resource flies its own arc
+        TF_Chunk_AI();
+        return;
+    }
 
     // TF: the TS SAM missile trails SMOKEY2 puffs (TS art.ini [DRAGON] Trailer=SMOKEY2), each drawn where the
     // missile appears: screen-up is map-north, so it sits north by its height.
@@ -1203,6 +1257,11 @@ int BulletClass::Shape_Number(void) const
             state = 18;
         }
         return ((Dir_Facing(PrimaryFacing.Current()) % 4) * 19 + state);
+    }
+
+    // TF: three shapes of chunk for each resource, tumbling through eight frames.
+    if (*this == BULLET_TFCHUNK) {
+        return ((TFStage * 3 + ID % 3) * 8 + (Frame / 2 + ID) % 8);
     }
 
     if (!Class->IsFaceless) {

@@ -888,6 +888,7 @@ void Fill_In_Data(void)
                 int tomove = hptr->Capacity - hptr->Tiberium;
                 hptr->Credits -= tomove;
                 hptr->Tiberium += tomove;
+                hptr->TFStored = TF_Store_Of(TF_RESOURCE_ORE); // TF: Red Alert's missions fill silos with Ore
             }
         }
     }

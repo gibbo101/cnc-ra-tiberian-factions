@@ -1060,17 +1060,18 @@ int BuildingClass::Shape_Number(void) const
                     if (Health_Ratio() <= Rule.ConditionYellow) {
                         shapenum += 5;
                     }
+                    shapenum += TF_Fill_Set(*this) * 10; // TF: in the colour of what is stored
 
                 } else if (*this == STRUCT_TSSILO) {
 
                     // TF: the TS silo shows its Tiberium at four levels, each a block of the lamps' idle loop, healthy
-                    // then damaged.
+                    // then damaged, and all of them again for each colour.
                     int const loop = Class->Anims[BSTATE_IDLE].Start + Class->Anims[BSTATE_IDLE].Count;
                     int level = 0;
                     if (House->Capacity) {
                         level = (House->Tiberium * 4) / House->Capacity;
                     }
-                    shapenum += Bound(level, 0, 3) * 2 * loop;
+                    shapenum += (TF_Fill_Set(*this) * 4 + Bound(level, 0, 3)) * 2 * loop;
                     if (Health_Ratio() <= Rule.ConditionYellow) {
                         shapenum += loop;
                     }
@@ -1386,9 +1387,9 @@ void BuildingClass::AI(void)
     */
     if (Strength == 0) {
         if (CountDown == 0) {
-            int spill = TF_Take_Spill(*this); // TF: what a silo or refinery held falls out where it stood
+            TFSpillStruct spill = TF_Take_Spill(*this); // TF: what a silo or refinery held is thrown out round it
             Limbo();
-            TF_Lay_Spill(*this, spill);
+            TF_Throw_Spill(*this, spill);
             Drop_Debris(WhomToRepay);
             delete this;
         }
@@ -2337,7 +2338,7 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
                 CountDown = 0;
                 Set_Rate(0);
             } else {
-                CountDown = TF_Ruin_Frames(*this, 8); // TF: a silo's spill isn't burnt by its own fireballs
+                CountDown = 8;
             }
 
             /*
@@ -4848,6 +4849,7 @@ bool BuildingClass::Captured(HouseClass* newowner)
         LastStrength = 0;
         // TF: only an opened building has added its drain and storage. It comes back on for its new owner.
         int booty = 0;
+        TFStoreStruct const seized = House->TFStored; // TF: the booty is made of what its last owner had stored
         if (HasOpened) {
             House->Adjust_Drain(-TF_Drain());
             booty = House->Adjust_Capacity(-Class->Capacity, true);
@@ -4943,7 +4945,7 @@ bool BuildingClass::Captured(HouseClass* newowner)
 
         IsRepairing = false;
         Grand_Opening(true);
-        House->Harvested(booty);
+        TF_Bank(*House, seized, booty);
 
         Mark(MARK_CHANGE);
 
@@ -5336,10 +5338,9 @@ bool Is_TS_Apron_Cell(CELL cell)
         {STRUCT_TSPROC, MAP_CELL_W},     // south row, col 2 (the lane's mouth)
         {STRUCT_TSPROC, MAP_CELL_W + 1}, // south row, col 3 (the plate)
         {STRUCT_TSPROC, 1},              // east col, row 1
-        {STRUCT_TSPROC, -2 - MAP_CELL_W}, // north row (headroom under the stacks), cols 0-3
+        {STRUCT_TSPROC, -2 - MAP_CELL_W}, // north row (headroom under the stacks), cols 0-2
         {STRUCT_TSPROC, -1 - MAP_CELL_W},
         {STRUCT_TSPROC, 0 - MAP_CELL_W},
-        {STRUCT_TSPROC, 1 - MAP_CELL_W},
 
         // The War Factory and the deployed Mobile War Factory, 3x3: centre = row 1 col 1 (the hall).
         // Walkable, never buildable: the concrete in front of the door (row 2, the door's lane down its middle).
@@ -6340,10 +6341,7 @@ int BuildingClass::Mission_Harvest(void)
             if (techno) {
                 // TF: HARV_DOCK_BAILS_PER_CYCLE bails a cycle, the same at every refinery so the economies match.
                 for (int b = 0; b < HARV_DOCK_BAILS_PER_CYCLE && techno->Tiberium_Load() > 0; b++) {
-                    int bail = techno->Offload_Tiberium_Bail();
-                    if (bail) {
-                        House->Harvested(bail);
-                    }
+                    TF_Bank_Bail(*House, *techno);
                 }
                 if (techno->Tiberium_Load() > 0) {
                     return (1);
@@ -6407,10 +6405,7 @@ int BuildingClass::Mission_Harvest_TD(void)
             FootClass* techno = Attached_Object();
             if (techno) {
                 for (int b = 0; b < HARV_DOCK_BAILS_PER_CYCLE && techno->Tiberium_Load() > 0; b++) {
-                    int bail = techno->Offload_Tiberium_Bail();
-                    if (bail) {
-                        House->Harvested(bail);
-                    }
+                    TF_Bank_Bail(*House, *techno);
                 }
                 // Keep the explicit > 0: a bare Tiberium_Load() rounds the load fraction to 0 with bails still aboard
                 // (docs/td-port-playbook.md).

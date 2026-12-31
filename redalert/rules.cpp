@@ -631,6 +631,7 @@ bool RulesClass::Heap_Maximums(CCINIClass& ini)
     **	Special case: double maximum animations to accomodate lots of action
     */
     AnimMax = max(AnimMax, 1024); // TF: railgun shots (some 130 short-lived dots each) + Disruptor bands
+    BulletMax = max(BulletMax, 300); // TF: chunks out of many stores falling at once, beside the shells
     // TF: the heaps hold every coded type whatever [Maximums] says; one short misaligns each later type.
     WeaponMax = max(WeaponMax, (int)WEAPON_COUNT);
     WarheadMax = max(WarheadMax, (int)WARHEAD_COUNT);

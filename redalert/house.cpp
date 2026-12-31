@@ -665,6 +665,7 @@ HouseClass::HouseClass(HousesType house)
     , Tiberium(0)
     , Credits(0)
     , Capacity(0)
+    , TFStored()
     , AircraftTotals()
     , InfantryTotals()
     , UnitTotals()
@@ -2098,6 +2099,7 @@ void HouseClass::AI(void)
     // Set PlayerPtr to be this house. ST - 8/7/2019 10:12AM
     Logic_Switch_Player_Context(this);
 #endif
+    TF_Store_AI(*this); // TF: Tiberium in the store slowly takes over the rest of it
     /*
     **	If base building has been turned on by a trigger, then force the house to begin
     **	production and team creation as well. This is also true if the IQ is high enough to

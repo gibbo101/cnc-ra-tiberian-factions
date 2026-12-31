@@ -36,6 +36,7 @@
 #define ANIM_H
 
 #include "type.h"
+#include "tf_resource.h"
 
 /**********************************************************************************************
 **	This is the class that controls the shape animation objects. Shape animation objects are
@@ -175,6 +176,8 @@ public:
     **	terminates.
     */
     char Loops;
+
+    TFTakeoverStruct TFTakeover; // TF: ANIM_TIB_RISE: what takes over what in its cell
 
 protected:
     void Middle(void);

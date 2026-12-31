@@ -163,14 +163,20 @@ int TF_Ts_Tiberium_Frame(CELL cell, int stage)
     return stage + 12 * (int)((hash >> 16) % TS_TIBERIUM_LAYOUTS);
 }
 
+// TD's blue Tiberium only comes from gems, and spreads by itself.
+static bool Can_Be_Planted(OverlayType overlay)
+{
+    return TF_Is_Tiberium(overlay) && overlay != OVERLAY_TIB02;
+}
+
 OverlayType TF_Tiberium_To_Plant(CELL cell)
 {
-    if (TF_Is_Tiberium(Map[cell].Overlay)) {
+    if (Can_Be_Planted(Map[cell].Overlay)) {
         return Map[cell].Overlay;
     }
     for (FacingType facing = FACING_N; facing < FACING_COUNT; facing++) {
         CellClass const* near_cell = Map[cell].Adjacent_Cell(facing);
-        if (near_cell != NULL && TF_Is_Tiberium(near_cell->Overlay)) {
+        if (near_cell != NULL && Can_Be_Planted(near_cell->Overlay)) {
             return near_cell->Overlay;
         }
     }

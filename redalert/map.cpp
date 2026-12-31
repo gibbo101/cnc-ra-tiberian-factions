@@ -1387,7 +1387,7 @@ void MapClass::Logic(void)
             **	Heavy Tiberium growth can spread.
             */
             if (ptr->Can_Tiberium_Spread()) {
-                TF_Tiberium_Takes_Ore(*ptr); // TF: dense Tiberium slowly takes over the Ore beside it
+                TF_Takes_Over(*ptr); // TF: dense Tiberium slowly takes over the Ore and gems beside it
                 /*
                 **	Either replace an existing recorded cell value or add the new cell value to
                 **	the list.

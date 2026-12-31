@@ -38,6 +38,7 @@
 #include "object.h"
 #include "fly.h"
 #include "fuse.h"
+#include "tf_resource.h"
 
 class BulletClass : public ObjectClass, public FlyClass, public FuseClass
 {
@@ -63,6 +64,7 @@ private:
 public:
     // TF: TSDROPPOD delivery: TFStage 0 descending, 1 on the deck (TFDwell frames left), 2 departing. TFUnloaded
     // stops the paced unload and the destructor delivering a member twice. TSFIRE and TSPODDROP count here too.
+    // TFCHUNK: TFStage is its resource, TFDwell the frames it still flies and TFBounces the levels it carries.
     int TFStage;
     int TFDwell;
     int TFUnloaded;
@@ -143,6 +145,8 @@ public:
     void TS_Dropship_Unload(void);
     void TS_Drop_Pod_AI(void);
     void TS_Drop_Pod_Land(void);
+    bool TF_Chunk_Launch(COORDINATE from, TFResourceType type, int levels, int frames);
+    void TF_Chunk_AI(void);
     void TF_Change_Layer(LayerType layer);
     int Shape_Number(void) const;
     virtual LayerType In_Which_Layer(void) const;

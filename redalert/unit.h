@@ -37,6 +37,7 @@
 
 #include "drive.h"
 #include "ftimer.h"
+#include "tf_resource.h"
 
 // TF: harvester queue-jump and refinery-choice tuning, ported from CFE Patch Redux (GPL v3): CFE's defaults
 // in leptons, compared against straight-line distances.
@@ -98,6 +99,7 @@ public:
     **	harvesters use this field.
     */
     int Tiberium;
+    TFLoadStruct TFLoad; // TF: the same bails by resource
 
     /*
     ** This is the area where a mobile gap generator stores the previously-held
@@ -399,6 +401,7 @@ public:
     virtual void Overrun_Square(CELL cell, bool threaten = true);
     virtual void Approach_Target(void);
     virtual int Offload_Tiberium_Bail(void);
+    TFResourceType TF_Take_Bail(void);
     virtual void Enter_Idle_Mode(bool initial = false);
     virtual MoveType Can_Enter_Cell(CELL cell, FacingType facing = FACING_NONE) const;
 

@@ -86,6 +86,7 @@
 #include "sidebarglyphx.h"
 #include "utracker.h"
 #include "tf_asset_pack.h"
+#include "tf_environment.h"
 #include "tf_ts_maps.h"
 
 /***********************************************************************************************
@@ -2241,13 +2242,14 @@ int CellClass::Tiberium_Adjust(bool pregame)
                     Overlay = Random_Pick(OVERLAY_GEMS1, OVERLAY_GEMS4);
                     break;
 
-                // TF: Tiberium is worth the Ore value and uses the same 12-step density model; TS's blue and RA2's
-                // gems, the Gem value.
+                // TF: Tiberium is worth the Ore value and uses the same 12-step density model; blue
+                // Tiberium and RA2's gems, the Gem value.
                 case OVERLAY_TIB01:
                 case OVERLAY_TSTIB:
                 case OVERLAY_RA2ORE:
                     value = Rule.GoldValue;
                     break;
+                case OVERLAY_TIB02:
                 case OVERLAY_TSTIBB:
                 case OVERLAY_RA2GEMS:
                     value = Rule.GemValue;
@@ -3318,7 +3320,7 @@ bool CellClass::Can_Tiberium_Spread(void) const
  *=============================================================================================*/
 bool CellClass::Grow_Tiberium(void)
 {
-    if (Can_Tiberium_Grow()) {
+    if (Can_Tiberium_Grow() && TF_Keeps_Pace(Overlay)) { // TF: blue Tiberium at half of green's
         OverlayData++;
         Redraw_Objects();
         return (true);
@@ -3345,8 +3347,10 @@ bool CellClass::Grow_Tiberium(void)
 bool CellClass::Spread_Tiberium(bool forced)
 {
     if (!forced) {
-        if (!Can_Tiberium_Spread())
+        if (!Can_Tiberium_Spread() || !TF_Keeps_Pace(Overlay)) // TF: blue Tiberium at half of green's
             return (false);
+    } else if (Overlay == OVERLAY_TIB02) { // TF: and never out of a blossom tree
+        return (false);
     }
     FacingType offset = Random_Pick(FACING_N, FACING_NW);
     for (FacingType index = FACING_N; index < FACING_COUNT; index++) {

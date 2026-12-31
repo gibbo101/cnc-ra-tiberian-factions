@@ -55,6 +55,7 @@
 #include "function.h"
 #include "keyframe.h"
 #include "tf_coop.h"
+#include "tf_environment.h"
 #define VIC 1
 
 /***********************************************************************************************
@@ -281,6 +282,11 @@ void AnimClass::Draw_It(int x, int y, WindowNumberType window) const
 
             case ANIM_TS_ION_BEAM:
                 flags = flags | SHAPE_BOTTOM;
+                break;
+
+            // TF: one set of rising crystals for each colour and density.
+            case ANIM_TIB_RISE:
+                shapenum += TFTakeover.Rise_Set() * Class->Stages;
                 break;
 
             case ANIM_FLAG:
@@ -614,6 +620,7 @@ AnimClass::AnimClass(AnimType animnum, COORDINATE coord, unsigned char timedelay
     , SonicT(-1)
     , SonicTether(TARGET_NONE)
     , Loops(1)
+    , TFTakeover()
     , IsToDelete(false)
     , IsBrandNew(true)
     , IsInvisible(false)
@@ -930,6 +937,11 @@ void AnimClass::AI(void)
 
         if (StageClass::Graphic_Logic()) {
             int stage = Fetch_Stage();
+
+            // TF: the resource underneath thins as the crystals rise, and is theirs on the last stage.
+            if (*this == ANIM_TIB_RISE && stage < Class->Stages) {
+                TF_Takeover_AI(Coord_Cell(Coord), TFTakeover, stage, Class->Stages);
+            }
 
             /*
             **	If this animation is attached to another object and it is a

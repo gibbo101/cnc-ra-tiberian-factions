@@ -309,6 +309,7 @@ UnitClass::UnitClass(UnitType classid, HousesType house)
     , Gems(0)
     , Gold(0)
     , Tiberium(0)
+    , TFLoad()
     , IsToScatter(false)
     , ShroudBits(0xFFFFFFFFUL)
     , ShroudCenter(0)
@@ -519,10 +520,7 @@ void UnitClass::AI(void)
             IsDumping = false;
         } else if (*this == UNIT_HARVESTER && Tiberium > 0 && Fetch_Stage() > 13) {
             for (int b = 0; b < HARV_DOCK_BAILS_PER_CYCLE && Tiberium > 0; b++) {
-                int bail = Offload_Tiberium_Bail();
-                if (bail) {
-                    House->Harvested(bail);
-                }
+                TF_Bank_Bail(*House, *this);
             }
             if (Tiberium > 0) {
                 Set_Stage(8); // loop the dust frames again (SHP 104-109)
@@ -3171,23 +3169,18 @@ int UnitClass::Tiberium_Check(CELL& center, int x, int y)
             return (0);
         if (!Map[center].Cell_Techno() && Map[center].Land_Type() == LAND_TIBERIUM) {
             int value = 0;
-            switch (Map[center].Overlay) {
+            switch (TF_Harvested_As(Map[center].Overlay)) { // TF: every other resource is worth Ore or Gems
             case OVERLAY_GOLD1:
             case OVERLAY_GOLD2:
             case OVERLAY_GOLD3:
             case OVERLAY_GOLD4:
-            case OVERLAY_TIB01: // TF: Tiberium and RA2 ore are worth the same as Ore, TS's blue and RA2 gems as Gems.
-            case OVERLAY_TSTIB:
-            case OVERLAY_RA2ORE:
                 value = Rule.GoldValue;
                 break;
-            case OVERLAY_TSTIBB:
-            case OVERLAY_RA2GEMS:
             case OVERLAY_GEMS1:
             case OVERLAY_GEMS2:
             case OVERLAY_GEMS3:
             case OVERLAY_GEMS4:
-                value = Rule.GemValue * 4;
+                value = TF_Resource_Level_Value(TF_Resource_Of(Map[center].Overlay)); // TF: blue Tiberium's less
                 break;
             }
             return ((Map[center].OverlayData + 1) * value);
@@ -3229,26 +3222,9 @@ int UnitClass::Field_Tiberium_Value(CELL seed, int cap) const
         CELL cur = flood[scan];
 
         int value = 0;
-        switch (Map[cur].Overlay) {
-        case OVERLAY_GOLD1:
-        case OVERLAY_GOLD2:
-        case OVERLAY_GOLD3:
-        case OVERLAY_GOLD4:
-        case OVERLAY_TIB01:
-        case OVERLAY_TSTIB: // TF: TS's green Tiberium and RA2 ore are worth Ore, TS's blue and RA2 gems Gems.
-        case OVERLAY_RA2ORE:
-            value = Rule.GoldValue;
-            break;
-        case OVERLAY_TSTIBB:
-        case OVERLAY_RA2GEMS:
-        case OVERLAY_GEMS1:
-        case OVERLAY_GEMS2:
-        case OVERLAY_GEMS3:
-        case OVERLAY_GEMS4:
-            value = Rule.GemValue * 4;
-            break;
-        default:
-            break;
+        TFResourceType resource = TF_Resource_Of(Map[cur].Overlay);
+        if (resource != TF_RESOURCE_NONE) {
+            value = TF_Resource_Level_Value(resource);
         }
         total += (long)(Map[cur].OverlayData + 1) * value;
 
@@ -3674,25 +3650,24 @@ bool UnitClass::Harvesting(void)
         int reducer = 1;
         OverlayType overlay = ptr->Overlay;
         reducer = ptr->Reduce_Tiberium(min(reducer, Rule.BailCount - Tiberium));
+        int aboard = Tiberium;
         Tiberium += reducer;
-        switch (overlay) {
+        switch (TF_Harvested_As(overlay)) { // TF: every other resource is lifted as Ore or Gems
         case OVERLAY_GOLD1:
         case OVERLAY_GOLD2:
         case OVERLAY_GOLD3:
         case OVERLAY_GOLD4:
-        case OVERLAY_TIB01: // TF: Tiberium and RA2 ore bank as Ore, TS's blue and RA2 gems as Gems.
-        case OVERLAY_TSTIB:
-        case OVERLAY_RA2ORE:
             Gold += reducer;
             break;
 
-        case OVERLAY_TSTIBB:
-        case OVERLAY_RA2GEMS:
         case OVERLAY_GEMS1:
         case OVERLAY_GEMS2:
         case OVERLAY_GEMS3:
         case OVERLAY_GEMS4:
             Gems += reducer;
+            if (TF_Resource_Info(TF_Resource_Of(overlay)).Bails == 1) { // TF: a level of blue Tiberium is one bail
+                break;
+            }
             if (Rule.BailCount > Tiberium) {
                 Gems++;
                 Tiberium++;
@@ -3709,6 +3684,12 @@ bool UnitClass::Harvesting(void)
 
         default:
             break;
+        }
+        // TF: the load remembers which resource its bails are.
+        TFResourceType lifted = TF_Resource_Of(overlay);
+        if (lifted != TF_RESOURCE_NONE) {
+            TFLoad.Bails[lifted] += (unsigned char)(Tiberium - aboard);
+            TF_Take_Over_Load(TFLoad);
         }
         Set_Stage(0);
         Set_Rate(Rule.OreDumpRate);
@@ -3899,6 +3880,7 @@ int UnitClass::Mission_Unload(void)
         }
 
         IsDumping = false;
+        TFLoad = TFLoadStruct(); // TF: with the counters below
         Tiberium = Gold = Gems = 0; // defensive; AI() already drained the load
         ts_plate = TS_Dock_Plate(Contact_With_Whom());
         // TF: only now tell the refinery it's unloaded, so its dock stays taken and the truck can be captured until the
@@ -3988,10 +3970,7 @@ int UnitClass::Mission_Unload(void)
 
         if (Tiberium > 0) {
             for (int b = 0; b < HARV_DOCK_BAILS_PER_CYCLE && Tiberium > 0; b++) {
-                int bail = Offload_Tiberium_Bail();
-                if (bail) {
-                    House->Harvested(bail);
-                }
+                TF_Bank_Bail(*House, *this);
             }
             if (Tiberium > 0) {
                 return (TD_DOCK_OFFLOAD_DELAY);
@@ -3999,6 +3978,7 @@ int UnitClass::Mission_Unload(void)
         }
 
         IsDumping = false;
+        TFLoad = TFLoadStruct(); // TF: with the counters below
         Tiberium = Gold = Gems = 0; // defensive
         // Read before the radio drops: a truck reversed into the TS refinery's bay sits in the building's occupy
         // cell and must be driven out on a track, since pathing from an occupied cell stalls.
@@ -6567,6 +6547,18 @@ BuildingClass* UnitClass::Find_Best_Refinery(void) const
     }
 
     return _refineries[0].Refinery;
+}
+
+// Takes the bail Offload_Tiberium_Bail unloads next, Gems before Ore, out of the load and tells what it is.
+TFResourceType UnitClass::TF_Take_Bail(void)
+{
+    for (int i = 0; i < TF_RESOURCE_COUNT; i++) {
+        if (TFLoad.Bails[i] > 0 && TF_Resource_Info((TFResourceType)i).IsRich == (Gems > 0)) {
+            TFLoad.Bails[i]--;
+            return (TFResourceType)i;
+        }
+    }
+    return Gems > 0 ? TF_RESOURCE_GEMS : TF_RESOURCE_ORE;
 }
 
 /***********************************************************************************************
