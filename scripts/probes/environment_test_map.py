@@ -14,7 +14,7 @@ from td_map_to_ra import HOUSES, HOUSE_BLOCK, lcw_block_compress, uublock_encode
 
 GRID = 128
 X, Y, W, H = 10, 10, 70, 60
-NONE, GOLD, GEMS, TIB = 0xFF, 5, 9, 24
+NONE, GOLD, GEMS, TIB = 0xFF, 5, 9, 25
 STARTS = [(30, 30), (72, 62)]
 FIELDS = [(18, 20, 6, 5, GOLD), (24, 20, 5, 5, TIB), (29, 20, 6, 5, GEMS), (38, 20, 5, 5, TIB)]
 MINE = (40, 22)
