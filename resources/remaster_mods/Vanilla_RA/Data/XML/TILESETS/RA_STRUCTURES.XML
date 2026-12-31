@@ -15683,7 +15683,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>silofill\silofill-0000.tga</Frame>
+						<Frame>silo\silo-0010.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -15694,7 +15694,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>silofill\silofill-0001.tga</Frame>
+						<Frame>silo\silo-0011.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -15705,7 +15705,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>silofill\silofill-0002.tga</Frame>
+						<Frame>silo\silo-0012.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -15716,7 +15716,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>silofill\silofill-0003.tga</Frame>
+						<Frame>silo\silo-0013.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -15727,7 +15727,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>silofill\silofill-0004.tga</Frame>
+						<Frame>silo\silo-0014.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -15738,7 +15738,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>silofill\silofill-0005.tga</Frame>
+						<Frame>silo\silo-0015.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -15749,7 +15749,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>silofill\silofill-0006.tga</Frame>
+						<Frame>silo\silo-0016.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -15760,7 +15760,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>silofill\silofill-0007.tga</Frame>
+						<Frame>silo\silo-0017.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -15771,7 +15771,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>silofill\silofill-0008.tga</Frame>
+						<Frame>silo\silo-0018.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -15782,7 +15782,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>silofill\silofill-0009.tga</Frame>
+						<Frame>silo\silo-0019.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -21783,7 +21783,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>tdsilofill\tdsilofill-0000.tga</Frame>
+						<Frame>tdsilo\tdsilo-0010.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -21794,7 +21794,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>tdsilofill\tdsilofill-0001.tga</Frame>
+						<Frame>tdsilo\tdsilo-0011.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -21805,7 +21805,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>tdsilofill\tdsilofill-0002.tga</Frame>
+						<Frame>tdsilo\tdsilo-0012.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -21816,7 +21816,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>tdsilofill\tdsilofill-0003.tga</Frame>
+						<Frame>tdsilo\tdsilo-0013.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -21827,7 +21827,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>tdsilofill\tdsilofill-0004.tga</Frame>
+						<Frame>tdsilo\tdsilo-0014.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -21838,7 +21838,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>tdsilofill\tdsilofill-0005.tga</Frame>
+						<Frame>tdsilo\tdsilo-0015.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -21849,7 +21849,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>tdsilofill\tdsilofill-0006.tga</Frame>
+						<Frame>tdsilo\tdsilo-0016.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -21860,7 +21860,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>tdsilofill\tdsilofill-0007.tga</Frame>
+						<Frame>tdsilo\tdsilo-0017.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -21871,7 +21871,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>tdsilofill\tdsilofill-0008.tga</Frame>
+						<Frame>tdsilo\tdsilo-0018.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>
@@ -21882,7 +21882,7 @@
 				</Key>
 				<Value>
 					<Frames>
-						<Frame>tdsilofill\tdsilofill-0009.tga</Frame>
+						<Frame>tdsilo\tdsilo-0019.tga</Frame>
 					</Frames>
 				</Value>
 			</Tile>

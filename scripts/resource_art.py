@@ -70,10 +70,19 @@ def ea_ground(name, shape):
     return Image.open(io.BytesIO(meg_extract.read_member(RA_MEG, member))).convert("RGBA")
 
 
-def write_zip(kind, name, frames):
-    """Frames cropped to a box centred on the canvas. A fixed date packs the same frames to the same bytes."""
+def write_zip(kind, name, frames, before=None, first=0):
+    """Frames cropped to a box centred on the canvas, after the `first` frames of the ZIP `before`. A fixed date packs
+    the same frames to the same bytes."""
     path = os.path.join(ART, kind, f"{name}.ZIP")
+    kept = []
+    if before:
+        with zipfile.ZipFile(before) as z:
+            kept = [(e.filename, z.read(e)) for e in z.infolist() if int(e.filename.split(".")[0][-4:]) < first]
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for member, data in kept:
+            entry = zipfile.ZipInfo(member, (1980, 1, 1, 0, 0, 0))
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(entry, data)
         for i, frame in enumerate(frames):
             w, h = frame.size
             box = frame.getbbox() or (w // 2 - 1, h // 2 - 1, w // 2 + 1, h // 2 + 1)
@@ -82,10 +91,10 @@ def write_zip(kind, name, frames):
             tga = io.BytesIO()
             frame.crop(crop).save(tga, "TGA")
             for ext, data in (("tga", tga.getvalue()), ("meta", json.dumps({"size": [w, h], "crop": crop}))):
-                entry = zipfile.ZipInfo(f"{name.lower()}-{i:04d}.{ext}", (1980, 1, 1, 0, 0, 0))
+                entry = zipfile.ZipInfo(f"{name.lower()}-{first + i:04d}.{ext}", (1980, 1, 1, 0, 0, 0))
                 entry.compress_type = zipfile.ZIP_DEFLATED
                 z.writestr(entry, data)
-    print(f"{name}: {len(frames)} frames, {os.path.getsize(path) // 1024} KB")
+    print(f"{name}: {first + len(frames)} frames, {os.path.getsize(path) // 1024} KB")
 
 
 def write_tiles(tileset, asset, stem, first, count):
@@ -98,7 +107,7 @@ def write_tiles(tileset, asset, stem, first, count):
     text = tile.sub(lambda m: m[0] if int(m[1]) < first else "", text)
     tiles = "".join(
         f"\t\t\t<Tile>\n\t\t\t\t<Key>\n\t\t\t\t\t<Name>{asset}</Name>\n\t\t\t\t\t<Shape>{first + i}</Shape>\n"
-        f"\t\t\t\t</Key>\n\t\t\t\t<Value>\n\t\t\t\t\t<Frames>\n\t\t\t\t\t\t<Frame>{stem}\\{stem}-{i:04d}.tga</Frame>\n"
+        f"\t\t\t\t</Key>\n\t\t\t\t<Value>\n\t\t\t\t\t<Frames>\n\t\t\t\t\t\t<Frame>{stem}\\{stem}-{first + i:04d}.tga</Frame>\n"
         f"\t\t\t\t\t</Frames>\n\t\t\t\t</Value>\n\t\t\t</Tile>\n" for i in range(count))
     kept = list(tile.finditer(text))
     at = kept[-1].end() if kept else text.rindex("\n", 0, text.rindex("</Tiles>")) + 1
@@ -247,7 +256,8 @@ def main():
     rise = rise_frames(ground_frames("TIB01")) + rise_frames(blue["TEMPERATE"])
     ra_silo = io.BytesIO(meg_extract.read_member(RA_MEG, f"{RA_ART}STRUCTURES\\SILO.ZIP"))
     ra = fill_frames(zip_frames(ra_silo), TIBERIUM_RAMP, still=True)
-    td = fill_frames(zip_frames(os.path.join(ART, "STRUCTURES/TDSILO.ZIP")), ORE_RAMP)
+    td_silo = os.path.join(ART, "STRUCTURES/TDSILO.ZIP")
+    td = fill_frames(zip_frames(td_silo), ORE_RAMP)
     if len(sys.argv) > 1:
         for name, frames, columns in (("chunks", chunks, CHUNK_KINDS * CHUNK_SPIN), ("rise", rise, RISE_STAGES),
                                       ("blue", blue["TEMPERATE"], 12), ("ra-silo", ra, 10), ("td-silo", td, 10)):
@@ -260,10 +270,10 @@ def main():
         write_tiles(f"RA_TERRAIN_{theatre}.XML", "TIB02", "tib02", 0, len(blue[theatre]))
     write_zip("VFX", "TIBRISE", rise)
     write_tiles("RA_VFX.XML", "TIBRISE", "tibrise", 0, len(rise))
-    write_zip("STRUCTURES", "SILOFILL", ra)
-    write_tiles("RA_STRUCTURES.XML", "SILO", "silofill", 2 * FILL_LEVELS, len(ra))
-    write_zip("STRUCTURES", "TDSILOFILL", td)
-    write_tiles("RA_STRUCTURES.XML", "TDSILO", "tdsilofill", 2 * FILL_LEVELS, len(td))
+    # The launcher opens only the ZIPs that share a tile's name, so the second fill goes in the silo's own.
+    for name, silo, fills in (("SILO", ra_silo, ra), ("TDSILO", td_silo, td)):
+        write_zip("STRUCTURES", name, fills, silo, 2 * FILL_LEVELS)
+        write_tiles("RA_STRUCTURES.XML", name, name.lower(), 2 * FILL_LEVELS, len(fills))
 
 
 if __name__ == "__main__":

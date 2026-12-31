@@ -69,8 +69,8 @@ A harvester's load remembers its bails by resource (`UnitClass::TFLoad`), and a 
 refinery brings its old owner's mix along.
 
 Silos show green for Tiberium and gold for Ore and gems, whichever their owner has more of (`TF_Fill_Set`). Storage is
-shared, so all of a player's silos look alike. Each silo has two sets of frames, its own game's colour first:
-`SILOFILL` and `TDSILOFILL` add the second one to `SILO` and `TDSILO`, and TS's silo has both in the TS HD pack.
+shared, so all of a player's silos look alike. Each silo has two sets of frames in its art, its own game's colour
+first: `SILO` and `TDSILO` in the mod (`scripts/resource_art.py`) and TS's silo in the TS HD pack.
 Tiberium lies still in RA's silo, without the Ore's swirl. A TS HD pack from before 6.6.0 lacks the TS silo's second
 set, so the pack's update has to be out before TF's.
 
