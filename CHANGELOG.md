@@ -18,6 +18,7 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 - Smoke rises from the chimneys of power plants and refineries, and steam from Tiberian Dawn's cooling towers. It is
   green while most of what their owner has in store is Tiberium, as is the water in the towers, and white for
   Ore and gems. A new colour rises from the chimney as the old one drifts away.
+- The cloud over a harvester unloading at a refinery is green for Tiberium and grey for Ore and gems.
 - Tiberian Dawn tank guns leave craters, as Red Alert's do. So do the Titan's and the Mammoth Tank's.
 
 ### Changed

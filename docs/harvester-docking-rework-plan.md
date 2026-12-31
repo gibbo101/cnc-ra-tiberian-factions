@@ -16,7 +16,7 @@ TS harvester's seats are in `ts-gdi-tree-plan.md`. Walled-field recovery is
 |---|---|---|
 | TD (`UNIT_TDHARV`) | TD (`STRUCT_TDPROC`) | TD's own: limbo'd as cargo, the building's ACTIVE/AUX1/AUX2 cycle banks a bail per cycle (`Mission_Harvest_TD`); capture takes it via `Attached_Object` |
 | RA (`UNIT_HARVESTER`) | any | the visible dust loop below, at that refinery's dock cell; the TD refinery's animation never fires |
-| TD | RA (`STRUCT_REFINERY`) | parks on the south apron, timer-driven offload (`TD_DOCK_OFFLOAD_DELAY`) under one green `ANIM_TIB_FUMES` plume attached to the refinery |
+| TD | RA (`STRUCT_REFINERY`) | parks on the south apron, timer-driven offload (`TD_DOCK_OFFLOAD_DELAY`) under one plume attached to the refinery: `ANIM_TIB_FUMES` for Tiberium, `ANIM_ORE_FUMES` for Ore and gems |
 | TS (`UNIT_TSHARV`) | RA or TD | the TD harvester's park-offload path (no dump frames on the voxel sprite); at a TD refinery it is diverted from the attach path |
 
 **Never fire the TD refinery's dock animation for another harvester:** `PROC.SHP` has a TD
@@ -31,6 +31,10 @@ cadence runs off the harvester. Over the dump frames (SHP index = dump-list valu
    (`Offload_Tiberium_Bail`) until the load is empty, at `DOCK_DUMP_RATE` = 3 ticks a frame
    (decoupled from `Rule.OreDumpRate`).
 3. **Undock, once:** SHP 110, then 102 → 96; `RADIO_OVER_OUT`, back to `MISSION_HARVEST`.
+
+Its dust is green for Tiberium: the art's seven frames with dust, SHP 104 → 110, come again as 111 → 117
+(`scripts/resource_art.py`, which draws the plume for Ore and gems too). `UnitClass::TFIsGreenDust` keeps the colour from
+the start of the unload, as the last dust is drawn with the load gone.
 
 Traps:
 - **The loop wrap and per-bail offload live in `UnitClass::AI`**, every frame. `Mission_Unload`

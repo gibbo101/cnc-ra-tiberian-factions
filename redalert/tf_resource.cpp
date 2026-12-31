@@ -135,6 +135,16 @@ void TF_Bank_Bail(HouseClass& house, FootClass& harvester)
     }
 }
 
+bool TF_Is_Tiberium_Load(TFLoadStruct const& load)
+{
+    for (int i = 0; i < TF_RESOURCE_COUNT; i++) {
+        if (load.Bails[i] > 0 && RESOURCES[i].Fill == TF_FILL_GREEN) {
+            return true;
+        }
+    }
+    return false;
+}
+
 PipEnum TF_Load_Pip(TFLoadStruct const& load, int index, int pips)
 {
     return Pip_At(load.Bails, index, pips);

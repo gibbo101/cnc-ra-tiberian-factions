@@ -91,6 +91,9 @@ OverlayType TF_Harvested_As(OverlayType overlay);
 // Moves one bail from the harvester to the house's store.
 void TF_Bank_Bail(HouseClass& house, FootClass& harvester);
 
+// Whether a harvester has Tiberium aboard.
+bool TF_Is_Tiberium_Load(TFLoadStruct const& load);
+
 // The colour of a filled pip, `pips` of them showing what a load or a store is made of, resource by resource.
 PipEnum TF_Load_Pip(TFLoadStruct const& load, int index, int pips);
 PipEnum TF_Store_Pip(TFStoreStruct const& store, int index, int pips);

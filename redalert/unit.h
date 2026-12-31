@@ -79,6 +79,7 @@ public:
     ** special animation.
     */
     unsigned IsDumping : 1;
+    unsigned TFIsGreenDust : 1; // TF: what it unloads is Tiberium, so the cloud is green
 
     /*
     ** This is a count of the # of loads of the various minerals that the

@@ -306,6 +306,7 @@ UnitClass::UnitClass(UnitType classid, HousesType house)
     , Class(UnitTypes.Ptr((int)classid))
     , Flagged(HOUSE_NONE)
     , IsDumping(false)
+    , TFIsGreenDust(false)
     , Gems(0)
     , Gold(0)
     , Tiberium(0)
@@ -2875,6 +2876,12 @@ int UnitClass::Shape_Number(void) const
                     if (stage >= ARRAY_SIZE(Class->Harvester_Dump_List))
                         stage = ARRAY_SIZE(Class->Harvester_Dump_List) - 1;
                     shapenum = Class->Harvester_Dump_List[stage] + 96;
+                    // TF: the art's seven frames with dust come again after its last, the dust green.
+                    const int FIRST_DUST = 104;
+                    const int DUST_FRAMES = 7;
+                    if (TFIsGreenDust && shapenum >= FIRST_DUST) {
+                        shapenum += DUST_FRAMES;
+                    }
                 }
 #else
             if (stage >= ARRAY_SIZE(Class->Harvester_Dump_List))
@@ -3853,6 +3860,7 @@ int UnitClass::Mission_Unload(void)
 
         if (!IsDumping) {
             IsDumping = true;
+            TFIsGreenDust = TF_Is_Tiberium_Load(TFLoad); // TF: kept for the last of the dust, the load gone by then
             Set_Stage(0);
             // TF: the dust loop's own rate (ticks per frame), apart from Rule.OreDumpRate. It and the bails per cycle
             // set the RA harvester's unload time.
@@ -3912,6 +3920,7 @@ int UnitClass::Mission_Unload(void)
         }
         if (!IsDumping) {
             IsDumping = true; // blocks driving; a refinery captured meanwhile takes it too
+            TFIsGreenDust = TF_Is_Tiberium_Load(TFLoad);
             Assign_Destination(TARGET_NONE);
             TechnoClass* nref = Contact_With_Whom();
             bool ts_dock = (nref != NULL && nref->What_Am_I() == RTTI_BUILDING
@@ -3944,10 +3953,17 @@ int UnitClass::Mission_Unload(void)
             }
 
             TechnoClass* refc = Contact_With_Whom();
+            for (int i = Anims.Count() - 1; i >= 0 && refc != NULL; i--) {
+                AnimClass* old = Anims.Ptr(i);
+                if ((*old == ANIM_TIB_FUMES || *old == ANIM_ORE_FUMES) && old->xObject == refc->As_Target()) {
+                    delete old; // left by a harvester lost at the dock
+                }
+            }
             AnimClass* fumes = (refc != NULL && refc->What_Am_I() == RTTI_BUILDING
                                 && *((BuildingClass*)refc) == STRUCT_TSPROC)
                                    ? NULL
-                                   : new AnimClass(ANIM_TIB_FUMES, Coord_Add(Coord, XYP_Coord(0, -6)));
+                                   : new AnimClass(TFIsGreenDust ? ANIM_TIB_FUMES : ANIM_ORE_FUMES,
+                                                   Coord_Add(Coord, XYP_Coord(0, -6)));
             if (fumes != NULL) {
                 if (refc != NULL && refc->What_Am_I() == RTTI_BUILDING) {
                     fumes->Attach_To(refc);

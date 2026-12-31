@@ -1149,6 +1149,63 @@ TF_TEST(Scene_the_ts_refinerys_empty_corner_is_open_ground)
     delete refinery;
 }
 
+// A harvester's cloud at a refinery is green for Tiberium and the dust's colour for Ore and gems, to its last wisp.
+TF_TEST(Scene_the_unloading_cloud_shows_what_is_unloaded)
+{
+    Start();
+    const int LONGEST_DOCK = 1500;
+    const int FIRST_DUST = 104; // of the RA harvester's art, seven frames, then the same in green
+    const int FIRST_GREEN = 111;
+    HouseClass* house = TF_Host_House(ALLIES);
+    int const stored = house->Tiberium;
+    for (StructType dock : {STRUCT_REFINERY, STRUCT_TDPROC}) {
+        BuildingClass* refinery = Open_Store(dock, ALLIES, Find_Open(6, LAND_CLEAR));
+        if (refinery == NULL) {
+            return;
+        }
+        for (UnitType type : {UNIT_HARVESTER, UNIT_TDHARV, UNIT_TSHARV}) {
+            if (type == UNIT_TDHARV && dock == STRUCT_TDPROC) {
+                continue; // it unloads inside, in the building's own art
+            }
+            for (OverlayType cargo : {OVERLAY_GOLD2, OVERLAY_GEMS3, OVERLAY_TIB01, OVERLAY_TIB02}) {
+                bool const green = cargo == OVERLAY_TIB01 || cargo == OVERLAY_TIB02;
+                Vehicle harvester(type, ALLIES, Coord_Cell(refinery->Center_Coord()) + 4 * MAP_CELL_W);
+                Harvest(harvester.Object, cargo, Rule.BailCount);
+                harvester->Assign_Mission(MISSION_HARVEST);
+                bool docked = false;
+                int plumes[2] = {}, dust[2] = {}, wisps = 0;
+                for (int i = 0; i < LONGEST_DOCK && (!docked || harvester->IsDumping); i++) {
+                    TF_Host_Step();
+                    docked = docked || harvester->IsDumping;
+                    for (int a = 0; a < Anims.Count(); a++) {
+                        plumes[0] += *Anims.Ptr(a) == ANIM_ORE_FUMES;
+                        plumes[1] += *Anims.Ptr(a) == ANIM_TIB_FUMES;
+                    }
+                    int const shape = harvester->Shape_Number();
+                    if (type == UNIT_HARVESTER && harvester->IsDumping && shape >= FIRST_DUST) {
+                        dust[shape >= FIRST_GREEN]++;
+                        wisps += shape == (green ? FIRST_GREEN : FIRST_DUST) + 6;
+                    }
+                }
+                CHECK(docked && !harvester->IsDumping);
+                CHECK_EQ(harvester->Tiberium, 0);
+                CHECK_EQ(plumes[green] > 0, type != UNIT_HARVESTER);
+                CHECK_EQ(dust[green] > 0, type == UNIT_HARVESTER);
+                CHECK_EQ(wisps > 0, type == UNIT_HARVESTER);
+                CHECK_EQ(plumes[!green] + dust[!green], 0);
+                for (int a = Anims.Count() - 1; a >= 0; a--) {
+                    if (*Anims.Ptr(a) == ANIM_ORE_FUMES || *Anims.Ptr(a) == ANIM_TIB_FUMES) {
+                        delete Anims.Ptr(a);
+                    }
+                }
+            }
+        }
+        delete refinery;
+    }
+    house->Tiberium = stored;
+    Settle_Smoke(*house, TFStoreStruct());
+}
+
 // Each shell flies its last cells to the ground. TD's take nothing from the Tiberium there.
 TF_TEST(Scene_every_tank_shell_leaves_a_crater)
 {

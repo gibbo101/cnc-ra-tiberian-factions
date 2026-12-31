@@ -38,6 +38,11 @@ WATER_STEPS = 3  # TF_WATER_STEPS in tf_smoke.h
 PLANTS = {"TDNUKE": [(64, 43, 50, 30)], "TDNUK2": [(64, 40, 50, 30), (184, 134, 37, 24)]}
 WATER_RAMP = np.array([(52, 68, 26), (112, 146, 58), (196, 220, 134)], float)
 
+DUST_FIRST = 104  # the RA harvester's frames with dust, up to its last; UnitClass::Shape_Number adds their number
+NO_DUST = 103     # its bucket up as in those
+DUST = np.array([0.63, 0.56, 0.5])  # its dust's colour for the light of EA's green smoke, and back
+SMOKE = np.array([1.57, 1.97, 1.1])
+
 CHUNK_CANVAS = 48
 CHUNK_SIZE = 25   # px across a chunk's longer side
 CHUNK_KINDS = 3   # BulletClass::Shape_Number reads these two
@@ -266,6 +271,27 @@ def green_water(frame, pools, part):
     return Image.fromarray(rgba.clip(0, 255).round().astype(np.uint8), "RGBA")
 
 
+def tinted(frame, part, tone):
+    """A frame with this part of each pixel in one colour, as light as it was."""
+    rgba = np.asarray(frame).astype(float)
+    light = rgba[..., :3] @ (0.299, 0.587, 0.114)
+    rgba[..., :3] += (light[..., None] * tone - rgba[..., :3]) * part[..., None]
+    return Image.fromarray(rgba.clip(0, 255).round().astype(np.uint8), "RGBA")
+
+
+def green_dust(frames):
+    """The RA harvester's frames with dust again, the dust in the colour of EA's green smoke."""
+    clear = np.asarray(frames[NO_DUST]).astype(float)
+    return [tinted(f, np.clip((np.abs(np.asarray(f) - clear).max(-1) - 3) / 10, 0, 1), SMOKE)
+            for f in frames[DUST_FIRST:]]
+
+
+def grey_smoke(frames):
+    """EA's green smoke in the colour of the RA harvester's dust, its canister as it was."""
+    rgb = [np.asarray(f).astype(float) for f in frames]
+    return [tinted(f, np.clip((c[..., 1] - c[..., 2] - 2) / 12, 0, 1), DUST) for f, c in zip(frames, rgb)]
+
+
 def write_blue_pip():
     """EA's green pip in blue, and the launcher's list of UI shapes with it as the next UI_PIP number the DLL names."""
     green = meg_extract.read_member(COMMON_MEG, COMMON_ART + "UI\\PIP\\PIP_GREEN.TGA")
@@ -299,6 +325,9 @@ def main():
     ra = fill_frames(zip_frames(ra_silo), TIBERIUM_RAMP, still=True)
     td_silo = os.path.join(ART, "STRUCTURES/TDSILO.ZIP")
     td = fill_frames(zip_frames(td_silo), ORE_RAMP)
+    ra_harvester = io.BytesIO(meg_extract.read_member(RA_MEG, f"{RA_ART}UNITS\\HARV.ZIP"))
+    green = green_dust(zip_frames(ra_harvester))
+    grey = grey_smoke(zip_frames(io.BytesIO(meg_extract.read_member(RA_MEG, f"{RA_ART}VFX\\SMOKLAND.ZIP"))))
     plants = {}
     for name, pools in PLANTS.items():
         blue_ones = zip_frames(os.path.join(ART, f"STRUCTURES/{name}.ZIP"))[:PLANT_FRAMES]
@@ -307,6 +336,7 @@ def main():
     if len(sys.argv) > 1:
         for name, frames, columns in (("chunks", chunks, CHUNK_KINDS * CHUNK_SPIN), ("rise", rise, RISE_STAGES),
                                       ("blue", blue["TEMPERATE"], 12), ("ra-silo", ra, 10), ("td-silo", td, 10),
+                                      ("green-dust", green, 7), ("grey-smoke", grey, 12),
                                       *((name.lower(), frames, PLANT_FRAMES) for name, frames in plants.items())):
             sheet(frames, columns, os.path.join(sys.argv[1], f"{name}.png"))
         return
@@ -318,6 +348,10 @@ def main():
     write_zip("VFX", "TIBRISE", rise)
     write_tiles("RA_VFX.XML", "TIBRISE", "tibrise", 0, len(rise))
     write_blue_pip()
+    write_zip("VFX", "TFDUST", grey)
+    write_tiles("RA_VFX.XML", "TFDUST", "tfdust", 0, len(grey))
+    write_zip("UNITS", "HARV", green, ra_harvester, DUST_FIRST + len(green))
+    write_tiles("RA_UNITS.XML", "HARV", "harv", DUST_FIRST + len(green), len(green))
     for name, frames in plants.items():
         write_zip("STRUCTURES", name, frames, os.path.join(ART, f"STRUCTURES/{name}.ZIP"), PLANT_FRAMES)
         write_tiles("RA_STRUCTURES.XML", name, name.lower(), PLANT_FRAMES, len(frames))

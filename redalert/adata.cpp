@@ -2429,6 +2429,9 @@ static AnimTypeClass const R2UcCons(ANIM_R2_UCCONS, "TFUCCONS", 17, 0, false, fa
 // Firestorm [Web] (ANIM_TS_WEB): a strand of the Reaper's net, StateAIAdvance=2 over its 10 frames.
 static AnimTypeClass const TsWeb(ANIM_TS_WEB, "TSWEB", 4, 0, false, false, false, false, false, false, false, false, false, 0, 2, 0, 0, 0, 10, 0, VOC_NONE, ANIM_NONE, 10, 0x100);
 
+// ANIM_TIB_FUMES in the RA harvester's dust colour, for a load of Ore or gems.
+static AnimTypeClass const OreFumes(ANIM_ORE_FUMES, "TFDUST", 32, 72, false, true, false, false, false, false, false, false, false, 0, 2, 0, 72, 91, -1, 15, VOC_NONE, ANIM_NONE);
+
 // Tiberium's crystals rising (ANIM_TIB_RISE), four seconds on the ground. Draw_It picks the set for the cell's density.
 static AnimTypeClass const TibRise(ANIM_TIB_RISE, "TIBRISE", 24, 0, false, false, false, false, false, false, true, false, false, 0, 6, 0, 0, 0, 10, 0, VOC_NONE, ANIM_NONE, 10, 0x100);
 
@@ -2749,6 +2752,7 @@ void AnimTypeClass::Init_Heap(void)
     new AnimTypeClass(TdStegDie);
     new AnimTypeClass(TdRaptDie);
     new AnimTypeClass(TibRise);
+    new AnimTypeClass(OreFumes);
 }
 
 /***********************************************************************************************
@@ -2791,6 +2795,9 @@ void AnimTypeClass::One_Time(void)
     }
 
 #ifdef REMASTER_BUILD
+    // TF: ANIM_ORE_FUMES has no classic SHP either: its size is that of the plume it recolours.
+    ((void const*&)As_Reference(ANIM_ORE_FUMES).ImageData) = As_Reference(ANIM_TIB_FUMES).ImageData;
+
     // TF: the TD Flamethrower, Chem Warrior and Flame Tank jets are HD tiles with no classic SHP, so they borrow
     // FBALL1's ImageData to pass Draw_It's NULL guard; the overlay then draws the real tile by IniName.
     {

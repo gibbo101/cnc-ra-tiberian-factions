@@ -3075,6 +3075,7 @@ typedef enum AnimType : short
     ANIM_TDSTEG_DIE,
     ANIM_TDRAPT_DIE,
     ANIM_TIB_RISE, // Tiberium's crystals coming up under the resource they take over.
+    ANIM_ORE_FUMES, // ANIM_TIB_FUMES for a load of Ore or gems, in the colour of the RA harvester's dust.
 
     ANIM_COUNT,
     ANIM_FIRST = 0
