@@ -214,6 +214,7 @@ void BulletTypeClass::Init_Heap(void)
     new BulletTypeClass("TSBallistic");    // BULLET_TSBALLISTIC (TS [Ballistic] -- the Artillery's shell)
     new BulletTypeClass("TSDualCluster");  // BULLET_TSDUALCLUSTER (Firestorm [DualCluster] -- the Reaper's missile)
     new BulletTypeClass("TSWebCapsule");   // BULLET_TSWEBCAPSULE (Firestorm [WebCapsule] -- the Reaper's net)
+    new BulletTypeClass("TFChunk");        // BULLET_TFCHUNK (a chunk out of a destroyed store)
 
     // TF: TD-ported bullets run TD's own AI and Unlimbo; the flag is set here, as rules.ini cannot set it.
     BulletTypes.Ptr((int)BULLET_SSM)->IsTDPort = true;
@@ -321,7 +322,7 @@ void BulletTypeClass::One_Time(void)
         ((void const*&)tspulsball.ImageData) = donor.ImageData;
     }
     static BulletType const protons[] = {BULLET_TSPROTONTORPEDO, BULLET_TSPROTONBLAST, BULLET_TSMULTIMISSILE,
-                                         BULLET_TSWEBCAPSULE};
+                                         BULLET_TSWEBCAPSULE, BULLET_TFCHUNK};
     for (BulletType proton : protons) {
         BulletTypeClass& bullet = As_Reference(proton);
         if (bullet.ImageData == NULL) {

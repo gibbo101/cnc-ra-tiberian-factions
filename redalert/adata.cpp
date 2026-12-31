@@ -2429,6 +2429,9 @@ static AnimTypeClass const R2UcCons(ANIM_R2_UCCONS, "TFUCCONS", 17, 0, false, fa
 // Firestorm [Web] (ANIM_TS_WEB): a strand of the Reaper's net, StateAIAdvance=2 over its 10 frames.
 static AnimTypeClass const TsWeb(ANIM_TS_WEB, "TSWEB", 4, 0, false, false, false, false, false, false, false, false, false, 0, 2, 0, 0, 0, 10, 0, VOC_NONE, ANIM_NONE, 10, 0x100);
 
+// Tiberium's crystals rising (ANIM_TIB_RISE), four seconds on the ground. Draw_It picks the set for the cell's density.
+static AnimTypeClass const TibRise(ANIM_TIB_RISE, "TIBRISE", 24, 0, false, false, false, false, false, false, true, false, false, 0, 6, 0, 0, 0, 10, 0, VOC_NONE, ANIM_NONE, 10, 0x100);
+
 // TD's dinosaur deaths, ported from TD's TRIC, TREX, STEG and RAPT anims: each plays the death frames at the end of
 // its unit's own art, so the art name is the unit's.
 static AnimTypeClass const TdTricDie(ANIM_TDTRIC_DIE,
@@ -2745,6 +2748,7 @@ void AnimTypeClass::Init_Heap(void)
     new AnimTypeClass(TdTrexDie);
     new AnimTypeClass(TdStegDie);
     new AnimTypeClass(TdRaptDie);
+    new AnimTypeClass(TibRise);
 }
 
 /***********************************************************************************************

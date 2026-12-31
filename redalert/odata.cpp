@@ -296,6 +296,10 @@ static OverlayTypeClass const Tib01(OVERLAY_TIB01, // Overlay type number.
                                     false          // Is this a crate?
 );
 
+// TD Tiberium in blue (OVERLAY_TIB02): TIB01 but for its worth and its pace. Classic draws borrow TIB01's frames.
+static OverlayTypeClass const Tib02(OVERLAY_TIB02, "TIB02", TXT_GEMS, LAND_TIBERIUM, 0, 0, true, false, false, false,
+                                    true, false, false, false, false);
+
 // TS's green and blue Tiberium (OVERLAY_TSTIB, OVERLAY_TSTIBB): Tiberium in every rule, drawn by AssetName from TS's
 // art; classic draws borrow TIB01's frames.
 static OverlayTypeClass const TsTib(OVERLAY_TSTIB, "TIBTS", TXT_GOLD, LAND_TIBERIUM, 0, 0, true, false, false, false,
@@ -700,6 +704,7 @@ void OverlayTypeClass::Init_Heap(void)
     new OverlayTypeClass(Ra2Ore);       // OVERLAY_RA2ORE
     new OverlayTypeClass(Ra2Gems);      // OVERLAY_RA2GEMS
     new OverlayTypeClass(Ra2Wall);      // OVERLAY_RA2WALL
+    new OverlayTypeClass(Tib02);        // OVERLAY_TIB02
 }
 
 /***********************************************************************************************
@@ -973,7 +978,7 @@ void OverlayTypeClass::Init(TheaterType theater)
             if (index == OVERLAY_TIB01 && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_GOLD1).Get_Image_Data();
             }
-            if (TF_Is_Laid_Tiberium(index) && overlay.ImageData == NULL) {
+            if ((index == OVERLAY_TIB02 || TF_Is_Laid_Tiberium(index)) && overlay.ImageData == NULL) {
                 overlay.ImageData = As_Reference(OVERLAY_TIB01).Get_Image_Data();
             }
             if ((index == OVERLAY_TSWALL || index == OVERLAY_TSNWALL || index == OVERLAY_TSSPANW
@@ -1034,11 +1039,11 @@ COORDINATE OverlayTypeClass::Coord_Fixup(COORDINATE coord) const
 }
 
 /*
-**	True for the overlays that act as Tiberium: TD's TIB01, TS's green and blue and RA2's ore and gems.
+**	True for the overlays that act as Tiberium: TD's and TS's green and blue and RA2's ore and gems.
 */
 bool TF_Is_Tiberium(OverlayType overlay)
 {
-    return overlay == OVERLAY_TIB01 || TF_Is_Laid_Tiberium(overlay);
+    return overlay == OVERLAY_TIB01 || overlay == OVERLAY_TIB02 || TF_Is_Laid_Tiberium(overlay);
 }
 
 /*

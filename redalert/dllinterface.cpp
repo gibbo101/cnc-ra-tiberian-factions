@@ -12222,15 +12222,17 @@ void DLLExportClass::Cell_Class_Draw_It(CNCDynamicMapStruct* dynamic_map,
 
             strncpy(overlay_entry.AssetName, overlay_type.IniName, CNC_OBJECT_ASSET_NAME_LENGTH);
             // TF: TD's theatres' tilesets lack TIB01 and draw Tiberium from TI1 to TI12, one fixed pick per cell.
-            if (cell_ptr->Overlay == OVERLAY_TIB01 && Scen.Theater >= THEATER_DESERT) {
+            if ((cell_ptr->Overlay == OVERLAY_TIB01 || cell_ptr->Overlay == OVERLAY_TIB02)
+                && Scen.Theater >= THEATER_DESERT) {
                 snprintf(overlay_entry.AssetName,
                          CNC_OBJECT_ASSET_NAME_LENGTH,
                          "TI%u",
                          1 + ((unsigned)cell * 2654435761u >> 20) % 12);
             }
-            // TF: Tiberium goes out as GEMS3, whose radar pip is green (TS's blue and RA2's gems as GEMS1, RA2's ore
-            // as GOLD1), and TS walls as BRIK for the launcher's wall and sell rules. AssetName draws the real art.
-            overlay_entry.Type = (cell_ptr->Overlay == OVERLAY_TSTIBB || cell_ptr->Overlay == OVERLAY_RA2GEMS)
+            // TF: Tiberium goes out as GEMS3, whose radar pip is green (blue Tiberium and RA2's gems as GEMS1, RA2's
+            // ore as GOLD1), and TS walls as BRIK for the launcher's wall and sell rules. AssetName draws the real art.
+            overlay_entry.Type = (cell_ptr->Overlay == OVERLAY_TIB02 || cell_ptr->Overlay == OVERLAY_TSTIBB
+                                  || cell_ptr->Overlay == OVERLAY_RA2GEMS)
                                      ? (short)OVERLAY_GEMS1
                                      : (cell_ptr->Overlay == OVERLAY_RA2ORE)
                                      ? (short)OVERLAY_GOLD1

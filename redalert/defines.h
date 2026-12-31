@@ -1461,6 +1461,7 @@ typedef enum BulletType : char
     BULLET_TSBALLISTIC,     // TS [Ballistic]: the Artillery's accurate arcing 155mm shell.
     BULLET_TSDUALCLUSTER,   // Firestorm [DualCluster]: the Reaper's missile, splitting into two homing rockets (bullet.cpp).
     BULLET_TSWEBCAPSULE,    // Firestorm [WebCapsule]: the Reaper's net, ground only, drawn with TSWEB.
+    BULLET_TFCHUNK,         // A chunk of resource thrown out of a destroyed store. It lies where it lands.
 
     BULLET_COUNT,
     BULLET_FIRST = 0
@@ -1851,6 +1852,8 @@ typedef enum OverlayType : char
     // TF: a converted RA2 map's wall cell, a brick wall drawn by the map's own picture; when it falls, the cells its
     // picture covered draw the map's art (tf_ts_maps.cpp).
     OVERLAY_RA2WALL,
+    // TF: TD's Tiberium in blue, what it turns gems into. It banks as gems.
+    OVERLAY_TIB02,
 
     OVERLAY_COUNT,
     OVERLAY_FIRST = 0
@@ -3071,6 +3074,7 @@ typedef enum AnimType : short
     ANIM_TDTREX_DIE,
     ANIM_TDSTEG_DIE,
     ANIM_TDRAPT_DIE,
+    ANIM_TIB_RISE, // Tiberium's crystals coming up under the resource they take over.
 
     ANIM_COUNT,
     ANIM_FIRST = 0
