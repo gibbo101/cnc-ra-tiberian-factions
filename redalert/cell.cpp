@@ -3353,7 +3353,7 @@ bool CellClass::Spread_Tiberium(bool forced)
         CellClass* newcell = Adjacent_Cell(index + offset);
 
         if (newcell != NULL && newcell->Can_Tiberium_Germinate()) {
-            // TF: a field spreads as its own resource, so Tiberium and Ore never mix.
+            // TF: a field spreads as its own resource, so spreading never mixes Tiberium and Ore.
             OverlayType spawn = TF_Is_Tiberium(Overlay) ? Overlay : Random_Pick(OVERLAY_GOLD1, OVERLAY_GOLD4);
             new OverlayClass(spawn, newcell->Cell_Number());
             newcell->OverlayData = 0;

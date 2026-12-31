@@ -211,6 +211,7 @@ if(BUILD_REMASTERRA)
         tf_music.cpp
         tf_music_codec.cpp
         tf_music_import.cpp
+        tf_environment.cpp
         tf_settings.cpp
         tf_updates.cpp
         tf_whatsnew.cpp

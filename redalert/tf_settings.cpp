@@ -34,6 +34,8 @@ bool UnitsAStar = true;
 bool UnitsGiveWay = true;
 bool UnitsHarvesters = true;
 bool UnitsSeeThrough = true;
+bool EnvironmentSpills = true;
+bool EnvironmentTakeover = true;
 
 /*
 **	A house's sidebar bits: its launcher's when sent this match, else the host's file as the match read it.
@@ -144,6 +146,8 @@ void TF_Settings_Load(bool campaign)
     UnitsGiveWay = TF_Setting_On("Units", "GiveWay");
     UnitsHarvesters = TF_Setting_On("Units", "Harvesters");
     UnitsSeeThrough = TF_Setting_On("Units", "SeeThrough");
+    EnvironmentSpills = TF_Setting_On("Environment", "Spills");
+    EnvironmentTakeover = TF_Setting_On("Environment", "Takeover");
     for (int house = 0; house < TF_SETTINGS_MAX_HOUSES; house++) {
         HouseSidebar[house] = 0;
     }
@@ -224,4 +228,14 @@ bool TF_Units_Harvesters(void)
 bool TF_Units_See_Through(void)
 {
     return UnitsSeeThrough;
+}
+
+bool TF_Environment_Spills(void)
+{
+    return EnvironmentSpills;
+}
+
+bool TF_Environment_Takeover(void)
+{
+    return EnvironmentTakeover;
 }

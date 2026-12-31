@@ -106,6 +106,7 @@
 
 #include "function.h"
 #include "tf_settings.h"
+#include "tf_environment.h"
 #include "tf_log.h"
 #include "tf_laserfence.h"
 #include "tf_grid.h"
@@ -1385,7 +1386,9 @@ void BuildingClass::AI(void)
     */
     if (Strength == 0) {
         if (CountDown == 0) {
+            int spill = TF_Take_Spill(*this); // TF: what a silo or refinery held falls out where it stood
             Limbo();
+            TF_Lay_Spill(*this, spill);
             Drop_Debris(WhomToRepay);
             delete this;
         }
@@ -2334,7 +2337,7 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
                 CountDown = 0;
                 Set_Rate(0);
             } else {
-                CountDown = 8;
+                CountDown = TF_Ruin_Frames(*this, 8); // TF: a silo's spill isn't burnt by its own fireballs
             }
 
             /*

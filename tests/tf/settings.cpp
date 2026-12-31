@@ -17,6 +17,20 @@ TF_TEST(Settings_are_on_without_a_file)
     CHECK(TF_Units_Give_Way());
     CHECK(TF_Units_Harvesters());
     CHECK(TF_Units_See_Through());
+    CHECK(TF_Environment_Spills());
+    CHECK(TF_Environment_Takeover());
+}
+
+TF_TEST(Settings_the_environment_switches_work_apart)
+{
+    TF_Test_Write("tf_settings.ini", "[Environment]\r\nSpills=0\r\n");
+    TF_Settings_Load(false);
+    CHECK(!TF_Environment_Spills());
+    CHECK(TF_Environment_Takeover());
+    TF_Test_Write("tf_settings.ini", "[Environment]\r\nTakeover=0\r\n");
+    TF_Settings_Load(true);
+    CHECK(TF_Environment_Spills());
+    CHECK(!TF_Environment_Takeover());
 }
 
 TF_TEST(Settings_classic_ai_turns_every_ai_switch_off)

@@ -3868,7 +3868,7 @@ void __stdcall Encyclopedia_Menu_Click(void*)
 **	page's frame run by SplashScreen, page tabs, each page a category list beside the picked category's options.
 */
 const int SETTINGS_PAGES = 3;      // PAGES in scripts/bui_settings_build.py
-const int SETTINGS_CATEGORIES = 3; // CATEGORY_ROWS in scripts/bui_settings_build.py
+const int SETTINGS_CATEGORIES = 4; // CATEGORY_ROWS in scripts/bui_settings_build.py
 const int MUSIC_ROWS = 5;          // MUSIC_ROWS in scripts/bui_settings_build.py
 const int MUSIC_MIX_ROW = 0;
 const int MUSIC_TS_ROW = 3;
@@ -4037,6 +4037,16 @@ const SwitchInfo UNITS_SWITCHES[] = {
      L"STEALTH",
      {{L"ON", true, L"Yours see-through, as TS"}, {L"OFF", false, L"Grey shimmer, as vanilla"}}}};
 
+const SwitchInfo ENVIRONMENT_SWITCHES[] = {
+    {"Environment",
+     "Spills",
+     L"SPILLS",
+     {{L"ON", true, L"Silos spill what they held"}, {L"OFF", false, L"Lost with it, as vanilla"}}},
+    {"Environment",
+     "Takeover",
+     L"TIBERIUM TAKES ORE",
+     {{L"ON", true, L"Slowly eats into Ore"}, {L"OFF", false, L"The two never mix"}}}};
+
 const CategoryInfo GAMEPLAY_CATEGORIES[] = {{L"TF AI",
                                              L"Classic, fog, waves, navy, radar",
                                              L"TF AI",
@@ -4060,12 +4070,21 @@ const CategoryInfo GAMEPLAY_CATEGORIES[] = {{L"TF AI",
                                              ARRAY_SIZE(BATTLEFIELD_SWITCHES),
                                              {L"Each player's own choice,", L"in LAN games too."},
                                              NULL,
+                                             NULL},
+                                            {L"ENVIRONMENT",
+                                             L"Tiberium and Ore",
+                                             L"ENVIRONMENT",
+                                             ENVIRONMENT_SWITCHES,
+                                             ARRAY_SIZE(ENVIRONMENT_SWITCHES),
+                                             {L"In a LAN game the host's settings", L"apply to every player."},
+                                             NULL,
                                              NULL}};
 
 static_assert(ARRAY_SIZE(SIDEBAR_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(BATTLEFIELD_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(TF_AI_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(UNITS_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
+static_assert(ARRAY_SIZE(ENVIRONMENT_SWITCHES) <= MUSIC_ROWS, "a category shows at most MUSIC_ROWS rows");
 static_assert(ARRAY_SIZE(GENERAL_CATEGORIES) <= SETTINGS_CATEGORIES, "the page lists at most SETTINGS_CATEGORIES");
 static_assert(ARRAY_SIZE(GAMEPLAY_CATEGORIES) <= SETTINGS_CATEGORIES, "the page lists at most SETTINGS_CATEGORIES");
 
