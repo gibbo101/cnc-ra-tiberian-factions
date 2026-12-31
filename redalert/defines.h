@@ -3311,7 +3311,8 @@ typedef enum PipEnum : unsigned char
     PIP_DECOY,    // word "Decoy" for fake buildings
     PIP_LETTERF,  // letter 'F' for signifying in-formation
     PIP_MEDIC,    // Little medic red cross.
-    PIP_PRI       // Abbreviated "Primary" for kennel
+    PIP_PRI,      // Abbreviated "Primary" for kennel
+    PIP_TF_BLUE   // TF: full pip in blue, a shape scripts/resource_art.py adds to the launcher's UI_PIP
 } PipEnum;
 
 /****************************************************************************

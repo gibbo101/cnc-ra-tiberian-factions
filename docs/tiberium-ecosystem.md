@@ -1,8 +1,8 @@
 # Tiberium ecosystem
 
 **Status:** Reference; shipped in 2.0.0. Tiberium on RA maps: its overlays, what it takes over, blossom trees, the
-damage it does to infantry, and Visceroids. Takeovers, blue Tiberium, spills, silo colours and the
-TD shells' craters are built for 6.6.0.
+damage it does to infantry, and Visceroids. Takeovers, blue Tiberium, spills, silo and pip colours and
+the TD shells' craters are built for 6.6.0.
 
 ## The overlay
 
@@ -36,6 +36,7 @@ Harvesting, storage, spills, takeovers and the silos' colours all read it.
 | `FullCell` | levels in a full cell: 3 for gems, 12 for the rest |
 | `Fill` | the silo's colour for it |
 | `Rise` | its set of rising crystals in `TIBRISE`, or -1 |
+| `Pip` | the colour of its pips |
 
 To add a resource: an entry at the end of `TFResourceType`, its row, three chunk shapes in `scripts/resource_art.py`
 (`chunk_sources`, in the enum's order) and the new frame count of `TFCHUNK` in `scripts/build_tfassets.sh`.
@@ -61,6 +62,14 @@ higher one speeds up every pass, and none stops it with the rest of the growth.
   colours.
 - **In a store** (`TF_Store_AI`): every `GrowthRate` minutes, while Tiberium grows, the highest rank in it takes a
   tenth of the whole from the lower ones, in the same colours. The credits stay the same.
+
+## Pips
+
+The pips of a harvester share out what is aboard: gold for Ore, red for gems, green for Tiberium and blue for blue
+Tiberium (`TF_Load_Pip`). A refinery breaks the rich ones down, so the pips of refineries and silos are gold for Ore and
+gems and green for any Tiberium (`TF_Pip_Shown`). The launcher has no blue pip, so the mod ships its `COMMON_UI.XML`
+with one more `UI_PIP` shape, `PIP_TF_BLUE`'s number (`scripts/resource_art.py`). In classic graphics the blue one is
+white.
 
 ## What a store is made of
 

@@ -867,6 +867,40 @@ TF_TEST(Scene_blue_tiberium_keeps_half_the_pace_of_green)
     Clear_Round(cell);
 }
 
+// The pips of a load or a store share out its resources: gold Ore, red gems, green Tiberium and blue. A store
+// shows gems as Ore and blue Tiberium as green.
+TF_TEST(Scene_the_pips_show_what_is_aboard_and_in_store)
+{
+    Start();
+    HouseClass* house = TF_Host_House(GDI);
+    Building silo(STRUCT_TDSILO, GDI, Find_Open(3, LAND_CLEAR));
+    Vehicle tank(UNIT_JEEP, GDI, Find_Open(1, LAND_CLEAR));
+    struct
+    {
+        TFStoreStruct Stored;
+        PipEnum Pips[4];
+    } const rows[] = {{Mix(100, 0, 0), {PIP_ENGINEER, PIP_ENGINEER, PIP_ENGINEER, PIP_ENGINEER}},
+                      {Mix(50, 50, 0), {PIP_ENGINEER, PIP_ENGINEER, PIP_COMMANDO, PIP_COMMANDO}},
+                      {Mix(0, 0, 75, 25), {PIP_FULL, PIP_FULL, PIP_FULL, PIP_TF_BLUE}},
+                      {Mix(25, 25, 25, 25), {PIP_ENGINEER, PIP_COMMANDO, PIP_FULL, PIP_TF_BLUE}}};
+    for (auto const& row : rows) {
+        house->TFStored = row.Stored;
+        TFLoadStruct load = {};
+        for (int i = 0; i < TF_RESOURCE_COUNT; i++) {
+            load.Bails[i] = row.Stored.Part[i];
+        }
+        for (int i = 0; i < 4; i++) {
+            bool const ore = row.Pips[i] == PIP_ENGINEER || row.Pips[i] == PIP_COMMANDO;
+            CHECK_EQ(TF_Pip_Shown(*silo.Object, i, 4), ore ? PIP_ENGINEER : PIP_FULL);
+            CHECK_EQ(TF_Load_Pip(load, i, 4), row.Pips[i]);
+            CHECK_EQ(TF_Pip_Shown(*tank.Object, i, 4), PIP_FULL);
+        }
+    }
+    house->TFStored = TFStoreStruct();
+    Building ra_silo(STRUCT_STORAGE, GDI, Find_Open(3, LAND_CLEAR));
+    CHECK_EQ(TF_Pip_Shown(*ra_silo.Object, 0, 4), PIP_ENGINEER);
+}
+
 // Every silo has a set of frames for Ore and gems and one for Tiberium, its own game's first.
 TF_TEST(Scene_a_silo_shows_what_its_owner_has_stored)
 {

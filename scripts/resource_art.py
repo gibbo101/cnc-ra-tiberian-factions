@@ -25,6 +25,10 @@ DATA = os.path.join(REPO, "resources/remaster_mods/Vanilla_RA/Data")
 ART = os.path.join(DATA, "ART/TEXTURES/SRGB/RED_ALERT")
 TILESETS = os.path.join(DATA, "XML/TILESETS")
 RA_MEG = steam_library.path("common/CnCRemastered/Data/TEXTURES_RA_SRGB.MEG")
+COMMON_MEG = steam_library.path("common/CnCRemastered/Data/TEXTURES_COMMON_SRGB.MEG")
+COMMON_ART = "DATA\\ART\\TEXTURES\\SRGB\\COMMON\\"
+CONFIG_MEG = steam_library.path("common/CnCRemastered/Data/CONFIG.MEG")
+BLUE_PIP = 22  # PIP_TF_BLUE
 RA_ART = "DATA\\ART\\TEXTURES\\SRGB\\RED_ALERT\\"
 
 FILL_LEVELS = 5  # healthy, then as many damaged
@@ -243,6 +247,23 @@ def fill_frames(frames, tones, still=False):
     return [filled(full, bare, tones, still) for full, bare in zip(frames, empty)]
 
 
+def write_blue_pip():
+    """EA's green pip in blue, and the launcher's list of UI shapes with it as the next UI_PIP number the DLL names."""
+    green = meg_extract.read_member(COMMON_MEG, COMMON_ART + "UI\\PIP\\PIP_GREEN.TGA")
+    r, g, b, a = Image.open(io.BytesIO(green)).convert("RGBA").split()
+    path = os.path.join(DATA, "ART/TEXTURES/SRGB/COMMON/UI/PIP/TF_PIP_BLUE.TGA")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    Image.merge("RGBA", (r, Image.blend(b, g, 0.45), g, a)).save(path, "TGA")
+    stock = meg_extract.read_member(CONFIG_MEG, "DATA\\XML\\TILESETS\\COMMON_UI.XML").decode()
+    end = "\t\t</Tiles>"
+    tile = ("\t\t\t<Tile>\n\t\t\t\t<Key>\n\t\t\t\t\t<Name>UI_PIP</Name>\n"
+            f"\t\t\t\t\t<Shape>{BLUE_PIP}</Shape>\n\t\t\t\t</Key>\n\t\t\t\t<Value>\n\t\t\t\t\t<Frames>\n"
+            "\t\t\t\t\t\t<Frame>pip/tf_pip_blue.tga</Frame>\n\t\t\t\t\t</Frames>\n\t\t\t\t</Value>\n\t\t\t</Tile>\n")
+    assert stock.count(end) == 1
+    with open(os.path.join(DATA, "XML/TILESETS/COMMON_UI.XML"), "w", newline="") as out:
+        out.write(stock.replace(end, tile.replace("\n", "\r\n") + end))
+
+
 def sheet(frames, columns, path):
     w, h = frames[0].size
     out = Image.new("RGBA", (columns * w, -(-len(frames) // columns) * h), (96, 104, 88, 255))
@@ -271,6 +292,7 @@ def main():
         write_tiles(f"RA_TERRAIN_{theatre}.XML", "TIB02", "tib02", 0, len(blue[theatre]))
     write_zip("VFX", "TIBRISE", rise)
     write_tiles("RA_VFX.XML", "TIBRISE", "tibrise", 0, len(rise))
+    write_blue_pip()
     # The launcher opens only the ZIPs that share a tile's name, so the second fill goes in the silo's own.
     for name, silo, fills in (("SILO", ra_silo, ra), ("TDSILO", td_silo, td)):
         write_zip("STRUCTURES", name, fills, silo, 2 * FILL_LEVELS)

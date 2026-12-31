@@ -214,6 +214,18 @@ TFFillType TF_Fill_Shown(BuildingClass const& building)
     return TF_Fill_Of(stored);
 }
 
+PipEnum TF_Pip_Shown(TechnoClass const& techno, int index, int pips)
+{
+    if (techno.What_Am_I() != RTTI_BUILDING || ((BuildingClass const&)techno).Class->Capacity <= 0) {
+        return PIP_FULL;
+    }
+    TFStoreStruct const& stored = techno.House->TFStored;
+    if (TF_Main_Resource(stored) == TF_RESOURCE_NONE) {
+        return TF_Store_Pip(TF_Store_Of(Usual_Resource((BuildingClass const&)techno)), index, pips);
+    }
+    return TF_Store_Pip(stored, index, pips);
+}
+
 int TF_Fill_Set(BuildingClass const& building)
 {
     TFFillType const own = building == STRUCT_STORAGE ? TF_FILL_ORE : TF_FILL_GREEN;

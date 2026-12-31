@@ -12,14 +12,14 @@ namespace
     const int SMOKE_CREDITS = 2100;        // what the smoke's mix counts as at the least: three full loads of Ore
 
     const TFResourceInfo RESOURCES[] = {
-        {OVERLAY_GOLD1, OVERLAY_GOLD4, false, 1, 0, 12, TF_FILL_ORE, -1},    // TF_RESOURCE_ORE
-        {OVERLAY_GEMS1, OVERLAY_GEMS4, true, 4, 0, 3, TF_FILL_ORE, -1},      // TF_RESOURCE_GEMS
-        {OVERLAY_TIB01, OVERLAY_TIB01, false, 1, 1, 12, TF_FILL_GREEN, 0},   // TF_RESOURCE_TD_TIBERIUM
-        {OVERLAY_TIB02, OVERLAY_TIB02, true, 1, 1, 12, TF_FILL_GREEN, 1},    // TF_RESOURCE_TD_BLUE
-        {OVERLAY_TSTIB, OVERLAY_TSTIB, false, 1, 2, 12, TF_FILL_GREEN, -1},  // TF_RESOURCE_TS_TIBERIUM
-        {OVERLAY_TSTIBB, OVERLAY_TSTIBB, true, 4, 2, 12, TF_FILL_GREEN, -1}, // TF_RESOURCE_TS_BLUE
-        {OVERLAY_RA2ORE, OVERLAY_RA2ORE, false, 1, 0, 12, TF_FILL_ORE, -1},  // TF_RESOURCE_RA2_ORE
-        {OVERLAY_RA2GEMS, OVERLAY_RA2GEMS, true, 4, 0, 12, TF_FILL_ORE, -1}, // TF_RESOURCE_RA2_GEMS
+        {OVERLAY_GOLD1, OVERLAY_GOLD4, false, 1, 0, 12, TF_FILL_ORE, -1, PIP_ENGINEER},    // TF_RESOURCE_ORE
+        {OVERLAY_GEMS1, OVERLAY_GEMS4, true, 4, 0, 3, TF_FILL_ORE, -1, PIP_COMMANDO},      // TF_RESOURCE_GEMS
+        {OVERLAY_TIB01, OVERLAY_TIB01, false, 1, 1, 12, TF_FILL_GREEN, 0, PIP_FULL},       // TF_RESOURCE_TD_TIBERIUM
+        {OVERLAY_TIB02, OVERLAY_TIB02, true, 1, 1, 12, TF_FILL_GREEN, 1, PIP_TF_BLUE},     // TF_RESOURCE_TD_BLUE
+        {OVERLAY_TSTIB, OVERLAY_TSTIB, false, 1, 2, 12, TF_FILL_GREEN, -1, PIP_FULL},      // TF_RESOURCE_TS_TIBERIUM
+        {OVERLAY_TSTIBB, OVERLAY_TSTIBB, true, 4, 2, 12, TF_FILL_GREEN, -1, PIP_TF_BLUE},  // TF_RESOURCE_TS_BLUE
+        {OVERLAY_RA2ORE, OVERLAY_RA2ORE, false, 1, 0, 12, TF_FILL_ORE, -1, PIP_ENGINEER},  // TF_RESOURCE_RA2_ORE
+        {OVERLAY_RA2GEMS, OVERLAY_RA2GEMS, true, 4, 0, 12, TF_FILL_ORE, -1, PIP_COMMANDO}, // TF_RESOURCE_RA2_GEMS
     };
     static_assert(sizeof(RESOURCES) / sizeof(RESOURCES[0]) == TF_RESOURCE_COUNT, "every resource has its row");
 
@@ -35,6 +35,25 @@ namespace
             }
         }
         return (TFResourceType)highest;
+    }
+
+    /*
+    **	The colour in the middle of the pip's share of the whole, the resources laid side by side in the table's order.
+    */
+    template <class T> PipEnum Pip_At(T const (&amounts)[TF_RESOURCE_COUNT], int index, int pips)
+    {
+        long long whole = 0;
+        for (T amount : amounts) {
+            whole += amount;
+        }
+        long long passed = 0;
+        for (int i = 0; i < TF_RESOURCE_COUNT; i++) {
+            passed += amounts[i];
+            if (passed * 2 * pips > whole * (2 * index + 1)) {
+                return RESOURCES[i].Pip;
+            }
+        }
+        return PIP_FULL;
     }
 
     /*
@@ -115,6 +134,18 @@ void TF_Bank_Bail(HouseClass& house, FootClass& harvester)
     if (credits > 0) {
         TF_Bank(house, TF_Store_Of(type), credits);
     }
+}
+
+PipEnum TF_Load_Pip(TFLoadStruct const& load, int index, int pips)
+{
+    return Pip_At(load.Bails, index, pips);
+}
+
+PipEnum TF_Store_Pip(TFStoreStruct const& store, int index, int pips)
+{
+    PipEnum const pip = Pip_At(store.Part, index, pips);
+    // The refinery breaks the rich ones down: gems show as Ore, and blue Tiberium as green.
+    return pip == PIP_COMMANDO ? PIP_ENGINEER : pip == PIP_TF_BLUE ? PIP_FULL : pip;
 }
 
 TFStoreStruct TF_Store_Of(TFResourceType type)

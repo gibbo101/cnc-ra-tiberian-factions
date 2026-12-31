@@ -43,6 +43,7 @@ struct TFResourceInfo
     int FullCell; // levels in a full cell
     TFFillType Fill;
     int Rise; // its set of ANIM_TIB_RISE's frames, crystals coming up at every density, or -1 for none
+    PipEnum Pip;
 };
 
 /*
@@ -89,6 +90,10 @@ OverlayType TF_Harvested_As(OverlayType overlay);
 
 // Moves one bail from the harvester to the house's store.
 void TF_Bank_Bail(HouseClass& house, FootClass& harvester);
+
+// The colour of a filled pip, `pips` of them showing what a load or a store is made of, resource by resource.
+PipEnum TF_Load_Pip(TFLoadStruct const& load, int index, int pips);
+PipEnum TF_Store_Pip(TFStoreStruct const& store, int index, int pips);
 
 // A store of nothing but this resource.
 TFStoreStruct TF_Store_Of(TFResourceType type);

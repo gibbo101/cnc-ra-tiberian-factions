@@ -13,6 +13,8 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 - An ore mine surrounded by Tiberium turns into a blossom tree.
 - Silos show what is stored in them: green for Tiberium, gold for Ore and gems. Tiberium in a store slowly takes over
   the Ore and gems in it, for the same credits, and in a harvester it does so at once.
+- The squares under a selected harvester show what is aboard: gold for Ore, red for gems, green for Tiberium and blue
+  for blue Tiberium. A refinery's or silo's are gold for Ore and gems, and green for Tiberium.
 - Smoke rises from the chimneys of power plants and refineries, and steam from Tiberian Dawn's cooling towers. A
   refinery's smoke is green while most of what its owner has brought in lately is Tiberium, and white for Ore and gems.
 - Tiberian Dawn tank guns leave craters, as Red Alert's do. So do the Titan's and the Mammoth Tank's.

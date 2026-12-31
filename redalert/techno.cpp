@@ -131,6 +131,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "tf_environment.h"
 #include "tf_garrison.h"
 #include "tf_hijack.h"
 #include <math.h>
@@ -7146,31 +7147,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
             if (What_Am_I() == RTTI_UNIT && ((UnitClass*)this)->Class->IsToHarvest) {
                 UnitClass* harv = (UnitClass*)this;
 
-                int iron = harv->Gems;
-                int nickel = harv->Gold;
-                int graypips = pips * fixed(iron, Rule.BailCount);
-                int greenpips = pips * fixed(nickel, Rule.BailCount);
-
-                while (greenpips + graypips < pips) {
-                    int ironnickelmax = max(iron, nickel);
-                    if (iron > nickel) {
-                        graypips++;
-                    } else {
-                        greenpips++;
-                    }
-                }
-
+                // TF: each resource aboard has a colour of its own.
                 for (int index = 0; index < Class_Of().Max_Pips(); index++) {
-                    int shape = PIP_EMPTY;
-                    if (index < pips) {
-                        if (greenpips) {
-                            shape = PIP_FULL;
-                            greenpips--;
-                        } else {
-                            shape = PIP_COMMANDO;
-                            graypips--;
-                        }
-                    }
+                    int shape = index < pips ? TF_Load_Pip(harv->TFLoad, index, pips) : PIP_EMPTY;
                     CC_Draw_Pip(
                         this, Class_Of().PipShapes, shape, x + index * 3, y, window, SHAPE_CENTER | SHAPE_WIN_REL);
                 }
@@ -7234,7 +7213,8 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
                         } else {
                             CC_Draw_Pip(this,
                                         Class_Of().PipShapes,
-                                        (index < pips) ? PIP_FULL : PIP_EMPTY,
+                                        // TF: a refinery's or silo's in the colours of what is stored
+                                        (index < pips) ? TF_Pip_Shown(*this, index, pips) : PIP_EMPTY,
                                         x + index * 3,
                                         y,
                                         window,

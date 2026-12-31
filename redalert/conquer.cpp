@@ -2839,6 +2839,10 @@ void CC_Draw_Pip(const ObjectClass* object,
         return;
     }
 #endif
+    // TF: the classic pips have no blue.
+    if (shapenum == PIP_TF_BLUE) {
+        shapenum = PIP_CIVILIAN;
+    }
     CC_Draw_Shape(shapefile, shapenum, x, y, window, flags, fadingdata, ghostdata, rotation);
 }
 

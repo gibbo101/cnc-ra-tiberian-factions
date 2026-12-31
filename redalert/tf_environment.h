@@ -35,6 +35,9 @@ TFFillType TF_Fill_Shown(BuildingClass const& building);
 // The same for any store. An empty one counts as Ore.
 TFFillType TF_Fill_Of(TFStoreStruct const& store);
 
+// The colour of a filled pip: a refinery's or silo's shows what its owner has stored, anything else's is green.
+PipEnum TF_Pip_Shown(TechnoClass const& techno, int index, int pips);
+
 // Which of a silo's two sets of frames shows what its owner has stored more of, Tiberium or Ore and gems. The first is
 // the one its game drew.
 int TF_Fill_Set(BuildingClass const& building);
