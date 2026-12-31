@@ -107,6 +107,7 @@
 #include "function.h"
 #include "tf_settings.h"
 #include "tf_environment.h"
+#include "tf_smoke.h"
 #include "tf_log.h"
 #include "tf_laserfence.h"
 #include "tf_grid.h"
@@ -1098,6 +1099,12 @@ int BuildingClass::Shape_Number(void) const
                     }
                 }
             }
+        }
+
+        // TF: TD's power plants have a set of frames for each step of their cooling water from blue to green.
+        const int PLANT_SET = 9;
+        if (*this == STRUCT_TDNUKE || *this == STRUCT_TDNUK2) {
+            shapenum += TF_Water_Step(*House) * PLANT_SET;
         }
 
         // TF: the TS Power Plant draws its upgrade level's block (healthy and damaged per block).

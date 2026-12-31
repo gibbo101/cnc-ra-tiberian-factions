@@ -12,20 +12,23 @@ from PIL import Image
 
 from resource_art import sheet, write_tiles, write_zip
 
-FRAMES = 48  # PLUME_FRAMES in tf_smoke.cpp, which also holds each plume's way from the mouth to its middle
+# PLUME_FRAMES in tf_smoke.cpp, which also holds each plume's way from the mouth to its middle. Each art has the loop
+# in its own colour, then the loop in which it turns to the other one.
+FRAMES = 48
 LIGHT = np.array([-0.45, -0.7, 0.55]) / np.linalg.norm([-0.45, -0.7, 0.55])  # EA's buildings are lit from the top left
 
 # The green keeps to Tiberium's yellowish hue: the launcher paints a purer one in the player's colour.
 WHITE = ((104, 103, 101), (222, 220, 216))
 GREEN = ((84, 98, 46), (196, 222, 138))
 STEAM = ((150, 158, 168), (250, 252, 255))
+GREEN_STEAM = ((112, 128, 70), (214, 234, 166))
 
 # canvas, mouth radius, puffs, rise, drift with the wind, how much a puff grows, opacity
 SMALL = ((160, 192), 7, 22, 150, 46, 2.6, 0.62)
 BIG = ((224, 256), 13, 24, 200, 66, 2.3, 0.7)
 WIDE = ((256, 224), 30, 26, 145, 58, 1.1, 0.42)
 PLUMES = {"TFSMOKES": (SMALL, WHITE), "TFSMOKESG": (SMALL, GREEN), "TFSMOKEB": (BIG, WHITE), "TFSMOKEBG": (BIG, GREEN),
-          "TFSTEAM": (WIDE, STEAM)}
+          "TFSTEAM": (WIDE, STEAM), "TFSTEAMG": (WIDE, GREEN_STEAM)}
 
 
 def cloud(rng, size=256):
@@ -44,7 +47,8 @@ def smooth(edge0, edge1, x):
     return t * t * (3 - 2 * t)
 
 
-def plume(shape, tones):
+def plume(shape, tones, later=None):
+    """One loop of a plume. With the `later` tones, the loop in which it changes to them from the mouth up."""
     (width, height), mouth, count, rise, drift, growth, opacity = shape
     rng = np.random.default_rng(mouth)
     noise = cloud(rng)
@@ -53,13 +57,14 @@ def plume(shape, tones):
     puffs = [dict(born=i / count, side=spread(-0.55, 0.55), wind=spread(0.75, 1.25), up=spread(0.86, 1.06),
                   size=spread(0.8, 1.2), spin=spread(-1.4, 1.4), at=spread(0, 256, 2), wave=spread(0, 2 * np.pi))
              for i in range(count)]
-    dark, light = np.array(tones, float)
+    now, after = np.array(tones, float), np.array(later or tones, float)
     frames = []
     for frame in range(FRAMES):
         colour, alpha = np.zeros((height, width, 3)), np.zeros((height, width))
         aged = sorted(((frame / FRAMES - p["born"]) % 1, i) for i, p in enumerate(puffs))
         for age, i in reversed(aged):  # the oldest lies furthest back
             p = puffs[i]
+            dark, light = after if p["born"] <= frame / FRAMES else now
             radius = mouth * (0.75 + growth * age ** 0.8) * p["size"]
             cx = width / 2 - drift / 2 + p["side"] * mouth * (1 + age) + drift * p["wind"] * age ** 1.35
             cx += np.sin(p["wave"] + age * 5) * mouth * 0.35 * age
@@ -91,7 +96,8 @@ def plume(shape, tones):
 
 def main(preview=None):
     for name, (shape, tones) in PLUMES.items():
-        frames = plume(shape, tones)
+        other = PLUMES[name[:-1] if name.endswith("G") else name + "G"][1]
+        frames = plume(shape, tones) + plume(shape, tones, other)
         if preview:
             sheet(frames, 8, f"{preview}/{name}.png")
         else:

@@ -58,8 +58,8 @@ The power plants have no per-type code beyond the building lifecycle. The silo's
 `ClassTdNuke`, `ClassTdNuk2`, `ClassTdPyle` and `ClassTdSilo` (`redalert/bdata.cpp:679`, `708`, `737`, `766`) match
 TD's on regulation, simple damage, no turret, `DIR_N`, size (`BSIZE_22` for both power plants, not APWR's 3x3;
 `BSIZE_21` on `StoreList` for the silo) and `Produces=RTTI_INFANTRYTYPE` with `ExitPyle` for the barracks. Their
-`_anims` entries are TD's (`bdata.cpp:5386-5389`); the silo has none. The frame counts: `TDNUKE.ZIP` 9, `TDNUK2.ZIP`
-9, `TDPYLE.ZIP` 21, `TDSILO.ZIP` 11.
+`_anims` entries are TD's (`bdata.cpp:5386-5389`); the silo has none. The frame counts: `TDPYLE.ZIP` 21; the others
+have sets of frames for their colours (`building-smoke.md`, `tiberium-ecosystem.md`).
 
 ### `rules.ini`
 
@@ -85,7 +85,8 @@ map to TF's types (`STRUCTF_POWER` → `TDNUKE`, `STRUCTF_REFINERY` → `TDPROC`
 ### TDSILO
 
 `Shape_Number` runs RA's silo branch for `STRUCT_STORAGE || STRUCT_TDSILO` (`building.cpp:1303`): the fill as five
-levels, plus 5 below half health, over `TDSILO.ZIP`'s 11 frames (five fill levels, five damaged, one spare). Two buildings with identical
+levels, plus 5 below half health, over a set of
+ten frames for each colour of its fill (`tiberium-ecosystem.md`). Two buildings with identical
 behaviour share one branch (the shared-branch rule in `td-sam-deep-dive.md`).
 
 ### Construction sound

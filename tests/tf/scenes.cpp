@@ -942,6 +942,15 @@ TF_TEST(Scene_a_silo_shows_what_its_owner_has_stored)
     house->TFStored = TFStoreStruct();
 }
 
+// Gives the house this mix of what came in lately, its smoke long settled in that colour.
+static void Settle_Smoke(HouseClass& house, TFStoreStruct const& mix)
+{
+    house.TFBurned = mix;
+    house.TFSmokeTurned = TF_NEVER_TURNED;
+    TF_Smoke_AI(house);
+    house.TFSmokeTurned = TF_NEVER_TURNED;
+}
+
 TF_TEST(Scene_the_chimneys_smoke)
 {
     Start();
@@ -957,6 +966,11 @@ TF_TEST(Scene_the_chimneys_smoke)
         return;
     }
     CHECK_EQ(TF_Smoke(*plant, smoke), 4);
+    CHECK_TEXT(smoke[0].Art, "TFSMOKES");
+    Settle_Smoke(*house, Mix(0, 0, 100));
+    CHECK_EQ(TF_Smoke(*plant, smoke), 4);
+    CHECK_TEXT(smoke[3].Art, "TFSMOKESG");
+    Settle_Smoke(*house, TFStoreStruct());
     int whole = plant->Strength;
     plant->Strength = whole / 4;
     CHECK_EQ(TF_Smoke(*plant, smoke), 1);
@@ -992,7 +1006,7 @@ TF_TEST(Scene_the_chimneys_smoke)
         house->Power = house->Drain + 100;
         TFStoreStruct const stores[] = {TFStoreStruct(), Mix(100, 0, 0), Mix(0, 0, 100)};
         for (TFStoreStruct const& store : stores) {
-            house->TFBurned = store;
+            Settle_Smoke(*house, store);
             char const* art = store.Part[TF_RESOURCE_TD_TIBERIUM] > 0 ? row.Green : row.White;
             CHECK_EQ(TF_Smoke(*refinery, smoke), row.Chimneys);
             CHECK_TEXT(smoke[0].Art, art);
@@ -1002,7 +1016,7 @@ TF_TEST(Scene_the_chimneys_smoke)
             CHECK_EQ(width, row.Width);
             CHECK_EQ(height, row.Height);
         }
-        house->TFBurned = TFStoreStruct();
+        Settle_Smoke(*house, TFStoreStruct());
         house->Power = 0;
         CHECK_EQ(TF_Smoke(*refinery, smoke), 0);
         house->Power = power;
@@ -1036,6 +1050,82 @@ TF_TEST(Scene_the_smoke_keeps_its_colour_while_the_store_runs_empty)
     CHECK_EQ(bank(TF_RESOURCE_ORE), TF_FILL_ORE);
     house->Tiberium = stored;
     house->TFStored = house->TFBurned = TFStoreStruct();
+}
+
+// TD's cooling towers hold green water, and steam green, once their owner lives on Tiberium.
+TF_TEST(Scene_the_cooling_water_turns_green_with_tiberium)
+{
+    Start();
+    HouseClass* house = TF_Host_House(NOD);
+    TFSmokeStruct smoke[TF_MOST_CHIMNEYS];
+    for (StructType type : {STRUCT_TDNUKE, STRUCT_TDNUK2}) {
+        BuildingClass* plant = Open_Store(type, NOD, Find_Open(4, LAND_CLEAR));
+        if (plant == NULL) {
+            return;
+        }
+        int const whole = plant->Strength;
+        for (int strength : {whole, whole / 4}) {
+            plant->Strength = strength;
+            Settle_Smoke(*house, Mix(100, 0, 0));
+            int const blue = plant->Shape_Number();
+            CHECK(TF_Smoke(*plant, smoke) > 0);
+            CHECK_TEXT(smoke[0].Art, "TFSTEAM");
+            Settle_Smoke(*house, Mix(0, 0, 100));
+            CHECK_EQ(plant->Shape_Number(), blue + 9 * TF_WATER_STEPS);
+            TF_Smoke(*plant, smoke);
+            CHECK_TEXT(smoke[0].Art, "TFSTEAMG");
+        }
+        Settle_Smoke(*house, TFStoreStruct());
+        delete plant;
+    }
+}
+
+// The smoke in the air keeps its colour and the new one follows it up, one loop of the plume long, either way.
+TF_TEST(Scene_the_smoke_changes_colour_from_the_chimney_up)
+{
+    Start();
+    const int LOOP = 48;
+    HouseClass* house = TF_Host_House(NOD);
+    BuildingClass* plant = Open_Store(STRUCT_TDNUKE, NOD, Find_Open(4, LAND_CLEAR));
+    if (plant == NULL) {
+        return;
+    }
+    TFSmokeStruct smoke[TF_MOST_CHIMNEYS];
+    int const now = Frame;
+    Settle_Smoke(*house, Mix(100, 0, 0));
+    for (bool green : {true, false}) {
+        std::string const before = green ? "TFSTEAM" : "TFSTEAMG";
+        std::string const after = green ? "TFSTEAMG" : "TFSTEAM";
+        house->TFBurned = green ? Mix(0, 0, 100) : Mix(100, 0, 0);
+        int turning = 0;
+        int water = TF_Water_Step(*house);
+        TF_Smoke(*plant, smoke);
+        int last = smoke[0].Frame;
+        for (int i = 0; i < 4 * LOOP; i++, Frame++) {
+            if (i == LOOP) {
+                house->TFBurned = green ? Mix(100, 0, 0) : Mix(0, 0, 100); // it has to finish this change first
+            } else if (i == LOOP + 1) {
+                house->TFBurned = green ? Mix(0, 0, 100) : Mix(100, 0, 0);
+            }
+            TF_Smoke_AI(*house);
+            CHECK_EQ(house->TFIsSmokeGreen, green);
+            TF_Smoke(*plant, smoke);
+            bool const is_turning = smoke[0].Frame >= LOOP;
+            CHECK(!is_turning || smoke[0].Art == before);
+            CHECK(smoke[0].Art == (turning > 0 && !is_turning ? after : before));
+            CHECK((smoke[0].Frame % LOOP - last % LOOP + LOOP) % LOOP <= 1);
+            last = smoke[0].Frame;
+            turning += is_turning;
+            CHECK(abs(TF_Water_Step(*house) - water) <= 1);
+            water = TF_Water_Step(*house);
+        }
+        CHECK_EQ(turning, 2 * LOOP);
+        CHECK_TEXT(smoke[0].Art, after.c_str());
+        CHECK_EQ(TF_Water_Step(*house), green ? TF_WATER_STEPS : 0);
+    }
+    Frame = now;
+    Settle_Smoke(*house, TFStoreStruct());
+    delete plant;
 }
 
 TF_TEST(Scene_the_ts_refinerys_empty_corner_is_open_ground)

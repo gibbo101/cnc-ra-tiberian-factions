@@ -33,6 +33,11 @@ RA_ART = "DATA\\ART\\TEXTURES\\SRGB\\RED_ALERT\\"
 
 FILL_LEVELS = 5  # healthy, then as many damaged
 
+PLANT_FRAMES = 9  # building.cpp's PLANT_SET, once in blue and once for each step to green
+WATER_STEPS = 3  # TF_WATER_STEPS in tf_smoke.h
+PLANTS = {"TDNUKE": [(64, 43, 50, 30)], "TDNUK2": [(64, 40, 50, 30), (184, 134, 37, 24)]}
+WATER_RAMP = np.array([(52, 68, 26), (112, 146, 58), (196, 220, 134)], float)
+
 CHUNK_CANVAS = 48
 CHUNK_SIZE = 25   # px across a chunk's longer side
 CHUNK_KINDS = 3   # BulletClass::Shape_Number reads these two
@@ -247,6 +252,20 @@ def fill_frames(frames, tones, still=False):
     return [filled(full, bare, tones, still) for full, bare in zip(frames, empty)]
 
 
+def green_water(frame, pools, part):
+    """A power plant's frame, the water in its cooling towers this part of the way to a murky green. A pool is an
+    ellipse round one tower's water, where nothing else is blue."""
+    rgba = np.asarray(frame).astype(float)
+    y, x = np.mgrid[0:frame.height, 0:frame.width]
+    inside = np.zeros(x.shape, bool)
+    for cx, cy, rx, ry in pools:
+        inside |= ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
+    water = np.clip((rgba[..., 2] - rgba[..., 0] - 4) / 12, 0, 1) * inside * part
+    light = rgba[..., :3] @ (0.299, 0.587, 0.114)
+    rgba[..., :3] += (tones_at(np.clip((light - 70) / 170, 0, 1), WATER_RAMP) - rgba[..., :3]) * water[..., None]
+    return Image.fromarray(rgba.clip(0, 255).round().astype(np.uint8), "RGBA")
+
+
 def write_blue_pip():
     """EA's green pip in blue, and the launcher's list of UI shapes with it as the next UI_PIP number the DLL names."""
     green = meg_extract.read_member(COMMON_MEG, COMMON_ART + "UI\\PIP\\PIP_GREEN.TGA")
@@ -280,9 +299,15 @@ def main():
     ra = fill_frames(zip_frames(ra_silo), TIBERIUM_RAMP, still=True)
     td_silo = os.path.join(ART, "STRUCTURES/TDSILO.ZIP")
     td = fill_frames(zip_frames(td_silo), ORE_RAMP)
+    plants = {}
+    for name, pools in PLANTS.items():
+        blue_ones = zip_frames(os.path.join(ART, f"STRUCTURES/{name}.ZIP"))[:PLANT_FRAMES]
+        plants[name] = [green_water(frame, pools, step / WATER_STEPS) for step in range(1, WATER_STEPS + 1)
+                        for frame in blue_ones]
     if len(sys.argv) > 1:
         for name, frames, columns in (("chunks", chunks, CHUNK_KINDS * CHUNK_SPIN), ("rise", rise, RISE_STAGES),
-                                      ("blue", blue["TEMPERATE"], 12), ("ra-silo", ra, 10), ("td-silo", td, 10)):
+                                      ("blue", blue["TEMPERATE"], 12), ("ra-silo", ra, 10), ("td-silo", td, 10),
+                                      *((name.lower(), frames, PLANT_FRAMES) for name, frames in plants.items())):
             sheet(frames, columns, os.path.join(sys.argv[1], f"{name}.png"))
         return
     write_zip("VFX", "TFCHUNK", chunks)
@@ -293,6 +318,9 @@ def main():
     write_zip("VFX", "TIBRISE", rise)
     write_tiles("RA_VFX.XML", "TIBRISE", "tibrise", 0, len(rise))
     write_blue_pip()
+    for name, frames in plants.items():
+        write_zip("STRUCTURES", name, frames, os.path.join(ART, f"STRUCTURES/{name}.ZIP"), PLANT_FRAMES)
+        write_tiles("RA_STRUCTURES.XML", name, name.lower(), PLANT_FRAMES, len(frames))
     # The launcher opens only the ZIPs that share a tile's name, so the second fill goes in the silo's own.
     for name, silo, fills in (("SILO", ra_silo, ra), ("TDSILO", td_silo, td)):
         write_zip("STRUCTURES", name, fills, silo, 2 * FILL_LEVELS)

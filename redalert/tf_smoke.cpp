@@ -15,7 +15,9 @@ namespace
         PLUME_COUNT
     };
 
-    const int PLUME_FRAMES = 48;
+    const int PLUME_FRAMES = 48; // a loop of the plume; its art has as many again for the loop it changes colour in
+    const int FRAME_TIME = 2;
+    const int TURN_TIME = 2 * PLUME_FRAMES * FRAME_TIME; // the wait for a loop's start, then the loop of the change
 
     // Sizes in HD pixels, as scripts/smoke_art.py draws them. X and Y lead from the chimney's mouth to the middle.
     struct PlumeInfo
@@ -28,10 +30,29 @@ namespace
     const PlumeInfo PLUMES[PLUME_COUNT] = {
         {"TFSMOKES", "TFSMOKESG", 23, -85},
         {"TFSMOKEB", "TFSMOKEBG", 33, -111},
-        {"TFSTEAM", "TFSTEAM", 29, -78},
+        {"TFSTEAM", "TFSTEAMG", 29, -78},
     };
 
     const int GONE = 999;
+
+    // The plume's frame, and whether it is one of the green art's. When the house turns, a plume waits for its loop to start over, and
+    // then the new colour follows the old one up.
+    int Plume_Frame(HouseClass const& house, int offset, bool& green)
+    {
+        int const now = Frame / FRAME_TIME + offset;
+        int const turned = house.TFSmokeTurned / FRAME_TIME + offset;
+        int const frame = now % PLUME_FRAMES;
+        green = house.TFIsSmokeGreen;
+        if (house.TFSmokeTurned == TF_NEVER_TURNED) {
+            return frame;
+        }
+        int const start = (turned + PLUME_FRAMES - 1) / PLUME_FRAMES * PLUME_FRAMES;
+        if (now >= start + PLUME_FRAMES) {
+            return frame;
+        }
+        green = !green;
+        return now < start ? frame : PLUME_FRAMES + frame;
+    }
 
     // Where each chimney's mouth is from the middle of the building's art, in HD pixels: healthy, then damaged.
     struct ChimneyInfo
@@ -82,17 +103,30 @@ namespace
     }
 } // namespace
 
+void TF_Smoke_AI(HouseClass& house)
+{
+    bool const green = TF_Fill_Of(house.TFBurned) == TF_FILL_GREEN;
+    if (green != house.TFIsSmokeGreen && Frame - house.TFSmokeTurned >= TURN_TIME) {
+        house.TFIsSmokeGreen = green;
+        house.TFSmokeTurned = Frame;
+    }
+}
+
+int TF_Water_Step(HouseClass const& house)
+{
+    int const step = min((Frame - house.TFSmokeTurned) * TF_WATER_STEPS / TURN_TIME, TF_WATER_STEPS);
+    return house.TFIsSmokeGreen ? step : TF_WATER_STEPS - step;
+}
+
 int TF_Smoke(BuildingClass const& building, TFSmokeStruct (&smoke)[TF_MOST_CHIMNEYS])
 {
     if (building.Strength <= 0 || building.BState == BSTATE_CONSTRUCTION || building.Mission == MISSION_DECONSTRUCTION
         || building.IsPoweredDown) {
         return 0;
     }
-    bool const refinery = Is_Refinery(building);
-    if (refinery && building.House->Power_Fraction() < 1) {
+    if (Is_Refinery(building) && building.House->Power_Fraction() < 1) {
         return 0;
     }
-    bool const green = refinery && TF_Fill_Of(building.House->TFBurned) == TF_FILL_GREEN;
     bool const hurt = building.Health_Ratio() <= Rule.ConditionYellow;
     int count = 0;
     for (ChimneyInfo const& chimney : CHIMNEYS) {
@@ -104,11 +138,12 @@ int TF_Smoke(BuildingClass const& building, TFSmokeStruct (&smoke)[TF_MOST_CHIMN
         }
         PlumeInfo const& plume = PLUMES[chimney.Plume];
         TFSmokeStruct& out = smoke[count];
+        bool green = false;
+        out.Frame = Plume_Frame(*building.House, building.ID * 11 + count * 19, green);
         out.Art = green ? plume.GreenArt : plume.Art;
         out.Stub = Stub(chimney.Plume);
         out.X = To_Classic((hurt ? chimney.HurtX : chimney.X) + plume.X);
         out.Y = To_Classic((hurt ? chimney.HurtY : chimney.Y) + plume.Y);
-        out.Frame = (Frame / 2 + building.ID * 11 + count * 19) % PLUME_FRAMES;
         count++;
     }
     return count;

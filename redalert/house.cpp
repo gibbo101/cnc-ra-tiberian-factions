@@ -145,6 +145,7 @@
 */
 #include "sidebarglyphx.h"
 #include "tf_settings.h"
+#include "tf_smoke.h"
 #include "tf_ts_maps.h"
 #include "tf_coop.h"
 #include "tf_campaigns.h"
@@ -667,6 +668,8 @@ HouseClass::HouseClass(HousesType house)
     , Capacity(0)
     , TFStored()
     , TFBurned()
+    , TFIsSmokeGreen(false)
+    , TFSmokeTurned(TF_NEVER_TURNED)
     , AircraftTotals()
     , InfantryTotals()
     , UnitTotals()
@@ -2101,6 +2104,7 @@ void HouseClass::AI(void)
     Logic_Switch_Player_Context(this);
 #endif
     TF_Store_AI(*this); // TF: Tiberium in the store slowly takes over the rest of it
+    TF_Smoke_AI(*this); // TF: its smoke follows what it brings in
     /*
     **	If base building has been turned on by a trigger, then force the house to begin
     **	production and team creation as well. This is also true if the IQ is high enough to
