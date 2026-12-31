@@ -5713,8 +5713,7 @@ int BuildingClass::Mission_Deconstruction(void)
         if (Can_Demolish_Unit() && Transmit_Message(RADIO_NEED_TO_MOVE) == RADIO_ROGER) {
             TechnoClass* tech = Contact_With_Whom();
             Transmit_Message(RADIO_OVER_OUT);
-            if (IsOwnedByPlayer)
-                Speak(VOX_UNIT_SOLD);
+            // TF: Sell_Back says "Unit sold", to its owner alone.
             tech->Sell_Back(1);
             Assign_Mission(MISSION_GUARD);
             return (1);

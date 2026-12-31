@@ -2366,9 +2366,10 @@ void FootClass::Sell_Back(int control)
     assert(IsActive);
 
     if (control != 0) {
-        if (House == PlayerPtr) {
-            Speak(VOX_UNIT_SOLD);
-            Sound_Effect(VOC_CASHTURN);
+        // TF: told to the owner, as PlayerPtr can be another player here in multiplayer.
+        if (House->IsHuman) {
+            Speak(VOX_UNIT_SOLD, House);
+            TF_Sound_Effect_For(House, VOC_CASHTURN, 0);
         }
         House->Refund_Money(Refund_Amount());
         Stun();
