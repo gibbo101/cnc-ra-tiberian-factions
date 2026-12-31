@@ -193,17 +193,13 @@ Order: the Theatres rebuild, AI pass, campaigns.
   reaches the DLL with a cell, so it could switch the mode.
 - **Crates that give another faction's construction yard,** so a wiped player can come back as a different faction.
   The faction MCVs exist now (AMCV, SMCV, TDGMCV, TDNMCV, TSMCV); the crate hands one out. `CrateType` (defines.h) is a plain enum.
-- **Harvester cargo:** Tiberium banks as Gold (`unit.cpp`, the `OVERLAY_TIB01` case), so a
-  harvester's load can't be told apart. A per-harvester Tiberium counter (one member, Save/Load,
-  two reset sites) would allow cargo-coloured dock smoke: green for Tiberium, grey for Ore, maybe
+- **Harvester cargo:** a harvester's load remembers its resources (`UnitClass::TFLoad`), which would
+  allow cargo-coloured dock smoke: green for Tiberium, grey for Ore, maybe
   blue for gems. New HD anim names ship as loose VFX ZIPs registered in `RA_VFX.XML`.
 - **Small behaviours in Falcon's Nuclear Warfare** (Workshop 3146807258), each needing a switch: sell a helicopter on its
   pad (`BUILDING.CPP:4971`); buildings obey Stop (`EVENT.CPP:850`); extra aircraft take a free pad or the nearest edge
   (`OBJECT.CPP:2441`); a human's idle harvester restarts (`UNIT.CPP:3861`); force-fire with defences (`BUILDING.CPP:4187`).
 - **Observer mode:** a skirmish seat that only watches the AIs fight, map revealed; AI stress runs (`megamaps.md`).
-- **Chimney smoke** on power plants and refineries: `ANIM_SMOKE_M` spawned from `BuildingClass::AI` at a per-type
-  stack offset, off while building, selling or unpowered, deterministic. It gets artwork of its own, so it waits for the
-  art session after the Red Alert 2 units.
 
 ## AI milestone (plan: `ai-upgrade-plan.md`)
 

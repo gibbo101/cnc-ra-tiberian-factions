@@ -167,15 +167,17 @@ python3 scripts/official_map_hybrid.py        # build the plan plus HYBRIDS
 
 ## How the resources behave once placed
 
-- Each field spreads into empty ground as its own type, and where they meet Tiberium slowly takes over the Ore
-  (`tiberium-ecosystem.md`). A remaining ore mine beside a Tiberium field keeps growing Ore into the empty cells. With
-  the switch off the two hold a border (the field manual's
+- Each field spreads into empty ground as its own type, and where they meet Tiberium slowly takes over the Ore and gems
+  (`tiberium-ecosystem.md`), where vanilla's two hold a border (the field manual's
   [Once the map is playing](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/maps-and-lobby/official-maps-with-tiberium.md#once-the-map-is-playing)).
+  A remaining ore mine beside a Tiberium field keeps growing Ore into the empty cells, until Tiberium surrounds it
+  and it turns into a blossom tree.
 - The blossom tree seeds TIB01 into empty neighbouring cells.
 - An ordinary tree with 6 or more TIB01 neighbours turns into a blossom tree
   (`redalert/terrain.cpp`).
 - Tiberium is worth the same per bail as Ore (`GoldValue`), so a Tiberium field pays what the
-  Ore field it replaced paid. Gems pay more, which is one reason they never turn.
+  Ore field it replaced paid. Gems pay more, so the tool leaves them; in play they turn into blue Tiberium of the
+  same worth.
 
 ## Traps
 

@@ -5,10 +5,20 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 ## [6.6.0] — Unreleased
 
 ### Added
-- A destroyed silo or refinery spills what it held: Ore from Red Alert's, Tiberium from the rest. Its owner loses it.
-- Tiberium slowly takes over Ore where the two meet. Gems are safe.
+- A destroyed silo or refinery throws out half of what it held, and its owner loses all of it. The pieces fly out, and
+  Ore, gems or Tiberium lies where they land.
+- Tiberium slowly takes over Ore and gems where they meet: its crystals come up underneath and eat them.
+- Blue Tiberium, which is what gems turn into. It's worth twice as much as green, spreads half as fast, and no blossom
+  tree grows it.
+- An ore mine surrounded by Tiberium turns into a blossom tree.
+- Silos show what is stored in them: green for Tiberium, gold for Ore and gems. Tiberium in a store slowly takes over
+  the Ore and gems in it, for the same credits, and in a harvester it does so at once.
+- Smoke rises from the chimneys of power plants and refineries, and steam from Tiberian Dawn's cooling towers. A
+  refinery's smoke is green while its owner has mostly Tiberium in store, and white with Ore and gems.
 - Tiberian Dawn tank guns leave craters, as Red Alert's do. So do the Titan's and the Mammoth Tank's.
-- Settings has an ENVIRONMENT group under GAMEPLAY, with a switch for each. In a LAN game the host's settings apply.
+
+### Changed
+- The empty corner of the Tiberian Sun refinery is open ground: Tiberium and Ore grow there, and you can build on it.
 
 ### Fixed
 - Fixed an issue where the Orca Bomber's way back passed beside its target and dropped three of its five bombs in one
