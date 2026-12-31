@@ -9,7 +9,6 @@ namespace
 
     const int WHOLE = 1 << 20;             // the parts of a store add up to this
     const int STORE_TAKEOVER = WHOLE / 10; // how much of a store changes hands at a time
-    const int SMOKE_CREDITS = 2100;        // what the smoke's mix counts as at the least: three full loads of Ore
 
     const TFResourceInfo RESOURCES[] = {
         {OVERLAY_GOLD1, OVERLAY_GOLD4, false, 1, 0, 12, TF_FILL_ORE, -1, PIP_ENGINEER},    // TF_RESOURCE_ORE
@@ -159,7 +158,6 @@ void TF_Bank(HouseClass& house, TFStoreStruct const& mix, int credits)
 {
     if (credits > 0 && TF_Main_Resource(mix) != TF_RESOURCE_NONE) {
         Mix_In(house.TFStored, house.Tiberium, mix, credits);
-        Mix_In(house.TFBurned, max(house.Tiberium, SMOKE_CREDITS), mix, credits);
     }
     house.Harvested(credits);
 }
@@ -182,7 +180,6 @@ void TF_Store_AI(HouseClass& house)
         return;
     }
     Take_Over_Some(house.TFStored);
-    Take_Over_Some(house.TFBurned);
 }
 
 TFResourceType TF_Main_Resource(TFStoreStruct const& store)

@@ -20,8 +20,8 @@ struct TFSmokeStruct
     int Frame;
 };
 
-// Asked of every house each frame: its smoke turns green once most of what it has brought in lately is Tiberium, and
-// white again for Ore and gems, one change at a time.
+// Asked of every house each frame: its smoke is green while most of its store is Tiberium and white for Ore and gems,
+// keeps its colour while the store is empty, and makes one change at a time.
 void TF_Smoke_AI(HouseClass& house);
 
 // How green the house's cooling water is now, 0 for blue to TF_WATER_STEPS.

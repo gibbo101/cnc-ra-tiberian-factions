@@ -16,10 +16,9 @@ last turned.
 
 TS Nod's power plants are capped and don't smoke.
 
-- **Colour:** all of a player's smoke and steam is green when they have lately brought in more Tiberium than Ore and
-  gems, else white. It is the rule the silos' fill follows (`TF_Fill_Of`, `tiberium-ecosystem.md`), read from a mix of
-  its own (`HouseClass::TFBurned`). That mix counts as at least three full loads of Ore (`SMOKE_CREDITS`), so with the
-  store spent the smoke doesn't change colour with every load.
+- **Colour:** all of a player's smoke and steam is green while more of their store is Tiberium than Ore and gems, else
+  white. It is the rule the silos' fill and the pips follow (`TF_Fill_Of`, `tiberium-ecosystem.md`). An empty store
+  keeps the last colour until something goes in.
 - **The change** starts at the chimney: the smoke in the air keeps its colour and the new one follows it up. Each house
   has the colour of its smoke and the frame it last turned (`TF_Smoke_AI`). A plume waits for its loop to start over, up
   to six seconds, then plays the loop in which it turns. The next change waits until this one is over. A

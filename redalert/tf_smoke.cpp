@@ -105,7 +105,7 @@ namespace
 
 void TF_Smoke_AI(HouseClass& house)
 {
-    bool const green = TF_Fill_Of(house.TFBurned) == TF_FILL_GREEN;
+    bool const green = TF_Fill_Of(house.TFStored) == TF_FILL_GREEN;
     if (green != house.TFIsSmokeGreen && Frame - house.TFSmokeTurned >= TURN_TIME) {
         house.TFIsSmokeGreen = green;
         house.TFSmokeTurned = Frame;

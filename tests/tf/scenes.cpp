@@ -643,7 +643,7 @@ TF_TEST(Scene_a_load_is_banked_as_what_was_harvested)
     CHECK_EQ(TF_Harvested_As(OVERLAY_TIB01), OVERLAY_GOLD1);
     delete refinery;
     house->Tiberium = empty;
-    house->TFStored = house->TFBurned = TFStoreStruct();
+    house->TFStored = TFStoreStruct();
 }
 
 TF_TEST(Scene_a_store_with_tiberium_in_it_turns_to_tiberium)
@@ -657,9 +657,8 @@ TF_TEST(Scene_a_store_with_tiberium_in_it_turns_to_tiberium)
     house->TFStored = Mix(WHOLE / 2, WHOLE / 2, 0);
     TF_Store_AI(*house);
     CHECK_EQ(house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM], 0);
-    house->TFStored = house->TFBurned = Mix(WHOLE / 4, WHOLE / 4, WHOLE / 2);
+    house->TFStored = Mix(WHOLE / 4, WHOLE / 4, WHOLE / 2);
     TF_Store_AI(*house);
-    CHECK_EQ(house->TFBurned.Part[TF_RESOURCE_TD_TIBERIUM], house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM]);
     CHECK(house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM] > WHOLE / 2);
     CHECK(house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM] < WHOLE * 3 / 4);
     for (int i = 0; i < 10; i++) {
@@ -669,7 +668,7 @@ TF_TEST(Scene_a_store_with_tiberium_in_it_turns_to_tiberium)
     CHECK_EQ(house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM], WHOLE * 3 / 4);
     CHECK_EQ(house->TFStored.Part[TF_RESOURCE_TD_BLUE], WHOLE / 4);
     CHECK_EQ(house->Tiberium, stored);
-    house->TFStored = house->TFBurned = TFStoreStruct();
+    house->TFStored = TFStoreStruct();
 }
 
 TF_TEST(Scene_a_captured_store_takes_its_resource_along)
@@ -686,7 +685,7 @@ TF_TEST(Scene_a_captured_store_takes_its_resource_along)
     CHECK(new_owner->Tiberium > 0);
     CHECK_EQ(TF_Main_Resource(new_owner->TFStored), TF_RESOURCE_TD_TIBERIUM);
     new_owner->Tiberium = old_owner->Tiberium = 0;
-    new_owner->TFStored = old_owner->TFStored = new_owner->TFBurned = TFStoreStruct();
+    new_owner->TFStored = old_owner->TFStored = TFStoreStruct();
 }
 
 TF_TEST(Scene_an_ore_mine_engulfed_by_tiberium_becomes_a_blossom_tree)
@@ -834,7 +833,7 @@ TF_TEST(Scene_blue_tiberium_is_worth_the_gems_it_ate)
     TF_Bank_Bail(*house, *harvester.Object);
     CHECK_EQ(TF_Main_Resource(house->TFStored), TF_RESOURCE_TD_BLUE);
     house->Tiberium = stored;
-    house->TFStored = house->TFBurned = TFStoreStruct();
+    house->TFStored = TFStoreStruct();
 }
 
 // It grows and spreads half as often as green, and no blossom tree plants it.
@@ -942,10 +941,10 @@ TF_TEST(Scene_a_silo_shows_what_its_owner_has_stored)
     house->TFStored = TFStoreStruct();
 }
 
-// Gives the house this mix of what came in lately, its smoke long settled in that colour.
+// Gives the house this store, its smoke long settled in that colour.
 static void Settle_Smoke(HouseClass& house, TFStoreStruct const& mix)
 {
-    house.TFBurned = mix;
+    house.TFStored = mix;
     house.TFSmokeTurned = TF_NEVER_TURNED;
     TF_Smoke_AI(house);
     house.TFSmokeTurned = TF_NEVER_TURNED;
@@ -1025,34 +1024,32 @@ TF_TEST(Scene_the_chimneys_smoke)
     CHECK_EQ(house->Drain, drain);
 }
 
-// Spending every credit as it comes in, an owner sees the smoke turn only once most of the last few loads are Ore.
-TF_TEST(Scene_the_smoke_keeps_its_colour_while_the_store_runs_empty)
+// The smoke keeps its colour while the store runs empty, and what goes in next sets it, as it does the pips.
+TF_TEST(Scene_the_smoke_follows_what_is_in_store)
 {
     Start();
-    const int LOAD = 28;
+    const int TURN = 200; // frames a change takes at the most
     HouseClass* house = TF_Host_House(GDI);
     int const stored = house->Tiberium;
-    auto bank = [house](TFResourceType type) {
-        for (int i = 0; i < LOAD; i++) {
-            house->Tiberium = 0;
-            TF_Bank(*house, TF_Store_Of(type), Rule.GoldValue);
-        }
-        return TF_Fill_Of(house->TFBurned);
-    };
-    house->TFBurned = TFStoreStruct();
-    CHECK_EQ(bank(TF_RESOURCE_ORE), TF_FILL_ORE);
-    house->TFBurned = TFStoreStruct();
-    CHECK_EQ(bank(TF_RESOURCE_TD_TIBERIUM), TF_FILL_GREEN);
-    CHECK_EQ(bank(TF_RESOURCE_ORE), TF_FILL_GREEN);
-    CHECK_EQ(TF_Fill_Of(house->TFStored), TF_FILL_ORE);
-    CHECK_EQ(bank(TF_RESOURCE_TD_TIBERIUM), TF_FILL_GREEN);
-    CHECK_EQ(bank(TF_RESOURCE_ORE), TF_FILL_GREEN);
-    CHECK_EQ(bank(TF_RESOURCE_ORE), TF_FILL_ORE);
+    int const now = Frame;
+    Settle_Smoke(*house, Mix(0, 0, 100));
+    CHECK(house->TFIsSmokeGreen);
+    for (TFResourceType type : {TF_RESOURCE_ORE, TF_RESOURCE_TD_TIBERIUM, TF_RESOURCE_GEMS, TF_RESOURCE_TD_BLUE}) {
+        bool const green = TF_Resource_Info(type).Fill == TF_FILL_GREEN;
+        house->Tiberium = 0;
+        Frame += TURN;
+        TF_Smoke_AI(*house);
+        CHECK_EQ(house->TFIsSmokeGreen, !green);
+        TF_Bank(*house, TF_Store_Of(type), Rule.GoldValue);
+        TF_Smoke_AI(*house);
+        CHECK_EQ(house->TFIsSmokeGreen, green);
+        CHECK_EQ(TF_Store_Pip(house->TFStored, 0, 1), green ? PIP_FULL : PIP_ENGINEER);
+    }
+    Frame = now;
     house->Tiberium = stored;
-    house->TFStored = house->TFBurned = TFStoreStruct();
+    Settle_Smoke(*house, TFStoreStruct());
 }
 
-// TD's cooling towers hold green water, and steam green, once their owner lives on Tiberium.
 TF_TEST(Scene_the_cooling_water_turns_green_with_tiberium)
 {
     Start();
@@ -1096,16 +1093,16 @@ TF_TEST(Scene_the_smoke_changes_colour_from_the_chimney_up)
     for (bool green : {true, false}) {
         std::string const before = green ? "TFSTEAM" : "TFSTEAMG";
         std::string const after = green ? "TFSTEAMG" : "TFSTEAM";
-        house->TFBurned = green ? Mix(0, 0, 100) : Mix(100, 0, 0);
+        house->TFStored = green ? Mix(0, 0, 100) : Mix(100, 0, 0);
         int turning = 0;
         int water = TF_Water_Step(*house);
         TF_Smoke(*plant, smoke);
         int last = smoke[0].Frame;
         for (int i = 0; i < 4 * LOOP; i++, Frame++) {
             if (i == LOOP) {
-                house->TFBurned = green ? Mix(100, 0, 0) : Mix(0, 0, 100); // it has to finish this change first
+                house->TFStored = green ? Mix(100, 0, 0) : Mix(0, 0, 100); // it has to finish this change first
             } else if (i == LOOP + 1) {
-                house->TFBurned = green ? Mix(0, 0, 100) : Mix(100, 0, 0);
+                house->TFStored = green ? Mix(0, 0, 100) : Mix(100, 0, 0);
             }
             TF_Smoke_AI(*house);
             CHECK_EQ(house->TFIsSmokeGreen, green);
