@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Writes TFENVIR, a small custom skirmish map to look at docs/tiberium-ecosystem.md on: Tiberium beside Ore, gems and an
-ore mine, growing fast, and a base of every silo and refinery with tanks to shoot it.
+"""Writes TFENVIR, a small custom skirmish map to look at docs/tiberium-ecosystem.md on: Tiberium beside Ore, gems and
+an ore mine, growing fast, and a base of every silo, refinery and power plant with tanks to shoot.
 
 Usage: environment_test_map.py <out_dir>
 """
@@ -21,6 +21,7 @@ MINE = (40, 22)
 BASE = [("SILO", 20, 27), ("SILO", 22, 27), ("TDSILO", 24, 27), ("TDSILO", 27, 27), ("TSSILO", 30, 27),
         ("TSSILO", 33, 27), ("PROC", 17, 32), ("TDPROC", 21, 32), ("TSPROC", 35, 32), ("TSPOWR", 40, 28),
         ("TSPOWR", 43, 28), ("TSPOWR", 46, 28)]
+POWER = [("POWR", 0), ("APWR", 3), ("TDNUKE", 7), ("TDNUK2", 10)]
 UNITS = [("4TNK", 25 + i, 31) for i in range(5)] + [("HARV", 22, 25), ("TDHARV", 27, 25)]
 
 
@@ -46,9 +47,13 @@ def main(folder):
     section("Map", [("Theater", "TEMPERATE"), ("X", X), ("Y", Y), ("Width", W), ("Height", H)])
     section("General", [("GrowthRate", ".2")])
     section("TERRAIN", [(cell(*MINE), "MINE")])
-    section("UNITS", [(i, "Multi1,%s,256,%d,0,Guard,None" % (name, cell(x, y))) for i, (name, x, y) in enumerate(UNITS)])
-    section("STRUCTURES", [(i, "Multi1,%s,256,%d,0,None,1,0" % (name, cell(x, y)))
-                           for i, (name, x, y) in enumerate(BASE)])
+    section("UNITS", [(i, "Multi1,%s,256,%d,0,Guard,None" % (name, cell(x, y)))
+                      for i, (name, x, y) in enumerate(UNITS)])
+    # Each power plant whole, and beside them each one damaged.
+    base = [(name, x, y, 256) for name, x, y in BASE]
+    base += [(name, left + x, 38, health) for left, health in ((17, 256), (31, 100)) for name, x in POWER]
+    section("STRUCTURES", [(i, "Multi1,%s,%d,%d,0,None,1,0" % (name, health, cell(x, y)))
+                           for i, (name, x, y, health) in enumerate(base)])
     for house in HOUSES:
         section(house, [("Allies", house)] + HOUSE_BLOCK)
     waypoints = [cell(*start) for start in STARTS]
