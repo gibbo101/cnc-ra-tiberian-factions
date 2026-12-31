@@ -213,6 +213,7 @@ if(BUILD_REMASTERRA)
         tf_music_import.cpp
         tf_environment.cpp
         tf_resource.cpp
+        tf_smoke.cpp
         tf_settings.cpp
         tf_updates.cpp
         tf_whatsnew.cpp

@@ -4,6 +4,7 @@
 */
 #include "function.h"
 #include "tf_grid.h"
+#include "tf_smoke.h"
 
 #include <cmath>
 
@@ -144,6 +145,12 @@ void BuildingClass::TF_Draw_Layers(int x, int y, WindowNumberType window) const
     }
 
     TF_Draw_TS_War_Factory(x, y, window);
+
+    TFSmokeStruct smoke[TF_MOST_CHIMNEYS];
+    int const plumes = TF_Smoke(*this, smoke);
+    for (int i = 0; i < plumes; i++) {
+        TF_Draw_Layer(smoke[i].Stub, smoke[i].Frame, x + smoke[i].X, y + smoke[i].Y, window, smoke[i].Art);
+    }
 }
 
 /*

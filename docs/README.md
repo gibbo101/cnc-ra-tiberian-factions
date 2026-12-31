@@ -94,6 +94,7 @@ sections, and `package-for-workshop.sh` runs it.
 - `td-tile-hd-loose-art-investigation.md` — what loose art can add to terrain templates in HD.
 - `classic-mode-palette-remap.md` — classic graphics mode, locked out.
 - `tiberium-ecosystem.md` — Tiberium, blossom trees, infantry damage and Visceroids.
+- `building-smoke.md` — the smoke over power plants and refineries.
 
 ### Audio
 - `td-audio-routing-recipe.md` — routing a sound from the DLL to the launcher; sample formats; the launcher's own EVA lines by faction.
