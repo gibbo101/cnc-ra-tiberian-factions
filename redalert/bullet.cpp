@@ -1795,6 +1795,10 @@ void BulletClass::AI_TD(void)
             if ((!Is_Target_Aircraft(TarCom) || As_Aircraft(TarCom)->In_Which_Layer() == LAYER_GROUND)
                 && TF_Airborne_Jumpjet(TarCom) == NULL) {
                 Explosion_Damage(Coord, Strength, Payback, Class->ClassWarhead);
+                // TF: a TD tank shell's burst forms no crater, so it lays one, taking no resource from the cell.
+                if (*this == BULLET_TDAPDS) {
+                    new SmudgeClass(SMUDGE_CRATER1, Coord);
+                }
             } else {
 
                 if (Distance(TarCom) < 0x0080) {
