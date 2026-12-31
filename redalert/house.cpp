@@ -2103,7 +2103,7 @@ void HouseClass::AI(void)
     Logic_Switch_Player_Context(this);
 #endif
     TF_Store_AI(*this); // TF: Tiberium in the store slowly takes over the rest of it
-    TF_Smoke_AI(*this); // TF: its smoke follows what it brings in
+    TF_Smoke_AI(*this); // TF: its smoke follows what it has in store
     /*
     **	If base building has been turned on by a trigger, then force the house to begin
     **	production and team creation as well. This is also true if the IQ is high enough to
