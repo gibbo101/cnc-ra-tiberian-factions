@@ -4041,7 +4041,7 @@ const SwitchInfo ENVIRONMENT_SWITCHES[] = {
     {"Environment",
      "Spills",
      L"SPILLS",
-     {{L"ON", true, L"Silos spill what they held"}, {L"OFF", false, L"Lost with it, as vanilla"}}},
+     {{L"ON", true, L"Silos spill what they held"}, {L"OFF", false, L"No spill, as vanilla"}}},
     {"Environment",
      "Takeover",
      L"TIBERIUM TAKES ORE",

@@ -28,9 +28,7 @@ namespace
         return type == STRUCT_REFINERY || type == STRUCT_STORAGE;
     }
 
-    /*
-**	Whether the cell has room for one more bail of Ore or of Tiberium.
-*/
+    // Whether the cell has room for one more bail of Ore or of Tiberium.
     bool Takes_Bail(CellClass const& cell, bool ore)
     {
         bool same = ore ? Is_Ore(cell.Overlay) : TF_Is_Tiberium(cell.Overlay);
@@ -54,9 +52,7 @@ namespace
         cell.Redraw_Objects();
     }
 
-    /*
-**	The cells with room for a bail under the building and up to `reach` cells round it.
-*/
+    // The cells with room for a bail under the building and up to `reach` cells round it.
     std::vector<CELL> Spill_Cells(BuildingClass const& building, int reach, bool ore)
     {
         std::vector<CELL> cells;
@@ -75,7 +71,8 @@ namespace
 
 int TF_Take_Spill(BuildingClass& building)
 {
-    if (!TF_Environment_Spills() || !building.HasOpened || building.Class->Capacity <= 0 || Rule.GoldValue <= 0) {
+    if (!TF_Environment_Spills() || !building.HasOpened || building.Class->Capacity <= 0 || Rule.GoldValue <= 0
+        || building.Mission == MISSION_DECONSTRUCTION) {
         return 0;
     }
     HouseClass& house = *building.House;

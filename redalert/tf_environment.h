@@ -11,7 +11,7 @@ class CellClass;
 */
 
 // Takes a dying silo's or refinery's share of its owner's stored resource from them, and returns the bails that fall
-// out: at least a few. None for any other building, one that never opened, or with the switch off.
+// out: at least a few. None for any other building, one that never opened or is being sold, or with the switch off.
 int TF_Take_Spill(BuildingClass& building);
 
 // How many frames a destroyed building stands before it goes: a store waits out its own fireballs, which burn off
