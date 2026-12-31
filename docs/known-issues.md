@@ -13,13 +13,6 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
 
 ## Units and buildings
 
-### The Orca Bomber drops two or three bombs a pass, over more passes
-- **Severity:** minor (seen in play).
-- TS's Orca Bomber lays all five bombs of a pass in a line across the target. Ours drops two or
-  three a pass and makes more passes to use up its ten. The run (`AircraftClass::Mission_Attack`,
-  `TF_BOMB_LOOP`) releases a bomb by its distance along the line to the target, from two cells short
-  to two past, and ends at a point four cells beyond it. Cause not yet looked into.
-
 ### A Tesla Coil on a jump jet taking off loops its charge sound (reported, not reproduced)
 - **Severity:** cosmetic (one player report).
 - A coil charging at jump jet infantry as it lifts off plays its power-up sound over and over for several seconds.
@@ -50,12 +43,6 @@ A dead end worth warning about stays as one line in the topic doc it belongs to.
 - `Data/XML/AUDIO/SFXEVENTSLOCALIZED.XML` carries 985 events, every sample `_EN-US`, and replaces
   every player's localized voices. Fix: trim it to the events the mod changes. The EVA mailbox
   relies on the `RA*_SFX_EVA_*` names, so check those before cutting any RA event.
-
-### "Unit sold" can go to the wrong player in LAN and online games (found in the code, not seen in play)
-- **Severity:** minor.
-- `BuildingClass::Mission_Deconstruction` says the line for a vehicle or plane sold on its bay or airfield without naming
-  the owner, so whichever player's turn is being run may hear it instead of the seller. `FootClass::Sell_Back` says it
-  only when that player is the seller. Fix: name the owner, as "Structure sold" does, in one of the two places.
 
 ### Build hotkeys miss the mod's own buildings and units
 - The launcher's build commands (`COMMAND_RA_ALLIED_BUILD_STRUCTURE_CONSTRUCTION_YARD` and the rest) each name a
@@ -159,11 +146,6 @@ to a full entry above or delete. One line each: where, what, severity.
   `AScan != 0` tests and `Suggested_New_Team`'s own shifts all read it. Change those first, then the shift.
 - **Ferry (major for island maps):** `TFF_SAIL` takes a transport on MISSION_GUARD as arrived, so it starts unloading
   offshore, then waits out `TF_FERRY_TIMEOUT`. Seen in the AI logs: `ai-upgrade-plan.md`, "Why invasions don't land".
-- **Power and storage after a building dies while going up (EA's, minor):** `Limbo` takes off a drain and storage that
-  only `Grand_Opening` adds, so both stay too low for the rest of the match (`building.cpp:4242`, `:4400`). Fix: adjust
-  them in `Limbo` only when `HasOpened` is set.
-- **Scatter with no free cell (EA's, minor, rare):** `Nearby_Location` returns 0 and `UnitClass::Scatter` doesn't check
-  (`unit.cpp:7370`), so the vehicle heads for the map's top left corner. Fix: give no order on 0.
 - **The Chronosphere's time quake never happens (EA's, harmless):** `TimeQuake` is set after the tick's logic and
   overwritten before the next (`house.cpp:5093`, `dllinterface.cpp:2505`). A fix would damage the whole map by 33% on
   one use in five, so it stays as it is.

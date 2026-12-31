@@ -1,19 +1,41 @@
 # Tiberium ecosystem
 
 **Status:** Reference; shipped in 2.0.0. Tiberium on RA maps: the overlay, blossom trees, the
-damage it does to infantry, and Visceroids.
+damage it does to infantry, and Visceroids. Spills and Tiberium's hold over Ore are built for 6.6.0.
 
 ## The overlay
 
 Tiberium is its own overlay, `OVERLAY_TIB01`, after the vanilla overlays and before the TS walls (`defines.h`, `odata.cpp`), and
 every rule below keys on it. `Can_Tiberium_Grow` and `Can_Tiberium_Spread` (`cell.cpp`) list TIB01 beside
-the ore, so it grows and spreads as ore does. Tiberium and Ore never convert each other where their fields meet
-(`CellClass::Spread_Tiberium`); the official-map hybrids rely on that (`official-map-hybrids.md`).
+the ore, so it grows and spreads as ore does. A field spreads into empty ground as its own type
+(`CellClass::Spread_Tiberium`), and where the two meet Tiberium slowly takes over the Ore.
 
 TF exports TIB01 as `OVERLAY_GEMS3` with AssetName `TIB01`, and `Get_Map_Cell`'s `IsResource` names
 TIB01. See the field manual's [The Tiberium ecosystem](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/behaviours/tiberium-ecosystem.md#a-new-resource-is-its-own-overlay)
 for why a new resource needs its own overlay, both launcher fixes, and how growth follows `GrowthRate` and the
 lobby's Tiberium option.
+
+## Tiberium takes over Ore
+
+Each growth pass, about a minute, a Tiberium cell dense enough to spread has a 5% chance (`TAKEOVER_CHANCE`) of turning
+one neighbour's Ore into its own type (`TF_Tiberium_Takes_Ore`, `tf_environment.cpp`, asked from `MapClass::Logic`).
+Beside a dense field, an Ore field six cells wide is a quarter gone in 20 minutes, half in 40 and three quarters in an
+hour; at 10% it is all gone in 40. The Ore's density carries over. Gems are never taken, Ore never takes Tiberium, and
+RA2's ore and gems take nothing. The lobby's Tiberium option stops it with the rest of the growth. Switch: ENVIRONMENT, TIBERIUM TAKES ORE (`player-settings.md`).
+
+## Spills from silos and refineries
+
+A destroyed silo or refinery of any faction spills the resource it held: Ore from Red Alert's, Tiberium from the rest
+(`TF_Take_Spill` and `TF_Lay_Spill`, `tf_environment.cpp`).
+
+- **How much:** the building's share of its owner's stored resource, by its part of their storage, one bail for each
+  `GoldValue` credits. The owner loses that share, as in Tiberian Sun. An empty building still spills 4 bails.
+- **Where:** under the building and one cell round it, up to three cells round when there is more than 6 bails a cell.
+  It adds to its own resource, and never lands on the other one, on buildings or on ground that can't grow it.
+- **When:** as the ruin goes, which for a store is 16 frames after its destruction instead of vanilla's 8, so that its own
+  fireballs don't burn the spill off.
+- A building sold, or lost before it opened, spills nothing. Harvesters don't spill.
+- Switch: ENVIRONMENT, SPILLS (`player-settings.md`). Off, the owner loses only what no longer fits, as in vanilla.
 
 ## Blossom trees
 

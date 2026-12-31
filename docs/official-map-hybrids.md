@@ -167,11 +167,10 @@ python3 scripts/official_map_hybrid.py        # build the plan plus HYBRIDS
 
 ## How the resources behave once placed
 
-- Tiberium and Ore never convert each other: the two hold a border (the field manual's
-  [Once the map is playing](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/maps-and-lobby/official-maps-with-tiberium.md#once-the-map-is-playing)),
-  and TF's `CellClass::Spread_Tiberium` spreads each field as its own type. A remaining ore
-  mine next to a Tiberium field grows Ore up to that border. (`todo.md` holds the open idea of
-  Tiberium eating Ore.)
+- Each field spreads into empty ground as its own type, and where they meet Tiberium slowly takes over the Ore
+  (`tiberium-ecosystem.md`). A remaining ore mine beside a Tiberium field keeps growing Ore into the empty cells. With
+  the switch off the two hold a border (the field manual's
+  [Once the map is playing](https://github.com/gibbo101/remastered-modding-field-manual/blob/main/maps-and-lobby/official-maps-with-tiberium.md#once-the-map-is-playing)).
 - The blossom tree seeds TIB01 into empty neighbouring cells.
 - An ordinary tree with 6 or more TIB01 neighbours turns into a blossom tree
   (`redalert/terrain.cpp`).

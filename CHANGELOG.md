@@ -2,6 +2,22 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
+## [6.6.0] — Unreleased
+
+### Added
+- A destroyed silo or refinery spills what it held: Ore from Red Alert's, Tiberium from the rest. Its owner loses it.
+- Tiberium slowly takes over Ore where the two meet. Gems are safe.
+- Settings has an ENVIRONMENT group under GAMEPLAY, with a switch for each. In a LAN game the host's settings apply.
+
+### Fixed
+- Fixed an issue where the Orca Bomber's way back passed beside its target and dropped three of its five bombs in one
+  spot.
+- Fixed an issue where "Unit sold" wasn't said to the player who sold the unit in a game with several players.
+- Fixed an issue where a beaten player could be announced twice.
+- Fixed an issue where losing a building while it was going up left power and storage wrong for the rest of the match.
+- Fixed an issue where a vehicle with nowhere to make way to drove off to the map's corner.
+- Fixed an issue where grey parts of the menu art had coloured specks.
+
 ## [6.5.4] — 2026-12-30
 
 ### Fixed

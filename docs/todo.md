@@ -38,8 +38,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
 - **Map editor loads the TS-HD-Assets pack with Tiberian Factions,** after maps past 128x128. The pack carries
   the TS art TF's XML points at, so the editor must load it whenever TF is active (from the Mods folder or the
   Workshop cache) and look up art across every active mod. `cnc-map-editor` already merges several mods' manifests.
-- **The Orca Bomber's five-bomb pass** (`known-issues.md`): find why a pass drops two or three
-  bombs, and make each pass lay all five across the target, with a play test of a full sortie.
 - **Light orange selection box on a limpeted unit.** TS draws a limpeted object's bracket from
   another frame set (OpenTS techno.cpp:1455). The launcher's box is `CNC_SELECT_BOX.TGA` (white,
   atlas 3027,4088 128x128), tinted as it is drawn, and no data lever reaches the tint. Route: find
@@ -56,9 +54,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
 
 ## Loose ends on shipped features
 
-- **Craters from cannon fire.** TD's tank guns explode as `VEH-HIT3`, which forms no crater, so
-  only rockets, missiles and artillery leave them (MLRS craters on a TD slot, `td-base-art.md`).
-  Decide whether TD cannons crater, and check every TS weapon's impact animation the same way.
 - **TS Service Depot seat:** the drive-on to the pad's centre catches only some approaches. When
   the HD depot's pad ring is centred on the middle cell, `TS_DEPOT_SEAT_X_LEP`/`Y_LEP` go to
   0 and the drive-on rail comes out (`firestorm-design.md`).
@@ -190,12 +185,6 @@ Order: the Theatres rebuild, AI pass, campaigns.
   never recorded "established", CABAL has "Battle control established" as `01-N008`. Text as TS does it:
   `****ESTABLISHING BATTLEFIELD CONTROL****.........Standby!`, then `****BATTLEFIELD CONTROL ESTABLISHED****`. Keep it
   to about 5 s; AI TS players arrive the same way. Fallback look: the RA2 Chronosphere warp per unit.
-- **Resource spill on destruction:** silos and refineries (TS and TD) spill Tiberium when
-  destroyed, RA's spill Ore. Settle how much, where, and whether harvesters get TS's cargo
-  scatter.
-- **Hybrid maps: Tiberium eats Ore where fields meet.** Today neither converts the other (`CellClass::Spread_Tiberium`
-  keeps them apart). To decide first: the rate (only full-density Tiberium, on the spread tick), whether gems are
-  eaten, and whether a converted cell starts thin or keeps the Ore's value.
 - **Superweapon power pass:** after the TS Ion Cannon (600 centre + 300 x 8 ring), the other superweapons should be
   more powerful too, each with its own identity. RA nuke, TD nuke, Chronosphere, Iron Curtain, paradrops, recon.
 - **Era-scoped build times:** RA rules for RA buildings, TD for TD, TS for TS, like the era door
@@ -213,7 +202,8 @@ Order: the Theatres rebuild, AI pass, campaigns.
   (`OBJECT.CPP:2441`); a human's idle harvester restarts (`UNIT.CPP:3861`); force-fire with defences (`BUILDING.CPP:4187`).
 - **Observer mode:** a skirmish seat that only watches the AIs fight, map revealed; AI stress runs (`megamaps.md`).
 - **Chimney smoke** on power plants and refineries: `ANIM_SMOKE_M` spawned from `BuildingClass::AI` at a per-type
-  stack offset, off while building, selling or unpowered, deterministic.
+  stack offset, off while building, selling or unpowered, deterministic. It gets artwork of its own, so it waits for the
+  art session after the Red Alert 2 units.
 
 ## AI milestone (plan: `ai-upgrade-plan.md`)
 
