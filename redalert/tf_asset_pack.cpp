@@ -15,6 +15,7 @@ namespace {
 // The oldest pack this build's XML can use: the art it names must exist in the pack.
 const int PACK_NEEDS_HIGH = 1;
 const int PACK_NEEDS_LOW = 0;
+const int ORE_SILO_LOW = 4; // 1.4 brought the TS silo's frames for Ore
 const char PACK_MARKER[] = "TSHDPACK.INI";
 
 int PackHigh = -1;
@@ -67,6 +68,11 @@ bool TF_Pack_Version_Current(int high, int low)
 bool TF_TS_Pack_Present(void)
 {
     return TF_Pack_Version_Current(PackHigh, PackLow);
+}
+
+bool TF_TS_Pack_Has_Ore_Silo(void)
+{
+    return PackHigh > PACK_NEEDS_HIGH || (PackHigh == PACK_NEEDS_HIGH && PackLow >= ORE_SILO_LOW);
 }
 
 bool TF_Is_TS_Pack_Type(TechnoTypeClass const* type)

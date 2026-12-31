@@ -39,7 +39,7 @@ TFFillType TF_Fill_Of(TFStoreStruct const& store);
 PipEnum TF_Pip_Shown(TechnoClass const& techno, int index, int pips);
 
 // Which of a silo's two sets of frames shows what its owner has stored more of, Tiberium or Ore and gems. The first is
-// the one its game drew.
+// the one its game drew, and the only one of a TS silo whose HD pack is too old for the second.
 int TF_Fill_Set(BuildingClass const& building);
 
 // Whether the overlay grows, spreads or takes over this time: TD's blue Tiberium does all three half as often.

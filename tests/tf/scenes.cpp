@@ -3,12 +3,14 @@
 **	players, so nothing on the map acts but what a scene places; each scene clears up after itself.
 */
 #include "host.h"
+#include "tf_asset_pack.h"
 #include "tf_environment.h"
 #include "tf_test.h"
 #include "tf_smoke.h"
 #include "tf_ts_maps.h"
 
 #include <algorithm>
+#include <string>
 
 namespace
 {
@@ -924,6 +926,18 @@ TF_TEST(Scene_a_silo_shows_what_its_owner_has_stored)
         CHECK_EQ(TF_Fill_Set(*ra_silo.Object), store.IsTiberium ? 1 : 0);
         CHECK_EQ(TF_Fill_Set(*td_silo.Object), store.IsTiberium ? 0 : 1);
         CHECK_EQ(TF_Fill_Set(*ts_silo.Object), store.IsTiberium ? 0 : 1);
+    }
+    struct
+    {
+        char const* Version;
+        int OreSet;
+    } const packs[] = {{"Version=1.3\n", 0}, {"Version=1.4\n", 1}, {"Version=2.0\n", 1}, {"Version=99.0\n", 1}};
+    house->TFStored = Mix(100, 0, 0);
+    for (auto const& pack : packs) {
+        TF_Test_Write("Silo\\TSHDPACK.INI", pack.Version);
+        TF_Note_Mod_Path((std::string(TF_Test_Folder()) + "\\Silo").c_str());
+        CHECK_EQ(TF_Fill_Set(*ts_silo.Object), pack.OreSet);
+        CHECK_EQ(TF_Fill_Set(*td_silo.Object), 1);
     }
     house->TFStored = TFStoreStruct();
 }

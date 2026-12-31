@@ -2,6 +2,7 @@
 **	Spills from silos and refineries, and one resource taking over another.
 */
 #include "function.h"
+#include "tf_asset_pack.h"
 #include "tf_environment.h"
 #include "tf_ts_maps.h"
 
@@ -228,6 +229,9 @@ PipEnum TF_Pip_Shown(TechnoClass const& techno, int index, int pips)
 
 int TF_Fill_Set(BuildingClass const& building)
 {
+    if (building == STRUCT_TSSILO && !TF_TS_Pack_Has_Ore_Silo()) {
+        return 0;
+    }
     TFFillType const own = building == STRUCT_STORAGE ? TF_FILL_ORE : TF_FILL_GREEN;
     return TF_Fill_Shown(building) == own ? 0 : 1;
 }

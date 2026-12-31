@@ -16,6 +16,11 @@ void TF_Note_Mod_Path(const char* mod_path);
 bool TF_TS_Pack_Present(void);
 
 /*
+**	True when the enabled pack is recent enough to carry the TS silo filled with Ore.
+*/
+bool TF_TS_Pack_Has_Ore_Silo(void);
+
+/*
 **	Reads a pack marker file's Version=high.low; false when it is missing or has none. A pack is current when its
 **	version is at least the one this build's XML needs.
 */
