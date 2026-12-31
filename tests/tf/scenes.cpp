@@ -1311,3 +1311,33 @@ TF_TEST(Scene_drawing_the_tesla_bolt_leaves_the_charge_alone)
     CHECK(coil->IsCharging);
     delete coil;
 }
+
+// Each of the eight players' gap generators marks the ground it covers apart from the others'.
+TF_TEST(Scene_a_gap_generator_marks_its_ground_for_every_player)
+{
+    Start();
+    CELL cell = Find_Open(0, LAND_CLEAR);
+    CHECK(cell != 0);
+    std::vector<bool> seen;
+    for (int i = 0; i < Session.Players.Count(); i++) {
+        seen.push_back(Map[cell].Is_Mapped(TF_Host_House(i)));
+    }
+    HouseClass* first = TF_Host_House(NOD);
+    HouseClass* fifth = TF_Host_House(BEATEN);
+    CHECK_EQ(fifth->Class->House, HOUSE_MULTI5);
+    Map.Jam_Cell(cell, first);
+    CHECK(!Map[cell].Is_Jamming(fifth));
+    Map.Jam_Cell(cell, fifth);
+    CHECK(Map[cell].Is_Jamming(first));
+    CHECK(Map[cell].Is_Jamming(fifth));
+    Map.UnJam_Cell(cell, first);
+    CHECK(!Map[cell].Is_Jamming(first));
+    CHECK(Map[cell].Is_Jamming(fifth));
+    Map.UnJam_Cell(cell, fifth);
+    CHECK(!Map[cell].Is_Jamming(fifth));
+    for (int i = 0; i < Session.Players.Count(); i++) {
+        if (seen[i]) {
+            Map.Map_Cell(cell, TF_Host_House(i));
+        }
+    }
+}

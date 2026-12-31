@@ -32,6 +32,7 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
   change which enemy a computer player was after or when it attacked.
 - Fixed an issue where a Time Quake crate almost never gave its quake in a skirmish.
 - Fixed an issue where a Tesla Coil's charge could start over while its last bolt was still on the screen.
+- Fixed an issue where the Gap Generators of the fifth to eighth players weren't marked on the map as theirs.
 
 ## [6.5.4] — 2026-12-30
 

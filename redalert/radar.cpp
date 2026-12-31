@@ -1001,9 +1001,10 @@ void RadarClass::Plot_Radar_Pixel(CELL cell)
         **	Determine what (if any) vehicle or unit should be rendered in this blip.
         */
         int color = TBLACK; // Color of the pixel to plot.
-        int housebit = (1 << PlayerPtr->Class->House);
-        int celljammed = (*this)[cell].Jammed;
-        int jammed = celljammed & (0xFFFF - housebit);
+        // TF: 32 bits, so the last four players' marks are kept.
+        unsigned int housebit = (1U << PlayerPtr->Class->House);
+        unsigned int celljammed = (*this)[cell].Jammed;
+        unsigned int jammed = celljammed & ~housebit;
         if (!jammed && ((*this)[cell].IsMapped || Debug_Unshroud)) {
             // 		if (!jammed && ((*this)[cell].IsVisible || Debug_Unshroud)) {
             color = cellptr->Cell_Color(true);
@@ -1331,7 +1332,7 @@ void RadarClass::Cell_XY_To_Radar_Pixel(int cellx, int celly, int& x, int& y)
  *=============================================================================================*/
 bool RadarClass::Jam_Cell(CELL cell, HouseClass* house /*KO, bool shadeit*/)
 {
-    unsigned short jam = 1 << house->Class->House;
+    unsigned int jam = 1U << house->Class->House; // TF: 32 bits, as in UnJam_Cell
     (*this)[cell].Jammed |= jam;
 
     /*
@@ -1373,9 +1374,9 @@ bool RadarClass::Jam_Cell(CELL cell, HouseClass* house /*KO, bool shadeit*/)
  *=============================================================================================*/
 bool RadarClass::UnJam_Cell(CELL cell, HouseClass* house)
 {
-    unsigned short jam = 1 << house->Class->House;
+    unsigned int jam = 1U << house->Class->House;
     (*this)[cell].Redraw_Objects();
-    (*this)[cell].Jammed &= (0xFFFF - jam);
+    (*this)[cell].Jammed &= ~jam;
     Radar_Pixel(cell);
     return (true);
 }
