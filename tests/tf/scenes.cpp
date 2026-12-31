@@ -7,6 +7,8 @@
 #include "tf_settings.h"
 #include "tf_test.h"
 
+#include <algorithm>
+
 namespace
 {
     const int NOD = 0;
@@ -116,6 +118,31 @@ namespace
     typedef Placed<VesselClass, VesselType> Ship;
     typedef Placed<UnitClass, UnitType> Vehicle;
     typedef Placed<BuildingClass, StructType> Building;
+
+    /*
+    **	A building going up. One put down on ground its owner has seen would open at once, without a builder.
+    */
+    class Rising
+    {
+    public:
+        Rising(StructType type, int player)
+            : Object(new BuildingClass(type, TF_Host_House(player)->Class->House))
+        {
+            CELL cell = Find_Open(3, LAND_CLEAR);
+            Object->Mission = MISSION_CONSTRUCTION;
+            CHECK(cell != 0 && Object->Unlimbo(Cell_Coord(cell), DIR_N));
+            CHECK(!Object->HasOpened);
+        }
+        ~Rising(void)
+        {
+            delete Object;
+        }
+        BuildingClass* operator->(void)
+        {
+            return Object;
+        }
+        BuildingClass* Object;
+    };
 
     // What an idle ship picks to fire at by itself.
     TARGET Own_Pick(Ship& ship)
@@ -487,9 +514,11 @@ TF_TEST(Scene_dense_tiberium_takes_over_ore)
     TF_Settings_Load(true);
 }
 
-TF_TEST(Scene_every_tank_gun_leaves_a_crater)
+// Each shell flies its last cells to the ground. TD's take nothing from the Tiberium there.
+TF_TEST(Scene_every_tank_shell_leaves_a_crater)
 {
     Start();
+    const int LONGEST_FLIGHT = 60;
     char const* const guns[] = {"75mm", "90mm", "105mm", "120mm", "TD75mm", "TD105mm", "TD120mm", "TS90mm", "TS120mm"};
     for (char const* gun : guns) {
         WeaponTypeClass const* weapon = NULL;
@@ -499,11 +528,23 @@ TF_TEST(Scene_every_tank_gun_leaves_a_crater)
             }
         }
         CHECK(weapon != NULL);
-        if (weapon == NULL) {
+        CELL cell = Find_Open(SPILL_LOOK, LAND_CLEAR);
+        if (weapon == NULL || cell == 0) {
             continue;
         }
-        AnimType burst = Combat_Anim(weapon->Attack, (WarheadType)weapon->WarheadPtr->ID, LAND_CLEAR);
-        CHECK(burst != ANIM_NONE && AnimTypeClass::As_Reference(burst).IsCraterForming);
+        BulletType type = weapon->Bullet->Type;
+        Lay(cell, OVERLAY_TIB01, DENSE);
+        BulletClass* shell = new BulletClass(
+            type, ::As_Target(cell), NULL, weapon->Attack, (WarheadType)weapon->WarheadPtr->ID, weapon->MaxSpeed);
+        CHECK(shell->Unlimbo(Cell_Coord(cell - 3), DIR_E));
+        for (int i = 0; i < LONGEST_FLIGHT; i++) {
+            TF_Host_Step();
+        }
+        CHECK(Map[cell].Smudge >= SMUDGE_CRATER1 && Map[cell].Smudge <= SMUDGE_CRATER6);
+        if (type == BULLET_TDAPDS) {
+            CHECK_EQ(Map[cell].OverlayData, DENSE);
+        }
+        Clear_Round(cell);
     }
 }
 
@@ -514,11 +555,51 @@ TF_TEST(Scene_a_building_lost_while_going_up_leaves_power_and_storage_alone)
     int drain = house->Drain;
     int capacity = house->Capacity;
     {
-        Building silo(STRUCT_TDSILO, GDI, Find_Open(3, LAND_CLEAR));
-        CHECK(!silo->HasOpened);
+        Rising silo(STRUCT_TDSILO, GDI);
     }
     CHECK_EQ(house->Drain, drain);
     CHECK_EQ(house->Capacity, capacity);
+}
+
+TF_TEST(Scene_a_building_captured_while_going_up_counts_once_for_its_new_owner)
+{
+    Start();
+    HouseClass* old_owner = TF_Host_House(GDI);
+    HouseClass* new_owner = TF_Host_House(NOD);
+    int old_drain = old_owner->Drain, old_capacity = old_owner->Capacity;
+    int new_drain = new_owner->Drain, new_capacity = new_owner->Capacity;
+    {
+        Rising silo(STRUCT_TDSILO, GDI);
+        CHECK(silo->Captured(new_owner));
+        CHECK_EQ(old_owner->Drain, old_drain);
+        CHECK_EQ(old_owner->Capacity, old_capacity);
+        CHECK_EQ(new_owner->Capacity, new_capacity + silo->Class->Capacity);
+    }
+    CHECK_EQ(new_owner->Drain, new_drain);
+    CHECK_EQ(new_owner->Capacity, new_capacity);
+}
+
+// The turbine is given a drain, as the real one has none.
+TF_TEST(Scene_a_plug_fitted_while_its_host_goes_up_draws_power_once)
+{
+    Start();
+    HouseClass* house = TF_Host_House(TS_GDI);
+    int drain = house->Drain;
+    BuildingTypeClass& turbine = BuildingTypeClass::As_Reference(STRUCT_TSTURB);
+    int real = turbine.Drain;
+    turbine.Drain = 10;
+    {
+        Rising plant(STRUCT_TSPOWR, TS_GDI);
+        CELL cell = Coord_Cell(plant->Coord) + *plant->Occupy_List();
+        BuildingClass* plug = new BuildingClass(STRUCT_TSTURB, house->Class->House);
+        CHECK(plug->Unlimbo(Cell_Coord(cell), DIR_N));
+        CHECK_EQ(plant->UpgradeLevel, 1);
+        CHECK_EQ(house->Drain, drain);
+        plant->Grand_Opening();
+        CHECK_EQ(house->Drain, drain + 10);
+    }
+    CHECK_EQ(house->Drain, drain);
+    turbine.Drain = real;
 }
 
 // The map is closed in round the jeep, so there's nowhere else to go.
@@ -564,6 +645,58 @@ TF_TEST(Scene_a_beaten_player_is_announced_once)
     CHECK(house->IsDefeated);
     CHECK(!house->IsToDie);
     CHECK_EQ(TF_Host_Defeats() - before, 1);
+}
+
+// Left to the map's own growth, with the Ore walled in by the Tiberium beside it.
+TF_TEST(Scene_dense_tiberium_takes_over_ore_as_the_map_grows)
+{
+    Start();
+    const int LONGEST_WAIT = 200000;
+    CELL cell = Find_Open(SPILL_LOOK, LAND_CLEAR);
+    Lay(cell, OVERLAY_GOLD1, 5);
+    for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
+        Lay(Map[cell].Adjacent_Cell(face)->Cell_Number(), OVERLAY_TIB01, DENSE);
+    }
+    for (int i = 0; i < LONGEST_WAIT && Map[cell].Overlay != OVERLAY_TIB01; i++) {
+        Map.MapClass::Logic();
+    }
+    CHECK_EQ(Map[cell].Overlay, OVERLAY_TIB01);
+    Clear_Round(cell);
+}
+
+// The run stops at the map's edge, but not before the bomb meant for the target.
+TF_TEST(Scene_the_orca_bomber_hits_a_target_on_the_maps_edge)
+{
+    Start();
+    const int LONGEST_PASS = 400;
+    CELL cell = 0;
+    for (int y = 3; y < Map.MapCellHeight - 3 && cell == 0; y++) {
+        CELL at = XY_Cell(Map.MapCellX + Map.MapCellWidth - 1, Map.MapCellY + y);
+        if (Is_Open(at, 0, LAND_CLEAR)) {
+            cell = at;
+        }
+    }
+    Building target(STRUCT_STORAGE, NOD, cell);
+    AircraftClass* orca = new AircraftClass(AIRCRAFT_TSORCAB, TF_Host_House(TS_GDI)->Class->House);
+    orca->Height = ObjectClass::FLIGHT_LEVEL;
+    ScenarioInit++;
+    CHECK(orca->Unlimbo(Cell_Coord(cell - 9), DIR_E));
+    ScenarioInit--;
+    orca->Assign_Target(target->As_Target());
+    orca->Assign_Mission(MISSION_ATTACK);
+    orca->Commence();
+    int nearest = 9999;
+    for (int i = 0; i < LONGEST_PASS && orca->Ammo > 7; i++) {
+        int ammo = orca->Ammo;
+        target->Strength = target->Class->MaxStrength;
+        TF_Host_Step();
+        if (orca->Ammo < ammo) {
+            nearest = std::min(nearest, Distance(orca->Center_Coord(), As_Coord(target->As_Target())));
+        }
+    }
+    CHECK_EQ(orca->Ammo, 7);
+    CHECK(nearest < CELL_LEPTON_W / 2);
+    delete orca;
 }
 
 // Each of the bomber's two passes lays its five bombs in a line across the target, about a cell apart.
