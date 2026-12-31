@@ -120,6 +120,17 @@ extern bool Is_Legacy_Render_Enabled(void);
 #define Is_Legacy_Render_Enabled() true
 #endif
 
+// Ends the cloud a harvester lost at this dock left over it.
+static void Clear_Dock_Fumes(TechnoClass const* dock)
+{
+    for (int i = Anims.Count() - 1; i >= 0 && dock != NULL; i--) {
+        AnimClass* old = Anims.Ptr(i);
+        if ((*old == ANIM_TIB_FUMES || *old == ANIM_ORE_FUMES) && old->xObject == dock->As_Target()) {
+            delete old;
+        }
+    }
+}
+
 // The construction yard a deploying MCV becomes. The MCV's type carries the faction, so the yard follows the
 // type, not the owner.
 static StructType MCV_Deploy_Building(UnitClass const* unit)
@@ -2705,6 +2716,17 @@ int UnitClass::Walk_Facing(void) const
     return (((TechnoClass::BodyShape[Dir_To_32(PrimaryFacing)] * Class->WalkFacings + 16) / 32) % Class->WalkFacings);
 }
 
+// The frame of its art the launcher shows. A harvester's seven frames with dust come again in green, past the last frame
+// of the classic art, so nothing may size a box by it.
+int UnitClass::TF_Drawn_Shape(void) const
+{
+    const int FIRST_DUST = 104;
+    const int DUST_FRAMES = 7;
+    int const shape = Shape_Number();
+    bool const green = *this == UNIT_HARVESTER && IsDumping && TFIsGreenDust && shape >= FIRST_DUST;
+    return green ? shape + DUST_FRAMES : shape;
+}
+
 /***********************************************************************************************
  * UnitClass::Shape_Number -- Fetch the shape number to use for this unit.                     *
  *                                                                                             *
@@ -2877,12 +2899,6 @@ int UnitClass::Shape_Number(void) const
                     if (stage >= ARRAY_SIZE(Class->Harvester_Dump_List))
                         stage = ARRAY_SIZE(Class->Harvester_Dump_List) - 1;
                     shapenum = Class->Harvester_Dump_List[stage] + 96;
-                    // TF: the art's seven frames with dust come again after its last, the dust green.
-                    const int FIRST_DUST = 104;
-                    const int DUST_FRAMES = 7;
-                    if (TFIsGreenDust && shapenum >= FIRST_DUST) {
-                        shapenum += DUST_FRAMES;
-                    }
                 }
 #else
             if (stage >= ARRAY_SIZE(Class->Harvester_Dump_List))
@@ -3006,7 +3022,7 @@ void UnitClass::Draw_It(int x, int y, WindowNumberType window) const
         }
     }
     if (!is_hidden) {
-        shapenum = Shape_Number();
+        shapenum = TF_Drawn_Shape(); // TF: an unloading harvester's green dust
 
         /*
         **	The artillery unit should have its entire body recoil when it fires.
@@ -3862,6 +3878,7 @@ int UnitClass::Mission_Unload(void)
         if (!IsDumping) {
             IsDumping = true;
             TFIsGreenDust = TF_Is_Tiberium_Load(TFLoad); // TF: kept for the last of the dust, the load gone by then
+            Clear_Dock_Fumes(Contact_With_Whom());
             Set_Stage(0);
             // TF: the dust loop's own rate (ticks per frame), apart from Rule.OreDumpRate. It and the bails per cycle
             // set the RA harvester's unload time.
@@ -3954,12 +3971,7 @@ int UnitClass::Mission_Unload(void)
             }
 
             TechnoClass* refc = Contact_With_Whom();
-            for (int i = Anims.Count() - 1; i >= 0 && refc != NULL; i--) {
-                AnimClass* old = Anims.Ptr(i);
-                if ((*old == ANIM_TIB_FUMES || *old == ANIM_ORE_FUMES) && old->xObject == refc->As_Target()) {
-                    delete old; // left by a harvester lost at the dock
-                }
-            }
+            Clear_Dock_Fumes(refc);
             AnimClass* fumes = (refc != NULL && refc->What_Am_I() == RTTI_BUILDING
                                 && *((BuildingClass*)refc) == STRUCT_TSPROC)
                                    ? NULL

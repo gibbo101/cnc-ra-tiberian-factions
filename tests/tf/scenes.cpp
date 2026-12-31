@@ -1172,16 +1172,21 @@ TF_TEST(Scene_the_unloading_cloud_shows_what_is_unloaded)
                 Vehicle harvester(type, ALLIES, Coord_Cell(refinery->Center_Coord()) + 4 * MAP_CELL_W);
                 Harvest(harvester.Object, cargo, Rule.BailCount);
                 harvester->Assign_Mission(MISSION_HARVEST);
+                AnimClass* old = new AnimClass(green ? ANIM_ORE_FUMES : ANIM_TIB_FUMES, refinery->Center_Coord());
+                old->Attach_To(refinery); // left by a harvester lost at the dock
+                old->Loops = 100;
+                int const frames = Get_Build_Frame_Count(harvester->Class->Get_Image_Data());
                 bool docked = false;
                 int plumes[2] = {}, dust[2] = {}, wisps = 0;
                 for (int i = 0; i < LONGEST_DOCK && (!docked || harvester->IsDumping); i++) {
                     TF_Host_Step();
                     docked = docked || harvester->IsDumping;
-                    for (int a = 0; a < Anims.Count(); a++) {
+                    for (int a = 0; harvester->IsDumping && a < Anims.Count(); a++) {
                         plumes[0] += *Anims.Ptr(a) == ANIM_ORE_FUMES;
                         plumes[1] += *Anims.Ptr(a) == ANIM_TIB_FUMES;
                     }
-                    int const shape = harvester->Shape_Number();
+                    CHECK(harvester->Shape_Number() < frames);
+                    int const shape = harvester->TF_Drawn_Shape();
                     if (type == UNIT_HARVESTER && harvester->IsDumping && shape >= FIRST_DUST) {
                         dust[shape >= FIRST_GREEN]++;
                         wisps += shape == (green ? FIRST_GREEN : FIRST_DUST) + 6;

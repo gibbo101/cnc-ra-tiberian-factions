@@ -296,6 +296,7 @@ public:
         return (PrimaryFacing.Current());
     }
     int Shape_Number(void) const;
+    int TF_Drawn_Shape(void) const; // TF
     virtual int Pip_Count(void) const;
     virtual InfantryType Crew_Type(void) const;
     virtual DirType Fire_Direction(void) const;
