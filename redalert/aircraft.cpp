@@ -3096,6 +3096,29 @@ void AircraftClass::TF_Hunter_Seeker_Detonate(void)
     delete this;
 }
 
+// How far ahead `to` lies along the heading, whatever its distance to one side; negative once it is passed.
+static int TF_Distance_Ahead(COORDINATE from, DirType heading, COORDINATE to)
+{
+    COORDINATE const nose = Coord_Move(from, heading, CELL_LEPTON_W);
+    int const across = ((int)Coord_X(nose) - (int)Coord_X(from)) * ((int)Coord_X(to) - (int)Coord_X(from));
+    int const down = ((int)Coord_Y(nose) - (int)Coord_Y(from)) * ((int)Coord_Y(to) - (int)Coord_Y(from));
+    return (across + down) / CELL_LEPTON_W;
+}
+
+// The cell a bomber flies through before its next run, three cells off, `turn` round from its heading or else the next
+// quarter round that is on the map; 0 with none.
+static CELL TF_Turning_Point(COORDINATE from, DirType heading, DirType turn)
+{
+    for (int quarter = 0; quarter < 4; quarter++) {
+        DirType const way = (DirType)(((int)heading + (int)turn + quarter * (int)DIR_E) & 0x00FF);
+        CELL const cell = Coord_Cell(Coord_Move(from, way, 3 * CELL_LEPTON_W));
+        if (Map.In_Radar(cell)) {
+            return cell;
+        }
+    }
+    return 0;
+}
+
 /***********************************************************************************************
  * AircraftClass::Mission_Attack -- Handles the attack mission for aircraft.                   *
  *                                                                                             *
@@ -3240,8 +3263,8 @@ int AircraftClass::Mission_Attack(void)
     **	Fly to attack location.
     */
     case FLY_TO_POSITION:
-        // TF: the Orca Bomber's run (TS strafe): five bombs fall straight down a cell apart, from two cells short of
-        // the target to two past it, then a bank round to a turning point, so the way back over the target is a loop.
+        // TF: the Orca Bomber's run (TS strafe): it lines up on the target, drops five bombs a cell apart from two
+        // cells short to two past, flies on two cells, then banks round to a turning point for the way back.
         if (*this == AIRCRAFT_TSORCAB) {
             if (!Target_Legal(TarCom) || !Ammo) {
                 Status = RETURN_TO_BASE;
@@ -3251,28 +3274,33 @@ int AircraftClass::Mission_Attack(void)
                 Status = PICK_ATTACK_LOCATION;
                 return (1);
             }
-            int run = Process_Fly_To(false, NavCom);
-            SecondaryFacing.Set_Desired(PrimaryFacing.Desired());
             COORDINATE const tc = As_Coord(TarCom);
-            int const dist = ::Distance(Center_Coord(), tc);
-            int const off = (int)(signed char)((int)::Direction(Center_Coord(), tc) - (int)PrimaryFacing.Current());
-            int const along = (ABS(off) > 64) ? -dist : dist;
-            // A run opens only nose-on: still facing away after the loop's turn, every bomb would pass at once.
-            bool const opened = (TFBombsThisRun > 0 || ABS(off) <= 64);
+            DirType const heading = PrimaryFacing.Current();
+            int const off = (int)(signed char)((int)::Direction(Center_Coord(), tc) - (int)heading);
+            int const along = TF_Distance_Ahead(Center_Coord(), heading, tc);
+            bool const aiming = (TFBombsThisRun == 0 || along > CELL_LEPTON_W / 2);
+            PrimaryFacing.Set_Desired(aiming ? ::Direction(Center_Coord(), tc) : heading);
+            SecondaryFacing.Set_Desired(PrimaryFacing.Desired());
+            // A run opens only lined up, and with room for the first two bombs to fall apart.
+            bool const opened = (TFBombsThisRun > 0 || (ABS(off) <= 16 && along > CELL_LEPTON_W + CELL_LEPTON_W / 2));
             if (TFBombsThisRun < 5 && opened && along <= (2 - (int)TFBombsThisRun) * CELL_LEPTON_W) {
                 Fire_At(::As_Target(Coord_Cell(Center_Coord())), 0);
                 Map[::As_Cell(TarCom)].Incoming(Coord, true);
                 TFBombsThisRun++;
             }
-            if (run < 0x0080) {
+            bool const passed = TFBombsThisRun > 0
+                                && (along <= -4 * CELL_LEPTON_W
+                                    || !Map.In_Radar(Coord_Cell(Coord_Move(Center_Coord(), heading, CELL_LEPTON_W))));
+            bool const overflown =
+                !opened && along <= 2 * CELL_LEPTON_W && ::Distance(Center_Coord(), tc) < 2 * CELL_LEPTON_W;
+            if (passed || overflown) {
                 if (!Ammo) {
                     Status = RETURN_TO_BASE;
                     return (1);
                 }
-                DirType bank = (DirType)(((int)PrimaryFacing.Current() + (int)DIR_E) & 0x00FF);
-                COORDINATE turn = Coord_Move(Coord, bank, 3 * CELL_LEPTON_W);
-                if (Map.In_Radar(Coord_Cell(turn))) {
-                    Assign_Destination(::As_Target(Coord_Cell(turn)));
+                CELL const turn = TF_Turning_Point(Center_Coord(), heading, passed ? DIR_E : DIR_N);
+                if (turn != 0) {
+                    Assign_Destination(::As_Target(turn));
                     Status = TF_RUN_LOOP;
                 } else {
                     Status = PICK_ATTACK_LOCATION;
