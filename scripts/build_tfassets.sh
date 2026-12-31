@@ -835,6 +835,20 @@ PACK_ARGS+=("$TMPDIR/tstorped_stub.shp:TSTORPED.SHP")
 python3 scripts/gen_stub_shp.py "$TMPDIR/tsweb_stub.shp" 4 4 10
 PACK_ARGS+=("$TMPDIR/tsweb_stub.shp:TSWEB.SHP")
 
+# The chunks a destroyed store throws, and Tiberium's crystals coming up under what it eats. Their HD art, and the
+# silos' second fill colour, come from scripts/resource_art.py.
+python3 scripts/gen_stub_shp.py "$TMPDIR/tfchunk_stub.shp" 9 9 192
+PACK_ARGS+=("$TMPDIR/tfchunk_stub.shp:TFCHUNK.SHP")
+python3 scripts/gen_stub_shp.py "$TMPDIR/tibrise_stub.shp" 24 24 240
+PACK_ARGS+=("$TMPDIR/tibrise_stub.shp:TIBRISE.SHP")
+
+# Chimney smoke: the green plumes borrow the white ones' stubs. HD art from scripts/smoke_art.py.
+for plume in "tfsmokes 30 36" "tfsmokeb 42 48" "tfsteam 48 42"; do
+    read -r name width height <<< "$plume"
+    python3 scripts/gen_stub_shp.py "$TMPDIR/${name}_stub.shp" "$width" "$height" 48
+    PACK_ARGS+=("$TMPDIR/${name}_stub.shp:${name^^}.SHP")
+done
+
 # Repack into TFASSETS.MIX with TD-prefix renames.
 python3 scripts/mix_tools.py pack "$OUTMIX" "${PACK_ARGS[@]}"
 echo "TFASSETS.MIX rebuilt with ${#PACK_ARGS[@]} entries -> $OUTMIX"

@@ -56,6 +56,7 @@ CAST_SHADOW_MIN_PX = 500
 # The launcher recolours every green of a building to its owner's colour, so Tiberium seen in a building is
 # drawn in the lime TD's silo shows in game (hue ~80): its fill's dark, middle and light tones.
 TIBERIUM_RAMP = np.array([[93.0, 134.0, 28.0], [161.0, 213.0, 53.0], [190.0, 239.0, 91.0]])
+ORE_RAMP = np.array([[70.0, 48.0, 14.0], [196.0, 146.0, 48.0], [250.0, 216.0, 120.0]])
 
 
 
@@ -160,7 +161,7 @@ def glass_lines(path):
 SILO_GLASS_LINES = glass_lines(os.path.join(SRC, "tssilo", "silo", "silo-00.png"))
 
 
-def tiberium(img):
+def tiberium(img, ramp=TIBERIUM_RAMP):
     """Tiberium as TD's silo shows it: a smooth glow, darker towards its edge, on TD's ramp. A median
     filter takes out the render's grain; the silo glass's panel lines lie over it."""
     a = np.asarray(img).astype(np.float32)
@@ -174,8 +175,8 @@ def tiberium(img):
     soft = Image.fromarray((body * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))
     rim = np.clip((np.asarray(soft).astype(np.float32) / 255 - 0.5) * 2, 0, 1)
     t = np.clip(0.1 + 0.55 * t + 0.3 * rim, 0, 1)[..., None]
-    lower = TIBERIUM_RAMP[0] + (TIBERIUM_RAMP[1] - TIBERIUM_RAMP[0]) * (t / 0.5)
-    upper = TIBERIUM_RAMP[1] + (TIBERIUM_RAMP[2] - TIBERIUM_RAMP[1]) * ((t - 0.5) / 0.5)
+    lower = ramp[0] + (ramp[1] - ramp[0]) * (t / 0.5)
+    upper = ramp[1] + (ramp[2] - ramp[1]) * ((t - 0.5) / 0.5)
     a[..., :3] = np.where(t < 0.5, lower, upper) * SILO_GLASS_LINES[..., None]
     return Image.fromarray(np.clip(a.round(), 0, 255).astype(np.uint8), "RGBA")
 
@@ -235,9 +236,10 @@ BUILDINGS = {
     "TSTECH": dict(src="tstech", make=("build-up/tech-center-build", 24),
                    frames=("loop/tech-center-loop", 16), pad_top=128, cells=(3, 3)),
     # The silo on its 2x1 plot row, the bib row in front: drawn on a 2x2 with the silo in the south row, so 128 px
-    # under it centre the canvas on that row.
+    # under it centre the canvas on that row. Its four levels hold Tiberium, then ore (TF_Fill_Set).
     "TSSILO": dict(src="tssilo", make=("build-up/silo-build", 24), base="silo/silo",
-                   blocks=[[("A-tiberium/silo-tiberium", [lv], [lv + 4], tiberium)] for lv in range(4)],
+                   blocks=[[("A-tiberium/silo-tiberium", [lv], [lv + 4], fill)]
+                           for fill in (tiberium, functools.partial(tiberium, ramp=ORE_RAMP)) for lv in range(4)],
                    runs=[(16, [("B-lamps/silo-lamps", range(0, 16), range(16, 32))])], pad_bottom=128),
     # The refinery turned 22.5 degrees on its 4x3 plot. Idle: the dock lamps (16), healthy then
     # damaged; the flare stack's fire is its own layer (20 lit frames, then 20 empty).
