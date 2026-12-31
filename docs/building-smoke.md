@@ -1,6 +1,6 @@
 # Chimney smoke
 
-**Status:** Reference; built for 6.6.0. The smoke over power plants and refineries: when it shows, its colours, its art.
+**Status:** Reference; shipped in 6.6.0. The smoke over power plants and refineries: when it shows, its colours, its art.
 
 Smoke is drawn with the building, as a layer over it (`TF_Smoke`, `tf_smoke.cpp`, asked from
 `BuildingClass::TF_Draw_Layers`). It isn't an object, and saves hold only the colour of each house's smoke and when it

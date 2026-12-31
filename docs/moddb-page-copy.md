@@ -1,6 +1,6 @@
-# ModDB page copy (current: v6.0.0)
+# ModDB page copy (current: v6.6.0)
 
-**Status:** Reference. The ModDB page text for the current release, 6.0.0.
+**Status:** Reference. The ModDB page text for the current release, 6.6.0.
 
 **Live page: https://www.moddb.com/mods/tiberian-factions-for-red-alert**
 (ModDB serves 403 to automated fetches, so the live page can only be checked in a browser.)
@@ -99,7 +99,7 @@ Dust campaigns. Experience the original campaigns from the opposite perspective!
 with players on the same version and add-ons. It needs the Steam version of C&amp;C Remastered.</li>
 <li><b>Walls and gates.</b> Every faction has a gate that opens for its own units, and
 placing a wall in line with another of its kind, up to five cells away, fills the gap.</li>
-<li><b>The Tiberium ecosystem.</b> Tiberium spreads, converts trees into blossom trees and
+<li><b>The Tiberium ecosystem.</b> Tiberium spreads, eats Ore and gems, converts trees into blossom trees and
 harms infantry, with a chance of Visceroids from Tiberium deaths. Most of Red Alert's own
 skirmish maps now mix Tiberium with ore.</li>
 <li><b>Unholy Alliance mode.</b> A lobby option that starts every player, human and AI, with
@@ -135,7 +135,7 @@ RedAlert.dll (for example CFE Patch Redux). Disable other DLL mods first.</li>
 <li>Single-player skirmish is the main tested mode. LAN and online play work, and every player
 gets their own faction's crest, EVA and hotkeys.</li>
 <li>Co-op missions can't be played with an AI ally.</li>
-<li>Saved games from before 6.5.0 will not load; Load Game greys them out.</li>
+<li>Saved games from before 6.6.0 will not load; Load Game greys them out.</li>
 <li>The Tiberian Sun AIs don't yet use every special building, such as Firestorm Defense, and
 build no navy or transports, so they can't cross water on maps split by sea. No faction's AI
 builds walls or gates.</li>

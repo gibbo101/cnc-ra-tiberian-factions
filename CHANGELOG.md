@@ -2,7 +2,7 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
-## [6.6.0] — Unreleased
+## [6.6.0] — 2026-12-31
 
 ### Added
 - A destroyed silo or refinery throws out half of what it held, and its owner loses all of it. The pieces fly out, and
@@ -26,6 +26,7 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
 ### Changed
 - The empty corner of the Tiberian Sun refinery is open ground: Tiberium and Ore grow there, and you can build on it.
+- Saved games from earlier versions will not load; Load Game greys them out.
 
 ### Fixed
 - Fixed an issue where the Orca Bomber's way back passed beside its target and dropped three of its five bombs in one

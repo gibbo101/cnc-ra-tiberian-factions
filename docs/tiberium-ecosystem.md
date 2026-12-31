@@ -2,7 +2,7 @@
 
 **Status:** Reference; shipped in 2.0.0. Tiberium on RA maps: its overlays, what it takes over, blossom trees, the
 damage it does to infantry, and Visceroids. Takeovers, blue Tiberium, spills, silo and pip colours and
-the TD shells' craters are built for 6.6.0.
+the TD shells' craters shipped in 6.6.0.
 
 ## The overlay
 
