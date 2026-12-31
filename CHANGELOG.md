@@ -10,7 +10,7 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 - Blow up a silo or refinery and it will explode Ore or Tiberium.
 - Leave an ore mine to the Tiberium and you'll get a blossom tree.
 - Silos show what's in them, and so do the pips on harvesters.
-- Chimneys smoke, and green smoke means Tiberium.
+- Added smoke animations to chimneys.
 - Tiberian Dawn's tanks, the Titan and the Mammoth Tank leave craters.
 
 ### Changed
