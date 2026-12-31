@@ -21,16 +21,43 @@ namespace
     const int BEATEN = 4; // loses in its scene, so no other scene gives it anything to own
     const int LONGEST_SALE = 300;
 
+    struct Ground
+    {
+        OverlayType Overlay;
+        unsigned char Data;
+    };
+
+    std::vector<Ground> Read_Ground(void)
+    {
+        std::vector<Ground> ground;
+        for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+            ground.push_back({Map[cell].Overlay, Map[cell].OverlayData});
+        }
+        return ground;
+    }
+
+    void Lay(CELL cell, OverlayType overlay, int density)
+    {
+        Map[cell].Overlay = overlay;
+        Map[cell].OverlayData = density;
+        Map[cell].Recalc_Attributes();
+    }
+
     /*
-    **	Starts the shared game, on a map with sea and shore.
+    **	Starts the shared game, on a map with sea and shore, or puts back the resources and walls it started with, which
+    **	grow and spread while scenes run.
     */
     void Start(void)
     {
-        static bool started = false;
-        if (started) {
+        static std::vector<Ground> ground;
+        if (!ground.empty()) {
+            for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+                if (Map[cell].Overlay != ground[cell].Overlay || Map[cell].OverlayData != ground[cell].Data) {
+                    Lay(cell, ground[cell].Overlay, ground[cell].Data);
+                }
+            }
             return;
         }
-        started = true;
         TfHostGame game;
         game.Map = "scm02ea.ini";
         TfHostPlayer nod = {HOUSE_GREECE, false, 0};
@@ -47,6 +74,7 @@ namespace
             TF_Host_Exit(2);
         }
         TF_Host_Step();
+        ground = Read_Ground();
     }
 
     /*
@@ -183,6 +211,9 @@ namespace
             }
         }
         CHECK(cell != 0);
+        if (cell == 0) {
+            return;
+        }
         Building bay(bay_type, player, cell + TO_BAY);
         Building plant(STRUCT_POWER, player, cell - TO_PLANT);
         Vehicle jeep(UNIT_JEEP, player, cell);
@@ -266,13 +297,6 @@ namespace
             }
         }
         return levels;
-    }
-
-    void Lay(CELL cell, OverlayType overlay, int density)
-    {
-        Map[cell].Overlay = overlay;
-        Map[cell].OverlayData = density;
-        Map[cell].Recalc_Attributes();
     }
 
     void Clear_Round(CELL cell)
