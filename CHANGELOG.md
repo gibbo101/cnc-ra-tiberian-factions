@@ -5,24 +5,22 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 ## [6.6.0] — 2026-12-31
 
 ### Added
-- A destroyed silo or refinery throws out half of what it held, and its owner loses all of it. The pieces fly out, and
-  Ore, gems or Tiberium lies where they land.
-- Cyborgs, the Ghost Stalker, the Mutant Hijacker and the Reaper throw out pieces of Tiberium when they die, as a
-  destroyed silo does.
-- Tiberium slowly takes over Ore and gems where they meet: its crystals come up underneath and eat them. Tiberium
-  thrown out of a building or a dying cyborg eats what it lands on.
-- Blue Tiberium, which is what gems turn into. It's worth twice as much as green, spreads half as fast, and no blossom
-  tree grows it.
-- An ore mine surrounded by Tiberium turns into a blossom tree.
-- Silos show what is stored in them: green for Tiberium, gold for Ore and gems. Tiberium in a store slowly takes over
-  the Ore and gems in it, for the same credits, and in a harvester it does so at once.
-- The squares under a selected harvester show what is aboard: gold for Ore, red for gems, green for Tiberium and blue
-  for blue Tiberium. A refinery's or silo's are gold for Ore and gems, and green for Tiberium.
-- Smoke rises from the chimneys of power plants and refineries, and steam from Tiberian Dawn's cooling towers. It is
-  green while most of what their owner has in store is Tiberium, as is the water in the towers, and white for
-  Ore and gems. A new colour rises from the chimney as the old one drifts away.
-- The cloud over a harvester unloading at a refinery is green for Tiberium and grey for Ore and gems.
-- Tiberian Dawn tank guns leave craters, as Red Alert's do. So do the Titan's and the Mammoth Tank's.
+- Tiberium now eats Ore and gems. Its crystals come up underneath and slowly take over the field.
+- Gems turn into blue Tiberium when they're eaten. It's worth twice as much as green and spreads half as fast, and no
+  blossom tree grows it.
+- Blow up a silo or refinery and half of what's inside goes flying, and its owner loses all of it. The pieces lie where
+  they land, and Tiberium eats any Ore or gems it lands on.
+- Cyborgs, the Ghost Stalker, the Mutant Hijacker and the Reaper throw out Tiberium when they die.
+- An ore mine surrounded by Tiberium becomes a blossom tree.
+- Harvest any Tiberium and the rest of the harvester's load turns into it. In your silos and refineries that happens
+  bit by bit. You don't lose any credits.
+- You can see what's in your silos. They fill up green with Tiberium and gold with Ore or gems.
+- The squares under a selected harvester are gold for Ore, red for gems, green for Tiberium and blue for blue Tiberium.
+  A refinery or silo only uses gold and green.
+- Power plants and refineries smoke, and Tiberian Dawn's cooling towers steam. It turns green once most of what you have
+  stored is Tiberium, and so does the water in the towers.
+- The cloud over an unloading harvester is green for Tiberium and grey for Ore and gems.
+- Tiberian Dawn tank guns leave craters like Red Alert's do. So do the Titan and the Mammoth Tank.
 
 ### Changed
 - The empty corner of the Tiberian Sun refinery is open ground: Tiberium and Ore grow there, and you can build on it.
