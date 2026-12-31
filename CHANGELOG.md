@@ -7,7 +7,7 @@ All notable changes to **Tiberian Factions for Red Alert** are documented here.
 ### Added
 - Tiberium now eats Ore and gems.
 - Blue Tiberium.
-- Blow up a silo or refinery and watch what's inside rain down.
+- Blow up a silo or refinery and it will explode Ore or Tiberium.
 - Cyborgs, the Ghost Stalker, the Mutant Hijacker and the Reaper don't go quietly.
 - Leave an ore mine to the Tiberium and you'll get a blossom tree.
 - Silos show what's in them, and so do the pips on harvesters.
