@@ -3181,24 +3181,8 @@ int AircraftClass::Mission_Attack(void)
     case PICK_ATTACK_LOCATION:
         if (!Target_Legal(TarCom)) {
             Status = RETURN_TO_BASE;
-        } else if (*this == AIRCRAFT_TSORCAB) {
-            // TF: the Orca Bomber strafes as in TS: each run ends four cells past the target, five bombs fall while
-            // it is in reach, and the next run comes back the other way while it has bombs left.
-            COORDINATE tc = As_Coord(TarCom);
-            DirType run = ::Direction(Center_Coord(), tc);
-            COORDINATE beyond = Coord_Move(tc, run, 4 * CELL_LEPTON_W);
-            if (!Map.In_Radar(Coord_Cell(beyond))) {
-                beyond = tc;
-            }
-            Assign_Destination(::As_Target(Coord_Cell(beyond)));
-            TFBombsThisRun = 0;
-            if (!Target_Legal(NavCom)) {
-                Status = RETURN_TO_BASE;
-            } else {
-                Status = (Height < FLIGHT_LEVEL) ? TAKE_OFF : FLY_TO_POSITION;
-            }
-        } else if (*this == AIRCRAFT_TSSCRIN) {
-            // TF: the Banshee strafes as in TS: each run flies straight at the target.
+        } else if (*this == AIRCRAFT_TSORCAB || *this == AIRCRAFT_TSSCRIN) {
+            // TF: the Orca Bomber and the Banshee strafe as in TS: each run flies straight at the target.
             Assign_Destination(TarCom);
             TFBombsThisRun = 0;
             Status = (Height < FLIGHT_LEVEL) ? TAKE_OFF : FLY_TO_POSITION;
@@ -3264,7 +3248,8 @@ int AircraftClass::Mission_Attack(void)
     */
     case FLY_TO_POSITION:
         // TF: the Orca Bomber's run (TS strafe): it lines up on the target, drops five bombs a cell apart from two
-        // cells short to two past, flies on two cells, then banks round to a turning point for the way back.
+        // cells short to two past, flies on two cells, then banks round to a turning point for the way back. A run
+        // opens only lined up, and with room for the first two bombs to fall apart.
         if (*this == AIRCRAFT_TSORCAB) {
             if (!Target_Legal(TarCom) || !Ammo) {
                 Status = RETURN_TO_BASE;
@@ -3274,6 +3259,9 @@ int AircraftClass::Mission_Attack(void)
                 Status = PICK_ATTACK_LOCATION;
                 return (1);
             }
+            if (Speed != 0xFF) {
+                Set_Speed(0xFF);
+            }
             COORDINATE const tc = As_Coord(TarCom);
             DirType const heading = PrimaryFacing.Current();
             int const off = (int)(signed char)((int)::Direction(Center_Coord(), tc) - (int)heading);
@@ -3281,16 +3269,15 @@ int AircraftClass::Mission_Attack(void)
             bool const aiming = (TFBombsThisRun == 0 || along > CELL_LEPTON_W / 2);
             PrimaryFacing.Set_Desired(aiming ? ::Direction(Center_Coord(), tc) : heading);
             SecondaryFacing.Set_Desired(PrimaryFacing.Desired());
-            // A run opens only lined up, and with room for the first two bombs to fall apart.
             bool const opened = (TFBombsThisRun > 0 || (ABS(off) <= 16 && along > CELL_LEPTON_W + CELL_LEPTON_W / 2));
             if (TFBombsThisRun < 5 && opened && along <= (2 - (int)TFBombsThisRun) * CELL_LEPTON_W) {
                 Fire_At(::As_Target(Coord_Cell(Center_Coord())), 0);
                 Map[::As_Cell(TarCom)].Incoming(Coord, true);
                 TFBombsThisRun++;
             }
+            CELL const ahead = Coord_Cell(Coord_Move(Center_Coord(), heading, CELL_LEPTON_W));
             bool const passed = TFBombsThisRun > 0
-                                && (along <= -4 * CELL_LEPTON_W
-                                    || !Map.In_Radar(Coord_Cell(Coord_Move(Center_Coord(), heading, CELL_LEPTON_W))));
+                                && (along <= -4 * CELL_LEPTON_W || (along <= 0 && !Map.In_Radar(ahead)));
             bool const overflown =
                 !opened && along <= 2 * CELL_LEPTON_W && ::Distance(Center_Coord(), tc) < 2 * CELL_LEPTON_W;
             if (passed || overflown) {
