@@ -3247,9 +3247,8 @@ int AircraftClass::Mission_Attack(void)
     **	Fly to attack location.
     */
     case FLY_TO_POSITION:
-        // TF: the Orca Bomber's run (TS strafe): it lines up on the target, drops five bombs a cell apart from two
-        // cells short to two past, flies on two cells, then banks round to a turning point for the way back. A run
-        // opens only lined up, and with room for the first two bombs to fall apart.
+        // TF: the Orca Bomber's run (TS strafe): lined up on the target it drops five bombs, a cell apart, from two
+        // cells short to two past, then banks round to a turning point for the way back.
         if (*this == AIRCRAFT_TSORCAB) {
             if (!Target_Legal(TarCom) || !Ammo) {
                 Status = RETURN_TO_BASE;
