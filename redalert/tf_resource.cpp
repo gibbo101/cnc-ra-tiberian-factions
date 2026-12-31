@@ -9,6 +9,7 @@ namespace
 
     const int WHOLE = 1 << 20;             // the parts of a store add up to this
     const int STORE_TAKEOVER = WHOLE / 10; // how much of a store changes hands at a time
+    const int SMOKE_CREDITS = 2100;        // what the smoke's mix counts as at the least: three full loads of Ore
 
     const TFResourceInfo RESOURCES[] = {
         {OVERLAY_GOLD1, OVERLAY_GOLD4, false, 1, 0, 12, TF_FILL_ORE, -1},    // TF_RESOURCE_ORE
@@ -36,6 +37,36 @@ namespace
         return (TFResourceType)highest;
     }
 
+    /*
+    **	Mixes `credits` made up as `mix` into a store that holds `had`.
+    */
+    void Mix_In(TFStoreStruct& store, long long had, TFStoreStruct const& mix, int credits)
+    {
+        if (TF_Main_Resource(store) == TF_RESOURCE_NONE) {
+            had = 0;
+        }
+        for (int i = 0; i < TF_RESOURCE_COUNT; i++) {
+            long long part = store.Part[i] * had + (long long)mix.Part[i] * credits;
+            store.Part[i] = (int)(part / (had + credits));
+        }
+    }
+
+    /*
+    **	The highest ranked resource in the store takes over some of the lower.
+    */
+    void Take_Over_Some(TFStoreStruct& store)
+    {
+        TFResourceType const taker = Highest_Ranked(store.Part);
+        int left = STORE_TAKEOVER;
+        for (int i = 0; i < TF_RESOURCE_COUNT && taker != TF_RESOURCE_NONE; i++) {
+            if (RESOURCES[i].Rank < RESOURCES[taker].Rank) {
+                int taken = min(store.Part[i], left);
+                store.Part[i] -= taken;
+                store.Part[TF_Taken_As(taker, (TFResourceType)i)] += taken;
+                left -= taken;
+            }
+        }
+    }
 } // namespace
 
 TFResourceInfo const& TF_Resource_Info(TFResourceType type)
@@ -96,12 +127,8 @@ TFStoreStruct TF_Store_Of(TFResourceType type)
 void TF_Bank(HouseClass& house, TFStoreStruct const& mix, int credits)
 {
     if (credits > 0 && TF_Main_Resource(mix) != TF_RESOURCE_NONE) {
-        bool known = TF_Main_Resource(house.TFStored) != TF_RESOURCE_NONE;
-        long long had = known ? house.Tiberium : 0;
-        for (int i = 0; i < TF_RESOURCE_COUNT; i++) {
-            long long part = house.TFStored.Part[i] * had + (long long)mix.Part[i] * credits;
-            house.TFStored.Part[i] = (int)(part / (had + credits));
-        }
+        Mix_In(house.TFStored, house.Tiberium, mix, credits);
+        Mix_In(house.TFBurned, max(house.Tiberium, SMOKE_CREDITS), mix, credits);
     }
     house.Harvested(credits);
 }
@@ -123,17 +150,8 @@ void TF_Store_AI(HouseClass& house)
     if (!grows || Frame % (Rule.GrowthRate * TICKS_PER_MINUTE) != 0) {
         return;
     }
-    TFStoreStruct& store = house.TFStored;
-    TFResourceType const taker = Highest_Ranked(store.Part);
-    int left = STORE_TAKEOVER;
-    for (int i = 0; i < TF_RESOURCE_COUNT && taker != TF_RESOURCE_NONE; i++) {
-        if (RESOURCES[i].Rank < RESOURCES[taker].Rank) {
-            int taken = min(store.Part[i], left);
-            store.Part[i] -= taken;
-            store.Part[TF_Taken_As(taker, (TFResourceType)i)] += taken;
-            left -= taken;
-        }
-    }
+    Take_Over_Some(house.TFStored);
+    Take_Over_Some(house.TFBurned);
 }
 
 TFResourceType TF_Main_Resource(TFStoreStruct const& store)

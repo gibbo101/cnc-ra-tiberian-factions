@@ -57,7 +57,6 @@ namespace
         {STRUCT_TDNUK2, PLUME_STEAM, 55, 12, GONE, GONE},
         {STRUCT_TDPROC, PLUME_SMALL, -156, -184, -172, -179},
         {STRUCT_TSPOWR, PLUME_BIG, -64, -120, -65, -118},
-        {STRUCT_TSPROC, PLUME_SMALL, -160, -179, -160, -178},
         {STRUCT_TSPROC, PLUME_SMALL, -55, -133, -55, -132},
     };
 
@@ -93,8 +92,7 @@ int TF_Smoke(BuildingClass const& building, TFSmokeStruct (&smoke)[TF_MOST_CHIMN
     if (refinery && building.House->Power_Fraction() < 1) {
         return 0;
     }
-    bool const green = refinery && TF_Main_Resource(building.House->TFStored) != TF_RESOURCE_NONE
-                       && TF_Fill_Shown(building) == TF_FILL_GREEN;
+    bool const green = refinery && TF_Fill_Of(building.House->TFBurned) == TF_FILL_GREEN;
     bool const hurt = building.Health_Ratio() <= Rule.ConditionYellow;
     int count = 0;
     for (ChimneyInfo const& chimney : CHIMNEYS) {

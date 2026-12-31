@@ -456,6 +456,7 @@ public:
     int Credits;
     int Capacity;
     TFStoreStruct TFStored; // TF: which resources Tiberium is made of
+    TFStoreStruct TFBurned; // TF: the same, slower to change while Tiberium is low, for the refineries' smoke
 
     /*
     ** Stuff to keep track of the total number of units built by this house.

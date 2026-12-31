@@ -32,6 +32,9 @@ void TF_Land_Chunk(CELL cell, TFResourceType type, int levels);
 // The colour of what the building's owner has stored more of: Tiberium's, or that of Ore and gems.
 TFFillType TF_Fill_Shown(BuildingClass const& building);
 
+// The same for any store. An empty one counts as Ore.
+TFFillType TF_Fill_Of(TFStoreStruct const& store);
+
 // Which of a silo's two sets of frames shows what its owner has stored more of, Tiberium or Ore and gems. The first is
 // the one its game drew.
 int TF_Fill_Set(BuildingClass const& building);

@@ -889,6 +889,9 @@ void Fill_In_Data(void)
                 hptr->Credits -= tomove;
                 hptr->Tiberium += tomove;
                 hptr->TFStored = TF_Store_Of(TF_RESOURCE_ORE); // TF: Red Alert's missions fill silos with Ore
+                if (hptr->Tiberium > 0) {
+                    hptr->TFBurned = hptr->TFStored; // TF: a house without silos smokes by its first load
+                }
             }
         }
     }

@@ -196,18 +196,22 @@ TFSpillStruct TF_Take_Spill(BuildingClass& building)
     return spill;
 }
 
+TFFillType TF_Fill_Of(TFStoreStruct const& store)
+{
+    int parts[TF_FILL_COUNT] = {};
+    for (int i = 0; i < TF_RESOURCE_COUNT; i++) {
+        parts[TF_Resource_Info((TFResourceType)i).Fill] += store.Part[i];
+    }
+    return parts[TF_FILL_GREEN] > parts[TF_FILL_ORE] ? TF_FILL_GREEN : TF_FILL_ORE;
+}
+
 TFFillType TF_Fill_Shown(BuildingClass const& building)
 {
     TFStoreStruct const& stored = building.House->TFStored;
-    TFFillType shown = TF_Resource_Info(Usual_Resource(building)).Fill;
-    if (TF_Main_Resource(stored) != TF_RESOURCE_NONE) {
-        int parts[TF_FILL_COUNT] = {};
-        for (int i = 0; i < TF_RESOURCE_COUNT; i++) {
-            parts[TF_Resource_Info((TFResourceType)i).Fill] += stored.Part[i];
-        }
-        shown = parts[TF_FILL_GREEN] > parts[TF_FILL_ORE] ? TF_FILL_GREEN : TF_FILL_ORE;
+    if (TF_Main_Resource(stored) == TF_RESOURCE_NONE) {
+        return TF_Resource_Info(Usual_Resource(building)).Fill;
     }
-    return shown;
+    return TF_Fill_Of(stored);
 }
 
 int TF_Fill_Set(BuildingClass const& building)

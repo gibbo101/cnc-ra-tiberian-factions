@@ -641,7 +641,7 @@ TF_TEST(Scene_a_load_is_banked_as_what_was_harvested)
     CHECK_EQ(TF_Harvested_As(OVERLAY_TIB01), OVERLAY_GOLD1);
     delete refinery;
     house->Tiberium = empty;
-    house->TFStored = TFStoreStruct();
+    house->TFStored = house->TFBurned = TFStoreStruct();
 }
 
 TF_TEST(Scene_a_store_with_tiberium_in_it_turns_to_tiberium)
@@ -655,8 +655,9 @@ TF_TEST(Scene_a_store_with_tiberium_in_it_turns_to_tiberium)
     house->TFStored = Mix(WHOLE / 2, WHOLE / 2, 0);
     TF_Store_AI(*house);
     CHECK_EQ(house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM], 0);
-    house->TFStored = Mix(WHOLE / 4, WHOLE / 4, WHOLE / 2);
+    house->TFStored = house->TFBurned = Mix(WHOLE / 4, WHOLE / 4, WHOLE / 2);
     TF_Store_AI(*house);
+    CHECK_EQ(house->TFBurned.Part[TF_RESOURCE_TD_TIBERIUM], house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM]);
     CHECK(house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM] > WHOLE / 2);
     CHECK(house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM] < WHOLE * 3 / 4);
     for (int i = 0; i < 10; i++) {
@@ -666,7 +667,7 @@ TF_TEST(Scene_a_store_with_tiberium_in_it_turns_to_tiberium)
     CHECK_EQ(house->TFStored.Part[TF_RESOURCE_TD_TIBERIUM], WHOLE * 3 / 4);
     CHECK_EQ(house->TFStored.Part[TF_RESOURCE_TD_BLUE], WHOLE / 4);
     CHECK_EQ(house->Tiberium, stored);
-    house->TFStored = TFStoreStruct();
+    house->TFStored = house->TFBurned = TFStoreStruct();
 }
 
 TF_TEST(Scene_a_captured_store_takes_its_resource_along)
@@ -683,7 +684,7 @@ TF_TEST(Scene_a_captured_store_takes_its_resource_along)
     CHECK(new_owner->Tiberium > 0);
     CHECK_EQ(TF_Main_Resource(new_owner->TFStored), TF_RESOURCE_TD_TIBERIUM);
     new_owner->Tiberium = old_owner->Tiberium = 0;
-    new_owner->TFStored = old_owner->TFStored = TFStoreStruct();
+    new_owner->TFStored = old_owner->TFStored = new_owner->TFBurned = TFStoreStruct();
 }
 
 TF_TEST(Scene_an_ore_mine_engulfed_by_tiberium_becomes_a_blossom_tree)
@@ -831,7 +832,7 @@ TF_TEST(Scene_blue_tiberium_is_worth_the_gems_it_ate)
     TF_Bank_Bail(*house, *harvester.Object);
     CHECK_EQ(TF_Main_Resource(house->TFStored), TF_RESOURCE_TD_BLUE);
     house->Tiberium = stored;
-    house->TFStored = TFStoreStruct();
+    house->TFStored = house->TFBurned = TFStoreStruct();
 }
 
 // It grows and spreads half as often as green, and no blossom tree plants it.
@@ -931,7 +932,8 @@ TF_TEST(Scene_the_chimneys_smoke)
         int Width;
         int Height;
     } const refineries[] = {{STRUCT_REFINERY, 2, "TFSMOKEB", "TFSMOKEBG", 42, 48},
-                            {STRUCT_TDPROC, 1, "TFSMOKES", "TFSMOKESG", 30, 36}};
+                            {STRUCT_TDPROC, 1, "TFSMOKES", "TFSMOKESG", 30, 36},
+                            {STRUCT_TSPROC, 1, "TFSMOKES", "TFSMOKESG", 30, 36}};
     int const power = house->Power;
     int const drain = house->Drain;
     for (auto const& row : refineries) {
@@ -942,7 +944,7 @@ TF_TEST(Scene_the_chimneys_smoke)
         house->Power = house->Drain + 100;
         TFStoreStruct const stores[] = {TFStoreStruct(), Mix(100, 0, 0), Mix(0, 0, 100)};
         for (TFStoreStruct const& store : stores) {
-            house->TFStored = store;
+            house->TFBurned = store;
             char const* art = store.Part[TF_RESOURCE_TD_TIBERIUM] > 0 ? row.Green : row.White;
             CHECK_EQ(TF_Smoke(*refinery, smoke), row.Chimneys);
             CHECK_TEXT(smoke[0].Art, art);
@@ -952,13 +954,40 @@ TF_TEST(Scene_the_chimneys_smoke)
             CHECK_EQ(width, row.Width);
             CHECK_EQ(height, row.Height);
         }
-        house->TFStored = TFStoreStruct();
+        house->TFBurned = TFStoreStruct();
         house->Power = 0;
         CHECK_EQ(TF_Smoke(*refinery, smoke), 0);
         house->Power = power;
         delete refinery;
     }
     CHECK_EQ(house->Drain, drain);
+}
+
+// Spending every credit as it comes in, an owner sees the smoke turn only once most of the last few loads are Ore.
+TF_TEST(Scene_the_smoke_keeps_its_colour_while_the_store_runs_empty)
+{
+    Start();
+    const int LOAD = 28;
+    HouseClass* house = TF_Host_House(GDI);
+    int const stored = house->Tiberium;
+    auto bank = [house](TFResourceType type) {
+        for (int i = 0; i < LOAD; i++) {
+            house->Tiberium = 0;
+            TF_Bank(*house, TF_Store_Of(type), Rule.GoldValue);
+        }
+        return TF_Fill_Of(house->TFBurned);
+    };
+    house->TFBurned = TFStoreStruct();
+    CHECK_EQ(bank(TF_RESOURCE_ORE), TF_FILL_ORE);
+    house->TFBurned = TFStoreStruct();
+    CHECK_EQ(bank(TF_RESOURCE_TD_TIBERIUM), TF_FILL_GREEN);
+    CHECK_EQ(bank(TF_RESOURCE_ORE), TF_FILL_GREEN);
+    CHECK_EQ(TF_Fill_Of(house->TFStored), TF_FILL_ORE);
+    CHECK_EQ(bank(TF_RESOURCE_TD_TIBERIUM), TF_FILL_GREEN);
+    CHECK_EQ(bank(TF_RESOURCE_ORE), TF_FILL_GREEN);
+    CHECK_EQ(bank(TF_RESOURCE_ORE), TF_FILL_ORE);
+    house->Tiberium = stored;
+    house->TFStored = house->TFBurned = TFStoreStruct();
 }
 
 TF_TEST(Scene_the_ts_refinerys_empty_corner_is_open_ground)
