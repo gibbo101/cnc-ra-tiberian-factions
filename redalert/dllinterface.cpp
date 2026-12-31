@@ -9680,7 +9680,7 @@ void DLLExportClass::Calculate_Placement_Distances(BuildingTypeClass* placement_
                 /*
                 **	TSPROC's open cells (the north row under the stacks, the dock
                 **	pad, the east column, the lane's mouth and the plate) carry no
-                **	building object but ARE part of its 4x3 footprint -- seed them
+                **	building object but ARE part of its placement -- seed them
                 **	too, or placement reach ends a square short. Offsets run from
                 **	the open cell back to the centre (= the dock pad, so the pad's
                 **	own offset is 0 -- counted loop).
@@ -9691,8 +9691,7 @@ void DLLExportClass::Calculate_Placement_Distances(BuildingTypeClass* placement_
                                                   MAP_CELL_W + 1,
                                                   -2 - MAP_CELL_W,
                                                   -1 - MAP_CELL_W,
-                                                  0 - MAP_CELL_W,
-                                                  1 - MAP_CELL_W};
+                                                  0 - MAP_CELL_W};
                 for (int h = 0; h < (int)(sizeof(_ts_holes) / sizeof(_ts_holes[0])); h++) {
                     CELL c2 = (CELL)(cell - _ts_holes[h]);
                     /*

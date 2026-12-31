@@ -212,7 +212,8 @@ count/2), which decode as magenta silhouettes: TS ships no damaged door art.
 
 ### Refinery (TSPROC) and its dock
 
-- **Footprint 4x3:** two building rows plus the apron row; tall art overhangs the passable row north
+- **Footprint 4x3 less its north-east cell**, which is open ground: units cross it, resources grow on it and
+  other buildings may stand on it. Two building rows plus the apron row; tall art overhangs the passable row north
   of the plot. The centre cell (BSIZE_43 row 1, col 2) is the bay-mouth pad, so every
   `Center_Coord`-keyed dock geometry indexes itself. TSPROC's pad is the apron-row cell
   `Coord + 3*MAP_CELL_W + 2`.

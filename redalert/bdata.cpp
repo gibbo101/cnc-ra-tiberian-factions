@@ -6666,13 +6666,12 @@ static int TF_Art_Top_Rows(StructType type)
  *=============================================================================================*/
 short const* BuildingTypeClass::Occupy_List(bool placement) const
 {
-    // TF: TS refinery and war factory placement spans their concrete aprons too, so no apron drapes over a
-    // cliff; their blocking lists leave the dock pad and the bay approach walkable.
+    // TF: TS refinery and war factory placement spans their walkable concrete too, so none drapes over a cliff. The
+    // refinery's empty north-east corner is not its own.
     if (placement && Type == STRUCT_TSPROC) {
         static short const _ts_proc_place[] = {0,
                                                1,
                                                2,
-                                               3,
                                                MAP_CELL_W,
                                                MAP_CELL_W + 1,
                                                MAP_CELL_W + 2,
