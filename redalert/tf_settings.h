@@ -63,13 +63,6 @@ bool TF_Units_Harvesters(void);
 bool TF_Units_See_Through(void);
 
 /*
-**	The environment switches, from the host's file as the match read it, the campaign included: silos and refineries
-**	spilling what they held, and Tiberium taking over Ore.
-*/
-bool TF_Environment_Spills(void);
-bool TF_Environment_Takeover(void);
-
-/*
 **	A launcher's sidebar switches travel to the host as mod command 4 at x = this mark, y = these bits.
 */
 const int TF_SIDEBAR_CHOICE_MARK = 0x7E57;

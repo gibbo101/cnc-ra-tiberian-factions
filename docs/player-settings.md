@@ -88,8 +88,6 @@ export. What ClientG does on each machine stays that player's own: the radar cre
 | Units | Stealth | vanilla's grey shimmer for the owner's cloaked objects | `TF_See_Through_Entry`, `dllinterface.cpp` (`stealth-see-through.md`) | built |
 | Units | Smarter repair bay | vanilla's queue and exit | `unit.cpp`, `building.cpp` | medium |
 | Units | SAMs retarget before lowering | vanilla's lower-then-raise | `building.cpp` | small |
-| Environment | Spills | a destroyed silo or refinery leaves nothing, and its owner loses only what no longer fits | `TF_Take_Spill`, `tf_environment.cpp` (`tiberium-ecosystem.md`) | built |
-| Environment | Tiberium takes Ore | the two hold a border where they meet | `TF_Tiberium_Takes_Ore`, `tf_environment.cpp` | built |
 | AI | Fair fog | the AI sees the whole map and never scouts | `HouseClass::TF_Knows`, the hunt probe in `foot.cpp` | built |
 | AI | Attack waves | vanilla's random hunts | `AI_Attack` runs `TF_Classic_AI_Attack` (`tf_ai_classic.cpp`) | built |
 | AI | Naval | no ships, patrols or ferrying | `TF_Naval_Assessment` and `TF_Ferry_Assault` say no | built |
@@ -111,7 +109,6 @@ export. What ClientG does on each machine stays that player's own: the radar cre
   picks the remembered refinery, else the nearest of any faction's. Fixes stay: a refinery docks only its own
   customer, a stale booking drops, an attached harvester blocks hellos, a walled-off field is forgotten.
 - The AI switches come from the host's file and hold for the match.
-- **The environment switches** come from the host's file too, and apply in campaign and co-op missions.
 
 ### Classic AI
 
@@ -145,7 +142,7 @@ GENERAL, GAMEPLAY and GAME RULES. GAME RULES reads COMING SOON. Each page is a c
   switches.
 - **GAMEPLAY:** TF AI holds the master switch at the top, then fair fog, attack waves, naval and radar. UNITS holds
   A* pathfinding, give way, harvesters and stealth; the LAN note sits under their category list. BATTLEFIELD holds
-  range rings, each player's own choice. ENVIRONMENT holds spills and Tiberium taking over Ore.
+  range rings, each player's own choice.
 - **A switch is one row:** its name, a line describing the picked choice, and two buttons in the page tabs' style,
   the picked one lit and the default on the left (VANILLA / COST, ON / OFF). A choice saves at once and takes
   effect from the next match.

@@ -22,10 +22,10 @@ HIDE = (b'CampaignSelect_Custom_Button', b'CampaignSelect_Custom_Disabled', b'Ca
         b'MissionDifficulty_Group', b'BackButtonDisabled_Quad', b'StartButtonDisabled_Quad', b'TF_Banner_RA',
         b'TF_Banner_TD', b'TF_Banner_TS')
 PAGES = (b'GENERAL', b'GAMEPLAY', b'GAME RULES')       # SETTINGS_PAGES in redalert/tf_launcher.cpp
-CATEGORY_ROWS = 4                                  # SETTINGS_CATEGORIES in tf_launcher.cpp
+CATEGORY_ROWS = 3                                  # SETTINGS_CATEGORIES in tf_launcher.cpp
 PAGE_LEFT, PAGE_STEP, PAGE_WIDTH, PAGE_TOP, PAGE_HEIGHT = 222, 218, 200, 167, 30
 MUSIC_ROWS = (b'MIX', b'RED ALERT', b'TIBERIAN DAWN', b'TIBERIAN SUN', b'RED ALERT 2')   # MUSIC_CHOICES in tf_launcher.cpp
-ROW_TOP, ROW_STEP, ROW_HEIGHT = 362, 61, 56
+ROW_TOP, ROW_STEP, ROW_HEIGHT = 362, 74, 66
 RIGHT_STEP, RIGHT_HEIGHT = 61, 56                  # the right-hand rows, five to the plate
 CHOICE_LEFT, CHOICE_STEP, CHOICE_WIDTH, CHOICE_HEIGHT = 905, 84, 76, 30
 GATE_LEFT = 715                                    # the add-on button, centred on the right-hand plate
@@ -71,8 +71,8 @@ def widgets(roots, bonus, menu):
         out.append(quad(menu, b'BonusButtonGlow_Quad', b'TF_ST_CatGlow%d' % row, (214, y - 2, 397, ROW_HEIGHT + 4),
                         None))
         out.append(quad(menu, b'Jurassic_Button_1', b'TF_ST_Cat%d' % row, (214, y - 2, 397, ROW_HEIGHT + 4), None))
-        out.append(text(roots, SMALL_TEXT, b'TF_ST_CatName%d' % row, (230, y + 6, 360, 22), b'NAME', BRIGHT, LEFT))
-        out.append(text(roots, SMALL_TEXT, b'TF_ST_CatDesc%d' % row, (230, y + 30, 360, 20), b'ABOUT', GREEN, LEFT))
+        out.append(text(roots, SMALL_TEXT, b'TF_ST_CatName%d' % row, (230, y + 9, 360, 22), b'NAME', BRIGHT, LEFT))
+        out.append(text(roots, SMALL_TEXT, b'TF_ST_CatDesc%d' % row, (230, y + 34, 360, 20), b'ABOUT', GREEN, LEFT))
     out += [text(roots, BIG_TEXT, b'TF_ST_Music', (660, 312, 410, 28), b'MUSIC', BRIGHT, CENTRE),
             quad(menu, b'Button_BG', b'TF_ST_Plate', (657, 355, 417, 311), b'tf_ui_enc_stats')]
     check = element_in(bonus, b'ShowLocked_Checkbox')
