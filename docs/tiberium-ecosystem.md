@@ -68,8 +68,7 @@ higher one speeds up every pass, and none stops it with the rest of the growth.
 The pips of a harvester share out what is aboard: gold for Ore, red for gems, green for Tiberium and blue for blue
 Tiberium (`TF_Load_Pip`). A refinery breaks the rich ones down, so the pips of refineries and silos are gold for Ore and
 gems and green for any Tiberium (`TF_Pip_Shown`). The launcher has no blue pip, so the mod ships its `COMMON_UI.XML`
-with one more `UI_PIP` shape, `PIP_TF_BLUE`'s number (`scripts/resource_art.py`). In classic graphics the blue one is
-white.
+with one more `UI_PIP` shape, `PIP_TF_BLUE`'s number (`scripts/resource_art.py`).
 
 ## What a store is made of
 
