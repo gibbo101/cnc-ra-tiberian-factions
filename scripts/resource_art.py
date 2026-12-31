@@ -107,7 +107,8 @@ def write_tiles(tileset, asset, stem, first, count):
     text = tile.sub(lambda m: m[0] if int(m[1]) < first else "", text)
     tiles = "".join(
         f"\t\t\t<Tile>\n\t\t\t\t<Key>\n\t\t\t\t\t<Name>{asset}</Name>\n\t\t\t\t\t<Shape>{first + i}</Shape>\n"
-        f"\t\t\t\t</Key>\n\t\t\t\t<Value>\n\t\t\t\t\t<Frames>\n\t\t\t\t\t\t<Frame>{stem}\\{stem}-{first + i:04d}.tga</Frame>\n"
+        f"\t\t\t\t</Key>\n\t\t\t\t<Value>\n\t\t\t\t\t<Frames>\n"
+        f"\t\t\t\t\t\t<Frame>{stem}\\{stem}-{first + i:04d}.tga</Frame>\n"
         f"\t\t\t\t\t</Frames>\n\t\t\t\t</Value>\n\t\t\t</Tile>\n" for i in range(count))
     kept = list(tile.finditer(text))
     at = kept[-1].end() if kept else text.rindex("\n", 0, text.rindex("</Tiles>")) + 1
