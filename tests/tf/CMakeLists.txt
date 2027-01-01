@@ -11,7 +11,8 @@ function(add_tf_program name)
         set(host_drive "Z:")
     endif()
     set(mod "${host_drive}${CMAKE_SOURCE_DIR}/resources/remaster_mods/Vanilla_RA")
-    target_compile_definitions(${name} PRIVATE TF_TEST_MOD="${mod}" TF_TEST_RULES="${mod}/CCDATA/rules.ini")
+    target_compile_definitions(${name} PRIVATE TF_TEST_MOD="${mod}" TF_TEST_RULES="${mod}/CCDATA/rules.ini"
+        TF_TEST_MAPS="${host_drive}${CMAKE_SOURCE_DIR}/tests/tf/maps")
 endfunction()
 
 add_tf_program(tf_tests
@@ -28,4 +29,5 @@ add_tf_program(tf_tests
     types.cpp
 )
 add_tf_program(tf_match match.cpp host.cpp clock.cpp)
+add_tf_program(tf_mission mission.cpp host.cpp clock.cpp)
 add_tf_program(tf_scenes main.cpp scenes.cpp host.cpp clock.cpp)

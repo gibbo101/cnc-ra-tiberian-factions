@@ -29,6 +29,7 @@ bool __cdecl CNC_Start_Instance_Variation(int scenario_index,
                                           int sabotaged_structure,
                                           const char* override_map_name);
 void __cdecl CNC_Set_Difficulty(int difficulty);
+bool __cdecl CNC_Save_Load(bool save, const char* file_path_and_name, const char* game_type);
 bool __cdecl CNC_Advance_Instance(uint64_t player_id);
 bool __cdecl CNC_Get_Game_State(GameStateRequestEnum state_type,
                                 uint64_t player_id,
@@ -78,6 +79,11 @@ namespace
     }
 
     int Defeats = 0;
+
+    const char* Game_Type(const TfHostGame& game)
+    {
+        return game.Campaign ? "GAME_NORMAL" : "GAME_GLYPHX_MULTIPLAYER";
+    }
 
     /*
     **	Folds in what the launcher would play or show; the debug prints alone are left out.
@@ -346,7 +352,7 @@ bool TF_Host_Start(const TfHostGame& game)
     options.ModernBalance = true;
 
     std::vector<CNCPlayerInfoStruct> players(game.Players.size());
-    memset(&players[0], 0, players.size() * sizeof(players[0]));
+    memset(players.data(), 0, players.size() * sizeof(CNCPlayerInfoStruct));
     for (size_t i = 0; i < players.size(); i++) {
         snprintf(
             players[i].Name, sizeof(players[i].Name), "%s%d", game.Players[i].IsAI ? "AIPLAYER" : "Player", (int)i + 1);
@@ -357,14 +363,26 @@ bool TF_Host_Start(const TfHostGame& game)
         players[i].StartLocationIndex = (int)i;
         players[i].IsAI = game.Players[i].IsAI;
     }
-    if (!CNC_Set_Multiplayer_Data(1, options, (int)players.size(), &players[0], MAX_PLAYERS)
-        || !CNC_Start_Instance_Variation(
-            1, -1, 0, TOP_BUILD_LEVEL, "MULTI", "GAME_GLYPHX_MULTIPLAYER", content.c_str(), -1, game.Map.c_str())) {
+    if ((!game.Campaign && !CNC_Set_Multiplayer_Data(1, options, (int)players.size(), players.data(), MAX_PLAYERS))
+        || !CNC_Start_Instance_Variation(1,
+                                         -1,
+                                         0,
+                                         TOP_BUILD_LEVEL,
+                                         game.Campaign ? "GREECE" : "MULTI",
+                                         Game_Type(game),
+                                         content.c_str(),
+                                         -1,
+                                         game.Map.c_str())) {
         TF_Host_Say("the game wouldn't start %s\n", game.Map.c_str());
         return false;
     }
     CNC_Set_Difficulty(DIFF_HARD);
     return true;
+}
+
+bool TF_Host_Reload(const TfHostGame& game, const char* file)
+{
+    return CNC_Save_Load(true, file, Game_Type(game)) && CNC_Save_Load(false, file, Game_Type(game));
 }
 
 void TF_Host_Step(void)

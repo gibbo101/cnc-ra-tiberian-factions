@@ -670,6 +670,74 @@ TF_TEST(Scene_a_load_is_banked_as_what_was_harvested)
     house->TFStored = TFStoreStruct();
 }
 
+/*
+**	Every house a map can name, with every harvester: only a computer house in a mission is paid the boosted rate.
+*/
+TF_TEST(Scene_a_maps_harvest_boost_pays_every_computer_house)
+{
+    Start();
+    const int BOOSTED = 708;
+    enum
+    {
+        BOOST,
+        NO_KEY,
+        HUMAN,
+        PLAYER_CONTROLLED,
+        SKIRMISH,
+        CASE_COUNT
+    };
+    CELL cell = Find_Open(4, LAND_CLEAR);
+    int harvesters = 0;
+    for (int type = 0; type < UNIT_COUNT; type++) {
+        if (!UnitTypeClass::As_Reference((UnitType)type).IsToHarvest) {
+            continue;
+        }
+        harvesters++;
+        Vehicle harvester((UnitType)type, GDI, cell);
+        for (int index = HOUSE_FIRST; index < HOUSE_COUNT; index++) {
+            HouseClass* house = HouseClass::As_Pointer((HousesType)index);
+            // A seat nobody took has no house.
+            if (house == NULL) {
+                CHECK(index >= HOUSE_MULTI1 + Session.Players.Count());
+                continue;
+            }
+            bool human = house->IsHuman, control = house->IsPlayerControl;
+            int stored = house->Tiberium, capacity = house->Capacity;
+            unsigned harvested = house->HarvestedCredits;
+            TFStoreStruct store = house->TFStored;
+            for (int at = 0; at < CASE_COUNT; at++) {
+                house->IsHarvestBoosted = at != NO_KEY;
+                house->IsHuman = at == HUMAN;
+                house->IsPlayerControl = at == PLAYER_CONTROLLED;
+                house->Capacity = 1000;
+                house->Tiberium = 0;
+                house->HarvestedCredits = 0;
+                harvester->Tiberium = 2;
+                harvester->Gold = harvester->Gems = 1;
+                harvester->TFLoad = TFLoadStruct();
+                harvester->TFLoad.Bails[TF_RESOURCE_ORE] = harvester->TFLoad.Bails[TF_RESOURCE_GEMS] = 1;
+                GameType session = Session.Type;
+                Session.Type = at == SKIRMISH ? session : GAME_NORMAL;
+                TF_Bank_Bail(*house, *harvester.Object);
+                TF_Bank_Bail(*house, *harvester.Object);
+                Session.Type = session;
+                int due = at == BOOST ? 2 * BOOSTED : Rule.GoldValue + Rule.GemValue;
+                CHECK_EQ(house->HarvestedCredits, due);
+                CHECK_EQ(house->Tiberium, min(due, house->Capacity));
+                CHECK_EQ(harvester->Tiberium, 0);
+            }
+            house->IsHarvestBoosted = false;
+            house->IsHuman = human;
+            house->IsPlayerControl = control;
+            house->Capacity = capacity;
+            house->Tiberium = stored;
+            house->HarvestedCredits = harvested;
+            house->TFStored = store;
+        }
+    }
+    CHECK(harvesters >= 3); // Red Alert's, Tiberian Dawn's and Tiberian Sun's
+}
+
 TF_TEST(Scene_a_store_with_tiberium_in_it_turns_to_tiberium)
 {
     Start();

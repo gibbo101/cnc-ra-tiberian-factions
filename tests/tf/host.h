@@ -22,6 +22,7 @@ struct TfHostGame
     TfHostGame(void)
         : Seed(1)
         , Credits(5000)
+        , Campaign(false)
     {
     }
 
@@ -29,6 +30,7 @@ struct TfHostGame
     std::vector<TfHostPlayer> Players;
     unsigned Seed;
     int Credits;
+    bool Campaign; // a single player mission, which has no Players
 };
 
 /*
@@ -41,6 +43,11 @@ bool TF_Host_Start(const TfHostGame& game);
 **	Plays one frame. A side wiped out doesn't end the game, which goes on until the caller stops.
 */
 void TF_Host_Step(void);
+
+/*
+**	Saves the game to the file and loads it again, as the launcher does.
+*/
+bool TF_Host_Reload(const TfHostGame& game, const char* file);
 
 /*
 **	A checksum of every object, house and random number so far, folded with what the launcher was sent: the same for

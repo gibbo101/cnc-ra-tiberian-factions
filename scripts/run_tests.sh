@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds and runs TF's tests (docs/testing.md): unit tests, scenes, then AI matches, each played twice and compared.
+# Builds and runs TF's tests (docs/testing.md): unit tests, scenes and missions, then AI matches, each played twice.
 # Usage: run_tests.sh [--unit | --matches] [--no-build] [--save FILE | --compare FILE]
 set -uo pipefail
 caller=$PWD
@@ -34,12 +34,25 @@ scm06ea.ini 30000 15 gdi tsgdi allies soviets nod tsnod
 scm06ea.ini 30000 16 tsnod allies gdi
 "
 
+# Map, frames and computer house of each mission, whose harvest is boosted; plain keeps to the map's own keys.
+MISSIONS="
+TFTC4003.INI 12000 BadGuy
+TFTC4003.INI 12000 BadGuy plain
+TFTC4003.INI 12000 BadGuy solo
+TFTC4017.INI 12000 GoodGuy
+TFBA3001.INI 12000 USSR
+TFBA3017.INI 12000 Greece
+ts_harvest.ini 12000 Germany plain
+ts_harvest.ini 12000 France plain
+ts_harvest.ini 12000 France
+"
+
 if [ $build = 1 ]; then
     export CMAKE_TOOLCHAIN_FILE=cmake/i686-mingw-w64-toolchain.cmake
     export VC_CXX_FLAGS="-w;-fpermissive;-DTF_DEV_BUILD=0"
     {
         cmake --preset tf-tests &&
-            cmake --build build/tf-tests --config RelWithDebInfo --target tf_tests tf_scenes tf_match -j "$JOBS"
+            cmake --build build/tf-tests --config RelWithDebInfo --target tf_tests tf_scenes tf_mission tf_match -j "$JOBS"
     } >"$BUILD.log" 2>&1 || { echo "build failed: $BUILD.log"; grep -m5 'error' "$BUILD.log"; exit 1; }
 fi
 
@@ -73,8 +86,25 @@ if [ ! -d "$data" ]; then
 fi
 export TF_TEST_INSTALL="Z:${data//\//\\}"
 
+# Plays one mission and tells how it went; one that stops before its closing line has failed.
+mission() {
+    local said
+    said=$(timeout 300 wine "$BIN/tf_mission.exe" "$@" 2>/dev/null </dev/null | tr -d '\r')
+    if grep -q '^mission .* ok$' <<<"$said"; then
+        echo "ok    $*: $(tail -1 <<<"$said")"
+    else
+        echo "FAIL  $*"
+        sort <<<"$said" | uniq -c | head -12
+    fi
+}
+export -f mission
+export BIN
+
 if [ $unit = 1 ]; then
     run_checks tf_scenes
+    results=$(echo "$MISSIONS" | grep -v '^$' | xargs -P "$JOBS" -I{} bash -c 'mission {}')
+    echo "$results"
+    grep -q '^FAIL' <<<"$results" && failed=1
 fi
 
 # Plays one match and writes what it printed, then where a crash was in the source.
@@ -87,7 +117,6 @@ play() {
     i686-w64-mingw32-addr2line -Cfpe "$BIN/tf_match.exe" "$2" "${@:5}" | sed 's/^/    /' >>"$out"
 }
 export -f play
-export BIN
 
 if [ $matches = 1 ]; then
     out="$BUILD/matches"
