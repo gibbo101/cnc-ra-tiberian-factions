@@ -351,10 +351,14 @@ HOUSES = [
 # named as in const.cpp's QuarryName.
 QUARRIES = [{"id": 12, "name": "Civilians"}]
 
+# Yes/no keys the DLL reads in a house's own section (HouseClass::Read_INI), which the editor shows as tick boxes.
+HOUSE_SWITCHES = [{"key": "HarvestBoost", "label": "Harvests pay far more, as in Tiberian Dawn",
+                   "tip": "Only while the computer plays this house, in missions and co-op."}]
+
 
 def manifest():
     return {"format": 1, "game_type": "RA", "map": MAP, "theaters": THEATERS, "houses": HOUSES,
-            "quarries": QUARRIES,
+            "house_switches": HOUSE_SWITCHES, "quarries": QUARRIES,
             "buildings": BUILDINGS, "units": UNITS, "infantry": INFANTRY, "templates": templates(),
             "overlays": OVERLAYS, "terrain": terrain(), "resources": RESOURCES}
 

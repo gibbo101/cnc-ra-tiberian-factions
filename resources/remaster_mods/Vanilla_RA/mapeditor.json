@@ -70,6 +70,13 @@
       "display_name": "TS Nod"
     }
   ],
+  "house_switches": [
+    {
+      "key": "HarvestBoost",
+      "label": "Harvests pay far more, as in Tiberian Dawn",
+      "tip": "Only while the computer plays this house, in missions and co-op."
+    }
+  ],
   "quarries": [
     {
       "id": 12,
