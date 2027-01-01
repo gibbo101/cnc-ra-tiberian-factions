@@ -133,6 +133,9 @@ write triggers into any map; the flag is added by hand. Bases use the faction ty
 map built with the stock ones. Of TD's story characters, Dr. Moebius is ported (`TDMOEBIUS`); Delphi and Dr. Chan
 aren't, but would suit escort and rescue objectives in GDI or Nod missions.
 
+`HarvestBoost=yes` in a house's section pays that house 708 credits a bail, as Tiberian Dawn's campaign does, while the
+computer plays it. It works in campaign and co-op missions, for any side and resource.
+
 The TD co-op pack places TD types that nothing builds: Dr. Moebius, the four dinosaurs (`TDTRIC`, `TDTREX`, `TDRAPT`,
 `TDSTEG`) and the oil tanker (`TDARCO`). Their HD art comes from `bundle_unit.py`, the same way for each unit:
 

@@ -1,15 +1,15 @@
 # Testing
 
-**Status:** Reference. The unit tests, scenes and AI matches in `tests/tf/`, and how to run and add to them.
+**Status:** Reference. The unit tests, scenes, missions and AI matches in `tests/tf/`, and how to run and add to them.
 
-`scripts/run_tests.sh` builds and runs all three. They link the mod's own objects, built as players get them
+`scripts/run_tests.sh` builds and runs all four. They link the mod's own objects, built as players get them
 (`TF_DEV_BUILD=0`), so a test calls the shipping code rather than a copy of it. On Linux they run under Wine with no
 screen and no sound, in a home and prefix of their own under `build/tf-tests/`, so a run touches nothing of the
-player's. `run_tests.sh --unit` runs the unit tests and scenes, `--matches` the matches, and `--no-build` skips the
-build.
+player's. `run_tests.sh --unit` runs the unit tests, scenes and missions, `--matches` the matches, and `--no-build`
+skips the build.
 
-Scenes and matches need the game's own files, so they run only where the Remastered Collection is installed and are
-skipped elsewhere. No game file is ever added to the repo.
+Scenes, missions and matches need the game's own files, so they run only where the Remastered Collection is installed
+and are skipped elsewhere. No game file is ever added to the repo.
 
 The rest of `tests/` is Vanilla Conquer's.
 
@@ -33,6 +33,12 @@ whether a repaired vehicle makes way. A bug in how something behaves gets its te
 - The scenes share one game of idle human players, so nothing acts but what a scene places.
 - A person's units don't pick targets as a computer player's do: cloaked ones on plain guard pick none, and nobody
   picks an unarmed building. See that a new scene fails with its fix taken out.
+
+## Missions
+
+`tf_mission <map> <frames> <house> [solo] [plain]` plays a mission with a computer house's harvest boosted, and checks
+what every load pays, before and after the game is saved and loaded. `solo` plays it as a single player mission, and
+`plain` keeps to the map's own keys. Maps come from `tests/tf/maps/` or the mod.
 
 ## AI matches
 
