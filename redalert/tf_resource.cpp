@@ -3,12 +3,14 @@
 */
 #include "function.h"
 #include "tf_resource.h"
+#include "tf_coop.h"
 
 namespace
 {
 
     const int WHOLE = 1 << 20;             // the parts of a store add up to this
     const int STORE_TAKEOVER = WHOLE / 10; // how much of a store changes hands at a time
+    const int BOOSTED_BAIL = 708;          // what TD's campaign pays a computer house for a bail
 
     const TFResourceInfo RESOURCES[] = {
         {OVERLAY_GOLD1, OVERLAY_GOLD4, false, 1, 0, 12, TF_FILL_ORE, -1, PIP_ENGINEER},    // TF_RESOURCE_ORE
@@ -85,6 +87,14 @@ namespace
             }
         }
     }
+
+    /*
+    **	Does a mission's map boost this house's harvest, and does no human play it?
+    */
+    bool Is_Boosted(HouseClass const& house)
+    {
+        return house.IsHarvestBoosted && !house.IsHuman && !house.IsPlayerControl && TF_Scripted();
+    }
 } // namespace
 
 TFResourceInfo const& TF_Resource_Info(TFResourceType type)
@@ -131,6 +141,7 @@ void TF_Bank_Bail(HouseClass& house, FootClass& harvester)
     TFResourceType type = harvester.What_Am_I() == RTTI_UNIT ? ((UnitClass&)harvester).TF_Take_Bail() : TF_RESOURCE_ORE;
     int credits = harvester.Offload_Tiberium_Bail();
     if (credits > 0) {
+        credits = Is_Boosted(house) ? BOOSTED_BAIL : credits;
         TF_Bank(house, TF_Store_Of(type), credits);
     }
 }
