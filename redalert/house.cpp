@@ -627,6 +627,7 @@ HouseClass::HouseClass(HousesType house)
     , IsToLook(true)
     , IsQueuedMovementToggle(false)
     , IsMissionNukeSpent(false)
+    , IsHarvestBoosted(false)
     , DidRepair(false)
     , IQ(Control.IQ)
     , State(STATE_BUILDUP)
@@ -12184,6 +12185,8 @@ void HouseClass::Read_INI(CCINIClass& ini)
 
         p->Control.Edge = ini.Get_SourceType(hname, "Edge", SOURCE_NORTH);
         p->IsPlayerControl = ini.Get_Bool(hname, "PlayerControl", false);
+        // TF: a map may pay a computer house TD's campaign rate for its harvest.
+        p->IsHarvestBoosted = ini.Get_Bool(hname, "HarvestBoost", false);
 
         int owners = ini.Get_Owners(hname, "Allies", (1 << HOUSE_NEUTRAL));
         p->Make_Ally(index);

@@ -327,6 +327,11 @@ public:
     unsigned IsMissionNukeSpent : 1;
 
     /*
+    **	TF: the mission's map lets this house earn far more from a harvest while the computer plays it (HarvestBoost=).
+    */
+    unsigned IsHarvestBoosted : 1;
+
+    /*
     **	This value indicates the degree of smartness to assign to this house.
     **	A value of zero indicates that the player controls everything.
     */
