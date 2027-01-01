@@ -2,6 +2,11 @@
 
 All notable changes to **Tiberian Factions for Red Alert** are documented here.
 
+## [6.6.1] — 2027-01-01
+
+### Added
+- Added features to map editing.
+
 ## [6.6.0] — 2026-12-31
 
 ### Added

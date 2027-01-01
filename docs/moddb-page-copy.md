@@ -1,6 +1,6 @@
-# ModDB page copy (current: v6.6.0)
+# ModDB page copy (current: v6.6.1)
 
-**Status:** Reference. The ModDB page text for the current release, 6.6.0.
+**Status:** Reference. The ModDB page text for the current release, 6.6.1.
 
 **Live page: https://www.moddb.com/mods/tiberian-factions-for-red-alert**
 (ModDB serves 403 to automated fetches, so the live page can only be checked in a browser.)
