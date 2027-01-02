@@ -672,6 +672,7 @@ TF_TEST(Scene_a_load_is_banked_as_what_was_harvested)
 
 /*
 **	Every house a map can name, with every harvester: only a computer house in a mission is paid the boosted rate.
+**	A seat nobody took has no house.
 */
 TF_TEST(Scene_a_maps_harvest_boost_pays_every_computer_house)
 {
@@ -696,7 +697,6 @@ TF_TEST(Scene_a_maps_harvest_boost_pays_every_computer_house)
         Vehicle harvester((UnitType)type, GDI, cell);
         for (int index = HOUSE_FIRST; index < HOUSE_COUNT; index++) {
             HouseClass* house = HouseClass::As_Pointer((HousesType)index);
-            // A seat nobody took has no house.
             if (house == NULL) {
                 CHECK(index >= HOUSE_MULTI1 + Session.Players.Count());
                 continue;

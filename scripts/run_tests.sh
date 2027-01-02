@@ -86,6 +86,16 @@ if [ ! -d "$data" ]; then
 fi
 export TF_TEST_INSTALL="Z:${data//\//\\}"
 
+# Reads what a program printed and tells where in the source it crashed or hung, if it did.
+locate() {
+    local where
+    where=$(grep -oE 'at [0-9a-f]{8} base .*') || return 0
+    set -- "$1" $where
+    i686-w64-mingw32-addr2line -Cfpe "$BIN/$1.exe" "$3" "${@:6}" | sed 's/^/    /'
+}
+export -f locate
+export BIN
+
 # Plays one mission and tells how it went; one that stops before its closing line has failed.
 mission() {
     local said
@@ -95,14 +105,14 @@ mission() {
     else
         echo "FAIL  $*"
         sort <<<"$said" | uniq -c | head -12
+        locate tf_mission <<<"$said"
     fi
 }
 export -f mission
-export BIN
 
 if [ $unit = 1 ]; then
     run_checks tf_scenes
-    results=$(echo "$MISSIONS" | grep -v '^$' | xargs -P "$JOBS" -I{} bash -c 'mission {}')
+    results=$(echo "$MISSIONS" | grep -v '^$' | xargs -P "$JOBS" -I{} bash -c 'mission {}') || failed=1
     echo "$results"
     grep -q '^FAIL' <<<"$results" && failed=1
 fi
@@ -112,9 +122,8 @@ play() {
     local out=$1; shift
     timeout 1200 wine "$BIN/tf_match.exe" "$@" 2>/dev/null | tr -d '\r' >"$out"
     local where
-    where=$(grep -oE 'at [0-9a-f]{8} base .*' "$out") || return 0
-    set -- $where
-    i686-w64-mingw32-addr2line -Cfpe "$BIN/tf_match.exe" "$2" "${@:5}" | sed 's/^/    /' >>"$out"
+    where=$(locate tf_match <"$out")
+    [ -z "$where" ] || echo "$where" >>"$out"
 }
 export -f play
 

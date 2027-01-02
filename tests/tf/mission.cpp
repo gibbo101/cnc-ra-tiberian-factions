@@ -1,7 +1,6 @@
 /*
-**	Plays a mission with HarvestBoost=yes for one of its computer houses, and checks what every load pays, before and
-**	after the game is saved and loaded: tf_mission <map> <frames> <house> [solo] [plain]. The map is a full path, or
-**	one of tests/tf/maps or the mod's. solo plays it as a single player mission, plain adds no key to the map's own.
+**	Plays a mission with a computer house's harvest boosted, and checks what every load pays, before and after the game
+**	is saved and loaded: tf_mission <map> <frames> <house> [solo] [plain].
 */
 #include "host.h"
 
@@ -54,6 +53,7 @@ namespace
         return std::string((std::istreambuf_iterator<char>(from)), std::istreambuf_iterator<char>());
     }
 
+    // A map by its full path, or by its name in tests/tf/maps or the mod.
     std::string Find_Map(const std::string& name)
     {
         for (const char* folder : {"", TF_TEST_MAPS "\\", TF_TEST_MOD "\\CCDATA\\"}) {
@@ -72,11 +72,10 @@ namespace
         return at != std::string::npos && map.find("\nHarvestBoost=yes", at) < map.find("\n[", at + 1);
     }
 
-    // Only the houses whose sections have the key are boosted.
+    // Only the houses whose sections have the key are boosted. A seat nobody took has no house.
     void Check_Flags(const std::string& map)
     {
         for (int i = HOUSE_FIRST; i < HOUSE_COUNT; i++) {
-            // A seat nobody took has no house.
             const HouseClass* house = HouseClass::As_Pointer((HousesType)i);
             Expect((house != NULL && house->IsHarvestBoosted)
                        == Has_Key(map, HouseTypeClass::As_Reference((HousesType)i).IniName),
@@ -95,7 +94,7 @@ namespace
             unsigned paid = (unsigned)house->HarvestedCredits - had;
             had = house->HarvestedCredits;
             if (boosted) {
-                Expect(paid % BOOSTED_BAIL == 0, "a boosted bail pays 708");
+                Expect(paid % BOOSTED_BAIL == 0, "a boosted house earns 708 a bail, and nothing but bails");
             } else {
                 Expect(paid < (unsigned)BOOSTED_BAIL, "a plain bail pays its own worth");
             }
@@ -115,7 +114,7 @@ extern "C" int wmain(int argc, wchar_t** argv)
     int frames = _wtoi(argv[2]);
     TfHostGame game;
     game.Map = MAP_COPY;
-    bool add = true;
+    bool add = true; // plain keeps to the map's own keys
     for (int i = 4; i < argc; i++) {
         game.Campaign = game.Campaign || Text(argv[i]) == "solo";
         add = add && Text(argv[i]) != "plain";
@@ -155,6 +154,9 @@ extern "C" int wmain(int argc, wchar_t** argv)
                 before,
                 after,
                 Failures == 0 ? "ok" : "failed");
+    DeleteFileA((std::string(folder) + MAP_COPY).c_str());
+    DeleteFileA((std::string(folder) + "save").c_str());
+    RemoveDirectoryA(folder);
     TF_Host_Exit(Failures == 0 ? 0 : 1);
     return 0;
 }
